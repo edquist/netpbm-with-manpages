@@ -10,13 +10,13 @@
 ** implied warranty.
 */
 
-#include "pnm.h"
 #include <math.h>
 #include <ctype.h>
+#include "pnm.h"
 
 static void buildgamma ARGS(( xelval table[], xelval maxval, double gamma ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];

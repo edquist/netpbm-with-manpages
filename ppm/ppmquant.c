@@ -36,7 +36,7 @@ static int greencompare ARGS(( colorhist_vector ch1, colorhist_vector ch2 ));
 static int bluecompare ARGS(( colorhist_vector ch1, colorhist_vector ch2 ));
 static int sumcompare ARGS(( box_vector b1, box_vector b2 ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -65,6 +65,7 @@ main( argc, argv )
 #define FS_SCALE 1024
     int fs_direction;
     char* usage = "[-floyd|-fs] <ncolors> [ppmfile]\n                 [-floyd|-fs] -map mapfile [ppmfile]";
+
 
     ppm_init( &argc, argv );
 

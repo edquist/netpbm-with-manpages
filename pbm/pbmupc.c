@@ -29,7 +29,7 @@ static void putdigit ARGS(( int d, bit** bits, int row0, int col0 ));
 static int addlines ARGS(( int d, bit** bits, int row0, int col0, int height, bit color ));
 static int rect ARGS(( bit** bits, int row0, int col0, int height, int width, bit color ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -40,8 +40,8 @@ main( argc, argv )
     char* manufcode;
     char* prodcode;
     int sum, p, lc0, lc1, lc2, lc3, lc4, rc0, rc1, rc2, rc3, rc4;
-    void putdigit( );
     char* usage = "[-s1|-s2] <type> <manufac> <product>";
+
 
     pbm_init( &argc, argv );
 

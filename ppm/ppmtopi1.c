@@ -18,7 +18,9 @@
 #define MAXVAL 7
 #define MAXCOLORS 16
 
-void
+static short screen[ROWS*COLS/4];  /* simulate the ST's video RAM */
+
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -31,57 +33,57 @@ main( argc, argv )
     int rows, cols, row, colors, i;
     register int col;
     pixval maxval;
-    short screen[ROWS*COLS/4];	/* simulate the ST's video RAM */
+
 
     ppm_init( &argc, argv );
 
     if ( argc > 2 )
-	pm_usage( "[ppmfile]" );
+        pm_usage( "[ppmfile]" );
 
     if ( argc == 2 )
-	ifp = pm_openr( argv[1] );
+        ifp = pm_openr( argv[1] );
     else
-	ifp = stdin;
+        ifp = stdin;
 
     pixels = ppm_readppm( ifp, &cols, &rows, &maxval );
     pm_close( ifp );
     if ( (cols > COLS) || (rows > ROWS) )
-	pm_error( "image is larger than %dx%d - sorry", COLS, ROWS );
+        pm_error( "image is larger than %dx%d - sorry", COLS, ROWS );
 
     pm_message( "computing colormap..." );
     chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colors );
     if ( chv == (colorhist_vector) 0 )
-	{
-	pm_message(
-	    "too many colors - try doing a 'ppmquant %d'", MAXCOLORS );
-	exit( 1 );
-	}
+        {
+        pm_message(
+            "too many colors - try doing a 'ppmquant %d'", MAXCOLORS );
+        exit( 1 );
+        }
     pm_message( "%d colors found", colors );
 
     /* Write PI1 header - resolution and palette. */
-    (void) pm_writebigshort( stdout, (short) 0 );	/* low resolution */
+    (void) pm_writebigshort( stdout, (short) 0 );       /* low resolution */
     for ( i = 0; i < 16; ++i )
-	{
-	short w;
+        {
+        short w;
 
-	if ( i < colors )
-	    {
-	    pixel p;
+        if ( i < colors )
+            {
+            pixel p;
 
-	    p = chv[i].color;
-	    if ( maxval != MAXVAL )
-		PPM_DEPTH( p, p, maxval, MAXVAL );
-	    w  = ( (int) PPM_GETR( p ) ) << 8;
-	    w |= ( (int) PPM_GETG( p ) ) << 4;
-	    w |= ( (int) PPM_GETB( p ) );
-	    }
-	else
-	    w = 0;
-	(void) pm_writebigshort( stdout, w );
-	}
+            p = chv[i].color;
+            if ( maxval != MAXVAL )
+                PPM_DEPTH( p, p, maxval, MAXVAL );
+            w  = ( (int) PPM_GETR( p ) ) << 8;
+            w |= ( (int) PPM_GETG( p ) ) << 4;
+            w |= ( (int) PPM_GETB( p ) );
+            }
+        else
+            w = 0;
+        (void) pm_writebigshort( stdout, w );
+        }
     if ( maxval > MAXVAL )
-	pm_message(
-	    "maxval is not %d - automatically rescaling colors", MAXVAL );
+        pm_message(
+            "maxval is not %d - automatically rescaling colors", MAXVAL );
 
     /* Convert color vector to color hash table, for fast lookup. */
     cht = ppm_colorhisttocolorhash( chv, colors );
@@ -89,31 +91,31 @@ main( argc, argv )
 
     /* Clear the screen buffer. */
     for ( i = 0; i < ROWS*COLS/4; ++i )
-	screen[i] = 0;
+        screen[i] = 0;
 
     /* Convert. */
     for ( row = 0; row < rows; ++row )
-	{
-	for ( col = 0, pP = pixels[row]; col < cols; ++col, ++pP )
-	    {
-	    register int color, ind, b, plane;
+        {
+        for ( col = 0, pP = pixels[row]; col < cols; ++col, ++pP )
+            {
+            register int color, ind, b, plane;
 
-	    color = ppm_lookupcolor( cht, pP );
-	    if ( color == -1 )
-		pm_error(
-		    "color not found?!?  row=%d col=%d  r=%d g=%d b=%d",
-		    row, col, PPM_GETR(*pP), PPM_GETG(*pP), PPM_GETB(*pP) );
-	    ind = 80 * row + ( ( col >> 4 ) << 2 );
-	    b = 0x8000 >> (col & 0xf);
-	    for ( plane = 0; plane < 4; ++plane )
-		if ( color & (1 << plane) )
-		    screen[ind+plane] |= b;
-	    }
-	}
+            color = ppm_lookupcolor( cht, pP );
+            if ( color == -1 )
+                pm_error(
+                    "color not found?!?  row=%d col=%d  r=%d g=%d b=%d",
+                    row, col, PPM_GETR(*pP), PPM_GETG(*pP), PPM_GETB(*pP) );
+            ind = 80 * row + ( ( col >> 4 ) << 2 );
+            b = 0x8000 >> (col & 0xf);
+            for ( plane = 0; plane < 4; ++plane )
+                if ( color & (1 << plane) )
+                    screen[ind+plane] |= b;
+            }
+        }
 
     /* And write out the screen buffer. */
     for ( i = 0; i < ROWS*COLS/4; ++i )
-	(void) pm_writebigshort( stdout, screen[i] );
+        (void) pm_writebigshort( stdout, screen[i] );
 
     exit( 0 );
     }

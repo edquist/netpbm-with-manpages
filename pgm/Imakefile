@@ -22,52 +22,64 @@ CURRENTDEPLIBS = $(DEPLIBPGM) $(DEPLIBPBM)
      INCLUDES  = -I.. -I$(PBMDIR)
          MERGE = pgmmerge
 
-          MAN1 = fitstopgm.1 fstopgm.1 hipstopgm.1 lispmtopgm.1 pgmbentley.1 \
-                 pgmenhance.1 pgmhist.1 pgmnorm.1 pgmoil.1 pgmramp.1 \
-                 pgmtofits.1 pgmtofs.1 pgmtolispm.1 pgmtopbm.1 \
-		 psidtopgm.1 rawtopgm.1 \
+          MAN1 = asciitopgm.1 bioradtopgm.1 fstopgm.1 \
+		 hipstopgm.1 lispmtopgm.1 pbmtopgm.1 \
+		 pgmbentley.1 pgmenhance.1 pgmhist.1 pgmkernel.1 \
+		 pgmnoise.1 pgmnorm.1 pgmoil.1 \
+		 pgmramp.1 pgmtofs.1 pgmtolispm.1 pgmtopbm.1 \
+		 psidtopgm.1 rawtopgm.1 spottopgm.1 \
 		 pgmcrater.1 pgmedge.1 pgmtexture.1
           MAN3 = libpgm.3
           MAN5 = pgm.5
 
-          SRCS = fitstopgm.c fstopgm.c hipstopgm.c lispmtopgm.c pgmbentley.c \
-		 pgmenhance.c pgmhist.c pgmnorm.c pgmoil.c pgmramp.c \
-		 pgmtofits.c pgmtofs.c pgmtolispm.c pgmtopbm.c \
-		 psidtopgm.c rawtopgm.c \
+          SRCS = asciitopgm.c bioradtopgm.c fstopgm.c \
+		 hipstopgm.c lispmtopgm.c pbmtopgm.c \
+		 pgmbentley.c pgmenhance.c pgmhist.c pgmkernel.c \
+		 pgmnoise.c pgmnorm.c pgmoil.c \
+		 pgmramp.c pgmtofs.c pgmtolispm.c pgmtopbm.c \
+		 psidtopgm.c rawtopgm.c spottopgm.c \
 		 pgmcrater.c pgmedge.c pgmtexture.c
 
-          OBJS = fitstopgm.o fstopgm.o hipstopgm.o lispmtopgm.o pgmbentley.o \
-		 pgmenhance.o pgmhist.o pgmnorm.o pgmoil.o pgmramp.o \
-		 pgmtofits.o pgmtofs.o pgmtolispm.o pgmtopbm.o \
-		 psidtopgm.o rawtopgm.o \
+          OBJS = asciitopgm.o bioradtopgm.o fstopgm.o \
+		 hipstopgm.o lispmtopgm.o pbmtopgm.o \
+		 pgmbentley.o pgmenhance.o pgmhist.o pgmkernel.o \
+		 pgmnoise.o pgmnorm.o pgmoil.o \
+		 pgmramp.o pgmtofs.o pgmtolispm.o pgmtopbm.o \
+		 psidtopgm.o rawtopgm.o spottopgm.o \
 		 pgmcrater.o pgmedge.o pgmtexture.o
 
-          BINS = fitstopgm fstopgm hipstopgm lispmtopgm pgmbentley \
-		 pgmenhance pgmhist pgmnorm pgmoil pgmramp \
-		 pgmtofits pgmtofs pgmtolispm pgmtopbm \
-		 psidtopgm rawtopgm \
+          BINS = asciitopgm bioradtopgm fstopgm \
+		 hipstopgm lispmtopgm pbmtopgm \
+		 pgmbentley pgmenhance pgmhist pgmkernel \
+		 pgmnoise pgmnorm pgmoil \
+		 pgmramp pgmtofs pgmtolispm pgmtopbm \
+		 psidtopgm rawtopgm spottopgm \
 		 pgmcrater pgmedge pgmtexture
 
 AllTarget($(LIBPGM) $(BINS))
 
 DependTarget()
 
-NormalPbmplusProgramTarget(fitstopgm)
+NormalPbmplusProgramTarget(bioradtopgm)
+NormalPbmplusProgramTarget(asciitopgm)
 NormalPbmplusProgramTarget(fstopgm)
 NormalPbmplusProgramTarget(hipstopgm)
 NormalPbmplusProgramTarget(lispmtopgm)
+NormalPbmplusProgramTarget(pbmtopgm)
 NormalPbmplusProgramTarget(pgmbentley)
 NormalPbmplusProgramTarget(pgmenhance)
 NormalPbmplusProgramTarget(pgmhist)
+NormalPbmplusProgramTarget(pgmnoise)
 NormalPbmplusProgramTarget(pgmnorm)
 NormalPbmplusProgramTarget(pgmoil)
 NormalPbmplusProgramTarget(pgmramp)
-NormalPbmplusProgramTarget(pgmtofits)
 NormalPbmplusProgramTarget(pgmtofs)
 NormalPbmplusProgramTarget(pgmtolispm)
 NormalPbmplusProgramTarget(pgmtopbm)
 NormalPbmplusProgramTarget(psidtopgm)
-NormalPbmplusProgramTarget(rawtopgm)
+NormalPbmplusProgramTarget(spottopgm)
+NormalPbmplusMathProgramTarget(pgmkernel)
+NormalPbmplusMathProgramTarget(rawtopgm)
 NormalPbmplusMathProgramTarget(pgmcrater)
 NormalPbmplusMathProgramTarget(pgmedge)
 NormalPbmplusMathProgramTarget(pgmtexture)

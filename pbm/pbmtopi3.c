@@ -20,7 +20,7 @@ static void putbit ARGS(( bit b ));
 static void putrest ARGS(( void ));
 static void putitem ARGS(( void ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -29,6 +29,7 @@ main( argc, argv )
     bit* bitrow;
     register bit* bP;
     int rows, cols, format, padright, row, col;
+
 
     pbm_init( &argc, argv );
 
@@ -70,24 +71,22 @@ main( argc, argv )
     exit( 0 );
     }
 
-static short item;
+static char item;
 static short bitsperitem, bitshift;
 
 static void
 putinit( )
     {
-    struct degasHDR {
-	short res;
-	short pal[16];
-    } hdr;
-
-    hdr.res = 2;
-    hdr.pal[0] = 0x0777;
-    hdr.pal[1] = 0x0700;
-    fwrite( &hdr, sizeof(hdr), 1, stdout );
+    int i;
+    if (pm_writebigshort (stdout, (short) 2) == -1
+	|| pm_writebigshort (stdout, (short) 0x777) == -1)
+      pm_error ("write error");
+    for (i = 1; i < 16; i++)
+      if (pm_writebigshort (stdout, (short) 0) == -1)
+	pm_error ("write error");
     item = 0;
     bitsperitem = 0;
-    bitshift = 15;
+    bitshift = 7;
     }
 
 #if __STDC__
@@ -99,7 +98,7 @@ putbit( b )
     bit b;
 #endif /*__STDC__*/
     {
-    if ( bitsperitem == 16 )
+    if (bitsperitem == 8)
 	putitem( );
     ++bitsperitem;
     if ( b == PBM_BLACK )
@@ -117,8 +116,8 @@ putrest( )
 static void
 putitem( )
     {
-    fwrite( &item, sizeof(item), 1, stdout );
+    putc (item, stdout);
     item = 0;
     bitsperitem = 0;
-    bitshift = 15;
+    bitshift = 7;
     }

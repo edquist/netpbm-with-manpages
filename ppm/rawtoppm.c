@@ -10,11 +10,12 @@
 ** implied warranty.
 */
 
+#include <math.h>
 #include "ppm.h"
 
 static void dorowskip ARGS(( FILE* ifp, int rowskip ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -42,7 +43,7 @@ int interleave;
     register gray* g2P;
     register gray* g3P;
     char* usage = "[-headerskip N] [-rowskip N] [-rgb|-rbg|-grb|-gbr|-brg|-bgr] [-interpixel|-interrow] <width> <height> [rawfile]";
-    double atof();
+
 
     ppm_init( &argc, argv );
 

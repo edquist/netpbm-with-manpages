@@ -20,7 +20,7 @@ static bit** mask;
 static bit backcolor;
 static int rows, cols;
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -29,6 +29,7 @@ main( argc, argv )
     int argn, expand, wcount;
     register int row, col;
     char* usage = "[-expand] [pbmfile]";
+
 
     pbm_init( &argc, argv );
 

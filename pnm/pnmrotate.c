@@ -10,8 +10,8 @@
 ** implied warranty.
 */
 
-#include "pnm.h"
 #include <math.h>
+#include "pnm.h"
 #ifndef M_PI
 #define M_PI	3.14159265358979323846
 #endif /*M_PI*/
@@ -19,7 +19,7 @@
 #define SCALE 4096
 #define HALFSCALE 2048
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];

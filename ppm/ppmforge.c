@@ -52,8 +52,8 @@
 
 */
 
-#include "ppm.h"
 #include <math.h>
+#include "ppm.h"
 
 #ifndef M_PI
 #define M_PI	3.14159265358979323846
@@ -103,6 +103,16 @@ typedef int Boolean;
 
 #define SCRSAT	 255		      /* Screen maximum intensity */
 
+/* prototypes */
+static void fourn ARGS((float data[], int nn[], int ndim, int isign));
+static void initgauss ARGS((unsigned int seed));
+static double gauss ARGS((void));
+static void spectralsynth ARGS((float **x, unsigned int n, double h));
+static void initseed ARGS((void));
+static void temprgb ARGS((double temp, double *r, double *g, double *b));
+static void etoile ARGS((pixel *pix));
+static void genplanet ARGS((float *a, unsigned int n));
+static Boolean planet ARGS((void));
 /*  Local variables  */
 
 static double arand, gaussadd, gaussfac; /* Gaussian random parameters */
@@ -695,7 +705,11 @@ static Boolean planet()
 {
     float *a = (float *) 0;
     int i, j;
+#ifdef VMS
+    double rmin = HUGE_VAL, rmax = -HUGE_VAL, rmean, rrange;
+#else
     double rmin = 1e50, rmax = -1e50, rmean, rrange;
+#endif
 
     if (!seedspec) {
 	initseed();
@@ -763,6 +777,7 @@ int main(argc, argv)
     Boolean dimspec = FALSE, meshspec = FALSE, powerspec = FALSE,
 	    widspec = FALSE, hgtspec = FALSE, icespec = FALSE,
 	    glacspec = FALSE, starspec = FALSE, starcspec = FALSE;
+
 
     ppm_init(&argc, argv);
     i = 1;

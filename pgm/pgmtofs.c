@@ -17,7 +17,7 @@ static void putitem ARGS(( void ));
 static void putgray ARGS(( gray g ));
 static void putrest ARGS(( void ));
 
-void
+int
 main( argc, argv )
 int argc;
 char* argv[];
@@ -28,6 +28,7 @@ char* argv[];
     int argn, rows, cols, bps, padright, row, col;
     gray maxval, nmaxval;
     char* usage = "[pgmfile]";
+
 
     pgm_init( &argc, argv );
 

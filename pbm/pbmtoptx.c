@@ -17,7 +17,8 @@ static void putbit ARGS(( bit b ));
 static void putrest ARGS(( void ));
 static void putitem ARGS(( void ));
 
-void main( argc, argv )
+int
+main( argc, argv )
 int argc;
 char *argv[];
     {

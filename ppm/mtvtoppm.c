@@ -12,7 +12,7 @@
 
 #include "ppm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -25,6 +25,7 @@ main( argc, argv )
 #define MAXLINE 500
     char line[MAXLINE];
     unsigned char buf[3];
+
 
     ppm_init( &argc, argv );
 

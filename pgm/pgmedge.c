@@ -10,10 +10,10 @@
 ** implied warranty.
 */
 
-#include "pgm.h"
 #include <math.h>
+#include "pgm.h"
 
-void
+int
 main( argc, argv )
 int argc;
 char *argv[];
@@ -25,6 +25,7 @@ char *argv[];
     gray maxval;
     double sum1, sum2, sum;
     char *usage = "[pgmfile]";
+
 
     pgm_init( &argc, argv );
 

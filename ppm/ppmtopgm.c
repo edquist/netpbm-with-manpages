@@ -13,7 +13,7 @@
 #include "ppm.h"
 #include "pgm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -127,6 +127,7 @@ main( argc, argv )
 	 6728,  6757,  6786,  6815,  6844,  6873,  6902,  6931,
 	 6960,  6989,  7018,  7047,  7076,  7105,  7134,  7163,
 	 7192,  7221,  7250,  7279,  7308,  7337,  7366,  7395 };
+
 
     ppm_init( &argc, argv );
 

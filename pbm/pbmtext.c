@@ -17,14 +17,15 @@ static void fix_control_chars ARGS(( char* buf ));
 static void fill_rect ARGS(( bit** bits, int row0, int col0, int height, int width, bit color ));
 static void copy_rect ARGS(( bit** fbits, int frow0, int fcol0, int height, int width, bit** tbits, int trow0, int tcol0 ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
     {
     bit** bits;
     int argn, rows, cols, row, col;
-    bit** font;
+    struct font* fn;
+    char* fontname;
     int frows, fcols;
     FILE* ifp;
     int dump;
@@ -33,15 +34,18 @@ main( argc, argv )
     int char_col0[95];
     char buf[5000];
     char** lp;
-    int lines, maxlines, maxchars, line;
+    struct glyph* glyph;
+    int lines, maxlines, line;
+    int maxwidth, maxleftb;
     char* cp;
-    char* usage = "[-font <fontfile>] [text]";
+    char* usage = "[-font <fontfile>] [-builtin <fontname>] [text]";
 
     pbm_init( &argc, argv );
 
     /* Set up default parameters. */
     argn = 1;
-    font = pbm_defaultfont( &fcols, &frows );
+    fn = 0;
+    fontname = "bdf";
     dump = 0;
 
     /* Check for flags. */
@@ -52,10 +56,15 @@ main( argc, argv )
 	    ++argn;
 	    if ( argn == argc )
 		pm_usage( usage );
-	    ifp = pm_openr( argv[argn] );
-	    pbm_freearray( font, frows );
-	    font = pbm_readpbm( ifp, &fcols, &frows );
-	    pm_close( ifp );
+	    
+	    fn = pbm_loadfont( argv[argn] );
+	    }
+	else if ( pm_keymatch( argv[argn], "-builtin", 2 ) )
+	    {
+	    ++argn;
+	    if ( argn == argc )
+		pm_usage( usage );
+	    fontname = argv[argn];
 	    }
 	else if ( pm_keymatch( argv[argn], "-dump", 2 ) )
 	    /* Undocumented dump flag for installing a new built-in font. */
@@ -65,12 +74,15 @@ main( argc, argv )
 	++argn;
 	}
 
+    if (fn == 0)
+	fn = pbm_defaultfont( fontname );
+
     if ( dump )
 	{
-	pbm_dumpfont( font, fcols, frows );
+	pbm_dumpfont( fn );
 	exit( 0 );
 	}
-
+    
     maxlines = 50;
     lp = (char**) malloc( maxlines * sizeof(char*) );
     if ( lp == (char**) 0 )
@@ -87,21 +99,18 @@ main( argc, argv )
 	    ++argn;
 	    }
 	fix_control_chars( buf );
-	maxchars = strlen( buf );
 	lp[0] = buf;
 	lines = 1;
 	}
     else
 	{ /* Read text from stdin. */
 	lines = 0;
-	maxchars = 0;
 	while ( gets( buf ) != NULL )
 	    {
 	    int l;
 
 	    fix_control_chars( buf );
 	    l = strlen( buf );
-	    maxchars = max( maxchars, l );
 	    if ( lines >= maxlines )
 		{
 		maxlines *= 2;
@@ -117,38 +126,85 @@ main( argc, argv )
 	    }
 	}
 
-    pbm_dissectfont( font, frows, fcols, &char_height, &char_width,
-		     &char_aheight, &char_awidth, char_row0, char_col0 );
     if ( lines == 1 )
 	{
-	vmargin = char_height / 2;
-	hmargin = char_width;
+	vmargin = fn->maxheight / 2;
+	hmargin = fn->maxwidth;
 	}
     else
 	{
-	vmargin = char_height;
-	hmargin = 2 * char_width;
+	vmargin = fn->maxheight;
+	hmargin = 2 * fn->maxwidth;
 	}
-    rows = 2 * vmargin + lines * char_height;
-    cols = 2 * hmargin + maxchars * char_width;
+    
+    /* The total height is easy to figure out */
+    rows = 2 * vmargin + lines * fn->maxheight;
+
+    /* The total width is not so easy */
+    maxwidth = 0;
+    maxleftb = 0;
+    for ( line = 0; line < lines; ++line ) {
+	int isfirst = 1;
+	int x = 0;
+	int bwid = 0;
+	char lastch;
+
+	for ( cp = lp[line]; *cp != '\0'; ++cp ) {
+	    if (!fn->glyph[*cp])
+		continue;
+	    if (isfirst) {
+		isfirst = 0;
+		if (fn->glyph[*cp]->x < 0)
+			x = -fn->glyph[*cp]->x;
+		    else
+			bwid += fn->glyph[*cp]->x;
+
+		    bwid += x;
+	    }
+	    bwid += fn->glyph[*cp]->xadd;
+	    lastch = *cp;
+	}
+	if (!isfirst) {
+	    bwid -= fn->glyph[lastch]->xadd;
+	    bwid += fn->glyph[lastch]->width + fn->glyph[lastch]->x;
+	}
+
+	if (bwid > maxwidth)
+	    maxwidth = bwid;
+	if (x > maxleftb)
+	    maxleftb = x;
+    }
+
+    cols = 2 * hmargin + maxwidth + maxleftb;
     bits = pbm_allocarray( cols, rows );
 
-    /* Fill background with the color of ' '. */
-    fill_rect( bits, 0, 0, rows, cols, font[char_row0[0]][char_col0[0]] );
+    /* Fill background with white */
+    fill_rect( bits, 0, 0, rows, cols, PBM_WHITE );
     
     /* Render characters. */
-    for ( line = 0; line < lines; ++line )
-	{
-	row = vmargin + line * char_height;
-	col = hmargin;
+    for ( line = 0; line < lines; ++line ) {
+	row = vmargin + line * fn->maxheight;
+	col = hmargin + maxleftb;
 
 	for ( cp = lp[line]; *cp != '\0'; ++cp )
 	    {
-	    copy_rect( font, char_row0[*cp - ' '], char_col0[*cp - ' '],
-		       char_height, char_width, bits, row, col );
-	    col += char_width;
+	    int h, w, y;
+
+	    if (!(glyph = fn->glyph[*cp]))
+		continue;
+
+	    y = row + fn->maxheight + fn->y - glyph->height - glyph->y;
+
+	    for (h = 0; h < glyph->height; h++) {
+		for (w = 0; w < glyph->width; w++) {
+		    if (glyph->bmap[h * glyph->width + w])
+			bits[y][w + col + glyph->x] = PBM_BLACK;
+		}
+		y++;
 	    }
+	    col += glyph->xadd;
 	}
+    }
 
     /* All done. */
     pbm_writepbm( stdout, bits, cols, rows, 0 );

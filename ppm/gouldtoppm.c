@@ -17,7 +17,7 @@
 
 static void getgouldheader ARGS(( FILE *infile, unsigned long *cols, unsigned long *nlines, unsigned long *bytesperline, unsigned long *bitsperpixel, unsigned long *NB ));
 
-void
+int
 main( argc, argv )
 int argc;
 char *argv[];
@@ -29,6 +29,7 @@ char *argv[];
 	unsigned char pbuffer[4];
 
 	int color_type;
+
 
 	ppm_init( &argc, argv );
 

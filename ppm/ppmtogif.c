@@ -3,6 +3,9 @@
 ** Based on GIFENCOD by David Rowley <mgardi@watdscu.waterloo.edu>.A
 ** Lempel-Zim compression based on "compress".
 **
+** Modified by Marcel Wijkstra <wijkstra@fwi.uva.nl>
+**
+**
 ** Copyright (C) 1989 by Jef Poskanzer.
 **
 ** Permission to use, copy, modify, and distribute this software and its
@@ -25,7 +28,7 @@
 /*
  * Pointer to function returning an int
  */
-typedef int (* ifunptr)();
+typedef int (* ifunptr) ARGS((int, int));
 
 /*
  * a code_int must be able to hold 2**BITS values of type int, and also -1
@@ -43,7 +46,10 @@ static int colorstobpp ARGS(( int colors ));
 static int GetPixel ARGS(( int x, int y ));
 static void BumpPixel ARGS(( void ));
 static int GIFNextPixel ARGS(( ifunptr getpixel ));
-static void GIFEncode ARGS(( FILE* fp, int GWidth, int GHeight, int GInterlace, int Background, int BitsPerPixel, int Red[], int Green[], int Blue[], ifunptr GetPixel ));
+static void GIFEncode ARGS(( FILE* fp, int GWidth, int GHeight, int GInterlace, int Background, int Transparent, int BitsPerPixel, int* Red, int* Green, int* Blue, ifunptr GetPixel ));
+int Red[MAXCOLORS],Green[MAXCOLORS],Blue[MAXCOLORS],perm[MAXCOLORS],permi[MAXCOLORS];
+int colors;
+pixval maxtmp;
 static void Putword ARGS(( int w, FILE* fp ));
 static void compress ARGS(( int init_bits, FILE* outfile, ifunptr ReadValue ));
 static void output ARGS(( code_int code ));
@@ -53,27 +59,33 @@ static void writeerr ARGS(( void ));
 static void char_init ARGS(( void ));
 static void char_out ARGS(( int c ));
 static void flush_char ARGS(( void ));
+static int sqr ARGS((int x));
+static int closestcolor ARGS((pixel color));
 
 static pixel** pixels;
 static colorhash_table cht;
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
     {
     FILE* ifp;
-    int argn, rows, cols, colors, i, BitsPerPixel;
-    int interlace;
+    int argn, rows, cols, i,j,k, BitsPerPixel;
+    int interlace, sort, map, transparent;
+    pixel transcolor;
+    char *mapfile;
     pixval maxval;
     colorhist_vector chv;
-    int Red[MAXCOLORS], Green[MAXCOLORS], Blue[MAXCOLORS];
-    char* usage = "[-interlace] [ppmfile]";
+    char* usage = "[-interlace] [-sort] [-map mapfile] [-transparent color] [ppmfile]";
 
     ppm_init( &argc, argv );
 
     argn = 1;
     interlace = 0;
+    sort = 0;
+    map = 0;
+    transparent = -1;
 
     while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
         {
@@ -81,62 +93,118 @@ main( argc, argv )
             interlace = 1;
         else if ( pm_keymatch( argv[argn], "-nointerlace", 2 ) )
             interlace = 0;
+        else if ( pm_keymatch( argv[argn], "-sort", 2 ) )
+            sort = 1;
+        else if ( pm_keymatch( argv[argn], "-map", 2 ) ) {
+            map = 1;
+            if (++argn < argc)
+              mapfile = argv[argn];
+            else pm_usage(usage); }
+	else if ( pm_keymatch( argv[argn], "-transparent", 2 ) ) {
+	    transparent = 1;
+	    if (++argn < argc)
+		transcolor = ppm_parsecolor( argv[argn], 255 );
+	    else
+		pm_usage(usage);
+	}
         else
             pm_usage( usage );
         ++argn;
         }
 
+    /* Read the colormap from another file. */
+    if (map) {
+      ifp = pm_openr(mapfile);
+      pixels = ppm_readppm( ifp, &cols, &rows, &maxval );
+      pm_close( ifp );
+
+      /* Figure out the colormap from the <mapfile>. */
+      pm_message( "computing other colormap..." );
+      chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colors );
+
+      ppm_freearray(pixels,rows); }
+
     if ( argn < argc )
-	{
-	ifp = pm_openr( argv[argn] );
-	++argn;
-	}
+        {
+        ifp = pm_openr( argv[argn] );
+        ++argn;
+        }
     else
-	ifp = stdin;
+        ifp = stdin;
 
     if ( argn != argc )
-	pm_usage( usage );
+        pm_usage( usage );
 
-    pixels = ppm_readppm( ifp, &cols, &rows, &maxval );
+    pixels = ppm_readppm( ifp, &cols, &rows, &maxtmp );
+    if (!map)
+      maxval=maxtmp;
 
     pm_close( ifp );
 
     /* Figure out the colormap. */
-    pm_message( "computing colormap..." );
-    chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colors );
+    if (!map) {
+      pm_message( "computing colormap..." );
+      chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colors ); }
+
     if ( chv == (colorhist_vector) 0 )
-	pm_error(
-	    "too many colors - try doing a 'ppmquant %d'", MAXCOLORS );
+        pm_error(
+            "too many colors - try doing a 'ppmquant %d'", MAXCOLORS );
     pm_message( "%d colors found", colors );
 
     /* Now turn the ppm colormap into the appropriate GIF colormap. */
     if ( maxval > 255 )
-	pm_message(
-	    "maxval is not 255 - automatically rescaling colors" );
+        pm_message(
+            "maxval is not 255 - automatically rescaling colors" );
     for ( i = 0; i < colors; ++i )
-	{
-	if ( maxval == 255 )
-	    {
-	    Red[i] = PPM_GETR( chv[i].color );
-	    Green[i] = PPM_GETG( chv[i].color );
-	    Blue[i] = PPM_GETB( chv[i].color );
-	    }
-	else
-	    {
-	    Red[i] = (int) PPM_GETR( chv[i].color ) * 255 / maxval;
-	    Green[i] = (int) PPM_GETG( chv[i].color ) * 255 / maxval;
-	    Blue[i] = (int) PPM_GETB( chv[i].color ) * 255 / maxval;
-	    }
-	}
+        {
+        if ( maxval == 255 )
+            {
+            Red[i] = PPM_GETR( chv[i].color );
+            Green[i] = PPM_GETG( chv[i].color );
+            Blue[i] = PPM_GETB( chv[i].color );
+            }
+        else
+            {
+            Red[i] = (int) PPM_GETR( chv[i].color ) * 255 / maxval;
+            Green[i] = (int) PPM_GETG( chv[i].color ) * 255 / maxval;
+            Blue[i] = (int) PPM_GETB( chv[i].color ) * 255 / maxval;
+            }
+        }
+
+    /* Sort the colormap */
+    for (i=0;i<colors;i++)
+      permi[i]=i;
+    if (sort) {
+      pm_message("sorting colormap");
+      for (i=0;i<colors;i++)
+        for (j=i+1;j<colors;j++)
+          if (((Red[i]*MAXCOLORS)+Green[i])*MAXCOLORS+Blue[i] >
+              ((Red[j]*MAXCOLORS)+Green[j])*MAXCOLORS+Blue[j]) {
+            k=permi[i]; permi[i]=permi[j]; permi[j]=k;
+            k=Red[i]; Red[i]=Red[j]; Red[j]=k;
+            k=Green[i]; Green[i]=Green[j]; Green[j]=k;
+            k=Blue[i]; Blue[i]=Blue[j]; Blue[j]=k; } }
+    for (i=0;i<colors;i++)
+      perm[permi[i]]=i;
+
     BitsPerPixel = colorstobpp( colors );
 
     /* And make a hash table for fast lookup. */
     cht = ppm_colorhisttocolorhash( chv, colors );
     ppm_freecolorhist( chv );
 
+    /* figure out the transparent colour index */
+    if (transparent > 0) {
+    	transparent = ppm_lookupcolor( cht, &transcolor );
+	if (transparent == -1)
+	    transparent = closestcolor( transcolor );
+        else
+            transparent = perm[transparent];
+    }
+
     /* All set, let's do it. */
     GIFEncode(
-	stdout, cols, rows, interlace, 0, BitsPerPixel,
+        stdout, cols, rows, interlace, 0, transparent, BitsPerPixel,
         Red, Green, Blue, GetPixel );
 
     exit( 0 );
@@ -149,26 +217,57 @@ int colors;
     int bpp;
 
     if ( colors <= 2 )
-	bpp = 1;
+        bpp = 1;
     else if ( colors <= 4 )
-	bpp = 2;
+        bpp = 2;
     else if ( colors <= 8 )
-	bpp = 3;
+        bpp = 3;
     else if ( colors <= 16 )
-	bpp = 4;
+        bpp = 4;
     else if ( colors <= 32 )
-	bpp = 5;
+        bpp = 5;
     else if ( colors <= 64 )
-	bpp = 6;
+        bpp = 6;
     else if ( colors <= 128 )
-	bpp = 7;
+        bpp = 7;
     else if ( colors <= 256 )
-	bpp = 8;
+        bpp = 8;
     else
-	pm_error( "can't happen" );
+        pm_error( "can't happen" );
 
     return bpp;
     }
+
+
+static int
+sqr(x)
+int x;
+  {
+  return x*x;
+  }
+
+
+static int
+closestcolor(color)
+pixel color;
+  {
+  int i,r,g,b,d,
+      imin,dmin;
+
+  r=(int)PPM_GETR(color)*255/maxtmp;
+  g=(int)PPM_GETG(color)*255/maxtmp;
+  b=(int)PPM_GETB(color)*255/maxtmp;
+
+  dmin=1000000;
+  for (i=0;i<colors;i++) {
+    d=sqr(r-Red[i])+sqr(g-Green[i])+sqr(b-Blue[i]);
+    if (d<dmin) {
+      dmin=d;
+      imin=i; } }
+  ppm_addtocolorhash(cht,&color,permi[imin]);
+  return imin;
+  }
+
 
 static int
 GetPixel( x, y )
@@ -177,6 +276,10 @@ int x, y;
     int color;
 
     color = ppm_lookupcolor( cht, &pixels[y][x] );
+    if (color == -1)
+      color = closestcolor(pixels[y][x]);
+    else
+      color=perm[color];
     return color;
     }
 
@@ -185,7 +288,7 @@ int x, y;
  *
  * GIFENCODE.C    - GIF Image compression interface
  *
- * GIFEncode( FName, GHeight, GWidth, GInterlace, Background,
+ * GIFEncode( FName, GHeight, GWidth, GInterlace, Background, Transparent,
  *            BitsPerPixel, Red, Green, Blue, GetPixel )
  *
  *****************************************************************************/
@@ -279,13 +382,14 @@ ifunptr getpixel;
 /* public */
 
 static void
-GIFEncode( fp, GWidth, GHeight, GInterlace, Background,
+GIFEncode( fp, GWidth, GHeight, GInterlace, Background, Transparent,
            BitsPerPixel, Red, Green, Blue, GetPixel )
 
 FILE* fp;
 int GWidth, GHeight;
 int GInterlace;
 int Background;
+int Transparent;
 int BitsPerPixel;
 int Red[], Green[], Blue[];
 ifunptr GetPixel;
@@ -334,7 +438,7 @@ ifunptr GetPixel;
         /*
          * Write the Magic header
          */
-        fwrite( "GIF87a", 1, 6, fp );
+        fwrite( Transparent < 0 ? "GIF87a" : "GIF89a", 1, 6, fp );
 
         /*
          * Write out the screen width and height
@@ -380,6 +484,20 @@ ifunptr GetPixel;
                 fputc( Green[i], fp );
                 fputc( Blue[i], fp );
         }
+
+	/*
+	 * Write out extension for transparent colour index, if necessary.
+	 */
+	if ( Transparent >= 0 ) {
+	    fputc( '!', fp );
+	    fputc( 0xf9, fp );
+	    fputc( 4, fp );
+	    fputc( 1, fp );
+	    fputc( 0, fp );
+	    fputc( 0, fp );
+	    fputc( Transparent, fp );
+	    fputc( 0, fp );
+	}
 
         /*
          * Write an Image separator
@@ -598,7 +716,7 @@ ifunptr ReadValue;
 #ifdef SIGNED_COMPARE_SLOW
     while ( (c = GIFNextPixel( ReadValue )) != (unsigned) EOF ) {
 #else /*SIGNED_COMPARE_SLOW*/
-    while ( (c = GIFNextPixel( ReadValue )) != EOF ) {	/* } */
+    while ( (c = GIFNextPixel( ReadValue )) != EOF ) {  /* } */
 #endif /*SIGNED_COMPARE_SLOW*/
 
         ++in_count;
@@ -631,7 +749,7 @@ nomatch:
 #ifdef SIGNED_COMPARE_SLOW
         if ( (unsigned) free_ent < (unsigned) maxmaxcode) {
 #else /*SIGNED_COMPARE_SLOW*/
-        if ( free_ent < maxmaxcode ) {	/* } */
+        if ( free_ent < maxmaxcode ) {  /* } */
 #endif /*SIGNED_COMPARE_SLOW*/
             CodeTabOf (i) = free_ent++; /* code -> hashtable */
             HashTabOf (i) = fcode;

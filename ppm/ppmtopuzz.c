@@ -16,7 +16,7 @@
 #define MAXVAL 255
 #define MAXCOLORS 256
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -29,6 +29,7 @@ main( argc, argv )
     int rows, cols, row, colors, i;
     register int col;
     pixval maxval;
+
 
     ppm_init( &argc, argv );
 

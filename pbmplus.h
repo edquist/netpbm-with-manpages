@@ -16,19 +16,37 @@
 #include <sys/types.h>
 #include <ctype.h>
 #include <stdio.h>
+#ifdef VMS
+#include <perror.h>
+#include <errno.h>
+#endif
 
-#if defined(USG) || defined(SVR4)
+#if defined(USG) || defined(SVR4) || defined(VMS) || defined(__SVR4)
 #define SYSV
 #endif
-#if ! ( defined(BSD) || defined(SYSV) || defined(MSDOS) )
+#if ! ( defined(BSD) || defined(SYSV) || defined(MSDOS) || defined(AMIGA) )
 /* CONFIGURE: If your system is >= 4.2BSD, set the BSD option; if you're a
-** System V site, set the SYSV option; and if you're IBM-compatible, set
-** MSDOS.  If your compiler is ANSI C, you're probably better off setting
-** SYSV - all it affects is string handling.
+** System V site, set the SYSV option; if you're IBM-compatible, set MSDOS;
+** and if you run on an Amiga, set AMIGA. If your compiler is ANSI C, you're
+** probably better off setting SYSV - all it affects is string handling.
 */
 #define BSD
 /* #define SYSV */
 /* #define MSDOS */
+/* #define AMIGA */
+#endif
+
+/* CONFIGURE: If you have an X11-style rgb color names file, define its
+** path here.  This is used by PPM to parse color names into rgb values.
+** If you don't have such a file, comment this out and use the alternative
+** hex and decimal forms to specify colors (see ppm/pgmtoppm.1 for details).
+*/
+#ifndef RGB_DB
+#define RGB_DB "/usr/lib/X11/rgb"
+/*#define RGB_DB "/usr/openwin/lib/rgb.txt"*/
+#ifdef VMS
+#define RGB_DB "PBMplus_Dir:RGB.TXT"
+#endif
 #endif
 
 /* CONFIGURE: If you want to enable writing "raw" files, set this option.
@@ -43,7 +61,8 @@
 /* CONFIGURE: PGM can store gray values as either bytes or shorts.  For most
 ** applications, bytes will be big enough, and the memory savings can be
 ** substantial.  However, if you need more than 8 bits of grayscale resolution,
-** then define this symbol.
+** then define this symbol. Unless your computer is very slow or you are short
+** of memory, there is no reason why you should not set this symbol.
 */
 /* #define PGM_BIGGRAYS */
 
@@ -67,42 +86,62 @@
 /* CONFIGURE: uncomment this to enable debugging checks. */
 /* #define DEBUG */
 
-#ifdef SYSV
+#if ( defined(SYSV) || defined(AMIGA) )
 
 #include <string.h>
+#define random rand
+#define srandom(s) srand(s)
+#ifndef __SASC
 #define index(s,c) strchr(s,c)
 #define rindex(s,c) strrchr(s,c)
-#define srandom(s) srand(s)
-#define random rand
+#ifndef _DCC    /* Amiga DICE Compiler */
 #define bzero(dst,len) memset(dst,0,len)
 #define bcopy(src,dst,len) memcpy(dst,src,len)
 #define bcmp memcmp
 extern void srand();
 extern int rand();
+#endif /* _DCC */
+#endif /* __SASC */
 
-#else /*SYSV*/
+#else /* SYSV or AMIGA */
 
 #include <strings.h>
 extern void srandom();
 extern long random();
 
-#endif /*SYSV*/
+#endif /*SYSV or AMIGA*/
 
+#if (defined(MSDOS) || defined(AMIGA) )
+#include <fcntl.h>
+#include <time.h>
+#include <stdlib.h>
+#else
+#ifndef VMS
+#include <unistd.h>
+#endif
 extern int atoi();
 extern void exit();
 extern long time();
 extern int write();
+#endif
 
-/* CONFIGURE: On some systems, malloc.h doesn't declare these, so we have
-** to do it.  On other systems, for example HP/UX, it declares them
-** incompatibly.  And some systems, for example Dynix, don't have a
-** malloc.h at all.  A sad situation.  If you have compilation problems
-** that point here, feel free to tweak or remove these declarations.
+/* CONFIGURE: On most BSD systems, malloc() gets declared in stdlib.h, on
+** system V, it gets declared in malloc.h. On some systems, malloc.h
+** doesn't declare these, so we have to do it here. On other systems,
+** for example HP/UX, it declares them incompatibly.  And some systems,
+** for example Dynix, don't have a malloc.h at all.  A sad situation.
+** If you have compilation problems that point here, feel free to tweak
+** or remove these declarations.
 */
+#ifdef BSD
+#include <stdlib.h>
+#endif
+#if (defined(SYSV) && !defined(VMS))
 #include <malloc.h>
-extern char* malloc();
-extern char* realloc();
-extern char* calloc();
+#endif
+/* extern char* malloc(); */
+/* extern char* realloc(); */
+/* extern char* calloc(); */
 
 /* CONFIGURE: Some systems don't have vfprintf(), which we need for the
 ** error-reporting routines.  If you compile and get a link error about
@@ -115,7 +154,45 @@ extern char* calloc();
 /* #define NEED_VFPRINTF1 */
 /* #define NEED_VFPRINTF2 */
 
+/* CONFIGURE: Some systems don't have strstr(), which some routines need.
+** If you compile and get a link error about this routine, uncomment the
+** define, which gives you a strstr.
+*/
+/* #define NEED_STRSTR */
+
+/* CONFIGURE: If you don't want a fixed path to an X11 color name file
+** compiled into PBMPlus, set this option.  Now RGB_DB (see Makefile)
+** defines the name of an environment-variable that holds the complete
+** path and name of this file.
+*/
+/* #define A_RGBENV */
+#ifdef A_RGBENV
+#define RGB_DB "RGBDEF"    /* name of env-var */
+#endif /* A_RGBENV */
+
+/* CONFIGURE: Set this option if your compiler uses strerror(errno)
+** instead of sys_errlist[errno] for error messages.
+*/
+/* #define A_STRERROR */
+
+/* CONFIGURE: On small systems without VM it is possible that there is
+** enough memory for a large array, but it is fragmented.  So the usual
+** malloc( all-in-one-big-chunk ) fails.  With this option, if the first
+** method fails, pm_allocarray() tries to allocate the array row by row.
+*/
+/* #define A_FRAGARRAY */
+
+/*
+** Some special things for the Amiga.
+*/
+
 /* End of configurable definitions. */
+
+
+#ifdef AMIGA
+#include <clib/exec_protos.h>
+#define getpid(x)   ((long)FindTask(NULL))
+#endif /* AMIGA */
 
 
 #undef max
@@ -141,7 +218,6 @@ extern char* calloc();
 /* Initialization. */
 
 void pm_init ARGS(( int* argcP, char* argv[] ));
-
 
 /* Variable-sized arrays definitions. */
 
@@ -187,6 +263,17 @@ int pm_readlittleshort ARGS(( FILE* in, short* sP ));
 int pm_writelittleshort ARGS(( FILE* out, short s ));
 int pm_readlittlelong ARGS(( FILE* in, long* lP ));
 int pm_writelittlelong ARGS(( FILE* out, long l ));
+
+
+/* Compatibility stuff */
+
+#ifdef NEED_STRSTR
+char *strstr ARGS((char *s1, char *s2));
+#endif
+
+#if defined(NEED_VFPRINTF1) || defined(NEED_VFPRINTF2)
+int vfprintf ARGS(( FILE* stream, char* format, va_list args ));
+#endif /*NEED_VFPRINTF*/
 
 
 #endif /*_PBMPLUS_H_*/

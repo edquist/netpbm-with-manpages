@@ -27,7 +27,7 @@ static void get_map_entry ARGS(( FILE* ifp, pixel* Value, int Size ));
 static void get_pixel ARGS(( FILE* ifp, pixel* dest, int Size ));
 static unsigned char getbyte ARGS(( FILE* ifp ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -40,6 +40,7 @@ main( argc, argv )
     int maxval;
     pixel** pixels;
     char* usage = " [-debug] [tgafile]";
+
 
     ppm_init( &argc, argv );
 

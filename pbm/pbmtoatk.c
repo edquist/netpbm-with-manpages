@@ -13,12 +13,15 @@
 #include <stdio.h>
 #include "pbm.h"
 
+int process_atk_byte ARGS((int *pcurcount, unsigned char *pcurbyte, FILE *file,
+                      unsigned char newbyte, int eolflag));
+int write_atk_bytes ARGS((FILE *file, unsigned char curbyte, unsigned int curcount));
 #define DEFAULTSCALE (1<<16)
 #define RASTERVERSION 2
 #define TRUE		1
 #define FALSE		0
 
-void
+int
 main( argc, argv )
     int argc;
     char *argv[];
@@ -32,6 +35,7 @@ main( argc, argv )
     static char hexchar[] = "0123456789abcdef";
     unsigned char curbyte, newbyte;
     int curcount, gather, line;
+
 
     pbm_init ( &argc, argv );
 

@@ -12,7 +12,7 @@
 
 #include "pbm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -22,6 +22,7 @@ main( argc, argv )
     register bit* bP;
     int argn, rows, cols, row, col;
     char* usage = "[-white|-black|-gray] <width> <height>";
+
 
     pbm_init( &argc, argv );
 

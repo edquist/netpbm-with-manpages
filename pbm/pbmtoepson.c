@@ -16,7 +16,7 @@
 
 static int mask[] = {0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01};
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -27,6 +27,7 @@ main( argc, argv )
     int rows, cols, row, col, lastcol;
     int idx;
     int val;
+
 
     pbm_init( &argc, argv );
 

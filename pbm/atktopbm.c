@@ -14,9 +14,10 @@
 #include <sys/types.h>
 #include "pbm.h"
 
-void ReadATKRaster();
+void ReadATKRaster ARGS((FILE *file, int *rwidth, int *rheight, unsigned char **destaddr));
+static long ReadRow ARGS((register FILE *file, register unsigned char *row, register long length));
 
-void
+int
 main( argc, argv )
     int argc;
     char *argv[];
@@ -25,6 +26,7 @@ main( argc, argv )
     register bit *bitrow, *bP;
     int rows, cols, row, col, charcount;
     unsigned char *data, mask;
+
 
     pbm_init ( &argc, argv );
 

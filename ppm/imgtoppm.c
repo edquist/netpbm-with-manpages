@@ -14,7 +14,7 @@
 
 #include "ppm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -29,6 +29,7 @@ main( argc, argv )
     int len, cmaplen, gotAT, gotCM;
     unsigned char buf[4096];
     register unsigned char* bP;
+
 
     ppm_init( &argc, argv );
 

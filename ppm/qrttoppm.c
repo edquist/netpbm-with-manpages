@@ -12,7 +12,7 @@
 
 #include "ppm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -22,6 +22,7 @@ main( argc, argv )
     int rows, cols, row, col;
     pixval maxval;
     unsigned char* buf;
+
 
     ppm_init( &argc, argv );
 

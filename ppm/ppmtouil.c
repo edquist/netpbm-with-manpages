@@ -31,7 +31,7 @@ typedef struct {	/* character-pixel mapping */
 static char* gen_numstr ARGS(( int i, int base, char low_char, int digits ));
 static void gen_cmap ARGS(( colorhist_vector chv, int ncolors, pixval maxval, cixel_map cmap[MAXCOLORS], int* charsppP ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -49,6 +49,7 @@ main( argc, argv )
     char* cp;
     int printed_one;
     char* usage = "[-name <uilname>] [ppmfile]";
+
 
     ppm_init( &argc, argv );
     out_name[0] = '\0';

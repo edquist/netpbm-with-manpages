@@ -1,8 +1,8 @@
-/* $Header: /usr/people/sam/tiff/libtiff/RCS/tif_fax3.h,v 1.6 91/08/22 17:17:09 sam Exp $ */
+/* $Header: /usr/people/sam/tiff/libtiff/RCS/tif_fax3.h,v 1.11 93/08/25 09:26:38 sam Exp $ */
 
 /*
- * Copyright (c) 1990, 1991 Sam Leffler
- * Copyright (c) 1991 Silicon Graphics, Inc.
+ * Copyright (c) 1990, 1991, 1992 Sam Leffler
+ * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -49,20 +49,16 @@ typedef struct {
 	    G3_1D,			/* basic 1-d mode */
 	    G3_2D			/* optional 2-d mode */
 	} tag;
-	u_char	*bitmap;		/* bit reversal table */
+	const u_char *bitmap;		/* bit reversal table */
 	u_char	*refline;		/* reference line for 2d decoding */
 } Fax3BaseState;
 
-/* these routines are used for Group 4 (T.6) */
-#if USE_PROTOTYPES
-extern	int Fax3Decode2DRow(TIFF*, u_char *, int);
-extern	int Fax3Encode2DRow(TIFF*, u_char *, u_char *, int);
+/* these routines are used by Group 4 (T.6) */
+extern	int Fax3Decode2DRow(TIFF*, u_char*, int);
+extern	int Fax3Encode2DRow(TIFF*, u_char*, u_char*, int);
+extern	void Fax3PutBits(TIFF*, u_int, u_int);
 extern	void Fax3PutEOL(TIFF*);
-#else
-extern	int Fax3Decode2DRow();
-extern	int Fax3Encode2DRow();
-extern	void Fax3PutEOL();
-#endif
+extern	int TIFFInitCCITTFax3(TIFF*);
 
 #define	Fax3FlushBits(tif, sp) {			\
 	if ((tif)->tif_rawcc >= (tif)->tif_rawdatasize)	\

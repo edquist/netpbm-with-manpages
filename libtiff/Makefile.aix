@@ -1,9 +1,9 @@
-#	$Header: /usr/people/sam/tiff/libtiff/RCS/Makefile.aix,v 1.2 91/08/23 17:09:26 sam Exp $
+#	$Header: /usr/people/sam/tiff/libtiff/RCS/Makefile.aix,v 1.23 93/08/25 09:06:08 sam Exp $
 #
 # Tag Image File Format Library
 #
-# Copyright (c) 1988, 1989, 1990, 1991 Sam Leffler
-# Copyright (c) 1991 Silicon Graphics, Inc.
+# Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
+# Copyright (c) 1991, 1992 Silicon Graphics, Inc.
 # 
 # Permission to use, copy, modify, distribute, and sell this software and 
 # its documentation for any purpose is hereby granted without fee, provided
@@ -11,7 +11,7 @@
 # all copies of the software and related documentation, and (ii) the names of
 # Sam Leffler and Silicon Graphics may not be used in any advertising or
 # publicity relating to the software without the specific, prior written
-# permission of Stanford and Silicon Graphics.
+# permission of Sam Leffler and Silicon Graphics.
 # 
 # THE SOFTWARE IS PROVIDED "AS-IS" AND WITHOUT WARRANTY OF ANY KIND, 
 # EXPRESS, IMPLIED OR OTHERWISE, INCLUDING WITHOUT LIMITATION, ANY 
@@ -24,6 +24,9 @@
 # LIABILITY, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE 
 # OF THIS SOFTWARE.
 #
+# This Makefile is designed for IBM RS6000, AIX 3.x.
+# Check up the CONFIGURE: comments for AIX 2.2.1 and building shared library
+#
 # The library will be installed in $(DESTDIR)/lib and the included
 # files in $(DESTDIR)/include
 DESTDIR=/usr/local
@@ -32,63 +35,47 @@ AR=	/bin/ar
 #
 # SHELL, CTAGS, RANLIB and INSTALL is not defined in standard make for AIX
 #
+#	CONFIGURE: AIX2.2.1 "RANLIB=echo ranlib"
+#		( ranlib for AIX3.x is for compatibility only )
 RANLIB=/usr/bin/ranlib
 SHELL=/bin/sh
-CTAGS=ctags
+#	CONFIGURE: AIX2.2.1 "CTAGS=ctags -w"
+CTAGS=ctags -tw
 #
-# The AIX versions of install is execute by root only, or SYSV versions.
-# INSTALL=/usr/ucb/install
-INSTALL=bsdinstall
+# NOTE: The AIX versions of install is execute by root only, or SYSV versions.
+#	CONFIGURE: (The /bin/cp variant should work on both 2.2 and 3.x)
+# INSTALL=/usr/ucb/install -c -m 444
+INSTALL=/bin/cp
 #
 NULL=
 
 IPATH=	-I.
 #
-# Library-wide configuration defines:
-#    SUBFILE_COMPAT	include compat code for bad SubFileType tag
-#    JPEG_SUPPORT	add support for C-Cube JPEG tags & JPEG algorithm
-#
-# Compression configuration defines:
-#    CCITT_SUPPORT	add support for CCITT Group 3 & 4 algorithms
-#    PACKBITS_SUPPORT	add support for Macintosh PackBits algorithm
-#    LZW_SUPPORT	add support for LZW algorithm
-#    THUNDER_SUPPORT	add support for ThunderScan 4-bit RLE algorithm
-#    NEXT_SUPPORT	add support for NeXT 2-bit RLE algorithm
-#    JPEG_SUPPORT	add support for C-Cube JPEG tags & JPEG algorithm
-#
-# Note that if you change the library-wide configuration, you'll
-# need to manual force a full rebuild.  Changing the configuration
-# of which compression algorithms are included in the library is
-# automatically handled (i.e. tif_compress.o has a dependency on
-# the Makefile).
-#
-CONF_COMPRESSION=\
-	-DCCITT_SUPPORT \
-	-DPACKBITS_SUPPORT \
-	-DLZW_SUPPORT \
-	-DTHUNDER_SUPPORT  \
-	-DNEXT_SUPPORT  \
-	${NULL}
+# CONFIGURE: AIX 3.2	: add -DMMAP_SUPPORT (?)
+#            AIX 2.1.1	: -DUSE_VARARGS=1 -DUSE_PROTOTYPES=0 -DUSE_CONST=0
 CONF_LIBRARY=\
-	-Dunix \
-	-DUSE_VARARGS=0 \
-	-DUSE_PROTOTYPES=1 \
 	${NULL}
-CFLAGS=	-g ${IPATH} ${CONF_LIBRARY}
+COPTS=	-O
+CFLAGS=	${COPTS} -Dunix ${SHLIB_FLAGS} ${IPATH} ${CONF_LIBRARY}
 #
 INCS=	tiff.h tiffio.h
 SRCS=	tif_fax3.c \
 	tif_fax4.c \
+	tif_aux.c \
 	tif_ccittrle.c \
 	tif_close.c \
-	tif_compat.c \
 	tif_compress.c \
 	tif_dir.c \
+	tif_dirinfo.c \
+	tif_dirread.c \
+	tif_dirwrite.c \
 	tif_dumpmode.c \
 	tif_error.c \
+	tif_getimage.c \
 	tif_jpeg.c \
 	tif_flush.c \
 	tif_lzw.c \
+	tif_next.c \
 	tif_open.c \
 	tif_packbits.c \
 	tif_print.c \
@@ -97,22 +84,28 @@ SRCS=	tif_fax3.c \
 	tif_strip.c \
 	tif_thunder.c \
 	tif_tile.c \
+	tif_unix.c \
+	tif_version.c \
 	tif_warning.c \
 	tif_write.c \
-	tif_next.c \
 	${NULL}
 OBJS=	tif_fax3.o \
 	tif_fax4.o \
+	tif_aux.o \
 	tif_ccittrle.o \
 	tif_close.o \
-	tif_compat.o \
 	tif_compress.o \
 	tif_dir.o \
+	tif_dirinfo.o \
+	tif_dirread.o \
+	tif_dirwrite.o \
 	tif_dumpmode.o \
 	tif_error.o \
+	tif_getimage.o \
 	tif_jpeg.o \
 	tif_flush.o \
 	tif_lzw.o \
+	tif_next.o \
 	tif_open.o \
 	tif_packbits.o \
 	tif_print.o \
@@ -121,44 +114,81 @@ OBJS=	tif_fax3.o \
 	tif_swab.o \
 	tif_thunder.o \
 	tif_tile.o \
+	tif_unix.o \
+	tif_version.o \
 	tif_warning.o \
 	tif_write.o \
-	tif_next.o \
 	${NULL}
+
+# CONFIGURE: Compile libtiff as a Shared Library
+# Remove the comment if you want to build libtiff as a shared library:
+#
+#SHLIB_FLAGS=	-bM\:SRE
+
+#
 ALL=	libtiff.a
 
 all:	 ${ALL}
 
 ${ALL}:	${OBJS}
-	${AR} rc libtiff.a $?
-	${RANLIB} libtiff.a
+	@if [ -n "$(SHLIB_FLAGS)" ]; then \
+	    echo "\n\tBuilding $@ as a shared libary, assumes that" ;\
+	    echo "\t\tall .o files is compiled with $(SHLIB_FLAGS).\n" ;\
+	    set -x ;\
+	    rm -f $@~ ; \
+	    $(AR) clq $@~ $(OBJS) ;\
+	    dump -g $@~ | sed -n -e 's/^[ 	]*[0-9][0-9]*[	 ]*\([^	 .][^	 ]*\)$$/\1/p' > $@.syms ;\
+	    $(LD) -o shr.o $@~ -H512 -T512 -bM\:SRE -bE\:$@.syms -lc -lm ;\
+	    rm -f $@~ ;\
+	    $(AR) clq $@~ shr.o ;\
+	    rm -f $@.syms $@ shr.o ;\
+	    mv $@~ $@ ;\
+	else \
+	    echo "\t${AR} rc libtiff.a $?" ;\
+	    ${AR} rc libtiff.a $? ;\
+	fi
+	#	ranlib for AIX is for compatibility only
+	# ${RANLIB} libtiff.a
 
-${OBJS}: tiffio.h tiff.h tiffcompat.h tiffioP.h
-tif_compress.o: tif_compress.c Makefile
-	${CC} -c ${CFLAGS} ${CONF_COMPRESSION} tif_compress.c
-tif_dir.o: tif_dir.c Makefile
-	${CC} -c ${CFLAGS} tif_dir.c
+${OBJS}: tiffio.h tiff.h tiffcomp.h tiffiop.h tiffconf.h
 tif_fax3.o: tif_fax3.c g3states.h t4.h tif_fax3.h
 
+# CONFIGURE: Remove '-c' in AIX 2.1.1
 g3states.h: mkg3states.c t4.h
 	${CC} -o mkg3states ${CFLAGS} mkg3states.c
-	./mkg3states > g3states.h
+	./mkg3states -c > g3states.h
 
 install: all installh
-	-for i in ${ALL}; do \
-		${INSTALL} -c -m 644 $$i ${DESTDIR}/lib/$$i; \
-		${RANLIB} ${DESTDIR}/lib/$$i; \
+	-test -d ${DESTDIR}/lib || mkdir ${DESTDIR}/lib
+	-@for i in ${ALL}; do \
+	    if cmp -s $$i ${DESTDIR}/lib/$$i ; then \
+		echo "${DESTDIR}/lib/$$i is up to date" ; \
+	    else \
+		rm -f ${DESTDIR}/lib/$$i ;\
+	        echo "	${INSTALL} $$i ${DESTDIR}/lib/$$i" ; \
+	        ${INSTALL} $$i ${DESTDIR}/lib/$$i; \
+	    fi \
 	done
+	#	ranlib for AIX is for compatibility only
+	# ${RANLIB} -t ${DESTDIR}/lib/libtiff.a
 
 installh: ${INCS}
-	-for i in ${INCS}; do \
+	-test -d ${DESTDIR}/include || mkdir ${DESTDIR}/include
+	-@for i in ${INCS}; do \
 	    h=`basename $$i`; \
-	    cmp -s $$i ${DESTDIR}/include/$$h || \
-	        ${INSTALL} -c -m 444 $$i ${DESTDIR}/include/$$h; \
+	    if cmp -s $$i ${DESTDIR}/include/$$h ; then \
+		echo "${DESTDIR}/include/$$h is up to date" ; \
+	    else \
+		rm -f ${DESTDIR}/include/$$h ;\
+	        echo "	${INSTALL} $$i ${DESTDIR}/include/$$h" ; \
+	        ${INSTALL} $$i ${DESTDIR}/include/$$h; \
+	    fi \
 	done
 
-clean:
-	rm -f ${ALL} ${OBJS} core a.out mkg3states g3states.h
+clean clobber:
+	rm -f ${ALL} ${OBJS} core a.out mkg3states g3states.h err errs
  
 tags:	${SRCS}
 	${CTAGS} ${SRCS}
+
+# EOF

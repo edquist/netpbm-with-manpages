@@ -137,7 +137,7 @@ static int putRow ARGS(( FILE *fd, int row, int cols, pixel *rowpixels, char *pa
 #define MAXCOLORS 256
 static colorhash_table cht;
 
-void
+int
 main(argc, argv)
 int argc;
 char *argv[];
@@ -149,6 +149,7 @@ char *argv[];
 	pixval maxval;
 	long lmaxval, rval, gval, bval;
 	colorhist_vector chv;
+
 
 	ppm_init( &argc, argv );
 

@@ -12,7 +12,7 @@
 
 #include "ppm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -32,6 +32,7 @@ main( argc, argv )
     gray rmaxval, gmaxval, bmaxval;
     int rformat, gformat, bformat;
     pixval pmaxval;
+
 
     ppm_init( &argc, argv );
 

@@ -25,7 +25,7 @@ static void getinit ARGS(( FILE* file, short* colsP, short* rowsP, short* depthP
 static int depth_to_word_size ARGS(( int depth ));
 static unsigned int getval ARGS(( FILE* file ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -36,6 +36,7 @@ main( argc, argv )
     short rows, cols, padright, row, col;
     short depth;
     int maxval;
+
 
     pgm_init( &argc, argv );
 

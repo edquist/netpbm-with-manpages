@@ -24,15 +24,16 @@ static void flushbits ARGS(( void ));
 
 static int reversebits;
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
     {
     FILE* ifp;
     bit* bitrow;
-    int argn, rows, cols, bigcols, format, row, col, i;
+    int argn, rows, cols, format, row, col, i;
     char* usage = " [-reversebits] [pbmfile]";
+
 
     pbm_init( &argc, argv );
 
@@ -60,24 +61,16 @@ main( argc, argv )
 	pm_usage( usage );
 
     pbm_readpbminit( ifp, &cols, &rows, &format );
-    bigcols = max( 1728, cols );
-    bitrow = pbm_allocrow( bigcols );
+    bitrow = pbm_allocrow( cols );
 
     /* Write out four extra rows to get things stabilized. */
     putinit();
-    for ( col = 0; col < bigcols; ++col )
-	bitrow[col] = PBM_WHITE;
-    tofax( bitrow, bigcols );
-    tofax( bitrow, bigcols );
-    tofax( bitrow, bigcols );
-    tofax( bitrow, bigcols );
+    puteol();
 
     /* Write out bitmap. */
     for ( row = 0; row < rows; ++row )
 	{
 	pbm_readpbmrow( ifp, bitrow, cols, format );
-	for ( col = cols; col < bigcols; ++col )
-	    bitrow[col] = PBM_WHITE;
 	tofax( bitrow, cols );
 	}
 
@@ -126,15 +119,30 @@ putwhitespan(c)
     int tpos;
     tableentry* te;
 
-    if(c>=64) {
-	tpos = (c/64)-1;
-	te = mwtable+tpos;
-	c -= te->count;
-	putcode(te);
-    }
-    tpos = c;
-    te = twtable+tpos;
-    putcode(te);
+    do {
+        if(c>=64) {
+            if (c < 1792) {
+                tpos = (c - 64) / 64;
+                te = mwtable+tpos;
+                }
+            else {
+                tpos = (c - 1792) / 64;
+                if (tpos > ((2560 - 1792) / 64))
+                    tpos = (2560 - 1792) / 64;
+                te = extable+tpos;
+                }
+	    c -= te->count;
+	    putcode(te);
+        }
+        tpos = c;
+        if (tpos >= 64)
+            tpos = 63;
+        te = twtable+tpos;
+        c -= te->count;
+        putcode(te);
+        if (c)
+          putblackspan(0);
+    } while (c);
 }
 
 static void
@@ -144,15 +152,30 @@ putblackspan(c)
     int tpos;
     tableentry* te;
 
-    if(c>=64) {
-	tpos = (c/64)-1;
-	te = mbtable+tpos;
-	c -= te->count;
-	putcode(te);
-    }
-    tpos = c;
-    te = tbtable+tpos;
-    putcode(te);
+    do {
+        if(c>=64) {
+            if (c < 1792) {
+                tpos = (c - 64) / 64;
+                te = mbtable+tpos;
+                }
+            else {
+                tpos = (c - 1792) / 64;
+                if (tpos > ((2560 - 1792) / 64))
+                    tpos = (2560 - 1792) / 64;
+                te = extable+tpos;
+                }
+	    c -= te->count;
+	    putcode(te);
+        }
+        tpos = c;
+        if (tpos >= 64)
+            tpos = 63;
+        te = tbtable+tpos;
+        c -= te->count;
+        putcode(te);
+        if (c)
+          putwhitespan(0);
+    } while (c);
 }
 
 static void

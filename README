@@ -1,3 +1,58 @@
+                           N E T P B M
+                     Release 7 December 1993
+
+Netpbm is a toolkit for conversion of images between a variety of
+different formats, as well as to allow a few basic image operations.
+The package is intended to be portable to many platforms. It has been
+tested under UNIX (BSD and SYSV, e.g. SGI, Sun4, Sun386i, DEC and
+Apollo DN 3500), VMS and Amiga OS. There are also compiler directives
+in it for MS-DOS.
+
+You'll find the latest release of Netpbm at the following sites:
+* wuarchive.wustl.edu (128.252.135.4),
+  directory /graphics/graphics/packages/NetPBM
+* ikaros.fysik4.kth.se (130.237.35.2), directory /pub/netpbm.
+* ftp.informatik.uni-oldenburg.de (134.106.1.9). This site also carries
+  binaries for the Amiga.
+* peipa.essex.ac.uk (155.245.115.161), directory ipa/src/manip
+* ftp.rahul.net (192.160.13.1), directory /pub/davidsen/source
+* ftp.cs.ubc.ca, directory /ftp/archive/netpbm
+
+You'll also find a mirror site at the BBS:
+* sixhub.tmr.com, phone +1 518 3468033, in the "source" area.
+
+Netpbm is based on the widely spread Pbmplus package (release: 10 Dec 91).
+On top of that, a lot of improvements and additions have been made. After
+the latest release of Pbmplus, a lot of additional filters have been
+circulating on the net. The aim of Netpbm was, to collect these and to turn
+them into a package. This work has been performed by a group of program-
+mers all over the world. If *you* have some code to add, please contact us,
+and we will incorporate it. There is a mailing list for discussions about
+Netpbm. You post a message to the list by writing to "netpbm@fysik4.kth.se".
+If you want to be on the list, send a mail with the message "subscribe netpbm"
+to "majordomo@fysik4.kth.se". If you want to report a bug, please send
+your report to netpbm@fysik4.kth.se, and to the author of Pbmplus,
+jef@netcom.com.
+
+
+Please note, that this is not an official Pbmplus release. The code in
+this release is merely a collection of code from various sources around
+the world. Not all of the new code parts follow the high standard of
+programming of Pbmplus. We have tried to make the code portable to as
+many systems as possible, but we haven't cleaned up all routines. We hope
+that this release will help the many users of Pbmplus to upgrade their
+code all in one piece, instead of having to hunt down different code
+fragments at different sites around the world. We also hope, that our
+effort will help the author of Pbmplus, Jef Poskanzer, to make a new
+official release soon.
+
+The file Netpbm lists all new featues and functions in netpbm.
+
+Below this line follows the original README file from Pbmplus.
+
+***************************************************************
+
+
                   Extended Portable Bitmap Toolkit
                       Distribution of 10dec91
                    Previous distribution 30oct91
@@ -27,6 +82,10 @@ exception and "promotes" a file to a higher format, it lets you know.
 INSTALLATION
 
     Unpack the files.
+    If you have the TIFF library (./libtiff) and are going to use it, copy the
+      appropriate Makefile into place, read the comments in libtiff/README,
+      and edit libtiff/tiffconf.h or the Makefile to reflect your compiler and
+      options.
     Decide whether you want to use Imakefiles or Makefiles.  If you want
       to use Makefiles:
 
@@ -48,7 +107,8 @@ INSTALLATION
 	Save the original Makefiles, in case you later want to switch back
 	  to using them.
 	The usual X11 sequence of xmkmf, make Makefiles, make depend, then
-	  make should work.
+	  make should work. If you have the TIFF libraries, the second step
+	  should be "make SUBDIRS='./pbm ./pgm ./ppm ./pnm' Makefiles".
 	When you're happy that things compiled ok, make install and
 	  make install.man.
 

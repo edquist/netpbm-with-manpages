@@ -16,46 +16,53 @@
 #define PassCDebugFlags 'CDEBUGFLAGS=$(CDEBUGFLAGS)'
 
 #if BuildLibTiff
-SUBDIRS = TiffDir PbmDir PgmDir PpmDir PnmDir
+SUBDIRS = libtiff pbm pgm ppm pnm
 #else
-SUBDIRS = PbmDir PgmDir PpmDir PnmDir
+SUBDIRS = pbm pgm ppm pnm
 #endif
 
 MakeSubdirs($(SUBDIRS))
 DependSubdirs($(SUBDIRS))
 
 World::
-        @echo ""
-        @echo "Building PBMPLUS"
-        @echo ""
-        @date
-        @echo ""
+	@echo ""
+	@echo "Building PBMPLUS"
+	@echo ""
+	@date
+	@echo ""
 	$(MAKE) $(MFLAGS) Makefiles
-        $(MAKE) $(MFLAGS) clean
-        $(MAKE) $(MFLAGS) includes
-        $(MAKE) $(MFLAGS) depend
-        $(MAKE) $(MFLAGS)
-        @echo ""
-        @date
-        @echo ""
-        @echo "Full build of PBMPLUS complete."
-        @echo ""
+	$(MAKE) $(MFLAGS) clean
+	$(MAKE) $(MFLAGS) includes
+	$(MAKE) $(MFLAGS) depend
+	$(MAKE) $(MFLAGS)
+	@echo ""
+	@date
+	@echo ""
+	@echo "Full build of PBMPLUS complete."
+	@echo ""
 
 Everything::
-        @echo ""
-        @echo "Rebuilding PBMPLUS"
-        @echo ""
-        @date
-        @echo ""
-        $(MAKE) $(MFLAGS) Makefiles
-        $(MAKE) $(MFLAGS) includes
-        $(MAKE) $(MFLAGS) depend
-        $(MAKE) $(MFLAGS)
-        @echo ""
-        @date
-        @echo ""
-        @echo "Rebuild of PBMPLUS complete."
-        @echo ""
+	@echo ""
+	@echo "Rebuilding PBMPLUS"
+	@echo ""
+	@date
+	@echo ""
+	$(MAKE) $(MFLAGS) Makefiles
+	$(MAKE) $(MFLAGS) includes
+	$(MAKE) $(MFLAGS) depend
+	$(MAKE) $(MFLAGS)
+	@echo ""
+	@date
+	@echo ""
+	@echo "Rebuild of PBMPLUS complete."
+	@echo ""
+
+realclean: clean
+	@echo ""
+	@echo "Removing Makefiles"
+	@echo ""
+	rm */Makefile Makefile
+	@echo ""
 
 #if InstallIncludes
 InstallMultipleFlags(pbmplus.h,$(PBMPLUSDIR)$(PBMPLUSINCDIR),$(INSTINCFLAGS))

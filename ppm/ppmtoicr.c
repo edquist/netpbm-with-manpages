@@ -24,7 +24,7 @@ static pixel** pixels;
 static colorhash_table cht;
 static char* testimage;
 
-void
+int
 main(argc, argv)
 int argc;
 char* argv[];
@@ -43,6 +43,7 @@ char* argv[];
 	int display, expand;
 	int rleflag, winflag;
 	char* usage = "[-windowname windowname] [-expand expand] [-display display] [-rle] [ppmfile]";
+
 
 	ppm_init( &argc, argv );
 

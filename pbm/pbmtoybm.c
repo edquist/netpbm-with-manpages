@@ -21,7 +21,7 @@ static void putbit ARGS(( bit b ));
 static void putrest ARGS(( void ));
 static void putitem ARGS(( void ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -30,6 +30,7 @@ main( argc, argv )
     bit* bitrow;
     register bit* bP;
     int rows, cols, format, padright, row, col;
+
 
     pbm_init( &argc, argv );
 

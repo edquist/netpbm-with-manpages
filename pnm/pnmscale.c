@@ -10,12 +10,13 @@
 ** implied warranty.
 */
 
+#include <math.h>
 #include "pnm.h"
 
 #define SCALE 4096
 #define HALFSCALE 2048
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -27,7 +28,7 @@ main( argc, argv )
     register xel* xP;
     register xel* nxP;
     int argn, specxscale, specyscale, specxsize, specysize, specxysize;
-    int rows, cols, format, newformat, rowsread, newrows, newcols;
+    int rows, cols, format, newformat, rowsread, newrows, newcols, newpixels;
     register int row, col, needtoreadrow;
     xelval maxval;
     float xscale, yscale;
@@ -36,12 +37,17 @@ main( argc, argv )
     long* rs;
     long* gs;
     long* bs;
-    char* usage = "<s> [pnmfile]\n            -xsize|width|-ysize|-height <s> [pnmfile]\n            -xscale|-yscale <s> [pnmfile]\n            -xscale|-xsize|-width <s> -yscale|-ysize|-height <s> [pnmfile]\n            -xysize <x> <y> [pnmfile]";
+    char* usage = "<s> [pnmfile]\n \
+            -xsize|width|-ysize|-height <s> [pnmfile]\n \
+            -xscale|-yscale <s> [pnmfile]\n \
+            -xscale|-xsize|-width <s> -yscale|-ysize|-height <s> [pnmfile]\n \
+            -xysize <x> <y> [pnmfile]\n \
+            -pixels <n> [pnmfile]";
 
     pnm_init( &argc, argv );
 
     argn = 1;
-    specxscale = specyscale = specxsize = specysize = specxysize = 0;
+    specxscale = specyscale = specxsize = specysize = specxysize = newpixels = 0;
 
     while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
 	{
@@ -105,7 +111,7 @@ main( argc, argv )
 	    }
 	else if ( pm_keymatch( argv[argn], "-xysize", 3 ) )
 	    {
-	    if ( specxsize || specysize || specxscale || specyscale )
+	    if ( specxsize || specysize || specxscale || specyscale || newpixels )
 		pm_error( "can't use -xysize with any other specifiers" );
 	    ++argn;
 	    if ( argn == argc || sscanf( argv[argn], "%d", &newcols ) != 1 )
@@ -119,12 +125,22 @@ main( argc, argv )
 	    specysize = 1;
 	    specxysize = 1;
 	    }
+	else if ( pm_keymatch( argv[argn], "-pixels", 2 ) )
+	    {
+	    if ( specxsize || specysize || specxscale || specyscale )
+		pm_error( "can't use -pixels with any other specifiers" );
+	    ++argn;
+	    if ( argn == argc || sscanf( argv[argn], "%d", &newpixels ) != 1 )
+		pm_usage( usage );
+	    if ( newpixels <= 0 )
+		pm_error( "number of pixels must be greater than 0" );
+	    }
 	else
 	    pm_usage( usage );
 	++argn;
 	}
 
-    if ( ! ( specxscale || specyscale || specxsize || specysize ) )
+    if ( ! ( specxscale || specyscale || specxsize || specysize || newpixels ) )
 	{
 	/* No flags specified, so a single scale factor is required. */
 	if ( argn == argc )
@@ -163,12 +179,26 @@ main( argc, argv )
         newformat = format;
 
     /* Compute all sizes and scales. */
+    if ( newpixels )
+	if ( rows * cols <= newpixels )
+	    {
+	    newrows = rows;
+	    newcols = cols;
+	    xscale = yscale = 1.0;
+	    }
+	else
+	    {
+	    xscale = yscale =
+		sqrt( (float) newpixels / (float) cols / (float) rows );
+	    specxscale = specyscale = 1;
+	    }
+
     if ( specxysize )
 	if ( (float) newcols / (float) newrows > (float) cols / (float) rows )
 	    specxsize = 0;
 	else
 	    specysize = 0;
-
+    
     if ( specxsize )
 	xscale = (float) newcols / (float) cols;
     else if ( specxscale )

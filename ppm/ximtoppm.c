@@ -18,7 +18,7 @@ static int ReadXimHeader ARGS(( FILE *in_fp, XimImage *header ));
 static int ReadXimImage ARGS(( FILE *in_fp, XimImage *xim ));
 static int ReadImageChannel ARGS(( FILE *infp, byte *buf, unsigned int *bufsize, int encoded ));
 
-void
+int
 main( argc, argv )
     int argc;
     char *argv[];
@@ -30,6 +30,7 @@ main( argc, argv )
     int argn, rows, cols, row, mapped;
     register int col;
     pixval maxval;
+
 
     ppm_init( &argc, argv );
 

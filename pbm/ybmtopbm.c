@@ -18,7 +18,7 @@ static bit getbit ARGS(( FILE* file ));
 
 #define YBM_MAGIC  ( ( '!' << 8 ) | '!' )
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];

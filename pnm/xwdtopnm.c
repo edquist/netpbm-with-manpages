@@ -28,7 +28,7 @@ static long* longP;
 static unsigned long pixel_mask;
 static int byte_swap, byte_order, bit_order;
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];

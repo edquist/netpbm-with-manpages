@@ -546,6 +546,7 @@ ppmd_fill_drawproc( pixels, cols, rows, maxval, x, y, clientdata )
     ++(fh->n);
     }
 
+static int yx_compare ARGS((coord* c1, coord* c2));
 static int
 yx_compare( c1, c2 )
     coord* c1;

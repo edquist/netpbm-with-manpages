@@ -15,6 +15,13 @@ typedef unsigned long pixel;
 #define PPM_GETR(p) (((p) & 0x3ff00000) >> 20)
 #define PPM_GETG(p) (((p) & 0xffc00) >> 10)
 #define PPM_GETB(p) ((p) & 0x3ff)
+
+/************* added definitions *****************/
+#define PPM_PUTR(p, red) ((p) |= (((red) & 0x3ff) << 20))
+#define PPM_PUTG(p, grn) ((p) |= (((grn) & 0x3ff) << 10))
+#define PPM_PUTB(p, blu) ((p) |= ( (blu) & 0x3ff))
+/**************************************************/
+
 #define PPM_ASSIGN(p,red,grn,blu) (p) = ((pixel) (red) << 20) | ((pixel) (grn) << 10) | (pixel) (blu)
 #define PPM_EQUAL(p,q) ((p) == (q))
 
@@ -28,6 +35,13 @@ typedef struct
 #define PPM_GETR(p) ((p).r)
 #define PPM_GETG(p) ((p).g)
 #define PPM_GETB(p) ((p).b)
+
+/************* added definitions *****************/
+#define PPM_PUTR(p,red) ((p).r = (red))
+#define PPM_PUTG(p,grn) ((p).g = (grn))
+#define PPM_PUTB(p,blu) ((p).b = (blu))
+/**************************************************/
+
 #define PPM_ASSIGN(p,red,grn,blu) do { (p).r = (red); (p).g = (grn); (p).b = (blu); } while ( 0 )
 #define PPM_EQUAL(p,q) ( (p).r == (q).r && (p).g == (q).g && (p).b == (q).b )
 

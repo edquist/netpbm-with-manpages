@@ -23,124 +23,70 @@
  *                     GR-145 62 Kifissia
  *                     GREECE
  *
+ * 92/07/11 Johann Haider
+ * Changed to read from stdin if file is omitted
+ * Changed to handle line length not a multipe of 8
+ *
+ * 94/01/31 Andreas Schwab (schwab@ls5.informatik.uni-dortmund.de)
+ * Changed to remove architecture dependency and conform to
+ * PBM coding standard.
+ * Added more tests for garbage.
  */
 
 #include <assert.h>
 #include "pbm.h"
 
-/*
- * Handle systems that do CR-LF translation on reading / writing and
- * little endians (some guesswork is involved).
- */
-#ifdef MSDOS
-#define LITTLE_ENDIAN
-#endif /*MSDOS*/
-#ifdef xenix
-#define LITTLE_ENDIAN
-#endif /*xenix*/
-#ifdef sun386
-#define LITTLE_ENDIAN
-#endif /*sun386*/
-#ifdef vax
-#define LITTLE_ENDIAN
-#endif /*vax*/
+char pattern[8];
 
+static void getinit ARGS ((FILE *file, int *colsP, int *rowsP, int *padrightP,
+			   int *patlenP));
 
-/* Seek from current position */
-#ifndef SEEK_CUR
-#define SEEK_CUR 1
-#endif /*SEEK_CUR*/
-
-/*
- * File header structure
- */
-struct header {
-	short           version;/* Image file version */
-	unsigned short  hlen;	/* Header length in bytes */
-	unsigned short  planes;	/* Number of planes */
-	unsigned short  patlen;	/* Pattern definition length (bytes) */
-	unsigned short  pxlen;	/* Pixel height (microns) */
-	unsigned short  pxht;	/* Pixel height (microns) */
-	unsigned short  linewid;/* Scan line width (bytes) */
-	unsigned short  nitems;	/* Number of scan line items */
-};
-
-/*
- * Scan item header
- */
-struct line {
-	char            d1, d2;	/* Should be 0 */
-	char            d3;	/* Should be 0xff */
-	char            count;	/* Repetition count */
-};
-
-char            pattern[256];
-
-
-#ifdef LITTLE_ENDIAN
-static void byteswap ARGS(( unsigned short* data, int n ));
-#endif /*LITTLE_ENDIAN*/
-
-void
+int
 main(argc, argv)
 	int             argc;
 	char           *argv[];
 {
 	int             debug = 0;
 	FILE           *f;
-	struct header   hd;
 	int             x;
 	int             i, j, k, l;
 	int             c, cc, linerep;
 	int		rows, cols;
 	bit		*bitrow;
+	int padright, patlen;
+	char *usage = "[-debug] [gemfile]";
+	int argn = 1;
 
 	pbm_init( &argc, argv );
 
-	/* Check if the compiler alligns structures the way we want */
-	if ( sizeof( struct header ) != 16 )
-		pm_error( "sizeof( struct header ) != 16 ???" );
+	while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0')
+	  {
+	    if (pm_keymatch(argv[1], "-debug", 2))
+	      debug = 1;
+	    else
+	      pm_usage (usage);
+	    ++argn;
+	  }
 
-	if (argc > 1 && !strcmp(argv[1], "-d")) {
-		argc--;
-		argv[1] = argv[0];
-		++argv;
-		++debug;
+	if (argc == argn)
+		f = stdin;
+	else {
+		f = pm_openr (argv[argn]);
+		++argn;
 	}
 
-	if (argc != 2)
-		pm_usage("[-d] <gemfile>");
+	if (argn != argc)
+	  pm_usage (usage);
 
-	f = pm_openr( argv[1] );
+	getinit (f, &cols, &rows, &padright, &patlen);
 
-	if (fread(&hd, sizeof hd, 1, f) != 1)
-		pm_perror( "read" );
-
-#ifdef LITTLE_ENDIAN
-	byteswap((unsigned short *) &hd, sizeof hd / 2);
-#endif /*LITTLE_ENDIAN*/
-
-	for ( i = sizeof(struct header); i < hd.hlen; ++i )
-	    (void) getc(f);
-
-	if (debug) {
-		pm_message(
-			"version %d, hlen %d, planes %d, patlen %d",
-		        hd.version, hd.hlen, hd.planes, hd.patlen, 0);
-		pm_message(
-			"pxlen %d, pxht %d, linewid %d, nitems %d",
-			hd.pxlen, hd.pxht, hd.linewid, hd.nitems, 0);
-	}
-
-	cols = hd.linewid % 8 == 0 ? hd.linewid : hd.linewid + 8 - hd.linewid % 8;
-	rows = hd.nitems;
 	pbm_writepbminit( stdout, cols, rows, 0 );
-	bitrow = pbm_allocrow( cols );
+	bitrow = pbm_allocrow (cols + padright);
 
-	for (i = 0; i < hd.nitems; ) {
+	for (i = 0; i < rows; ) {
 		x = 0;
-		linerep = 0;
-		while (x < hd.linewid) {
+		linerep = 1;
+		while (x < cols) {
 			switch (c = getc(f)) {
 			case 0x80:	/* Bit String */
 				c = getc(f);	/* Byte count */
@@ -148,6 +94,9 @@ main(argc, argv)
 					pm_message(
 						"bit string of %d bytes",
 						c );
+				
+				if (x + c * 8 > cols + padright)
+				  pm_error ("bad byte count");
 				for (j = 0; j < c; ++j) {
 					cc = getc(f);
 					for (k = 0x80; k; k >>= 1) {
@@ -170,9 +119,11 @@ main(argc, argv)
                                         linerep = getc(f);
                                         break;
                                 }
-				fread(pattern, 1, hd.patlen, f);
+				fread (pattern, 1, patlen, f);
+				if (x + c * patlen * 8 > cols + padright)
+				  pm_error ("bad pattern repeat count");
 				for (j = 0; j < c; ++j)
-					for (l = 0; l < hd.patlen; ++l)
+					for (l = 0; l < patlen; ++l)
 						for (k = 0x80; k; k >>= 1) {
 							bitrow[x] = (k & pattern[l]) ? PBM_BLACK : PBM_WHITE;
 							++x;
@@ -188,9 +139,11 @@ main(argc, argv)
                                 /* each byte had eight bits DSB */
                                 l = (c & 0x80) ? PBM_BLACK : PBM_WHITE;
                                 c = (c & 0x7f) * 8;
-                                for (j = 0; j < c; ++j) {
+                                if (x + c > cols + padright)
+				  pm_error ("bad solid run repeat count");
+				for (j = 0; j < c; ++j) {
                                         bitrow[x] = l;
-                                        ++x;
+					++x;
                                 }
 				break;
 
@@ -200,32 +153,63 @@ main(argc, argv)
 			}
 		}
                 if ( debug )
-                        pm_message( "EOL" );
-                if ( x != hd.linewid )
+                        pm_message( "EOL row %d", i );
+                if (x != cols + padright)
                         pm_error( "EOL beyond edge" );
-		do {
+		while (linerep--)
+		  {
 			pbm_writepbmrow( stdout, bitrow, cols, 0 );
 			++i;
-		} while (linerep--);
+		  }
 	}
 	pm_close( f );
 	pm_close( stdout );
 	exit(0);
 }
 
-#ifdef LITTLE_ENDIAN
 static void
-byteswap(data, n)
-	unsigned short* data;
-	int             n;
+getinit (file, colsP, rowsP, padrightP, patlenP)
+     FILE *file;
+     int *colsP;
+     int *rowsP;
+     int *padrightP;
+     int *patlenP;
 {
-	register        i;
-	char           *p, c;
+  short s;
+  short headlen;
 
-	for (i = 0, p = (char *) data; i < n; ++i, ++p) {
-		c = *p;
-		*p = *(p + 1);
-		*++p = c;
-	}
+  if (pm_readbigshort (file, &s) == -1) /* Image file version */
+    pm_error ("EOF / read error");
+  if (s != 1)
+    pm_error ("unknown version number (%d)", (int) s);
+  if (pm_readbigshort (file, &headlen) == -1) /* Header length in words */
+    pm_error ("EOF / read error");
+  if (headlen < 8)
+    pm_error ("short header (%d)", (int) headlen);
+  if (pm_readbigshort (file, &s) == -1) /* Number of planes */
+    pm_error ("EOF / read error");
+  if (s != 1)
+    pm_error ("color IMG not supported");
+  if (pm_readbigshort (file, &s) == -1) /* Pattern definition length (bytes) */
+    pm_error ("EOF / read error");
+  if (s < 1 || s > 8)
+    pm_error ("illegal pattern length (%d)", (int) s);
+  *patlenP = (int) s;
+  if (pm_readbigshort (file, &s) == -1 /* Pixel height (microns) */
+      || pm_readbigshort (file, &s) == -1 /* Pixel height (microns) */
+      || pm_readbigshort (file, &s) == -1) /* Scan line width */
+    pm_error ("EOF / read error");
+  *colsP = (int) s;
+  if (pm_readbigshort (file, &s) == -1) /* Number of scan line items */
+    pm_error ("EOF / read error");
+  *rowsP = (int) s;
+  *padrightP = 7 - ((*colsP + 7) & 7);
+
+  headlen -= 8;
+  while (headlen-- > 0)
+    {
+      (void) getc (file);
+      (void) getc (file);
+    }
 }
-#endif /*LITTLE_ENDIAN*/
+

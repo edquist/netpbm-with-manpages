@@ -1,10 +1,10 @@
 #ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_close.c,v 1.16 91/07/16 16:30:48 sam Exp $";
+static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_close.c,v 1.23 93/08/25 09:16:44 sam Exp $";
 #endif
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991 Sam Leffler
- * Copyright (c) 1991 Silicon Graphics, Inc.
+ * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
+ * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -29,17 +29,10 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_close.c,v 1
 /*
  * TIFF Library.
  */
-#include "tiffioP.h"
-
-#if USE_PROTOTYPES
-extern	int TIFFFreeDirectory(TIFF*);
-#else
-extern	int TIFFFreeDirectory();
-#endif
+#include "tiffiop.h"
 
 void
-TIFFClose(tif)
-	TIFF *tif;
+TIFFClose(TIFF* tif)
 {
 	if (tif->tif_mode != O_RDONLY)
 		/*
@@ -50,11 +43,9 @@ TIFFClose(tif)
 		(*tif->tif_cleanup)(tif);
 	TIFFFreeDirectory(tif);
 	if (tif->tif_rawdata && (tif->tif_flags&TIFF_MYBUFFER))
-		free(tif->tif_rawdata);
-#ifdef MMAP_SUPPORT
+		_TIFFfree(tif->tif_rawdata);
 	if (isMapped(tif))
-		TIFFUnmapFileContents(tif->tif_base, tif->tif_size);
-#endif
-	(void) close(tif->tif_fd);
-	free((char *)tif);
+		TIFFUnmapFileContents(tif, tif->tif_base, tif->tif_size);
+	(void) TIFFCloseFile(tif);
+	_TIFFfree((char *)tif);
 }

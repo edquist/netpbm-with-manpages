@@ -3,6 +3,8 @@
 #
 # This script must be sourced - it will not work if you run it in a sub-shell.
 
+alias fitstopgm='fitstopnm'
+alias giftoppm='giftopnm'
 alias pbmcatlr='pnmcat -lr'
 alias pbmcattb='pnmcat -tb'
 alias pbmcrop='pnmcrop'
@@ -16,6 +18,7 @@ alias pbmtorast='pnmtorast'
 alias pbmtoxwd='pnmtoxwd'
 alias pbmtrnspos='pnmflip -xy'
 alias pcxtopbm='pcxtoppm'
+alias pgmtofits='pnmtofits'
 alias pgmtops='pnmtops'
 alias picttopbm='picttoppm'
 alias ppmarith='pnmarith'

@@ -14,6 +14,7 @@
 
 static char usage[] =  "[paintjetfile]";
 
+static int egetc ARGS((FILE *fp));
 static int
 egetc(fp)
 FILE *fp;
@@ -24,6 +25,7 @@ FILE *fp;
     return(c);
 }
 
+int
 main(argc, argv)
 int argc;
 char *argv[];
@@ -39,6 +41,7 @@ char *argv[];
     int argn;
     unsigned char bf[3];
     pixel *pixrow;
+
 
     ppm_init(&argc, argv);
     argn = 1;

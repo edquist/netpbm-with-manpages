@@ -48,7 +48,8 @@ int ppmd_setlinetype ARGS(( int type ));
 ** and you want them to fit together without gaps.
 */
 
-int ppmd_setlineclipping ARGS(( int clip ));
+int ppmd_setlineclip ARGS(( int clip ));
+#define ppmd_setlineclipping(x)     ppmd_setlineclip(x)
 /* Normally, ppmd_line() clips to the edges of the pixmap.  You can use this
 ** routine to disable the clipping, for example if you are using a drawproc
 ** that wants to do its own clipping.
@@ -86,7 +87,7 @@ void ppmd_filledrectangle ARGS(( pixel** pixels, int cols, int rows, pixval maxv
 ** you can draw with the outline routines.
 */
 
-char* ppmd_fill_init( );
+char* ppmd_fill_init ARGS(( void ));
 /* Returns a blank fillhandle.
 */
 

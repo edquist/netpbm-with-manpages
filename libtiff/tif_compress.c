@@ -1,10 +1,10 @@
 #ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_compress.c,v 1.23 91/08/23 17:09:25 sam Exp $";
+static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_compress.c,v 1.33 93/08/25 09:17:06 sam Exp $";
 #endif
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991 Sam Leffler
- * Copyright (c) 1991 Silicon Graphics, Inc.
+ * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
+ * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -31,57 +31,14 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_compress.c,
  *
  * Compression Scheme Configuration Support.
  */
-#include "tiffioP.h"
+#include "tiffiop.h"
 
-#if USE_PROTOTYPES
-extern	int TIFFInitDumpMode(TIFF*);
-#ifdef PACKBITS_SUPPORT
-extern	int TIFFInitPackBits(TIFF*);
-#endif
-#ifdef CCITT_SUPPORT
-extern	int TIFFInitCCITTRLE(TIFF*), TIFFInitCCITTRLEW(TIFF*);
-extern	int TIFFInitCCITTFax3(TIFF*), TIFFInitCCITTFax4(TIFF*);
-#endif
-#ifdef THUNDER_SUPPORT
-extern	int TIFFInitThunderScan(TIFF*);
-#endif
-#ifdef NEXT_SUPPORT
-extern	int TIFFInitNeXT(TIFF*);
-#endif
-#ifdef LZW_SUPPORT
-extern	int TIFFInitLZW(TIFF*);
-#endif
-#ifdef JPEG_SUPPORT
-extern	int TIFFInitJPEG(TIFF*);
-#endif
-#else
-extern	int TIFFInitDumpMode();
-#ifdef PACKBITS_SUPPORT
-extern	int TIFFInitPackBits();
-#endif
-#ifdef CCITT_SUPPORT
-extern	int TIFFInitCCITTRLE(), TIFFInitCCITTRLEW();
-extern	int TIFFInitCCITTFax3(), TIFFInitCCITTFax4();
-#endif
-#ifdef THUNDER_SUPPORT
-extern	int TIFFInitThunderScan();
-#endif
-#ifdef NEXT_SUPPORT
-extern	int TIFFInitNeXT();
-#endif
-#ifdef LZW_SUPPORT
-extern	int TIFFInitLZW();
-#endif
-#ifdef JPEG_SUPPORT
-extern	int TIFFInitJPEG();
-#endif
-#endif
-
-static	struct cscheme {
+typedef struct {
 	char*	name;
 	int	scheme;
-	int	(*init)();
-} CompressionSchemes[] = {
+	TIFFBoolMethod	init;
+} cscheme_t;
+static const cscheme_t CompressionSchemes[] = {
     { "Null",		COMPRESSION_NONE,	TIFFInitDumpMode },
 #ifdef LZW_SUPPORT
     { "LZW",		COMPRESSION_LZW,	TIFFInitLZW },
@@ -107,47 +64,75 @@ static	struct cscheme {
 };
 #define	NSCHEMES (sizeof (CompressionSchemes) / sizeof (CompressionSchemes[0]))
 
-static struct cscheme *
-findScheme(scheme)
-	int scheme;
+static const cscheme_t *
+findScheme(int scheme)
 {
-	register struct cscheme *c;
+	register const cscheme_t *c;
 
 	for (c = CompressionSchemes; c < &CompressionSchemes[NSCHEMES]; c++)
 		if (c->scheme == scheme)
 			return (c);
-	return ((struct cscheme *)0);
+	return ((const cscheme_t *)0);
 }
 
-int
-TIFFNoEncode(tif, pp, cc, s)
-	TIFF *tif;
-	u_char *pp;
-	int cc;
-	u_int s;
+static int
+TIFFNoEncode(TIFF* tif, char* method)
 {
-	struct cscheme *c = findScheme(tif->tif_dir.td_compression);
-	TIFFError(tif->tif_name, "%s encoding is not implemented", c->name);
+	const cscheme_t *c = findScheme(tif->tif_dir.td_compression);
+	TIFFError(tif->tif_name,
+	    "%s %s encoding is not implemented", c->name, method);
 	return (-1);
 }
 
 int
-TIFFNoDecode(tif, pp, cc, s)
-	TIFF *tif;
-	u_char *pp;
-	int cc;
-	u_int s;
+TIFFNoRowEncode(TIFF* tif, tidata_t pp, tsize_t cc, tsample_t s)
 {
-	struct cscheme *c = findScheme(tif->tif_dir.td_compression);
-	TIFFError(tif->tif_name, "%s decoding is not implemented", c->name);
+	return (TIFFNoEncode(tif, "scanline"));
+}
+
+int
+TIFFNoStripEncode(TIFF* tif, tidata_t pp, tsize_t cc, tsample_t s)
+{
+	return (TIFFNoEncode(tif, "strip"));
+}
+
+int
+TIFFNoTileEncode(TIFF* tif, tidata_t pp, tsize_t cc, tsample_t s)
+{
+	return (TIFFNoEncode(tif, "tile"));
+}
+
+static int
+TIFFNoDecode(TIFF* tif, char* method)
+{
+	const cscheme_t *c = findScheme(tif->tif_dir.td_compression);
+	TIFFError(tif->tif_name,
+	    "%s %s decoding is not implemented", c->name, method);
 	return (-1);
 }
 
-TIFFSetCompressionScheme(tif, scheme)
-	TIFF *tif;
-	int scheme;
+int
+TIFFNoRowDecode(TIFF* tif, tidata_t pp, tsize_t cc, tsample_t s)
 {
-	struct cscheme *c = findScheme(scheme);
+	return (TIFFNoDecode(tif, "scanline"));
+}
+
+int
+TIFFNoStripDecode(TIFF* tif, tidata_t pp, tsize_t cc, tsample_t s)
+{
+	return (TIFFNoDecode(tif, "strip"));
+}
+
+int
+TIFFNoTileDecode(TIFF* tif, tidata_t pp, tsize_t cc, tsample_t s)
+{
+	return (TIFFNoDecode(tif, "tile"));
+}
+
+int
+TIFFSetCompressionScheme(TIFF* tif, int scheme)
+{
+	const cscheme_t *c = findScheme(scheme);
 
 	if (!c) {
 		TIFFError(tif->tif_name,
@@ -156,14 +141,14 @@ TIFFSetCompressionScheme(tif, scheme)
 		return (0);
 	}
 	tif->tif_predecode = NULL;
-	tif->tif_decoderow = TIFFNoDecode;
-	tif->tif_decodestrip = TIFFNoDecode;
-	tif->tif_decodetile = TIFFNoDecode;
+	tif->tif_decoderow = TIFFNoRowDecode;
+	tif->tif_decodestrip = TIFFNoStripDecode;
+	tif->tif_decodetile = TIFFNoTileDecode;
 	tif->tif_preencode = NULL;
 	tif->tif_postencode = NULL;
-	tif->tif_encoderow = TIFFNoEncode;
-	tif->tif_encodestrip = TIFFNoEncode;
-	tif->tif_encodetile = TIFFNoEncode;
+	tif->tif_encoderow = TIFFNoRowEncode;
+	tif->tif_encodestrip = TIFFNoStripEncode;
+	tif->tif_encodetile = TIFFNoTileEncode;
 	tif->tif_close = NULL;
 	tif->tif_seek = NULL;
 	tif->tif_cleanup = NULL;

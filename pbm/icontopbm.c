@@ -14,7 +14,7 @@
 
 static void ReadIconFile ARGS(( FILE* file, int* width, int* height, short** data ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -24,6 +24,7 @@ main( argc, argv )
     register bit* bP;
     int rows, cols, row, col, shortcount, mask;
     short* data;
+
 
     pbm_init( &argc, argv );
 

@@ -12,7 +12,7 @@
 
 #include "pbm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -33,6 +33,7 @@ main( argc, argv )
     long* thiserr;
     long* nexterr;
     long* temperr;
+
 
     pbm_init( &argc, argv );
 

@@ -8,13 +8,19 @@
 ** copyright notice and this permission notice appear in supporting
 ** documentation.  This software is provided "as is" without express or
 ** implied warranty.
+**
+**
+** -nocenter option added November 1993 by Wolfgang Stuerzlinger,
+**  wrzl@gup.uni-linz.ac.at.
+**
 */
+
 
 #include "pnm.h"
 
 #define MARGIN 0.95
 
-static void putinit ARGS(( char* name, int cols, int rows, int padright, int bps, float scale, int dpi, int pagewid, int pagehgt, int format, int turnflag, int turnokflag, int rleflag ));
+static void putinit ARGS(( char* name, int cols, int rows, int padright, int bps, float scale, int dpi, int pagewid, int pagehgt, int format, int turnflag, int turnokflag, int rleflag, int center ));
 static void putitem ARGS(( void ));
 static void putxelval ARGS(( xelval xv ));
 static void putrest ARGS(( void ));
@@ -24,7 +30,7 @@ static void rleputxelval ARGS(( xelval xv ));
 static void rleflush ARGS(( void ));
 static void rleputrest ARGS(( void ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -32,20 +38,21 @@ main( argc, argv )
     FILE* ifp;
     xel* xelrow;
     register xel* xP;
-    int argn, turnflag, turnokflag, rleflag;
+    int argn, turnflag, turnokflag, rleflag, center;
     int rows, cols, format, bps, padright, row, col;
     xelval maxval, nmaxval;
     float scale, f;
     int dpi, pagewid, pagehgt;
     char name[100];
     char* cp;
-    char* usage = "[-scale <x>] [-turn|-noturn] [-rle|-runlength] [-dpi <n>] [-width <n>] [-height <n>] [-rle|-runlength] [pnmfile]";
+    char* usage = "[-scale <x>] [-dpi <n>] [-width <n>] [-height <n>] [-rle|-runlength] [-center|-nocenter] [-turn|-noturn] [pnmfile]";
 
     pnm_init( &argc, argv );
 
     argn = 1;
     scale = 1.0;
     turnflag = 0;
+    center = 1;
     turnokflag = 1;
     rleflag = 0;
     /* LaserWriter defaults. */
@@ -64,8 +71,12 @@ main( argc, argv )
 	    }
 	else if ( pm_keymatch( argv[argn], "-turn", 2 ) )
 	    turnflag = 1;
-	else if ( pm_keymatch( argv[argn], "-noturn", 2 ) )
+	else if ( pm_keymatch( argv[argn], "-noturn", 4 ) )
 	    turnokflag = 0;
+      else if ( pm_keymatch( argv[argn], "-center", 2 ) )
+          center = 1;
+      else if ( pm_keymatch( argv[argn], "-nocenter", 4 ) )
+          center = 0;
 	else if ( pm_keymatch( argv[argn], "-rle", 2 ) ||
 	          pm_keymatch( argv[argn], "-runlength", 2 ) )
 	    rleflag = 1;
@@ -130,9 +141,8 @@ main( argc, argv )
     /* Compute padding to round cols * bps up to the nearest multiple of 8. */
     padright = ( ( ( cols * bps + 7 ) / 8 ) * 8 - cols * bps ) / bps;
 
-    putinit(
-	name, cols, rows, padright, bps, scale, dpi, pagewid, pagehgt, format,
-	turnflag, turnokflag, rleflag );
+    putinit(name, cols, rows, padright, bps, scale, dpi, pagewid, pagehgt,
+	format, turnflag, turnokflag, rleflag, center );
     for ( row = 0; row < rows; ++row )
 	{
 	pnm_readpnmrow( ifp, xelrow, cols, maxval, format );
@@ -223,15 +233,15 @@ static int repeat, itembuf[128], count, repeatitem, repeatcount;
 static void
 putinit( char* name, int cols, int rows, int padright, int bps, float scale,
 	 int dpi, int pagewid, int pagehgt, int format, int turnflag,
-	 int turnokflag, int rleflag )
+	 int turnokflag, int rleflag, int center )
 #else /*__STDC__*/
 static void
 putinit( name, cols, rows, padright, bps, scale, dpi, pagewid, pagehgt, format,
-	 turnflag, turnokflag, rleflag )
+         turnflag, turnokflag, rleflag, center )
     char* name;
     int cols, rows, padright, bps;
     float scale;
-    int dpi, pagewid, pagehgt, format, turnflag, turnokflag, rleflag;
+    int dpi, pagewid, pagehgt, format, turnflag, turnokflag, rleflag, center;
 #endif /*__STDC__*/
     {
     int icols, irows, devpix;
@@ -269,8 +279,8 @@ putinit( name, cols, rows, padright, bps, scale, dpi, pagewid, pagehgt, format,
 	pm_message(
 	    "warning, image too large for page, rescaling to %g", scale );
 	}
-    llx = ( pagewid - scols ) / 2;
-    lly = ( pagehgt - srows ) / 2;
+    llx = (center) ? ( pagewid - scols ) / 2 : 0;
+    lly = (center) ? ( pagehgt - srows ) / 2 : 0;
 
     printf( "%%!PS-Adobe-2.0 EPSF-2.0\n" );
     printf( "%%%%Creator: pnmtops\n" );

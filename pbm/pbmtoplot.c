@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include "pbm.h"
 
+static void puttwo ARGS((int i));
 static void
 puttwo( i )
     int i;
@@ -21,7 +22,7 @@ puttwo( i )
     (void) putchar(i >> 8);
     }
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -30,6 +31,7 @@ main( argc, argv )
     register bit** bits;
     register int row, col, scol;
     int	rows, cols;
+
 
     pbm_init( &argc, argv );
 

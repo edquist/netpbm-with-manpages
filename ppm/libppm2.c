@@ -13,6 +13,11 @@
 #include "ppm.h"
 #include "libppm.h"
 
+static void putus ARGS((unsigned short n, FILE* file));
+static void ppm_writeppmrowplain ARGS((FILE* file, pixel* pixelrow, int cols, pixval maxval));
+#ifdef PBMPLUS_RAWBITS
+static void ppm_writeppmrowraw ARGS((FILE* file, pixel* pixelrow, int cols, pixval maxval));
+#endif /* PBMPLUS_RAWBITS */
 #if __STDC__
 void
 ppm_writeppminit( FILE* file, int cols, int rows, pixval maxval, int forceplain )
@@ -26,10 +31,14 @@ ppm_writeppminit( file, cols, rows, maxval, forceplain )
 #endif /*__STDC__*/
     {
 #ifdef PBMPLUS_RAWBITS
-    if ( maxval <= 255 && ! forceplain )
+    if ( maxval <= 255 && ! forceplain ) {
 	fprintf(
 	    file, "%c%c\n%d %d\n%d\n", PPM_MAGIC1, RPPM_MAGIC2,
 	    cols, rows, maxval );
+#ifdef VMS
+        set_outfile_binary();
+#endif
+        }
     else
 	fprintf(
 	    file, "%c%c\n%d %d\n%d\n", PPM_MAGIC1, PPM_MAGIC2,

@@ -15,16 +15,18 @@
 
 static void ReadMacPaintFile ARGS(( FILE* file, int extraskip, int* scanLineP, unsigned char Pic[MAX_LINES][BYTES_WIDE] ));
 
-void
+static unsigned char Pic[MAX_LINES][BYTES_WIDE];
+
+int
 main( argc, argv )
     int argc;
     char* argv[];
     {
     FILE* ifp;
-    unsigned char Pic[MAX_LINES][BYTES_WIDE];
     bit* bitrow;
     int argn, extraskip, scanLine, rows, cols, row, bcol, i;
     char* usage = "[-extraskip N] [macpfile]";
+
 
     pbm_init( &argc, argv );
 

@@ -13,6 +13,11 @@
  * purpose. It is provided "as is" without express or implied warranty.
  */
 
+/* Set where to install PbmPLus */
+         BINDIR = /usr/X11R6/pbmplus
+         MANDIR = /usr/X11R6/man
+      MANSUFFIX = 1p
+
 /* CONFIGURE: PBMPLUS's support for TIFF files depends on the library from
  * Sam Leffler's TIFF Software package - see the OTHER.SYSTEMS file for a
  * full description and access information.  To configure PBMPLUS to use the
@@ -166,6 +171,7 @@ PBMPLUSINCDIR = PbmplusIncDir
 #define InstallPbmplusPrograms(list,dest,flags)                             @@\
 install:: list                                                              @@\
 	MakeDir($(DESTDIR)dest)                                             @@\
+	stamp-date                                                          @@\
 	@case '${MFLAGS}' in *[i]*) set +e;; esac; \                        @@\
 	for i in list; do \                                                 @@\
 		(set -x; cd $(DESTDIR)dest; $(RM) $$i;  \                   @@\

@@ -27,7 +27,8 @@ static void header ARGS(( void ));
 
 static FILE *fdout;
 
-void main(argc, argv)
+int
+main(argc, argv)
 int argc;
 char *argv[];
 { FILE *ifp;
@@ -37,6 +38,7 @@ char *argv[];
   int lflg, rflg, tflg, bflg;
   char name[100];
   char *usage = "[-l left] [-r right] [-b bottom] [-t top] [pbmfile]";
+
 
   pbm_init( &argc, argv );
 

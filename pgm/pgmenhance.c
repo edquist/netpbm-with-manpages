@@ -12,7 +12,7 @@
 
 #include "pgm.h"
 
-void
+int
 main( argc, argv )
 int argc;
 char* argv[];
@@ -30,6 +30,7 @@ char* argv[];
     long sum, newval;
     int format;
     char* usage = "[-N] [pgmfile]  ( 1 <= N <= 9, default = 9 )";
+
 
     pgm_init( &argc, argv );
 

@@ -10,9 +10,9 @@
 ** implied warranty.
 */
 
+#include <math.h>
 #include "ppm.h"
 #include "ppmdraw.h"
-#include <math.h>
 #ifndef M_PI
 #define M_PI	3.14159265358979323846
 #endif /*M_PI*/
@@ -37,7 +37,8 @@ static float rnduni ARGS(( void ));
 static void camo ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int antiflag ));
 static void test ARGS(( pixel** pixels, int cols, int rows, pixval maxval ));
 
-void
+
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -55,6 +56,7 @@ main( argc, argv )
 #define PAT_ANTICAMO 8
 #define PAT_TEST 9
     char* usage = "-gingham|-g2|-gingham3|-g3|-madras|-tartan|-poles|-squig|-camo|-anticamo <width> <height>";
+
 
     ppm_init( &argc, argv );
 

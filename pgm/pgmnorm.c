@@ -14,7 +14,7 @@
 
 static int hist[PGM_MAXMAXVAL+1];
 
-void
+int
 main( argc, argv )
 int argc;
 char* argv[];
@@ -31,6 +31,7 @@ char* argv[];
     int bvalue, wvalue, range;
     int specbpercent, specbvalue, specwpercent, specwvalue;
     char* usage = "[-bpercent N | -bvalue N] [-wpercent N | -wvalue N] [pgmfile]";
+
 
     pgm_init( &argc, argv );
 

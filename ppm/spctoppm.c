@@ -25,7 +25,7 @@ static short sscreen[ROWS*COLS/4];
 static pixel pal[ROWS][48];
 static long colormap_length, bitmap_length;
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -35,6 +35,7 @@ main( argc, argv )
     pixel* pixelrow;
     register pixel* pP;
     int row, col;
+
 
     ppm_init( &argc, argv );
 

@@ -19,7 +19,7 @@
 
 #include "ppm.h"
 
-void
+int
 main(argc, argv)
 char **argv;
 {
@@ -31,6 +31,7 @@ char **argv;
 	pixval          maxval;
 	unsigned long   y1, y2=0, u=0, v=0, u0=0, u1, u2, v0=0, v1, v2;
 	unsigned char  *yuvbuf;
+
 
 	ppm_init(&argc, argv);
 

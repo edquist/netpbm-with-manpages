@@ -1,4 +1,4 @@
-/* version.h - define the current version of PBM, PGM, PPM, and PNM
+/* version.h - define the current version of the package
 */
 
-#define PBMPLUS_VERSION "10dec91"
+#define PBMPLUS_VERSION "Netpbm 1 March 1994"

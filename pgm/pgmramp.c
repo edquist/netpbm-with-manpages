@@ -12,7 +12,7 @@
 
 #include "pgm.h"
 
-void
+int
 main( argc, argv )
 int argc;
 char *argv[];
@@ -27,6 +27,7 @@ char *argv[];
 #define RT_RECT 3
 #define RT_ELLIP 4
     char *usage = "-lr|-tb|-rectangle|-ellipse <width> <height>";
+
 
     pgm_init( &argc, argv );
 

@@ -12,6 +12,7 @@
 
 #include "ppm.h"
 
+static int compress_row ARGS((unsigned char *op, unsigned char *oe, unsigned char *cp));
 /*
  * XXX: Only 8.5 x 11 paper
  */
@@ -84,7 +85,7 @@ unsigned char *op, *oe, *cp;
     return ce - cp;
 }
 
-void main(argc, argv)
+int main(argc, argv)
 int argc;
 char *argv[];
 {
@@ -108,6 +109,7 @@ char *argv[];
 	int resolution = C_RESOLUTION_180DPI;
 
 	char *usage = "[-center] [-xpos <pos>] [-ypos <pos>] [-gamma <val>] [-back <dark|lite>] [-rle] [-render <none|snap|bw|dither|diffuse|monodither|monodiffuse|clusterdither|monoclusterdither>] [ppmfile]";
+
 
 	ppm_init( &argc, argv );
 

@@ -38,6 +38,7 @@ void pbm_init ARGS(( int* argcP, char* argv[] ));
 bit** pbm_readpbm ARGS(( FILE* file, int* colsP, int* rowsP ));
 void pbm_readpbminit ARGS(( FILE* file, int* colsP, int* rowsP, int* formatP ));
 void pbm_readpbmrow ARGS(( FILE* file, bit* bitrow, int cols, int format ));
+char* pm_read_unknown_size ARGS(( FILE* file, long* buf ));
 
 void pbm_writepbm ARGS(( FILE* file, bit** bits, int cols, int rows, int forceplain ));
 void pbm_writepbminit ARGS(( FILE* file, int cols, int rows, int forceplain ));

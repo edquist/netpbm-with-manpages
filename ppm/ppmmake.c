@@ -12,7 +12,7 @@
 
 #include "ppm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -23,6 +23,7 @@ main( argc, argv )
     int argn, rows, cols, row;
     register int col;
     char* usage = "<color> <width> <height>";
+
 
     ppm_init( &argc, argv );
 

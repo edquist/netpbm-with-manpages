@@ -45,8 +45,15 @@
 
 */
 
-#include "pgm.h"
 #include <math.h>
+#include "pgm.h"
+
+static void gencraters ARGS((void));
+static void initseed ARGS((void));
+
+#ifndef M_PI
+#define M_PI	3.14159265358979323846
+#endif
 
 /* Definitions for obtaining random numbers. */
 
@@ -299,6 +306,7 @@ int main(argc, argv)
                   [-height|-ysize <h>] [-gamma <f>]";
 
     DepthBias = sqrt(0.5);	      /* Get exact value for depth bias */
+
 
     pgm_init(&argc, argv);
 

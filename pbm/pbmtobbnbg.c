@@ -21,7 +21,7 @@ static void write16 ARGS(( unsigned int	));
 
 static int nco;
 
-void
+int
 main(argc,argv)
 int argc;
 char **argv;
@@ -37,6 +37,7 @@ char **argv;
  int op;
  int x;
  int y;
+
 
  pbm_init( &argc, argv );
 

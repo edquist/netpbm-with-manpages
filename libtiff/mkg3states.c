@@ -1,10 +1,10 @@
 #ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/mkg3states.c,v 1.6 91/09/27 09:16:20 sam Exp $";
+static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/mkg3states.c,v 1.16 93/08/25 09:08:33 sam Exp $";
 #endif
 
 /*
- * Copyright (c) 1991 Sam Leffler
- * Copyright (c) 1991 Silicon Graphics, Inc.
+ * Copyright (c) 1991, 1992 Sam Leffler
+ * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -43,7 +43,7 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/mkg3states.c,v 
  *	code without payment of royalties or the necessity of notification as
  *	long as this notice (all the text under "LEGAL") is included.
  *
- *	Reference: $Id: mkg3states.c,v 1.6 91/09/27 09:16:20 sam Exp $
+ *	Reference: $Id: mkg3states.c,v 1.16 93/08/25 09:08:33 sam Exp $
  *
  *	This program is offered without any warranty of any kind. It includes
  *	no warranty of merchantability or fitness for any purpose. Testing and
@@ -68,7 +68,8 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/mkg3states.c,v 
  * END (from the original source)
  */
 #include <stdio.h>
-#include "prototypes.h"
+#include <stdlib.h>
+#include "tiffcomp.h"
 
 #ifndef TRUE
 #define	TRUE	1
@@ -99,13 +100,13 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/mkg3states.c,v 
 #define MODE_ERROR_1	12
 
 unsigned long
-DECLARE1(append_0, unsigned long, prefix)
+append_0(unsigned long prefix)
 {
     return (prefix + (1L<<16));
 }
 
 unsigned long
-DECLARE1(append_1, unsigned long, prefix)
+append_1(unsigned long prefix)
 {
     static unsigned short prefix_bit[16] = {
 	0x8000, 0x4000, 0x2000, 0x1000,
@@ -121,7 +122,7 @@ DECLARE1(append_1, unsigned long, prefix)
 #include "t4.h"
 
 short
-DECLARE3(search_table, unsigned long, prefix, tableentry*, tab, int, n)
+search_table(unsigned long prefix, const tableentry* tab, int n)
 {
     unsigned short len = (prefix >> 16) & 0xf;
     unsigned short code = (prefix & 0xffff) >> (16 - len);
@@ -136,13 +137,13 @@ DECLARE3(search_table, unsigned long, prefix, tableentry*, tab, int, n)
 
 #define	NCODES(a)	(sizeof (a) / sizeof (a[0]))
 short
-DECLARE1(white_run_length, unsigned long, prefix)
+white_run_length(unsigned long prefix)
 {
     return (search_table(prefix, TIFFFaxWhiteCodes, NCODES(TIFFFaxWhiteCodes)));
 }
 
 short
-DECLARE1(black_run_length, unsigned long, prefix)
+black_run_length(unsigned long prefix)
 {
     return (search_table(prefix, TIFFFaxBlackCodes, NCODES(TIFFFaxBlackCodes)));
 }
@@ -205,13 +206,13 @@ short	uncomp_mode_prefix_count = 0;
 HorizModeTable horiz_mode;
 
 short
-DECLARE1(horiz_mode_code_black, short, runlen)
+horiz_mode_code_black(short runlen)
 {
     return (runlen < 64 ? runlen + ACT_BRUNT : (runlen / 64) + ACT_BRUN);
 }
 
 short
-DECLARE1(horiz_mode_code_white, short, runlen)
+horiz_mode_code_white(short runlen)
 {
     return (runlen < 64 ? runlen + ACT_WRUNT : (runlen / 64) + ACT_WRUN);
 }
@@ -232,7 +233,6 @@ short	horiz_mode_prefix_count = 0;
 static	unsigned char bit_mask[8] =
     { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
 
-#if USE_PROTOTYPES
 void	build_null_mode_tables(void);
 short	find_horiz_mode_prefix(long, char);
 short	find_null_mode_prefix(long);
@@ -242,113 +242,150 @@ short	horiz_mode_code_black(short);
 short	horiz_mode_code_white(short);
 void	build_uncomp_mode_tables(void);
 void	write_tables(FILE*);
-#else
-void	build_null_mode_tables();
-short	find_horiz_mode_prefix();
-short	find_null_mode_prefix();
-short	null_mode_type();
-void	build_horiz_mode_tables();
-short	horiz_mode_code_black();
-short	horiz_mode_code_white();
-void	build_uncomp_mode_tables();
-void	write_tables();
-#endif
 
 int	verbose = FALSE;
+char	*storage_class = "";
+int	packoutput = TRUE;
 
 void
-DECLARE2(main, int, argc, char**, argv)
+main(int argc, char** argv)
 {
-    if (argc > 1 && strcmp(argv[1], "-v") == 0)
-	verbose = TRUE;
+    while (argc > 1 && argv[1][0] == '-') {
+	if (strcmp(argv[1], "-v") == 0) {
+	    verbose = TRUE;
+	    argc--, argv++;
+	} else if (strcmp(argv[1], "-c") == 0) {
+	    storage_class = "const ";
+	    argc--, argv++;
+	} else if (strcmp(argv[1], "-p") == 0) {
+	    packoutput = FALSE;
+	    argc--, argv++;
+	}
+    }
     build_null_mode_tables();		/* null mode decoding tables */
     if (verbose) {
-	fprintf(stderr, "%hd null mode prefixes defined\n",
-	    null_mode_prefix_count);
+	fprintf(stderr, "%d null mode prefixes defined\n",
+	    (int) null_mode_prefix_count);
 	fprintf(stderr, "building uncompressed mode scripts...\n");
     }
     build_uncomp_mode_tables();		/* uncompressed mode decoding tables */
     if (verbose) {
-	fprintf(stderr, "%hd uncompressed mode prefixes defined\n",
-	    uncomp_mode_prefix_count);
+	fprintf(stderr, "%d uncompressed mode prefixes defined\n",
+	    (int) uncomp_mode_prefix_count);
 	fprintf(stderr, "building 1D scripts...\n");
     }
     build_horiz_mode_tables();		/* 1D decoding tables */
     if (verbose)
-	fprintf(stderr, "%hd incomplete prefixes defined\n",
-	    horiz_mode_prefix_count);
+	fprintf(stderr, "%d incomplete prefixes defined\n",
+	    (int) horiz_mode_prefix_count);
     write_tables(stdout);
     exit(0);
 }
 
 void
-DECLARE3(write_null_mode_table, FILE*, fd, NullModeTable, table, char*, name)
+write_null_mode_table(FILE* fd, NullModeTable table, char* name)
 {
-    int i, j;
+    int i, j, lastNonZero;
     char* outersep;
     char* sep;
 
-    fprintf(fd, "u_char\t%s[%hd][256] = {", name, null_mode_prefix_count);
+    fprintf(fd, "%su_char\t%s[%d][256] = {", storage_class,
+	name, (int) null_mode_prefix_count);
     outersep = "";
-    for (i = 0; i < null_mode_prefix_count; i++) {
-	fprintf(fd, "%s\n/* prefix %d */ {\n", outersep, i);
-	sep = "    ";
-	for (j = 0; j < 256; j++) {
-	    fprintf(fd, "%s%2hd", sep, (short) table[i][j]);
-	    if (((j+1) % 16) == 0) {
-		fprintf(fd, ", /* %3d-%3d */\n", j-15, j);
-		sep = "    ";
-	    } else
-		sep = ",";
+    if (!packoutput) {
+	for (i = 0; i < null_mode_prefix_count; i++) {
+	    fprintf(fd, "%s\n/* prefix %d */ {\n", outersep, i);
+	    sep = "    ";
+	    for (j = 0; j < 256; j++) {
+		fprintf(fd, "%s%2d", sep, (int) table[i][j]);
+		if (((j+1) % 16) == 0) {
+		    fprintf(fd, ", /* %3d-%3d */\n", j-15, j);
+		    sep = "    ";
+		} else
+		    sep = ",";
+	    }
+	    fprintf(fd, "}");
+	    outersep = ",";
 	}
-	fprintf(fd, "}");
-	outersep = ",";
+    } else {
+	for (i = 0; i < null_mode_prefix_count; i++) {
+	    fprintf(fd, "%s{\n", outersep);
+	    for (j = 255; j > 0; j--)
+		if (table[i][j] != 0)
+		    break;
+	    sep = "";
+	    lastNonZero = j;
+	    for (j = 0; j <= lastNonZero; j++) {
+		fprintf(fd, "%s%d", sep, (int) table[i][j]);
+		if (((j+1) % 24) == 0)
+		    putc('\n', fd);
+		sep = ",";
+	    }
+	    fprintf(fd, "}");
+	    outersep = ",";
+	}
     }
     fprintf(fd, "\n};\n");
 }
 
 void
-DECLARE3(write_horiz_mode_table, FILE*, fd, HorizModeTable, table, char*, name)
+write_horiz_mode_table(FILE* fd, HorizModeTable table, char* name)
 {
-    int i, j;
+    int i, j, lastNonZero;
     char* outersep;
     char* sep;
 
-    fprintf(fd, "u_char\t%s[%hd][256] = {", name, horiz_mode_prefix_count);
+    fprintf(fd, "%s u_char\t%s[%d][256] = {", storage_class,
+	name, (int) horiz_mode_prefix_count);
     outersep = "";
-    for (i = 0; i < horiz_mode_prefix_count; i++) {
-	fprintf(fd, "%s\n/* prefix %d */ {\n", outersep, i);
-	sep = "    ";
-	for (j = 0; j < 256; j++) {
-	    fprintf(fd, "%s%3hd", sep, (short) table[i][j]);
-	    if (((j+1) % 14) == 0) {
-		fprintf(fd, ", /* %3d-%3d */\n", j-13, j);
-		sep = "    ";
-	    } else
-		sep = ",";
+    if (!packoutput) {
+	for (i = 0; i < horiz_mode_prefix_count; i++) {
+	    fprintf(fd, "%s\n/* prefix %d */ {\n", outersep, i);
+	    sep = "    ";
+	    for (j = 0; j < 256; j++) {
+		fprintf(fd, "%s%3d", sep, (int) table[i][j]);
+		if (((j+1) % 14) == 0) {
+		    fprintf(fd, ", /* %3d-%3d */\n", j-13, j);
+		    sep = "    ";
+		} else
+		    sep = ",";
+	    }
+	    fprintf(fd, "\n}");
+	    outersep = ",";
 	}
-	fprintf(fd, "\n}");
-	outersep = ",";
+    } else {
+	outersep = "";
+	for (i = 0; i < horiz_mode_prefix_count; i++) {
+	    fprintf(fd, "%s{\n", outersep);
+	    for (j = 255; j > 0; j--)
+		if (table[i][j] != 0)
+		    break;
+	    sep = "";
+	    lastNonZero = j;
+	    for (j = 0; j <= lastNonZero; j++) {
+		fprintf(fd, "%s%d", sep, (int) table[i][j]);
+		if (((j+1) % 24) == 0)
+		    putc('\n', fd);
+		sep = ",";
+	    }
+	    fprintf(fd, "}");
+	    outersep = ",";
+	}
     }
     fprintf(fd, "\n};\n");
 }
 
 void
-write_define(fd, name, value, comment)
-    FILE *fd;
-    char *name;
-    int value;
-    char *comment;
+write_define(FILE* fd, char* name, int value, char* comment)
 {
     fprintf(fd, "#define\t%s\t%d", name, value);
-    if (comment)
+    if (!packoutput && comment)
 	fprintf(fd, "\t/* %s */", comment);
     fprintf(fd, "\n");
 }
 
 void
-write_preamble(fd)
-    FILE *fd;
+write_preamble(FILE* fd)
 {
     fprintf(fd, "%s\n",
 "/* DO NOT EDIT THIS FILE, IT WAS AUTOMATICALLY CREATED BY mkg3state */");
@@ -402,20 +439,34 @@ write_preamble(fd)
 }
 
 void
-write_tables(fd)
-    FILE* fd;
+extern_table(FILE* fd, char* name)
+{
+    fprintf(fd, "extern\t%su_char %s[][256];\n", storage_class, name);
+}
+
+void
+write_tables(FILE* fd)
 {
     write_preamble(fd);
+    fprintf(fd, "#ifdef G3STATES\n");
     write_null_mode_table(fd, null_mode, "TIFFFax2DMode");
     write_null_mode_table(fd, null_mode_next_state, "TIFFFax2DNextState");
     write_null_mode_table(fd, uncomp_mode, "TIFFFaxUncompAction");
     write_null_mode_table(fd, uncomp_mode_next_state, "TIFFFaxUncompNextState");
     write_horiz_mode_table(fd, horiz_mode, "TIFFFax1DAction");
     write_horiz_mode_table(fd, horiz_mode_next_state, "TIFFFax1DNextState");
+    fprintf(fd, "#else\n");
+    extern_table(fd, "TIFFFax2DMode");
+    extern_table(fd, "TIFFFax2DNextState");
+    extern_table(fd, "TIFFFaxUncompAction");
+    extern_table(fd, "TIFFFaxUncompNextState");
+    extern_table(fd, "TIFFFax1DAction");
+    extern_table(fd, "TIFFFax1DNextState");
+    fprintf(fd, "#endif\n");
 }
 
 short
-DECLARE1(find_null_mode_prefix, long, prefix)
+find_null_mode_prefix(long prefix)
 {
     short j1;
 
@@ -429,14 +480,14 @@ DECLARE1(find_null_mode_prefix, long, prefix)
 	exit(1);
     }
     if (verbose)
-	fprintf(stderr, "adding null mode prefix[%hd] 0x%lx\n",
-	    null_mode_prefix_count, prefix);
+	fprintf(stderr, "adding null mode prefix[%d] 0x%lx\n",
+	    (int) null_mode_prefix_count, prefix);
     null_mode_prefix[null_mode_prefix_count++] = prefix;
     return (null_mode_prefix_count-1);
 }
 
 short
-DECLARE2(find_horiz_mode_prefix, long, prefix, char, color)
+find_horiz_mode_prefix(long prefix, char color)
 {
     short j1;
 
@@ -452,8 +503,8 @@ DECLARE2(find_horiz_mode_prefix, long, prefix, char, color)
     }
     /* OK, there's room... */
     if (verbose)
-	fprintf(stderr, "\nhoriz mode prefix %hd, color %c = 0x%lx ",
-	    horiz_mode_prefix_count, "WB"[color], prefix);
+	fprintf(stderr, "\nhoriz mode prefix %d, color %c = 0x%lx ",
+	    (int) horiz_mode_prefix_count, "WB"[color], prefix);
     horiz_mode_prefix[horiz_mode_prefix_count] = prefix;
     horiz_mode_color[horiz_mode_prefix_count] = color;
     horiz_mode_prefix_count++;
@@ -461,7 +512,7 @@ DECLARE2(find_horiz_mode_prefix, long, prefix, char, color)
 }
 
 short
-DECLARE1(find_uncomp_mode_prefix, long, prefix)
+find_uncomp_mode_prefix(long prefix)
 {
     short j1;
 
@@ -475,14 +526,14 @@ DECLARE1(find_uncomp_mode_prefix, long, prefix)
 	exit(1);
     }
     if (verbose)
-	fprintf(stderr, "adding uncomp mode prefix[%hd] 0x%lx\n",
-	    uncomp_mode_prefix_count, prefix);
+	fprintf(stderr, "adding uncomp mode prefix[%d] 0x%lx\n",
+	    (int) uncomp_mode_prefix_count, prefix);
     uncomp_mode_prefix[uncomp_mode_prefix_count++] = prefix;
     return (uncomp_mode_prefix_count-1);
 }
 
 short
-DECLARE1(null_mode_type, long, prefix)
+null_mode_type(long prefix)
 {
     switch (prefix) {
     case 0x18000L: return (MODE_VERT_V0);	/* 1 */
@@ -509,7 +560,7 @@ DECLARE1(null_mode_type, long, prefix)
 }
 
 short
-DECLARE1(uncomp_mode_type, long, prefix)
+uncomp_mode_type(long prefix)
 {
     short code;
     short len;
@@ -534,7 +585,7 @@ DECLARE1(uncomp_mode_type, long, prefix)
 #define	BASESTATE(b)	((unsigned char) ((b) & 0x7))
 
 void
-build_null_mode_tables()
+build_null_mode_tables(void)
 {
     short prefix;
 
@@ -603,7 +654,7 @@ build_null_mode_tables()
 }
 
 void
-build_horiz_mode_tables()
+build_horiz_mode_tables(void)
 {
     unsigned short byte;
     short prefix;
@@ -697,7 +748,7 @@ build_horiz_mode_tables()
 }
 
 void
-build_uncomp_mode_tables()
+build_uncomp_mode_tables(void)
 {
     short prefix;
 

@@ -25,7 +25,7 @@
 /* x must be signed for the following to work correctly */
 #define limit(x) (((x>0xffffff)?0xff0000:((x<=0xffff)?0:x&0xff0000))>>16)
 
-void
+int
 main(argc, argv)
 	char          **argv;
 {
@@ -34,6 +34,7 @@ main(argc, argv)
 	int             argn, rows, cols, row, i;
 	char           *usage = "<width> <height> [yuvfile]";
 	long  *yuvbuf;
+
 
 	ppm_init(&argc, argv);
 

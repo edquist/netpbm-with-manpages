@@ -14,7 +14,7 @@
 
 static xelval newvals[PNM_MAXMAXVAL+1];
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];

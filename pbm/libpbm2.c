@@ -13,6 +13,7 @@
 #include "pbm.h"
 #include "libpbm.h"
 
+static bit pbm_getbit ARGS((FILE *));
 static bit
 pbm_getbit( file )
     FILE* file;

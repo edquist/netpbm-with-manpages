@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include "pbm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -29,6 +29,10 @@ again:
 	{
 	++argv;
 	--argc;
+	if(!*argv)	{
+		fprintf(stderr, "Usage: pbmmerge pbm_program_name [args ...]\n");
+		exit(1);
+		}
 	goto again;
 	}
 
@@ -42,25 +46,32 @@ again:
     TRY( "gemtopbm", gemtopbm_main );
     TRY( "macptopbm", macptopbm_main );
     TRY( "mgrtopbm", mgrtopbm_main );
+    TRY( "pbmclean", pbmclean_main );
     TRY( "pbmlife", pbmlife_main );
     TRY( "pbmmake", pbmmake_main );
     TRY( "pbmmask", pbmmask_main );
+    TRY( "pbmpscale", pbmpscale_main );
     TRY( "pbmreduce", pbmreduce_main );
     TRY( "pbmtext", pbmtext_main );
     TRY( "pbmto10x", pbmto10x_main );
+    TRY( "pbmto4425", pbmto4425_main );
     TRY( "pbmtoascii", pbmtoascii_main );
     TRY( "pbmtoatk", pbmtoatk_main );
     TRY( "pbmtobbnbg", pbmtobbnbg_main );
     TRY( "pbmtocmuwm", pbmtocmuwm_main );
+    TRY( "pbmtoepsi", pbmtoepsi_main );
     TRY( "pbmtoepson", pbmtoepson_main );
     TRY( "pbmtog3", pbmtog3_main );
     TRY( "pbmtogem", pbmtogem_main );
     TRY( "pbmtogo", pbmtogo_main );
     TRY( "pbmtoicon", pbmtoicon_main );
     TRY( "pbmtolj", pbmtolj_main );
+    TRY( "pbmtoln03", pbmtoln03_main );
+    TRY( "pbmtolps", pbmtolps_main );
     TRY( "pbmtomacp", pbmtomacp_main );
     TRY( "pbmtomgr", pbmtomgr_main );
     TRY( "pbmtopi3", pbmtopi3_main );
+    TRY( "pbmtopk", pbmtopk_main );
     TRY( "pbmtoplot", pbmtoplot_main );
     TRY( "pbmtoptx", pbmtoptx_main );
     TRY( "pbmtox10bm", pbmtox10bm_main );
@@ -69,6 +80,7 @@ again:
     TRY( "pbmtozinc", pbmtozinc_main );
     TRY( "pbmupc", pbmupc_main );
     TRY( "pi3topbm", pi3topbm_main );
+    TRY( "pktopbm", pktopbm_main );
     TRY( "xbmtopbm", xbmtopbm_main );
     TRY( "ybmtopbm", ybmtopbm_main );
 

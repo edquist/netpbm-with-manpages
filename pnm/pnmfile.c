@@ -14,7 +14,7 @@
 
 static void describe_one ARGS(( char* name, FILE* file ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];

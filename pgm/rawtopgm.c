@@ -10,9 +10,11 @@
 ** implied warranty.
 */
 
+#include <math.h>
 #include "pgm.h"
 
-void
+
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -23,9 +25,13 @@ main( argc, argv )
     int argn, headerskip, row, i;
     float rowskip, toskip;
     register int col, val;
-    int rows, cols;
-    char* usage = "[-headerskip N] [-rowskip N] <width> <height> [rawfile]";
-    double atof();
+    int rows=0, cols=0, topbottom=0;
+    char* buf = NULL;
+    char* pos;
+    long nread = 0;
+    char* usage = "[-headerskip N] [-rowskip N] [-tb|-topbottom] [<width> <height>] [rawfile]";
+    /* double atof();   should be declared by math.h */
+
 
     pgm_init( &argc, argv );
 
@@ -49,18 +55,23 @@ main( argc, argv )
 		pm_usage( usage );
 	    rowskip = atof( argv[argn] );
 	    }
+	else if ( pm_keymatch( argv[argn], "-tb", 2 ) ||
+		 pm_keymatch( argv[argn], "-topbottom", 2 ))
+	    {
+		topbottom=1;
+	    }
 	else
 	    pm_usage( usage );
 	++argn;
 	}
 
-    if ( argn + 2 > argc )
-	pm_usage( usage );
+    if ( argn + 2 <= argc ) { /* Read cols and rows */
 
-    cols = atoi( argv[argn++] );
-    rows = atoi( argv[argn++] );
-    if ( cols <= 0 || rows <= 0 )
-	pm_usage( usage );
+	cols = atoi( argv[argn++] );
+	rows = atoi( argv[argn++] );
+	if ( cols <= 0 || rows <= 0 )
+	    pm_usage( usage );
+    }
 
     if ( argn < argc )
 	{
@@ -73,34 +84,65 @@ main( argc, argv )
     if ( argn != argc )
 	pm_usage( usage );
 
-    pgm_writepgminit( stdout, cols, rows, (gray) 255, 0 );
-    grayrow = pgm_allocrow( cols );
+    if (cols==0 || topbottom) {
+	buf = pm_read_unknown_size( ifp, &nread );
+	if (cols==0) {
+	    rows = cols = (int) sqrt((double) nread);
+	    if (rows*cols+headerskip != nread)
+		pm_error( "Not a quadratic input picture" );
+	    pos = buf;
+	    pm_message( "Image size: %d cols, %d rows", cols, rows);
+	}
+    }
+
     for ( i = 0; i < headerskip; ++i )
+	if (nread)
+	    pos++;
+	else
 	{
-	val = getc( ifp );
-	if ( val == EOF )
-	    pm_error( "EOF / read error" );
+	    val = getc( ifp );
+	    if ( val == EOF )
+		pm_error( "EOF / read error" );
 	}
     toskip = 0.00001;
+
+    pgm_writepgminit( stdout, cols, rows, (gray) 255, 0 );
+    grayrow = pgm_allocrow( cols );
+
     for ( row = 0; row < rows; ++row)
-	{
+    {
+	if (topbottom)
+	    pos = buf + (rows-row-1) * cols + headerskip;
 	for ( col = 0, gP = grayrow; col < cols; ++col )
+	    if (nread)
 	    {
-	    val = getc( ifp );
-	    if ( val == EOF )
-		pm_error( "EOF / read error" );
-	    *gP++ = val;
+		*gP++ = *pos++;
+	    }
+	    else
+	    {
+		val = getc( ifp );
+		if ( val == EOF )
+		    pm_error( "EOF / read error" );
+		*gP++ = val;
 	    }
 	for ( toskip += rowskip; toskip >= 1.0; toskip -= 1.0 )
+	    if (nread)
 	    {
-	    val = getc( ifp );
-	    if ( val == EOF )
-		pm_error( "EOF / read error" );
+		pos++;
+	    }
+	    else
+	    {
+		val = getc( ifp );
+		if ( val == EOF )
+		    pm_error( "EOF / read error" );
 	    }
 	pgm_writepgmrow( stdout, grayrow, cols, (gray) 255, 0 );
-	}
+    }
+
+    if (nread)
+	free(buf);
     pm_close( ifp );
     pm_close( stdout );
 
     exit( 0 );
-    }
+}

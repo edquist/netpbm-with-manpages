@@ -16,7 +16,7 @@
 static void getinit ARGS(( FILE* file, int* colsP, int* rowsP, int* depthP, int* padrightP ));
 static bit getbit ARGS(( FILE* file ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -25,6 +25,7 @@ main( argc, argv )
     bit* bitrow;
     register bit* bP;
     int rows, cols, depth, padright, row, col;
+
 
     pbm_init( &argc, argv );
 

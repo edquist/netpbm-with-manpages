@@ -16,7 +16,7 @@ static void leftright ARGS(( int* aP, int* bP, int* cP, int* dP, int* eP, int* f
 static void topbottom ARGS(( int* aP, int* bP, int* cP, int* dP, int* eP, int* fP ));
 static void transpose ARGS(( int* aP, int* bP, int* cP, int* dP, int* eP, int* fP ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -26,7 +26,6 @@ main( argc, argv )
     int a, b, c, d, e, f;
     register int row, col, newrow, newcol;
     xelval maxval;
-    void leftright(), topbottom(), transpose();
     char* usage = "[-leftright|-lr] [-topbottom|-tb] [-transpose|-xy]\n            [-rotate90|-r90|-ccw] [-rotate270|r270|-cw]\n            [-rotate180|-r180] [pnmfile]";
 
     pnm_init( &argc, argv );

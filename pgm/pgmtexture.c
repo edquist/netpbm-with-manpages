@@ -40,8 +40,8 @@
 **             correlation function.
 */
 
-#include "pgm.h"
 #include <math.h>
+#include "pgm.h"
 
 #define RADIX 2.0
 #define EPSILON 0.000000001
@@ -65,14 +65,30 @@
 #define DOT fprintf(stderr,".")
 #define SWAP(a,b) {y=(a);(a)=(b);(b)=y;}
 
-void results (), hessenberg (), mkbalanced (), reduction (), simplesrt ();
-float f1_asm (), f2_contrast (), f3_corr (), f4_var (), f5_idm (),
- f6_savg (), f7_svar (), f8_sentropy (), f9_entropy (), f10_dvar (),
- f11_dentropy (), f12_icorr (), f13_icorr (), f14_maxcorr (), *vector (),
- **matrix ();
+float f1_asm ARGS((float **P, int Ng));
+float f2_contrast ARGS((float **P, int Ng));
+float f3_corr ARGS((float **P, int Ng));
+float f4_var ARGS((float **P, int Ng));
+float f5_idm ARGS((float **P, int Ng));
+float f6_savg ARGS((float **P, int Ng));
+float f7_svar ARGS((float **P, int Ng, float S));
+float f8_sentropy ARGS((float **P, int Ng));
+float f9_entropy ARGS((float **P, int Ng));
+float f10_dvar ARGS((float **P, int Ng));
+float f11_dentropy ARGS((float **P, int Ng));
+float f12_icorr ARGS((float **P, int Ng));
+float f13_icorr ARGS((float **P, int Ng));
+float f14_maxcorr ARGS((float **P, int Ng));
+float *vector ARGS((int nl, int nh));
+float **matrix ARGS((int nrl, int nrh, int ncl, int nch));
+void results ARGS((char *c, float *a));
+void simplesrt ARGS((int n, float arr[]));
+void mkbalanced ARGS((float **a, int n));
+void reduction ARGS((float **a, int n));
+void hessenberg ARGS((float **a, int n, float wr[], float wi[]));
 
-
-void main (argc, argv)
+int
+main (argc, argv)
   int argc;
   char *argv[];
 {
@@ -87,6 +103,7 @@ void main (argc, argv)
   float icorr[4], maxcorr[4];
   gray maxval, nmaxval;
   char *usage = "[-d <d>] [pgmfile]";
+
 
     pgm_init( &argc, argv );
 

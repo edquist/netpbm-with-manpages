@@ -28,7 +28,7 @@ static void put_rgb ARGS(( pixel* pP, pixval maxval ));
 
 /* Routines. */
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -47,6 +47,7 @@ main( argc, argv )
     char* usage = "[-name <tganame>] [-mono|-cmap|-rgb] [-norle] [ppmfile]";
     struct ImageHeader tgaHeader;
 
+
     ppm_init( &argc, argv );
     out_name[0] = '\0';
 
@@ -54,6 +55,7 @@ main( argc, argv )
     argn = 1;
     tgaHeader.ImgType = TGA_Null;
     rle_flag = 1;
+    /* Check for command line options. */
     while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
         {
         if ( pm_keymatch( argv[argn], "-name", 2 ) )

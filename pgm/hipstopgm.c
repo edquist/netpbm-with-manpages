@@ -39,7 +39,7 @@ struct HIPS_Header {
 static void read_hips_header ARGS(( FILE* fd, struct HIPS_Header* hP ));
 static void read_line ARGS(( FILE* fd, char* buf, int size ));
 
-void
+int
 main( argc, argv )
 int argc;
 char* argv[];
@@ -52,6 +52,7 @@ char* argv[];
     int maxval;
     int rows, cols;
     struct HIPS_Header h;
+
 
     pgm_init( &argc, argv );
 

@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include "pgm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -25,6 +25,7 @@ main( argc, argv )
     int argn, rows, cols, row;
     register int brow, col;
     char* usage = "[pgmfile]";
+
 
     pgm_init( &argc, argv );
 

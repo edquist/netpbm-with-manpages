@@ -53,7 +53,7 @@ static void putbit ARGS(( bit b ));
 static void putrest ARGS(( void ));
 static void putitem ARGS(( void ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -70,6 +70,7 @@ main( argc, argv )
     unsigned char buffer[BUFSIZE];
     unsigned char outbuffer[2*(BUFSIZE+1)];	/* Worst case.  Should malloc */
     char* usage = "[-c] [pbmfile]";
+
 
     pbm_init( &argc, argv );
 

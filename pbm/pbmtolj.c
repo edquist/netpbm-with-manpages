@@ -12,6 +12,11 @@
 **              now runs OK on HP-UX 6.0 with X10R4 and HP Laserjet II
 **      Bo Thide', Swedish Institute of Space Physics, Uppsala <bt@irfu.se>
 **
+**	Flags added December, 1993:
+**		-noreset to suppress printer reset code
+**		-float to suppress positioning code (such as it is)
+**	Wim Lewis, Seattle <wiml@netcom.com>
+**
 ** Copyright (C) 1988 by Jef Poskanzer and Michael Haberler.
 **
 ** Permission to use, copy, modify, and distribute this software and its
@@ -25,13 +30,15 @@
 #include "pbm.h"
 
 static int dpi = 75;
+static int floating = 0;  /* suppress the ``ESC & l 0 E'' ? */
+static int resets = 3;    /* bit mask for when to emit printer reset seq */
 
 static void putinit ARGS(( void ));
 static void putbit ARGS(( bit b ));
 static void putrest ARGS(( void ));
 static void putitem ARGS(( void ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -41,20 +48,28 @@ main( argc, argv )
     register bit* bP;
     int argn, rows, cols, format, rucols, padright, row;
     register int nzcol, col;
-    char* usage = "[-resolution N] [pbmfile]\n\tresolution = [75|100|150|300] (dpi)";
+    char* usage = "[-noreset|-float|-resolution N] [pbmfile]\n\tresolution = [75|100|150|300] (dpi)";
 
     pbm_init( &argc, argv );
 
     argn = 1;
 
     /* Check for flags. */
-    if ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
+    while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
 	{
 	if ( pm_keymatch( argv[argn], "-resolution", 2 ) )
 	    {
 	    ++argn;
 	    if ( argn == argc || sscanf( argv[argn], "%d", &dpi ) != 1 )
 		pm_usage( usage );
+	    }
+	else if ( pm_keymatch( argv[argn], "-float", 2 ) )
+	    {
+	    floating = 1;
+	    }
+	else if ( pm_keymatch( argv[argn], "-noreset", 2 ) )
+	    {
+	    resets = 0;
 	    }
 	else
 	    pm_usage( usage );
@@ -109,11 +124,17 @@ static int item, bitsperitem, bitshift, itemsperline, firstitem;
 static void
 putinit( )
     {
-    /* Printer reset. */
-    printf("\033E");
+    if(resets & 1)
+	{
+	/* Printer reset. */
+	printf("\033E");
+	}
 
-    /* Ensure top margin is zero */
-    printf("\033&l0E");
+    if(!floating)
+	{
+	/* Ensure top margin is zero */
+	printf("\033&l0E");
+	}
 
     /* Set raster graphics resolution */
     printf("\033*t%dR",dpi);
@@ -156,8 +177,11 @@ putrest( )
     /* end raster graphics */
     printf( "\033*rB" );
 
-    /* Printer reset. */
-    printf("\033E");
+    if(resets & 2)
+	{
+	/* Printer reset. */
+	printf("\033E");
+	}
     }
 
 static void

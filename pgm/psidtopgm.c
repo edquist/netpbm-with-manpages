@@ -14,7 +14,8 @@
 
 static int gethexit ARGS(( FILE* ifp ));
 
-void
+
+int
 main( argc, argv )
 int argc;
 char* argv[];
@@ -27,6 +28,7 @@ char* argv[];
     int maxval;
     int rows, cols, bitspersample;
     char* usage = "<width> <height> <bits/sample> [imagedata]";
+
 
     pgm_init( &argc, argv );
 

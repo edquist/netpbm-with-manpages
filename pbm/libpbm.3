@@ -148,6 +148,17 @@ This function combines
 .BR pbm_allocarray()
 and
 .BR pbm_readpbmrow() .
+.Ss
+char* pm_read_unknown_size( FILE* fp, long* nread )
+.Se
+Read an entire file or input stream of unknown size to a buffer.
+Allocate memory more memory as needed. The calling routine has
+to free the allocated buffer with
+.BR free() .
+.BR pm_read_unknown_size()
+returns a pointer to the allocated buffer. The
+.BR nread
+argument returns the number of bytes read.
 .SS WRITING FILES
 .Ss
 void pbm_writepbminit( FILE* fp, int cols, int rows, int forceplain )

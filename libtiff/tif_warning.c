@@ -1,10 +1,10 @@
 #ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_warning.c,v 1.12 91/08/19 15:22:25 sam Exp $";
+static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_warning.c,v 1.16 93/08/25 09:35:10 sam Exp $";
 #endif
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991 Sam Leffler
- * Copyright (c) 1991 Silicon Graphics, Inc.
+ * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
+ * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -29,12 +29,11 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_warning.c,v
 /*
  * TIFF Library.
  */
+#include "tiffiop.h"
 #include <stdio.h>
-#include "tiffioP.h"
-#include "prototypes.h"
 
 static void
-DECLARE3(defaultHandler, char*, module, char*, fmt, va_list, ap)
+defaultHandler(const char* module, const char* fmt, va_list ap)
 {
 	if (module != NULL)
 		fprintf(stderr, "%s: ", module);
@@ -46,7 +45,7 @@ DECLARE3(defaultHandler, char*, module, char*, fmt, va_list, ap)
 static TIFFErrorHandler _warningHandler = defaultHandler;
 
 TIFFErrorHandler
-DECLARE1(TIFFSetWarningHandler, TIFFErrorHandler, handler)
+TIFFSetWarningHandler(TIFFErrorHandler handler)
 {
 	TIFFErrorHandler prev = _warningHandler;
 	_warningHandler = handler;
@@ -54,19 +53,11 @@ DECLARE1(TIFFSetWarningHandler, TIFFErrorHandler, handler)
 }
 
 void
-#if USE_PROTOTYPES
-TIFFWarning(char *module, char *fmt, ...)
-#else
-/*VARARGS2*/
-TIFFWarning(module, fmt, va_alist)
-	char *module;
-	char *fmt;
-	va_dcl
-#endif
+TIFFWarning(const char* module, const char* fmt, ...)
 {
 	if (_warningHandler) {
 		va_list ap;
-		VA_START(ap, fmt);
+		va_start(ap, fmt);
 		(*_warningHandler)(module, fmt, ap);
 		va_end(ap);
 	}

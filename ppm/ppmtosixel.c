@@ -13,6 +13,11 @@
 #include "ppm.h"
 #include "ppmcmap.h"
 
+int WriteHeader ARGS((void));
+int WriteColorMap ARGS((colorhist_vector chv, int colors, pixval maxval));
+int WriteRawImage ARGS((colorhash_table cht, int rows, int cols));
+int WritePackedImage ARGS((colorhash_table cht, int rows, int cols));
+int WriteEnd ARGS((void));
 #define MAXVAL 100
 #define MAXCOLORS 256
 
@@ -25,7 +30,7 @@ static pixel** pixels;   /* stored ppm pixmap input */
 static colorhash_table cht;
 int margin;
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -37,6 +42,7 @@ main( argc, argv )
     pixval maxval;
     colorhist_vector chv;
     char* usage = "[-raw] [-margin] [ppmfile]";
+
 
     ppm_init( &argc, argv );
 

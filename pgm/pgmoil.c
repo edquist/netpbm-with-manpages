@@ -15,7 +15,7 @@
 
 static int hist[PGM_MAXMAXVAL+1];
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -28,6 +28,7 @@ main( argc, argv )
     register int col, drow, dcol;
     int i;
     char* usage = "[-n <n>] [pgmfile]";
+
 
     pgm_init( &argc, argv );
 

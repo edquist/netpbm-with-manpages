@@ -24,53 +24,70 @@
 #include <stdio.h>
 #include "pbm.h"
 
-/*
- * File header structure
- */
-struct header {
-	short		res;		/* resolution */
-	short		pal[16];	/* palette */
-};
-
-void
+int
 main(argc, argv)
 	int             argc;
 	char           *argv[];
 {
 	int             debug = 0;
 	FILE           *f;
-	struct header   hd;
 	int             x;
 	int             i, k;
 	int             c;
 	int		rows, cols;
 	bit		*bitrow;
+	short res;
+	int black, white;
+	char *usage = "[-debug] [pi3file]";
+	int argn = 1;
 
 	pbm_init( &argc, argv );
 
-	if (argc > 1 && !strcmp(argv[1], "-d")) {
-		--argc;
-		argv[1] = argv[0];
-		++argv;
-		debug = 1;
-	}
+	while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0')
+	  {
+	    if (pm_keymatch(argv[1], "-debug", 2))
+	      debug = 1;
+	    else
+	      pm_usage (usage);
+	    ++argn;
+	  }
 
-	if (argc == 1)
+	if (argn == argc)
 	    f = stdin;
-	else if (argc == 2)
-	    f = pm_openr( argv[1] );
 	else
-		pm_usage("[-d] [pi3file]");
+	  {
+	    f = pm_openr (argv[argn]);
+	    ++argn;
+	  }
 
-	if (fread(&hd, sizeof hd, 1, f) != 1)
-		pm_perror( "read" );
+	if (argn != argc)
+	  pm_usage (usage);
+
+	if (pm_readbigshort (f, &res) == -1)
+		pm_error ("EOF / read error");
 
 	if (debug)
-		pm_message( "resolution is %d", hd.res );
+		pm_message ("resolution is %d", res);
 
 	/* only handles hi-rez 640x400 */
-	if (hd.res != 2)
+	if (res != 2)
 		pm_error( "bad resolution" );
+
+	pm_readbigshort (f, &res);
+	if (res == 0)
+	  {
+	    black = PBM_WHITE;
+	    white = PBM_BLACK;
+	  }
+	else
+	  {
+	    black = PBM_BLACK;
+	    white = PBM_WHITE;
+	  }
+
+	for (i = 1; i < 16; i++)
+	  if (pm_readbigshort (f, &res) == -1)
+	    pm_error ("EOF / read error");
 
 	cols = 640;
 	rows = 400;
@@ -83,7 +100,7 @@ main(argc, argv)
 			if ((c = getc(f)) == EOF)
 				pm_error( "end of file reached" );
 			for (k = 0x80; k; k >>= 1) {
-				bitrow[x] = (k & c) ? PBM_BLACK : PBM_WHITE;
+				bitrow[x] = (k & c) ? black : white;
 				++x;
 			}
 		}

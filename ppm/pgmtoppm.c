@@ -12,7 +12,7 @@
 
 #include "ppm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -32,6 +32,7 @@ main( argc, argv )
     char* color1;
     pixval red0, grn0, blu0, red1, grn1, blu1;
     char* usage = "<colorspec> [pgmfile]\n                 <colorspec1>,<colorspec2> [pgmfile]\n                 -map mapfile [pgmfile]";
+
 
     ppm_init( &argc, argv );
 

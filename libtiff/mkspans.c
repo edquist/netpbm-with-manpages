@@ -1,8 +1,8 @@
 #ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/mkspans.c,v 1.4 90/10/08 17:17:29 sam Exp $";
+static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/mkspans.c,v 1.6 92/10/21 14:16:20 sam Exp $";
 #endif
 
-#include "tiffcompat.h"
+#include "tiffcomp.h"
 
 /*
  * Hack program to construct tables used to find
@@ -32,8 +32,8 @@ main()
 {
 	unsigned char runs[2][256];
 
-	bzero(runs[0], 256*sizeof (char));
-	bzero(runs[1], 256*sizeof (char));
+	memset(runs[0], 0, 256*sizeof (char));
+	memset(runs[1], 0, 256*sizeof (char));
 	{ register int run, runlen, i;
 	  runlen = 1;
 	  for (run = 0x80; run != 0xff; run = (run>>1)|0x80) {

@@ -13,6 +13,11 @@
 #include "pgm.h"
 #include "libpgm.h"
 
+static void putus ARGS((unsigned short n, FILE* file));
+static void pgm_writepgmrowplain ARGS((FILE* file, gray* grayrow, int cols, gray maxval));
+#ifdef PBMPLUS_RAWBITS
+static void pgm_writepgmrowraw ARGS((FILE* file, gray* grayrow, int cols, gray maxval));
+#endif /* PBMPLUS_RAWBITS */
 #if __STDC__
 void
 pgm_writepgminit( FILE* file, int cols, int rows, gray maxval, int forceplain )
@@ -26,10 +31,14 @@ pgm_writepgminit( file, cols, rows, maxval, forceplain )
 #endif /*__STDC__*/
     {
 #ifdef PBMPLUS_RAWBITS
-    if ( maxval <= 255 && ! forceplain )
+    if ( maxval <= 255 && ! forceplain ) {
 	fprintf(
 	    file, "%c%c\n%d %d\n%d\n", PGM_MAGIC1, RPGM_MAGIC2,
 	    cols, rows, maxval );
+#ifdef VMS
+        set_outfile_binary();
+#endif
+        }
     else
 	fprintf(
 	    file, "%c%c\n%d %d\n%d\n", PGM_MAGIC1, PGM_MAGIC2,

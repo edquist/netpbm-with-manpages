@@ -1,10 +1,10 @@
 #ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_strip.c,v 1.3 91/08/19 14:40:47 sam Exp $";
+static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_strip.c,v 1.13 93/08/26 14:27:09 sam Exp $";
 #endif
 
 /*
- * Copyright (c) 1991 Sam Leffler
- * Copyright (c) 1991 Silicon Graphics, Inc.
+ * Copyright (c) 1991, 1992 Sam Leffler
+ * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -31,27 +31,24 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_strip.c,v 1
  *
  * Strip-organized Image Support Routines.
  */
-#include "tiffioP.h"
+#include "tiffiop.h"
 
 /*
  * Compute which strip a (row,sample) value is in.
  */
-u_int
-TIFFComputeStrip(tif, row, sample)
-	TIFF *tif;
-	u_long row;
-	u_int sample;
+tstrip_t
+TIFFComputeStrip(TIFF* tif, uint32 row, tsample_t sample)
 {
 	TIFFDirectory *td = &tif->tif_dir;
-	u_int strip;
+	tstrip_t strip;
 
 	strip = row / td->td_rowsperstrip;
 	if (td->td_planarconfig == PLANARCONFIG_SEPARATE) {
 		if (sample >= td->td_samplesperpixel) {
 			TIFFError(tif->tif_name,
-			    "%d: Sample out of range, max %d",
+			    "%u: Sample out of range, max %u",
 			    sample, td->td_samplesperpixel);
-			return (0);
+			return ((tstrip_t) 0);
 		}
 		strip += sample*td->td_stripsperimage;
 	}
@@ -61,28 +58,59 @@ TIFFComputeStrip(tif, row, sample)
 /*
  * Compute how many strips are in an image.
  */
-u_int
-TIFFNumberOfStrips(tif)
-	TIFF *tif;
+tstrip_t
+TIFFNumberOfStrips(TIFF* tif)
+{
+	TIFFDirectory *td = &tif->tif_dir;
+	tstrip_t nstrips;
+
+	nstrips = (td->td_rowsperstrip == 0xffffffff ?
+	     (td->td_imagelength != 0 ? 1 : 0) :
+	     howmany(td->td_imagelength, td->td_rowsperstrip));
+	if (td->td_planarconfig == PLANARCONFIG_SEPARATE)
+		nstrips *= td->td_samplesperpixel;
+	return (nstrips);
+}
+
+/*
+ * Compute the # bytes in a variable height, row-aligned strip.
+ */
+tsize_t
+TIFFVStripSize(TIFF* tif, uint32 nrows)
 {
 	TIFFDirectory *td = &tif->tif_dir;
 
-	return (td->td_rowsperstrip == 0xffffffff ?
-	     (td->td_imagelength != 0 ? 1 : 0) :
-	     howmany(td->td_imagelength, td->td_rowsperstrip));
+	if (nrows == (uint32) -1)
+		nrows = td->td_imagelength;
+#ifdef YCBCR_SUPPORT
+	if (td->td_planarconfig == PLANARCONFIG_CONTIG &&
+	    td->td_photometric == PHOTOMETRIC_YCBCR) {
+		/*
+		 * Packed YCbCr data contain one Cb+Cr for every
+		 * HorizontalSampling*VerticalSampling Y values.
+		 * Must also roundup width and height when calculating
+		 * since images that are not a multiple of the
+		 * horizontal/vertical subsampling area include
+		 * YCbCr data for the extended image.
+		 */
+		tsize_t w =
+		    roundup(td->td_imagewidth, td->td_ycbcrsubsampling[0]);
+		tsize_t scanline = howmany(w*td->td_bitspersample, 8);
+		tsize_t samplingarea =
+		    td->td_ycbcrsubsampling[0]*td->td_ycbcrsubsampling[1];
+		nrows = roundup(nrows, td->td_ycbcrsubsampling[1]);
+		/* NB: don't need howmany here 'cuz everything is rounded */
+		return (nrows*scanline + 2*(nrows*scanline / samplingarea));
+	} else
+#endif
+		return (nrows * TIFFScanlineSize(tif));
 }
 
 /*
  * Compute the # bytes in a (row-aligned) strip.
  */
-u_long
-TIFFStripSize(tif)
-	TIFF *tif;
+tsize_t
+TIFFStripSize(TIFF* tif)
 {
-	TIFFDirectory *td = &tif->tif_dir;
-	u_long rowsperstrip = td->td_rowsperstrip;
-	
-	if (rowsperstrip == (u_long)-1)
-		rowsperstrip = td->td_imagelength;
-	return (rowsperstrip * TIFFScanlineSize(tif));
+	return (TIFFVStripSize(tif, tif->tif_dir.td_rowsperstrip));
 }

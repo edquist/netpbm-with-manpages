@@ -22,12 +22,18 @@
 */
 
 #include "pnm.h"
+#ifdef VMS
+#ifdef SYSV
+#undef SYSV
+#endif
+#include <tiffioP.h>
+#endif
 #include <tiffio.h>
 
 #include "ppmcmap.h"
 #define MAXCOLORS 256
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -49,7 +55,7 @@ main( argc, argv )
     long rowsperstrip;
     unsigned short compression;
     unsigned short fillorder;
-    unsigned short predictor;
+    short predictor;
     short photometric;
     short samplesperpixel;
     short bitspersample;
@@ -57,6 +63,7 @@ main( argc, argv )
     unsigned char* buf;
     unsigned char* tP;
     char* usage = "[-none|-packbits|-lzw|-g3|-g4] [-msb2lsb|-lsb2msb] [-2d] [-fill] [-predictor n] [-rowsperstrip n] [pnmfile]";
+
 
     pnm_init( &argc, argv );
 
@@ -90,7 +97,7 @@ main( argc, argv )
 	else if ( pm_keymatch( argv[argn], "-predictor", 3) )
 	    {
 	    ++argn;
-	    if ( argn == argc || sscanf( argv[argn], "%hu", &predictor ) != 1 )
+	    if ( argn == argc || sscanf( argv[argn], "%hd", &predictor ) != 1 )
 		pm_usage( usage );
 	    if ( predictor != 1 && predictor != 2 )
 		pm_usage( usage );
@@ -189,6 +196,7 @@ main( argc, argv )
 	    samplesperpixel = 1;
 	    bitspersample = pm_maxvaltobits( maxval );
 	    photometric = PHOTOMETRIC_MINISBLACK;
+	    i = 8 / bitspersample;
 	    bytesperrow = ( cols + i - 1 ) / i;
 	    }
 	else
@@ -269,20 +277,20 @@ main( argc, argv )
 		for ( col = 0, xP = xels[row], tP = buf;
 		      col < cols; ++col, ++xP )
 		    {
-		    register unsigned char s;
+		    register xelval s;
 
 		    s = PPM_GETR( *xP );
 		    if ( maxval != 255 )
-			s = (long) s * 255 / maxval;
-		    *tP++ = s;
+			s = s * 255 / maxval;
+		    *tP++ = (unsigned char)s;
 		    s = PPM_GETG( *xP );
 		    if ( maxval != 255 )
-			s = (long) s * 255 / maxval;
-		    *tP++ = s;
+			s = s * 255 / maxval;
+		    *tP++ = (unsigned char)s;
 		    s = PPM_GETB( *xP );
 		    if ( maxval != 255 )
-			s = (long) s * 255 / maxval;
-		    *tP++ = s;
+			s = s * 255 / maxval;
+		    *tP++ = (unsigned char)s;
 		    }
 		}
 	    else

@@ -14,8 +14,8 @@
 #include "g3.h"
 
 #define TABSIZE(tab) (sizeof(tab)/sizeof(struct tableentry))
-#define MAXCOLS 1728
-#define MAXROWS 4300	/* up to two pages long */
+#define MAXCOLS 10800
+#define MAXROWS 14400	/* up to two pages long */
 
 static int endoffile = 0;
 static int eols;
@@ -41,15 +41,17 @@ static int getfaxrow ARGS(( FILE* inf, int row, bit* bitrow ));
 static void skiptoeol ARGS(( FILE* file ));
 static int rawgetbit ARGS(( FILE* file ));
 
-void
+static bit* bits[MAXROWS];
+
+int
 main( argc, argv )
     int argc;
     char* argv[];
     {
     FILE* ifp;
     int argn, rows, cols, row, col, i;
-    bit* bits[MAXROWS];
     char* usage = "[-kludge][-reversebits][-stretch] [g3file]";
+
 
     pbm_init( &argc, argv );
 
@@ -109,6 +111,11 @@ main( argc, argv )
 	col = getfaxrow( ifp, rows, bits[rows] );
 	if ( endoffile )
 	    break;
+	if ( !col)
+	    {
+	    --rows;
+	    continue;
+	    }
 	if ( col > cols )
 	    cols = col;
 	if ( stretch )

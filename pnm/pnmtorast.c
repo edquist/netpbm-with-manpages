@@ -19,7 +19,7 @@ static colormap_t* make_pr_colormap ARGS(( colorhist_vector chv, int colors ));
 static colormap_t* make_gray_pr_colormap ARGS(( void ));
 static colormap_t* alloc_pr_colormap ARGS(( void ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];

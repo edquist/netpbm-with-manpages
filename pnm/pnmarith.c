@@ -1,5 +1,8 @@
 /* pnmarith.c - perform arithmetic on two portable anymaps
 **
+** slightly modified by Marcel Wijkstra <wijkstra@fwi.uva.nl>
+**
+**
 ** Copyright (C) 1989, 1991 by Jef Poskanzer.
 **
 ** Permission to use, copy, modify, and distribute this software and its
@@ -12,7 +15,7 @@
 
 #include "pnm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -26,7 +29,9 @@ main( argc, argv )
     xelval maxval1, maxval2, maxval3;
     int argn, rows1, cols1, format1, rows2, cols2, format2, format3, row, col;
     char function;
-    char* usage = "-add|-subtract|-multiply pnmfile1 pnmfile2";
+    char* usage =
+"-add|-subtract|-multiply|-difference|-minimum|-maximum pnmfile1 pnmfile2";
+
 
     pnm_init( &argc, argv );
 
@@ -42,6 +47,12 @@ main( argc, argv )
 	    function = '-';
 	else if ( pm_keymatch( argv[argn], "-multiply", 2 ) )
 	    function = '*';
+	else if ( pm_keymatch( argv[argn], "-difference", 2 ) )
+	    function = 'D';
+	else if ( pm_keymatch( argv[argn], "-minimum", 2 ) )
+	    function = 'N';
+	else if ( pm_keymatch( argv[argn], "-maximum", 2 ) )
+	    function = 'X';
 	else
 	    pm_usage( usage );
 	++argn;
@@ -106,7 +117,7 @@ main( argc, argv )
 	    pnm_promoteformatrow(
 		xelrow2, cols1, maxval2, format2, maxval3, format3 );
 
-        for ( col = 0, x1P = xelrow1, x2P = xelrow2;
+	for ( col = 0, x1P = xelrow1, x2P = xelrow2;
 	      col < cols1; ++col, ++x1P, ++x2P )
 	    {
 	    switch ( PNM_FORMAT_TYPE(format3) )
@@ -139,6 +150,24 @@ main( argc, argv )
 		    r1 = r1 * r2 / maxval3;
 		    g1 = g1 * g2 / maxval3;
 		    b1 = b1 * b2 / maxval3;
+		    break;
+
+		    case 'D':
+		    r1 = (r1>r2)?(r1-r2):(r2-r1);
+		    g1 = (g1>g2)?(g1-g2):(g2-g1);
+		    b1 = (b1>b2)?(b1-b2):(b2-b1);
+		    break;
+
+		    case 'N':
+		    r1 = (r1>r2)?(r2):(r1);
+		    g1 = (g1>g2)?(g2):(g1);
+		    b1 = (b1>b2)?(b2):(b1);
+		    break;
+  
+		    case 'X':
+		    r1 = (r1>r2)?(r1):(r2);
+		    g1 = (g1>g2)?(g1):(g2);
+		    b1 = (b1>b2)?(b1):(b2);
 		    break;
 
 		    default:
@@ -174,6 +203,18 @@ main( argc, argv )
 		    g1 = g1 * g2 / maxval3;
 		    break;
 
+		    case 'D':
+		    g1 = (g1>g2)?(g1-g2):(g2-g1);
+		    break;
+
+		    case 'N':
+		    g1 = (g1>g2)?(g2):(g1);
+		    break;
+  
+		    case 'X':
+		    g1 = (g1>g2)?(g1):(g2);
+		    break;
+
 		    default:
 		    pm_error( "can't happen" );
 		    }
@@ -189,7 +230,6 @@ main( argc, argv )
 
     pm_close( ifp1 );
     pm_close( ifp2 );
-    pm_close( stdout );
 
     exit( 0 );
     }

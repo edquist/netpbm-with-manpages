@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include "pbm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -38,6 +38,7 @@ main( argc, argv )
     register int item;
     int firstitem;
     char* hexchar = "084c2a6e195d3b7f";
+
 
     pbm_init( &argc, argv );
 

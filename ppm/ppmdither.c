@@ -26,6 +26,12 @@ static int dith_dim =   4;	/* dimension of the dither matrix	*/
 static int dith_dm2 =  16;	/* dim square				*/
 static int **dith_mat; 		/* the dithering matrix			*/
 
+/* prototypes */
+static int dith_value ARGS((int y, int x, int size));
+static void dith_matrix ARGS((int dim));
+void dith_setup ARGS((int dim, int nr, int ng, int nb, pixel *ptab));
+int dith_color ARGS((float r, float g, float b));
+void dith_dither ARGS((int w, int h, register pixel *t, register pixel *i, register pixel *o));
 /* COLOR():
  *	returns the index in the color table for the
  *      r, g, b values specified.
@@ -187,7 +193,7 @@ register pixel *o;
 } /* end dith_dither */
 
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -200,6 +206,7 @@ main( argc, argv )
     int argn;
     char* usage = 
 	"[-dim <num>] [-red <num>] [-green <num>] [-blue <num>] [pbmfile]";
+
 
     ppm_init( &argc, argv );
 

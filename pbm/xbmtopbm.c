@@ -14,7 +14,7 @@
 
 static void ReadBitmapFile ARGS(( FILE* stream, int* widthP, int* heightP, char** dataP ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];

@@ -62,6 +62,15 @@ struct svector {
 	struct spoint t;	      /* To point */
 };
 
+static int extend ARGS((smallint ch));
+static int sli ARGS((void));
+static int slib ARGS((void));
+static void vscale ARGS((int *px, int *py));
+static void slider ARGS((void (*slvec) ARGS((struct svector *vec, int colour)),
+                    void (*slflood) ARGS((struct spolygon *poly, int colour)) ));
+static void slidefind ARGS((char *sname, int dironly, int ucasen));
+static void draw ARGS((struct svector *vec, int colour));
+static void flood ARGS((struct spolygon *poly, int colour));
 
 static int ixdots, iydots;	      /* Screen size in dots */
 static FILE *slfile;		      /* Slide file descriptor */
@@ -147,8 +156,8 @@ static void vscale(px, py)
 */
 
 static void slider(slvec, slflood)
-  void (*slvec)();
-  void (*slflood)();
+  void (*slvec) ARGS((struct svector *vec, int colour));
+  void (*slflood) ARGS((struct spolygon *poly, int colour));
 {
     int i, rescale;
     unsigned char ubfr[4];	      /* Utility character buffer */
@@ -440,7 +449,7 @@ static void slidefind(sname, dironly, ucasen)
     /* Read slide library header and verify. */
 
     if ((fread(libent, 32, 1, slfile) != 1) ||
-        (strcmp(libent, "AutoCAD Slide Library 1.0\015\012\32") != 0)) {
+        (strcmp((char *)libent, "AutoCAD Slide Library 1.0\015\012\32") != 0)) {
         pm_error("not an AutoCAD slide library file.");
     }
     pos = 32;
@@ -449,7 +458,7 @@ static void slidefind(sname, dironly, ucasen)
 
     while (TRUE) {
 	if ((fread(libent, 36, 1, slfile) != 1) ||
-	    (strlen(libent) == 0)) {
+	    (strlen((char *)libent) == 0)) {
 	    if (dironly) {
 		return;
 	    }
@@ -458,7 +467,7 @@ static void slidefind(sname, dironly, ucasen)
 	pos += 36;
 	if (dironly) {
             pm_message("  %s", libent);
-	} else if (strcmp(libent, uname) == 0) {
+	} else if (strcmp((char *)libent, uname) == 0) {
 	    long dpos = (((((libent[35] << 8) | libent[34]) << 8) |
 			     libent[33]) << 8) | libent[32];
 	    if ((slfile == stdin) || (fseek(slfile, dpos, 0) == -1)) {
@@ -544,6 +553,7 @@ int main(argc, argv)
     int scalespec = FALSE, widspec = FALSE, hgtspec = FALSE, dironly = FALSE,
 	ucasen;
     char *slobber = (char *) 0;	      /* Slide library item */
+
 
     ppm_init(&argc, argv);
     argn = 1;

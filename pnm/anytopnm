@@ -53,7 +53,7 @@ while true ; do
 	;;
 
 	*GIF* )
-	giftoppm "$file"
+	giftopnm "$file"
 	break
 	;;
 
@@ -130,7 +130,7 @@ while true ; do
 	    fitstopgm "$file"
 	    ;;
 	    *.gif | *.gif.* )
-	    giftoppm "$file"
+	    giftopnm "$file"
 	    ;;
 	    *.iff | *.iff.* | *.ilbm | *.ilbm.* )
 	    ilbmtoppm "$file"

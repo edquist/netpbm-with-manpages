@@ -12,7 +12,7 @@
 
 #include "pbm.h"
 
-void
+int
 main( argc, argv )
 int argc;
 char* argv[];
@@ -26,6 +26,7 @@ char* argv[];
     int rows, cols, row;
     register int col, count;
     int format;
+
 
     pbm_init( &argc, argv );
 

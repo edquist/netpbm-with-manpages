@@ -26,7 +26,9 @@ PGM handles the following grayscale formats:
     Usenix FaceSaver(tm) file			reading	writing
     FITS					reading	writing
     Lisp Machine bit-array-file			reading	writing
-    raw grayscale bytes				reading
+    raw grayscale bytes	(e.g. the Molecular
+       Dynamics and Leica CSLM formats)		reading
+    Biorad CSLM images				reading
     HIPS					reading
     PostScript "image" data			reading
 
@@ -60,4 +62,5 @@ PNM handles the following multi-type formats:
     TIFF					reading	writing
     X11 window dump file			reading	writing
     X10 window dump file			reading
-    PostScript					writing
+    PostScript						writing
+    Zeiss CSLM images (the old format)		reading

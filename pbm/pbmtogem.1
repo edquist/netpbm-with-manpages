@@ -1,4 +1,4 @@
-.TH pbmtogem 1 "11 March 1990"
+.TH pbmtogem 1 "11 July 1992"
 .IX pbmtogem
 .SH NAME
 pbmtogem - convert a portable bitmap into a GEM .img file
@@ -7,10 +7,10 @@ pbmtogem - convert a portable bitmap into a GEM .img file
 .RI [ pbmfile ]
 .SH DESCRIPTION
 Reads a portable bitmap as input.
-Produces a GEM .img file as output.
+Produces a compressed GEM .img file as output.
 .IX GEM
 .SH BUGS
-It does not support compression of the data.
+pbmtogem does not support compression of repeated lines
 .SH "SEE ALSO"
 gemtopbm(1), pbm(5)
 .SH AUTHOR
@@ -20,3 +20,4 @@ Copyright (C) 1988 by David Beckemeyer (bdt!david) and Jef Poskanzer.
 .\" provided that the above copyright notice appear in all copies and that
 .\" both that copyright notice and this permission notice appear in
 .\" supporting documentation.
+

@@ -12,7 +12,7 @@
 
 #include "pbm.h"
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -29,6 +29,7 @@ main( argc, argv )
     register int item;
     int firstitem;
     char* hexchar = "0123456789abcdef";
+
 
     pbm_init( &argc, argv );
 

@@ -27,7 +27,7 @@ static void putval ARGS(( gray b ));
 static void putrest ARGS(( void ));
 static void putitem ARGS(( void ));
 
-void
+int
 main( argc, argv )
     int argc;
     char* argv[];
@@ -37,6 +37,7 @@ main( argc, argv )
     register gray* gP;
     int rows, cols, depth, format, padright, row, col;
     gray maxval;
+
 
     pgm_init( &argc, argv );
 

@@ -1,10 +1,10 @@
 #ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_open.c,v 1.29 91/08/19 14:40:45 sam Exp $";
+static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_open.c,v 1.43 93/08/26 14:25:21 sam Exp $";
 #endif
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991 Sam Leffler
- * Copyright (c) 1991 Silicon Graphics, Inc.
+ * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
+ * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -29,16 +29,53 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_open.c,v 1.
 /*
  * TIFF Library.
  */
-#include "tiffioP.h"
-#include "prototypes.h"
+#include "tiffiop.h"
 
-#define	ord(e)	((int)e)
-
-#if USE_PROTOTYPES
-extern	int TIFFDefaultDirectory(TIFF*);
-#else
-extern	int TIFFDefaultDirectory();
-#endif
+static const long typemask[13] = {
+	0L,		/* TIFF_NOTYPE */
+	0x000000ffL,	/* TIFF_BYTE */
+	0xffffffffL,	/* TIFF_ASCII */
+	0x0000ffffL,	/* TIFF_SHORT */
+	0xffffffffL,	/* TIFF_LONG */
+	0xffffffffL,	/* TIFF_RATIONAL */
+	0x000000ffL,	/* TIFF_SBYTE */
+	0x000000ffL,	/* TIFF_UNDEFINED */
+	0x0000ffffL,	/* TIFF_SSHORT */
+	0xffffffffL,	/* TIFF_SLONG */
+	0xffffffffL,	/* TIFF_SRATIONAL */
+	0xffffffffL,	/* TIFF_FLOAT */
+	0xffffffffL,	/* TIFF_DOUBLE */
+};
+static const int bigTypeshift[13] = {
+	0,		/* TIFF_NOTYPE */
+	24,		/* TIFF_BYTE */
+	0,		/* TIFF_ASCII */
+	16,		/* TIFF_SHORT */
+	0,		/* TIFF_LONG */
+	0,		/* TIFF_RATIONAL */
+	16,		/* TIFF_SBYTE */
+	16,		/* TIFF_UNDEFINED */
+	24,		/* TIFF_SSHORT */
+	0,		/* TIFF_SLONG */
+	0,		/* TIFF_SRATIONAL */
+	0,		/* TIFF_FLOAT */
+	0,		/* TIFF_DOUBLE */
+};
+static const int litTypeshift[13] = {
+	0,		/* TIFF_NOTYPE */
+	0,		/* TIFF_BYTE */
+	0,		/* TIFF_ASCII */
+	0,		/* TIFF_SHORT */
+	0,		/* TIFF_LONG */
+	0,		/* TIFF_RATIONAL */
+	0,		/* TIFF_SBYTE */
+	0,		/* TIFF_UNDEFINED */
+	0,		/* TIFF_SSHORT */
+	0,		/* TIFF_SLONG */
+	0,		/* TIFF_SRATIONAL */
+	0,		/* TIFF_FLOAT */
+	0,		/* TIFF_DOUBLE */
+};
 
 /*
  * Initialize the bit fill order, the
@@ -46,35 +83,26 @@ extern	int TIFFDefaultDirectory();
  * swapping state according to the file
  * contents and the machine architecture.
  */
-static
-DECLARE3(TIFFInitOrder, register TIFF*, tif, int, magic, int, bigendian)
+static void
+TIFFInitOrder(register TIFF* tif, int magic, int bigendian)
 {
 	/* XXX how can we deduce this dynamically? */
 	tif->tif_fillorder = FILLORDER_MSB2LSB;
 
-	tif->tif_typemask[0] = 0;
-	tif->tif_typemask[ord(TIFF_BYTE)] = 0xff;
-	tif->tif_typemask[ord(TIFF_SHORT)] = 0xffff;
-	tif->tif_typemask[ord(TIFF_LONG)] = 0xffffffff;
-	tif->tif_typemask[ord(TIFF_RATIONAL)] = 0xffffffff;
-	tif->tif_typeshift[0] = 0;
-	tif->tif_typeshift[ord(TIFF_LONG)] = 0;
-	tif->tif_typeshift[ord(TIFF_RATIONAL)] = 0;
+	tif->tif_typemask = typemask;
 	if (magic == TIFF_BIGENDIAN) {
-		tif->tif_typeshift[ord(TIFF_BYTE)] = 24;
-		tif->tif_typeshift[ord(TIFF_SHORT)] = 16;
+		tif->tif_typeshift = bigTypeshift;
 		if (!bigendian)
 			tif->tif_flags |= TIFF_SWAB;
 	} else {
-		tif->tif_typeshift[ord(TIFF_BYTE)] = 0;
-		tif->tif_typeshift[ord(TIFF_SHORT)] = 0;
+		tif->tif_typeshift = litTypeshift;
 		if (bigendian)
 			tif->tif_flags |= TIFF_SWAB;
 	}
 }
 
-static int
-DECLARE2(getMode, char*, mode, char*, module)
+int
+_TIFFgetMode(const char* mode, const char* module)
 {
 	int m = -1;
 
@@ -97,62 +125,53 @@ DECLARE2(getMode, char*, mode, char*, module)
 	return (m);
 }
 
-/*
- * Open a TIFF file for read/writing.
- */
-TIFF *
-TIFFOpen(name, mode)
-	char *name, *mode;
+TIFF*
+TIFFClientOpen(
+	const char* name, const char* mode,
+	thandle_t clientdata,
+	TIFFReadWriteProc readproc,
+	TIFFReadWriteProc writeproc,
+	TIFFSeekProc seekproc,
+	TIFFCloseProc closeproc,
+	TIFFSizeProc sizeproc,
+	TIFFMapFileProc mapproc,
+	TIFFUnmapFileProc unmapproc
+)
 {
-	static char module[] = "TIFFOpen";
-	int m, fd;
-
-	m = getMode(mode, module);
-	if (m == -1)
-		return ((TIFF *)0);
-	fd = TIFFOpenFile(name, m, 0666);
-	if (fd < 0) {
-		TIFFError(module, "%s: Cannot open", name);
-		return ((TIFF *)0);
-	}
-	return (TIFFFdOpen(fd, name, mode));
-}
-
-/*
- * Open a TIFF file descriptor for read/writing.
- */
-TIFF *
-TIFFFdOpen(fd, name, mode)
-	int fd;
-	char *name, *mode;
-{
-	static char module[] = "TIFFFdOpen";
+	static const char module[] = "TIFFClientOpen";
 	TIFF *tif;
 	int m, bigendian;
 
-	m = getMode(mode, module);
+	m = _TIFFgetMode(mode, module);
 	if (m == -1)
 		goto bad2;
-	tif = (TIFF *)malloc(sizeof (TIFF) + strlen(name) + 1);
+	tif = (TIFF *)_TIFFmalloc(sizeof (TIFF) + strlen(name) + 1);
 	if (tif == NULL) {
 		TIFFError(module, "%s: Out of memory (TIFF structure)", name);
 		goto bad2;
 	}
-	bzero((char *)tif, sizeof (*tif));
+	memset(tif, 0, sizeof (*tif));
 	tif->tif_name = (char *)tif + sizeof (TIFF);
 	strcpy(tif->tif_name, name);
-	tif->tif_fd = fd;
 	tif->tif_mode = m &~ (O_CREAT|O_TRUNC);
+	tif->tif_curdir = -1;		/* non-existent directory */
 	tif->tif_curoff = 0;
 	tif->tif_curstrip = -1;		/* invalid strip */
 	tif->tif_row = -1;		/* read/write pre-increment */
-	{ int one = 1; bigendian = (*(char *)&one == 0); }
+	tif->tif_clientdata = clientdata;
+	tif->tif_readproc = readproc;
+	tif->tif_writeproc = writeproc;
+	tif->tif_seekproc = seekproc;
+	tif->tif_closeproc = closeproc;
+	tif->tif_sizeproc = sizeproc;
+	tif->tif_mapproc = mapproc;
+	tif->tif_unmapproc = unmapproc;
+
+	{ int one = 1; char* cp = (char*)&one; bigendian = (*cp == 0); }
 	/*
 	 * Read in TIFF header.
 	 */
-	if (!ReadOK(fd, &tif->tif_header, sizeof (TIFFHeader))) {
-		int one = 1;
-
+	if (!ReadOK(tif, &tif->tif_header, sizeof (TIFFHeader))) {
 		if (tif->tif_mode == O_RDONLY) {
 			TIFFError(name, "Cannot read TIFF header");
 			goto bad;
@@ -164,7 +183,7 @@ TIFFFdOpen(fd, name, mode)
 		    TIFF_BIGENDIAN : TIFF_LITTLEENDIAN;
 		tif->tif_header.tiff_version = TIFF_VERSION;
 		tif->tif_header.tiff_diroff = 0;	/* filled in later */
-		if (!WriteOK(fd, &tif->tif_header, sizeof (TIFFHeader))) {
+		if (!WriteOK(tif, &tif->tif_header, sizeof (TIFFHeader))) {
 			TIFFError(name, "Error writing TIFF header");
 			goto bad;
 		}
@@ -219,10 +238,8 @@ TIFFFdOpen(fd, name, mode)
 	switch (mode[0]) {
 	case 'r':
 		tif->tif_nextdiroff = tif->tif_header.tiff_diroff;
-#ifdef MMAP_SUPPORT
-		if (TIFFMapFileContents(fd, &tif->tif_base, &tif->tif_size))
+		if (TIFFMapFileContents(tif, (tdata_t*) &tif->tif_base, &tif->tif_size))
 			tif->tif_flags |= TIFF_MAPPED;
-#endif
 		if (TIFFReadDirectory(tif)) {
 			tif->tif_rawcc = -1;
 			tif->tif_flags |= TIFF_BUFFERSETUP;
@@ -252,17 +269,17 @@ TIFFFdOpen(fd, name, mode)
 bad:
 	tif->tif_mode = O_RDONLY;	/* XXX avoid flush */
 	TIFFClose(tif);
-	return ((TIFF *)0);
+	return ((TIFF*)0);
 bad2:
-	(void) close(fd);
-	return ((TIFF *)0);
+	(void) (*closeproc)(clientdata);
+	return ((TIFF*)0);
 }
 
-TIFFScanlineSize(tif)
-	TIFF *tif;
+tsize_t
+TIFFScanlineSize(TIFF* tif)
 {
 	TIFFDirectory *td = &tif->tif_dir;
-	long scanline;
+	tsize_t scanline;
 	
 	scanline = td->td_bitspersample * td->td_imagewidth;
 	if (td->td_planarconfig == PLANARCONFIG_CONTIG)
@@ -277,9 +294,8 @@ TIFFScanlineSize(tif)
 /*
  * Return open file's name.
  */
-char *
-TIFFFileName(tif)
-	TIFF *tif;
+const char *
+TIFFFileName(TIFF* tif)
 {
 	return (tif->tif_name);
 }
@@ -288,8 +304,7 @@ TIFFFileName(tif)
  * Return open file's I/O descriptor.
  */
 int
-TIFFFileno(tif)
-	TIFF *tif;
+TIFFFileno(TIFF* tif)
 {
 	return (tif->tif_fd);
 }
@@ -298,8 +313,7 @@ TIFFFileno(tif)
  * Return read/write mode.
  */
 int
-TIFFGetMode(tif)
-	TIFF *tif;
+TIFFGetMode(TIFF* tif)
 {
 	return (tif->tif_mode);
 }
@@ -309,8 +323,7 @@ TIFFGetMode(tif)
  * tiles; zero if organized as strips.
  */
 int
-TIFFIsTiled(tif)
-	TIFF *tif;
+TIFFIsTiled(TIFF* tif)
 {
 	return (isTiled(tif));
 }
@@ -318,19 +331,26 @@ TIFFIsTiled(tif)
 /*
  * Return current row being read/written.
  */
-long
-TIFFCurrentRow(tif)
-	TIFF *tif;
+uint32
+TIFFCurrentRow(TIFF* tif)
 {
 	return (tif->tif_row);
 }
 
 /*
+ * Return index of the current directory.
+ */
+tdir_t
+TIFFCurrentDirectory(TIFF* tif)
+{
+	return (tif->tif_curdir);
+}
+
+/*
  * Return current strip.
  */
-int
-TIFFCurrentStrip(tif)
-	TIFF *tif;
+tstrip_t
+TIFFCurrentStrip(TIFF* tif)
 {
 	return (tif->tif_curstrip);
 }
@@ -338,9 +358,17 @@ TIFFCurrentStrip(tif)
 /*
  * Return current tile.
  */
-int
-TIFFCurrentTile(tif)
-	TIFF *tif;
+ttile_t
+TIFFCurrentTile(TIFF* tif)
 {
 	return (tif->tif_curtile);
+}
+
+/*
+ * Return nonzero if the file has byte-swapped data.
+ */
+int
+TIFFIsByteSwapped(TIFF* tif)
+{
+	return ((tif->tif_flags & TIFF_SWAB) != 0);
 }

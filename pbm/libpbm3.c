@@ -13,6 +13,10 @@
 #include "pbm.h"
 #include "libpbm.h"
 
+static void pbm_writepbmrowplain ARGS((FILE* file, bit* bitrow, int cols));
+#ifdef PBMPLUS_RAWBITS
+static void pbm_writepbmrowraw ARGS((FILE* file, bit* bitrow, int cols));
+#endif /* PBMPLUS_RAWBITS */
 void
 pbm_writepbminit( file, cols, rows, forceplain )
     FILE* file;
@@ -20,8 +24,12 @@ pbm_writepbminit( file, cols, rows, forceplain )
     int forceplain;
     {
 #ifdef PBMPLUS_RAWBITS
-    if ( ! forceplain )
+    if ( ! forceplain ) {
 	fprintf( file, "%c%c\n%d %d\n", PBM_MAGIC1, RPBM_MAGIC2, cols, rows );
+#ifdef VMS
+        set_outfile_binary();
+#endif
+        }
     else
 	fprintf( file, "%c%c\n%d %d\n", PBM_MAGIC1, PBM_MAGIC2, cols, rows );
 #else /*PBMPLUS_RAWBITS*/

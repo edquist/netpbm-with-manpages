@@ -29,3 +29,7 @@
 8	string		ILBM			IFF ILBM file
 0	string		This\040is\040a\040BitMap\040file	Lisp Machine bit-array-file
 0	string		!!			Bennet Yee's "face" format
+0	string		\117\072		Solitaire Image Recorder format
+>4	string		\013			MGI Type 11
+>4	string		\021			MGI Type 17
+0       string		\1\332			SGI image file

@@ -14,7 +14,7 @@
 
 static int gethexit ARGS(( FILE* ifp ));
 
-void
+int
 main( argc, argv )
 int argc;
 char *argv[];
@@ -27,6 +27,7 @@ char *argv[];
     int rows = 0, cols = 0, depth = 0, xrows = 0, xcols = 0, xdepth = 0;
 #define STRSIZE 1000
     char buf[STRSIZE], firstname[STRSIZE], lastname[STRSIZE], email[STRSIZE];
+
 
     pgm_init( &argc, argv );
 
