@@ -36,31 +36,12 @@ again:
 	goto again;
 	}
 
-#define TRY(s,m) { if ( strcmp( cp, s ) == 0 ) exit( m( argc, argv ) ); }
+    /* merge.h is an automatically generated file that generates code to
+       match the string 'cp' against the name of every program that is part
+       of this merge and, upon finding a match, invoke that program.
+    */
 
-    TRY("bioradtopgm", bioradtopgm_main);
-    TRY("fstopgm", fstopgm_main);
-    TRY("hipstopgm", hipstopgm_main);
-    TRY("lispmtopgm", lispmtopgm_main);
-    TRY("pbmtopgm", pbmtopgm_main);
-    TRY("pgmbentley", pgmbentley_main);
-    TRY("pgmcrater", pgmcrater_main);
-    TRY("pgmedge", pgmedge_main);
-    TRY("pgmenhance", pgmenhance_main);
-    TRY("pgmhist", pgmhist_main);
-    TRY("pgmkernel", pgmkernel_main);
-    TRY("pgmnoise", pgmnoise_main);
-    TRY("pgmnorm", pgmnorm_main);
-    TRY("pgmoil", pgmoil_main);
-    TRY("pgmramp", pgmramp_main);
-    TRY("pgmtexture", pgmtexture_main);
-    TRY("pgmtopbm", pgmtopbm_main);
-    TRY("pgmtofs", pgmtofs_main);
-    TRY("pgmtolispm", pgmtolispm_main);
-    TRY("psidtopgm", psidtopgm_main);
-    TRY("rawtopgm", rawtopgm_main);
-    TRY("sbigtopgm", sbigtopgm_main);
-    TRY("spottopgm", spottopgm_main);
+#include "merge.h"   
 
     (void) fprintf(
 	stderr, "pgmmerge: \"%s\" is an unknown PGM program!\n", cp );

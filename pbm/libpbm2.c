@@ -115,6 +115,48 @@ pbm_readpbmrow( file, bitrow, cols, format )
 	}
     }
 
+
+
+void
+pbm_readpbmrow_packed(FILE * const file, 
+                      unsigned char * const packed_bits,
+                      const int cols, const int format) {
+
+    switch(format) {
+	case PBM_FORMAT: {
+        int col;
+        for (col = 0; col < cols; ++col) {
+            unsigned char mask;
+            mask = pbm_getbit(file) << (7 - col % 8);
+            packed_bits[col / 8] |= mask;
+        }
+    }
+	break;
+
+	case RPBM_FORMAT: {
+        int bytes_read;
+        bytes_read = fread(packed_bits, 1, pbm_packed_bytes(cols), file);
+             
+        if (bytes_read < pbm_packed_bytes(cols)) {
+            if (feof(file)) 
+                if (bytes_read == 0) 
+                    pm_error("Attempt to read a raw PBM image row, but "
+                             "no more rows left in file.");
+                else
+                    pm_error("EOF in the middle of a raw PBM row.");
+            else 
+                pm_error("I/O error reading raw PBM row");
+        }
+    }
+	break;
+    
+	default:
+        pm_error( "Internal error in pbm_readpbmrow_packed." );
+	}
+}
+
+
+
 bit**
 pbm_readpbm( file, colsP, rowsP )
     FILE* file;

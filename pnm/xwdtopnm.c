@@ -10,151 +10,55 @@
 ** implied warranty.
 */
 
+#include <stdio.h>
 #include "pnm.h"
 #include "x10wd.h"
 #include "x11wd.h"
 
-static void getinit ARGS(( FILE* file, int* colsP, int* rowsP, int* padrightP, long* maxvalP, long* visualclassP, int* formatP, xel** colorsP ));
-static unsigned long getpixnum ARGS(( FILE* file ));
+
+struct row_control {
+    /* This structure contains the state of the getpix() reader as it
+       reads across a row in the input image.
+       */
+    int bits_used;
+      /* This is the number of bits in the current item that have already
+         been returned as part of a pixel for a previous call.
+         */
+    int bits_left;
+      /* This is the number of bits in the current item that have not yet
+         been returned as part of a pixel.
+         */
+    unsigned long carryover_bits;
+      /* This is the odd bits left over from one item that need to be
+         combined with more bits from the next item to form a pixel
+         value (the pixel is split between two items).  An item is a
+         unit of data read from the image file.  
+
+         It is a 32 bit bitstring with the carryover bits right-justified
+         in it.  
+      */
+    int bits_carried_over;
+      /* This is the number of carryover bits in 'carryover_bits' */
+};
+
 static short bs_short ARGS(( short s ));
 static long bs_long ARGS(( long l ));
-
-static unsigned long red_mask, green_mask, blue_mask;
-static int bits_per_item, bits_used, bit_shift, bits_per_pixel;
-static char buf[4];
-static char* byteP;
-static short* shortP;
-static long* longP;
-static unsigned long pixel_mask;
-static int byte_swap, byte_order, bit_order;
-
 static int zero_bits(const unsigned long mask);
 
-int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
-    FILE* ifp;
-    xel* xelrow;
-    register xel* xP;
-    xel* colors;
-    int rows, cols, format, padright, row;
-    register int col;
-    long maxval, visualclass;
+static int byte_swap;
+const static int debug = 0;   /* Set this to 1 or 2 for debugging */
 
-    pnm_init( &argc, argv );
 
-    if ( argc > 2 )
-	pm_usage( "[xwdfile]" );
-
-    if ( argc == 2 )
-	ifp = pm_openr( argv[1] );
-    else
-	ifp = stdin;
-
-    getinit( ifp, &cols, &rows, &padright, &maxval, &visualclass, &format, &colors );
-
-    pnm_writepnminit( stdout, cols, rows, (xelval) maxval, format, 0 );
-    xelrow = pnm_allocrow( cols );
-    switch ( PNM_FORMAT_TYPE(format) )
-	{
-	case PBM_TYPE:
-	pm_message( "writing PBM file" );
-	break;
-
-	case PGM_TYPE:
-	pm_message( "writing PGM file" );
-	break;
-
-	case PPM_TYPE:
-	pm_message( "writing PPM file" );
-	break;
-
-	default:
-	pm_error( "shouldn't happen" );
-	}
-
-    for ( row = 0; row < rows; ++row )
-	{
-	switch ( visualclass )
-	    {
-	    case StaticGray:
-            case GrayScale:
-	    case StaticColor:
-	    case PseudoColor:
-            for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-              *xP = colors[getpixnum( ifp )];
-            break;
-
-        case TrueColor:
-        case DirectColor:
-            for ( col = 0, xP = xelrow; col < cols; ++col, ++xP ) {
-                register unsigned long ul;
-
-                ul = getpixnum( ifp );
-
-                PPM_ASSIGN( *xP,
-                           ( ( ul & red_mask )   >> zero_bits(red_mask)    ),
-                           ( ( ul & green_mask ) >> zero_bits(green_mask)  ),
-                           ( ( ul & blue_mask )  >> zero_bits(blue_mask) ) );
-
-/* There doesn't seem to be any reason to do this hard-coded stuff when
-   the header contains 32 bit masks that tell exactly how to extract the
-   3 colors in all cases.
-
-   We know for a fact that 16 bit TrueColor output from XFree86's xwd
-   doesn't match these hard-coded shift amounts, so we have replaced
-   this whole switch thing.  -Bryan 00.03.01
-
-		switch ( bits_per_pixel )
-		    {
-                
-		    case 16:
-		    PPM_ASSIGN( *xP,
-			( ( ul & red_mask )   >> 0    ),
-			( ( ul & green_mask ) >> 5  ),
-			( ( ul & blue_mask )  >> 11) );
-		    break;
-
-		    case 24:
-		    case 32:
-		    PPM_ASSIGN( *xP, ( ( ul & 0xff0000 ) >> 16 ),
-			( ( ul & 0xff00 ) >> 8 ),
-			( ul & 0xff ) );
-		    break;
-
-		    default:
-		    pm_error( "True/Direct only supports 16, 24, and 32 bits" );
-		    }
-*/
-		}
-	    break;
-
-	    default:
-	    pm_error( "unknown visual class" );
-	    }
-        for ( col = 0; col < padright; ++col )
-	    (void) getpixnum( ifp );
-	pnm_writepnmrow( stdout, xelrow, cols, (xelval) maxval, format, 0 );
-	}
-
-    pm_close( ifp );
-    pm_close( stdout );
-
-    exit( 0 );
-    }
 
 static void
-getinit( file, colsP, rowsP, padrightP, maxvalP, visualclassP, formatP, colorsP )
-    FILE* file;
-    int* colsP;
-    int* rowsP;
-    int* padrightP;
-    long* maxvalP;
-    long* visualclassP;
-    int* formatP;
-    xel** colorsP;
+getinit( FILE *file, int * const colsP, int * const rowsP, 
+         int * const padrightP, long * const maxvalP, 
+         enum visualclass * const visualclassP, int * const formatP, 
+         xel ** const colorsP, int * const bits_per_pixelP, 
+         int * const bits_per_itemP, unsigned long * const red_maskP, 
+         unsigned long * const green_maskP, unsigned long * const blue_maskP,
+         enum byteorder * const byte_orderP,
+         enum byteorder * const bit_orderP)
     {
     int grayscale;
     /* Assume X11 headers are larger than X10 ones. */
@@ -252,8 +156,8 @@ getinit( file, colsP, rowsP, padrightP, maxvalP, visualclassP, formatP, colorsP 
 	    PNM_ASSIGN1( (*colorsP)[1], *maxvalP );
 	    *padrightP =
 		( ( h10P->pixmap_width + 15 ) / 16 ) * 16 - h10P->pixmap_width;
-	    bits_per_item = 16;
-	    bits_per_pixel = 1;
+	    *bits_per_itemP = 16;
+	    *bits_per_pixelP = 1;
 	    }
 	else if ( h10P->window_ncolors == 0 )
 	    { /* Must be grayscale. */
@@ -265,8 +169,8 @@ getinit( file, colsP, rowsP, padrightP, maxvalP, visualclassP, formatP, colorsP 
 		PNM_ASSIGN1( (*colorsP)[i], i );
 	    *padrightP =
 		( ( h10P->pixmap_width + 15 ) / 16 ) * 16 - h10P->pixmap_width;
-	    bits_per_item = 16;
-	    bits_per_pixel = 1;
+	    *bits_per_itemP = 16;
+	    *bits_per_pixelP = 1;
 	    }
 	else
 	    {
@@ -288,18 +192,13 @@ getinit( file, colsP, rowsP, padrightP, maxvalP, visualclassP, formatP, colorsP 
                 }
 
 	    *padrightP = h10P->pixmap_width & 1;
-	    bits_per_item = 8;
-	    bits_per_pixel = 8;
+	    *bits_per_itemP = 8;
+	    *bits_per_pixelP = 8;
 	    }
-	bits_used = bits_per_item;
 	*colsP = h10P->pixmap_width;
 	*rowsP = h10P->pixmap_height;
-	if ( bits_per_pixel == sizeof(pixel_mask) * 8 )
-	    pixel_mask = -1;
-	else
-	    pixel_mask = ( 1 << bits_per_pixel ) - 1;
-	byte_order = MSBFirst;
-	bit_order = LSBFirst;
+	*byte_orderP = MSBFirst;
+	*bit_orderP = LSBFirst;
 	}
     else if ( h11P->file_version == X11WD_FILE_VERSION ||
 	     bs_long( h11P->file_version ) == X11WD_FILE_VERSION )
@@ -342,6 +241,7 @@ getinit( file, colsP, rowsP, padrightP, maxvalP, visualclassP, formatP, colorsP 
 	    if ( getc( file ) == EOF )
 		pm_error( "couldn't read rest of X11 XWD file header" );
 
+    if (debug > 0) pm_message("ncolors=%d", h11P->ncolors);
 	/* Check whether we can handle this dump. */
 	if ( h11P->pixmap_depth > 24 )
 	    pm_error( "can't handle X11 pixmap_depth > 24" );
@@ -440,105 +340,393 @@ getinit( file, colsP, rowsP, padrightP, maxvalP, visualclassP, formatP, colorsP 
 	*padrightP =
 	    h11P->bytes_per_line * 8 / h11P->bits_per_pixel -
 	    h11P->pixmap_width;
-	bits_per_item = h11P->bitmap_unit;
-	bits_used = bits_per_item;
-	bits_per_pixel = h11P->bits_per_pixel;
-	byte_order = h11P->byte_order;
-	bit_order = h11P->bitmap_bit_order;
-	if ( bits_per_pixel == sizeof(pixel_mask) * 8 )
-	    pixel_mask = -1;
-	else
-	    pixel_mask = ( 1 << bits_per_pixel ) - 1;
-        red_mask = h11P->red_mask;
-        green_mask = h11P->green_mask;
-        blue_mask = h11P->blue_mask;
+	*bits_per_itemP = h11P->bitmap_unit;
+	*bits_per_pixelP = h11P->bits_per_pixel;
+	*byte_orderP = h11P->byte_order;
+	*bit_orderP = h11P->bitmap_bit_order;
+    *red_maskP = h11P->red_mask;
+    *green_maskP = h11P->green_mask;
+    *blue_maskP = h11P->blue_mask;
 	}
     else
 	pm_error( "unknown XWD file version: %d", h11P->file_version );
 
-    byteP = (char*) buf;
-    shortP = (short*) buf;
-    longP = (long*) buf;
     }
 
-static unsigned long
-getpixnum( file )
-    FILE* file;
-    {
-    int n;
 
-    if ( bits_used == bits_per_item )
-	{
-	switch ( bits_per_item )
+
+static unsigned long
+getpix(FILE *file, struct row_control * const row_controlP,
+       const int bits_per_pixel, const int bits_per_item, 
+       const enum byteorder byte_order, const enum byteorder bit_order) {
+/*----------------------------------------------------------------------------
+   Get a pixel from the input image.
+
+   A pixel is a bit string.  It may be either an rgb triplet or an index
+   into the colormap.  We don't care -- it's just a bit string.
+   
+   The basic unit of storage in the input file is an "item."  An item
+   can be 1, 2, or 4 bytes, and 'bits_per_item' tells us which.  Each
+   item can have its bytes stored in little-endian or big-endian
+   format, and 'byte_order' tells us which.
+
+   Each item can contain one or more pixels, and may contain
+   fractional pixels.  'bits_per_pixel' tells us how many bits each
+   pixel has, and 'bits_per_pixel' is always less than
+   'bits_per_item', but not necessarily a factor of it.  Within an item,
+   after taking care of the endianness of its storage format, the pixels
+   may be arranged from left to right or right to left.  'bit_order' tells
+   us which.
+
+   But it's not that simple.  Each individual row contains an integral
+   number of items.  This means the last item in the row may contain
+   padding bits.  The padding is on the right or left, according to
+   'bit_order'.
+   
+   The most difficult part of getting the pixel is the ones that span
+   items.  We detect when an item has part, but not all, of the next
+   pixel in it and store the fragment as "carryover" bits for use in the
+   next call to this function.
+
+   All this state information (carryover bits, etc.) is kept in 
+   *row_controlP.
+
+-----------------------------------------------------------------------------*/
+    unsigned long pixel;
+      /* This is the pixel value we ultimately return.  It is a 32 bit
+         bitstring, with the pixel value right-justified in it.
+         */
+
+    long longbuf;
+    short shortbuf;
+    char charbuf;
+
+    int bits_to_take;
+      /* This is the number of bits we need to take from the current
+         item to combine with carryover bits to form a pixel.
+         */
+    
+    if ( row_controlP->bits_left <= 0) {
+        /* We've used up the most recently read item.  Get the next one
+           from the input file.
+           */
+        switch ( bits_per_item )
 	    {
 	    case 8:
-	    *byteP = getc( file );
-	    break;
+            charbuf = getc( file );
+            break;
 
 	    case 16:
-	    if ( byte_order == MSBFirst )
-		{
-		if ( pm_readbigshort( file, shortP ) == -1 )
-		    pm_error( "error reading image" );
-		}
-	    else
-		{
-		if ( pm_readlittleshort( file, shortP ) == -1 )
-		    pm_error( "error reading image" );
-		}
-	    break;
+            switch (byte_order) {
+            case MSBFirst:
+                if ( pm_readbigshort( file, &shortbuf ) == -1 )
+                    pm_error( "error reading image" );
+                break;
+            case LSBFirst:
+                if ( pm_readlittleshort( file, &shortbuf ) == -1 )
+                    pm_error( "error reading image" );
+                break;
+            }
+            break;
 
 	    case 32:
-	    if ( byte_order == MSBFirst )
-		{
-		if ( pm_readbiglong( file, longP ) == -1 )
-		    pm_error( "error reading image" );
-		}
-	    else
-		{
-		if ( pm_readlittlelong( file, longP ) == -1 )
-		    pm_error( "error reading image" );
-		}
-	    break;
+            switch (byte_order) {
+            case MSBFirst:
+                if ( pm_readbiglong( file, &longbuf ) == -1 )
+                    pm_error( "error reading image" );
+                break;
+            case LSBFirst:
+                if ( pm_readlittlelong( file, &longbuf ) == -1 ) 
+                    pm_error( "error reading image");
+                break;
+            }
+            break;
+
+            /* pm_message("item: %.8lx", longbuf);  */
 
 	    default:
-	    pm_error( "can't happen" );
+            pm_error( "can't happen" );
 	    }
-	bits_used = 0;
-
-	if ( bit_order == MSBFirst )
-	    bit_shift = bits_per_item - bits_per_pixel;
-	else
-	    bit_shift = 0;
+        row_controlP->bits_used = 0;  
+          /* Fresh item from file; none of it used yet. */
+        row_controlP->bits_left = bits_per_item;
 	}
+    
+    bits_to_take = bits_per_pixel - row_controlP->bits_carried_over;
 
-    switch ( bits_per_item )
+    { 
+        unsigned long bits_to_take_mask;
+        static unsigned long bits_taken;
+          /* The bits we took from the current item:  'bits_to_take' bits
+             right-justified in a 32 bit bitstring.
+          */
+        int bit_shift;
+          /* How far to shift item to get the bits we're taking
+             right-justified 
+          */
+
+        if (bit_order == MSBFirst)
+            bit_shift = row_controlP->bits_left - bits_to_take;
+        else
+            bit_shift = row_controlP->bits_used;
+
+        if ( bits_to_take == sizeof(bits_to_take_mask) * 8 )
+            bits_to_take_mask = -1;
+        else
+            bits_to_take_mask = ( 1 << bits_to_take ) - 1;
+        
+        switch ( bits_per_item ) {
+        case 8:
+            bits_taken = ( charbuf >> bit_shift) & bits_to_take_mask;
+            break;
+        case 16:
+            bits_taken = ( shortbuf >> bit_shift) & bits_to_take_mask;
+            break;
+        case 32:
+            bits_taken = ( longbuf >> bit_shift) & bits_to_take_mask;
+            break;
+        }
+
+        pixel = bits_taken | row_controlP->carryover_bits << bits_to_take;
+
+        /*
+          pm_message("  bits_taken: %lx(%d), carryover_bits: %lx(%d), "
+                     "pixnum: %lx\n",
+                     bits_taken, bits_to_take, carryover_bits, 
+                     bits_carried_over, pixnum);
+          */
+    }
+
+    row_controlP->bits_used += bits_to_take;
+    row_controlP->bits_left -= bits_to_take;
+
+    if (row_controlP->bits_left > 0 && 
+        row_controlP->bits_left < bits_per_pixel) {
+        /* Part, but not all, of the next pixel is in this item. Get it
+           into carryover_bits and then mark this item all used up.
+           */
+        unsigned long bits_left_mask;
+        int bit_shift;
+           /* How far to shift item to get the bits that are left
+              right-justified 
+           */
+        if ( bits_left_mask == sizeof(bits_left_mask) * 8 )
+            bits_left_mask = -1;
+        else
+            bits_left_mask = ( 1 << row_controlP->bits_left ) - 1;
+
+        if (bit_order == MSBFirst)
+            bit_shift = 0;
+        else
+            bit_shift = row_controlP->bits_used;
+
+        switch ( bits_per_item ) {
+        case 8:
+            row_controlP->carryover_bits = 
+                (charbuf >> bit_shift) & bits_left_mask;
+            break;
+        case 16:
+            row_controlP->carryover_bits = 
+                (shortbuf >> bit_shift) & bits_left_mask;
+            break;
+        case 32:
+            row_controlP->carryover_bits = 
+                (longbuf >> bit_shift) & bits_left_mask;
+            break;
+        }
+        row_controlP->bits_carried_over = row_controlP->bits_left;
+        row_controlP->bits_used = bits_per_pixel;
+        row_controlP->bits_left = 0;
+    } else {
+        row_controlP->carryover_bits = 0;
+        row_controlP->bits_carried_over = 0;
+    }
+    return pixel;
+}
+
+
+
+static void
+print_debug_info(const int cols, const int rows, const int padright, 
+                 const long maxval, const enum visualclass visualclass,
+                 const int format, const int bits_per_pixel,
+                 const int bits_per_item, 
+                 const int red_mask, const int green_mask, const int blue_mask,
+                 const enum byteorder byte_order, 
+                 const enum byteorder bit_order) {
+
+    const char *visualclass_name;
+    const char *byte_order_name;
+    const char *bit_order_name;
+    switch (visualclass) {
+    case StaticGray:  visualclass_name="StaticGray";  break;
+    case GrayScale:   visualclass_name="Grayscale";   break;
+    case StaticColor: visualclass_name="StaticColor"; break;
+    case PseudoColor: visualclass_name="PseudoColor"; break;
+    case TrueColor:   visualclass_name="TrueColor";   break;
+    case DirectColor: visualclass_name="DirectColor"; break;
+    default:          visualclass_name="(invalid)";    break;
+    }
+    switch (byte_order) {
+    case MSBFirst: byte_order_name = "MSBFirst";  break;
+    case LSBFirst: byte_order_name = "LSBFirst";  break;
+    default:       byte_order_name = "(invalid)"; break;
+    }
+    switch (bit_order) {
+    case MSBFirst: bit_order_name = "MSBFirst";  break;
+    case LSBFirst: bit_order_name = "LSBFirst";  break;
+    default:       bit_order_name = "(invalid)"; break;
+    }
+    pm_message("%d rows of %d columns with maxval %ld",
+               rows, cols, maxval);
+    pm_message("padright=%d.  visualclass = %s.  format=%d (%c%c)",
+               padright, visualclass_name, 
+               format, format/256, format%256);
+    pm_message("bits_per_pixel=%d; bits_per_item=%d",
+               bits_per_pixel, bits_per_item);
+    pm_message("byte_order=%s; bit_order=%s",
+               byte_order_name, bit_order_name);
+    pm_message("red_mask=0x%.8x; green_mask=0x%.8x; blue_mask=0x%.8x",
+               red_mask, green_mask, blue_mask);
+}
+
+
+
+static void
+convert_row(FILE* ifp, FILE* outfile,
+            const int bits_per_pixel, const int bits_per_item,
+            const enum byteorder byte_order, const enum byteorder bit_order,
+            const int padright, const int cols, const long maxval,
+            const int format, 
+            unsigned long red_mask, unsigned long green_mask, 
+            unsigned long blue_mask, const xel* const colors, 
+            const enum visualclass visualclass
+    ) {
+
+    int col;
+    xel* xelrow;
+    xel* xP;
+    struct row_control row_control;
+    /* Initialize the state of the getpixel() row reader */
+    row_control.bits_left = 0;
+    row_control.carryover_bits = 0;
+    row_control.bits_carried_over = 0;
+
+    xelrow = pnm_allocrow( cols );
+
+    switch ( visualclass ) {
+    case StaticGray:
+    case GrayScale:
+    case StaticColor:
+    case PseudoColor:
+        for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
+            *xP = colors[getpix( ifp, &row_control, 
+                                 bits_per_pixel, bits_per_item, 
+                                 byte_order, bit_order)];
+        break;
+            
+    case TrueColor:
+    case DirectColor: {
+        int red_shift, green_shift, blue_shift;
+
+        red_shift = zero_bits(red_mask);
+        green_shift = zero_bits(green_mask);
+        blue_shift = zero_bits(blue_mask);
+
+        for ( col = 0, xP = xelrow; col < cols; ++col, ++xP ) {
+            unsigned long pixel;
+
+            pixel = getpix( ifp, &row_control, 
+                            bits_per_pixel, bits_per_item, 
+                            byte_order, bit_order);
+
+            /* The parsing of 'pixel' used to be done with hardcoded layout
+               parameters.  See comments at end of this file.
+            */
+            PPM_ASSIGN( *xP,
+                        ( ( pixel & red_mask )   >> red_shift   ),
+                        ( ( pixel & green_mask ) >> green_shift ),
+                        ( ( pixel & blue_mask )  >> blue_shift  ) 
+                );
+
+        }
+    }
+    break;
+            
+    default:
+        pm_error( "unknown visual class" );
+    }
+    for ( col = 0; col < padright; ++col )
+        (void) getpix( ifp, &row_control, bits_per_pixel, bits_per_item,
+                       byte_order, bit_order);
+    pnm_writepnmrow( outfile, xelrow, cols, maxval, format, 0 );
+    pnm_freerow(xelrow);
+}
+
+
+
+int
+main( int argc, char *argv[] ) {
+    FILE* ifp;
+    int rows, cols, format, padright, row;
+    int bits_per_pixel;
+    int bits_per_item;
+    unsigned long red_mask, green_mask, blue_mask;
+    long maxval;
+    enum visualclass visualclass;
+    enum byteorder byte_order, bit_order;
+    xel *colors;  /* the color map */
+
+    pnm_init( &argc, argv );
+
+    if ( argc > 2 )
+	pm_usage( "[xwdfile]" );
+
+    if ( argc == 2 )
+	ifp = pm_openr( argv[1] );
+    else
+	ifp = stdin;
+
+    getinit( ifp, &cols, &rows, &padright, &maxval, &visualclass, &format, 
+             &colors, &bits_per_pixel, &bits_per_item, 
+             &red_mask, &green_mask, &blue_mask, &byte_order, &bit_order );
+
+    if (debug > 0) 
+        print_debug_info(cols, rows, padright, maxval, visualclass,
+                         format, bits_per_pixel, bits_per_item,
+                         red_mask, green_mask, blue_mask, 
+                         byte_order, bit_order);
+
+    pnm_writepnminit( stdout, cols, rows, (xelval) maxval, format, 0 );
+    switch ( PNM_FORMAT_TYPE(format) )
 	{
-	case 8:
-	n = ( *byteP >> bit_shift) & pixel_mask;
+	case PBM_TYPE:
+	pm_message( "writing PBM file" );
 	break;
 
-	case 16:
-	n = ( *shortP >> bit_shift) & pixel_mask;
+	case PGM_TYPE:
+	pm_message( "writing PGM file" );
 	break;
 
-	case 32:
-	n = ( *longP >> bit_shift) & pixel_mask;
+	case PPM_TYPE:
+	pm_message( "writing PPM file" );
 	break;
 
 	default:
-	pm_error( "can't happen" );
+	pm_error( "shouldn't happen" );
 	}
 
-    if ( bit_order == MSBFirst )
-	bit_shift -= bits_per_pixel;
-    else
-	bit_shift += bits_per_pixel;
-    bits_used += bits_per_pixel;
-
-    return n;
+    for ( row = 0; row < rows; ++row ) {
+        convert_row(ifp, stdout, bits_per_pixel, bits_per_item,
+                    byte_order, bit_order, padright, cols, maxval, format,
+                    red_mask, green_mask, blue_mask, colors, visualclass);
+	}
+    
+    pm_close( ifp );
+    pm_close( stdout );
+    
+    exit( 0 );
     }
-
 
 
 static int
@@ -607,3 +795,38 @@ bs_long( l )
     u.c[2] = t;
     return u.l;
     }
+
+
+/* 
+   This used to be the way we parsed a direct/true color pixel.  I'm 
+   keeping it here in case we find out some applications needs it this way.
+
+   There doesn't seem to be any reason to do this hard-coded stuff when
+   the header contains 32 bit masks that tell exactly how to extract the
+   3 colors in all cases.
+
+   We know for a fact that 16 bit TrueColor output from XFree86's xwd
+   doesn't match these hard-coded shift amounts, so we have replaced
+   this whole switch thing.  -Bryan 00.03.01
+
+   switch ( bits_per_pixel )
+		    {
+                
+		    case 16:
+		    PPM_ASSIGN( *xP,
+			( ( ul & red_mask )   >> 0    ),
+			( ( ul & green_mask ) >> 5  ),
+			( ( ul & blue_mask )  >> 11) );
+		    break;
+
+		    case 24:
+		    case 32:
+		    PPM_ASSIGN( *xP, ( ( ul & 0xff0000 ) >> 16 ),
+			( ( ul & 0xff00 ) >> 8 ),
+			( ul & 0xff ) );
+		    break;
+
+		    default:
+		    pm_error( "True/Direct only supports 16, 24, and 32 bits" );
+		    }
+*/

@@ -2,7 +2,6 @@ atktopbm.o: atktopbm.c pbm.h ../pbmplus.h
 brushtopbm.o: brushtopbm.c pbm.h ../pbmplus.h
 cmuwmtopbm.o: cmuwmtopbm.c pbm.h ../pbmplus.h cmuwm.h
 g3topbm.o: g3topbm.c pbm.h ../pbmplus.h g3.h
-gemtopbm.o: gemtopbm.c pbm.h ../pbmplus.h
 icontopbm.o: icontopbm.c pbm.h ../pbmplus.h
 libpbm1.o: libpbm1.c pbm.h ../pbmplus.h ../version.h ../compile.h \
  libpbm.h
@@ -11,12 +10,14 @@ libpbm3.o: libpbm3.c pbm.h ../pbmplus.h libpbm.h
 libpbm4.o: libpbm4.c pbm.h ../pbmplus.h libpbm.h
 libpbm5.o: libpbm5.c pbm.h ../pbmplus.h pbmfont.h
 macptopbm.o: macptopbm.c pbm.h ../pbmplus.h macp.h
+mdatopbm.o: mdatopbm.c pbm.h ../pbmplus.h
 mgrtopbm.o: mgrtopbm.c pbm.h ../pbmplus.h mgr.h
 pbmclean.o: pbmclean.c pbm.h ../pbmplus.h
 pbmlife.o: pbmlife.c pbm.h ../pbmplus.h
 pbmmake.o: pbmmake.c pbm.h ../pbmplus.h
 pbmmask.o: pbmmask.c pbm.h ../pbmplus.h
-pbmmerge.o: pbmmerge.c
+pbmmerge.o: pbmmerge.c merge.h
+pbmpage.o: pbmpage.c pbm.h ../pbmplus.h
 pbmpscale.o: pbmpscale.c pbm.h ../pbmplus.h
 pbmreduce.o: pbmreduce.c pbm.h ../pbmplus.h
 pbmtext.o: pbmtext.c pbm.h ../pbmplus.h pbmfont.h
@@ -36,6 +37,7 @@ pbmtolj.o: pbmtolj.c pbm.h ../pbmplus.h
 pbmtoln03.o: pbmtoln03.c pbm.h ../pbmplus.h
 pbmtolps.o: pbmtolps.c pbm.h ../pbmplus.h
 pbmtomacp.o: pbmtomacp.c pbm.h ../pbmplus.h macp.h
+pbmtomda.o: pbmtomda.c pbm.h ../pbmplus.h
 pbmtomgr.o: pbmtomgr.c pbm.h ../pbmplus.h mgr.h
 pbmtopi3.o: pbmtopi3.c pbm.h ../pbmplus.h
 pbmtopk.o: pbmtopk.c pbm.h ../pbmplus.h

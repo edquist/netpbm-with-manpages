@@ -278,9 +278,10 @@ void ppa_eject_page(ppa_stat* prn)
   }
 }
 
-int compress(char *in, int num_lines_d2, int final_len, char *iout)
+int compress(unsigned char *in, int num_lines_d2, int final_len, 
+             unsigned char *iout)
 {
-  char* out=iout;
+  unsigned char* out = iout;
   int I,len=num_lines_d2;
   for(I=0; I<final_len; I+=num_lines_d2, in+=num_lines_d2)
   {
@@ -372,22 +373,28 @@ int compress(char *in, int num_lines_d2, int final_len, char *iout)
   return out-iout;
 }
 
-static inline void place_2bytes(int x,char* y)
+#ifndef __GNUC__
+#ifndef __inline__
+#define __inline__
+#endif
+#endif
+
+static void __inline__ place_2bytes(int x,unsigned char* y)
 { y[0]=x>>8; y[1]=x; }
-static inline void place_4bytes(int x,char* y)
+static void __inline__ place_4bytes(int x,unsigned char* y)
 { place_2bytes(x>>16,y); place_2bytes(x,y+2); }
 
 #define do_compress_data (1)
 void ppa_print_sweep(ppa_stat* prn,ppa_sweep_data* data)
 {
-  char* pc, *tpc;
+  unsigned char* pc, *tpc;
   unsigned i,datasize=data->data_size;
-  char sweep_packet[144];
+  unsigned char sweep_packet[144];
   int sweep_packet_size;
-  short HP720constants[] = { 0x8ca0, 0x4650, 0x12c0 };
-  short HP820constants[] = { 0x4650, 0x1c20, 0x0960 };
-  short HP1000constants[] = { 0x4650, 0x2328, 0x0708 };
-  short* constants;
+  unsigned short HP720constants[] = { 0x8ca0, 0x4650, 0x12c0 };
+  unsigned short HP820constants[] = { 0x4650, 0x1c20, 0x0960 };
+  unsigned short HP1000constants[] = { 0x4650, 0x2328, 0x0708 };
+  unsigned short* constants;
   int nozzle_data_size;
   int MF; /* Multiplicative Factor -- quick hack */
 

@@ -1,5 +1,7 @@
 fitstopnm.o: fitstopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
+gemtopnm.o: gemtopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
+ ../pbmplus.h
 giftopnm.o: giftopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 jpegtopnm.o: jpegtopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
@@ -42,9 +44,10 @@ pnmhisteq.o: pnmhisteq.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 pnmhistmap.o: pnmhistmap.c pnm.h ../ppm/ppm.h ../pgm/pgm.h \
  ../pbm/pbm.h ../pbmplus.h
+pnminterp.o: pnminterp.c
 pnminvert.o: pnminvert.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
-pnmmerge.o: pnmmerge.c
+pnmmerge.o: pnmmerge.c merge.h
 pnmnlfilt.o: pnmnlfilt.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 pnmpad.o: pnmpad.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
@@ -73,6 +76,8 @@ pnmtops.o: pnmtops.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 pnmtorast.o: pnmtorast.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h rast.h ../ppm/ppmcmap.h
+pnmtorle.o: pnmtorle.c rle.h pnm.h ../ppm/ppm.h ../pgm/pgm.h \
+ ../pbm/pbm.h ../pbmplus.h
 pnmtosgi.o: pnmtosgi.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h sgi.h
 pnmtosir.o: pnmtosir.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
@@ -85,6 +90,8 @@ pnmtoxwd.o: pnmtoxwd.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h x11wd.h ../ppm/ppmcmap.h
 rasttopnm.o: rasttopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h rast.h
+rletopnm.o: rletopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
+ ../pbmplus.h
 sgitopnm.o: sgitopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h sgi.h
 sirtopnm.o: sirtopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \

@@ -23,7 +23,8 @@ MATHBINARIES =	pgmcrater pgmedge pgmtexture rawtopgm pgmkernel
 BINARIES =	$(PORTBINARIES) $(MATHBINARIES)
 
 OBJECTS = $(patsubst %, %.o, $(BINARIES))
-MERGE_OBJECTS = $(patsubst %,%.o2, $(BINARIES))
+MERGEBINARIES = $(BINARIES)
+MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
 LIBOBJECTS = libpgm1.o libpgm2.o
 
@@ -40,28 +41,26 @@ all:		$(BINARIES)
 .PHONY: merge
 merge: $(MERGENAME)
 
-# Rules for plain programs.
-$(PORTBINARIES): %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) $(CDEBUG)
+# LIBRARIES
 
-# Rule for math-dependent programs.
-$(MATHBINARIES): %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o -lm $(NETPBMLIBS) $(CDEBUG)
-
-# And libraries.
 $(PBMDIR)/$(LIBPBM): FORCE
 	cd $(PBMDIR) ; $(MAKE) $(LIBPBM)
 
 .PHONY: install.bin
 install.bin: install.bin.common
 
+.PHONY: install.merge
+install.merge: install.merge.common
+
 .PHONY: install.lib
 install.lib: install.lib.common
+
+.PHONY: install.man
+install.man: install.man.common
 
 include $(SRCDIR)/Makefile.common
 
 .PHONY: clean
-clean:
-	-rm -f *.o *.o2 *.a *.so* *.cat *~ core *.core $(BINARIES) $(MERGENAME)
+clean: clean.common
 
 FORCE:

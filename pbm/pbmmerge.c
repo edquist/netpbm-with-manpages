@@ -36,57 +36,17 @@ again:
 	goto again;
 	}
 
-#define TRY(s,m) { if ( strcmp( cp, s ) == 0 ) exit( m( argc, argv ) ); }
+    /* merge.h is an automatically generated file that generates code to
+       match the string 'cp' against the name of every program that is part
+       of this merge and, upon finding a match, invoke that program.
+    */
 
-    TRY( "atktopbm", atktopbm_main );
-    TRY( "brushtopbm", brushtopbm_main );
-    TRY( "cmuwmtopbm", cmuwmtopbm_main );
-    TRY( "g3topbm", g3topbm_main );
-    TRY( "icontopbm", icontopbm_main );
-    TRY( "macptopbm", macptopbm_main );
-    TRY( "mdatopbm", mdatopbm_main );
-    TRY( "mgrtopbm", mgrtopbm_main );
-    TRY( "pbmclean", pbmclean_main );
-    TRY( "pbmlife", pbmlife_main );
-    TRY( "pbmmake", pbmmake_main );
-    TRY( "pbmmask", pbmmask_main );
-    TRY( "pbmpage", pbmpage_main );
-    TRY( "pbmpscale", pbmpscale_main );
-    TRY( "pbmreduce", pbmreduce_main );
-    TRY( "pbmtext", pbmtext_main );
-    TRY( "pbmto10x", pbmto10x_main );
-    TRY( "pbmto4425", pbmto4425_main );
-    TRY( "pbmtoascii", pbmtoascii_main );
-    TRY( "pbmtoatk", pbmtoatk_main );
-    TRY( "pbmtobbnbg", pbmtobbnbg_main );
-    TRY( "pbmtocmuwm", pbmtocmuwm_main );
-    TRY( "pbmtoepsi", pbmtoepsi_main );
-    TRY( "pbmtoepson", pbmtoepson_main );
-    TRY( "pbmtog3", pbmtog3_main );
-    TRY( "pbmtogem", pbmtogem_main );
-    TRY( "pbmtogo", pbmtogo_main );
-    TRY( "pbmtoicon", pbmtoicon_main );
-    TRY( "pbmtolj", pbmtolj_main );
-    TRY( "pbmtoln03", pbmtoln03_main );
-    TRY( "pbmtolps", pbmtolps_main );
-    TRY( "pbmtomacp", pbmtomacp_main );
-    TRY( "pbmtomda", pbmtomda_main );
-    TRY( "pbmtomgr", pbmtomgr_main );
-    TRY( "pbmtopi3", pbmtopi3_main );
-    TRY( "pbmtopk", pbmtopk_main );
-    TRY( "pbmtoplot", pbmtoplot_main );
-    TRY( "pbmtoptx", pbmtoptx_main );
-    TRY( "pbmtox10bm", pbmtox10bm_main );
-    TRY( "pbmtoxbm", pbmtoxbm_main );
-    TRY( "pbmtoybm", pbmtoybm_main );
-    TRY( "pbmtozinc", pbmtozinc_main );
-    TRY( "pbmupc", pbmupc_main );
-    TRY( "pi3topbm", pi3topbm_main );
-    TRY( "pktopbm", pktopbm_main );
-    TRY( "xbmtopbm", xbmtopbm_main );
-    TRY( "ybmtopbm", ybmtopbm_main );
+#include "merge.h"   
 
     (void) fprintf(
 	stderr, "pbmmerge: \"%s\" is an unknown PBM program!\n", cp );
     exit( 1 );
     }
+
+
+

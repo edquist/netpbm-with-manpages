@@ -9,6 +9,10 @@
 # rules:
 #
 # OBJECTS: .o files to be built from .c files with the standard rule.
+# PORTBINARIES: list of conventional executables to be built with the standard
+#   rule
+# MATHBINARIES: list of conventional executables to be built with the standard
+#   rule, but that need math functions too.
 # LIBROOT: pbm, pgm, ppm, or pnm, whichever is the root of library names
 # for this build.
 # MAJ: major number of shared libraries
@@ -20,6 +24,8 @@
 #   are to be built with the standard rule for library objects.
 # LIBOBJECTS_X: same as LIBOBJECTS, but not built with standard rule
 # BINARIES: list of all the executables that need to be installed.
+# MERGEBINARIES: subset of BINARIES that can be included in a merge build
+# NOMERGEBINARIES: subset of BINARIES that cannot be included in a merge build
 # INSTALLBINARIES: directory where they need to be installed.
 # SCRIPTS: list of all the scripts that need to be installed
 # INSTALLSCRIPTS: directory where they need to be installed.
@@ -41,8 +47,6 @@
 # MERGE_OBJECTS: list of object files that make up the merged executable,
 #   not counting the master object (e.g. pbmmerge.o).  All of these are to
 #   be built with the standard rule for merged objects.
-# NOMERGEBINARIES: list of executables that stand on their own even in a 
-#   "merge" build.
 # NETPBMLIBS: list of Netpbm libraries needed by the merged executable
 #   being built
 # LIBLIBS: list of Netpbm libraries needed by the Netpbm library being built.
@@ -50,36 +54,84 @@
 # CFLAGS: C compiler general options for the merge main object
 # CFLAGS_SHLIB: Extra C compiler options for compiling a .o file that will
 #   be in a shared library.  (usually null or -fpic).
-# LD: linker command for the merged executable
-# LDFLAGS: linker options for the merged executable
+# LD: linker command
+# LDFLAGS: linker options 
 # INCLUDE: For the case of a "make dep" only, this is the list of header
 #   directories in which to resolve inclusions by C files.
+
+# libopt is a utility program used in the make file below.
+$(SRCDIR)/libopt:
+	$(MAKE) -C $(SRCDIR) libopt
 
 # Rule for objects.
 $(OBJECTS): %.o: %.c
 	$(CC) -c $(CFLAGS) $(INCLUDE) -o $@ $<
-$(LIBOBJECTS): %.o: %.c
-	$(CC) -c $(CFLAGS) $(CFLAGS_SHLIB) $(INCLUDE) -o $@ $<
+
+LIBOPT = $(SRCDIR)/libopt
+
+# Rules for conventional single-object file executables
+$(PORTBINARIES): %: %.o $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` $(CDEBUG)
+
+# Same as above, but needing math functions
+$(MATHBINARIES): %: %.o $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o -lm `$(LIBOPT) $(NETPBMLIBS)` $(CDEBUG)
+
+
+# MERGE STUFF
 
 $(MERGE_OBJECTS): %.o2: %.c
 	$(CC) -c $(CFLAGS) $(INCLUDE) "-Dmain=$*_main" -o $@ $<
 
-$(MERGENAME).o: $(MERGENAME).c
+merge.h: 
+	$(SRCDIR)/make_merge.sh $(MERGEBINARIES)
+
+$(MERGENAME).o: $(MERGENAME).c merge.h
 	$(CC) $(CFLAGS) -Wno-implicit -c -o $@ $<
 
-$(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS) 
-	$(LD) $(LDFLAGS) -o $@ $< $(MERGE_OBJECTS) -lm $(NETPBMLIBS)
+$(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $< $(MERGE_OBJECTS) \
+          `$(LIBOPT) $(NETPBMLIBS)` -lm
+
+
+# BUILDING NETPBM LIBRARIES
+
+$(LIBOBJECTS): %.o: %.c
+	$(CC) -c $(CFLAGS) $(CFLAGS_SHLIB) $(INCLUDE) -o $@ $<
+
+SONAME = lib$(LIBROOT).so.$(MAJ)
+
+# The libxxx.so link is needed to link the executables.
+lib$(LIBROOT).so: $(SONAME)
+	rm -f $@
+	ln -s $< $@
+# The $(SONAME) link is only needed to test the programs without
+# installing the libraries (in that case, you also need to direct the 
+# dynamic linker to the source directories, e.g. set LD_LIBRARY_PATH).
+$(SONAME): lib$(LIBROOT).so.$(MAJ).$(MIN)
+	rm -f $@
+	ln -s $< $@
+lib$(LIBROOT).so.$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) \
+                                $(LIBOPT)
+	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
+          `$(LIBOPT) $(LIBLIBS)` -lc
+
+# Static library.  Unused by default, but with a small change to make files...
+lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)
+	-rm -f $@
+	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
+	-ranlib $@
 
 # Before Netpbm 8.4, we did hard links instead of symbolic.  A user
 # requested symbolic, and I couldn't see a reason for hard (original reason
 # may have been lack of symbolic capability), so I changed it.  -Bryan
-.PHONY: install.merge
-install.merge: $(MERGENAME) $(NOMERGEBINARIES) install.script
+.PHONY: install.merge.common
+install.merge.common: $(MERGENAME) $(NOMERGEBINARIES) install.script
 	cd $(INSTALLBINARIES) ; rm -f $(BINARIES) $(MERGE_ALIASES)
 ifneq ($(MERGENAME)x,x)
 	$(INSTALL) -s -m$(INSTALL_PERM_BIN) $(MERGENAME) $(INSTALLBINARIES)
 	cd $(INSTALLBINARIES) ; \
-	   for i in $(BINARIES) $(MERGE_ALIASES) ; \
+	   for i in $(MERGEBINARIES) $(MERGE_ALIASES) ; \
              do ln -s $(MERGENAME)$(EXE) $$i ; \
              done
 endif
@@ -87,6 +139,8 @@ ifneq ($(NOMERGEBINARIES)x,x)
 	$(INSTALL) -s -m$(INSTALL_PERM_BIN) \
 	  $(NOMERGEBINARIES) $(INSTALLBINARIES)
 endif
+
+# INSTALLING
 
 .PHONY: install.bin.common
 install.bin.common: $(BINARIES) install.script
@@ -100,8 +154,8 @@ ifneq ($(SCRIPTS)x,x)
 	$(INSTALL) -m$(INSTALL_PERM_BIN) $(SCRIPTS) $(INSTALLSCRIPTS)
 endif
 
-.PHONY: install.man
-install.man:
+.PHONY: install.man.common
+install.man.common:
 ifneq ($(MANUALS1)x,x)
 	for i in $(MANUALS1) ; do \
 	    rm -f $(INSTALLMANUALS1)/$$i.$(SUFFIXMANUALS1) ; \
@@ -130,26 +184,15 @@ install.hdr:
 	$(INSTALL) -m$(INSTALL_PERM_HDR) \
 	  $(INTERFACE_HEADERS) $(INSTALLHDRS)
 
-# The libxxx.so link is needed to link the executables.
-lib$(LIBROOT).so: lib$(LIBROOT).so.$(MAJ)
-	rm -f $@
-	ln -s $< $@
-# The libxxx.so.MAJ link is only needed to test the programs without
-# installing the libraries (in that case, you also need to direct the 
-# dynamic linker to the source directories, e.g. set LD_LIBRARY_PATH).
-lib$(LIBROOT).so.$(MAJ): lib$(LIBROOT).so.$(MAJ).$(MIN)
-	rm -f $@
-	ln -s $< $@
-lib$(LIBROOT).so.$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS)
-	$(LD) $(LDSHLIB) -Wl,-soname,lib$(LIBROOT).so.$(MAJ) -o $@ \
-          $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) -lc
-
-# Static library.  Unused by default, but with a small change to make files...
-lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)
-	-rm -f $@
-	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
-	-ranlib $@
-
+# Install a static library 
+#
+# Note that this installs static libraries even if STATICLIB=N,
+# because STATICLIB just tells how the Netpbm programs are to be
+# built.  If a previous make STATICLIB=N didn't build the static
+# library, the dependency here will do that.
+.PHONY: install.staticlib
+install.staticlib: lib$(LIBROOT).a
+	$(INSTALL) -m$(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
 
 .PHONY: install.lib.common
 ifeq ($(NETPBMLIBSUFFIX),so)
@@ -158,12 +201,13 @@ install.lib.common: lib$(LIBROOT).so.$(MAJ).$(MIN)
 	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so.$(MAJ).*
 	$(INSTALL) -m$(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
 	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so; ln -s $< lib$(LIBROOT).so
-	cd $(INSTALLLIBS) ; rm -f; ln -s $< lib$(LIBROOT).so.$(MAJ)
-else
-# install a static library
-install.lib.common: lib$(LIBROOT).a
-	$(INSTALL) -m$(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
+	cd $(INSTALLLIBS) ; rm -f $(SONAME); ln -s $< $(SONAME)
 endif
+
+.PHONY: clean.common
+clean.common:
+	-rm -f *.o *.o2 *.a *.so* *.cat *~ core *.core *.i *.s merge.h \
+          $(BINARIES) $(MERGENAME)
 
 .PHONY: dep
 dep Makefile.depend:

@@ -13,7 +13,7 @@ pgmedge.o: pgmedge.c pgm.h ../pbm/pbm.h ../pbmplus.h
 pgmenhance.o: pgmenhance.c pgm.h ../pbm/pbm.h ../pbmplus.h
 pgmhist.o: pgmhist.c pgm.h ../pbm/pbm.h ../pbmplus.h
 pgmkernel.o: pgmkernel.c pgm.h ../pbm/pbm.h ../pbmplus.h
-pgmmerge.o: pgmmerge.c
+pgmmerge.o: pgmmerge.c merge.h
 pgmnoise.o: pgmnoise.c pgm.h ../pbm/pbm.h ../pbmplus.h
 pgmnorm.o: pgmnorm.c pgm.h ../pbm/pbm.h ../pbmplus.h
 pgmoil.o: pgmoil.c pgm.h ../pbm/pbm.h ../pbmplus.h

@@ -100,7 +100,7 @@ libtiff.so: libtiff.so.3.5.4
 	rm -f $@
 	ln -s $< $@
 libtiff.so.3.5.4: ${OBJS}
-	$(LD) $(LDSHLIB) -Wl,-soname,libtiff.so.3 -o $@ -lm ${OBJS}
+	$(LD) $(LDSHLIB) -o $@ -lm ${OBJS}
 
 mkg3states: mkg3states.c tif_fax3.h
 	${CC} -o $@ ${CFLAGS} $<
@@ -112,17 +112,17 @@ tif_fax3sm.c: mkg3states
 	rm -f tif_fax3sm.c; ./mkg3states -c const $@
 
 .PHONY: install
-install: all installh
-	mkdir -p $(INSTALLIBS)
-	${INSTALL} -c -m 644 libtiff.a $(INSTALLLIBS)/libtiff.a
-	${RANLIB} $(INSTALLLIBS)/libtiff.a
+install: libtiff.so.3.5.4
 	${INSTALL} -c -m 655 libtiff.so.3.5.4 $(INSTALLLIBS)/libtiff.so.3.5.4
 	cd $(INSTALLLIBS) ; ln -s libtiff.so.3.5.4 libtiff.so.3
 	cd $(INSTALLLIBS) ; ln -s libtiff.so.3.5.4 libtiff.so
 
-.PHONY: installh
-installh: $(INTERFACE_HEADERS)
-	mkdir -p $(INSTALLHDRS)
+.PHONY: install.staticlib
+install.staticlib: libtiff.a
+	$(INSTALL) -m$(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
+
+.PHONY: install.hdr
+install.hdr: $(INTERFACE_HEADERS)
 	-for i in $(INTERFACE_HEADERS); do \
 	    h=`basename $$i`; \
 	    cmp -s $$i $(INSTALLHDRS)/$$h || \

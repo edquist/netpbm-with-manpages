@@ -14,16 +14,16 @@
 #include "libpbm.h"
 
 static void pbm_writepbmrowplain ARGS((FILE* file, bit* bitrow, int cols));
-#ifdef PBMPLUS_RAWBITS
 static void pbm_writepbmrowraw ARGS((FILE* file, bit* bitrow, int cols));
-#endif /* PBMPLUS_RAWBITS */
+
+
+
 void
 pbm_writepbminit( file, cols, rows, forceplain )
     FILE* file;
     int cols, rows;
     int forceplain;
     {
-#ifdef PBMPLUS_RAWBITS
     if ( ! forceplain ) {
 	fprintf( file, "%c%c\n%d %d\n", PBM_MAGIC1, RPBM_MAGIC2, cols, rows );
 #ifdef VMS
@@ -32,12 +32,10 @@ pbm_writepbminit( file, cols, rows, forceplain )
         }
     else
 	fprintf( file, "%c%c\n%d %d\n", PBM_MAGIC1, PBM_MAGIC2, cols, rows );
-#else /*PBMPLUS_RAWBITS*/
-    fprintf( file, "%c%c\n%d %d\n", PBM_MAGIC1, PBM_MAGIC2, cols, rows );
-#endif /*PBMPLUS_RAWBITS*/
     }
 
-#ifdef PBMPLUS_RAWBITS
+
+
 static void
 pbm_writepbmrowraw( file, bitrow, cols )
     FILE* file;
@@ -65,7 +63,8 @@ pbm_writepbmrowraw( file, bitrow, cols )
     if ( bitshift != 7 )
 	(void) putc( item, file );
     }
-#endif /*PBMPLUS_RAWBITS*/
+
+
 
 static void
 pbm_writepbmrowplain( file, bitrow, cols )
@@ -90,6 +89,8 @@ pbm_writepbmrowplain( file, bitrow, cols )
     (void) putc( '\n', file );
     }
 
+
+
 void
 pbm_writepbmrow( file, bitrow, cols, forceplain )
     FILE* file;
@@ -97,15 +98,39 @@ pbm_writepbmrow( file, bitrow, cols, forceplain )
     int cols;
     int forceplain;
     {
-#ifdef PBMPLUS_RAWBITS
     if ( ! forceplain )
 	pbm_writepbmrowraw( file, bitrow, cols );
     else
 	pbm_writepbmrowplain( file, bitrow, cols );
-#else /*PBMPLUS_RAWBITS*/
-    pbm_writepbmrowplain( file, bitrow, cols );
-#endif /*PBMPLUS_RAWBITS*/
     }
+
+
+
+void
+pbm_writepbmrow_packed(FILE * const file, 
+                       const unsigned char * const packed_bits,
+                       const int cols, const int forceplain) {
+
+    if (!forceplain) {
+        int bytes_written;
+        bytes_written = fwrite(packed_bits, 1, pbm_packed_bytes(cols), file);
+        if (bytes_written < pbm_packed_bytes(cols)) 
+            pm_error("I/O error writing packed row to raw PBM file.");
+    } else {
+        bit *bitrow;
+        int col;
+
+        bitrow = pbm_allocrow(cols);
+
+        for (col = 0; col < cols; ++col) 
+            bitrow[col] = 
+                packed_bits[col/8] & (0x80 >> (col%8)) ? PBM_BLACK : PBM_WHITE;
+        pbm_writepbmrowplain(file, bitrow, cols);
+        pbm_freerow(bitrow);
+    }
+}
+
+
 
 void
 pbm_writepbm( file, bits, cols, rows, forceplain )

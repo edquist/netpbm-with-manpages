@@ -535,7 +535,7 @@ main(argc, argv)
 static void
 Usage()
 {
-    fprintf(stderr, "Usage:  mpeg_encode [options] param_file\n");
+    fprintf(stderr, "Usage:  ppmtompeg [options] param_file\n");
     fprintf(stderr, "Options:\n");
     fprintf(stderr, "\t-stat stat_file:  append stats to stat_file\n");
     fprintf(stderr, "\t-quiet n:  don't report remaining time for at least n seconds\n");
@@ -565,12 +565,13 @@ Usage()
 static void
 CompileTests()
 {
-    assert(sizeof(uint8) == 1);
-    assert(sizeof(uint16) == 2);
-    assert(sizeof(uint32) == 4);
-    assert(sizeof(int8) == 1);
-    assert(sizeof(int16) == 2);
-    assert(sizeof(int32) == 4);
+
+    /* There was code here (assert() calls) that verified that uint16
+       is 16 bits, etc.  It caused compiler warnings that said, "Of
+       course it is!"  (actually, "statement has no effect").  There
+       isn't enough chance that uint16, etc. are defined incorrectly
+       to warrant those asserts.  2000.05.07
+    */
 
     if ( (-8 >> 3) != -1 ) {
 	fprintf(stderr, "ERROR:  Right shifts are NOT arithmetic!!!\n");

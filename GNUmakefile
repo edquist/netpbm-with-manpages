@@ -7,8 +7,9 @@
 #   all: (default).  Build everything, in the source directory.
 #   install:  Install everything into the live system
 #   install.bin:  Install executables into the live system
-#   install.lib:  Install Netpbm (and maybe tiff) libraries
+#   install.lib:  Install Netpbm (and maybe tiff) shared libraries
 #   install.man:  Install man pages
+#   install.dev:  Install development stuff: headers and static libraries
 #   merge:  Build everything, but in the "merge" style.  See below.
 #   install-merge: Install everything, built in the "merge" style.
 
@@ -25,12 +26,15 @@
 # On a Linux x86 system with Netpbm 8.4, it saved 615K.
 #
 # To build a "merge" system, do a "make merge" instead of "make [all]"
-# and "make install-merge" instead of "make install".
+# and "make install-merge" instead of "make install".  And as long as
+# you're building a merge system, you aren't gaining a lot from the 
+# shared libraries, so you might want to avoid the headache and add
+# a STATICLIB=Y to both those Make commands.
 
 SRCDIR = .
 include $(SRCDIR)/Makefile.config
 
-SUBDIRS =	pbm pgm ppm pnm ppmtompeg pbmtoppa
+SUBDIRS = pbm pgm ppm pnm
 
 # Note that the Tiff library, from the libtiff subdirectory, only gets built
 # if you specify the homegrown libtiff as $(TIFFLIB), in which case it is
@@ -55,6 +59,13 @@ $(SUBDIRS):
 
 compile.h:
 	$(SRCDIR)/stamp-date
+
+#libopt is a utility program used by the make files
+libopt: libopt.o
+	$(LD) $(LDFLAGS) -o $@ $< $(CDEBUG)
+libopt.o: libopt.c
+	$(CC) -c $(CFLAGS) -o $@ $<
+
 
 .PHONY: install
 install: install.bin install.lib install.man 
@@ -86,7 +97,7 @@ install.lib:
 	for i in $(SUBDIRS) ; do \
 	    ( echo install.lib.$$i ; cd $$i ; $(MAKE) install.lib ); \
 	done
-ifeq (TIFFLIB_DIR, $(SRCDIR)/libtiff)
+ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
 # We built using our own TIFF library, so better install it too.
 	cd libtiff; $(MAKE) install
 endif
@@ -99,9 +110,35 @@ install.man:
 	    ( echo install.man.$$i ; cd $$i ; $(MAKE) install.man ); \
 	done
 
+.PHONY: install.dev
+install.dev: install.hdr install.staticlib
+
+.PHONY: install.hdr
+install.hdr:
+	$(INSTALL) -d -mu=rwx,go=rx $(INSTALLHDRS)
+	$(INSTALL) -m$(INSTALL_PERM_HDR) pbmplus.h $(INSTALLHDRS)
+	for i in $(SUBDIRS) ; do \
+	    ( echo install.hdr.$$i ; cd $$i ; $(MAKE) install.hdr ); \
+	done
+ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
+# We built using our own TIFF library, so better install it too.
+	cd libtiff; $(MAKE) install.hdr
+endif
+
+.PHONY: install.staticlib
+install.staticlib:
+	$(INSTALL) -d -mu=rwx,go=rx $(INSTALLLIBS)
+	for i in $(SUBDIRS) ; do \
+	    (echo install.staticlib.$$i; cd $$i; $(MAKE) install.staticlib ); \
+	done
+ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
+# We built using our own TIFF library, so better install it too.
+	cd libtiff; $(MAKE) install.staticlib
+endif
+
 .PHONY: clean
 clean:
-	rm -f compile.h
+	rm -f compile.h libopt libopt.o
 	for i in $(SUBDIRS) libtiff shhopt ; do \
 	    ( echo clean.$$i ; cd $$i ; $(MAKE) clean ); \
 	done

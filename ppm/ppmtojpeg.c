@@ -15,11 +15,8 @@
   Copyright (C) 1991-1998, Thomas G. Lane.
 
   TODO:
-    - Make in pnmtojpeg instead of ppmtojpeg.  If input is PGM or PBM,
+    - Make it pnmtojpeg instead of ppmtojpeg.  If input is PGM or PBM,
       produce JCS_GRAYSCALE output directly.
-
-    - handle 16 bit pixval.  Need to document this an official PGM and PPM
-      format too.
 
 *****************************************************************************/
 
@@ -87,7 +84,7 @@ static boolean set_sample_factors (j_compress_ptr cinfo, char *arg);
 
 
 int
-main(const int argc, char ** argv) {
+main(int argc, char ** argv) {
   struct jpeg_compress_struct cinfo;
   struct jpeg_error_mgr jerr;
   FILE *input_file;
@@ -107,6 +104,8 @@ main(const int argc, char ** argv) {
        */
   int quality;
   int q_scale_factor;
+
+  ppm_init(&argc, argv);
 
   progname = argv[0];
 
@@ -672,7 +671,7 @@ read_scan_script (j_compress_ptr cinfo, char * filename)
 #define MAX_SCANS  100		/* quite arbitrary limit */
   jpeg_scan_info scans[MAX_SCANS];
 
-  if ((fp = fopen(filename, "rb")) == NULL) {
+  if ((fp = fopen(filename, "r")) == NULL) {
     fprintf(stderr, "%s: Can't open scan definition file %s\n", 
             progname, filename);
     return FALSE;

@@ -4,19 +4,28 @@
 #ifndef _X11WD_H_
 #define _X11WD_H_
 
+enum byteorder {LSBFirst=0, MSBFirst=1};
+/* They used to be defined wrongly as macros:  2000.05.08 -Bryan
+
 #define LSBFirst	0
 #define MSBFirst	1
+*/
 
 #define XYBitmap	0
 #define XYPixmap	1
 #define ZPixmap		2
 
+enum visualclass {StaticGray=0,GrayScale=1,StaticColor=2,PseudoColor=3,
+                  TrueColor=4, DirectColor=5};
+
+/* They used to be defined wrongly as macros:  2000.05.08 -Bryan
 #define StaticGray	0
 #define GrayScale	1
 #define StaticColor	2
 #define PseudoColor	3
 #define TrueColor	4
 #define DirectColor	5
+*/
 
 typedef unsigned long xwdval;
 #define X11WD_FILE_VERSION 7

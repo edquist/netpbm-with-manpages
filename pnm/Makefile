@@ -54,7 +54,7 @@ endif
 PORTBINARIES = fitstopnm gemtopnm giftopnm \
 		pnmalias pnmarith pnmcat pnmcomp pnmconvol pnmcrop \
 		pnmcut pnmdepth pnmenlarge pnmfile pnmflip pnmhisteq \
-		pnmhistmap pnminvert pnmpad pnmpaste \
+		pnmhistmap pnminterp pnminvert pnmpad pnmpaste \
 		pnmsmooth pnmtile pnmtoddif pnmtofits \
 		pnmtoplainpnm pnmtops pnmtorast \
 		pnmtosgi pnmtosir pnmtoxwd \
@@ -87,11 +87,11 @@ ifneq ($(URTHDR_DIR),NONE)
   endif
 endif
 
+MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
 
 
-
-BINARIES = $(PORTBINARIES) $(MATHBINARIES) $(NOMERGEBINARIES)
-SCRIPTS = anytopnm pnmindex pnmmargin pstopnm
+BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES)
+SCRIPTS = anytopnm pnmindex pnminterp-gen pnmmargin pstopnm
 # MERGE_ALIASES is additional names to be linked to the merge binary which are
 # alternate names for a program whose source is called something else.
 # Every name here must be referenced in pnmmerge.c.
@@ -99,7 +99,7 @@ MERGE_ALIASES = pnmnoraw gemtopbm
 
 OBJECTS = $(patsubst %, %.o, $(BINARIES))
 
-MERGE_OBJECTS = $(patsubst %,%.o2, $(PORTBINARIES) $(MATHBINARIES))
+MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
 LIBOBJECTS = libpnm1.o libpnm2.o libpnm3.o libpnm4.o
 
@@ -113,40 +113,35 @@ INTERFACE_HEADERS = pnm.h
 
 .PHONY: all
 all:      $(BINARIES)
+	$(MAKE) -C jbig all
 PHONY: merge
 merge:    $(MERGENAME) $(NOMERGEBINARIES)
+	$(MAKE) -C jbig all
 
 ifeq ($(TIFFLIB_DIR),$(TIFFDIR))
 # We're using the internal Tiff library, so make sure it's built
 TIFFLIB_DEP = $(TIFFDIR)/$(LIBTIFF)
 else
-# It's user's own Tiff library, so if it isn't built -- too bad.
+# It's user's own Tiff library, so if it doesn't exist now -- too bad.
 TIFFLIB_DEP = 
 endif
 
 # The Tiff library references math functions.
 tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o \
-  $(NETPBMLIBS) $(TIFFLIB_DIR)/libtiff.$(LIBTIFFSUFFIX)
-	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) -lm -L$(TIFFLIB_DIR) -ltiff \
-	  $(JPEGLD) $(CDEBUG)
+  $(NETPBMLIBS) $(TIFFLIB_DIR)/libtiff.$(LIBTIFFSUFFIX) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
+	  -L$(TIFFLIB_DIR) -ltiff $(JPEGLD) -lm $(CDEBUG)
 
-# Rules for plain programs.
-$(PORTBINARIES): %: %.o $(NETPBMLIBS) 
-	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) $(CDEBUG)
-
-# Rule for math-dependent programs.
-$(MATHBINARIES): %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o -lm $(NETPBMLIBS) $(CDEBUG)
-
-pngtopnm pnmtopng: %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) \
+pngtopnm pnmtopng: %: %.o $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
 	  -L$(PNGLIB_DIR) -lpng -lz -lm $(CDEBUG)
 
-jpegtopnm: %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) $(JPEGLD)  $(CDEBUG)
+jpegtopnm: %: %.o $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) \
+	   $(CDEBUG)
 
-rletopnm pnmtorle: %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) \
+rletopnm pnmtorle: %: %.o $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
 	  -L$(URTLIB_DIR) -lrle $(CDEBUG)
 
 # And libraries.
@@ -170,13 +165,22 @@ install.bin: install.bin.common
 # backward compatibility: program used to be gemtopbm
 	rm -f $(INSTALLBINARIES)/gemtopbm
 	ln -s $(INSTALLBINARIES)/gemtopnm$(EXE) $(INSTALLBINARIES)/gemtopbm
+	$(MAKE) -C jbig install.bin
+
+.PHONY: install.merge
+install.merge: install.merge.common
+	$(MAKE) -C jbig install.bin
 
 .PHONY: install.lib
 install.lib: install.lib.common
 
+.PHONY: install.man
+install.man: install.man.common
+	$(MAKE) -C jbig install.man
+
+
 .PHONY: clean
-clean:
-	-rm -f *.o *.o2 *.a *.so* *.i *.s *.cat *~ core *.core \
-	$(BINARIES) $(MERGENAME)
+clean: clean.common
+	$(MAKE) -C jbig clean
 
 FORCE:

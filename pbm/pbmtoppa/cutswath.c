@@ -47,9 +47,11 @@ int cut_pbm_swath(pbm_stat* pbm,ppa_stat* prn,int maxlines,ppa_sweep_data* sweep
 
   /* read the data from the input file */
   width8 = (pbm->width + 7) / 8;
-  
- // fprintf(stderr,"cutswath(): width=%u\n",pbm->width);
- // fprintf(stderr,"cutswath(): height=%u\n",pbm->height);
+ 
+/* 
+  fprintf(stderr,"cutswath(): width=%u\n",pbm->width);
+  fprintf(stderr,"cutswath(): height=%u\n",pbm->height);
+*/
 
   if ((data=malloc(width8*maxlines)) == NULL)
   {

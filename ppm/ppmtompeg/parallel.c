@@ -254,6 +254,15 @@ int portNum;
 {
   int	    ioPortNum;
   int	    serverSocket;
+  /* otherSize ought to be socklen_t, not int.  socklen_t is unsigned
+     integer on modern systems, but undefined on older ones.  And
+     there doesn't appear to be any way for the preprocessor to know
+     whether it exists or not.  Until we have some kind of build-time
+     check for the existence of socklen_t, we leave this as int and
+     accept compile-time warnings.  (A manual configuration of its
+     existence would be more trouble than just ignoring the warnings).
+     -Bryan 2000.05.07 
+  */
   int	    otherSock, otherSize;
   struct sockaddr otherSocket;
   int32   buffer[8];

@@ -1,0 +1,4 @@
+jbig.o: jbig.c jbig.h
+jbig_tab.o: jbig_tab.c
+jbigtopbm.o: jbigtopbm.c jbig.h
+pbmtojbig.o: pbmtojbig.c pnm.h jbig.h

@@ -8,9 +8,19 @@ hasn't been a lot of update activity anyway.
 I added an "unsigned" to make formal and actual arguments to png_sig_cmp()
 match and quiet a compiler warning.
 
-The rest of this file is the file README from that package.
+Attachhed below is the file README from that package.
 
    -Bryan 00.03.02
+
+Further changes:
+
+I also fixed an "include" statement so the dependencies work out right.
+
+I removed the BIGGRAYS stuff, which became obsolete in Netpbm 9.0
+
+I replaced a PPM_MAXVAL with PPM_OVERALLMAXAL to handle the new 16 bits
+formats.
+
 
 
 ** PNMTOPNG / PNGTOPNM

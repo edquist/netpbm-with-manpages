@@ -46,7 +46,7 @@ int make_pbm_stat(pbm_stat* pbm,FILE* fptr)
   return 1;
 }
 
-static int getbytes(FILE *fptr,int width,char* data)
+static int getbytes(FILE *fptr,int width,unsigned char* data)
 {
   unsigned char mask,acc,*place;
   int num;
@@ -79,7 +79,7 @@ static int getbytes(FILE *fptr,int width,char* data)
 
 /* Reads a single line into data which must be at least (pbm->width+7)/8
    bytes of storage */
-int pbm_readline(pbm_stat* pbm,char* data)
+int pbm_readline(pbm_stat* pbm,unsigned char* data)
 {
   int tmp,tmp2;
 

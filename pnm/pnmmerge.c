@@ -37,48 +37,19 @@ again:
 	goto again;
 	}
 
-#define TRY(s,m) { if ( strcmp( cp, s ) == 0 ) exit( m( argc, argv ) ); }
+    /* merge.h is an automatically generated file that generates code to
+       match the string 'cp' against the name of every program that is part
+       of this merge and, upon finding a match, invoke that program.
+    */
 
-    TRY("fitstopnm", fitstopnm_main);
-    TRY("gemtopbm", gemtopnm_main);
-    TRY("gemtopnm", gemtopnm_main);
-    TRY("giftopnm", giftopnm_main);
-    TRY("pnmalias", pnmalias_main);
-    TRY("pnmarith", pnmarith_main);
-    TRY("pnmcat", pnmcat_main);
-    TRY("pnmcomp", pnmcomp_main);
-    TRY("pnmconvol", pnmconvol_main);
-    TRY("pnmcrop", pnmcrop_main);
-    TRY("pnmcut", pnmcut_main);
-    TRY("pnmdepth", pnmdepth_main);
-    TRY("pnmenlarge", pnmenlarge_main);
-    TRY("pnmfile", pnmfile_main);
-    TRY("pnmflip", pnmflip_main);
-    TRY("pnmgamma", pnmgamma_main);
-    TRY("pnminvert", pnminvert_main);
-    TRY("pnmhistmap", pnmhistmap_main);
-    TRY("pnmhisteq", pnmhisteq_main);
-    TRY("pnmnlfilt", pnmnlfilt_main);
-    TRY("pnmtoplainpnm", pnmtoplainpnm_main);
-    TRY("pnmnoraw", pnmtoplainpnm_main);
-    TRY("pnmpaste", pnmpaste_main);
-    TRY("pnmrotate", pnmrotate_main);
-    TRY("pnmscale", pnmscale_main);
-    TRY("pnmshear", pnmshear_main);
-    TRY("pnmsmooth", pnmsmooth_main);
-    TRY("pnmtile", pnmtile_main);
-    TRY("pnmtoddif", pnmtoddif_main);
-    TRY("pnmtofits", pnmtofits_main);
-    TRY("pnmtops", pnmtops_main);
-    TRY("pnmtorast", pnmtorast_main);
-    TRY("pnmtosgi", pnmtosgi_main);
-    TRY("pnmtosir", pnmtosir_main);
-    TRY("pnmtoxwd", pnmtoxwd_main);
-    TRY("rasttopnm", rasttopnm_main);
-    TRY("sgitopnm", sgitopnm_main);
-    TRY("sirtopnm", sirtopnm_main);
-    TRY("xwdtopnm", xwdtopnm_main);
-    TRY("zeisstopnm", zeisstopnm_main);
+#include "merge.h"   
+
+    /* Now we also check for aliases -- backward compatibility names for
+       programs whose names are now different.
+       */
+
+    TRY( "pnmnoraw", pnmtoplainpnm_main );
+    TRY( "gemtopbm", gemtopnm_main );
 
     (void) fprintf(
 	stderr, "pnmmerge: \"%s\" is an unknown PNM program!\n", cp );

@@ -48,7 +48,28 @@ package's home to Sourceforge.
 CHANGE HISTORY BEGINNING WITH BRYAN'S RELEASE 8
 -----------------------------------------------
 
-00.05.01 BJH  Release 9.1
+00.05.15 BJH  Release 9.2
+
+              Shared libraries now build properly for Solaris, SunOS, NetBSD.
+
+              Add jbigtopnm, pnmtojbig.  Thanks to Markus Kuhn.
+
+              Add pnminterp, pnminterp-gen by Russell Marks.
+
+              Add pbm_writepbmrow_packed() and pbm_readpbmrow_packed() to
+              libpbm.
+
+              ppmdither: fix bug with input maxval != 255.  Make output
+              maxval the LCM of the requested numbers of primary levels.
+
+              xwdtopnm: works with files where there aren't an integeral
+              number of pixels per storage unit (e.g. 24 bits per pixel)
+              
+              Add some missing pXm_init()
+
+              Make pXmmerge source code automatically generated.
+
+00.05.06 BJH  Release 9.1
 
               Add pbmtoppa (renamed from pbm2ppa, renamed from print-pbm).
               Thanks Tim Norman.
@@ -78,7 +99,10 @@ CHANGE HISTORY BEGINNING WITH BRYAN'S RELEASE 8
               Add optional static library build to make files.
 
               Fix a bunch of build bugs for Solaris, SunOS.  Still not all 
-              the way there.
+              the way there.  Thanks Richard Curnow, Philippe Brieu, 
+              Benjamin Kuit.
+
+              Make it build on Cygwin.  Thanks Pierre Humblet.
 
               Use rm -f;ls instead of ls -sf in make files; some systems don't
               have ln -f.

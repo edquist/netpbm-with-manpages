@@ -46,13 +46,15 @@ ifneq ($(JPEGLIB_DIR), NONE)
   endif
 endif
 
+MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
+
 MATHBINARIES = ppmcie ppmforge ppmlabel ppmntsc ppmpat ppmqvga ppmtomap
-BINARIES = $(PORTBINARIES) $(NOMERGEBINARIES) $(MATHBINARIES)
+BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES) 
 SCRIPTS = ppmquantall ppmshadow ppmfade
 
 OBJECTS = $(patsubst %, %.o, $(BINARIES))
 
-MERGE_OBJECTS = $(patsubst %,%.o2, $(PORTBINARIES) $(MATHBINARIES))
+MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
 LIBOBJECTS = libppm1.o libppm2.o libppm3.o libppm4.o libppm5.o bitio.o
 
@@ -62,25 +64,17 @@ MANUALS5 = ppm
 
 MERGENAME= ppmmerge
 
-INTERFACE_HEADERS = ppm.h
+INTERFACE_HEADERS = ppm.h ppmcmap.h
 
 .PHONY: all
 all:        $(BINARIES)
+	$(MAKE) -C ppmtompeg all
 .PHONY: merge
 merge:      $(MERGENAME) $(NOMERGEBINARIES)
+	$(MAKE) -C ppmtompeg all
 
-
-# Rules for plain programs.
-$(PORTBINARIES): %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) \
-	  $(CDEBUG)
-
-# Rule for math-dependent programs.
-$(MATHBINARIES): %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o -lm $(NETPBMLIBS) $(CDEBUG)
-
-ppmtojpeg: %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) \
+ppmtojpeg: %: %.o $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
 	  -L$(JPEGLIB_DIR) -ljpeg $(CDEBUG)
 
 # And libraries.
@@ -92,13 +86,21 @@ $(PGMDIR)/$(LIBPGM): FORCE
 .PHONY: install.bin
 install.bin: install.bin.common
 
+.PHONY: install.merge
+install.merge: install.merge.common
+	$(MAKE) -C ppmtompeg install.bin
+
 .PHONY: install.lib
 install.lib: install.lib.common
+
+.PHONY: install.man
+install.man: install.man.common
+	$(MAKE) -C ppmtompeg install.man
 
 include $(SRCDIR)/Makefile.common
 
 .PHONY: clean
-clean:
-	-rm -f *.o *.o2 *.a *.so* *.cat *~ core *.core $(BINARIES) $(MERGENAME)
+clean: clean.common
+	$(MAKE) -C ppmtompeg clean
 
 FORCE:

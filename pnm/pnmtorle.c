@@ -197,9 +197,7 @@ void write_rle_data()
    VPRINTF(stderr, "Done -- write eof to RLE data.\n");
    rle_puteof(&hdr);
 }
-/*-----------------------------------------------------------------------------
- *                      Convert an PPM image file into an rle image file.
- */
+
 int
 main(argc, argv)
 int argc;
@@ -208,6 +206,9 @@ char **argv;
    char		*pnmname = NULL, *outname = NULL;
    static char	filename[BUFSIZ];
    int		oflag, c;
+
+   pnm_init(argc, argv);
+
 /*
  * Get those options.
  */

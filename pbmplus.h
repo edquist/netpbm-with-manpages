@@ -50,12 +50,19 @@
    might be already set right now.  I couldn't figure out how, so I changed
    their meanings and they are now set unconditionally.  -Bryan 00.05.03.
 */
-#define RGB_DB1 "/usr/lib/X11/rgb.txt"
-#define RGB_DB2 "/usr/openwin/lib/rgb.txt"
 #ifdef VMS
 #define RGB_DB1 "PBMplus_Dir:RGB.TXT"
 #define RGB_DB2 "PBMplus_Dir:RGB.TXT"
+#else
+#define RGB_DB1 "/usr/lib/X11/rgb.txt"
+#define RGB_DB2 "/usr/openwin/lib/rgb.txt"
 #endif
+
+/* CONFIGURE: This is the name of an environment variable that tells
+** where the color names database is.  If the environment variable isn't
+** set, Netpbm tries the hardcoded defaults set above.
+*/
+#define RGBENV "RGBDEF"    /* name of env-var */
 
 /* CONFIGURE: If you want to enable writing "raw" files, set this option.
 ** "Raw" files are smaller, and much faster to read and write, but you
@@ -72,14 +79,12 @@
 ** can also be configured to pack the three grays into a single longword,
 ** 10 bits each, 30 bits per pixel.
 **
-** If you have configured PGM with the PGM_BIGGRAYS option, AND you don't
+** If you don't
 ** need more than 10 bits for each color component, AND you care more about
 ** memory use than speed, then this option might be a win.  Under these
 ** circumstances it will make some of the programs use 1.5 times less space,
 ** but all of the programs will run about 1.4 times slower.
 **
-** If you are not using PGM_BIGGRAYS, then this option is useless -- it
-** doesn't save any space, but it still slows things down.
 */
 /* #define PPM_PACKCOLORS */
 
@@ -176,12 +181,6 @@ extern int write();
 ** define, which gives you a strstr.
 */
 /* #define NEED_STRSTR */
-
-/* CONFIGURE: This is the name of an environment variable that tells
-** where the color names database is.  If the environment variable isn't
-** set, Netpbm tries the hardcoded defaults set above.
-*/
-#define RGBENV "RGBDEF"    /* name of env-var */
 
 /* CONFIGURE: Set this option if your compiler uses strerror(errno)
 ** instead of sys_errlist[errno] for error messages.

@@ -30,6 +30,8 @@ ppmbrighten.o: ppmbrighten.c ppm.h ../pgm/pgm.h ../pbm/pbm.h \
 ppmchange.o: ppmchange.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 ppmcie.o: ppmcie.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  ppmdraw.h
+ppmcolormask.o: ppmcolormask.c ppm.h ../pgm/pgm.h ../pbm/pbm.h \
+ ../pbmplus.h
 ppmdim.o: ppmdim.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 ppmdist.o: ppmdist.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  ppmcmap.h
@@ -43,7 +45,7 @@ ppmhist.o: ppmhist.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
 ppmlabel.o: ppmlabel.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  ppmdraw.h
 ppmmake.o: ppmmake.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
-ppmmerge.o: ppmmerge.c
+ppmmerge.o: ppmmerge.c merge.h
 ppmmix.o: ppmmix.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 ppmnorm.o: ppmnorm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  lum.h
@@ -96,6 +98,7 @@ ppmtoxpm.o: ppmtoxpm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
 ppmtoyuv.o: ppmtoyuv.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 ppmtoyuvsplit.o: ppmtoyuvsplit.c ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
+ppmtv.o: ppmtv.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 qrttoppm.o: qrttoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 rawtoppm.o: rawtoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 rgb3toppm.o: rgb3toppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h

@@ -99,6 +99,41 @@ tmpfiles=""
 	break
 	;;
 
+        *PC*bitmap*data* )
+        bmptoppm "$file"
+        break
+        ;;
+        
+        *PPM*rawbits* )
+        cat "$file"
+        break
+        ;;
+        
+        *PGM*rawbits* )
+        cat "$file"
+        break
+        ;;
+        
+        *PBM*rawbits* )
+        cat "$file"
+        break
+        ;;
+        
+        *PPM*image* )
+        cat "$file"
+        break
+        ;;
+        
+        *PGM*image* )
+        cat "$file"
+        break
+        ;;
+        
+        *PBM*image* )
+        cat "$file"
+        break
+        ;;
+
 	* )
 	# Can't figure out the file type from the magic number,
 	# try the extension.

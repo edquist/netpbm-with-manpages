@@ -10,7 +10,7 @@ INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/shhopt
 LIBROOT = pbm
 LIBPBM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 1
+MIN = 2
 
 LIBLIBS = 
 NETPBMLIBS = $(LIBPBM)
@@ -32,7 +32,8 @@ BINARIES =	$(PORTBINARIES) $(MATHBINARIES)
 
 OBJECTS = $(patsubst %, %.o, $(BINARIES))
 
-MERGE_OBJECTS = $(patsubst %,%.o2, $(BINARIES))
+MERGEBINARIES = $(BINARIES)
+MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
 # Library objects to be built and linked by Makefile.common:
 LIBOBJECTS = libpbm1.o libpbm2.o libpbm3.o libpbm4.o libpbm5.o 
@@ -49,23 +50,26 @@ INTERFACE_HEADERS = pbm.h
 
 .PHONY: all
 all:		$(BINARIES)
+	$(MAKE) -C pbmtoppa all
 
 .PHONY: merge
 merge: $(MERGENAME)
-
-# Rules for plain programs.
-$(PORTBINARIES): %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) $(CDEBUG)
-
-# Rule for math-dependent programs.
-$(MATHBINARIES): %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o -lm $(NETPBMLIBS) $(CDEBUG)
+	$(MAKE) -C pbmtoppa all
 
 .PHONY: install.bin
 install.bin: install.bin.common
+	$(MAKE) -C pbmtoppa install.bin
+
+.PHONY: install.merge
+install.merge: install.merge.common
+	$(MAKE) -C pbmtoppa install.bin
 
 .PHONY: install.lib
 install.lib: install.lib.common
+
+.PHONY: install.man
+install.man: install.man.common
+	$(MAKE) -C pbmtoppa install.man
 
 include $(SRCDIR)/Makefile.common
 
@@ -79,6 +83,7 @@ $(SRCDIR)/shhopt/libshhopt.a:
 	cd ../shhopt; $(MAKE) libshhopt.a
 
 .PHONY: clean
-clean:
-	-rm -f *.o *.o2 *.a *.so* *.cat *~ core *.core $(BINARIES) $(MERGENAME)
+clean: clean.common
+	$(MAKE) -C pbmtoppa clean
 
+FORCE:

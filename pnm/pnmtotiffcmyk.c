@@ -933,6 +933,8 @@ int main( int argc, char **argv ) {
   int c, m, y, k ;
   Err err = ERR_OK ;
 
+  pnm_init(&argc, argv);
+
   if ( ! (rt = (Root*)calloc( 1, sizeof( Root ) )) ) {
     err = ERR_MEMORY ;
     fprintf( stderr, "cannot allocate memory\n" ) ;

@@ -1,4 +1,4 @@
-SRCDIR = ..
+SRCDIR = ../..
 include $(SRCDIR)/Makefile.config
 
 PNMDIR = $(SRCDIR)/pnm
@@ -70,11 +70,11 @@ all merge: ppmtompeg
 
 ppmtompeg: $(MP_ALL_OBJS) $(NETPBMLIBS)
 	$(LD) -o $@ $(LDFLAGS) $(INCLUDE) \
-	  $(MP_ALL_OBJS) -lm $(NETPBMLIBS) $(JPEGLD) $(NETWORKLD)
+	  $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(NETWORKLD) -lm
 
 profile: $(MP_ALL_OBJS) $(NETPBMLIBS)
 	$(LD) -o $@ -Bstatic -pg $(LDFLAGS) $(INCLUDE) \
-	  $(MP_ALL_OBJS) -lm $(NETPBMLIBS) $(JPEGLD) $(NETWORKLD)
+	  $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(NETWORKLD) -lm
 
 
 $(MP_ALL_OBJS) headers.o:%.o:%.c
@@ -82,13 +82,13 @@ $(MP_ALL_OBJS) headers.o:%.o:%.c
 
 # And libraries.
 $(PBMDIR)/$(LIBPBM): FORCE
-	cd $(PBMDIR) ; make $(LIBPBM)
+	cd $(PBMDIR) ; $(MAKE) $(LIBPBM)
 $(PGMDIR)/$(LIBPGM): FORCE
-	cd $(PGMDIR) ; make $(LIBPGM)
+	cd $(PGMDIR) ; $(MAKE) $(LIBPGM)
 $(PPMDIR)/$(LIBPPM): FORCE
-	cd $(PPMDIR) ; make $(LIBPPM)
+	cd $(PPMDIR) ; $(MAKE) $(LIBPPM)
 $(PNMDIR)/$(LIBPNM): FORCE
-	cd $(PNMDIR) ; make $(LIBPNM)
+	cd $(PNMDIR) ; $(MAKE) $(LIBPNM)
 
 
 BINARIES = ppmtompeg
@@ -98,8 +98,8 @@ MANUALS1 = ppmtompeg
 .PHONY: install.bin
 install.bin: install.bin.common
 
-.PHONY: install.lib
-install.lib:
+.PHONY: install.man
+install.man: install.man.common
 
 include $(SRCDIR)/Makefile.common
 

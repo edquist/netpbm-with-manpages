@@ -1,9 +1,5 @@
-SRCDIR = ..
+SRCDIR = ../..
 include $(SRCDIR)/Makefile.config
-
-CC=gcc
-CFLAGS=-Wall -O2
-LDFLAGS=
 
 all: pbmtoppa
 
@@ -15,14 +11,17 @@ pbmtoppa: pbmtoppa.o ppa.o pbm.o cutswath.o
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
+.PHONY: install.bin
 install.bin: install.bin.common
-install.lib:
+
+.PHONY: install.man
+install.man: install.man.common
+
 
 BINARIES=pbmtoppa
 MANUALS1=pbmtoppa
 
 include $(SRCDIR)/Makefile.common
 
-clean:
-	rm -f *.o *.s *.i *~ pbmtoppa
+clean: clean.common
 
