@@ -43,8 +43,16 @@ The convolution file will usually be a graymap,
 so that the same convolution gets applied to each color component.
 However, if you want to use a pixmap and do a different convolution to
 different colors, you can certainly do that.
+.PP
+At the edges of the convolved image, where the convolution matrix would
+extend over the edge of the image, 
+.B pnmconvol
+just copies the input pixels directly to the output.
+
 .SH "SEE ALSO"
-pnmsmooth(1), pnm(5)
+.BR pnmsmooth (1), 
+.BR pnm (5)
+
 .SH AUTHORS
 Copyright (C) 1989, 1991 by Jef Poskanzer.
 .br

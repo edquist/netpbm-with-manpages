@@ -9,16 +9,6 @@
 ** documentation.  This software is provided "as is" without express or
 ** implied warranty.
 */
-#define _POSIX_SOURCE
-    /* This makes sure fileno() is in stdio.h */
-/*
-   On some systems, all the POSIX declarations we need are there without
-   _POSIX_SOURCE, so we just undefine it.
-*/
-#if defined(__OpenBSD__) || defined(__bsdi__)
-#undef _POSIX_SOURCE
-#undef _POSIX_C_SOURCE
-#endif
 
 #include <string.h>
 #include <stdio.h>

@@ -125,10 +125,6 @@ static struct {
 static int verbose;
 int    showComment;
 
-static int GetDataBlock ARGS(( FILE *fd, unsigned char  *buf ));
-static int GetCode ARGS(( FILE *fd, int code_size, int flag ));
-static int LWZReadByte ARGS(( FILE *fd, int flag, int input_code_size ));
-
 
 
 static void
@@ -160,8 +156,84 @@ ReadColorMap(FILE *fd, const int colormapsize,
 
 
 
+static bool ZeroDataBlock = FALSE;
+    /* the most recently read DataBlock was an EOD marker, i.e. had
+       zero length */
+
 static void
-do_comment_extension(FILE *fd) {
+GetDataBlock(FILE *          const fd, 
+             unsigned char * const buf, 
+             bool *          const eofP,
+             unsigned int *  const lengthP) {
+/*----------------------------------------------------------------------------
+   Read a DataBlock from file 'fd', return it at 'buf'.
+
+   The first byte of the datablock is the length, in pure binary, of the
+   rest of the datablock.  We return the data portion (not the length byte)
+   of the datablock at 'buf', and its length as *lengthP.
+
+   Except that if we hit EOF or have an I/O error reading the first
+   byte (size field) of the DataBlock, we return *eofP == TRUE and
+   *lengthP == 0.
+
+   We return *eofP == FALSE if we don't hit EOF or have an I/O error.
+
+   If we hit EOF or have an I/O error reading the data portion of the
+   DataBlock, we exit the program with pm_error().
+-----------------------------------------------------------------------------*/
+    unsigned char   count;
+    bool successfulRead;
+    
+    successfulRead = ReadOK(fd, &count, 1);
+    if (!successfulRead) {
+        pm_message("EOF or error in reading DataBlock size from file" );
+        *eofP = TRUE;
+        *lengthP = 0;
+    } else {
+        *eofP = FALSE;
+        *lengthP = count;
+
+        if (count == 0) 
+            ZeroDataBlock = TRUE;
+        else {
+            bool successfulRead;
+
+            successfulRead = ReadOK(fd, buf, count); 
+            
+            if (!successfulRead) 
+                pm_error("EOF or error reading data portion of %d byte "
+                         "DataBlock from file", count);
+        }
+    }
+}
+
+
+
+static void
+ReadThroughEod(FILE * const fd) {
+    unsigned char buf[260];
+    bool eod;
+
+    eod = FALSE;  /* initial value */
+    while (!eod) {
+        bool eof;
+        unsigned int count;
+
+        GetDataBlock(fd, buf, &eof, &count);
+        if (eof)
+            pm_message("EOF encountered before EOD marker.  The GIF "
+                       "file is malformed, but we are proceeding "
+                       "anyway as if an EOD marker were at the end "
+                       "of the file.");
+        if (eof || count == 0)
+            eod = TRUE;
+    }
+}
+
+
+
+static void
+DoCommentExtension(FILE * const fd) {
 /*----------------------------------------------------------------------------
    Read the rest of a comment extension from the input file 'fd' and handle
    it.
@@ -171,15 +243,17 @@ do_comment_extension(FILE *fd) {
    the GIF spec requires regular text or not.
 -----------------------------------------------------------------------------*/
     char buf[255+1];
-    int blocklen;  
-    int done;
+    unsigned int blocklen;  
+    bool done;
+
     done = FALSE;
     while (!done) {
-        blocklen = GetDataBlock(fd, (unsigned char*) buf); 
-        buf[blocklen] = '\0';
-        if (blocklen == 0)
+        bool eof;
+        GetDataBlock(fd, (unsigned char*) buf, &eof, &blocklen); 
+        if (blocklen == 0 || eof)
             done = TRUE;
         else {
+            buf[blocklen] = '\0';
             if (showComment) {
                 pm_message("gif comment: %s", buf);
             }
@@ -189,70 +263,262 @@ do_comment_extension(FILE *fd) {
 
 
 
-static int
-DoExtension(FILE * const fd, int const label)
-{
-       static char     buf[256];
-       char            *str;
+static void DoGraphicControlExtension(FILE * const fd) {
 
-       switch (label) {
-       case 0x01:              /* Plain Text Extension */
-               str = "Plain Text Extension";
+    bool eof;
+    unsigned int length;
+    static unsigned char buf[256];
+
+    GetDataBlock(fd, buf, &eof, &length);
+    if (eof)
+        pm_error("EOF/error encountered reading "
+                 "1st DataBlock of Graphic Control Extension.");
+    else if (length < 4) 
+        pm_error("graphic control extension 1st DataBlock too short.  "
+                 "It must be at least 4 bytes; it is %d bytes.",
+                 length);
+    else {
+        Gif89.disposal = (buf[0] >> 2) & 0x7;
+        Gif89.inputFlag = (buf[0] >> 1) & 0x1;
+        Gif89.delayTime = LM_to_uint(buf[1],buf[2]);
+        if ((buf[0] & 0x1) != 0)
+            Gif89.transparent = buf[3];
+        ReadThroughEod(fd);
+    }
+}
+
+
+
+static void
+DoExtension(FILE * const fd, int const label) {
+    char * str;
+    
+    switch (label) {
+    case 0x01:              /* Plain Text Extension */
+        str = "Plain Text Extension";
 #ifdef notdef
-               if (GetDataBlock(fd, (unsigned char*) buf) == 0)
-                       ;
-
-               lpos   = LM_to_uint(buf[0], buf[1]);
-               tpos   = LM_to_uint(buf[2], buf[3]);
-               width  = LM_to_uint(buf[4], buf[5]);
-               height = LM_to_uint(buf[6], buf[7]);
-               cellw  = buf[8];
-               cellh  = buf[9];
-               foreground = buf[10];
-               background = buf[11];
-
-               while (GetDataBlock(fd, (unsigned char*) buf) != 0) {
-                       PPM_ASSIGN(image[ypos][xpos],
-                                       cmap[CM_RED][v],
-                                       cmap[CM_GREEN][v],
-                                       cmap[CM_BLUE][v]);
-                       ++index;
-               }
-
-               return FALSE;
+        GetDataBlock(fd, (unsigned char*) buf, &eof, &length);
+        
+        lpos   = LM_to_uint(buf[0], buf[1]);
+        tpos   = LM_to_uint(buf[2], buf[3]);
+        width  = LM_to_uint(buf[4], buf[5]);
+        height = LM_to_uint(buf[6], buf[7]);
+        cellw  = buf[8];
+        cellh  = buf[9];
+        foreground = buf[10];
+        background = buf[11];
+        
+        while (GetDataBlock(fd, (unsigned char*) buf) != 0) {
+            PPM_ASSIGN(image[ypos][xpos],
+                       cmap[CM_RED][v],
+                       cmap[CM_GREEN][v],
+                       cmap[CM_BLUE][v]);
+            ++index;
+        }
+        return;
 #else
-               break;
+        break;
 #endif
-       case 0xff:              /* Application Extension */
-               str = "Application Extension";
-               break;
-       case 0xfe:              /* Comment Extension */
-               do_comment_extension(fd);
-               return FALSE;
-       case 0xf9:              /* Graphic Control Extension */
-               str = "Graphic Control Extension";
-               (void) GetDataBlock(fd, (unsigned char*) buf);
-               Gif89.disposal    = (buf[0] >> 2) & 0x7;
-               Gif89.inputFlag   = (buf[0] >> 1) & 0x1;
-               Gif89.delayTime   = LM_to_uint(buf[1],buf[2]);
-               if ((buf[0] & 0x1) != 0)
-                       Gif89.transparent = buf[3];
+    case 0xff:              /* Application Extension */
+        str = "Application Extension";
+        break;
+    case 0xfe:              /* Comment Extension */
+        DoCommentExtension(fd);
+        return;
+    case 0xf9:              /* Graphic Control Extension */
+        DoGraphicControlExtension(fd);
+        return;
+    default: {
+        static char buf[256];
+        str = buf;
+        sprintf(buf, "UNKNOWN (0x%02x)", label);
+        }
+        break;
+    }
 
-               while (GetDataBlock(fd, (unsigned char*) buf) != 0)
-                       ;
-               return FALSE;
-       default:
-               str = buf;
-               sprintf(buf, "UNKNOWN (0x%02x)", label);
-               break;
+    pm_message("got a '%s' extension", str );
+
+    ReadThroughEod(fd);
+}
+
+
+
+static int
+GetCode(FILE * const fd, 
+        int    const code_size, 
+        bool   const first)
+{
+       static unsigned char    buf[280];
+       static int              curbit, lastbit, last_byte;
+       static bool             done;
+       int                     i, j, ret;
+
+       if (first) {
+               /* Fake a previous data block */
+               buf[0] = 0;
+               buf[1] = 0;
+               last_byte  = 2;
+               curbit = 16;
+               lastbit = 16;
+
+               done = FALSE;
+               return 0;
        }
 
-       pm_message("got a '%s' extension", str );
+       if ( (curbit+code_size) >= lastbit) {
+               unsigned int count;
+               unsigned int assumed_count;
+               bool eof;
 
-       while (GetDataBlock(fd, (unsigned char*) buf) != 0)
-               ;
+               if (done) {
+                       if (curbit >= lastbit)
+                               pm_error("ran off the end of my bits" );
+                       return -1;
+               }
+               buf[0] = buf[last_byte-2];
+               buf[1] = buf[last_byte-1];
 
-       return FALSE;
+               GetDataBlock(fd, &buf[2], &eof, &count);
+               if (eof) {
+                       pm_message("EOF encountered in image "
+                                  "before EOD marker.  The GIF "
+                                  "file is malformed, but we are proceeding "
+                                  "anyway as if an EOD marker were at the end "
+                                  "of the file.");
+                       assumed_count = 0;
+               } else
+                       assumed_count = count;
+               if (assumed_count == 0)
+                       done = TRUE;
+
+               last_byte = 2 + assumed_count;
+               curbit = (curbit - lastbit) + 16;
+               lastbit = (2+assumed_count)*8 ;
+       }
+
+       ret = 0;
+       for (i = curbit, j = 0; j < code_size; ++i, ++j)
+               ret |= ((buf[ i / 8 ] & (1 << (i % 8))) != 0) << j;
+
+       curbit += code_size;
+
+       return ret;
+}
+
+
+
+static int
+LWZReadByte(FILE * const fd, bool const first, int const input_code_size) {
+/*----------------------------------------------------------------------------
+   Return the next byte of the decompressed image.
+
+   Return -1 if we hit EOF prematurely (i.e. before an "end" code.  We
+   forgive the case that the "end" code is followed by EOF instead of
+   an EOD marker (zero length DataBlock)).
+
+   Return -2 if there are no more bytes in the image.
+-----------------------------------------------------------------------------*/
+       static int      fresh = FALSE;
+       int             code, incode;
+       static int      code_size, set_code_size;
+       static int      max_code, max_code_size;
+       static int      firstcode, oldcode;
+       static int      clear_code, end_code;
+       static int      table[2][(1<< MAX_LWZ_BITS)];
+       static int      stack[(1<<(MAX_LWZ_BITS))*2], *sp;
+       register int    i;
+
+       if (first) {
+               set_code_size = input_code_size;
+               code_size = set_code_size+1;
+               clear_code = 1 << set_code_size ;
+               end_code = clear_code + 1;
+               max_code_size = 2*clear_code;
+               max_code = clear_code+2;
+
+               GetCode(fd, 0, TRUE);
+               
+               fresh = TRUE;
+
+               for (i = 0; i < clear_code; ++i) {
+                       table[0][i] = 0;
+                       table[1][i] = i;
+               }
+               for (; i < (1<<MAX_LWZ_BITS); ++i)
+                       table[0][i] = table[1][i] = 0;
+
+               sp = stack;
+
+               return 0;
+       } else if (fresh) {
+               fresh = FALSE;
+               do {
+                       firstcode = oldcode =
+                               GetCode(fd, code_size, FALSE);
+               } while (firstcode == clear_code);
+               return firstcode;
+       }
+
+       if (sp > stack)
+               return *--sp;
+
+       while ((code = GetCode(fd, code_size, FALSE)) >= 0) {
+               if (code == clear_code) {
+                       for (i = 0; i < clear_code; ++i) {
+                               table[0][i] = 0;
+                               table[1][i] = i;
+                       }
+                       for (; i < (1<<MAX_LWZ_BITS); ++i)
+                               table[0][i] = table[1][i] = 0;
+                       code_size = set_code_size+1;
+                       max_code_size = 2*clear_code;
+                       max_code = clear_code+2;
+                       sp = stack;
+                       firstcode = oldcode =
+                                       GetCode(fd, code_size, FALSE);
+                       return firstcode;
+               } else if (code == end_code) {
+                       if (ZeroDataBlock)
+                               return -2;
+
+                       ReadThroughEod(fd);
+
+                       return -2;
+               }
+
+               incode = code;
+
+               if (code >= max_code) {
+                       *sp++ = firstcode;
+                       code = oldcode;
+               }
+
+               while (code >= clear_code) {
+                       *sp++ = table[1][code];
+                       if (code == table[0][code])
+                               pm_error("circular table entry BIG ERROR");
+                       code = table[0][code];
+               }
+
+               *sp++ = firstcode = table[1][code];
+
+               if ((code = max_code) <(1<<MAX_LWZ_BITS)) {
+                       table[0][code] = oldcode;
+                       table[1][code] = firstcode;
+                       ++max_code;
+                       if ((max_code >= max_code_size) &&
+                               (max_code_size < (1<<MAX_LWZ_BITS))) {
+                               max_code_size *= 2;
+                               ++code_size;
+                       }
+               }
+
+               oldcode = incode;
+
+               if (sp > stack)
+                       return *--sp;
+       }
+       return code;
 }
 
 
@@ -621,188 +887,6 @@ main(int argc, char **argv) {
         pm_close( alpha_file );
 
     exit(0);
-}
-
-int    ZeroDataBlock = FALSE;
-
-static int
-GetDataBlock(fd, buf)
-FILE           *fd;
-unsigned char  *buf;
-{
-       unsigned char   count;
-
-       if (! ReadOK(fd,&count,1)) {
-               pm_message("error in getting DataBlock size" );
-               return -1;
-       }
-
-       ZeroDataBlock = count == 0;
-
-       if ((count != 0) && (! ReadOK(fd, buf, count))) {
-               pm_message("error in reading DataBlock" );
-               return -1;
-       }
-
-       return count;
-}
-
-static int
-GetCode(FILE *fd, const int code_size, const int first)
-{
-       static unsigned char    buf[280];
-       static int              curbit, lastbit, done, last_byte;
-       int                     i, j, ret;
-       unsigned char           count;
-
-       if (first) {
-               /* Fake a previous data block */
-               buf[0] = 0;
-               buf[1] = 0;
-               last_byte  = 2;
-               curbit = 16;
-               lastbit = 16;
-
-               done = FALSE;
-               return 0;
-       }
-
-       if ( (curbit+code_size) >= lastbit) {
-               if (done) {
-                       if (curbit >= lastbit)
-                               pm_error("ran off the end of my bits" );
-                       return -1;
-               }
-               buf[0] = buf[last_byte-2];
-               buf[1] = buf[last_byte-1];
-
-               if ((count = GetDataBlock(fd, &buf[2])) == 0)
-                       done = TRUE;
-
-               last_byte = 2 + count;
-               curbit = (curbit - lastbit) + 16;
-               lastbit = (2+count)*8 ;
-       }
-
-       ret = 0;
-       for (i = curbit, j = 0; j < code_size; ++i, ++j)
-               ret |= ((buf[ i / 8 ] & (1 << (i % 8))) != 0) << j;
-
-       curbit += code_size;
-
-       return ret;
-}
-
-static int
-LWZReadByte(FILE *fd, const int first, const int input_code_size)
-{
-       static int      fresh = FALSE;
-       int             code, incode;
-       static int      code_size, set_code_size;
-       static int      max_code, max_code_size;
-       static int      firstcode, oldcode;
-       static int      clear_code, end_code;
-       static int      table[2][(1<< MAX_LWZ_BITS)];
-       static int      stack[(1<<(MAX_LWZ_BITS))*2], *sp;
-       register int    i;
-
-       if (first) {
-               set_code_size = input_code_size;
-               code_size = set_code_size+1;
-               clear_code = 1 << set_code_size ;
-               end_code = clear_code + 1;
-               max_code_size = 2*clear_code;
-               max_code = clear_code+2;
-
-               GetCode(fd, 0, TRUE);
-               
-               fresh = TRUE;
-
-               for (i = 0; i < clear_code; ++i) {
-                       table[0][i] = 0;
-                       table[1][i] = i;
-               }
-               for (; i < (1<<MAX_LWZ_BITS); ++i)
-                       table[0][i] = table[1][i] = 0;
-
-               sp = stack;
-
-               return 0;
-       } else if (fresh) {
-               fresh = FALSE;
-               do {
-                       firstcode = oldcode =
-                               GetCode(fd, code_size, FALSE);
-               } while (firstcode == clear_code);
-               return firstcode;
-       }
-
-       if (sp > stack)
-               return *--sp;
-
-       while ((code = GetCode(fd, code_size, FALSE)) >= 0) {
-               if (code == clear_code) {
-                       for (i = 0; i < clear_code; ++i) {
-                               table[0][i] = 0;
-                               table[1][i] = i;
-                       }
-                       for (; i < (1<<MAX_LWZ_BITS); ++i)
-                               table[0][i] = table[1][i] = 0;
-                       code_size = set_code_size+1;
-                       max_code_size = 2*clear_code;
-                       max_code = clear_code+2;
-                       sp = stack;
-                       firstcode = oldcode =
-                                       GetCode(fd, code_size, FALSE);
-                       return firstcode;
-               } else if (code == end_code) {
-                       int             count;
-                       unsigned char   buf[260];
-
-                       if (ZeroDataBlock)
-                               return -2;
-
-                       while ((count = GetDataBlock(fd, buf)) > 0)
-                               ;
-
-                       if (count != 0)
-                               pm_message("missing EOD in data stream (common occurence)");
-                       return -2;
-               }
-
-               incode = code;
-
-               if (code >= max_code) {
-                       *sp++ = firstcode;
-                       code = oldcode;
-               }
-
-               while (code >= clear_code) {
-                       *sp++ = table[1][code];
-                       if (code == table[0][code])
-                               pm_error("circular table entry BIG ERROR");
-                       code = table[0][code];
-               }
-
-               *sp++ = firstcode = table[1][code];
-
-               if ((code = max_code) <(1<<MAX_LWZ_BITS)) {
-                       table[0][code] = oldcode;
-                       table[1][code] = firstcode;
-                       ++max_code;
-                       if ((max_code >= max_code_size) &&
-                               (max_code_size < (1<<MAX_LWZ_BITS))) {
-                               max_code_size *= 2;
-                               ++code_size;
-                       }
-               }
-
-               oldcode = incode;
-
-               if (sp > stack)
-                       return *--sp;
-       }
-       return code;
 }
 
 

@@ -1,7 +1,6 @@
 SRCDIR = ..
 SRCSUBDIR = $(SRCDIR)/pbm
 BUILDDIR = ..
-TIFFDEF =       -DLIBTIFF
 
 include $(BUILDDIR)/Makefile.config
 
@@ -11,6 +10,12 @@ INCLUDE = -I$(SRCDIR)/shhopt
 # Shared library naming
 LIBROOT = pbm
 LIBPBM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
+ifeq ($(STATICLIB_TOO),y)
+EXTRA_STATICLIB = lib$(LIBROOT).$(STATICLIBSUFFIX)
+else
+EXTRA_STATICLIB =
+endif
+
 MAJ = 9
 MIN = 15
 
@@ -59,10 +64,10 @@ MANUALS5 =	pbm
 
 MERGENAME = pbmmerge
 
-INTERFACE_HEADERS = pbm.h
+INTERFACE_HEADERS = pm.h pbm.h
 
 .PHONY: all
-all:	$(BINARIES)
+all:	$(LIBPBM) $(BINARIES) $(EXTRA_STATICLIB)
 	$(MAKE) -C pbmtoppa all
 
 .PHONY: merge

@@ -34,6 +34,11 @@
 #include "ppmcmap.h"
 #define MAXCOLORS 256
 
+/* 2001.09.03: Old tiff.h doesn't contain these values: */
+#ifdef COMPRESSION_ADOBE_DEFLATE
+#define COMPRESSION_ADOBE_DEFLATE 8
+#endif
+
 struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
@@ -64,7 +69,8 @@ parse_command_line(int argc, char ** argv,
     optStruct2 opt;
 
     int none, packbits, lzw, g3, g4, msb2lsb, lsb2msb, opt_2d, fill;
-
+    int flate, adobeflate;
+    
     unsigned int option_def_index;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
@@ -73,6 +79,8 @@ parse_command_line(int argc, char ** argv,
     OPTENTRY(0, "lzw",          OPT_FLAG,   &lzw,                     0);
     OPTENTRY(0, "g3",           OPT_FLAG,   &g3,                      0);
     OPTENTRY(0, "g4",           OPT_FLAG,   &g4,                      0);
+    OPTENTRY(0, "flate",        OPT_FLAG,   &flate,                   0);
+    OPTENTRY(0, "adobeflate",   OPT_FLAG,   &adobeflate,              0);
     OPTENTRY(0, "msb2lsb",      OPT_FLAG,   &msb2lsb,                 0);
     OPTENTRY(0, "lsb2msb",      OPT_FLAG,   &lsb2msb,                 0);
     OPTENTRY(0, "2d",           OPT_FLAG,   &opt_2d,                  0);
@@ -86,6 +94,7 @@ parse_command_line(int argc, char ** argv,
 
     /* Set the defaults */
     none = packbits = lzw = g3 = g4 = msb2lsb = lsb2msb = opt_2d = FALSE;
+    flate = adobeflate = FALSE;
     fill = FALSE;
     cmdline_p->predictor = -1;
     cmdline_p->rowsperstrip = -1;
@@ -100,7 +109,7 @@ parse_command_line(int argc, char ** argv,
     pm_optParseOptions2(&argc, argv, opt, 0);
         /* Uses and sets argc, argv, and some of *cmdline_p and others. */
 
-    if (none + packbits + lzw + g3 + g4 > 1)
+    if (none + packbits + lzw + g3 + g4 + flate + adobeflate > 1)
         pm_error("You specified more than one compression option.  "
                  "Only one of -none, -packbits, -lze, -g3, and -g4 "
                  "is allowed.");
@@ -115,6 +124,10 @@ parse_command_line(int argc, char ** argv,
         cmdline_p->compression = COMPRESSION_CCITTFAX3;
     else if (g4)
         cmdline_p->compression = COMPRESSION_CCITTFAX4;
+    else if (adobeflate)
+        cmdline_p->compression = COMPRESSION_ADOBE_DEFLATE;
+    else if (flate)
+        cmdline_p->compression = COMPRESSION_DEFLATE;
     else
         cmdline_p->compression = COMPRESSION_NONE;
     

@@ -45,9 +45,6 @@
 #endif
 #include <tiffioP.h>
 #endif
-#ifdef DJGPP
-#include <tiffioP.h>
-#endif
 #include <tiffio.h>
 
 /* The following are in current tiff.h, but so that we can compile against
@@ -68,7 +65,6 @@
 
 /* The following describe the structure of the raster buffer */
 static int maxval;
-static unsigned short fillorder;
 static unsigned short bps, spp;
 
 struct cmdline_info {
@@ -126,7 +122,6 @@ parse_command_line(int argc, char ** argv,
 
 
 static void read_directory(TIFF * const tif,
-                           unsigned short * const fillorder_p,
                            unsigned short * const bps_p,
                            unsigned short * const spp_p,
                            unsigned short * const photomet_p,
@@ -157,14 +152,12 @@ static void read_directory(TIFF * const tif,
                  "1-8 or 16 bits per sample.  The input Tiff image "
                  "has %d bits per sample.", bps);
 
-    rc = TIFFGetField(tif, TIFFTAG_FILLORDER, &tiff_fillorder);
-    /* I don't know if it is legal for a Tiff file not to have a 
-       FILLORDER tag, but until I added 16 bit Tiff capability in November
-       2000, we never tried to read the tag.  I don't want to break this 
-       program for older image inputs by erroring out on a missing FILLORDER
-       tag here.  -Bryan
-       */
-    *fillorder_p = (rc == 0) ? FILLORDER_MSB2LSB : tiff_fillorder;
+    rc = TIFFGetFieldDefaulted(tif, TIFFTAG_FILLORDER, &tiff_fillorder);
+    if (tiff_fillorder != FILLORDER_MSB2LSB)
+        pm_error("FILLORDER is not FILLORDER_MSB2LSB.  "
+                 "That means pixels are not packed into bytes "
+                 "most significant bit first.  This program is not "
+                 "capable of interpreting this kind of TIFF image.");
 
     rc = TIFFGetField(tif, TIFFTAG_SAMPLESPERPIXEL, &tiff_spp);
     *spp_p = (rc == 0) ? 1: tiff_spp;
@@ -187,34 +180,34 @@ static void read_directory(TIFF * const tif,
     }
 
     switch (*spp_p) {
-	case 1:
-	case 3:
-	case 4:
+    case 1:
+    case 3:
+    case 4:
         break;
-	default:
+    default:
         pm_error(
             "This program can only handle 1-channel gray scale "
             "or 1- or 3-channel color.  The input Tiff file has %d channels "
             "(samples per pixel)",
             *spp_p);
-	}
+    }
 
     switch(*planarconfig_p) {
-	case PLANARCONFIG_CONTIG:
-	    break;
-	case PLANARCONFIG_SEPARATE:
-	    if (*photomet_p != PHOTOMETRIC_RGB && 
+    case PLANARCONFIG_CONTIG:
+        break;
+    case PLANARCONFIG_SEPARATE:
+        if (*photomet_p != PHOTOMETRIC_RGB && 
             *photomet_p != PHOTOMETRIC_SEPARATED)
             pm_error("This program can handle separate planes only "
                      "with RGB (PHOTOMETRIC tag = %d) or SEPARATED "
                      "(PHOTOMETRIC tag = %d) data.  The input Tiff file " 
                      "has PHOTOMETRIC tag = %d.",
                      PHOTOMETRIC_RGB, PHOTOMETRIC_SEPARATED, &photomet_p);
-	    break;
-	default:
-	    pm_error("Unrecognized PLANARCONFIG tag value in Tiff input: %d.\n",
+        break;
+    default:
+        pm_error("Unrecognized PLANARCONFIG tag value in Tiff input: %d.\n",
                  *planarconfig_p);
-	}
+    }
 
     rc = TIFFGetField(tif, TIFFTAG_IMAGEWIDTH, cols_p);
     if (rc == 0)
@@ -226,7 +219,7 @@ static void read_directory(TIFF * const tif,
     if (headerdump) {
         pm_message( "%dx%dx%d image", *cols_p, *rows_p, *bps_p * *spp_p );
         pm_message( "%d bits/sample, %d samples/pixel", *bps_p, *spp_p );
-	}
+    }
 }
 
 
@@ -234,8 +227,7 @@ static void read_directory(TIFF * const tif,
 static void
 readscanline(TIFF * const tif, unsigned short * const samplebuf,
              unsigned char scanbuf[], const int row, const int plane,
-             const unsigned int cols, const unsigned short bps, 
-             const unsigned short fillorder) {
+             const unsigned int cols, const unsigned short bps) {
 /*----------------------------------------------------------------------------
    Read one scanline out of the Tiff input and store it into samplebuf[].
    Unlike the scanline returned by the Tiff library function, samplebuf[]
@@ -279,33 +271,15 @@ readscanline(TIFF * const tif, unsigned short * const samplebuf,
             samplebuf[sample] = (*inP >> bitsleft) & bpsmask; 
         }
     } else if (bps == 16) {
-        /* Here's an idea to make this faster:  determine the endianness of
-           the machine we're running on, and if it's the same as that of the
-           input ('fillorder'), just do a memcpy().
-           */
-        switch (fillorder) {
-        case FILLORDER_MSB2LSB: {
-            int sample;
-            unsigned char * inP;
-            for (sample = 0, inP = scanbuf; 
-                 sample < cols*spp; 
-                 sample++, inP += 2) 
-                samplebuf[sample] = (*inP << 8) | *(inP+1);
-        }
-        break;
-        case FILLORDER_LSB2MSB: {
-            int sample;
-            unsigned char * inP;
-            for (sample = 0, inP = scanbuf; 
-                 sample < cols*spp; 
-                 sample++, inP += 2) 
-                samplebuf[sample] = (*(inP+1) << 8) | *inP;
-        }
-        break;
-        default:
-            pm_error("Internal error: invalid fillorder passed to "
-                     "readscanline()");
-        }
+        /* Before Netpbm 9.17, this program assumed that scanbuf[]
+           contained an array of bytes as read from the Tiff file.  In
+           fact, it's an array of "shorts", each stored in whatever
+           format this platform uses (which is none of our concern).
+           The pre-9.17 code also presumed that the TIFF "FILLORDER"
+           tag determined the order in which the bytes of each sample
+           appear in a TIFF file, which is contrary to the TIFF spec.
+        */
+        memcpy((char *)&samplebuf[0], &scanbuf[0], cols*spp*2);
     } else
         pm_error("Internal error: invalid bits per sample passed to "
                  "readscanline()");
@@ -354,7 +328,6 @@ main(int argc, char * argv[]) {
            row we are presently converting.
            */
     xel colormap[MAXCOLORS];
-    unsigned char sample;
     unsigned short photomet, planarconfig, inkset;
     unsigned short* redcolormap;
     unsigned short* greencolormap;
@@ -368,11 +341,11 @@ main(int argc, char * argv[]) {
         tif = TIFFOpen( cmdline.input_filename, "r" );
         if ( tif == NULL )
             pm_error( "error opening TIFF file %s", cmdline.input_filename );
-	} else {
+    } else {
         tif = TIFFFdOpen( 0, "Standard Input", "r" );
         if ( tif == NULL )
             pm_error( "error opening standard input as TIFF file" );
-	}
+    }
 
     if (cmdline.alpha_stdout)
         alpha_file = stdout;
@@ -387,7 +360,7 @@ main(int argc, char * argv[]) {
     else
         imageout_file = stdout;
 
-    read_directory(tif, &fillorder, &bps, &spp, &photomet, &planarconfig, 
+    read_directory(tif, &bps, &spp, &photomet, &planarconfig, 
                    &cols, &rows, 
                    cmdline.headerdump);
 
@@ -396,7 +369,7 @@ main(int argc, char * argv[]) {
             pm_message("monochrome" );
         grayscale = 1;
         maxval = 1;
-	} else {
+    } else {
         /* How come we don't deal with the photometric for the monochrome 
            case (make sure it's one we know)?  -Bryan 00.03.04
            */
@@ -478,29 +451,29 @@ main(int argc, char * argv[]) {
 
           default:
             pm_error( "unknown photometric: %d", photomet );
-	    }
-	}
+        }
+    }
     if ( maxval > PNM_OVERALLMAXVAL )
         pm_error("bits/sample (%d) in the input image is too large.\n",
                  bps);
     if ( grayscale )
-	{
-	if ( maxval == 1 )
-	    {
-	    format = PBM_TYPE;
-	    pm_message( "writing PBM file" );
-	    }
-	else
-	    {
-	    format = PGM_TYPE;
-	    pm_message( "writing PGM file" );
-	    }
-	}
+    {
+    if ( maxval == 1 )
+        {
+        format = PBM_TYPE;
+        pm_message( "writing PBM file" );
+        }
     else
-	{
-	format = PPM_TYPE;
-	pm_message( "writing PPM file" );
-	}
+        {
+        format = PGM_TYPE;
+        pm_message( "writing PGM file" );
+        }
+    }
+    else
+    {
+    format = PPM_TYPE;
+    pm_message( "writing PPM file" );
+    }
 
     scanbuf = (unsigned char *) malloc(TIFFScanlineSize(tif));
     if (scanbuf == NULL)
@@ -522,7 +495,7 @@ main(int argc, char * argv[]) {
     for ( row = 0; row < rows; ++row ) {
         /* Read one row of samples into samplebuf[] */
         readscanline(tif, samplebuf, scanbuf, row, 0, 
-                     cols, bps, fillorder);
+                     cols, bps);
 
         switch ( photomet ) {
           case PHOTOMETRIC_MINISBLACK:
@@ -534,8 +507,7 @@ main(int argc, char * argv[]) {
 
           case PHOTOMETRIC_MINISWHITE:
             for ( col = 0; col < cols; ++col ) {
-                sample = maxval - sample;
-                PNM_ASSIGN1( xelrow[col], samplebuf[col] );
+                PNM_ASSIGN1( xelrow[col], maxval - samplebuf[col] );
                 alpharow[col] = 0;
             }
             break;
@@ -592,20 +564,20 @@ main(int argc, char * argv[]) {
                 
                 /* Next the greens */
                 readscanline( tif, samplebuf, scanbuf, row, 1,
-                             cols, bps, fillorder );
+                             cols, bps );
                 for ( col = 0; col < cols; ++col ) 
                     PPM_PUTG( xelrow[col], samplebuf[col] );
 
                 /* And finally the blues */
                 readscanline( tif, samplebuf, scanbuf, row, 2,
-                             cols, bps, fillorder );
+                             cols, bps );
                 for ( col = 0; col < cols; ++col ) 
                     PPM_PUTB( xelrow[col], samplebuf[col] );
                 /* Could there be an alpha plane?  (We assume no.  But if so,
                    here is where to read it) */
                 for ( col = 0; col < cols; ++col) 
                     alpharow[col] = 0;
-            }		
+            }       
             break;
             
           default:
@@ -628,7 +600,4 @@ main(int argc, char * argv[]) {
        code, via various function calls.
     */
     return 0;
-    }
-
-
-
+}

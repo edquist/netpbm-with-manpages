@@ -23,19 +23,8 @@
  * $Id: picttoppm.c,v 1.7 1993/10/26 22:40:31 phillips Exp phillips $
  */
 
-#define _POSIX_SOURCE
-#define _POSIX_C_SOURCE 2
-    /* This makes sure popen(), pclose() are in stdio.h */
 #define _BSD_SOURCE 1
     /* This makes sure mkstemp() is in unistd.h */
-/*
-   On some systems, all the POSIX declarations we need are there without
-   _POSIX_SOURCE, so we just undefine it.
-*/
-#if defined(__OpenBSD__) || defined(__bsdi__)
-#undef _POSIX_SOURCE
-#undef _POSIX_C_SOURCE
-#endif
 
 #include <unistd.h>
 #include <stdio.h>

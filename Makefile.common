@@ -27,12 +27,18 @@
 # LIBOBJECTS: list of the object files that make up the library, all of which
 #   are to be built with the standard rule for library objects.
 # LIBOBJECTS_X: same as LIBOBJECTS, but not built with standard rule
+# NETPBMLIBSUFFIX: the suffix, e.g. "so" for the main libraries we build,
+#   whatever type they may be.
+# STATICLIBSUFFIX: the suffix, e.g. "a" on a static library.  This need
+#   not be defined if the user doesn't want to build a static libraries in 
+#   addition to the main libraries.
 # BINARIES: list of all the executables that need to be installed.
 # MERGEBINARIES: subset of BINARIES that can be included in a merge build
 # NOMERGEBINARIES: subset of BINARIES that cannot be included in a merge build
-# INSTALLBINARIES: directory where they need to be installed.
+# INSTALLBINARIES: directory where binaries and Windows DLLs need to be 
+#   installed.
 # SCRIPTS: list of all the scripts that need to be installed
-# INSTALLSCRIPTS: directory where they need to be installed.
+# INSTALLSCRIPTS: directory where scripts need to be installed.
 # MANUALS1: list of all the topic names of Section 1 man pages that need
 # to be installed (e.g. "pnmtotiff" for the Pnmtotiff man page).
 # SUFFIXMANUALS1: suffix for Section 1 man pages (typically "1").
@@ -40,7 +46,10 @@
 # (Analogous variables for Sections 3 and 5)
 # INTERFACE_HEADERS: list of interface header (.h) files that need to be
 # installed.
-# INSTALLLIBS: directory where they need to be installed.
+# INSTALLLIBS: directory where shared libraries (except Windows DLLs) and other
+#   data files need to be installed.
+# INSTALLSTATICLIBS: directory where static libraries (used at link time,
+#   never run time) need to be installed.
 # MANCP: command to use to copy man pages where they belong.  Typically "cp".
 # INSTALL: command to use to copy files to where they belong
 # INSTALL_PERM_BIN: file permissions for installed binaries
@@ -153,7 +162,15 @@ $(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS) $(LIBOPT)
           `$(LIBOPT) $(NETPBMLIBS)` -lm $(LDFLAGS) $(CDEBUG)
 
 
-# BUILDING NETPBM LIBRARIES
+#############################################################################
+#  BUILDING THE LIBRARIES
+#############################################################################
+
+#----------------------------------------------------------------------------
+# Following are rules for building shared libraries.
+# Note that the user may specify a shared library as his "main" library
+# type, but request a static library in addition.
+#----------------------------------------------------------------------------
 
 $(LIBOBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
@@ -176,14 +193,6 @@ lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ).$(MIN): \
     $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) $(LIBOPT)
 	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
           `$(LIBOPT) $(LIBLIBS)` -lc $(CDEBUG)
-endif
-ifeq ($(NETPBMLIBTYPE),unixstatic)
-lib$(LIBROOT).$(NETPBMLIBSUFFIX): $(LIBOBJECTS) $(LIBOBJECTS_X)
-	-rm -f $@
-	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
-ifneq ($(RANLIB)x,x)
-	-$(RANLIB) $@
-endif
 endif
 
 ifeq ($(NETPBMLIBTYPE),dll)
@@ -210,7 +219,41 @@ lib$(LIBROOT).$(MAJ).$(MIN).dylib: $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) \
           `$(LIBOPT) $(LIBLIBS)` -lc $(CDEBUG)
 endif
 
+#--------------------------------------------------------------------------
+# The rule for building a static library is below (if needed).  This is
+# tricky because the user can be building the static library as his main
+# library or in addition to some other kind of main library.  In fact,
+# he may have specified it both as the main library type and an 
+# additional library type.  In that case, NETPBMLIBSUFFIX and 
+# STATICLIBSUFFIX are redundant -- we hope they're the same.
+# 
+# We must not include a rule for static libraries if he doesn't want us
+# to build any.  The library name we come up with might conflict with 
+# the name of the library he actually is building.  In fact, in that case
+# STATICLIB_SUFFIX may just be arbitrary.
+#-----------------------------------------------------------------------------
+ifeq ($(NETPBMLIBTYPE),unixstatic)
+  BUILD_STATICLIB = y
+else
+  ifeq ($(STATICLIB_TOO),y)
+    BUILD_STATICLIB = y
+  else
+    BUILD_STATICLIB = n
+  endif
+endif
+
+ifeq ($(BUILD_STATICLIB),y)
+lib$(LIBROOT).$(STATICLIBSUFFIX): $(LIBOBJECTS) $(LIBOBJECTS_X)
+	-rm -f $@
+	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
+ifneq ($(RANLIB)x,x)
+	-$(RANLIB) $@
+endif
+endif
+
+###########################################################################
 # INSTALLING
+###########################################################################
 
 # Some maintenance notes about $(INSTALL): Some install programs can
 # install multiple files in one shot; others can take only one file at
@@ -312,9 +355,11 @@ install.hdr:
 # Install a static library 
 #
 .PHONY: install.staticlib
-install.staticlib: lib$(LIBROOT).$(LIB_SUFFIX)
-	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
+install.staticlib: lib$(LIBROOT).$(STATICLIBSUFFIX) 
+	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) $< $(INSTALLSTATICLIBS)/$<
 
+# Install a shared library
+#
 .PHONY: install.lib.common
 ifeq ($(NETPBMLIBTYPE),unixshared)
 # install a Unix-style shared library
@@ -327,9 +372,11 @@ install.lib.common: lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ).$(MIN)
 endif
 ifeq ($(NETPBMLIBTYPE),dll)
 #install a Windows DLL shared library
+#Note that unlike Unix libraries, a Windows DLL must go into a directory
+#that is in the PATH, so we use INSTALLBINARIES instead of INSTALLLIBS.
 install.lib.common: lib$(LIBROOT).dll
-	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).dll
-	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
+	cd $(INSTALLBINARIES) ; rm -f lib$(LIBROOT).dll
+	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLBINARIES)
 endif
 ifeq ($(NETPBMLIBTYPE),dylib)
 # install a Darwin-style shared library
@@ -350,7 +397,8 @@ else
 EXEPATTERN = 
 endif
 clean.common:
-	-rm -f *.o *.o2 *.a *.so *.so.* *.dll *.dylib *.cat *~ *.i *.s $(EXEPATTERN) \
+	-rm -f *.o *.o2 *.a *.so *.so.* *.dll *.dylib *.cat *~ *.i *.s \
+          $(EXEPATTERN) \
 	  merge.h compile.h *.def *.lnk \
 	  core *.core \
           $(BINARIES) $(MERGENAME) $(HEADERLINKS)

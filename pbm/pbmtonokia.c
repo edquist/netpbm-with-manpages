@@ -39,7 +39,7 @@ void usage()
     pm_message("Copyright (C)2001 OMS GmbH\n");
     pm_message("contact: Tim Ruehsen <tim.ruehsen@openmediasystem.de>\n");
     pm_usage("[-fmt HEX_NOL|HEX_NGG|NOL|NGG] [pbmfile]\ndefault: fmt=HEX_NOL");
-    exit(1); // just to be shure
+    exit(1); /* just to be sure */
 }
 
 int main(int argc, char *argv[])
@@ -81,10 +81,10 @@ int main(int argc, char *argv[])
 
     switch (output) {
     case FMT_HEX_NOL:
-        // header
+        /* header */
         printf("0605041582000062F21000%02X%02X01",cols,rows);
 
-        // image
+        /* image */
         for (row=0;row<rows;row++) {
             for (p=c=col=0;col<cols;col++) {
                 if (image[row][col]==PBM_BLACK) c|=0x80>>p;
@@ -97,10 +97,10 @@ int main(int argc, char *argv[])
         }
         break;
     case FMT_HEX_NGG:
-        // header
+        /* header */
         printf("0605041583000000%02X%02X01",cols,rows);
 
-        // image
+        /* image */
         for (row=0;row<rows;row++) {
             for (p=c=col=0;col<cols;col++) {
                 if (image[row][col]==PBM_BLACK) c|=0x80>>p;
@@ -113,7 +113,7 @@ int main(int argc, char *argv[])
         }
         break;
     case FMT_NOL:
-        // header - this is a hack
+        /* header - this is a hack */
         header[1]=header[4]=header[5]=header[11]=header[13]=1;
         header[3]=4;
         header[7]=cols;
@@ -121,7 +121,7 @@ int main(int argc, char *argv[])
         header[15]=0x53;
         fwrite(header,17,1,stdout);
 
-        // image
+        /* image */
         for (row=0;row<rows;row++) {
             for (p=c=col=0;col<cols;col++) {
                 if (image[row][col]==PBM_BLACK) putchar('1');
@@ -130,14 +130,14 @@ int main(int argc, char *argv[])
         }
         break;
     case FMT_NGG:
-        // header - this is a hack
+        /* header - this is a hack */
         header[1]=header[7]=header[9]=1;
         header[3]=cols;
         header[5]=rows;
         header[11]=0x4a;
         fwrite(header,13,1,stdout);
 
-        // image
+        /* image */
         for (row=0;row<rows;row++) {
             for (p=c=col=0;col<cols;col++) {
                 if (image[row][col]==PBM_BLACK) putchar('1');

@@ -7,6 +7,12 @@ LIBPPM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
 MIN = 16
 
+ifeq ($(STATICLIB_TOO),y)
+EXTRA_STATICLIB = lib$(LIBROOT).$(STATICLIBSUFFIX)
+else
+EXTRA_STATICLIB =
+endif
+
 PGMDIR = $(BUILDDIR)/pgm
 LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 
@@ -23,14 +29,15 @@ NETPBMLIBS = $(LIBPPM) $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
 LIBLIBS = $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
 
 PORTBINARIES =	411toppm bmptoppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
-		leaftoppm mtvtoppm pcxtoppm pgmtoppm pi1toppm picttoppm \
+		leaftoppm mtvtoppm neotoppm \
+		pcxtoppm pgmtoppm pi1toppm picttoppm \
 		pjtoppm \
 		ppm3d ppmbrighten ppmchange ppmcolormask \
 		ppmdim ppmdist ppmdither \
 		ppmflash ppmhist ppmmake ppmmix ppmnorm \
 		ppmquant ppmrelief ppmshift ppmspread ppmtoacad \
 		ppmtobmp ppmtoeyuv ppmtogif ppmtoleaf \
-		ppmtoicr ppmtoilbm ppmtolj ppmtomitsu \
+		ppmtoicr ppmtoilbm ppmtolj ppmtomitsu ppmtoneo \
 		ppmtopcx ppmtopgm ppmtopi1 ppmtopict ppmtopj \
 		ppmtopjxl ppmtopuzz ppmtorgb3 ppmtosixel \
 		ppmtotga ppmtouil ppmtowinicon ppmtoxpm ppmtoyuv \
@@ -70,7 +77,7 @@ MERGENAME= ppmmerge
 INTERFACE_HEADERS = ppm.h ppmcmap.h ppmfloyd.h
 
 .PHONY: all
-all:        $(BINARIES)
+all: $(LIBPPM) $(BINARIES) $(EXTRA_STATICLIB)
 	$(MAKE) -C ppmtompeg all
 	$(MAKE) -C hpcdtoppm all
 .PHONY: merge

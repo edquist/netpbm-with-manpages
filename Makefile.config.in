@@ -341,10 +341,15 @@ INSTALLSCRIPTS = $(INSTALLBINARIES)
 
 # Specify the directory where you want the shared libraries
 # installed.  For this to be effective, you must have set up this location
-# to be searched by your system's program executor for runtime libraries.
+# to be searched by your system's dynamic linker.
 
 INSTALLLIBS = $(INSTALL_PREFIX)/lib
 #INSTALLLIBS = /usr/local/lib/netpbm 
+
+# Specify the directory where you want the static libraries installed.
+INSTALLSTATICLIBS = $(INSTALL_PREFIX)/lib
+#INSTALLSTATICLIBS = /usr/local/lib/netpbm
+#INSTALLSTATICLIBS = /usr/local/link/netpbm
 
 # Specify the directories that you want the man page sources,
 # plus the suffix you want them to have.
@@ -368,10 +373,11 @@ INSTALLDATA = $(INSTALL_PREFIX)/lib
 
 #NETPBMLIBTYPE tells the kind of libraries that will get built to hold the
 #Netpbm library functions.  The value is used only in make file tests.
-# "unix" means a unix-style shared library, typically named like libxyz.so.2.3
+# "unixshared" means a unix-style shared library, typically named like 
+# libxyz.so.2.3
 NETPBMLIBTYPE = unixshared
-# "static" means a unix-style static library, (like libxyz.a)
-#NETPBMLIBTYPE = ar
+# "unixstatic" means a unix-style static library, (like libxyz.a)
+#NETPBMLIBTYPE = unixstatic
 # "dll" means a Windows DLL shared library
 #NETPBMLIBTYPE = dll
 # "dylib" means a Darwin/Mac OS shared library
@@ -391,4 +397,13 @@ NETPBMLIBSUFFIX = so
 # Windows shared library:
 #NETPBMLIBSUFFIX = dll
 
+#STATICLIB_TOO is "y" to signify that you want a static library built
+#and installed in addition to whatever library type you specified by
+#NETPBMLIBTYPE.  If NETPBMLIBTYPE specified a static library,
+#STATICLIB_TOO simply has no effect.
+STATICLIB_TOO = y
+#STATICLIB_TOO = n
 
+#STATICLIBSUFFIX is the suffix that static libraries have.  It's
+#meaningless if you aren't building static libraries.
+STATICLIBSUFFIX = a

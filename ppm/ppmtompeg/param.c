@@ -1,180 +1,22 @@
 /*===========================================================================*
- * param.c								     *
- *									     *
- *	Procedures to read in parameter file				     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	ReadParamFile							     *
- *	GetNthInputFileName						     *
- *									     *
+ * param.c              
+ *                      
+ *  Procedures to read in parameter file  
+ *                                    
+ * EXPORTED PROCEDURES:               
+ *  ReadParamFile                     
+ *  GetNthInputFileName               
+ *                                    
  *===========================================================================*/
 
-/*
- * Copyright (c) 1995 The Regents of the University of California.
- * All rights reserved.
- *
- * Permission to use, copy, modify, and distribute this software and its
- * documentation for any purpose, without fee, and without written agreement is
- * hereby granted, provided that the above copyright notice and the following
- * two paragraphs appear in all copies of this software.
- *
- * IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR
- * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING OUT
- * OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN IF THE UNIVERSITY OF
- * CALIFORNIA HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- *
- * THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES,
- * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
- * AND FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
- * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
- * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
- */
+/* COPYRIGHT INFORMATION IS AT THE END OF THIS FILE */
 
-/*  
- *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/RCS/param.c,v 1.38 1995/08/14 22:29:13 smoot Exp smoot $
- *  $Log: param.c,v $
- *  Revision 1.38  1995/08/14 22:29:13  smoot
- *  cleaned up subcommand for file name generation
- *  fixed bug where foo* didnt work as input string
- *
- *  Revision 1.37  1995/08/07 21:47:01  smoot
- *  allows spaces after lines in param files
- *  added SIZE == YUV_SIZE for parallel encoding (otherwise you'd have
- *  to parse PPM files in the master server... Ick.
- *  So we have it specified)
- *
- *  Revision 1.36  1995/06/26 21:52:52  smoot
- *  allow uppercase stdin
- *
- *  Revision 1.35  1995/06/21 18:35:01  smoot
- *  moved TUNE stuff to opts.c
- *  Added ability to do:
- *  INPUT
- *  file.ppm  [1-10]
- *  to do 10 copies
- *  added CDL = SPECIFICS
- *
- * Revision 1.34  1995/05/02  01:48:25  eyhung
- * deleted some smootisms. fixed framerate settings, added check for
- * invalid input range
- *
- * Revision 1.33  1995/05/02  01:20:10  smoot
- * *** empty log message ***
- *
- * Revision 1.31  1995/03/09  06:22:36  eyhung
- * more robust input checking (whitespace at end of input file spec)
- *
- * Revision 1.30  1995/02/02  01:06:18  eyhung
- * Added error checking for JMOVIE and stdin ; deleted smoot's "understand"
- * param file ideas.
- *
- * Revision 1.29  1995/02/01  21:09:59  eyhung
- * Finished infinite coding-on-the-fly
- *
- * Revision 1.28  1995/01/31  22:34:28  eyhung
- * Added stdin as a parameter to INPUT_DIR for interactive encoding
- *
- * Revision 1.27  1995/01/27  21:58:07  eyhung
- * Fixed a bug with reading JMOVIES in GetNthInputFileName
- *
- * Revision 1.26  1995/01/25  23:00:05  smoot
- * Checks out Qtable entries
- *
- * Revision 1.25  1995/01/23  02:09:51  darryl
- * removed "PICT_RATE" code
- *
- * Revision 1.24  1995/01/20  00:07:46  smoot
- * requires unistd.c now
- *
- * Revision 1.23  1995/01/20  00:05:33  smoot
- * Added gamma correction option
- *
- * Revision 1.22  1995/01/19  23:55:55  eyhung
- * Fixed up smoot's "style" and made YUV_FORMAT default to EYUV
- *
- * Revision 1.21  1995/01/19  23:09:03  eyhung
- * Changed copyrights
- *
- * Revision 1.20  1995/01/17  22:04:14  smoot
- * Added `commands` to file name listing
- *
- * Revision 1.19  1995/01/17  06:28:01  eyhung
- * StdinUsed added.
- *
- * Revision 1.18  1995/01/16  09:33:35  eyhung
- * Fixed stupid commenting error.
- *
- * Revision 1.17  1995/01/16  06:07:53  eyhung
- * Made it look a little nicer
- *
- * Revision 1.16  1995/01/13  23:57:25  smoot
- * added Y format
- *
- * Revision 1.15  1995/01/08  06:20:39  eyhung
- * *** empty log message ***
- *
- * Revision 1.14  1995/01/08  06:15:57  eyhung
- * *** empty log message ***
- *
- * Revision 1.13  1995/01/08  05:50:32  eyhung
- * Added YUV Format parameter
- *
- * Revision 1.12  1994/12/16  00:55:30  smoot
- * Fixed INPU_FILES bug
- *
- * Revision 1.11  1994/12/12  23:54:36  smoot
- * Fixed GOP-missing error message (GOP to GOP_SIZE)
- *
- * Revision 1.10  1994/12/07  00:40:36  smoot
- * Added seperate P and B search ranges
- *
- * Revision 1.9  1994/11/18  23:19:22  smoot
- * Added USER_DATA parameter
- *
- * Revision 1.8  1994/11/16  22:33:40  smoot
- * Put in ifdef for rsh in param.c
- *
- * Revision 1.7  1994/11/16  22:25:05  smoot
- * Corrected ASPECT_RATIO bug
- *
- * Revision 1.6  1994/11/14  22:39:26  smoot
- * merged specifics and rate control
- *
- * Revision 1.5  1994/11/01  05:01:41  darryl
- *  with rate control changes added
- *
- * Revision 1.1  1994/09/27  00:16:28  darryl
- * Initial revision
- *
- * Revision 1.4  1994/03/15  00:27:11  keving
- * nothing
- *
- * Revision 1.3  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.2  1993/07/22  22:23:43  keving
- * nothing
- *
- * Revision 1.1  1993/06/30  20:06:09  keving
- * nothing
- *
- */
-
-#define _POSIX_SOURCE 1
 #define _XOPEN_SOURCE 1
     /* This makes sure popen() is in stdio.h.  In GNU libc 2.1.3, 
      _POSIX_C_SOURCE = 2 is sufficient, but on AIX 4.3, the higher level
      _XOPEN_SOURCE is required.  2000.09.09 
     */
 
-/*
-   On some systems, all the POSIX declarations we need are there without
-   _POSIX_SOURCE, so we just undefine it.
-*/
-#if defined(__OpenBSD__) || defined(__bsdi__)
-#undef _POSIX_SOURCE
-#undef _POSIX_C_SOURCE
-#endif
 
 /*==============*
  * HEADER FILES *
@@ -1382,3 +1224,157 @@ JM2JPEG()
       
   }
 }
+
+
+
+/*
+ * Copyright (c) 1995 The Regents of the University of California.
+ * All rights reserved.
+ *
+ * Permission to use, copy, modify, and distribute this software and its
+ * documentation for any purpose, without fee, and without written agreement is
+ * hereby granted, provided that the above copyright notice and the following
+ * two paragraphs appear in all copies of this software.
+ *
+ * IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR
+ * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING OUT
+ * OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN IF THE UNIVERSITY OF
+ * CALIFORNIA HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ * THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
+ * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
+ * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+ */
+
+/*  
+ *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/RCS/param.c,v 1.38 1995/08/14 22:29:13 smoot Exp smoot $
+ *  $Log: param.c,v $
+ *  Revision 1.38  1995/08/14 22:29:13  smoot
+ *  cleaned up subcommand for file name generation
+ *  fixed bug where foo* didnt work as input string
+ *
+ *  Revision 1.37  1995/08/07 21:47:01  smoot
+ *  allows spaces after lines in param files
+ *  added SIZE == YUV_SIZE for parallel encoding (otherwise you'd have
+ *  to parse PPM files in the master server... Ick.
+ *  So we have it specified)
+ *
+ *  Revision 1.36  1995/06/26 21:52:52  smoot
+ *  allow uppercase stdin
+ *
+ *  Revision 1.35  1995/06/21 18:35:01  smoot
+ *  moved TUNE stuff to opts.c
+ *  Added ability to do:
+ *  INPUT
+ *  file.ppm  [1-10]
+ *  to do 10 copies
+ *  added CDL = SPECIFICS
+ *
+ * Revision 1.34  1995/05/02  01:48:25  eyhung
+ * deleted some smootisms. fixed framerate settings, added check for
+ * invalid input range
+ *
+ * Revision 1.33  1995/05/02  01:20:10  smoot
+ * *** empty log message ***
+ *
+ * Revision 1.31  1995/03/09  06:22:36  eyhung
+ * more robust input checking (whitespace at end of input file spec)
+ *
+ * Revision 1.30  1995/02/02  01:06:18  eyhung
+ * Added error checking for JMOVIE and stdin ; deleted smoot's "understand"
+ * param file ideas.
+ *
+ * Revision 1.29  1995/02/01  21:09:59  eyhung
+ * Finished infinite coding-on-the-fly
+ *
+ * Revision 1.28  1995/01/31  22:34:28  eyhung
+ * Added stdin as a parameter to INPUT_DIR for interactive encoding
+ *
+ * Revision 1.27  1995/01/27  21:58:07  eyhung
+ * Fixed a bug with reading JMOVIES in GetNthInputFileName
+ *
+ * Revision 1.26  1995/01/25  23:00:05  smoot
+ * Checks out Qtable entries
+ *
+ * Revision 1.25  1995/01/23  02:09:51  darryl
+ * removed "PICT_RATE" code
+ *
+ * Revision 1.24  1995/01/20  00:07:46  smoot
+ * requires unistd.c now
+ *
+ * Revision 1.23  1995/01/20  00:05:33  smoot
+ * Added gamma correction option
+ *
+ * Revision 1.22  1995/01/19  23:55:55  eyhung
+ * Fixed up smoot's "style" and made YUV_FORMAT default to EYUV
+ *
+ * Revision 1.21  1995/01/19  23:09:03  eyhung
+ * Changed copyrights
+ *
+ * Revision 1.20  1995/01/17  22:04:14  smoot
+ * Added `commands` to file name listing
+ *
+ * Revision 1.19  1995/01/17  06:28:01  eyhung
+ * StdinUsed added.
+ *
+ * Revision 1.18  1995/01/16  09:33:35  eyhung
+ * Fixed stupid commenting error.
+ *
+ * Revision 1.17  1995/01/16  06:07:53  eyhung
+ * Made it look a little nicer
+ *
+ * Revision 1.16  1995/01/13  23:57:25  smoot
+ * added Y format
+ *
+ * Revision 1.15  1995/01/08  06:20:39  eyhung
+ * *** empty log message ***
+ *
+ * Revision 1.14  1995/01/08  06:15:57  eyhung
+ * *** empty log message ***
+ *
+ * Revision 1.13  1995/01/08  05:50:32  eyhung
+ * Added YUV Format parameter
+ *
+ * Revision 1.12  1994/12/16  00:55:30  smoot
+ * Fixed INPU_FILES bug
+ *
+ * Revision 1.11  1994/12/12  23:54:36  smoot
+ * Fixed GOP-missing error message (GOP to GOP_SIZE)
+ *
+ * Revision 1.10  1994/12/07  00:40:36  smoot
+ * Added seperate P and B search ranges
+ *
+ * Revision 1.9  1994/11/18  23:19:22  smoot
+ * Added USER_DATA parameter
+ *
+ * Revision 1.8  1994/11/16  22:33:40  smoot
+ * Put in ifdef for rsh in param.c
+ *
+ * Revision 1.7  1994/11/16  22:25:05  smoot
+ * Corrected ASPECT_RATIO bug
+ *
+ * Revision 1.6  1994/11/14  22:39:26  smoot
+ * merged specifics and rate control
+ *
+ * Revision 1.5  1994/11/01  05:01:41  darryl
+ *  with rate control changes added
+ *
+ * Revision 1.1  1994/09/27  00:16:28  darryl
+ * Initial revision
+ *
+ * Revision 1.4  1994/03/15  00:27:11  keving
+ * nothing
+ *
+ * Revision 1.3  1993/12/22  19:19:01  keving
+ * nothing
+ *
+ * Revision 1.2  1993/07/22  22:23:43  keving
+ * nothing
+ *
+ * Revision 1.1  1993/06/30  20:06:09  keving
+ * nothing
+ *
+ */
+

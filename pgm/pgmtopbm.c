@@ -79,11 +79,11 @@ main( argc, argv )
 	    halftone = QT_CLUSTER8;
 	else if ( pm_keymatch( argv[argn], "-value", 2 ) )
 	{
-	    /* Modification by Arjen Bax, 2001-06-08: sscanf("%f") on CYGWIN
-	     * uses comma (,) as the decimal separator. Although this may be
-	     * correct according to ISO standards, I consider this as a bug.
-	     * Replaced by the use of strtod().
-	     */
+        /* Before 2001-06-08, this strtod() was a sscanf("%f").  Arjen
+           Bax found on his CYGWIN system this causes a comma to be
+           used as a decimal separator.  But on 2001-09.03, Charles
+           Wilson found this not to be the case.  
+        */
 	    char *ep;
 	    ++argn;
 	    if ( argn == argc

@@ -1,18 +1,20 @@
 # Makefile for Netpbm
-
+ 
 # Configuration should normally be done in the included file Makefile.config.
 
 # Targets in this file:
 #
-#   nonmerge:  Build everything, in the source directory.
-#   merge:  Build everything as merged executables, in the source directory
-#   install:  Install everything into the live system
+#   nonmerge:     Build everything, in the source directory.
+#   merge:        Build everything as merged executables, in the source dir
+#   install:      install-run + install-dev
+#   install-run:  install stuff needed to run Netpbm programs
+#   install-dev:  Install stuff needed to develop/build programs that use
+#                 Netpbm libraries:  headers and static libraries.
 #   install.bin:  Install executables into the live system
 #   install.lib:  Install Netpbm shared libraries
 #   install.man:  Install man pages
 #   install.staticlib:  Install Netpbm static libraries
 #   install.hdr:  Install Netpbm library interface headers
-#   install-dev:  Install development stuff: headers and static libraries
 
 #   The default target is either "merge" or "nonmerge", as determined by
 #   the DEFAULT_TARGET variable set by Makefile.config.
@@ -31,7 +33,8 @@
 
 # To build a "merge" system, just set DEFAULT_TARGET to "merge" instead
 # of "nomerge" in Makefile.config.  In that case, you should probably also
-# set NETPBMLIBTYPE to "ar", since shared libraries don't do you much good.
+# set NETPBMLIBTYPE to "unixstatic", since shared libraries don't do you 
+# much good.
 
 # The CURDIR variable presents a problem because it was introduced in
 # GNU Make 3.77.  We need the CURDIR variable in order for our 'make
@@ -42,8 +45,7 @@
 # source and object directories in the future.
 
 ifeq ($(CURDIR)x,x)
-all install install.bin install.lib install.man install-dev \
-install-merge:
+all install install.bin install.lib install.man install-run install-dev:
 	@echo "YOU NEED AT LEAST VERSION 3.77 OF GNU MAKE TO BUILD NETPBM."
 	@echo "Netpbm's makefiles need the CURDIR variable that was "
 	@echo "introduced in 3.77.  Your version does not have CURDIR."
@@ -90,22 +92,19 @@ Makefile.config: $(SRCDIR)/Makefile.config.in
 	@echo
 	@echo
 
-ifeq ($(NETPBMLIBTYPE),ar)
-    SHAREDLIB_INSTALL_DEP = 
-else
-    SHAREDLIB_INSTALL_DEP = install.lib
-endif
-
 .PHONY: install
+install: install-run install-dev
+
+.PHONY: install-run
 ifeq ($(DEFAULT_TARGET),merge)
-install: install-merge
+install-run: install-merge
 else
-install: install-nonmerge
+install-run: install-nonmerge 
 endif
 
-install-merge: install.merge $(SHAREDLIB_INSTALL_DEP) install.man
+install-merge: install.merge install.lib install.man
 
-install-nonmerge: install.bin $(SHAREDLIB_INSTALL_DEP) install.man 
+install-nonmerge: install.bin install.lib install.man 
 
 MERGELIST = $(patsubst %,%.merge,$(SUBDIRS))
 
@@ -133,12 +132,15 @@ install.merge:
 	done
 
 .PHONY: install.lib
+ifeq ($(NETPBMLIBTYPE),unixstatic)
+install.lib:
+else
 install.lib:
 	$(SRCDIR)/mkinstalldirs $(INSTALLLIBS)
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.lib ; \
 	done
-
+endif
 .PHONY: install.man
 install.man:
 	$(SRCDIR)/mkinstalldirs \
@@ -153,23 +155,41 @@ install.man:
 .PHONY: install-dev
 install-dev: install.hdr install.staticlib
 
-.PHONY: install.hdr
-install.hdr:
+$(INSTALLHDRS):
 	$(SRCDIR)/mkinstalldirs $(INSTALLHDRS)
+
+.PHONY: install.hdr
+install.hdr: $(INSTALLHDRS) $(SRCDIR)/pm_config.h
 	$(INSTALL) -c -m$(INSTALL_PERM_HDR) \
-	    $(SRCDIR)/pbmplus.h $(INSTALLHDRS)
+	    $(SRCDIR)/pm_config.h $(INSTALLHDRS)
 	$(INSTALL) -c -m$(INSTALL_PERM_HDR) \
 	    $(SRCDIR)/shhopt/shhopt.h $(INSTALLHDRS)
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.hdr ; \
 	done
 
+$(INSTALLSTATICLIBS):
+	$(SRCDIR)/mkinstalldirs $(INSTALLSTATICLIBS)
+
+ifeq ($(STATICLIB_TOO),y)
+BUILD_STATIC = y
+else
+  ifeq ($(NETPBMLIBTYPE),unixstatic)
+    BUILD_STATIC = y
+  else
+    BUILD_STATIC = n
+  endif
+endif
+
 .PHONY: install.staticlib
-install.staticlib:
-	$(SRCDIR)/mkinstalldirs $(INSTALLLIBS)
+ifeq ($(BUILD_STATIC),y)
+install.staticlib: $(INSTALLSTATICLIBS)
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.staticlib ; \
 	done
+else
+install.staticlib: 
+endif
 
 .PHONY: clean
 clean:

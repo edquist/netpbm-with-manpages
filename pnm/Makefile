@@ -7,6 +7,12 @@ LIBPNM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
 MIN = 16
 
+ifeq ($(STATICLIB_TOO),y)
+EXTRA_STATICLIB = lib$(LIBROOT).$(STATICLIBSUFFIX)
+else
+EXTRA_STATICLIB =
+endif
+
 PPMDIR = $(BUILDDIR)/ppm
 LIBPPM = libppm.$(NETPBMLIBSUFFIX)
 
@@ -144,7 +150,7 @@ SCRIPTS = anytopnm pnmindex pnminterp-gen pnmmargin
 # Every name here must be referenced in pnmmerge.c.
 MERGE_ALIASES = pnmnoraw gemtopbm
 
-OBJECTS = $(patsubst %, %.o, $(BINARIES))
+OBJECTS = $(patsubst %, %.o, $(BINARIES)) exif.o
 
 MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
@@ -159,7 +165,7 @@ MERGENAME = pnmmerge
 INTERFACE_HEADERS = pnm.h
 
 .PHONY: all
-all:      $(BINARIES)
+all: $(LIBPNM) $(BINARIES) $(EXTRA_STATICLIB)
 ifneq ($(BUILD_FIASCO), N) 
 	$(MAKE) -C fiasco all
 endif
@@ -182,8 +188,8 @@ pngtopnm pnmtopng: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
 	  $(PNGLD) $(ZLD) -lm $(CDEBUG)
 
-jpegtopnm: %: %.o $(NETPBMLIBS) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) \
+jpegtopnm: %: %.o exif.o $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $< exif.o `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) \
 	   $(CDEBUG)
 
 ifeq ($(URTLIB_DIR),$(URTDIR))

@@ -32,11 +32,11 @@
     files with 8 bit samples; the other handles only 12 bit files.
     This program may be compiled and linked against either, and run
     dynamically linked to either at runtime independently.  It uses
-    the precisions information from the file header.  Note that when
+    the precision information from the file header.  Note that when
     the input has 12 bit precision, this program generates PPM files
     with two-byte samples, but when the input has 8 bit precision, it
     generates PPM files with one-byte samples.  One should use
-    Ppmdepth to reduce precision to 8 bits if one-byte-sample output
+    Pnmdepth to reduce precision to 8 bits if one-byte-sample output
     is essential.
     
 *****************************************************************************/
@@ -52,6 +52,7 @@
 #include <jpeglib.h>
 #include "pnm.h"
 #include "shhopt.h"
+#include "exif.h"
 
 #define EXIT_WARNING 2  /* Goes with EXIT_FAILURE, EXIT_SUCCESS in stdlib.h */
 
@@ -80,7 +81,11 @@ static struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filename;
+    char *input_filespec;
+    char *exif_filespec;
+        /* Filespec in which to save EXIF information.  NULL means don't
+           save.  "-" means standard output
+        */
     int verbose;
     int nosmooth;
     J_DCT_METHOD dct_method;
@@ -89,6 +94,7 @@ static struct cmdline_info {
     unsigned int trace_level;
     enum inklevel inklevel;
     int comments;
+    int dumpexif;
 } cmdline;
 
 
@@ -172,6 +178,8 @@ parse_command_line(const int argc, char ** argv,
     OPTENTRY(0, "adobe",       OPT_FLAG,   &adobe,                     0);
     OPTENTRY(0, "notadobe",    OPT_FLAG,   &notadobe,                  0);
     OPTENTRY(0, "comments",    OPT_FLAG,   &cmdline_p->comments,       0);
+    OPTENTRY(0, "exif",        OPT_STRING, &cmdline_p->exif_filespec,  0);
+    OPTENTRY(0, "dumpexif",    OPT_FLAG,   &cmdline_p->dumpexif,       0);
 
     /* Set the defaults */
     cmdline_p->verbose = FALSE;
@@ -182,6 +190,8 @@ parse_command_line(const int argc, char ** argv,
     adobe = FALSE;
     notadobe = FALSE;
     cmdline_p->comments = FALSE;
+    cmdline_p->dumpexif = FALSE;
+    cmdline_p->exif_filespec = NULL;
     
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -196,11 +206,11 @@ parse_command_line(const int argc, char ** argv,
            and some of *cmdline_p and others. */
 
     if (argc_parse - 1 == 0)
-        cmdline_p->input_filename = NULL;  /* he wants stdin */
+        cmdline_p->input_filespec = NULL;  /* he wants stdin */
     else if (argc_parse - 1 == 1)
-        cmdline_p->input_filename = strdup(argv_parse[1]);
+        cmdline_p->input_filespec = strdup(argv_parse[1]);
     else 
-        pm_error("Too many arguments.  The only argument accepted\n"
+        pm_error("Too many arguments.  The only argument accepted "
                  "is the input file specificaton");
 
     if (dctval == NULL)
@@ -245,63 +255,121 @@ jpeg_getc (j_decompress_ptr cinfo)
 }
 
 
-static boolean
-print_text_marker (j_decompress_ptr cinfo)
-{
-  const boolean traceit = (cinfo->err->trace_level >= 1);
-  const boolean display_value = 
-      traceit || (cinfo->unread_marker == JPEG_COM && cmdline.comments);
+boolean
+print_text_marker (j_decompress_ptr cinfo) {
+/*----------------------------------------------------------------------------
+   This is a routine that you can register with the Jpeg decompressor
+   with e.g.
 
-  INT32 length;
-  unsigned int ch;
-  unsigned int lastch = 0;
+     jpeg_set_marker_processor(cinfo_p, JPEG_APP0 + app_type, 
+                               print_text_marker);
 
-  length = jpeg_getc(cinfo) << 8;
-  length += jpeg_getc(cinfo);
-  length -= 2;			/* discount the length word itself */
+  The decompressor then calls it when it encounters a miscellaneous marker
+  of the specified type (e.g. APP1).  At that time, the jpeg input stream
+  is positioned to the marker contents -- first 2 bytes of length information,
+  MSB first, where the length includes those two bytes, then the data.
+  
+  We just get and print the contents of the marker.
 
-  if (traceit) {
-    if (cinfo->unread_marker == JPEG_COM)
-      fprintf(stderr, "Comment, length %ld:\n", (long) length);
-    else			/* assume it is an APPn otherwise */
-      fprintf(stderr, "APP%d, length %ld:\n",
-	      cinfo->unread_marker - JPEG_APP0, (long) length);
-  }
+  This routine is no longer used; it is kept as an example in case we want
+  to use it in the future.  Instead, we use jpeg_save_markers() and have
+  the Jpeg library store all the markers in memory for our later access.
+-----------------------------------------------------------------------------*/
+    const boolean traceit = (cinfo->err->trace_level >= 1);
+    const boolean display_value = 
+        traceit || (cinfo->unread_marker == JPEG_COM && cmdline.comments);
+    
+    INT32 length;
+    unsigned int ch;
+    unsigned int lastch = 0;
+    
+    length = jpeg_getc(cinfo) << 8;
+    length += jpeg_getc(cinfo);
+    length -= 2;			/* discount the length word itself */
 
-  if (cinfo->unread_marker == JPEG_COM && cmdline.comments)
-      fprintf(stderr, "COMMENT: ");
-
-  while (--length >= 0) {
-      ch = jpeg_getc(cinfo);
-      if (display_value) {
-          /* Emit the character in a readable form.
-           * Nonprintables are converted to \nnn form,
-           * while \ is converted to \\.
-           * Newlines in CR, CR/LF, or LF form will be printed as one newline.
-           */
-          if (ch == '\r') {
+    if (traceit) {
+        if (cinfo->unread_marker == JPEG_COM)
+            fprintf(stderr, "Comment, length %ld:\n", (long) length);
+        else			/* assume it is an APPn otherwise */
+            fprintf(stderr, "APP%d, length %ld:\n",
+                    cinfo->unread_marker - JPEG_APP0, (long) length);
+    }
+    
+    if (cinfo->unread_marker == JPEG_COM && cmdline.comments)
+        fprintf(stderr, "COMMENT: ");
+    
+    while (--length >= 0) {
+        ch = jpeg_getc(cinfo);
+        if (display_value) {
+            /* Emit the character in a readable form.
+             * Nonprintables are converted to \nnn form,
+             * while \ is converted to \\.
+             * Newlines in CR, CR/LF, or LF form will be printed as one 
+             * newline.
+             */
+            if (ch == '\r') {
               fprintf(stderr, "\n");
-          } else if (ch == '\n') {
-              if (lastch != '\r')
-                  fprintf(stderr, "\n");
-          } else if (ch == '\\') {
-              fprintf(stderr, "\\\\");
-          } else if (isprint(ch)) {
-              putc(ch, stderr);
-          } else {
-              fprintf(stderr, "\\%03o", ch);
-          }
+            } else if (ch == '\n') {
+                if (lastch != '\r')
+                    fprintf(stderr, "\n");
+            } else if (ch == '\\') {
+                fprintf(stderr, "\\\\");
+            } else if (isprint(ch)) {
+                putc(ch, stderr);
+            } else {
+                fprintf(stderr, "\\%03o", ch);
+            }
           lastch = ch;
-      }
-  }
-
-  if (display_value)
-    fprintf(stderr, "\n");
-
-  return TRUE;
+        }
+    }
+    
+    if (display_value)
+        fprintf(stderr, "\n");
+    
+    return TRUE;
 }
 
 
+static void
+print_marker(struct jpeg_marker_struct const marker) {
+
+    if (marker.original_length != marker.data_length) {
+        /* This should be impossible, because we asked for up to 65535
+           bytes, and the jpeg spec doesn't allow anything bigger than that.
+        */
+        pm_message("INTERNAL ERROR: %d of %d bytes of marker were "
+                   "saved.", marker.data_length, marker.original_length);
+    }
+
+    {
+        int i;
+        JOCTET lastch;
+
+        lastch = 0;
+        for (i = 0; i < marker.data_length; i++) {
+            /* Emit the character in a readable form.
+             * Nonprintables are converted to \nnn form,
+             * while \ is converted to \\.
+             * Newlines in CR, CR/LF, or LF form will be printed as one 
+             * newline.
+             */
+            if (marker.data[i] == '\r') {
+                fprintf(stderr, "\n");
+            } else if (marker.data[i] == '\n') {
+                if (lastch != '\r')
+                    fprintf(stderr, "\n");
+            } else if (marker.data[i] == '\\') {
+                fprintf(stderr, "\\\\");
+            } else if (isprint(marker.data[i])) {
+                putc(marker.data[i], stderr);
+            } else {
+                fprintf(stderr, "\\%03o", marker.data[i]);
+            }
+            lastch = marker.data[i];
+        }
+        fprintf(stderr, "\n");
+    }
+}
 
 
 typedef struct rgb {unsigned int r; unsigned int g; unsigned int b;} rgb_type;
@@ -470,7 +538,43 @@ colorspace_name(const J_COLOR_SPACE jpeg_color_space) {
 
 
 static void
-setup_jpeg_input(FILE *input_file, 
+print_verbose_info_about_header(struct jpeg_decompress_struct * const cinfo_p){
+
+    struct jpeg_marker_struct * markerP;
+
+    pm_message("input color space is %d (%s)\n", 
+               cinfo_p->jpeg_color_space, 
+               colorspace_name(cinfo_p->jpeg_color_space));
+
+    /* Note that raw information about marker, including marker type code,
+       was already printed by the jpeg library, due to the jpeg library
+       trace level >= 1.  Our job is to interpret it a little bit.
+    */
+    if (cinfo_p->marker_list)
+        pm_message("Miscellaneous markers (excluding APP0, APP12) "
+                   "in header:");
+    else
+        pm_message("No miscellaneous markers (excluding APP0, APP12) "
+                   "in header");
+    for (markerP = cinfo_p->marker_list; markerP; markerP = markerP->next) {
+        if (markerP->marker == JPEG_COM)
+            pm_message("Comment marker (COM):");
+        else if (markerP->marker >= JPEG_APP0 && 
+                 markerP->marker <= JPEG_APP0+15)
+            pm_message("Miscellaneous marker type APP%d:", 
+                       markerP->marker - JPEG_APP0);
+        else
+            pm_message("Miscellaneous marker of unknown type (0x%X):",
+                       markerP->marker);
+        
+        print_marker(*markerP);
+    }
+}
+
+
+
+static void
+begin_jpeg_input(FILE *input_file, 
                  struct jpeg_decompress_struct * const cinfo_p,
                  struct jpeg_error_mgr * const jerr_p, 
                  const boolean verbose, 
@@ -488,15 +592,21 @@ setup_jpeg_input(FILE *input_file,
     if (trace_level == 0 && verbose) cinfo_p->err->trace_level = 1;
     else cinfo_p->err->trace_level = trace_level;
 
-    /* Insert custom marker processor for COM and APP12.
-     * APP12 is used by some digital camera makers for textual info,
-     * so we provide the ability to display it as text.
-     * If you like, additional APPn marker types can be selected for display,
-     * but don't try to override APP0 or APP14 this way (see libjpeg.doc).
-     */
-    jpeg_set_marker_processor(cinfo_p, JPEG_COM, print_text_marker);
-    jpeg_set_marker_processor(cinfo_p, JPEG_APP0+12, print_text_marker);
-
+    {
+        unsigned int app_type;
+        /* Get all the miscellaenous markers (COM and APPn) saved for our
+           later access.
+        */
+        jpeg_save_markers(cinfo_p, JPEG_COM, 65535);
+        for (app_type = 0; app_type <= 15; ++app_type) {
+            if (app_type == 0 || app_type == 14) {
+                /* The jpeg library uses APP0 and APP14 internally (see
+                   libjpeg.doc), so we don't mess with those.
+                */
+            } else
+                jpeg_save_markers(cinfo_p, JPEG_APP0 + app_type, 65535);
+        }
+    }
     /* Specify data source for decompression */
     jpeg_stdio_src(cinfo_p, input_file);
 
@@ -508,18 +618,137 @@ setup_jpeg_input(FILE *input_file,
         cinfo_p->mem->max_memory_to_use = max_memory_to_use;
     if (nosmooth)
         cinfo_p->do_fancy_upsampling = FALSE;
+    
+    if (verbose)
+        print_verbose_info_about_header(cinfo_p);
 
-    if (verbose) 
-        pm_message("input color space is %d (%s)\n", 
-                   cinfo_p->jpeg_color_space, 
-                   colorspace_name(cinfo_p->jpeg_color_space));
+}
+
+
+
+static void
+print_comments(struct jpeg_decompress_struct const cinfo) {
+    
+    struct jpeg_marker_struct * markerP;
+
+    for (markerP = cinfo.marker_list;
+         markerP; markerP = markerP->next) 
+        if (markerP->marker == JPEG_COM) {
+            pm_message("COMMENT:");
+            print_marker(*markerP);
+        }
+}
+
+
+
+static void
+print_exif_info(struct jpeg_marker_struct const marker) {
+/*----------------------------------------------------------------------------
+   Dump as informational messages the contents of the Jpeg miscellaneous
+   marker 'marker', assuming it is an Exif header.
+-----------------------------------------------------------------------------*/
+    ImageInfo_t imageInfo;
+
+    process_EXIF(marker.data, marker.data_length, &imageInfo, FALSE);
+
+    ShowImageInfo(&imageInfo);
+
+}
+
+
+
+static boolean
+is_exif(struct jpeg_marker_struct const marker) {
+/*----------------------------------------------------------------------------
+   Return true iff the JPEG miscellaneous marker 'marker' is an Exif 
+   header.
+-----------------------------------------------------------------------------*/
+    boolean retval;
+    
+    if (marker.marker == JPEG_APP0+1) {
+        if (memcmp(marker.data, "Exif", 4) == 0)
+            retval = TRUE;
+        else retval = FALSE;
+    }
+    else retval = FALSE;
+
+    return retval;
+}
+
+
+
+static void
+dump_exif(struct jpeg_decompress_struct const cinfo) {
+/*----------------------------------------------------------------------------
+   Dump as informational messages the contents of all EXIF headers in
+   the image, interpreted.  An EXIF header is an APP1 marker.
+-----------------------------------------------------------------------------*/
+    struct jpeg_marker_struct * markerP;
+    boolean found_one;
+
+    found_one = FALSE;  /* initial value */
+
+    for (markerP = cinfo.marker_list;
+         markerP; markerP = markerP->next) 
+        if (is_exif(*markerP)) {
+            pm_message("EXIF INFO:");
+            print_exif_info(*markerP);
+            found_one = TRUE;
+        }
+    if (!found_one)
+        pm_message("No EXIF info in image.");
+}
+
+
+
+static void
+save_exif(struct jpeg_decompress_struct const cinfo, 
+          const char *                  const exif_filespec) {
+/*----------------------------------------------------------------------------
+  Write the contents of the first Exif header in the image into the
+  file with filespec 'exif_filespec'.  Start with the two byte length
+  field.  If 'exif_filespec' is "-", write to standard output.
+
+  If there is no Exif header in the image, write just zero, as a two
+  byte pure binary integer.
+-----------------------------------------------------------------------------*/
+    FILE * exif_file;
+    struct jpeg_marker_struct * markerP;
+
+    exif_file = pm_openw((char*)exif_filespec);
+
+    for (markerP = cinfo.marker_list; 
+         markerP && !is_exif(*markerP);
+         markerP = markerP->next);
+
+    if (markerP) {
+        pm_writebigshort(exif_file, markerP->data_length+2);
+        if (ferror(exif_file))
+            pm_error("Write of Exif header to %s failed on first byte.");
+        else {
+            int rc;
+
+            rc = fwrite(markerP->data, 1, markerP->data_length, exif_file);
+            if (rc != markerP->data_length)
+                pm_error("Write of Exif header to '%s' failed.  Wrote "
+                         "length successfully, but then failed after "
+                         "%d characters of data.", exif_filespec, rc);
+        }
+    } else {
+        /* There is no Exif header in the image */
+        pm_writebigshort(exif_file, 0);
+        if (ferror(exif_file))
+            pm_error("Write of Exif header file '%s' failed.");
+    }
+    pm_close(exif_file);
 }
 
 
 
 static void 
-cleanup(FILE* input_file, FILE* output_file, xel *pnmbuffer, 
-        struct jpeg_decompress_struct *cinfo_p) {
+cleanup(FILE* const input_file, FILE* const output_file, 
+        xel * const pnmbuffer, 
+        struct jpeg_decompress_struct * const cinfo_p) {
 /*----------------------------------------------------------------------------
    Release memory, close out everything.
 -----------------------------------------------------------------------------*/
@@ -570,18 +799,18 @@ main(int argc, char **argv) {
   parse_command_line(argc, argv, &cmdline);
 
   /* Open the input file */
-  if (cmdline.input_filename == NULL) 
+  if (cmdline.input_filespec == NULL) 
       input_file = stdin;
   else {
-      if ((input_file = fopen(cmdline.input_filename, "rb")) == NULL) 
+      if ((input_file = fopen(cmdline.input_filespec, "rb")) == NULL) 
           pm_error("Can't open %s.  Errno=%s(%d).", 
-                   cmdline.input_filename, strerror(errno), errno);
-      free(cmdline.input_filename);
+                   cmdline.input_filespec, strerror(errno), errno);
+      free(cmdline.input_filespec);
   }
 
   output_file = stdout;
 
-  setup_jpeg_input(input_file, &cinfo, &jerr, cmdline.verbose, 
+  begin_jpeg_input(input_file, &cinfo, &jerr, cmdline.verbose, 
                    cmdline.trace_level, cmdline.dct_method, 
                    cmdline.max_memory_to_use, cmdline.nosmooth);
                    
@@ -637,6 +866,13 @@ main(int argc, char **argv) {
     copy_pixel_row(jpegbuffer, cinfo.output_width, cinfo.out_color_components,
                    color_space, maxval, output_file, output_type);
   }
+
+  if (cmdline.comments)
+      print_comments(cinfo);
+  if (cmdline.dumpexif)
+      dump_exif(cinfo);
+  if (cmdline.exif_filespec)
+      save_exif(cinfo, cmdline.exif_filespec);
 
   cleanup(input_file, output_file, pnmbuffer, &cinfo); 
   

@@ -1,6 +1,6 @@
 
                            N E T P B M
-                           Release 9.16  
+                           Release 9.17
 
 Netpbm is a toolkit for manipulation of graphic images, including
 conversion of images between a variety of different formats.  There
@@ -190,17 +190,7 @@ libraries are parts of cygwin package.
     3) libjpeg6b (cygjpeg6b.dll)
     4) libz (cygz.dll)
 
-In addition to running 'configure' and/or manually editing Makefile.config,
-you must edit pm_config.h as directed in comments that include the word
-"Windows".  (The plan is to make 'configure' do this for you in a future
-release).
 
-You will need to copy pbm/libpbm.dll, pgm/libpgm.dll, pnm/libpnm.dll
-and ppm/libppm.dll into any directory, which are in your PATH (for example,
-into $CYGWIN_ROOT/bin) after doing 'make install'.
-
-THIS SECTION IS STILL UNDER CONSTRUCTION.  BUT THIS WILL GET YOU STARTED.
-2001.05.22.
 
 
 INSTALLATION - MAKING ONLY THE PARTS YOU NEED
@@ -235,8 +225,8 @@ Makefile.config contains settings for various things that vary from
 one system to the next, like file paths.  Start with the distributed
 file Makefile.config.in.  Copy it as Makefile.config, then edit it.
 Search for your platform name (Solaris, SunOS, NetBSD, Cygwin, BeOS,
-and Tru64 are mentioned) to see recommended settings for your
-platform.
+and Tru64 are among those mentioned) to see recommended settings for
+your platform.
 
 Unless you want to do some make file rewriting, you will need to use
 GNU Make even if nothing else on your system is GNU, because the
@@ -248,10 +238,6 @@ GNU Make is free, easy to install, and works just about anywhere.
 If your system is even too exotic to accomodate with settings in
 Makefile.config, you may need to modify things in the main make files
 or pm_config.h.
-
-On Windows, you at least have to uncomment the #define HAVE_SETMODE
-line in pm_config.h.  From Netpbm's perspective, Windows is pretty
-exotic.
 
 If you figure out how to install on other platforms, contact the
 Netpbm maintainer to have the 'configure' program or these

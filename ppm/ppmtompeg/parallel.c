@@ -1,100 +1,21 @@
 /*===========================================================================*
- * parallel.c							             *
- *									     *
- *	Procedures to make encoder run in parallel			     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	StartIOServer							     *
- *	StartCombineServer						     *
- *	StartDecodeServer						     *
- *	SendRemoteFrame							     *
- *	GetRemoteFrame							     *
- *	StartMasterServer						     *
- *	NotifyMasterDone						     *
- *									     *
+ * parallel.c              
+ *                         
+ *  Procedures to make encoder run in parallel   
+ *                             
+ * EXPORTED PROCEDURES:        
+ *  StartIOServer              
+ *  StartCombineServer         
+ *  StartDecodeServer          
+ *  SendRemoteFrame            
+ *  GetRemoteFrame             
+ *  StartMasterServer          
+ *  NotifyMasterDone           
+ *                             
  *===========================================================================*/
 
-/*
- * Copyright (c) 1995 The Regents of the University of California.
- * All rights reserved.
- *
- * Permission to use, copy, modify, and distribute this software and its
- * documentation for any purpose, without fee, and without written agreement is
- * hereby granted, provided that the above copyright notice and the following
- * two paragraphs appear in all copies of this software.
- *
- * IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR
- * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING OUT
- * OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN IF THE UNIVERSITY OF
- * CALIFORNIA HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- *
- * THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES,
- * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
- * AND FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
- * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
- * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
- */
+/* COPYRIGHT INFORMATION IS AT THE END OF THIS FILE */
 
-/*  
- *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/RCS/parallel.c,v 1.9 1995/08/16 18:22:08 smoot Exp $
- *  $Log: parallel.c,v $
- *  Revision 1.9  1995/08/16 18:22:08  smoot
- *  indents
- *
- *  Revision 1.8  1995/08/14 22:30:20  smoot
- *  added safe_fork to allow us to kill kids when we die.
- *
- *  Revision 1.7  1995/08/07 21:46:14  smoot
- *  spawns the same encoder as it is for combine, etc.
- *  uses new pattern tables to determine frame types
- *
- *  Revision 1.6  1995/06/21 18:32:14  smoot
- *  Defined SOMAXCONN when not (LINUX)
- *  added binary r/w (DOsS!)
- *  ANSIified bcopy call
- *
- * Revision 1.5  1995/01/19  23:09:00  eyhung
- * Changed copyrights
- *
- * Revision 1.4  1994/03/15  00:27:11  keving
- * nothing
- *
- * Revision 1.3  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.2  1993/07/22  22:23:43  keving
- * nothing
- *
- * Revision 1.1  1993/06/30  20:06:09  keving
- * nothing
- *
- */
-
-#define _POSIX_SOURCE
-#define _POSIX_C_SOURCE 2
-    /* This makes sure pclose() is in stdio.h */
-/* On SunOS 5.6, netinet/in.h, via sys/vnode.h uses non-POSIX
-   typedefs, but when _POSIX_SOURCE is defined, it doesn't cause those
-   typedefs to be defined.  In later releases, this is fixed.  If we
-   define __EXTENSIONS__, SunOS 5.6 does define the typedefs it uses.
-   We don't know of any effect __EXTENSIONS__ has on other platforms.  
-*/
-#define __EXTENSIONS__
-
-/* OpenBSD is messed up: _POSIX_SOURCE is supposed to add POSIX 
-   declarations to the system header files, but on OpenBSD, it _removes_
-   some _non-POSIX_ functions (including some that are non-POSIX 1 even
-   though they are POSIX 2).  2001.04.30 Bryan
-
-   BSD/OS and Mac OS have the same problem.  2001.05.22, 2001.07.01 Bryan
-
-   On these systems, all the POSIX declarations we need are there without
-   _POSIX_SOURCE, so we just undefine it.
-*/
-#if defined(__OpenBSD__) || defined(__bsdi__) || defined(__APPLE__)
-#undef _POSIX_SOURCE
-#undef _POSIX_C_SOURCE
-#endif
 
 /*==============*
  * HEADER FILES *
@@ -2004,3 +1925,61 @@ static int safe_fork(command)		/* fork child process and remember its PID */
   current_max_forked_pid++;
   return(0);
 }
+
+
+
+/*
+ * Copyright (c) 1995 The Regents of the University of California.
+ * All rights reserved.
+ *
+ * Permission to use, copy, modify, and distribute this software and its
+ * documentation for any purpose, without fee, and without written agreement is
+ * hereby granted, provided that the above copyright notice and the following
+ * two paragraphs appear in all copies of this software.
+ *
+ * IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR
+ * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING OUT
+ * OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN IF THE UNIVERSITY OF
+ * CALIFORNIA HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ * THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
+ * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
+ * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+ */
+
+/*  
+ *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/RCS/parallel.c,v 1.9 1995/08/16 18:22:08 smoot Exp $
+ *  $Log: parallel.c,v $
+ *  Revision 1.9  1995/08/16 18:22:08  smoot
+ *  indents
+ *
+ *  Revision 1.8  1995/08/14 22:30:20  smoot
+ *  added safe_fork to allow us to kill kids when we die.
+ *
+ *  Revision 1.7  1995/08/07 21:46:14  smoot
+ *  spawns the same encoder as it is for combine, etc.
+ *  uses new pattern tables to determine frame types
+ *
+ *  Revision 1.6  1995/06/21 18:32:14  smoot
+ *  Defined SOMAXCONN when not (LINUX)
+ *  added binary r/w (DOsS!)
+ *  ANSIified bcopy call
+ *
+ * Revision 1.5  1995/01/19  23:09:00  eyhung
+ * Changed copyrights
+ *
+ * Revision 1.4  1994/03/15  00:27:11  keving
+ * nothing
+ *
+ * Revision 1.3  1993/12/22  19:19:01  keving
+ * nothing
+ *
+ * Revision 1.2  1993/07/22  22:23:43  keving
+ * nothing
+ *
+ * Revision 1.1  1993/06/30  20:06:09  keving
+ * nothing
+ *
+ */

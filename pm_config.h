@@ -34,11 +34,33 @@
 /* #define AMIGA */
 #endif
 
+/* Switch macros like _POSIX_SOURCE are supposed to add features from
+   the indicated standard to the C library.  A source file defines one
+   of these macros to declare that it uses features of that standard
+   as opposed to conflicting features of other standards (e.g. the
+   POSIX foo() subroutine might do something different from the X/Open
+   foo() subroutine).  Plus, this forces the coder to understand upon
+   what feature sets his program relies.
+
+   But some C library developers have misunderstood this and think of these
+   macros like the old __ansi__ macro, which tells the C library, "Don't 
+   have any features that aren't in the ANSI standard."  I.e. it's just
+   the opposite -- the macro subtracts features instead of adding them.
+
+   This means that on some platforms, Netpbm programs must define
+   _POSIX_SOURCE, and on others, it must not.  Netpbm's POSIX_IS_IMPLIED 
+   macro indicates that we're on a platform where we need not define
+   _POSIX_SOURCE (and probably must not).
+*/
+#if defined(__OpenBSD__) || defined (__NetBSD__) || defined(__bsdi__) || defined(__APPLE__)
+#define POSIX_IS_IMPLIED
+#endif
+
+
 /* CONFIGURE: If you have an X11-style rgb color names file, define its
 ** path here.  This is used by PPM to parse color names into rgb values.
 ** If you don't have such a file, comment this out and use the alternative
-** hex and decimal forms to specify colors (see ppm/pgmtoppm.1 for details).
-*/
+** hex and decimal forms to specify colors (see ppm/pgmtoppm.1 for details).  */
 /* There was some evidence before Netpbm 9.1 that the rgb database macros
    might be already set right now.  I couldn't figure out how, so I changed
    their meanings and they are now set unconditionally.  -Bryan 00.05.03.
@@ -189,6 +211,10 @@ extern int write();
 ** of stdin and stdout to binary for all Netpbm programs.
 ** You need this with Cygwin (Windows).
 */
+#ifdef __CYGWIN__
+#define HAVE_SETMODE
+#endif
+
 /* #define HAVE_SETMODE */
 
 #ifdef AMIGA

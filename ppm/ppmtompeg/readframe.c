@@ -1,130 +1,17 @@
 /*===========================================================================*
- * readframe.c								     *
- *									     *
- *	procedures to read in frames					     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	ReadFrame							     *
- *	SetFileType							     *
- *	SetFileFormat							     *
- *									     *
+ * readframe.c                    
+ *                                
+ *  procedures to read in frames  
+ *                                
+ * EXPORTED PROCEDURES:           
+ *  ReadFrame                     
+ *  SetFileType                   
+ *  SetFileFormat                 
+ *                                
  *===========================================================================*/
 
-/*
- * Copyright (c) 1995 The Regents of the University of California.
- * All rights reserved.
- *
- * Permission to use, copy, modify, and distribute this software and its
- * documentation for any purpose, without fee, and without written agreement is
- * hereby granted, provided that the above copyright notice and the following
- * two paragraphs appear in all copies of this software.
- *
- * IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR
- * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING OUT
- * OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN IF THE UNIVERSITY OF
- * CALIFORNIA HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- *
- * THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES,
- * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
- * AND FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
- * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
- * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
- */
+/* COPYRIGHT INFORMATION IS AT THE END OF THIS FILE */
 
-/*  
- *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/RCS/readframe.c,v 1.27 1995/08/14 22:31:40 smoot Exp $
- *  $Log: readframe.c,v $
- *  Revision 1.27  1995/08/14 22:31:40  smoot
- *  reads training info from PPms now (needed for piping reads)
- *
- *  Revision 1.26  1995/08/07 21:48:36  smoot
- *  better error reporting, JPG == JPEG now
- *
- *  Revision 1.25  1995/06/12 20:30:12  smoot
- *  added popen for OS2
- *
- * Revision 1.24  1995/06/08  20:34:36  smoot
- * added "b"'s to fopen calls to make MSDOS happy
- *
- * Revision 1.23  1995/05/03  10:16:01  smoot
- * minor compile bug with static f
- *
- * Revision 1.22  1995/05/02  22:00:12  smoot
- * added TUNEing, setting near-black values to black
- *
- * Revision 1.21  1995/03/27  21:00:01  eyhung
- * fixed bug with some long jpeg names
- *
- * Revision 1.20  1995/02/02  01:05:54  eyhung
- * Fixed aAdded error checking for stdin
- *
- * Revision 1.19  1995/02/01  05:01:12  eyhung
- * Removed troubleshooting printf
- *
- * Revision 1.18  1995/01/31  21:08:16  eyhung
- * Improved YUV_FORMAT strings with better algorithm
- *
- * Revision 1.17  1995/01/27  23:34:09  eyhung
- * Removed temporary JPEG files created by JMOVIE input
- *
- * Revision 1.16  1995/01/27  21:57:43  eyhung
- * Added case for reading original JMOVIES
- *
- * Revision 1.14  1995/01/24  23:47:51  eyhung
- * Confusion with Abekas format fixed : all other YUV revisions are wrong
- *
- * Revision 1.13  1995/01/20  00:02:30  smoot
- * added gamma correction
- *
- * Revision 1.12  1995/01/19  23:09:21  eyhung
- * Changed copyrights
- *
- * Revision 1.11  1995/01/17  22:23:07  aswan
- * AbekasYUV chrominance implementation fixed
- *
- * Revision 1.10  1995/01/17  21:26:25  smoot
- * Tore our average on Abekus/Phillips reconstruct
- *
- * Revision 1.9  1995/01/17  08:22:34  eyhung
- * Debugging of ReadAYUV
- *
- * Revision 1.8  1995/01/16  13:18:24  eyhung
- * Interlaced YUV format (e.g. Abekas) support added (slightly buggy)
- *
- * Revision 1.7  1995/01/16  06:58:23  eyhung
- * Added skeleton of ReadAYUV (for Abekas YUV files)
- *
- * Revision 1.6  1995/01/13  23:22:23  smoot
- * Added ReadY, so we can make black&white movies (how artsy!)
- *
- * Revision 1.5  1994/12/16  00:20:40  smoot
- * Now errors out on too small an input file
- *
- * Revision 1.4  1994/11/12  02:11:59  keving
- * nothing
- *
- * Revision 1.3  1994/03/15  00:27:11  keving
- * nothing
- *
- * Revision 1.2  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.1  1993/07/22  22:23:43  keving
- * nothing
- *
- */
-
-#define _POSIX_SOURCE 1
-#define _POSIX_C_SOURCE 2
-    /* This makes sure popen() and pclose() are in stdio.h */
-/*
-   On some systems, all the POSIX declarations we need are there without
-   _POSIX_SOURCE, so we just undefine it.
-*/
-#if defined(__OpenBSD__) || defined(__bsdi__)
-#undef _POSIX_SOURCE
-#undef _POSIX_C_SOURCE
-#endif
 
 /*==============*
  * HEADER FILES *
@@ -993,3 +880,108 @@ int w,h;
       mf->orig_y[i][j] = mapper[mf->orig_y[i][j]];
     }}
 }
+
+
+/*
+ * Copyright (c) 1995 The Regents of the University of California.
+ * All rights reserved.
+ *
+ * Permission to use, copy, modify, and distribute this software and its
+ * documentation for any purpose, without fee, and without written agreement is
+ * hereby granted, provided that the above copyright notice and the following
+ * two paragraphs appear in all copies of this software.
+ *
+ * IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR
+ * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING OUT
+ * OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN IF THE UNIVERSITY OF
+ * CALIFORNIA HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ * THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
+ * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
+ * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+ */
+
+/*  
+ *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/RCS/readframe.c,v 1.27 1995/08/14 22:31:40 smoot Exp $
+ *  $Log: readframe.c,v $
+ *  Revision 1.27  1995/08/14 22:31:40  smoot
+ *  reads training info from PPms now (needed for piping reads)
+ *
+ *  Revision 1.26  1995/08/07 21:48:36  smoot
+ *  better error reporting, JPG == JPEG now
+ *
+ *  Revision 1.25  1995/06/12 20:30:12  smoot
+ *  added popen for OS2
+ *
+ * Revision 1.24  1995/06/08  20:34:36  smoot
+ * added "b"'s to fopen calls to make MSDOS happy
+ *
+ * Revision 1.23  1995/05/03  10:16:01  smoot
+ * minor compile bug with static f
+ *
+ * Revision 1.22  1995/05/02  22:00:12  smoot
+ * added TUNEing, setting near-black values to black
+ *
+ * Revision 1.21  1995/03/27  21:00:01  eyhung
+ * fixed bug with some long jpeg names
+ *
+ * Revision 1.20  1995/02/02  01:05:54  eyhung
+ * Fixed aAdded error checking for stdin
+ *
+ * Revision 1.19  1995/02/01  05:01:12  eyhung
+ * Removed troubleshooting printf
+ *
+ * Revision 1.18  1995/01/31  21:08:16  eyhung
+ * Improved YUV_FORMAT strings with better algorithm
+ *
+ * Revision 1.17  1995/01/27  23:34:09  eyhung
+ * Removed temporary JPEG files created by JMOVIE input
+ *
+ * Revision 1.16  1995/01/27  21:57:43  eyhung
+ * Added case for reading original JMOVIES
+ *
+ * Revision 1.14  1995/01/24  23:47:51  eyhung
+ * Confusion with Abekas format fixed : all other YUV revisions are wrong
+ *
+ * Revision 1.13  1995/01/20  00:02:30  smoot
+ * added gamma correction
+ *
+ * Revision 1.12  1995/01/19  23:09:21  eyhung
+ * Changed copyrights
+ *
+ * Revision 1.11  1995/01/17  22:23:07  aswan
+ * AbekasYUV chrominance implementation fixed
+ *
+ * Revision 1.10  1995/01/17  21:26:25  smoot
+ * Tore our average on Abekus/Phillips reconstruct
+ *
+ * Revision 1.9  1995/01/17  08:22:34  eyhung
+ * Debugging of ReadAYUV
+ *
+ * Revision 1.8  1995/01/16  13:18:24  eyhung
+ * Interlaced YUV format (e.g. Abekas) support added (slightly buggy)
+ *
+ * Revision 1.7  1995/01/16  06:58:23  eyhung
+ * Added skeleton of ReadAYUV (for Abekas YUV files)
+ *
+ * Revision 1.6  1995/01/13  23:22:23  smoot
+ * Added ReadY, so we can make black&white movies (how artsy!)
+ *
+ * Revision 1.5  1994/12/16  00:20:40  smoot
+ * Now errors out on too small an input file
+ *
+ * Revision 1.4  1994/11/12  02:11:59  keving
+ * nothing
+ *
+ * Revision 1.3  1994/03/15  00:27:11  keving
+ * nothing
+ *
+ * Revision 1.2  1993/12/22  19:19:01  keving
+ * nothing
+ *
+ * Revision 1.1  1993/07/22  22:23:43  keving
+ * nothing
+ *
+ */

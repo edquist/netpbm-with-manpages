@@ -1,6 +1,7 @@
 #!/usr/bin/perl -w
 
 use strict;
+use English;
 
 # This program generates Makefile.config, which is included by all of the
 # Netpbm makefiles.  You run this program as the first step in building 
@@ -23,6 +24,8 @@ use strict;
 # For explanations of the stuff we put in the make files, see the comments
 # in Makefile.config.in.
 
+sub symlink_command();
+
 my $config_in_path;
 if (@ARGV > 0) {
     $config_in_path = $ARGV[0];
@@ -44,21 +47,35 @@ if (stat("Makefile.config")) {
 print("\n");
 print("Which of the following best describes your platform?\n");
 
-print(" 1) GNU/Linux\n");
-print(" 2) Solaris or SunOS\n");
-print(" 3) HP-UX\n");
-print(" 4) AIX\n");
-print(" 5) Tru64\n");
-print(" 6) Irix\n");
-print(" 7) Windows/DOS (Cygwin, DJGPP, Mingw32)\n");
-print(" 8) BeOS\n");
-print(" 9) NetBSD\n");
-print("10) OpenBSD\n");
-print("11) Unixware\n");
-print("12) Darwin or Mac OS X\n");
-print("13) none of these are even close\n");
+my $default_platform;
+if ($OSNAME eq "linux") {
+    $default_platform = "gnu";
+} elsif ($OSNAME eq "aix") {
+    $default_platform = "aix";
+} elsif ($OSNAME eq "cygwin") {
+    $default_platform = "win";
+}
+# OK - if you know what $OSNAME is on any other platform, send me a patch!
+ 
+print("gnu      GNU/Linux\n");
+print("sun      Solaris or SunOS\n");
+print("hp       HP-UX\n");
+print("aix      AIX\n");
+print("tru64    Tru64\n");
+print("irix     Irix\n");
+print("win      Windows/DOS (Cygwin, DJGPP, Mingw32)\n");
+print("beos     BeOS\n");
+print("netbsd   NetBSD\n");
+print("openbsd  OpenBSD\n");
+print("unixware Unixware\n");
+print("osx      Darwin or Mac OS X\n");
+print("none     none of these are even close\n");
 print("\n");
-print("Your choice ==> ");
+print("Your choice ");
+if (defined($default_platform)) {
+    print("($default_platform)");
+}
+print("==> ");
 
 my $platform_choice = <STDIN>;
 
@@ -71,19 +88,28 @@ if (!defined($platform_choice)) {
 
 chomp($platform_choice);
 
-my %platform = (1 => "GNU",
-                2 => "SOLARIS",
-                3 => "HP-UX",
-                4 => "AIX",
-                5 => "TRU64",
-                6 => "IRIX",
-                7 => "WINDOWS",
-                8 => "BEOS",
-                9 => "NETBSD",
-                10=> "OPENBSD",
-                11=> "UNIXWARE",
-                12=> "DARWIN",
-                13=> "NONE"
+if ($platform_choice eq "") {
+    if (defined($default_platform)) {
+        $platform_choice = $default_platform;
+    } else {
+        print("Aborting.\n");
+        exit;
+    }
+}
+        
+my %platform = ("gnu"      => "GNU",
+                "sun"      => "SOLARIS",
+                "hp"       => "HP-UX",
+                "aix"      => "AIX",
+                "tru64"    => "TRU64",
+                "irix"     => "IRIX",
+                "win"      => "WINDOWS",
+                "beos"     => "BEOS",
+                "netbsd"   => "NETBSD",
+                "openbsd"  => "OPENBSD",
+                "unixware" => "UNIXWARE",
+                "osx"      => "DARWIN",
+                "none"     => "NONE"
                 );
 
 my $platform = $platform{$platform_choice};
@@ -144,15 +170,40 @@ if ($platform eq "SOLARIS") {
     }
 }
 
+my $default_target;
+
+print("Do you want a regular build or a merge build (see README)?\n");
+print("\n");
+print("regular or merge (regular)=> ");
+
+my $merge_resp = <STDIN>;
+chomp($merge_resp);
+if ($merge_resp eq "regular" || $merge_resp eq "") {
+    $default_target = "nonmerge";
+} elsif ($merge_resp eq "merge") {
+    $default_target = "merge";
+} else {
+    print("'$merge_resp' isn't one of the choices.  \n" .
+          "You must choose 'regular' or 'merge'.\n");
+    exit 12;
+}
+
+print("\n");
+
 my ($netpbmlibtype, $netpbmlibsuffix);
+
+my $staticlib_default = ($default_target eq "merge") ? "static" : "shared";
 
 print("Do you want static-linked Netpbm libraries or shared?\n");
 print("\n");
-print("static or shared (shared)=> ");
+print("static or shared ($staticlib_default)=> ");
 
 my $staticlib_resp = <STDIN>;
 chomp($staticlib_resp);
-if ($staticlib_resp eq "shared" || $staticlib_resp eq "") {
+if ($staticlib_resp eq "") {
+    $staticlib_resp = $staticlib_default;
+}
+if ($staticlib_resp eq "shared") {
     if ($platform eq "WINDOWS") {
         $netpbmlibtype = "dll";
         $netpbmlibsuffix = "dll";
@@ -180,8 +231,30 @@ if ($staticlib_resp eq "shared" || $staticlib_resp eq "") {
 
 print("\n");
 
+my $staticlib_too;
 
+if ($netpbmlibtype eq "unixshared") {
+    print("Do you want to build shared libraries too (for linking to \n");
+    print("programs not in the Netpbm package?\n");
+    print("\n");
+    print("static libraries too (yes)=> ");
 
+    my $staticlib_too_resp = <STDIN>;
+    chomp($staticlib_too_resp);
+    if ($staticlib_too_resp eq "") {
+        $staticlib_too = "y";
+    } elsif (uc($staticlib_too_resp) =~ /^(Y|YES)$/)  {
+        $staticlib_too = "y";
+    } elsif (uc($staticlib_too_resp) =~ /^(N|NO)$/)  {
+        $staticlib_too = "n";
+    } else {
+        print("'$staticlib_too_resp' isn't one of the choices.  \n" .
+              "You must choose 'yes' or 'no' (or 'y' or 'n').\n");
+        exit 12;
+    }
+} else {
+    $staticlib_too = "n";
+}
 
 #******************************************************************************
 #
@@ -220,6 +293,7 @@ push(@Makefile_config, "####Lines below were added by 'configure' based on " .
      "the $platform platform.\n");
 
 
+push(@Makefile_config, "DEFAULT_TARGET = $default_target\n");
 push(@Makefile_config, "INSTALL_PREFIX = $install_prefix\n");
 push(@Makefile_config, "# Some people specify PREFIX= on the command line, " .
      "because that's conventional\n");
@@ -229,6 +303,8 @@ push(@Makefile_config, 'endif', "\n");
 
 push(@Makefile_config, "NETPBMLIBTYPE=$netpbmlibtype\n");
 push(@Makefile_config, "NETPBMLIBSUFFIX=$netpbmlibsuffix\n");
+
+push(@Makefile_config, "STATICLIB_TOO=$staticlib_too\n");
 
 
 if ($platform eq "GNU") {
@@ -320,7 +396,7 @@ if ($platform eq "GNU") {
 } elsif ($platform eq "UNIXWARE") {
     # Nothing to do.
 } elsif ($platform eq "DARWIN") {
-    push(@Makefile_config, "CC = cc -traditional-cpp\n");
+    push(@Makefile_config, "CC = cc -no-cpp-precomp\n");
     push(@Makefile_config, 'CFLAGS_SHLIB = -fno-common', "\n");
     push(@Makefile_config, 'LDSHLIB = -dynamiclib -install_name $(INSTALLLIBS)/lib$(LIBROOT).$(MAJ).dylib', "\n");
     push(@Makefile_config, "INSTALL = install\n");
