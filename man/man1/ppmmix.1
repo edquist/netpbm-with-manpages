@@ -13,8 +13,15 @@ specified fade factor. The fade factor may be in the range from 0.0
 Anything in between gains a smooth blend between the two images.
 .PP
 The two pixmaps must have the same size.
+.PP
+.B pnmcomp
+is a more general alternative.  It allows you to mix images of different
+size and to have the fade factor vary throughout the image (through the
+use of an alpha mask).
+
 .SH SEE ALSO
-ppm(5)
+.BR pnmcomp (5),
+.BR ppm (5)
 .SH AUTHOR
 Copyright (C) 1993 by Frank Neumann
 .\" Permission to use, copy, modify, and distribute this software and its

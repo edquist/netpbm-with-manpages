@@ -23,7 +23,15 @@ absolutely precise, you should indicate the variation from true PPM.
 For example, "PPM using the red, green, and blue colors that the
 scanner in question uses."
 
-The definition is as follows:
+The format definition is as follows.
+.PP
+A PPM file consists of a sequence of one or more PPM images. There are
+no data, delimiters, or padding before, after, or between images.  A
+common subformat, and the only one defined before July 2000, has
+exactly one image.  Most tools to process PPM files ignore any data
+after the first image.
+.PP
+Each PPM image consists of the following:
 .IP - 2
 A "magic number" for identifying the file type.
 A pgm file's magic number is the two characters "P6".
@@ -73,6 +81,8 @@ normal one, is known as the "raw" PPM format.  See
 for some commentary on how plain and raw formats relate to one another.
 .PP
 The difference in the plain format is:
+.IP - 2
+There is exactly one image in a file.
 .IP - 2
 The magic number is P3 instead of P6.
 .IP - 2

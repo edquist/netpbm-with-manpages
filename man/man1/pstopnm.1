@@ -1,9 +1,10 @@
-.TH pstopnm 1 "10 April 2000"
+.TH pstopnm 1 "28 June 2000"
 .IX pstopnm
 .SH NAME
 pstopnm - convert a PostScript file into a portable anymap
 .SH SYNOPSIS
 .B pstopnm
+.RB [ \-stdout ]
 .RB [ \-forceplain ]
 .RB [ \-help ]
 .RB [ \-llx 
@@ -33,11 +34,11 @@ pstopnm - convert a PostScript file into a portable anymap
 .IR n ]
 .RB [ \-ysize
 .IR n ]
-psfile[.ps]
+.IR psfile [ \fB.ps ]
 .SH DESCRIPTION
 Reads a PostScript file as input.
 .IX PostScript
-Produces portable anymap files as output.
+Produces PBM, PGM, or PPM files as output.
 This program simply uses
 .B GhostScript
 to render a PostScript file with its PNM device drivers.  If you don't
@@ -67,9 +68,27 @@ you're in business.
 does not use the Netpbm libraries to generate the output files, so may 
 not be entirely consistent with most Netpbm programs.
 
-.B Pstopnm 
-creates one file for each page in the Postscript document.  If the
-input file is named
+.IR psfile [ \fB.ps ]
+is the name of the input file.  
+.B .pstopnm
+will add the 
+.B ps
+to the end of the name you specify if no file exists by the exact name
+you specify, but one with 
+.ps
+added does.  Use
+.B -
+to indicate Standard Input.
+
+If you use the 
+.B -stdout 
+option, 
+.B pstopnm
+outputs images of all the pages as a multi-image file to Standard
+Output.  Otherwise, 
+.B pstopnm
+creates one file for each page in the Postscript document.  The files
+are named as follows: If the input file is named
 .BR psfile.ps ,
 the name of the files will be
 .BR psfile001.ppm , 
@@ -80,7 +99,20 @@ etc.  The filetype suffix is
 or
 .BR .pbm ,
 depending on which kind of output you choose with your invocation
-options.
+options.  If the input file name does not end in
+.BR .ps ,
+the whole file name is used in the output file name.  For example,
+if the input file is named 
+.BR psfile.old ,
+the output file name is
+.BR psfile.old001.ppm ,
+etc.
+
+Note that the output file selection is inconsistent with most Netpbm
+programs, because it does not default to Standard Output.  This is for
+historical reasons, based on the fact that the Netpbm formats did not
+always provide for a sequence of images in a single file.
+
 .PP
 Each output file contains the image of a rectangular part of the page
 to which it pertains.  The selected area will always be centered in
@@ -101,139 +133,111 @@ area is controlled by the use of the options
 .B \-xborder
 and
 .BR \-yborder .
-If BoundingBox parameters are not found, and image area coordinates
-are not specified on the command line, default values are used.
-Unless both output file width and height are specified via the 
+If 
+.B pstopnm 
+does not find BoundingBox parameters in the input, and you don't
+specify image area coordinates on the command line,
+.B pstopnm
+uses default values.  If your input is from Standard Input, 
+.B pstopnm
+does not use the BoundingBox parameters (due to the technical
+difficulty of extracting that information and still feeding the file
+to Ghostscript), so you either have to specify the image area
+coordinates or take the default.
+
+Unless you specify both output file width and height, via the
 .B \-xsize 
 and
 .B \-ysize 
-options, the program will map the document into the output image
-by preserving its aspect ratio.
+options, 
+.B pstopnm 
+maps the document into the output image by preserving its aspect
+ratio.
 .SH OPTIONS
-.PP
+.TP
 .B \-forceplain
-.RS
 forces the output file to be in plain (text) format.  Otherwise, it is
 in raw (binary) format.  See 
 .BR pbm (1), 
 etc.
-.RE
-.PP
-.B \-help
-.RS
-prints the command syntax.
-.RE
-.PP
-.B \-llx
-.I bx
-.RS
+.TP
+.B \-llx \fIbx
 selects 
 .I bx
 as the lower left corner x coordinate (in inches).
-.RE
-.PP
-.B \-lly
-.I by
-.RS
+.TP
+.B \-lly \fIby
 selects 
 .I by
 as the lower left corner y coordinate (in inches).
-.RE
-.PP
+.TP
 .B \-landscape
-.RS
 renders the image in landscape mode.
-.RE
-.PP
+.TP
 .B \-portrait
-.RS
 renders the image in portrait mode.
-.RE
-.PP
+.TP
 .B \-nocrop
-.RS
 does not crop the output image dimensions to match the PostScript
 image area dimensions.
-.RE
-.PP
+.TP
 .B \-pbm \-pgm \-ppm
-.RS 
 selects the format of the output file.  By default, all files are
 rendered as portable pixmaps (ppm format).
-.RE
-.PP
-.B \-urx
-.I tx
-.RS
+.TP
+.B \-stdout
+causes output to go to Standard Output instead of to regular files,
+one per page (see description of output files above).  Use
+.B pnmsplit
+to extract individual pages from Standard Output.
+.TP
+.B \-urx \fItx
 selects 
 .I tx
 as the upper right corner x coordinate (in inches).
-.RE
-.PP
-.B \-ury
-.I ty
-.RS
+.TP
+.B \-ury \fIty
 selects 
 .I ty
 as the upper right corner y coordinate (in inches).
-.RE
-.PP
+.TP
 .B \-verbose
-.RS
 prints processing information to stdout.
-.RE
-.PP
-.B \-xborder
-.I frac
-.RS
+.TP
+.B \-xborder \fIfrac
 specifies that the border width along the Y axis should be 
 .I frac
 times the document width as specified by the bounding box comment in
 the PostScript file header.  The default value is 0.1.
-.RE
-.PP
-.B \-xmax
-.I xs
-.RS
+.TP
+.B \-xmax \fIxs
 specifies that the maximum output image width should have a size less
 or equal to
 .IR xs 
 pixels (default: 612).   
-.RE
-.PP
-.B \-xsize
-.I xs
-.RS
+.TP
+.B \-xsize \fIxsize
 specifies that the output image width must be exactly
 .I xs
 pixels.
-.RE
-.PP
-.B \-yborder
-.I frac
-.RS
+.TP
+.B \-yborder \fIfrac
 specifies that the border width along the X axis should be 
 .I frac
 times the document width as specified by the bounding box comment in
 the PostScript file header.  The default value is 0.1.
-.RE
-.PP
-.B \-ymax
-.I ys
-.RS
+.TP
+.B \-ymax \fIys
 specifies that the maximum output image height should have a size less
 or equal to
 .IR ys 
 pixels (default: 792).   
-.RE
-.PP
-.B \-ysize
-.I ys
-.RS
+.TP
+.B \-ysize \fIys
 specifies that the output image height must be exactly
 .I ys
 pixels.
-.RE
+
 .SH BUGS
 The program will produce incorrect results with PostScript files that
 initialize the current transformation matrix.  In these cases, page
@@ -245,7 +249,12 @@ files, probably the best bet is to use the following options:
 Additional options may be needed if the document is supposed to be
 rendered on a medium different from letter-size paper.
 .SH SEE ALSO
-.BR gs (1), pstofits (1), pnmtops (1), psidtopgm (1).
+.BR gs (1), 
+.BR pstofits (1), 
+.BR pnmtops (1), 
+.BR psidtopgm (1), 
+.BR pnmsplit (1)
+
 .SH COPYRIGHT
 Copyright (c) 1992 Smithsonian Astrophysical Observatory
 .br

@@ -93,6 +93,10 @@ libpbm - functions to read and write PBM image files
 
 .BI "#define pbm_packed_bytes(" cols ") ..."
 
+.B void pbm_nextimage(
+.BI "FILE *" file ,
+.BI "int * const " eofP );
+
 .B void pbm_check(
 .BI "FILE * " file ,
 .BI "const enum pm_check_type " check_type , 
@@ -241,8 +245,8 @@ frees a row of bits.
 
 .SS READING PBM IMAGE FILES
 .B pbm_readpbminit()
-reads the header from a PBM file, filling in the rows, cols and format
-variables.
+reads the header from a PBM image in a PBM file, filling in the rows,
+cols and format variables.
 .B pbm_readpbmrow()
 reads a row of bits into the 
 .I bitrow 
@@ -277,7 +281,7 @@ and
 
 .SS WRITING PBM IMAGE FILES
 .B pbm_writepbminit()
-writes the header for a PBM file.  
+writes the header for a PBM image in a PBM file.  
 .I forceplain
 is a boolean value specifying that a plain format (text) file to be
 written, as opposed to a raw format (binary) one.
@@ -295,7 +299,7 @@ is the same as that returned by
 .BR pbm_readpbmrow() .
 
 .B pbm_writepbm()
-writes the header and all data to a PBM file.  This function
+writes the header and all data for a PBM image to a PBM file.  This function
 combines
 .BR pbm_writepbminit()
 and
@@ -303,11 +307,33 @@ and
 
 .SS MISCELLANEOUS
 
+.B pbm_nextimage()
+positions a PBM input file to the next image in it (so that a subsequent
+.B pbm_readpbminit()
+reads its header).
+
+Immediately before a call to 
+.BR pbm_readpbminit() , 
+the file must be positioned either at its beginning (i.e. nothing has
+been read from the file yet) or just after an image (i.e. as left by a
+.B pbm_readpbmrow() 
+of the last row in the image).
+
+If 
+.B pbm_readpbmrow() 
+successfully positions to the next image, it returns 
+.BI * eofP
+false (0).  If there is no next image in the file, it returns
+.BI * eofP
+true (1).  If it can't position or determine the file status due to a
+file error, it issues an error message and exits the program with an
+error exit code.
+
 .B pbm_check()
 checks for the common file integrity error where the file is the wrong
 size to contain all the image data.
 .B pbm_check() 
-assumes the file is positioned after the header (as if
+assumes the file is positioned after an image header (as if
 .B pbm_readpbminit() 
 was the last operation on the file).  It checks the file size to see if
 the number of bytes left in the file are the number required to contain

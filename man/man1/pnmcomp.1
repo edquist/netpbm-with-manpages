@@ -5,11 +5,11 @@ pnmcomp - composite (overlay) two portable anymap files together
 .SH SYNOPSIS
 .B pnmcomp
 .RB [ -invert ]
-.RB [ -xoff 
+.RB [ "-xoff " 
 .IR N ]
-.RB [ -yoff 
+.RB [ "-yoff " 
 .IR N ]
-.RB [ -alpha 
+.RB [ "-alpha  "
 .IR alpha-pgmfile ]
 .I overlay
 .RI [ pnm-input ]
@@ -45,6 +45,9 @@ completely.  In places where the alpha mask shows a value in between
 opaque and transparent (translucence), the composite image contains a
 mixture of the overlay image and the underlying image and the level of
 translucence determines how much of each.
+
+The alpha mask is a PGM file in which a white pixel represents opaqueness
+and a black pixel transparency.  Anything in between is translucent.
 
 In some image file formats (PNG, for example), transparency
 information (the alpha mask) is part of the definition of the image.
