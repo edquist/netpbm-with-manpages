@@ -9,8 +9,8 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pbmmake pbmpage pbmtext pbmtextps pgmnoise pgmramp \
-	       ppmcolors  ppmmake 
+PORTBINARIES = pamseq pbmmake pbmpage pbmtext pbmtextps pgmnoise pgmramp \
+	       ppmcolors ppmmake 
 MATHBINARIES = pgmcrater pgmkernel ppmcie ppmforge ppmpat 
 
 # We don't include programs that have special library dependencies in the

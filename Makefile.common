@@ -68,6 +68,16 @@ NETPBMLIB = $(BUILDDIR)/lib/$(NETPBMLIBFNAME)
 
 BUNDLED_URTLIB = $(BUILDDIR)/urt/librle.a
 
+# 'pkgdir' is meant to be set on the make command line.
+# Results are disastrous if PKGDIR is a relative directory, and I don't know
+# any way to detect that case, so I just add a '/' to the front.  I hope a
+# double slash doesn't hurt anything.
+ifneq ($(pkgdir)x,x)
+  PKGDIR = /$(pkgdir)
+else
+  PKGDIR = /tmp/netpbm
+endif
+
 # We build the symbolic links to header files in the current directory
 # just so the compile commands don't have to be littered with -I's.
 version.h pm_config.h:%:$(SRCDIR)/%
@@ -179,7 +189,7 @@ $(PKGDIR)/%:
 install.merge: $(NOMERGEBINARIES:%=%_installbin) $(SCRIPTS:%=%_installscript) \
 	$(MERGEBINARIES:%=%_installmerge) $(SUBDIRS:%=%/install.merge)
 
-%_installmerge: $(PKGDIR)
+%_installmerge: $(PKGDIR)/bin
 	cd $(PKGDIR)/bin ; rm -f $(@:%_installmerge=%)
 	cd $(PKGDIR)/bin ; $(SYMLINKEXE) netpbm$(EXE) $(@:%_installmerge=%)
 
@@ -242,7 +252,10 @@ distclean: $(SUBDIRS:%=%/distclean)
 dep: $(SUBDIRS:%=%/dep) $(HEADERLINKS)
 # We use -MG here because of ../compile.h.  It need not exist
 # before the first make after a clean.
-	$(CC) -MM -MG $(INCLUDE) $(SRCSUBDIR)/*.c >Makefile.depend
+
+# If there are no C files in the directory, this fails -- ignore it.
+# I don't know an easy way to avoid this.	
+	-$(CC) -MM -MG $(INCLUDE) $(SRCSUBDIR)/*.c >Makefile.depend
 
 # Note: if I stack all these subdirectory targets into one rule, I get
 # weird behavior where e.g. make install-nonmerge causes all the

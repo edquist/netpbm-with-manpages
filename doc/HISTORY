@@ -80,6 +80,26 @@ of Netpbm it related to.  All documentation was converted to HTML.
 CHANGE HISTORY 
 --------------
 
+02.06.10 BJH  Release 10.1
+
+              ppmmake: add -maxval option
+
+              pgmramp: add -maxval option
+
+              Add pamseq.
+
+              ppmcolors: base on pamseq.
+
+              pnmtotiff: Fix bug in -indexbits.
+
+              Fix runtime library paths for Darwin, Netbsd
+
+              installnetpbm: Fix infinite loop when you refuse manweb.conf.
+
+              installnetpbm: Add mode to mkdir for older Perl.
+
+              installnetpbm: Use BSD option on Cp if not GNU.
+
 02.06.01 BJH  Release 10.0
          
               Man pages replaced by web pages -- either private copies

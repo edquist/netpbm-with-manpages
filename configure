@@ -498,10 +498,12 @@ if ($platform eq "SOLARIS") {
 my $netpbmlib_runtime_dir;
     # Undefined if the default from Makefile.config.in is acceptable.
 
-if ($platform eq "SOLARIS" or $platform eq "IRIX") {
-    print("Where will the Netpbm shared libraries reside once installed?\n");
-    print("Enter 'default' if they will reside somewhere that the shared\n");
-    print("library loader will find them automatically.\n");
+if ($platform eq "SOLARIS" or $platform eq "IRIX" or
+    $platform eq "DARWIN" or $platform eq"NETBSD") {
+    print("Where will the Netpbm shared library reside once installed?\n");
+    print("Enter 'default' if it will reside somewhere that the shared\n");
+    print("library loader will find them automatically.  Otherwise, \n");
+    print("this directory will get built into the Netpbm programs.\n");
     print("\n");
 
     my $default = "default";
@@ -731,7 +733,7 @@ if ($platform eq "GNU") {
     my $ldshlib;
     $ldshlib = '-Wl,-B,dynamic,-G,-h,$(SONAME)';
     if (defined($netpbmlib_runtime_dir)) {
-        $ldshlib .= "-R$(netpbmlib_runtime_dir)";
+        $ldshlib .= '-R$(NETPBMLIB_RUNTIME_DIR)';
     }
     $ldshlib .= "\n";
     push(@Makefile_config, "LDSHLIB=$ldshlib\n");
@@ -787,7 +789,8 @@ if ($platform eq "GNU") {
 } elsif ($platform eq "BEOS") {
     push(@Makefile_config, "LDSHLIB = -nostart\n");
 } elsif ($platform eq "NETBSD") {
-    push(@Makefile_config, 'LDFLAGS = -Wl,--rpath,$(INSTALLLIBS)', "\n");
+    push(@Makefile_config, "LDFLAGS = ",
+         '-Wl,--rpath,$(NETPBM_RUNTIME_DIR)', "\n");
     push(@Makefile_config, 'CFLAGS_SHLIB = -fpic', "\n");
     push(@Makefile_config, "\n");
 } elsif ($platform eq "OPENBSD") {
@@ -800,7 +803,10 @@ if ($platform eq "GNU") {
 } elsif ($platform eq "DARWIN") {
     push(@Makefile_config, "CC = cc -no-cpp-precomp\n");
     push(@Makefile_config, 'CFLAGS_SHLIB = -fno-common', "\n");
-    push(@Makefile_config, 'LDSHLIB = -dynamiclib -install_name $(INSTALLLIBS)/lib$(LIBROOT).$(MAJ).dylib', "\n");
+    push(@Makefile_config, "LDSHLIB = ",
+         "-dynamiclib ",
+         '-install_name $(NETPBM_RUNTIME_DIR)/libnetpbm.$(MAJ).dylib', 
+         "\n");
 #    push(@Makefile_config, "INSTALL = install\n");
 } else {
     die ("Internal error: invalid value for \$platform: '$platform'\n");

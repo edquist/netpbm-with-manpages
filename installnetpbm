@@ -68,7 +68,7 @@ sub makePrefixDirectory($) {
         while (!$done) {
             my $response = prompt("Y(es) or N(o)", "Y");
             if (uc($response) eq "Y") {
-                my $success = mkdir($prefixDir);
+                my $success = mkdir($prefixDir, 0777);
                 if (!$success) {
                 print("Unable to create directory '$prefixDir'.  " .
                       "Error is $ERRNO\n");
@@ -121,6 +121,34 @@ sub getPrefix() {
 
 
 
+sub getCpCommand() {
+#-----------------------------------------------------------------------------
+# compute the command + options need to do a recursive copy, preserving
+# symbolic links and file attributes.
+#-----------------------------------------------------------------------------
+    my $cpCommand;
+
+    # We definitely need more intelligence here, but we'll need input from
+    # users to do it.  Maybe we should just bundle GNU Cp with Netpbm as an
+    # install tool.  Maybe we should write a small recursive copy program
+    # that uses more invariant tools, like buildtools/install.sh does for
+    # single files.
+
+    if (`cp --version 2>/dev/null` =~ m/GNU/) {
+        # It's GNU Cp -- we have options galore, and they're readable.
+        $cpCommand = "cp --recursive --preserve --no-dereference";
+    } else {
+        # This works on Cp from "4th Berkeley Distribution", July 1994.
+        # Mac OSX has this.
+        # -R means recursive with no dereferencing of symlinks
+        # -p means preserve attributes
+        $cpCommand = "cp -R -p";
+    }
+    return($cpCommand);
+}
+
+
+
 sub getBinDir($) {
 
     my ($prefix) = @_;
@@ -138,7 +166,7 @@ sub getBinDir($) {
         if (-d($response)) {
             $binDir = $response;
         } else {
-            my $succeeded = mkdir($response);
+            my $succeeded = mkdir($response, 0777);
             
             if (!$succeeded) {
                 print("Unable to create directory '$response'.  " .
@@ -158,12 +186,13 @@ sub getBinDir($) {
 sub installProgram($$) {
 
     my ($pkgdir, $prefix) = @_;
+    our $cpCommand;
 
     my $binDir = getBinDir($prefix);
 
     print("Installing programs...\n");
 
-    my $rc = system("cp -dpr $pkgdir/bin/* $binDir/");
+    my $rc = system("$cpCommand $pkgdir/bin/* $binDir/");
 
     if ($rc != 0) {
         print("Copy of programs from $pkgdir/bin to $binDir failed.\n");
@@ -192,7 +221,7 @@ sub getLibDir($) {
         if (-d($response)) {
             $libDir = $response;
         } else {
-            my $succeeded = mkdir($response);
+            my $succeeded = mkdir($response, 0777);
             
             if (!$succeeded) {
                 print("Unable to create directory '$response'.  " .
@@ -260,13 +289,14 @@ doLdconfig() {
 sub installSharedLib($$) {
 
     my ($pkgdir, $prefix) = @_;
+    our $cpCommand;
 
     if (-d("$pkgdir/lib")) {
         my $libDir = getLibDir($prefix);
 
         print("Installing shared libraries...\n");
 
-        my $rc = system("cp -dpr $pkgdir/lib/* $libDir/");
+        my $rc = system("$cpCommand $pkgdir/lib/* $libDir/");
 
         if ($rc != 0) {
             print("Copy of libraries from $pkgdir/lib to $libDir failed.\n");
@@ -302,7 +332,7 @@ sub getLinkDir($) {
         if (-d($response)) {
             $linkDir = $response;
         } else {
-            my $succeeded = mkdir($response);
+            my $succeeded = mkdir($response, 0777);
             
             if (!$succeeded) {
                 print("Unable to create directory '$response'.  " .
@@ -322,13 +352,14 @@ sub getLinkDir($) {
 sub installStaticLib($$) {
 
     my ($pkgdir, $prefix) = @_;
+    our $cpCommand;
 
     if (-d("$pkgdir/link")) {
         my $linkDir = getLinkDir($prefix);
 
         print("Installing link libraries.\n");
 
-        my $rc = system("cp -dpr $pkgdir/link/* $linkDir/");
+        my $rc = system("$cpCommand $pkgdir/link/* $linkDir/");
 
         if ($rc != 0) {
             print("Copy of files from $pkgdir/link to $linkDir failed.\n");
@@ -361,7 +392,7 @@ sub getHdrDir($) {
         if (-d($response)) {
             $hdrDir = $response;
         } else {
-            my $succeeded = mkdir($response);
+            my $succeeded = mkdir($response, 0777);
             
             if (!$succeeded) {
                 print("Unable to create directory '$response'.  " .
@@ -381,12 +412,13 @@ sub getHdrDir($) {
 sub installHeader($$) {
 
     my ($pkgdir, $prefix) = @_;
+    our $cpCommand;
 
     my $hdrDir = getHdrDir($prefix);
 
     print("Installing interface header files...\n");
 
-    my $rc = system("cp -dpr $pkgdir/include $hdrDir/");
+    my $rc = system("$cpCommand $pkgdir/include $hdrDir/");
 
     if ($rc != 0) {
         print("copy of header files from $pkgdir/include to $hdrDir " .
@@ -417,7 +449,7 @@ sub getManDir($) {
         if (-d($response)) {
             $manDir = $response;
         } else {
-            my $succeeded = mkdir($response);
+            my $succeeded = mkdir($response, 0777);
             
             if (!$succeeded) {
                 print("Unable to create directory '$response'.  " .
@@ -477,6 +509,8 @@ sub tryToCreateManwebConf($) {
                 close(MANWEB_CONF);
                 $done = $TRUE;
             }
+        } else {
+            $done = $TRUE;
         }
     }
 }
@@ -550,12 +584,13 @@ sub installManPage($$) {
 # Note: This installs the pointer man pages and the netpbm.url file for Manweb.
 
     my ($pkgdir, $prefix) = @_;
+    our $cpCommand;
 
     my $manDir = getManDir($prefix);
 
     print("Installing man pages...\n");
 
-    my $rc = system("cp -dpr $pkgdir/man $manDir/");
+    my $rc = system("$cpCommand $pkgdir/man $manDir/");
 
     if ($rc != 0) {
         print("copy of header files from $pkgdir/man to $manDir " .
@@ -592,6 +627,8 @@ print("\n");
 my $pkgdir = getPkgdir();
 
 my $prefix = getPrefix();
+
+our $cpCommand = getCpCommand();
 
 installProgram($pkgdir, $prefix);
 print("\n");

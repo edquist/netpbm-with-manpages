@@ -11,93 +11,158 @@
 */
 
 #include "pgm.h"
+#include "shhopt.h"
 
-int
-main( argc, argv )
-int argc;
-char *argv[];
-    {
+enum ramptype {RT_LR, RT_TB, RT_RECT, RT_ELLIP};
+
+
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    enum ramptype ramptype;
+    unsigned int cols;
+    unsigned int rows;
+    gray maxval;
+};
+
+
+
+static void
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo * const cmdlineP) {
+/*----------------------------------------------------------------------------
+  Convert program invocation arguments (argc,argv) into a format the 
+  program can use easily, struct cmdlineInfo.  Validate arguments along
+  the way and exit program with message if invalid.
+
+  Note that some string information we return as *cmdlineP is in the storage 
+  argv[] points to.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions2 on how to parse our options.
+         */
+    optStruct3 opt;
+
+    unsigned int lrSpec, tbSpec, rectangleSpec, ellipseSpec;
+    unsigned int maxvalSpec;
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENT3(0,   "lr",        OPT_FLAG, NULL,              &lrSpec,        0);
+    OPTENT3(0,   "tb",        OPT_FLAG, NULL,              &tbSpec,        0);
+    OPTENT3(0,   "rectangle", OPT_FLAG, NULL,              &rectangleSpec, 0);
+    OPTENT3(0,   "ellipse",   OPT_FLAG, NULL,              &ellipseSpec,   0);
+    OPTENT3(0,   "maxval",    OPT_UINT, &cmdlineP->maxval, &maxvalSpec,    0);
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+    if (lrSpec + tbSpec + rectangleSpec + ellipseSpec == 0)
+        pm_error("You must specify one of -lr, -tb, -rectangle, or -ellipse");
+    if (lrSpec + tbSpec + rectangleSpec + ellipseSpec > 1)
+        pm_error("You may specify at most one of "
+                 "-lr, -tb, -rectangle, or -ellipse");
+    if (lrSpec)
+        cmdlineP->ramptype = RT_LR;
+    else if (tbSpec)
+        cmdlineP->ramptype = RT_TB;
+    else if (rectangleSpec)
+        cmdlineP->ramptype = RT_RECT;
+    else if (ellipseSpec)
+        cmdlineP->ramptype = RT_ELLIP;
+    else
+        pm_error("INTERNAL ERROR - no ramp type option found");
+
+    if (!maxvalSpec)
+        cmdlineP->maxval = PGM_MAXMAXVAL;
+    else {
+        if (cmdlineP->maxval > PGM_OVERALLMAXVAL)
+            pm_error("The value you specified for -maxval (%u) is too big.  "
+                     "Max allowed is %u", cmdlineP->maxval, PGM_OVERALLMAXVAL);
+        
+        if (cmdlineP->maxval < 1)
+            pm_error("You cannot specify 0 for -maxval");
+    }    
+
+    if (argc-1 < 2)
+        pm_error("Need two arguments: width and height.");
+    else if (argc-1 > 2)
+        pm_error("Only two arguments allowed: width and height.  "
+                 "You specified %d", argc-1);
+    else {
+        cmdlineP->cols = atoi(argv[1]);
+        cmdlineP->rows = atoi(argv[2]);
+        if (cmdlineP->cols <= 0)
+            pm_error("width argument must be a positive number.  You "
+                     "specified '%s'", argv[1]);
+        if (cmdlineP->rows <= 0)
+            pm_error("height argument must be a positive number.  You "
+                     "specified '%s'", argv[2]);
+    }
+}
+
+
+
+int main(int argc, char *argv[]) {
+
+    struct cmdlineInfo cmdline;
     gray *grayrow;
-    register gray *gP;
-    int rows, cols, rowso2, colso2, row;
-    register int col;
-    int ramptype;
-#define RT_LR 1
-#define RT_TB 2
-#define RT_RECT 3
-#define RT_ELLIP 4
-    char *usage = "-lr|-tb|-rectangle|-ellipse <width> <height>";
-
+    int rowso2, colso2;
+    int row;
 
     pgm_init( &argc, argv );
 
-    if ( argc != 4 )
-	pm_usage( usage );
+    parseCommandLine(argc, argv, &cmdline);
 
-    if ( pm_keymatch( argv[1], "-lr", 2 ) )
-	ramptype = RT_LR;
-    else if ( pm_keymatch( argv[1], "-tb", 2 ) )
-	ramptype = RT_TB;
-    else if ( pm_keymatch( argv[1], "-rectangle", 2 ) )
-	ramptype = RT_RECT;
-    else if ( pm_keymatch( argv[1], "-ellipse", 2 ) )
-	ramptype = RT_ELLIP;
-    else
-	pm_usage( usage );
+    colso2 = cmdline.cols / 2;
+    rowso2 = cmdline.rows / 2;
     
-    if ( sscanf( argv[2], "%d", &cols ) != 1 )
-	pm_usage( usage );
-    if ( sscanf( argv[3], "%d", &rows ) != 1 )
-	pm_usage( usage );
+    pgm_writepgminit(stdout, cmdline.cols, cmdline.rows, cmdline.maxval, 0);
+    grayrow = pgm_allocrow(cmdline.cols);
+    
+    for (row = 0; row < cmdline.rows; ++row) {
+        unsigned int col;
+        for (col = 0; col < cmdline.cols; ++col) {
+            switch (cmdline.ramptype) {
+            case RT_LR:
+                grayrow[col] = 
+                    col * cmdline.maxval / max(cmdline.cols-1, 1);
+                break;
+            case RT_TB:
+                grayrow[col] = 
+                    row * cmdline.maxval / max(cmdline.rows-1, 1);
+                break;
 
-    colso2 = cols / 2;
-    rowso2 = rows / 2;
+            case RT_RECT: {
+                float const r = abs( rowso2 - row ) / (float) rowso2;
+                float const c = abs( colso2 - col ) / (float) colso2;
+                grayrow[col] = 
+                    cmdline.maxval - ( r + c ) / 2.0 * cmdline.maxval;
+            }
+            break;
+            
+            case RT_ELLIP: {
+                float const r = abs( rowso2 - row ) / (float) rowso2;
+                float const c = abs( colso2 - col ) / (float) colso2;
+                float v;
 
-    pgm_writepgminit( stdout, cols, rows, PGM_MAXMAXVAL, 0 );
-    grayrow = pgm_allocrow( cols );
-
-    for ( row = 0; row < rows; ++row )
-	{
-	for ( col = 0, gP = grayrow; col < cols; ++col, ++gP )
-	    {
-	    switch ( ramptype )
-		{
-		case RT_LR:
-		*gP = col * PGM_MAXMAXVAL / ((cols == 1) ? 1 : (cols - 1));
-		break;
-
-		case RT_TB:
-		*gP = row * PGM_MAXMAXVAL / ((rows == 1) ? 1 : (rows - 1));
-		break;
-
-		case RT_RECT:
-		{
-		float r, c;
-		r = abs( rowso2 - row ) / (float) rowso2;
-		c = abs( colso2 - col ) / (float) colso2;
-		*gP = PGM_MAXMAXVAL - ( r + c ) / 2.0 * PGM_MAXMAXVAL;
-		}
-		break;
-
-		case RT_ELLIP:
-		{
-		float r, c, v;
-		r = abs( rowso2 - row ) / (float) rowso2;
-		c = abs( colso2 - col ) / (float) colso2;
-		v = r * r + c * c;
-		if ( v < 0.0 ) v = 0.0;
-		else if ( v > 1.0 ) v = 1.0;
-		*gP = PGM_MAXMAXVAL - v * PGM_MAXMAXVAL;
-		}
-		break;
-
-		default:
-		pm_error( "can't happen" );
-		}
+                v = r * r + c * c;
+                if ( v < 0.0 ) v = 0.0;
+                else if ( v > 1.0 ) v = 1.0;
+                grayrow[col] = cmdline.maxval - v * cmdline.maxval;
+            }
+            break;
+            }
 	    }
-	pgm_writepgmrow( stdout, grayrow, cols, PGM_MAXMAXVAL, 0 );
+        pgm_writepgmrow(stdout, grayrow, cmdline.cols, cmdline.maxval, 0);
 	}
 
-    pm_close( stdout );
-    exit( 0 );
-    }
+    pgm_freerow(grayrow);
+    pm_close(stdout);
+    exit(0);
+}

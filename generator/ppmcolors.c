@@ -4,13 +4,14 @@
   Generate a color map containing all the colors representable with a certain
   maxval.
   
-  The color map is a one-row PPM image containing one pixel of each
-  color.
+  THIS PROGRAM IS OBSOLETE.  USE PAMSEQ INSTEAD.  WE KEEP THIS AROUND
+  FOR BACKWARD COMPATIBILITY.
 
 ******************************************************************************/
 
 #include "ppm.h"
 #include "shhopt.h"
+#include "nstring.h"
 
 struct cmdlineInfo {
     /* All the information the user supplied in the command line,
@@ -63,35 +64,22 @@ int
 main(int argc, char *argv[]) {
 
     struct cmdlineInfo cmdline;
-    int col;
-    pixval red, grn, blu;
-    pixel * pixelrow;
-    int cols;
+    const char * cmd;   /* malloc'ed */
+    int rc;
 
     ppm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
-    {
-        unsigned int const maxvalRange = cmdline.maxval + 1;
-        cols = maxvalRange * maxvalRange * maxvalRange;
-    }
-    ppm_writeppminit(stdout, cols, 1, cmdline.maxval, FALSE);
+    asprintfN(&cmd, "pamseq 3 %u -tupletype=RGB | pamtopnm");
 
-    pixelrow = ppm_allocrow(cols);
-    col = 0;  /* initial value */
-    for (red = 0; red <= cmdline.maxval; ++red) {
-        for (grn = 0; grn <= cmdline.maxval; ++grn) {
-            for (blu = 0; blu <= cmdline.maxval; ++blu) {
-                PPM_ASSIGN(pixelrow[col], red, grn, blu);
-                ++col;
-            }
-        }
-    }
-    ppm_writeppmrow(stdout, pixelrow, cols, cmdline.maxval, FALSE);
+    rc = system(cmd);
 
-    ppm_freerow(pixelrow);                
-    return 0;
+    if (rc != 0) 
+        pm_error("pamseq|pamtopnm pipeline failed.  system() rc = %d", rc);
+
+    strfree(cmd);
+    exit(rc);
 }
 
 

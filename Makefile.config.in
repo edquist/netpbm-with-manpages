@@ -172,13 +172,6 @@ LDSHLIB = -shared -Wl,-soname,$(SONAME)
 #AIX:
 #LDSHLIB = ???
 
-ifneq ($(NETPBMLIB_RUNTIME_DIR)x,x)
-#If the linker is gcc (e.g. NetBSD):
-#LDSHLIB += -Wl,--rpath,$(NETPBMLIB_RUNTIME_DIR)
-#Any other linker:
-LDSHLIB += -R$(NETPBMLIB_RUNTIME_DIR)
-endif
-
 # On older systems, you have to make shared libraries out of position
 # independent code, so you need -fpic or fPIC here.  (The rule is: if
 # -fpic works, use it.  If it bombs, go to fPIC).  On newer systems,

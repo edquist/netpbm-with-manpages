@@ -107,20 +107,16 @@ install:
 	@echo ""
 	@echo "  make package pkgdir=DIR"
 	@echo ""
-	@echo "to copy all the Netpbm files you need to install in the "
+	@echo "to copy all the Netpbm files you need to install into the "
 	@echo "directory DIR."
 	@echo ""
 	@echo "Then, do "
 	@echo ""
-	@echo "  ./installnetpbm DIR"
+	@echo "  ./installnetpbm"
 	@echo
-	@echo "to install from there to your system.  Or do it manually using"
-	@echo "simple copy commands and following instructions in the file "
-	@echo "DIR/README"
-
-ifneq ($(pkgdir)x,x)
-  PKGDIR = $(pkgdir)
-endif
+	@echo "to install from there to your system via an interactive.  "
+	@echo "dialog.  Or do it manually using simple copy commands and "
+	@echo "following instructions in the file DIR/README"
 
 .PHONY: package
 package: 
@@ -131,8 +127,17 @@ package:
 	  false; \
 	  fi
 	mkdir $(PKGDIR)
-	echo "Netpbm install package made by 'make package'" >$(PKGDIR)/pkginfo
+	echo "Netpbm install package made by 'make package'" \
+	    >$(PKGDIR)/pkginfo
 	date >>$(PKGDIR)/pkginfo
+	@echo "Manual installation instructions are under construction." \
+	    >>$(PKGDIR)/README
+	@echo "However, it should be pretty obvious how to install from " \
+	    >>$(PKGDIR)/README
+	@echo "this directory if you know how your system is put together. " \
+	    >>$(PKGDIR)/README
+	@echo "There's nothing fancy about it." \
+	    >>$(PKGDIR)/README
 	$(MAKE) install-run
 	$(MAKE) install-dev
 	@echo

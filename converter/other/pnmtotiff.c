@@ -196,19 +196,19 @@ parse_command_line(int argc, char ** argv,
         cmdline_p->yresolution = -1;
     
     if (indexbitsSpec) {
-        if (strstr("1", indexbits))
+        if (strstr(indexbits, "1"))
             cmdline_p->indexsizeAllowed.b1 = TRUE;
         else
             cmdline_p->indexsizeAllowed.b1 = FALSE;
-        if (strstr("2", indexbits))
+        if (strstr(indexbits, "2"))
             cmdline_p->indexsizeAllowed.b2 = TRUE;
         else
             cmdline_p->indexsizeAllowed.b2 = FALSE;
-        if (strstr("4", indexbits))
+        if (strstr(indexbits, "4"))
             cmdline_p->indexsizeAllowed.b4 = TRUE;
         else
             cmdline_p->indexsizeAllowed.b4 = FALSE;
-        if (strstr("8", indexbits))
+        if (strstr(indexbits, "8"))
             cmdline_p->indexsizeAllowed.b8 = TRUE;
         else
             cmdline_p->indexsizeAllowed.b8 = FALSE;
@@ -257,25 +257,25 @@ fillRowOfSubBytePixels(const xel * const xelrow, unsigned char* const buf,
 -----------------------------------------------------------------------------*/
     int col;
     int bitshift;
-    /* The number of bits we have to shift a pixel value
-       left to line it up with where the current pixel goes
-       in the current byte of the output buffer.
+    /* The number of bits we have to shift a pixel value left to line
+       it up with where the current pixel goes in the current byte of
+       the output buffer.  
     */
     int const firstbitshift = 
         (fillorder == FILLORDER_MSB2LSB) ? 8 - bitspersample : 0;
     /* The value of 'bitshift' for the first pixel into a
        byte of the output buffer.  (MSB2LSB is normal).
-                    */
+    */
     xelval s;
     /* The value of the current pixel */
     unsigned char* tP;
     /* The address of the byte in the output buffer in which
-                       the current pixel goes.
-                    */
+       the current pixel goes.
+    */
     unsigned char byte;
     /* The under-construction value of the byte pointed to by
-                       tP, above.
-                    */
+       tP, above.
+    */
                 
     bitshift = firstbitshift;
     byte = 0;
