@@ -1387,7 +1387,7 @@ compress_row(bytes)
 
     if( savemem ) {
         ilbm_body[count].row = MALLOC(newbytes, unsigned char);
-        bcopy(compr_rowbuf, ilbm_body[count].row, newbytes);
+        memcpy(ilbm_body[count].row, compr_rowbuf, newbytes);
     }
     else {
         ilbm_body[count].row = compr_rowbuf;

@@ -1,0 +1,8 @@
+The following changes were made to shhopt for Netpbm:
+
+- optStruct longName changed from char * to const char * to avoid
+  compiler warnings (with -Wwrite-strings) when you assign a string
+  literal to it (which is the normal case).
+
+Note that pbmplus.h contains the OPTENTRY macro, which makes shhopt much
+easier to use.

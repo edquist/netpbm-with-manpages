@@ -8,6 +8,9 @@
  * Copyright (c) 1990, University of Michigan
  */
 
+#define _POSIX_SOURCE 1
+    /* Make sure fdopen() is in stdio.h */
+
 #include "rle_config.h"
 #include <stdio.h>
 #include <unistd.h>

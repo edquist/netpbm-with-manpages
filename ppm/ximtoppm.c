@@ -10,6 +10,9 @@
 ** implied warranty.
 */
 
+#define _BSD_SOURCE 1
+    /* This makes sure strdup() is in string.h */
+
 #include <string.h>
 #include "ppm.h"
 #include "xim.h"

@@ -184,7 +184,7 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 		getline(line, sizeof(line), stream);
 
 	    /* read the chars */
-	    if ((t1 = index(line, '"')) == NULL)
+	    if ((t1 = strchr(line, '"')) == NULL)
 		pm_error("error scanning color table", 0, 0, 0, 0, 0);
 	    else
 		t1++;
@@ -279,7 +279,7 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 		flag++;
 
 	    if (sscanf(line, "#define %s %d", str1, &v) == 2) {
-		if ((t1 = rindex(str1, '_')) == NULL)
+		if ((t1 = strrchr(str1, '_')) == NULL)
 		    t1 = str1;
 		else
 		    ++t1;
@@ -294,7 +294,7 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 		else if (!strcmp(t1, "pixel"))
 		    *chars_per_pixelP = v;
 	    } else if (!strncmp(line, "static char", 11)) {
-		if ((t1 = rindex(line, '_')) == NULL)
+		if ((t1 = strrchr(line, '_')) == NULL)
 		    t1 = line;
 		else
 		    ++t1;
@@ -342,9 +342,9 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 	for (i = 0; i < *ncolorsP; ++i) {
 	    getline(line, sizeof(line), stream);
 
-	    if ((t1 = index(line, '"')) == NULL)
+	    if ((t1 = strchr(line, '"')) == NULL)
 		pm_error("error scanning color table", 0, 0, 0, 0, 0);
-	    if ((t2 = index(t1 + 1, '"')) == NULL)
+	    if ((t2 = strchr(t1 + 1, '"')) == NULL)
 		pm_error("error scanning color table", 0, 0, 0, 0, 0);
 	    if (t2 - t1 - 1 != *chars_per_pixelP)
 		pm_error("wrong number of chars per pixel in color table",
@@ -352,9 +352,9 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 	    strncpy(str1, t1 + 1, t2 - t1 - 1);
 	    str1[t2 - t1 - 1] = '\0';
 
-	    if ((t1 = index(t2 + 1, '"')) == NULL)
+	    if ((t1 = strchr(t2 + 1, '"')) == NULL)
 		pm_error("error scanning color table", 0, 0, 0, 0, 0);
-	    if ((t2 = index(t1 + 1, '"')) == NULL)
+	    if ((t2 = strchr(t1 + 1, '"')) == NULL)
 		pm_error("error scanning color table", 0, 0, 0, 0, 0);
 	    strncpy(str2, t1 + 1, t2 - t1 - 1);
 	    str2[t2 - t1 - 1] = '\0';
@@ -394,7 +394,7 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 	    flag++;
 
 	/* Find the open quote. */
-	if ((t1 = index(line, '"')) == NULL)
+	if ((t1 = strchr(line, '"')) == NULL)
 	    pm_error("error scanning pixels", 0, 0, 0, 0, 0);
 	++t1;
 

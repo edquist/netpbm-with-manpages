@@ -68,7 +68,7 @@ char *argv[];
 
 	/* clear out the buffer */
 	for (i=0; i < rows; i++)
-		bzero(destarray[i], cols * sizeof(pixel));
+		memcpy(destarray[i], 0, cols * sizeof(pixel));
 
 	/* set seed for random number generator */
 	/* get time of day to feed the random number generator */

@@ -211,7 +211,7 @@ int main(argc, argv)
        this point. */
 
     lumahist = (long *) pm_allocrow(maxval + 1, sizeof(long));
-    bzero((char *) lumahist, (maxval + 1) * sizeof(long));
+    memset((char *) lumahist, 0, (maxval + 1) * sizeof(long));
 
     if (rmap == NULL) {
 	lumamap = pgm_allocarray(maxval + 1, 1);

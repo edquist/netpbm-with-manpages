@@ -1,6 +1,12 @@
 #ifndef WINICO_H
 #define WINICO_H
 
+/* A specification for the Windows icon format is at   (2000.06.08)
+
+   http://www.daubnet.com/formats/ICO.html
+
+*/
+
 typedef unsigned char      u1;
 typedef unsigned short int u2;
 typedef unsigned int       u4;
@@ -9,7 +15,7 @@ typedef struct MS_Ico_ *          MS_Ico;
 typedef struct IC_Entry_ *        IC_Entry;
 typedef struct IC_InfoHeader_ *   IC_InfoHeader;
 typedef struct IC_Color_ *        IC_Color;
-// Not part of the spec, but useful in constructing the icon.
+/* Not part of the spec, but useful in constructing the icon. */
 typedef struct IC_Palette_ *      IC_Palette;
 typedef struct ICON_bmp_ *        ICON_bmp;
 
@@ -39,12 +45,12 @@ struct IC_Entry_ {
     * Below here, I have useful fields which aren't in the spec, but 
     * save having to keep stoopid amounts of global data.
     */
-   u1 * andBitmap;        // Used in reader.
+   u1 * andBitmap;        /* Used in reader. */
    u1 * xorBitmap;
-   int xBytesXor;         // Not used in reading, but saved for writing.
-   int xBytesAnd;         // Not used in reading, but saved for writing.
-   u1 ** andBitmapOut;    // it's just easier to use a 2d array in the code.
-   u1 ** xorBitmapOut;    // Sorry! :)
+   int xBytesXor;         /* Not used in reading, but saved for writing. */
+   int xBytesAnd;         /* Not used in reading, but saved for writing. */
+   u1 ** andBitmapOut;    /* it's just easier to use a 2d array in the code.*/
+   u1 ** xorBitmapOut;    /* Sorry! :) */
 };
 
 struct IC_InfoHeader_ {
@@ -75,7 +81,7 @@ struct IC_Palette_ {
 
 struct ICON_bmp_ {
    int xBytes;
-   u4 size;    // just col_amount * height, but save calculating too often.
+   u4 size;    /* just col_amount * height, but save calculating too often. */
    u1 ** data;
 };
 

@@ -31,7 +31,17 @@ edit it, and then paste it back in.
 .PP
 Another useful companion tool is
 .IR pbmmask .
-.IX pnmmask
+.IX pbmmask
+
+.B pnmcomp
+is, a more general tool, except that it lacks the "or," "and," and "xor"
+functions.  
+.B pnmcomp
+allows you to specify an alpha mask in order to have only part of the 
+inserted image get inserted.  So the inserted pixels need not be a 
+rectangle.  You can also have the inserted image be translucent, so the
+resulting image is a mixture of the inserted image and the base image.
+
 .OPTIONS
 .PP
 The optional flag specifies the operation to use when doing the paste.
@@ -43,8 +53,15 @@ are bitmaps.
 These operations act as if white is TRUE and black is FALSE.
 .PP
 All flags can be abbreviated to their shortest unique prefix.
+
 .SH "SEE ALSO"
-pnmcut(1), pnminvert(1), pnmarith(1), pnm(5), pbmmask(1)
+.BR pnmcomp (1),
+.BR pnmcut (1), 
+.BR pnminvert (1), 
+.BR pnmarith (1), 
+.BR pbmmask (1),
+.BR pnm (5)
+
 .SH AUTHOR
 Copyright (C) 1989, 1991 by Jef Poskanzer.
 .\" Permission to use, copy, modify, and distribute this software and its

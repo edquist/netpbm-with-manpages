@@ -71,11 +71,15 @@ libopt.o: libopt.c
 install: install.bin install.lib install.man 
 install-merge: install.merge install.lib install.man
 
+MERGELIST = $(patsubst %,%.merge,$(SUBDIRS))
+
+.PHONY: $(MERGELIST)
+$(MERGELIST): compile.h
+	$(MAKE) -C $(patsubst %.merge,%,$@) merge
+# e.g.  make -C pbm merge
+
 .PHONY: merge
-merge:  compile.h
-	for i in $(SUBDIRS) ; do \
-	    $(MAKE) -C $$i merge ; \
-	done
+merge:  $(MERGELIST)
 
 .PHONY: install.bin
 install.bin:

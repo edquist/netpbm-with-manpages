@@ -38,6 +38,9 @@
 
  */
 
+#define _BSD_SOURCE 1
+    /* This makes sure strdup() is in string.h */
+
 #include <stdio.h>
 #include <math.h>
 #include <string.h>

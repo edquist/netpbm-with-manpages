@@ -142,7 +142,7 @@ main(argc, argv)
 	/* If output filename not specified, use input filename as default. */
 	if (out_name[0] == '\0') {
 	    strcpy(out_name, argv[argn]);
-	    if ((cp = index(out_name, '.')))
+	    if ((cp = strchr(out_name, '.')))
 		*cp = '\0';		/* remove extension */
 	}
 

@@ -10,6 +10,10 @@
 ** implied warranty.
 */
 
+#define _POSIX_SOURCE
+    /* This makes sure fileno() is in stdio.h */
+
+#include <stdio.h>
 #include "pbm.h"
 #include "version.h"
 #include "../compile.h"
@@ -154,6 +158,16 @@ pm_optParseOptions(int *argc, char *argv[],
 }
 
 
+
+void 
+pm_optParseOptions2(int * const argc_p, char *argv[],
+                    const optStruct2 opt, const unsigned long flags) {
+
+    optParseOptions2(argc_p, argv, opt, flags);
+
+}
+
+
 /* Log base two hacks. */
 
 int
@@ -251,7 +265,7 @@ pm_init( argcP, argv )
 
 #ifndef VMS
     /* Extract program name. */
-    progname = rindex( argv[0], '/');
+    progname = strrchr( argv[0], '/');
 #else
 {   char **temp_argv = argv;
     int old_argc = *argcP;
@@ -360,29 +374,16 @@ pm_init( argcP, argv )
 #endif /* O_BINARY */
     }
 
-void
-pbm_init( argcP, argv )
-    int* argcP;
-    char* argv[];
-    {
-    pm_init( argcP, argv );
-    }
-
-
 /* Error handling. */
 
 void
-pm_usage( usage )
-    char* usage;
-    {
+pm_usage( const char usage[] ) {
     fprintf( stderr, "usage:  %s %s\n", progname, usage );
     exit( 1 );
     }
 
 void
-pm_perror( reason )
-    char* reason;
-    {
+pm_perror(const char reason[] ) {
     const char* e;
 
 #ifdef A_STRERROR
@@ -398,8 +399,8 @@ pm_perror( reason )
     }
 
 void
-pm_message( char* format, ... )
-    {
+pm_message(const char format[], ... ) {
+
     va_list args;
 
     va_start( args, format );
@@ -414,8 +415,7 @@ pm_message( char* format, ... )
     }
 
 void
-pm_error( char* format, ... )
-    {
+pm_error(const char format[], ... ) {
     va_list args;
 
     va_start( args, format );
@@ -855,49 +855,98 @@ char *pm_read_unknown_size( file, nread )
 }
 
 
+
 void
-pbm_check(FILE * file, const enum pm_check_type check_type, 
-          const int format, const int cols, const int rows,
-          enum pm_check_code * const retval_p) {
+pm_nextimage(FILE * file, int * const eofP) {
+
+    int c;
+
+    c = getc(file);
+    if (c == EOF) {
+        if (feof(file))
+            *eofP = TRUE;
+        else
+            pm_error("File error on getc() to position to image");
+    } else {
+        int rc;
+        *eofP = FALSE;
+        rc = ungetc(c, file);
+        if (rc == EOF) 
+            pm_error("File error doing ungetc() to position to image.");
+    }
+}
+
+
+
+void
+pbm_init(int *argcP, char *argv[]) {
+    pm_init(argcP, argv);
+}
+
+
+
+void
+pbm_nextimage(FILE *file, int * const eofP) {
+    pm_nextimage(file, eofP);
+}
+
+
+
+void
+pm_check(FILE * file, const enum pm_check_type check_type, 
+         const unsigned int need_raster_size,
+         enum pm_check_code * const retval_p) {
 
     struct stat statbuf;
     int curpos;  /* Current position of file; -1 if none */
     int rc;
+
+    curpos = ftell(file);
+    if (curpos >= 0) {
+        /* This type of file has a current position */
+            
+        rc = fstat(fileno(file), &statbuf);
+        if (rc != 0) 
+            pm_error("fstat() failed to get size of file, though ftell() "
+                     "successfully identified\n"
+                     "the current position.  Errno=%s (%d)",
+                     strerror(errno), errno);
+        else if (!S_ISREG(statbuf.st_mode)) {
+            /* Not a regular file; we can't know its size */
+            if (retval_p) *retval_p = PM_CHECK_UNCHECKABLE;
+        } else {
+            const unsigned int have_raster_size = statbuf.st_size - curpos;
+                
+            if (have_raster_size < need_raster_size)
+                pm_error("File has invalid format.  The raster should "
+                         "contain %d bytes, but\n"
+                         "the file ends after only %d bytes.",
+                         need_raster_size, have_raster_size);
+            else if (have_raster_size > need_raster_size) {
+                if (retval_p) *retval_p = PM_CHECK_TOO_LONG;
+            } else {
+                if (retval_p) *retval_p = PM_CHECK_OK;
+            }
+        }
+    } else
+        if (retval_p) *retval_p = PM_CHECK_UNCHECKABLE;
+}
+
+
+
+void
+pbm_check(FILE * file, const enum pm_check_type check_type, 
+          const int format, const int cols, const int rows,
+          enum pm_check_code * const retval_p) {
 
     if (check_type != PM_CHECK_BASIC) {
         if (retval_p) *retval_p = PM_CHECK_UNKNOWN_TYPE;
     } else if (format != RPBM_FORMAT) {
         if (retval_p) *retval_p = PM_CHECK_UNCHECKABLE;
     } else {        
-        curpos = ftell(file);
-        if (curpos >= 0) {
-            /* This is a seekable file */
-            
-            rc = fstat(fileno(file), &statbuf);
-            if (rc != 0) 
-                pm_error("fstat() failed to get size of file, though ftell() "
-                         "successfully identified\n"
-                         "the current position.  Errno=%s (%d)",
-                         strerror(errno), errno);
-            else {
-                const unsigned int bytes_per_row = (cols+7)/8;
-                const unsigned int need_raster_size = rows * bytes_per_row;
-                const unsigned int have_raster_size = statbuf.st_size - curpos;
-
-                if (have_raster_size < need_raster_size)
-                    pm_error("File has invalid format.  The raster should "
-                             "contain %d bytes, but\n"
-                             "the file ends after only %d bytes.",
-                             need_raster_size, have_raster_size);
-                else if (have_raster_size > need_raster_size) {
-                    if (retval_p) *retval_p = PM_CHECK_TOO_LONG;
-                } else {
-                    if (retval_p) *retval_p = PM_CHECK_OK;
-                }
-            }
-        }
+        const unsigned int bytes_per_row = (cols+7)/8;
+        const unsigned int need_raster_size = rows * bytes_per_row;
+        
+        pm_check(file, check_type, need_raster_size, retval_p);
     }
 }
-
-
-

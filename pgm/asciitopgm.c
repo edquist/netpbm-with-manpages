@@ -118,7 +118,7 @@ char *argv[];
 	    line_done:
 		    for (i = 0; i < cols; ++i)
 			grays[row][i] = maxval - (obuf[i] / divisor);
-		    bzero (obuf, cols * sizeof (int));
+		    memcpy (obuf, 0, cols * sizeof (int));
 		    i = 0;
 		    ++row;
 		    if ( row >= rows )

@@ -10,6 +10,9 @@
 ** implied warranty.
 */
 
+#define _BSD_SOURCE 1
+    /* Make sure strdup() is in string.h */
+
 #include <stdio.h>
 #include <string.h>
 #include "pnm.h"
@@ -35,13 +38,25 @@ struct row_control {
     /* This structure contains the state of the getpix() reader as it
        reads across a row in the input image.
        */
+    union {
+        /* The current item (the item most recently read from the
+           image file.  Meaningless if 'bits_left' == 0.
+           
+           Which of the members applies depends on the bits per item of
+           the input image.  
+        */
+        long l;    /* 32 bits per item */
+        short s;   /* 16 bits per item */
+        char c;    /*  8 bits per item */
+    } item;
     int bits_used;
       /* This is the number of bits in the current item that have already
-         been returned as part of a pixel for a previous call.
+         been returned as part of a pixel for a previous call or saved
+         as carryover_bits for use in a future call.
          */
     int bits_left;
       /* This is the number of bits in the current item that have not yet
-         been returned as part of a pixel.
+         been returned as part of a pixel or saved as carryover bits.
          */
     unsigned long carryover_bits;
       /* This is the odd bits left over from one item that need to be
@@ -444,14 +459,14 @@ getpix(FILE *file, struct row_control * const row_controlP,
          bitstring, with the pixel value right-justified in it.
          */
 
-    long longbuf;
-    short shortbuf;
-    char charbuf;
-
     int bits_to_take;
       /* This is the number of bits we need to take from the current
          item to combine with carryover bits to form a pixel.
          */
+    /*
+      if (pixel_count < 4)
+      pm_message("getting pixel %d", pixel_count);
+    */
 
     if ( row_controlP->bits_left <= 0) {
         /* We've used up the most recently read item.  Get the next one
@@ -460,17 +475,17 @@ getpix(FILE *file, struct row_control * const row_controlP,
         switch ( bits_per_item )
 	    {
 	    case 8:
-            charbuf = getc( file );
+            row_controlP->item.c = getc( file );
             break;
 
 	    case 16:
             switch (byte_order) {
             case MSBFirst:
-                if ( pm_readbigshort( file, &shortbuf ) == -1 )
+                if (pm_readbigshort(file, &row_controlP->item.s) == -1)
                     pm_error( "error reading image" );
                 break;
             case LSBFirst:
-                if ( pm_readlittleshort( file, &shortbuf ) == -1 )
+                if (pm_readlittleshort(file, &row_controlP->item.s) == -1)
                     pm_error( "error reading image" );
                 break;
             }
@@ -479,11 +494,11 @@ getpix(FILE *file, struct row_control * const row_controlP,
 	    case 32:
             switch (byte_order) {
             case MSBFirst:
-                if ( pm_readbiglong( file, &longbuf ) == -1 )
+                if (pm_readbiglong(file, &row_controlP->item.l) == -1)
                     pm_error( "error reading image" );
                 break;
             case LSBFirst:
-                if ( pm_readlittlelong( file, &longbuf ) == -1 ) 
+                if (pm_readlittlelong(file, &row_controlP->item.l) == -1) 
                     pm_error( "error reading image");
                 break;
             }
@@ -492,7 +507,10 @@ getpix(FILE *file, struct row_control * const row_controlP,
 	    default:
             pm_error( "can't happen" );
 	    }
-        /* pm_message("item: %.8lx", longbuf);  */
+        /* 
+        if (pixel_count < 4) 
+            pm_message("item: %.8lx", row_controlP->item.l); 
+        */
 
         row_controlP->bits_used = 0;  
           /* Fresh item from file; none of it used yet. */
@@ -524,13 +542,16 @@ getpix(FILE *file, struct row_control * const row_controlP,
         
         switch ( bits_per_item ) {
         case 8:
-            bits_taken = ( charbuf >> bit_shift) & bits_to_take_mask;
+            bits_taken = (row_controlP->item.c >> bit_shift) 
+                & bits_to_take_mask;
             break;
         case 16:
-            bits_taken = ( shortbuf >> bit_shift) & bits_to_take_mask;
+            bits_taken = (row_controlP->item.s >> bit_shift) 
+                & bits_to_take_mask;
             break;
         case 32:
-            bits_taken = ( longbuf >> bit_shift) & bits_to_take_mask;
+            bits_taken = (row_controlP->item.l >> bit_shift) 
+                & bits_to_take_mask;
             break;
         }
 
@@ -542,6 +563,7 @@ getpix(FILE *file, struct row_control * const row_controlP,
                 row_controlP->carryover_bits;
 
         /*
+        if (pixel_count < 4)
         pm_message("  bits_taken: %lx(%d), carryover_bits: %lx(%d), "
                      "pixel: %lx",
                      bits_taken, bits_to_take, row_controlP->carryover_bits, 
@@ -575,24 +597,38 @@ getpix(FILE *file, struct row_control * const row_controlP,
         switch ( bits_per_item ) {
         case 8:
             row_controlP->carryover_bits = 
-                (charbuf >> bit_shift) & bits_left_mask;
+                (row_controlP->item.c >> bit_shift) & bits_left_mask;
             break;
         case 16:
             row_controlP->carryover_bits = 
-                (shortbuf >> bit_shift) & bits_left_mask;
+                (row_controlP->item.s >> bit_shift) & bits_left_mask;
             break;
         case 32:
             row_controlP->carryover_bits = 
-                (longbuf >> bit_shift) & bits_left_mask;
+                (row_controlP->item.l >> bit_shift) & bits_left_mask;
             break;
         }
         row_controlP->bits_carried_over = row_controlP->bits_left;
-        row_controlP->bits_used = bits_per_pixel;
+        row_controlP->bits_used = bits_per_item;
         row_controlP->bits_left = 0;
     } else {
         row_controlP->carryover_bits = 0;
         row_controlP->bits_carried_over = 0;
     }
+    /*
+    if (pixel_count < 4) {
+        pm_message("  row_control.bits_carried_over = %d"
+                   "  carryover_bits= %.8lx", 
+                   row_controlP->bits_carried_over,
+                   row_controlP->carryover_bits);
+        pm_message("  row_control.bits_used = %d", 
+                   row_controlP->bits_used);
+        pm_message("  row_control.bits_left = %d",
+                   row_controlP->bits_left);
+                   }
+ 
+    pixel_count++;
+    */
     return pixel;
 }
 

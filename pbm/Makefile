@@ -10,7 +10,7 @@ INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/shhopt
 LIBROOT = pbm
 LIBPBM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 3
+MIN = 5
 
 LIBLIBS = 
 NETPBMLIBS = $(LIBPBM)
@@ -24,9 +24,9 @@ PORTBINARIES =	atktopbm brushtopbm cmuwmtopbm g3topbm \
 		pbmtoepsi pbmtoepson \
 		pbmtog3 pbmtogem pbmtogo pbmtoicon pbmtolj \
 		pbmtoln03 pbmtolps pbmtomacp pbmtomda pbmtomgr \
-		pbmtopi3 pbmtoplot pbmtoptx \
+		pbmtopi3 pbmtoplot pbmtoptx pbmtowbmp \
 		pbmtox10bm pbmtoxbm pbmtoybm pbmtozinc \
-		pbmupc pi3topbm pktopbm xbmtopbm ybmtopbm
+		pbmupc pi3topbm pktopbm wbmptopbm xbmtopbm ybmtopbm
 MATHBINARIES =	pbmpage pbmtopk
 BINARIES =	$(PORTBINARIES) $(MATHBINARIES)
 

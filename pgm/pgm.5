@@ -5,7 +5,16 @@ pgm - portable graymap file format
 The portable graymap format is a lowest common denominator grayscale
 file format.
 .IX "PGM file format"
-The definition is as follows:
+.PP
+The format definition is as follows.
+.PP
+A PGM file consists of a sequence of one or more PGM images. There are
+no data, delimiters, or padding before, after, or between images.  A
+common subformat, and the only one defined before July 2000, has
+exactly one image.  Most tools to process PGM files ignore any data
+after the first image.
+.PP
+Each PGM image consists of the following:
 .IP - 2
 A "magic number" for identifying the file type.
 A pgm file's magic number is the two characters "P5".
@@ -49,6 +58,8 @@ for some commentary on how plain and raw formats relate to one another.
 .PP
 The difference in the plain format is:
 .IP - 2
+There is exactly one image in a file.
+.IP - 2
 The magic number is P2 instead of P5.
 .IP - 2
 Each pixel in the raster is represented as an ASCII decimal number 
@@ -80,7 +91,7 @@ accepting anything that looks remotely like a graymap.
 
 .SH COMPATIBILITY
 
-Before April 2000, a raw format PBM file could not have a maxval greater
+Before April 2000, a raw format PGM file could not have a maxval greater
 than 255.  Hence, it could not have more than one byte per sample.  Old
 programs may depend on this.
 

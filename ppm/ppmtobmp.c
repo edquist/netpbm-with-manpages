@@ -45,6 +45,8 @@
  * Initial revision
 \*/
 
+#define _BSD_SOURCE 1    /* Make sure strdup() is in string.h */
+#include        <string.h>
 #include        "bmp.h"
 #include        "ppm.h"
 #include        "ppmcmap.h"
@@ -52,30 +54,84 @@
 
 #define MAXCOLORS 256
 
+enum colortype {TRUECOLOR, PALLETTE};
 /*
  * Utilities
  */
 
 static char     er_write[] = "stdout: write error";
 
-/* prototypes */
-static void PutByte ARGS((FILE *fp, char v));
-static void PutShort ARGS((FILE *fp, short v));
-static void PutLong ARGS((FILE *fp, long v));
-static int BMPwritefileheader ARGS((FILE *fp, int class, unsigned long bitcount,
-    unsigned long x, unsigned long y));
-static int BMPwriteinfoheader ARGS((FILE *fp, int class, unsigned long bitcount,
-    unsigned long x, unsigned long y));
-static int BMPwritergb ARGS((FILE *fp, int class, pixval R, pixval G, pixval B));
-static int BMPwritergbtable ARGS((FILE *fp, int class, int bpp, int colors,
-    pixval *R, pixval *G, pixval *B));
-static int BMPwriterow ARGS((FILE *fp, pixel *row, unsigned long cx,
-    unsigned short bpp, colorhash_table cht));
-static int BMPwritebits ARGS((FILE *fp, unsigned long cx, unsigned long cy,
-    unsigned short cBitCount, pixel **pixels, colorhash_table cht));
-static int colorstobpp ARGS((int colors));
-static void BMPEncode ARGS((FILE *fp, int class, int x, int y, pixel **pixels,
-    int colors, colorhash_table cht, pixval *R, pixval *G, pixval *B));
+static struct cmdline_info {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *input_filename;
+    int class;  /* C_WIN or C_OS2 */
+    int bits_per_pixel;
+} cmdline;
+
+
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p) {
+/*----------------------------------------------------------------------------
+   Note that many of the strings that this function returns in the
+   *cmdline_p structure are actually in the supplied argv array.  And
+   sometimes, one of these strings is actually just a suffix of an entry
+   in argv!
+-----------------------------------------------------------------------------*/
+    optStruct *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions2 on how to parse our options.
+         */
+    optStruct2 opt;
+
+    int windows, os2, bpp;
+
+    unsigned int option_def_index;
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENTRY('w', "windows",   OPT_FLAG,      &windows,   0);
+    OPTENTRY('o', "os2",       OPT_FLAG,      &os2,       0);
+    OPTENTRY(0,   "bpp",       OPT_UINT,      &bpp,       0);
+
+    /* Set the defaults */
+    windows = os2 = FALSE;
+    bpp = -1;
+
+    pm_optParseOptions2(&argc, argv, opt, 0);
+        /* Uses and sets argc, and argv */
+
+    if (argc - 1 == 0)
+        cmdline_p->input_filename = strdup("-");  /* he wants stdin */
+    else if (argc - 1 == 1)
+        cmdline_p->input_filename = strdup(argv[1]);
+    else 
+        pm_error("Too many arguments.  The only argument accepted\n"
+                 "is the input file specificaton");
+
+    if (windows && os2) 
+        pm_error("Can't specify both --windows and --os2 options.");
+    else if (windows) 
+        cmdline_p->class = C_WIN;
+    else if (os2)
+        cmdline_p->class = C_OS2;
+    else 
+        cmdline_p->class = C_OS2;
+
+
+    if (bpp != -1 && bpp != 1 && bpp != 4 && bpp != 8 && bpp != 24)
+        pm_error("Invalid --bpp value specified.  The only values valid\n"
+                 "in the BMP format are 1, 4, 8, and 24 bits per pixel");
+    cmdline_p->bits_per_pixel = bpp;
+
+}
+
+
+
 static void
 PutByte(FILE *fp, char v)
 {
@@ -231,14 +287,10 @@ BMPwritergb(FILE *fp, int class, pixval R, pixval G, pixval B)
  * returns the number of bytes written, or -1 on error.
  */
 static int
-BMPwritergbtable(fp,class,bpp,colors,R,G,B)
-        FILE           *fp;
-        int             class;
-        int             bpp;
-        int             colors;
-        pixval         *R;
-        pixval         *G;
-        pixval         *B;
+BMPwritecolormap(FILE *fp, const int class, const int bpp,
+                 const int colors, 
+                 const unsigned char R[], const unsigned char G[], 
+                 const unsigned char B[])
 {
         int             nbyte = 0;
         int             i;
@@ -263,8 +315,9 @@ BMPwritergbtable(fp,class,bpp,colors,R,G,B)
  * returns the number of bytes written, or -1 on error.
  */
 static int
-BMPwriterow(FILE *fp, pixel *row, unsigned long cx, unsigned short bpp, 
-            colorhash_table cht)
+BMPwriterow_pallette(FILE *fp, const pixel * const row, 
+                     const unsigned long cx, 
+                     const unsigned short bpp, const colorhash_table cht)
 {
         BITSTREAM       b;
         unsigned        nbyte = 0;
@@ -276,13 +329,14 @@ BMPwriterow(FILE *fp, pixel *row, unsigned long cx, unsigned short bpp,
                 return -1;
         }
 
-        for (x = 0; x < cx; x++, row++)
+        for (x = 0; x < cx; x++)
         {
-                if ((rc = pm_bitwrite(b, bpp, ppm_lookupcolor(cht, row))) == -1)
-                {
-                        return -1;
-                }
-                nbyte += rc;
+            if ((rc = pm_bitwrite(b, bpp, 
+                                  ppm_lookupcolor(cht, &row[x]))) == -1)
+            {
+                return -1;
+            }
+            nbyte += rc;
         }
 
         if ((rc = pm_bitfini(b)) == -1)
@@ -307,8 +361,53 @@ BMPwriterow(FILE *fp, pixel *row, unsigned long cx, unsigned short bpp,
  * returns the number of bytes written, or -1 on error.
  */
 static int
-BMPwritebits(FILE *fp, unsigned long cx, unsigned long cy, 
-             unsigned short cBitCount, pixel **pixels, colorhash_table cht)
+BMPwriterow_truecolor(FILE *fp, const pixel *row, const unsigned long cols) {
+/*----------------------------------------------------------------------------
+  Write a row of a truecolor BMP image to the file 'fp'.  The row is 
+  'row', which is 'cols' columns long.
+
+  Return the number of bytes written.
+
+  On error, issue error message and exit program.
+-----------------------------------------------------------------------------*/
+    /* This only works for 24 bits per pixel.  To implement this for the
+       general case (which is only hypothetical -- this program doesn't
+       write any truecolor images except 24 bit and apparently no one
+       else does either), you would move this function into 
+       BMPwriterow_pallette, which writes arbitrary bit strings.  But
+       that would be a lot slower and less robust.
+       */
+
+    int nbyte;  /* Number of bytes we have written to file so far */
+    int col;  
+        
+    nbyte = 0;  /* initial value */
+    for (col = 0; col < cols; col++) {
+        PutByte(fp, PPM_GETB(row[col]));
+        PutByte(fp, PPM_GETG(row[col]));
+        PutByte(fp, PPM_GETR(row[col]));
+        nbyte += 3;
+    }
+
+    /*
+     * Make sure we write a multiple of 4 bytes.
+     */
+    while (nbyte % 4) {
+        PutByte(fp, 0);
+        nbyte++;
+    }
+    
+    return nbyte;
+}
+
+/*
+ * returns the number of bytes written, or -1 on error.
+ */
+static int
+BMPwritebits(FILE *fp, const unsigned long cx, const unsigned long cy, 
+             const enum colortype colortype,
+             const unsigned short cBitCount, 
+             const pixel ** const pixels, const colorhash_table cht)
 {
         int             nbyte = 0;
         long            y;
@@ -326,7 +425,11 @@ BMPwritebits(FILE *fp, unsigned long cx, unsigned long cy,
         for (y = cy - 1; y >= 0; y--)
         {
                 int rc;
-                rc = BMPwriterow(fp, pixels[y], cx, cBitCount, cht);
+                if (colortype == PALLETTE)
+                    rc = BMPwriterow_pallette(fp, pixels[y], cx, 
+                                              cBitCount, cht);
+                else 
+                    rc = BMPwriterow_truecolor(fp, pixels[y], cx);
 
                 if(rc == -1)
                 {
@@ -345,30 +448,6 @@ BMPwritebits(FILE *fp, unsigned long cx, unsigned long cy,
 }
 
 /*
- * Return the number of bits per pixel required to represent the
- * given number of colors.
- */
-
-static int
-colorstobpp(colors)
-        int             colors;
-{
-        int             bpp;
-
-        if (colors < 1)
-        {
-                pm_error("can't have less than one color");
-        }
-
-        if ((bpp = pm_maxvaltobits(colors - 1)) > 8)
-        {
-                pm_error("can't happen");
-        }
-
-        return bpp;
-}
-
-/*
  * Write a BMP file of the given class.
  *
  * Note that we must have 'colors' in order to know exactly how many
@@ -376,238 +455,180 @@ colorstobpp(colors)
  * arrays are undefined.
  */
 static void
-BMPEncode(fp, class, x, y, pixels, colors, cht, R, G, B)
-        FILE           *fp;
-        int             class;
-        int             x;
-        int             y;
-        pixel         **pixels;
-        int             colors; /* number of valid entries in R,G,B */
-        colorhash_table cht;
-        pixval         *R;
-        pixval         *G;
-        pixval         *B;
+BMPEncode(FILE *fp, const int class, const enum colortype colortype,
+          const int bpp,
+          const int x, const int y, 
+          const pixel ** const pixels, const int colors, 
+          const colorhash_table cht, 
+          const unsigned char R[], const unsigned char G[], 
+          const unsigned char B[])
 {
-        int             bpp;    /* bits per pixel */
         unsigned long   nbyte = 0;
 
-        bpp = colorstobpp(colors);
-
-        /*
-         * I have found empirically at least one BMP-displaying program
-         * that can't deal with (for instance) using 3 bits per pixel.
-         * I have seen no programs that can deal with using 3 bits per
-         * pixel.  I have seen programs which can deal with 1, 4, and
-         * 8 bits per pixel.
-         *
-         * Based on this, I adjust actual the number of bits per pixel
-         * as follows.  If anyone knows better, PLEASE tell me!
-         */
-        switch(bpp)
-        {
-        case 2:
-        case 3:
-                bpp = 4;
-                break;
-        case 5:
-        case 6:
-        case 7:
-                bpp = 8;
-                break;
-        }
-
-        pm_message("Using %d bits per pixel", bpp);
+        if (colortype == PALLETTE)
+            pm_message("Writing %d bits per pixel with a color pallette", bpp);
+        else
+            pm_message("Writing %d bits per pixel truecolor (no pallette)", 
+                       bpp);
 
         nbyte += BMPwritefileheader(fp, class, bpp, x, y);
         nbyte += BMPwriteinfoheader(fp, class, bpp, x, y);
-        nbyte += BMPwritergbtable(fp, class, bpp, colors, R, G, B);
+        if (colortype == PALLETTE)
+            nbyte += BMPwritecolormap(fp, class, bpp, colors, R, G, B);
 
         if(nbyte !=     ( BMPlenfileheader(class)
                         + BMPleninfoheader(class)
-                        + BMPlenrgbtable(class, bpp, -1)))
+                        + BMPlencolormap(class, bpp, -1)))
         {
-                pm_error(er_internal, "BMPEncode");
+                pm_error(er_internal, "BMPEncode 1");
         }
 
-        nbyte += BMPwritebits(fp, x, y, bpp, pixels, cht);
+        nbyte += BMPwritebits(fp, x, y, colortype, bpp, pixels, cht);
         if(nbyte != BMPlenfile(class, bpp, -1, x, y))
         {
-                pm_error(er_internal, "BMPEncode");
+                pm_error(er_internal, "BMPEncode 2");
         }
 }
 
-#if 0
-report(class, bitcount, x, y)
-        int             class;
-        unsigned long   bitcount;
-        unsigned long   x;
-        unsigned long   y;
-{
-        char *name;
-        switch (class)
+
+
+static void
+analyze_colors(const pixel ** const pixels, 
+               const int cols, const int rows, const pixval maxval, 
+               int * const colors_p, 
+               int * const minimum_bpp_p,
+               colorhash_table *cht_p, 
+               unsigned char Red[], 
+               unsigned char Green[], 
+               unsigned char Blue[]) {
+/*----------------------------------------------------------------------------
+  Look at the colors in the image 'pixels' and compute values to use in
+  representing those colors in a BMP image.  
+
+  First of all, count the distinct colors.  Return as *minimum_bpp_p
+  the minimum number of bits per pixel it will take to represent all
+  the colors in BMP format.
+
+  If there are few enough colors to represent with a pallette, also
+  return the number of colors as *colors_p and a suitable pallette
+  (colormap) and a hash table in which to look up indexes into that
+  pallette as Red[], Green[], Blue[], and *cht_p.  Use only the first
+  *colors_p entries of the Red[], etc. array.
+
+  If there are too many colors for a pallette, return *cht_p == NULL.
+
+  Issue informational messages.
+
+-----------------------------------------------------------------------------*/
+
+    /* Figure out the colormap. */
+    colorhist_vector chv;
+    int i;
+
+    pm_message("analyzing colors...");
+    chv = ppm_computecolorhist((pixel**)pixels, cols, rows, MAXCOLORS, 
+                               colors_p);
+    if (chv == NULL) {
+        pm_message("More than %d colors found", MAXCOLORS);
+        *minimum_bpp_p = 24;
+        *cht_p = NULL;
+    } else {
+        *minimum_bpp_p = pm_maxvaltobits(*colors_p-1);
+        pm_message("%d colors found", *colors_p);
+        /*
+         * Now scale the maxval to 255 as required by BMP format.
+         */
+        for (i = 0; i < *colors_p; ++i)
         {
-        case C_WIN:
-                name = "Win";
-                break;
-        case C_OS2:
-                name = "OS/2";
-                break;
-        default:
-                pm_error(er_internal, "report");
-                return 0;
+            Red[i] = (pixval) PPM_GETR(chv[i].color) * 255 / maxval;
+            Green[i] = (pixval) PPM_GETG(chv[i].color) * 255 / maxval;
+            Blue[i] = (pixval) PPM_GETB(chv[i].color) * 255 / maxval;
         }
-
-        pm_message("For class %s, bitcount %d, x %d, y %d:"
-                , name
-                , bitcount
-                , x
-                , y);
-        pm_message("\tlenrgbtable: %d"
-                , BMPlenrgbtable(class, bitcount));
-        pm_message("\tlenline:       %d"
-                , BMPlenline(class, bitcount, x));
-        pm_message("\tlenbits:       %d"
-                , BMPlenbits(class, bitcount, x, y));
-        pm_message("\toffbits:       %d"
-                , BMPoffbits(class, bitcount));
-        pm_message("\tlenfile:       %d"
-                , BMPlenfile(class, bitcount, x, y));
-}
-
-int
-main(ac, av)
-    int             ac;
-    char          **av;
-{
-    ppm_init(&ac, av);
-
-    if(ac != 5)
-    {
-	pm_message("usage: ppmtobmp class bitcount x y");
-	exit(1);
+    
+        /* And make a hash table for fast lookup. */
+        *cht_p = ppm_colorhisttocolorhash(chv, *colors_p);
+        ppm_freecolorhist(chv);
     }
-
-    report(atoi(av[1]), atoi(av[2]), atoi(av[3]), atoi(av[4]));
-
-    exit(0);
 }
-#endif
+
+
+
+static void
+choose_colortype_bpp(const struct cmdline_info cmdline,
+                     const int colors, const int minimum_bpp,
+                     enum colortype * const colortype_p, 
+                     int * const bits_per_pixel_p) {
+
+    if (cmdline.bits_per_pixel == -1) {
+        /* User has no preference as to bits per pixel. */
+        *bits_per_pixel_p = minimum_bpp;
+    } else {
+        if (cmdline.bits_per_pixel < minimum_bpp)
+            pm_error("There are too many colors in the image to "
+                     "represent in the\n"
+                     "number of bits per pixel you requested: %d.\n"
+                     "You may use Ppmquant to reduce the number of "
+                     "colors in the image.",
+                     cmdline.bits_per_pixel);
+        else
+            *bits_per_pixel_p = cmdline.bits_per_pixel;
+    }
+    if (*bits_per_pixel_p > 8) 
+        *colortype_p = TRUECOLOR;
+    else
+        *colortype_p = PALLETTE;
+}
+
+
 
 int
-main(argc, argv)
-        int             argc;
-        char          **argv;
+main(int argc, char **argv)
 {
-        FILE           *ifp = stdin;
-        char           *usage = "[-windows] [-os2] [ppmfile]";
-        int             class = C_OS2;
+        FILE *ifp = stdin;
 
-        int             argn;
-        int             rows;
-        int             cols;
-        int             colors;
-        int             i;
-        pixval          maxval;
-        colorhist_vector chv;
-        pixval          Red[MAXCOLORS];
-        pixval          Green[MAXCOLORS];
-        pixval          Blue[MAXCOLORS];
+        int rows;
+        int cols;
+        int colors;
+        pixval maxval;
+        int minimum_bpp;
+        int bits_per_pixel;
+        enum colortype colortype;
 
         pixel** pixels;
         colorhash_table cht;
-
+        /* 'Red', 'Green', and 'Blue' are the color map for the BMP file,
+           with indices the same as in 'cht', above.
+        */
+        unsigned char Red[MAXCOLORS], Green[MAXCOLORS], Blue[MAXCOLORS];
 
         ppm_init(&argc, argv);
 
-        argn = 1;
+        parse_command_line(argc, argv, &cmdline);
 
-        while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0')
-        {
-                if (pm_keymatch(argv[argn], "-windows", 2))
-                        class = C_WIN;
-                else if (pm_keymatch(argv[argn], "-os2", 2))
-                        class = C_OS2;
-                else
-                        pm_usage(usage);
-                ++argn;
-        }
-
-        if (argn < argc)
-        {
-                ifp = pm_openr(argv[argn]);
-                ++argn;
-        }
-
-        if (argn != argc)
-        {
-                pm_usage(usage);
-        }
+        ifp = pm_openr(cmdline.input_filename);
 
         pixels = ppm_readppm(ifp, &cols, &rows, &maxval);
 
         pm_close(ifp);
 
-#if 0
-        {
-                char *name;
-                switch (class)
-                {
-                case C_WIN:
-                        name = "a Windows";
-                        break;
-                case C_OS2:
-                        name = "an OS/2";
-                        break;
-                default:
-                        pm_error(er_internal, "report");
-                        break;
-                }
-                pm_message("generating %s BMP file", name);
-        }
-#endif
 
-        /* Figure out the colormap. */
-        pm_message("computing colormap...");
-        chv = ppm_computecolorhist(pixels, cols, rows, MAXCOLORS, &colors);
-        if (chv == (colorhist_vector) 0)
-                pm_error("too many colors - try doing a 'ppmquant %d'"
-                        , MAXCOLORS);
-        pm_message("%d colors found", colors);
+        analyze_colors((const pixel**)pixels, cols, rows, maxval, 
+                       &colors, &minimum_bpp, &cht, Red, Green, Blue);
 
-        /*
-         * Now turn the ppm colormap into the appropriate GIF
-         * colormap.
-         */
-        if (maxval > 255)
-        {
-                pm_message("maxval is not 255 - automatically rescaling colors");
-        }
-        for (i = 0; i < colors; ++i)
-        {
-                if (maxval == 255)
-                {
-                        Red[i] = PPM_GETR(chv[i].color);
-                        Green[i] = PPM_GETG(chv[i].color);
-                        Blue[i] = PPM_GETB(chv[i].color);
-                }
-                else
-                {
-                        Red[i] = (pixval) PPM_GETR(chv[i].color) * 255 / maxval;
-                        Green[i] = (pixval) PPM_GETG(chv[i].color) * 255 / maxval;
-                        Blue[i] = (pixval) PPM_GETB(chv[i].color) * 255 / maxval;
-                }
-        }
+        choose_colortype_bpp(cmdline, colors, minimum_bpp, &colortype, 
+                             &bits_per_pixel);
 
-        /* And make a hash table for fast lookup. */
-        cht = ppm_colorhisttocolorhash(chv, colors);
-        ppm_freecolorhist(chv);
+        BMPEncode(stdout, cmdline.class, colortype, bits_per_pixel,
+                  cols, rows, (const pixel**)pixels, colors, cht,
+                  Red, Green, Blue);
 
-        /* All set, let's do it. */
-        BMPEncode(stdout, class
-                , cols, rows, pixels, colors, cht
-                ,Red, Green, Blue);
+        if (cht) 
+            ppm_freecolorhash(cht);
 
         pm_close(stdout);
 
         exit(0);
 }
+
+
+

@@ -13,6 +13,50 @@
 #include "pnm.h"
 
 
+struct cmdline_info {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    int n_input_file;  /* Number of input files */
+    char **input_filespec;  /* Filespecs of input files */
+    int allimages;  /* He wants info on all images in each file */
+} cmdline;
+
+
+
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to as as the argv array.
+-----------------------------------------------------------------------------*/
+    optStruct *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions2 on how to parse our options.
+         */
+    optStruct2 opt;
+
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENTRY(0,   "allimages", OPT_FLAG,   &cmdline_p->allimages,     0);
+
+    /* Set the defaults */
+    cmdline_p->allimages = FALSE;
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    pm_optParseOptions2(&argc, argv, opt, 0);
+        /* Uses and sets argc, argv, and all of *cmdline_p. */
+
+    cmdline_p->input_filespec = argv + 1;
+    cmdline_p->n_input_file = argc - 1;
+}
+
+
+
 static void
 dump_header(const int format, const int cols, const int rows, 
             const int maxval) {
@@ -46,38 +90,62 @@ dump_header(const int format, const int cols, const int rows,
 
 
 static void
-describe_one(const char * const name, FILE *file) {
+describe_one_file(const char * const name, FILE *file, const int allimages) {
 
     xelval maxval;
     int rows, cols, format;
     enum pm_check_code check_retval;
+    int image_no;  /* Sequence number of current image in file.  First = 0 */
+    int done;  /* No more images we must describe */
     
-    printf( "%s:\t", name );
+    done = FALSE;  /* At least one image is required */
+    for (image_no = 0; !done; image_no++) {
+        xel *xelrow;
 
-    pnm_readpnminit( file, &cols, &rows, &maxval, &format );
+        if (allimages)
+            printf("%s:\tImage %d:\t", name, image_no);
+        else 
+            printf( "%s:\t", name );
 
-    dump_header(format, cols, rows, maxval);
+        pnm_readpnminit( file, &cols, &rows, &maxval, &format );
 
-    pnm_check(file, PM_CHECK_BASIC, format, cols, rows, maxval, &check_retval);
-    if (check_retval == PM_CHECK_TOO_LONG)
-        printf("%s:\tFile continues after end of first image.\n", name);
+        dump_header(format, cols, rows, maxval);
+
+        pnm_check(file, PM_CHECK_BASIC, format, cols, rows, maxval, 
+                  &check_retval);
+        if (allimages) {
+            int eof;
+            int row;
+            xelrow = pnm_allocrow(cols);
+            for (row = 0; row < rows; row++) 
+                pnm_readpnmrow(file, xelrow, cols, maxval, format);
+            pnm_freerow(xelrow);
+            pnm_nextimage(file, &eof);
+            done = eof;
+        } else
+            done = TRUE;
+    }
 }
+
 
 
 int
 main(int argc, char *argv[]) {
 
-    int argn;
+    int i;
     FILE* ifp;
 
     pnm_init( &argc, argv );
 
-    if ( argc == 1 )
-        describe_one( "stdin", stdin );
+    parse_command_line(argc, argv, &cmdline);
+
+    if ( cmdline.n_input_file == 0 )
+        describe_one_file( "stdin", stdin, cmdline.allimages );
     else {
-        for ( argn = 1; argn < argc; ++argn ) {
-            ifp = pm_openr( argv[argn] );
-            describe_one( argv[argn], ifp );
+        for ( i = 0; i < cmdline.n_input_file; i++ ) {
+            ifp = pm_openr( cmdline.input_filespec[i] );
+            describe_one_file( cmdline.input_filespec[i], ifp, 
+                               cmdline.allimages );
             pm_close( ifp );
 	    }
 	}

@@ -99,6 +99,8 @@ libtiff.a: ${OBJS}
 libtiff.so: libtiff.so.3.5.4
 	rm -f $@
 	ln -s $< $@
+# SONAME is part of LDSHLIB in the link below.
+SONAME = libtiff.so.3
 libtiff.so.3.5.4: ${OBJS}
 	$(LD) $(LDSHLIB) -o $@ -lm ${OBJS}
 

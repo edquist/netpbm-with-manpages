@@ -175,7 +175,7 @@ putrow( )
     putitem ();
   outcol = 0;
   if (linerepeat == -1 || linerepeat == 255
-      || bcmp (outrow, lastrow, outmax) != 0)
+      || memcmp (outrow, lastrow, outmax) != 0)
     {
       unsigned char *temp;
       if (linerepeat != -1) /* Unless first line */

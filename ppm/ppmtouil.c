@@ -81,13 +81,13 @@ main( argc, argv )
 	if ( out_name[0] == '\0' )
 	    {
 	    (void) strcpy( out_name, argv[argn] );
-	    cp = index( out_name, '.' );
+	    cp = strchr( out_name, '.' );
 	    if ( cp != 0 )
 		*cp = '\0';	/* remove extension */
 	    if ( strcmp( out_name, "-" ) == 0 )
 		(void) strcpy( out_name, "noname" );
 	    /* Remove trailing _icon in name. */
-	    cp = rindex( out_name, '_' );
+	    cp = strrchr( out_name, '_' );
 	    if ( cp != (char*) 0 &&
 		 cp[1] == 'i' && cp[2] == 'c' && cp[3] == 'o' &&
 		 cp[4] == 'n' && cp[5] == '\0' )

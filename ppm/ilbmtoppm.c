@@ -1066,7 +1066,7 @@ PCHG_MakeMask(PCHG, data, datasize, newdata)
 #ifdef DEBUG
     pm_message("%ld bytes for line mask", bytes);
 #endif
-    bcopy(data, mask, bytes);
+    memcpy(mask, data, bytes);
 
     *newdata = (data + bytes);
     return mask;

@@ -13,7 +13,7 @@ PBMDIR = $(SRCDIR)/pbm
 INCLUDEPBM = -I$(PBMDIR)
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
-NETPBMLIBS = $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM) $(PPMDIR)/$(LIBPPM)
+NETPBMLIBS = $(PPMDIR)/$(LIBPPM) $(PGMDIR)/$(LIBPGM) $(PBMDIR)/$(LIBPBM) 
 
 ifeq ($(JPEGLIB_DIR),NONE)
   JPEGLD =
@@ -63,13 +63,17 @@ MP_MISC = Makefile huff.table parse_huff.pl
 .PHONY: all merge
 all merge: ppmtompeg
 
-ppmtompeg: $(MP_ALL_OBJS) $(NETPBMLIBS)
-	$(LD) -o $@ $(LDFLAGS) $(INCLUDE) \
-	  $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(NETWORKLD) -lm
+LIBOPT=$(SRCDIR)/libopt
 
-profile: $(MP_ALL_OBJS) $(NETPBMLIBS)
+ppmtompeg: $(MP_ALL_OBJS) $(NETPBMLIBS) $(LIBOPT)
+	$(LD) -o $@ $(LDFLAGS) $(INCLUDE) \
+	  $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(NETWORKLD) -lm \
+	  $(CDEBUG)
+
+profile: $(MP_ALL_OBJS) $(NETPBMLIBS) $(LIBOPT)
 	$(LD) -o $@ -Bstatic -pg $(LDFLAGS) $(INCLUDE) \
-	  $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(NETWORKLD) -lm
+	  $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(NETWORKLD) -lm \
+	  $(CDEBUG)
 
 
 $(MP_ALL_OBJS) headers.o:%.o:%.c

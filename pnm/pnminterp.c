@@ -16,27 +16,29 @@
  * Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
-/* this is basically a hacked copy of zgv's readpnm.c,
- * with the write_interp_line() function based on the
- * scaling-with-interpolation code from zgv's vgadisp.c.
- */
+#define _POSIX_C_SOURCE 2
+    /* Make sure getopt() is in unistd.h */
 
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <ctype.h>
+#include "pnm.h"
 
 
 /* prototypes */
 void usage(void);
-void read_pnm_line(FILE *in,unsigned char *ptr,
-	int width,int raw,int sub,int maxval);
-void ditch_line(FILE *in);
-int read_next_number(FILE *in);
-void write_interp_line(unsigned char *linebuf,unsigned char *outbuf,
-	int width,int bytepp,int scale);
-
+static void interp(FILE *in, const int cols, const int rows, 
+                   const xelval maxval, const int format,
+                   const int output_format,
+                   const int scale, const int edge_mode);
+static void 
+write_interp_line(const xel * const curline,
+                  const xel * const nextline, 
+                  xel * const outbuf,
+                  const int cols,const xelval maxval, const int format,
+                  const int scale, const int edge_mode);
 
 /* drop one (source) pixel at right/bottom edges. */
 #define EDGE_DROP		1
@@ -54,10 +56,13 @@ int edge_mode=EDGE_NON_INTERP;
 int main(int argc,char *argv[])
 {
 FILE *in=stdin;
-unsigned char *linebuf,*curline,*nextline,*outbuf;
-int c,sub,raw,w,h,maxval,bytepp,y;
+
+int rows, cols, format, output_format;
+xelval maxval;
 int scale;
 int done=0,left;
+
+pnm_init(&argc, argv);
 
 opterr=0;
 
@@ -89,103 +94,33 @@ scale=atoi(argv[argc-left]);
 if(scale<2)
   fprintf(stderr,"pnminterp: scale must be at least 2.\n"),exit(1);
 
-if(left==2 && (in=fopen(argv[argc-1],"rb"))==NULL)
-  fprintf(stderr,"pnminterp: couldn't open file.\n"),exit(1);
+if(left==2)
+  in=pm_openr(argv[argc-1]);
 
-c=fgetc(in);
-sub=fgetc(in)-48;
-if(c!='P' || sub<1 || sub>6)
-  fprintf(stderr,"pnminterp: not a PNM file.\n"),exit(1);
+pnm_readpnminit(in,&cols,&rows,&maxval,&format);
 
-fgetc(in);
-
-raw=0;
-if(sub>3)
-  {
-  raw=1;
-  sub-=3;
-  }
-
-bytepp=(sub==3)?3:1;
-
-w=read_next_number(in);
-h=read_next_number(in);
-
-if(w==0 || h==0)
-  fprintf(stderr,"pnminterp: bad width and/or height.\n"),exit(1);
-
-/* separate error for this, because it's not *bad* as such */
-if(w==1 || h==1)
+if(cols==1 || rows==1)
   fprintf(stderr,"pnminterp: width/height must both be >=2.\n"),exit(1);
 
-if(sub==1)
-  maxval=1;
-else
-  if((maxval=read_next_number(in))==0)
-    fprintf(stderr,"pnminterp: bad maxval.\n"),exit(1);
-
-/* to interpolate we only actually need the current line and the
- * next line in memory. Also need single-scaled-up-line buffer
- * for interp_line() though.
- */
-if((linebuf=malloc(w*bytepp*2))==NULL || (outbuf=malloc(w*bytepp*scale))==NULL)
-  fprintf(stderr,"pnminterp: out of memory.\n"),exit(1);
-
-curline=linebuf;
-nextline=linebuf+w*bytepp;
-
-/* read in the first line (normally we read in the `next' line;
- * this gives us an initial `current' one).
- */
-read_pnm_line(in,curline,w,raw,sub,maxval);
-
-/* usual filter message when reading PBM but writing PGM: */
-if(sub==1)
+if(PNM_FORMAT_TYPE(format)==PBM_TYPE) {
+  output_format=PGM_TYPE;
+  /* usual filter message when reading PBM but writing PGM: */
   fprintf(stderr,"pnminterp: promoting from PBM to PGM\n");
+} else {
+  output_format=PPM_TYPE;
+}
+pnm_writepnminit(stdout,
+                 (cols-(edge_mode==EDGE_DROP))*scale,
+                 (rows-(edge_mode==EDGE_DROP))*scale,
+                 maxval, output_format, 0);
 
-printf("P%d\n%d %d\n255\n",5+(bytepp==3),
-	(w-(edge_mode==EDGE_DROP))*scale,
-	(h-(edge_mode==EDGE_DROP))*scale);
+interp(in,cols,rows,maxval,format,output_format,scale,edge_mode);
 
-for(y=1;y<=h;y++)
-  {
-  if(y==h)
-    {
-    /* last line is about to be output. there is no further `next line'.
-     * if EDGE_DROP, we stop here, with output of h-1 rows.
-     * if EDGE_INTERP_TO_BLACK we make next line black.
-     * if EDGE_NON_INTERP (default) we make it a copy of the current line.
-     */
-    if(edge_mode==EDGE_DROP)
-      break;
-    
-    if(edge_mode==EDGE_INTERP_TO_BLACK)
-      memset(nextline,0,w*bytepp);
-    else	/* EDGE_NON_INTERP */
-      memcpy(nextline,curline,w*bytepp);
-    }
-  else
-    {
-    /* read a line. */
-    read_pnm_line(in,nextline,w,raw,sub,maxval);
-    }
-  
-  /* output curline interpolated towards nextline. */
-  write_interp_line(linebuf,outbuf,w,bytepp,scale);
-  
-  /* it would be quicker to flip the curline/nextline pointers rather
-   * than copying memory, but write_interp_line effectively needs a
-   * two-line image to work on.
-   */
-  memcpy(curline,nextline,w*bytepp);
-  }
-
-free(outbuf);
-free(linebuf);
-if(in!=stdin) fclose(in);
+pm_close(in);
 
 exit(0);
 }
+
 
 
 void usage(void)
@@ -203,105 +138,86 @@ exit(0);
 }
 
 
-void read_pnm_line(FILE *in,unsigned char *ptr,
-	int width,int raw,int sub,int maxval)
-{
-int c,i,n,x,red,grn,blu;
 
-for(x=0;x<width;x++)
+static void interp(FILE *in,const int cols,const int rows, 
+                   const xelval maxval,const int format,
+                   const int output_format,
+                   const int scale,const int edge_mode) 
+{
+  xel *linebuf1, *linebuf2;  /* Input buffers for two ros at a time */
+  xel *curline, *nextline;   /* Pointers to one of the two above buffers */
+  xel *outbuf;   /* One-row output buffer */
+  int row;
+
+  linebuf1=pnm_allocrow(cols);
+  linebuf2=pnm_allocrow(cols);
+  outbuf=pnm_allocrow(cols*scale);
+
+  curline=linebuf1;
+  nextline=linebuf2;
+  pnm_readpnmrow(in,curline,cols,maxval,format);
+
+  for(row=1;row<=rows;row++)
   {
-  if(raw)
-    switch(sub)
+    if(row==rows)
       {
-      case 1: /* PBM */
-        c=fgetc(in);
-        for(i=0,n=128;i<8 && x+i<width;i++,n>>=1)
-          *ptr++=(c&n)?0:255;
-        x+=7;
+      /* last line is about to be output. there is no further `next line'.
+       * if EDGE_DROP, we stop here, with output of rows-1 rows.
+       * if EDGE_INTERP_TO_BLACK we make next line black.
+       * if EDGE_NON_INTERP (default) we make it a copy of the current line.
+       */
+      if(edge_mode==EDGE_DROP)
         break;
-      case 2: /* PGM */
-        *ptr++=(fgetc(in)*255)/maxval;
-        break;
-      case 3: /* PPM */
-        red=(fgetc(in)*255)/maxval;
-        grn=(fgetc(in)*255)/maxval;
-        blu=(fgetc(in)*255)/maxval;
-        *ptr++=red; *ptr++=grn; *ptr++=blu;
+      
+      if(edge_mode==EDGE_INTERP_TO_BLACK) 
+        {
+        int col;
+        for (col=0; col < cols; col++)
+          PNM_ASSIGN1(nextline[col], 0);
+        } 
+      else 
+        { /* EDGE_NON_INTERP */
+        int col;
+        for (col=0; col < cols; col++)
+          nextline[col] = curline[col];
+        }
       }
-  else
-    switch(sub)
-      {
-      case 1:
-        do
-          if((c=fgetc(in))=='#') ditch_line(in);
-        while(c!='0' && c!='1');
-        *ptr++=(c=='1')?0:255;
-        break;
-      case 2:
-        *ptr++=(read_next_number(in)*255)/maxval;
-        break;
-      case 3:
-        red=(read_next_number(in)*255)/maxval;
-        grn=(read_next_number(in)*255)/maxval;
-        blu=(read_next_number(in)*255)/maxval;
-        *ptr++=red; *ptr++=grn; *ptr++=blu;
-      }
-  }
-}
-
-
-void ditch_line(FILE *in)
-{
-int c;
-
-while((c=fgetc(in))!='\n' && c!=EOF);
-}
-
-
-/* for text-style PNM files, i.e. P[123].
- * we take an extremely generous outlook - anything other than a decimal
- * digit is considered whitespace.
- * and as per p[bgp]m(5), comments can start anywhere.
- */
-int read_next_number(FILE *in)
-{
-int c,num,in_num,gotnum;
-
-num=0;
-in_num=gotnum=0;
-
-do
-  {
-  if(feof(in)) return(0);
-  if((c=fgetc(in))=='#')
-    ditch_line(in);
-  else
-    if(isdigit(c))
-      num=10*num+c-49+(in_num=1);
     else
-      gotnum=in_num;
+      {
+      pnm_readpnmrow(in,nextline,cols,maxval,format);
+      }
+    
+    /* interpolate curline towards nextline into outbuf */
+    write_interp_line(curline,nextline,outbuf,cols,maxval,format,
+                      scale,edge_mode);
+    {
+      /* Advance "next" line to "current" line by switching line buffers */
+      xel *tmp;
+      tmp=curline;
+      curline=nextline;
+      nextline=tmp;
+    }
   }
-while(!gotnum);  
-
-return(num);
+  pnm_freerow(outbuf);
+  pnm_freerow(linebuf2);
+  pnm_freerow(linebuf1);
 }
 
 
-void write_interp_line(unsigned char *linebuf,unsigned char *outbuf,
-	int width,int bytepp,int scale)
+
+void write_interp_line(const xel * const curline,
+                       const xel * const nextline, 
+                       xel * const outbuf,
+                       const int cols,const xelval maxval,const int format,
+                       const int scale,const int edge_mode)
 {
-static unsigned char blackcol[]={0,0,0};
-int x,y,i;
-int inextpix=1;
-int a1,a2,a3,a4,in_rg,in_dn,in_dr;
-int wp=width*bytepp,sci=scale*inextpix;
+int row;
+int a1,a2,a3,a4;
 int scaleincr=0,subpix_xpos,subpix_ypos,sxmulsiz,symulsiz,simulsiz=0;
 int sisize=0,sis2=0;
-unsigned char *ptr1,*ptr2,*ptr3,*ptr4,*dst;
-int swidth=width*scale,swidth_bytes;
+int swidth=cols*scale;
 
 if(edge_mode==EDGE_DROP) swidth-=scale;
-swidth_bytes=swidth*bytepp;
 
 sisize=0;
 while(sisize<256) sisize+=scale;
@@ -309,57 +225,73 @@ scaleincr=sisize/scale;
 simulsiz=scaleincr*sisize;
 sis2=sisize*sisize;
 
-for(y=0;y<scale;y++)
+for(row=0;row<scale;row++)
   {
-  /* This has been hacked into unreadability in an attempt to get it
-   * as fast as possible.
-   * It's still really slow. :-(
-   */
+  int col, outcol;
+
+  col=0;
   
-  in_rg=inextpix*bytepp;
-  in_dn=inextpix*wp;
-  in_dr=in_dn+in_rg;
-  subpix_ypos=(y%scale)*scaleincr;
+  subpix_ypos=(row%scale)*scaleincr;
   subpix_xpos=0;
-  
-  ptr1=linebuf;
-  ptr2=ptr1+in_rg;
-  ptr3=ptr1+in_dn;
-  ptr4=ptr1+in_dr;
   
   symulsiz=sisize*subpix_ypos;
   sxmulsiz=sisize*subpix_xpos;
   
-  dst=outbuf;
-  
-  for(x=0;x<swidth;x++)
+  for(outcol=0;outcol<swidth;outcol++)
     {
     a3=symulsiz-(a4=subpix_xpos*subpix_ypos);
     a2=sxmulsiz-a4;
     a1=sis2-sxmulsiz-symulsiz+a4;
-    
-    for(i=0;i<bytepp;i++)
-      *dst++=(ptr1[i]*a1+ptr2[i]*a2+
-              ptr3[i]*a3+ptr4[i]*a4)/sis2;
-    
+
+    if (col >= cols-1) 
+      {
+        /* We're at the edge -- nothing to the right of us. */
+          if(edge_mode==EDGE_INTERP_TO_BLACK)
+              /* assume column to the right of us is black. */
+              PPM_ASSIGN(outbuf[outcol], 
+                         (PPM_GETR(curline[col])*a1+
+                          PPM_GETR(nextline[col])*a3)/sis2,
+                         (PPM_GETG(curline[col])*a1+
+                          PPM_GETG(nextline[col])*a3)/sis2,
+                         (PPM_GETB(curline[col])*a1+
+                          PPM_GETB(nextline[col])*a3)/sis2
+                  );
+          else	/* EDGE_NON_INTERP */
+              /* assume column to the right of us is the same as this one */
+              PPM_ASSIGN(outbuf[outcol], 
+                         (PPM_GETR(curline[col])*(a1+a2)+
+                          PPM_GETR(nextline[col])*(a3+a4))/sis2,
+                         (PPM_GETG(curline[col])*(a1+a2)+
+                          PPM_GETG(nextline[col])*(a3+a4))/sis2,
+                         (PPM_GETB(curline[col])*(a1+a2)+
+                          PPM_GETB(nextline[col])*(a3+a4))/sis2
+                  );
+      } else {
+          /* Use the column to the right (col+1) in the interpolation */
+
+          PPM_ASSIGN(outbuf[outcol], 
+                     (PPM_GETR(curline[col])*a1+
+                      PPM_GETR(curline[col+1])*a2+
+                      PPM_GETR(nextline[col])*a3+
+                      PPM_GETR(nextline[col+1])*a4)/sis2,
+                     (PPM_GETG(curline[col])*a1+
+                      PPM_GETG(curline[col+1])*a2+
+                      PPM_GETG(nextline[col])*a3+
+                      PPM_GETG(nextline[col+1])*a4)/sis2,
+                     (PPM_GETB(curline[col])*a1+
+                      PPM_GETB(curline[col+1])*a2+
+                      PPM_GETB(nextline[col])*a3+
+                      PPM_GETB(nextline[col+1])*a4)/sis2
+              );
+      }
     subpix_xpos+=scaleincr;
     sxmulsiz+=simulsiz;
     if(subpix_xpos>=sisize)
       {
       subpix_xpos=sxmulsiz=0;
-      ptr1+=bytepp; ptr2+=bytepp; ptr3+=bytepp; ptr4+=bytepp;
-      }
-    
-    if(edge_mode!=EDGE_DROP && x>=swidth-sci)
-      {
-      if(edge_mode==EDGE_INTERP_TO_BLACK)
-        ptr2=ptr4=blackcol;
-      else	/* EDGE_NON_INTERP */
-        ptr2-=bytepp,ptr4-=bytepp;	/* horiz interp with self */
+      col++;
       }
     }
-  
-  if(fwrite(outbuf,1,swidth_bytes,stdout)!=swidth_bytes)
-    fprintf(stderr,"pnminterp: error writing output.\n"),exit(1);
+  pnm_writepnmrow(stdout,outbuf,swidth,maxval,format,0);
   }
 }

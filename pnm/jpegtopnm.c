@@ -36,6 +36,9 @@
     
 *****************************************************************************/
 
+#define _BSD_SOURCE 1
+    /* Make sure strdup() is in string.h */
+
 #include <ctype.h>		/* to declare isprint() */
 #include <string.h>
 #include <stdlib.h>

@@ -42,6 +42,9 @@
   version than if you specify the library file explicitly.
 
 -----------------------------------------------------------------------------*/
+#define _BSD_SOURCE 1
+    /* Make sure strdup() is in stdio.h */
+
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>

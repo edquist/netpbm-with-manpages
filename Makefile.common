@@ -91,7 +91,7 @@ $(MERGENAME).o: $(MERGENAME).c merge.h
 
 $(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< $(MERGE_OBJECTS) \
-          `$(LIBOPT) $(NETPBMLIBS)` -lm
+          `$(LIBOPT) $(NETPBMLIBS)` -lm $(CDEBUG)
 
 
 # BUILDING NETPBM LIBRARIES
@@ -122,13 +122,17 @@ lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)
 	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
 	-ranlib $@
 
-# Some maintenance notes about $(INSTALL):  Some install programs can install
-# multiple files in one shot; others can take only one file at a time.  Some
-# have a -c option; others ignore -c.  Some can take permissions in 
-# mnemonic form (u=rwx,go=rx); others can't, but all take the encoded form 
-# (755).  Some have a -d option to install directories and never install them
-# implicitly.  Others create directories only implicitly.  Installbsd needs
-# a space in "-m 755".  Others don't care.  2000.05.17.
+# Some maintenance notes about $(INSTALL): Some install programs can
+# install multiple files in one shot; others can take only one file at
+# a time.  Some have a -c option; others ignore -c.  Some can take
+# permissions in mnemonic form (u=rwx,go=rx); others can't, but all
+# take the encoded form (755).  Some have a -d option to install
+# directories and never install them implicitly.  Others create
+# directories only implicitly.  Installbsd and OSF1 Install need a
+# space in "-m 755".  Others don't care.  2000.05.17.  OSF1 Install
+# takes only one parameter: the source file.  It picks a destination
+# directory by default, or you can specify it with a -f option.
+# 2000.06.15
 
 
 # Before Netpbm 8.4, we did hard links instead of symbolic.  A user
@@ -138,16 +142,18 @@ lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)
 install.merge.common: $(MERGENAME) $(NOMERGEBINARIES) install.script
 	cd $(INSTALLBINARIES) ; rm -f $(BINARIES) $(MERGE_ALIASES)
 ifneq ($(MERGENAME)x,x)
-	$(INSTALL) -s -m $(INSTALL_PERM_BIN) $(MERGENAME) $(INSTALLBINARIES)
+	$(INSTALL) -c -s -m $(INSTALL_PERM_BIN) $(MERGENAME) $(INSTALLBINARIES)
 	cd $(INSTALLBINARIES) ; \
 	   for i in $(MERGEBINARIES) $(MERGE_ALIASES) ; \
              do ln -s $(MERGENAME)$(EXE) $$i ; \
              done
 endif
+ifneq ($(NOMERGEBINARIES)x,x)
 	for x in $(NOMERGEBINARIES); \
         do \
            $(INSTALL) -c -s -m $(INSTALL_PERM_BIN) $$x $(INSTALLBINARIES); \
 	done
+endif
 
 # INSTALLING
 

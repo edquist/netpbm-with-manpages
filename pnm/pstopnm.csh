@@ -128,6 +128,9 @@ while ($#argv > 0)
     case -f*:	# -forceplain
 	set filtertail = ""
 	breaksw
+    case -s*:	# -stdout
+	set goto_stdout
+	breaksw
     case -v*:	# -verbose
 	set verb
 	breaksw
@@ -262,10 +265,15 @@ else
     set ury = `(echo "scale=4";echo "$ury + ($xsize *72/$xres - $sx)/2")|bc -l`
     set pstrans = "90 rotate $llx neg $ury neg translate"
 endif
-
+   
+if ($?goto_stdout) then
+    set outfile = "-"
+else
+    set outfile = $ppmfile%03d.$filterhead 
+endif
 
 if ($?verb) then
-    echo "sx = $sx"
+    echo "sx = $sx" 
     echo "sy = $sy"
     echo "xres  = $xres"
     echo "yres  = $yres"
@@ -280,11 +288,11 @@ if ($?verb) then
     echo "PS header: $pstrans"
 endif
 
-echo "${progname}: writing $filterhead file(s)"
+echo "${progname}: writing $filterhead file(s)" 1>&2
 
 echo $pstrans | \
 	gs -sDEVICE=${filterhead}${filtertail} \
-	   -sOutputFile=$ppmfile%03d.$filterhead \
+	   -sOutputFile=$outfile \
 	   -g${xsize}x${ysize} \
 	   -r${xres}x${yres} \
 	   -q - $psfile 

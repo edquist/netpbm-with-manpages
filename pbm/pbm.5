@@ -5,7 +5,7 @@ pbm - portable bitmap file format
 The portable bitmap format is a lowest common denominator monochrome
 file format.
 .IX "PBM file format"
-IT serves as the common language of a large family of bitmap
+It serves as the common language of a large family of bitmap
 conversion filters.  Because the format pays no heed to efficiency,
 it is simple and general enough that one can easily develop programs
 to convert to and from just about any other graphics format, or to 
@@ -16,7 +16,15 @@ transmit it to someone -- it's too expensive and not expressive enough
 for that.  It's just an intermediary format.  In it's purest use, it
 lives only in a pipe between two other programs.
 .PP
-The format definition is as follows:
+The format definition is as follows.
+.PP
+A PBM file consists of a sequence of one or more PBM images. There are
+no data, delimiters, or padding before, after, or between images.  A
+common subformat, and the only one defined before July 2000, has
+exactly one image.  Most tools to process PBM files ignore any data
+after the first image.
+.PP
+Each PBM image consists of the following:
 .IP - 2
 A "magic number" for identifying the file type.
 A pbm file's magic number is the two characters "P4".
@@ -57,6 +65,8 @@ here, because you can decode it by inspection.
 .PP
 The difference is:
 .IP - 2
+There is exactly one image in a file.
+.IP - 2
 The "magic number" is "P1" instead of "P4".
 .IP - 2
 Each pixel in the raster is represented by a byte containing ASCII '1' or '0',
@@ -84,7 +94,8 @@ P1
 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 .fi
 .PP
-You can generate the Plain PBM format from the regular PBM format with the
+You can generate the Plain PBM format from the regular PBM format
+(first image in the file only) with the
 .B pnmtoplainpnm
 program.
 

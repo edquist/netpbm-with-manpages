@@ -42,8 +42,7 @@ main( argc, argv )
     int argn;
     char* inf = NULL;
     FILE* ifp;
-    xel** xels;
-    register xel* xP;
+    const xel** xels;
     colorhist_vector chv;
     colorhash_table cht;
     unsigned short red[MAXCOLORS], grn[MAXCOLORS], blu[MAXCOLORS];
@@ -132,7 +131,7 @@ main( argc, argv )
     if ( argn != argc )
 	pm_usage( usage );
 
-    xels = pnm_readpnm( ifp, &cols, &rows, &maxval, &format );
+    xels = (const xel **) pnm_readpnm( ifp, &cols, &rows, &maxval, &format );
     pm_close( ifp );
 
     /* Check for grayscale. */
@@ -140,7 +139,7 @@ main( argc, argv )
 	{
 	case PPM_TYPE:
 	pm_message( "computing colormap..." );
-	chv = ppm_computecolorhist( xels, cols, rows, MAXCOLORS, &colors );
+	chv = ppm_computecolorhist((xel **) xels, cols, rows, MAXCOLORS, &colors );
 	if ( chv == (colorhist_vector) 0 )
 	    {
 	    pm_message(
@@ -279,20 +278,19 @@ main( argc, argv )
 	    {
 	    if ( cht == (colorhash_table) 0 )
 		{
-		for ( col = 0, xP = xels[row], tP = buf;
-		      col < cols; ++col, ++xP )
+		for ( col = 0, tP = buf; col < cols; ++col )
 		    {
 		    register xelval s;
 
-		    s = PPM_GETR( *xP );
+		    s = PPM_GETR( xels[row][col] );
 		    if ( maxval != 255 )
 			s = s * 255 / maxval;
 		    *tP++ = (unsigned char)s;
-		    s = PPM_GETG( *xP );
+		    s = PPM_GETG( xels[row][col] );
 		    if ( maxval != 255 )
 			s = s * 255 / maxval;
 		    *tP++ = (unsigned char)s;
-		    s = PPM_GETB( *xP );
+		    s = PPM_GETB( xels[row][col] );
 		    if ( maxval != 255 )
 			s = s * 255 / maxval;
 		    *tP++ = (unsigned char)s;
@@ -300,17 +298,17 @@ main( argc, argv )
 		}
 	    else
 		{
-		for ( col = 0, xP = xels[row], tP = buf;
-		      col < cols; ++col, ++xP )
+		for ( col = 0, tP = buf; col < cols; ++col )
 		    {
 		    register int s;
 
-		    s = ppm_lookupcolor( cht, xP );
+		    s = ppm_lookupcolor( cht, &xels[row][col] );
 		    if ( s == -1 )
 			pm_error(
 			    "color not found?!?  row=%d col=%d  r=%d g=%d b=%d",
-			    row, col, PPM_GETR( *xP ), PPM_GETG( *xP ),
-			    PPM_GETB( *xP ) );
+			    row, col, PPM_GETR( xels[row][col] ), 
+                PPM_GETG( xels[row][col] ),
+			    PPM_GETB( xels[row][col] ) );
 		    *tP++ = (unsigned char) s;
 		    }
 		}
@@ -325,9 +323,9 @@ main( argc, argv )
 	    bigger_maxval = pm_bitstomaxval( bitspersample );
 	    bitshift = 8 - bitspersample;
 	    byte = 0;
-	    for ( col = 0, xP = xels[row], tP = buf; col < cols; ++col, ++xP )
+	    for ( col = 0, tP = buf; col < cols; ++col )
 		{
-		s = PNM_GET1( *xP );
+		s = PNM_GET1( xels[row][col] );
 		if ( maxval != bigger_maxval )
 		    s = (long) s * bigger_maxval / maxval;
 		byte |= s << bitshift;

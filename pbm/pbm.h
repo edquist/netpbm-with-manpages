@@ -30,6 +30,8 @@ typedef unsigned char bit;
 /* Declarations of routines. */
 
 void pbm_init ARGS(( int* argcP, char* argv[] ));
+void
+pbm_nextimage(FILE *file, int * const eofP);
 
 #define pbm_allocarray(cols, rows) \
   ((bit**) pm_allocarray(cols, rows, sizeof(bit)))

@@ -29,6 +29,22 @@
  *
 \*/
 
+/* There is a specification of the Windows BMP format in  (2000.06.08)
+   
+   <http://www.daubnet.com/formats/BMP.html>
+
+   However, the format we have seen for Windows BMP files with 24 bit
+   truecolor is quite a bit different, and zgv seems to know it too:
+
+   The raster is 3 bytes per pixel, in the order G, B, R with each
+   row padded out to a multiple of 4 bytes.  The above document says
+   it is 4 bytes per pixel, in the order R, G, B, Z (zero).
+
+   And the colormap format is also different: Each color entry is in
+   the order B, G, R, Z whereas the document says R, G, B, Z.
+
+*/
+
 #ifndef _BMP_H_
 #define _BMP_H_
 
@@ -37,7 +53,7 @@
 /* prototypes */
 static unsigned long BMPlenfileheader ARGS((int class));
 static unsigned long BMPleninfoheader ARGS((int class));
-static unsigned long BMPlenrgbtable ARGS((int class, unsigned long bitcount, int cmapsize));
+static unsigned long BMPlencolormap ARGS((int class, unsigned long bitcount, int cmapsize));
 static unsigned long BMPlenline ARGS((int class, unsigned long bitcount, unsigned long x));
 static unsigned long BMPlenbits ARGS((int class, unsigned long bitcount, unsigned long x, unsigned long y));
 static unsigned long BMPlenfile ARGS((int class, unsigned long bitcount, int cmapsize, unsigned long x, unsigned long y));
@@ -84,41 +100,41 @@ BMPleninfoheader(class)
 }
 
 static unsigned long
-BMPlenrgbtable(class, bitcount, cmapsize)
-	int             class;
-	unsigned long   bitcount;
-	int		cmapsize;
-{
-	unsigned long   lenrgb;
+BMPlencolormap(const int class, const unsigned long bitcount, 
+               const int cmapsize) {
+
+	unsigned long lenrgb;
+    unsigned long lencolormap;
 
 	if (bitcount < 1)
-	{
-		pm_error(er_internal, "BMPlenrgbtable");
-		return 0;
-	}
-	switch (class)
-	{
-	case C_WIN:
-		lenrgb = 4;
-		break;
-	case C_OS2:
-		lenrgb = 3;
-		break;
-	default:
-		pm_error(er_internal, "BMPlenrgbtable");
-		return 0;
-	}
+		pm_error(er_internal, "BMPlencolormap");
+    else if (bitcount > 8) 
+        lencolormap = 0;
+    else {
+        switch (class)
+        {
+        case C_WIN:
+            lenrgb = 4;
+            break;
+        case C_OS2:
+            lenrgb = 3;
+            break;
+        default:
+            pm_error(er_internal, "BMPlencolormap");
+        }
 
-	if (cmapsize < 0) 
-	    return (1 << bitcount) * lenrgb;
-
-	return cmapsize * lenrgb;
+        if (cmapsize < 0) 
+            lencolormap = (1 << bitcount) * lenrgb;
+        else 
+            lencolormap = cmapsize * lenrgb;
+    }
+    return lencolormap;
 }
 
 /*
  * length, in bytes, of a line of the image
  * 
- * Evidently each row is padded on the right as needed to make it a
+ * Each row is padded on the right as needed to make it a
  * multiple of 4 bytes long.  This appears to be true of both
  * OS/2 and Windows BMP files.
  */
@@ -182,7 +198,7 @@ BMPoffbits(class, bitcount, cmapsize)
 {
 	return BMPlenfileheader(class)
 		+ BMPleninfoheader(class)
-		+ BMPlenrgbtable(class, bitcount, cmapsize);
+		+ BMPlencolormap(class, bitcount, cmapsize);
 }
 
 /* return the size of the BMP file in bytes */

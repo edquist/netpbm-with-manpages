@@ -1,5 +1,6 @@
+
                            N E T P B M
-                           Release 9.4
+                           Release 9.5
 
 Netpbm is a toolkit for conversion of images between a variety of
 different formats, as well as to allow a few basic image operations.
@@ -198,10 +199,10 @@ file by doing a catman -w -M <directory>, or makewhatis -w, or
 whatever the equivalent is on your system.  Without Whatis, you may
 have a hard time finding the Netpbm tools you have installed.
 
-There is a patch to Zgv 5.0 (expected to be part of Zgv 5.1) to allow
-it to work with the newer Netbpm formats with maxval > 255.  The patch
-is in the Netpbm source directory as zgv_bigmaxval.patch.  Zgv is a
-graphics file viewer.  See below.
+There is a patch to Zgv 5.0 to allow it to work with the newer Netbpm
+formats with maxval > 255.  If you have Zgv 5.1 or later, you don't
+need it.  The patch is in the Netpbm source directory as
+zgv_bigmaxval.patch.  Zgv is a graphics file viewer.  See below.
 
 
 INSTALLATION - SHARED LIBRARIES
@@ -274,6 +275,8 @@ options.
     jbigtopbm     convert JBIG BIE (compressed bitmap) to PBM
     pbmtojbig     convert PBM to JBIG BIE (compressed bitmap)
     hpcdtoppm     convert photo CD to PPM
+    pbmtowbmp     convert PBM to WAP (Wireless App Protocol) Wireless Bitmap
+    wbmptopbm     convert WAP (Wireless App Protocol) Wireless Bitmap to PBM
     pbmtomda      convert from PBM to Microdesign (for Amstrad PCWs)
     mdatopbm      convert from Microdesign (for Amstrad PCWs) to PBM
     atktopbm      convert Andrew Toolkit raster object to PBM
@@ -408,8 +411,9 @@ options.
     ppmrelief     run a Laplacian Relief filter on a PPM
     pnmarith      perform arithmetic on two portable anymaps
     pnmcat        concatenate portable anymaps
+    pnmpad        add borders to a portable anymap
+    pnmcomp       create composite (overlay) of two portable anymap images
     ppmmix        mix (overlay) two images.
-    pnmconvol     general MxN convolution on a portable anymap
     pnmcrop       crop all like-colored borders off a portable anymap
     pnmcut        select a rectangular region from a portable anymap
     pnmdepth      change the maxval in a portable anymap
@@ -427,11 +431,10 @@ options.
     pnmtile       replicate a portable anymap into a specified size
     pbmclean      remove lone pixels (snow) from a PBM image
     pnmalias      antialias a portable anymap image
-    pnmcomp       create composite (overlay) of two portable anymap images
-    pnmpad        add borders to a portable anymap
     ppmchange     change all of one color to another in PPM image
     ppmshift      shift lines of PPM image left or right a random amount
     ppmspread     move pixels of PPM image a random amount
+    pnmconvol     general MxN convolution on a portable anymap
     pbmlife       apply Conway's rules of Life to a PBM image
     ppmdist       map colors to high contrast grayscales arbitrarily
     ppmntsc       adjust colors so they are legal for NTSC or PAL television
@@ -450,11 +453,12 @@ options.
 
   MISCELLANEOUS
 
+    pnmsplit      split a multi-image PNM file into multiple 1-image files
+    pnmindex      build a visual index of a bunch of anymaps
     pgmbentley    Bentleyize a portable graymap
     pgmcrater     create cratered terrain by fractal forgery
     pgmoil        turn a portable graymap into an oil painting
     ppmforge      fractal forgeries of clouds, planets, and starry skies
-    pnmindex      build a visual index of a bunch of anymaps
     pgmkernel     generate a convolution kernel
     ppmtv         Make an image lined so it looks like an old TV
     
@@ -583,6 +587,13 @@ Tex, and web graphics production, as well as an embeddable and
 extendable vector graphic shell.  It uses the Netpbm facilities.
 See http://www.ivtools.org.
 
+Ilib is a C subroutine library with functions for adding text to an
+image (as you might do at a higher level with Pbmtext, Pnmcomp, etc.).
+It works with Netpbm input and output.  Find it at 
+<http://www.radix.net/~cknudsen/Ilib>.  Netpbm also includes character
+drawing functions in the Libppm library, but they do not have as fancy
+font capabilities (see Ppmlabel for an example of use of the Netpbm
+character drawing functions).
 
 pnm2ppa converts to HP's "Winprinter" format (for HP 710, 720, 820,
 1000, etc).  It is a superset of Netpbm's pbmtoppa and handles,

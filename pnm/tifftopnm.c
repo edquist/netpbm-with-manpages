@@ -34,6 +34,9 @@
   -Bryan 00.03.05
 */
 
+#define _BSD_SOURCE 1
+    /* Make sure strdup() is in string.h */
+
 #include <string.h>
 #include "pnm.h"
 #ifdef VMS

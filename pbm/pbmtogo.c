@@ -124,7 +124,7 @@ main( argc, argv )
          ** Else, increase the counter for the current buffer by one.
          */
         
-        if ((bcmp(buffer, diff, bytesperrow) != 0) || (row == 0)) {
+        if ((memcmp(buffer, diff, bytesperrow) != 0) || (row == 0)) {
             /*    
              **Since the data in the buffer has changed, send the
              **scan line repeat count to cause the old line(s) to

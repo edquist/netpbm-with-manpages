@@ -86,7 +86,7 @@ main( argc, argv )
 
     if ( mappixels == (pixel**) 0 )
 	{
-	color1 = index( color0, '-' );
+	color1 = strchr( color0, '-' );
 	if ( color1 == 0 )
 	    {
 	    color1 = color0;

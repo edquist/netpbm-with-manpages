@@ -21,7 +21,7 @@ main( argc, argv )
     register char* cp;
 
 again:
-    if ( ( cp = rindex( argv[0], '/' ) ) != (char*) 0 )
+    if ( ( cp = strrchr( argv[0], '/' ) ) != (char*) 0 )
 	++cp;
     else
 	cp = argv[0];

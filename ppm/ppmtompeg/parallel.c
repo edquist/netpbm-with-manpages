@@ -70,6 +70,9 @@
  *
  */
 
+#define _POSIX_SOURCE
+#define _POSIX_C_SOURCE 2
+    /* This makes sure pclose() is in stdio.h */
 
 /*==============*
  * HEADER FILES *
@@ -82,6 +85,7 @@
 #include <netinet/in.h>
 #include <unistd.h>
 #include <netdb.h>
+#include <stdio.h>
 #include <errno.h>
 #include <string.h>
 #include <signal.h>
@@ -509,7 +513,7 @@ SendRemoteFrame(frameNumber, bb)
     BitBucket *bb;
 {
     int	clientSocket;
-    u_long  data;
+    unsigned long data;
     int	    negativeFour = -4;
     time_t  tempTimeStart, tempTimeEnd;
 
@@ -560,7 +564,7 @@ NoteFrameDone(frameStart, frameEnd)
     int frameEnd;
 {
     int	clientSocket;
-    u_long  data;
+    unsigned long data;
     int	    negativeTwo = -2;
     time_t  tempTimeStart, tempTimeEnd;
 
@@ -606,7 +610,7 @@ int frameNumber;
   unsigned char   smallBuffer[1000];
   register int y;
   int	    numBytes;
-  u_long  data;
+  unsigned long data;
   char    fileName[256];
 
   Fsize_Note(frameNumber, yuvWidth, yuvHeight);
@@ -1451,7 +1455,7 @@ int portNum;
 int newPortNum;
 {
   int	clientSocket;
-  u_long  data;
+  unsigned long data;
 
   clientSocket = ConnectToSocket(hostName, portNum, &hostEntry);
 
@@ -1571,7 +1575,7 @@ void
 int id;
 {
   int	clientSocket;
-  u_long  data;
+  unsigned long data;
   time_t  tempTimeStart, tempTimeEnd;
 
   time(&tempTimeStart);
@@ -1604,7 +1608,7 @@ void
 int id;
 {
   int	clientSocket;
-  u_long  data;
+  unsigned long data;
   int	    negativeTwo = -2;
   int     ready;
 
@@ -1691,7 +1695,7 @@ static int
 int *portNumber;
 {
   int	    resultSocket;
-  u_short tempShort;
+  unsigned short tempShort;
   int	    result;
   struct sockaddr_in	nameEntry;
 
@@ -1749,7 +1753,7 @@ struct hostent **hostEnt;
 {
   int	resultSocket;
   int	    result;
-  u_short	    tempShort;
+  unsigned short tempShort;
   struct sockaddr_in  nameEntry;
 
   if ( (*hostEnt) == NULL ) {

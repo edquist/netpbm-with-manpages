@@ -21,8 +21,7 @@ main( argc, argv )
     char* argv[];
     {
     FILE* ifp;
-    xel** xels;
-    register xel* xP;
+    const xel** xels;
     char* dumpname;
     int argn, rows, cols, format, colors, i, row, col;
     int pseudodepth;
@@ -73,7 +72,7 @@ main( argc, argv )
     if ( argn != argc )
 	pm_usage( usage );
 
-    xels = pnm_readpnm( ifp, &cols, &rows, &maxval, &format );
+    xels = (const xel **) pnm_readpnm( ifp, &cols, &rows, &maxval, &format );
     lmaxval = (long) maxval;
     xmaxval = ( 1 << pseudodepth ) - 1;
     pm_close( ifp );
@@ -88,7 +87,8 @@ main( argc, argv )
 	    case PPM_TYPE:
 	    direct = 0;
 	    pm_message( "computing colormap..." );
-	    chv = ppm_computecolorhist( xels, cols, rows, xmaxval+1, &colors );
+	    chv = ppm_computecolorhist( (xel **) xels, cols, rows, xmaxval+1, 
+                                    &colors );
 	    if ( chv == (colorhist_vector) 0 )
 		{
 		pm_message(
@@ -267,24 +267,24 @@ main( argc, argv )
 	    switch ( PNM_FORMAT_TYPE(format) )
 		{
 		case PPM_TYPE:
-		for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
+		for ( col = 0; col < cols; ++col )
 		    {
 		    unsigned long ul;
 
-		    ul = ( ( PPM_GETR( *xP ) * xmaxval / lmaxval ) << 16 ) |
-			 ( ( PPM_GETG( *xP ) * xmaxval / lmaxval ) << 8 ) |
-			 ( PPM_GETB( *xP ) * xmaxval / lmaxval );
+		    ul = ( ( PPM_GETR( xels[row][col] ) * xmaxval / lmaxval ) << 16 ) |
+			 ( ( PPM_GETG( xels[row][col] ) * xmaxval / lmaxval ) << 8 ) |
+			 ( PPM_GETB( xels[row][col] ) * xmaxval / lmaxval );
 		    fwrite( &ul, sizeof(ul), 1, stdout );
 		    }
 		break;
 
 		default:
-		for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
+		for ( col = 0; col < cols; ++col )
 		    {
 		    unsigned long ul;
 		    register unsigned long val;
 
-		    val = PNM_GET1( *xP );
+		    val = PNM_GET1( xels[row][col] );
 		    ul = ( ( val * xmaxval / lmaxval ) << 16 ) |
 			 ( ( val * xmaxval / lmaxval ) << 8 ) |
 			 ( val * xmaxval / lmaxval );
@@ -303,9 +303,9 @@ main( argc, argv )
 	    bigger_maxval = pm_bitstomaxval( h11.bits_per_pixel );
 	    bitshift = 8 - h11.bits_per_pixel;
 	    byte = 0;
-	    for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
+	    for ( col = 0; col < cols; ++col )
 		{
-		s = PNM_GET1( *xP );
+		s = PNM_GET1( xels[row][col] );
 
 		/* More stupid hack. */
 		if ( PNM_FORMAT_TYPE(format) == PBM_TYPE )
@@ -327,8 +327,8 @@ main( argc, argv )
 	    }
 	else
 	    {
-	    for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
-		putchar( ppm_lookupcolor( cht, xP ) );
+	    for ( col = 0; col < cols; ++col)
+		putchar( ppm_lookupcolor( cht, &xels[row][col] ) );
 	    }
 
     exit( 0 );

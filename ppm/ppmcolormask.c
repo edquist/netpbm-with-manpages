@@ -1,6 +1,9 @@
 /* ppmcolormask.c - produce PBM mask of areas containing certain color
 */
 
+#define _BSD_SOURCE
+    /* This makes sure strdup() is in string.h */
+
 #include <string.h>
 #include "ppm.h"
 #include "pbm.h"

@@ -10,6 +10,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+#define _BSD_SOURCE 1   /* Make u_long, etc. defined in sys/types.h */
 #include <sys/types.h>
 #define HOST_FILLORDER FILLORDER_MSB2LSB
 #define HOST_BIGENDIAN	0

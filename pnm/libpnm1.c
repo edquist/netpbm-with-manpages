@@ -32,7 +32,16 @@ pnm_init( argcP, argv )
     ppm_init( argcP, argv );
     }
 
+void
+pnm_nextimage(FILE *file, int * const eofP) {
+    pm_nextimage(file, eofP);
+}
+
+
+
 xelval pnm_pbmmaxval = 1;
+
+
 
 void
 pnm_readpnminit( file, colsP, rowsP, maxvalP, formatP )

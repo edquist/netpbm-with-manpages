@@ -4,7 +4,7 @@ include $(SRCDIR)/Makefile.config
 LIBROOT = ppm
 LIBPPM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 3
+MIN = 5
 
 PGMDIR = $(SRCDIR)/pgm
 LIBPGM = libpgm.$(NETPBMLIBSUFFIX)

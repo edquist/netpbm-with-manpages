@@ -69,7 +69,7 @@ optFatalFunc(const char *format, ...)
  |                be ended using an element of type OPT_END.
  */
 static int
-optStructCount(optStruct opt[])
+optStructCount(const optStruct opt[])
 {
     int ret = 0;
 
@@ -93,7 +93,7 @@ optStructCount(optStruct opt[])
  |                the given string.
  */
 static int
-optMatch(optStruct opt[], const char *s, int lng)
+optMatch(const optStruct opt[], const char *s, int lng)
 {
     int        nopt, q, matchlen = 0;
     const char *p;
@@ -132,7 +132,7 @@ optMatch(optStruct opt[], const char *s, int lng)
  |  RETURNS       Pointer to static string.
  */
 static char *
-optString(optStruct *opt, int lng)
+optString(const optStruct * const opt, int lng)
 {
     static char ret[31];
 
@@ -157,13 +157,15 @@ optString(optStruct *opt, int lng)
  |  RETURNS       Boolean value.
  */
 static int
-optNeedsArgument(optStruct *opt)
+optNeedsArgument(const optStruct * const opt)
 {
     return opt->type == OPT_STRING
 	|| opt->type == OPT_INT
 	|| opt->type == OPT_UINT
 	|| opt->type == OPT_LONG
-	|| opt->type == OPT_ULONG;
+	|| opt->type == OPT_ULONG
+    || opt->type == OPT_FLOAT
+        ;
 }
 
 /*------------------------------------------------------------------------
@@ -200,7 +202,7 @@ argvRemove(int *argc, char *argv[], int i)
  |  RETURNS       Nothing. Aborts in case of error.
  */
 void
-optExecute(optStruct *opt, char *arg, int lng)
+optExecute(const optStruct * const opt, char *arg, int lng)
 {
     switch (opt->type) {
       case OPT_FLAG:
@@ -266,6 +268,22 @@ optExecute(optStruct *opt, char *arg, int lng)
 	      else
 		  *((unsigned long *) opt->arg) = tmp;
 	  }
+	  break;
+      }
+    case OPT_FLOAT: {
+      float tmp;
+	  char *e;
+	  
+	  tmp = strtod(arg, &e);
+	  if (*e)
+	      optFatal("invalid floating point number `%s'\n", arg);
+	  if (errno == ERANGE)
+	      optFatal("floating point number `%s' to `%s' out of range\n",
+		       arg, optString(opt, lng));
+      if (opt->flags & OPT_CALLFUNC)
+		  ((void (*)(float)) opt->arg)(tmp);
+      else
+		  *((float *) opt->arg) = tmp;
 	  break;
       }
 
@@ -429,3 +447,203 @@ optParseOptions(int *argc, char *argv[], optStruct opt[], int allowNegNum)
 	}
     }
 }
+
+
+static void
+parse_short_option_token(char *argv[], const int argc, const int ai,
+                         const optStruct opt_table[], 
+                         int * const tokens_consumed_p) {
+
+    char *o;  /* A short option character */
+    char *arg;
+    int mi;   /* index into option table */
+    unsigned char processed_arg;  /* boolean */
+        /* We processed an argument to one of the one-character options. 
+           This necessarily means there are no more options in this token
+           to process.
+           */
+
+    *tokens_consumed_p = 1;  /* initial assumption */
+
+    o = argv[ai] + 1;
+    processed_arg = 0;  /* initial value */
+    while (*o && !processed_arg) {
+		/* find matching option */
+		if ((mi = optMatch(opt_table, o, 0)) < 0)
+		    optFatal("unrecognized option `-%c'\n", *o);
+
+		/* does this option take an argument? */
+		if (optNeedsArgument(&opt_table[mi])) {
+		    /* option needs an argument. find it. */
+		    arg = o + 1;
+		    if (!*arg) {
+                if (ai + 1 >= argc)
+			    optFatal("option `%s' requires an argument\n",
+				     optString(&opt_table[mi], 0));
+			arg = argv[ai+1];
+            (*tokens_consumed_p)++;
+		    }
+		    processed_arg = 1;
+		} else 
+            arg = NULL;
+		/* perform the action of this option. */
+		optExecute(&opt_table[mi], arg, 0);
+		++o;
+    }
+}
+
+
+
+static void
+parse_long_option(char *argv[], const int argc, const int ai,
+                  const int namepos,
+                  const optStruct opt_table[], 
+                  int * const tokens_consumed_p) {
+
+    char *equals_arg;
+      /* The argument of an option, included in the same token, after a
+         "=".  NULL if no "=" in the token.
+         */
+    char *arg;     /* The argument of an option; NULL if none */
+    int mi;    /* index into option table */
+
+    /* The current token is an option, and its name starts at
+       Index 'namepos' in the argument.
+    */
+    *tokens_consumed_p = 1;  /* initial assumption */
+    /* find matching option */
+    if ((mi = optMatch(opt_table, &argv[ai][namepos], 1)) < 0)
+        optFatal("unrecognized option `%s'\n", argv[ai]);
+            
+    /* possibly locate the argument to this option. */
+    { 
+        char *p;
+        if ((p = strchr(argv[ai], '=')) != NULL)
+            equals_arg = p + 1;
+        else 
+            equals_arg = NULL;
+    }
+    /* does this option take an argument? */
+    if (optNeedsArgument(&opt_table[mi])) {
+        /* option needs an argument. find it. */
+        if (equals_arg)
+            arg = equals_arg;
+        else {
+            if (ai + 1 == argc)
+                optFatal("option `%s' requires an argument\n",
+                         optString(&opt_table[mi], 1));
+            arg = argv[ai+1];
+            (*tokens_consumed_p)++;
+        }
+    } else {
+        if (equals_arg)
+            optFatal("option `%s' doesn't allow an argument\n",
+                     optString(&opt_table[mi], 1));
+        else 
+            arg = NULL;
+    }
+    /* perform the action of this option. */
+    optExecute(&opt_table[mi], arg, 1);
+}
+
+
+
+/*------------------------------------------------------------------------
+ |  NAME          optParseOptions2
+ |
+ |  FUNCTION      Parse commandline options.
+ |
+ |  SYNOPSIS      #include "shhopt.h"
+ |                void optParseOptions2(int *argc, char *argv[],
+ |                                      optStruct2 opt, unsigned long flags);
+ |
+ |  INPUT         argc    Pointer to number of options.
+ |                argv    Array of option-/argument-strings.
+ |                opt     Structure describing option syntax.
+ |                flags   Result is undefined if not zero.
+ |                        For future expansion.
+ |
+ |  OUTPUT        argc    new argument count.
+ |                argv    array with arguments removed.
+ |
+ |  RETURNS       Nothing. Aborts in case of error.
+ |
+ |  DESCRIPTION   This function checks each option in the argv-array
+ |                against strings in the opt-array, and `executes' any
+ |                matching action. Any arguments to the options are
+ |                extracted and stored in the variables or passed to
+ |                functions pointed to by entries in opt.
+ |
+ |                This differs from optParseOptions in that it accepts
+ |                long options with just one hyphen and doesn't accept
+ |                any short options.  It also has accomodations for 
+ |                future expansion.
+ |
+ |                Options and arguments used are removed from the argv-
+ |                array, and argc is decreased accordingly.
+ |
+ |                Any error leads to program abortion.
+ */
+void
+optParseOptions2(int * const argc_p, char *argv[], const optStruct2 opt, 
+                 const unsigned long flags)
+{
+    int  ai;        /* argv index. */
+    int tokens_consumed;
+    unsigned char no_more_options;  /* boolean */
+        /* We've encountered the "no more options" token */
+
+    /*
+     *  Loop through all arguments.
+     */
+    no_more_options = 0;  /* initial value */
+    for (ai = 0; ai < *argc_p; ) {
+        if (no_more_options) 
+            /* Can't be an option -- there aren't any more */
+            ai++;
+        else if (argv[ai][0] != '-') 
+            /* Can't be an option -- doesn't start with a dash */
+            ai++;
+        else {
+            /* It starts with a dash -- could be an option */
+            if (argv[ai][1] == '\0') {
+                /* A dash by itself is not considered an option. */
+                ++ai;
+                tokens_consumed = 0;
+            } else if (opt.allowNegNum && isdigit(argv[ai][1])) {
+                /* It's a negative number parameter, not an option */
+                ++ai;
+                tokens_consumed = 0;
+            } else if (argv[ai][1] == '-') {
+                /* It starts with -- */
+                if (argv[ai][2] == '\0') {
+                    /* The entire thing is "--".  That means no more options */
+                    tokens_consumed = 1;
+                    no_more_options = 1;
+                } else 
+                    /* It's an option that starts with "--" */
+                    parse_long_option(argv, *argc_p, ai, 2,
+                                      opt.opt_table, &tokens_consumed);
+            } else {
+                if (opt.short_allowed) {
+                    /* It's a cluster of (one or more) short options */
+                    parse_short_option_token(argv, *argc_p, ai,
+                                             opt.opt_table, &tokens_consumed);
+                } else {
+                    /* It's a long option that starts with "-" */
+                    parse_long_option(argv, *argc_p, ai, 1,
+                                      opt.opt_table, &tokens_consumed);
+                }
+            
+            }
+            /* remove option and any argument from the argv-array. */
+            {
+                int i;
+                for (i = 0; i < tokens_consumed; i++)
+                    argvRemove(argc_p, argv, ai);
+            }
+        }
+    }
+}
+
+

@@ -1,7 +1,35 @@
+Jef Poskanzer (jef@acme.com) invented the PBM format in the 1980s to
+provide the computer graphics world with a common, trouble-free
+format, a lingua-franca, for bitmaps.  The format was designed to be
+simple enough that it could transmitted within an email message
+without any special encapsulating and survive any translations and
+recoding that an email message might go through and be easily
+extractable on the other end.
+
+In 1988, Jef Poskanzer distributed the forerunner of Netpbm, Pbmplus,
+which gathered together the various tools he had developed to work
+with PBM files.  These were mainly tools to convert between PBM and
+other existing graphics formats, making it possible to deal with the
+Tower Of Babel that had arisen with the proliferation of graphics
+formats.
+
+By the end of 1988, Jef had added the PGM and PPM formats and lots more
+tools to Pbmplus.
+
+In 1991, Jef added a variety of programs and code contributed by the
+user community, and then stopped maintaining Pbmplus.  Jef never
+formally renounced support for it, but simply didn't get around to
+distributing any updates for over a year.
+
+In 1993, Netpbm was developed to replace Pbmplus.  Netpbm was nothing
+more than a new release of Pbmplus, and named for the fact that people
+all over the world would maintain the package by submitting fixes and
+enhancements over the Net.  This was a time when such worldwide
+collaboration was still novel.
+
 Netpbm was developed, in 1993, to replace the former standard graphics
 conversion package Pbmplus, which was no longer being maintained and
-enhanced.  It was derived directly from Pbmplus, which was written by
-Jef Poskanzer, jef@acme.com.
+enhanced.
 
 Then Netpbm apparently fell into neglect with the last release by its
 regular maintainer in March 1994.  In September of 1995 Anthony
@@ -32,20 +60,55 @@ be maintaining Pbmplus.  He did a limited release of a beta version of
 it in November 1999.  A mailing list pbmplus@acme.com was active.
 Bryan learned of this effort's existence in March 2000.
 
-Pbmplus and Netpbm were originally part of the body of X/Windows
-contributed software, distributed on ftp.x.org (directory
-contrib/utilities).  Bryan didn't receive a response to a request to
-an inquiry to the ftp.x.org owner (at the address given on the site)
-as to the prospect of cleaning up the Netpbm related files there.  So
-Bryan instead made Metalab the new home of the source code.  But
-Metalab had pretty low quality too, and in April 2000 Bryan moved the
-package's home to Sourceforge.
+Pbmplus and Netpbm were once part of the body of X/Windows contributed
+software, distributed on ftp.x.org (directory contrib/utilities).
+Bryan didn't receive a response to a request to an inquiry to the
+ftp.x.org owner as to the prospect of cleaning up the Netpbm related
+files there.  So Bryan instead made Metalab the new home of the source
+code.  But Metalab had pretty low quality too, and in April 2000 Bryan
+moved the package's home to Sourceforge.
 
 
 
 
 CHANGE HISTORY BEGINNING WITH BRYAN'S RELEASE 8
 -----------------------------------------------
+
+00.07.01 BJH  Release 9.5
+
+              Extend formats to allow multiple images per file.  Add
+              -allimages option to pnmfile.  Add pnmsplit.  Extend
+              pnmtops.
+
+              Add pbmtowbmp, wbmptopbm.  Thanks Terje Sannum.
+
+              ppmtobmp: Add 24 bit (truecolor) capability.
+
+              pnmcut: easier, more expressive syntax for specifying what
+              to cut.
+
+              pnminterp: handle maxval != 255, convert to use Netpbm
+              libraries.
+
+              Translate pstopnm from Csh to C, eliminate dependency
+              on the 'bc' program.
+
+              Fix bug in tiff library build which caused null soname.
+
+              Add optParseopt2() to shhopt.a so you can use long options
+              with one hyphen instead of two.
+
+              giftopnm: fix bug with variable used before set.  Fix bug
+              (coding error -- 0=>i).  Unknown impact.
+
+              bmptoppm: fix bug with 24 bit (truecolor) Windows BMPs.
+
+              xwdtopnm: fix one more bug with bits_per_item <> bits_per_pixel.
+
+              Fix ppmtompeg build bug with static libraries.
+
+              Make build clean with gcc -ansi (albeit with some files
+              that need extensions declaring the _BSD_SOURCE etc.).
 
 00.06.04 BJH  Release 9.4
 

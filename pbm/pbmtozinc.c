@@ -53,7 +53,7 @@ main( argc, argv )
 	if ( strcmp( name, "-" ) == 0 )
 	    strcpy( name, "noname" );
 
-	if ( ( cp = index( name, '.' ) ) != 0 )
+	if ( ( cp = strchr( name, '.' ) ) != 0 )
 	    *cp = '\0';
 	}
     else

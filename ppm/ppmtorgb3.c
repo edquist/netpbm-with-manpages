@@ -44,7 +44,7 @@ main( argc, argv )
 	{
 	ifp = pm_openr( argv[1] );
 	basename = argv[1];
-	cp = rindex( basename, '.' );
+	cp = strrchr( basename, '.' );
 	if ( cp != NULL )
 	    *cp = '\0';
 	}

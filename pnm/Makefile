@@ -4,7 +4,7 @@ include $(SRCDIR)/Makefile.config
 LIBROOT = pnm
 LIBPNM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 3
+MIN = 5
 
 PPMDIR = $(SRCDIR)/ppm
 LIBPPM = libppm.$(NETPBMLIBSUFFIX)
@@ -23,11 +23,11 @@ LIBURT = librle.a
 
 INCLUDE = -I$(SRCDIR) -I$(PPMDIR) -I$(PGMDIR) -I$(PBMDIR) \
           -I$(SRCDIR)/shhopt
-ifneq ($(PNGHDR_DIR),NONE)
-  INCLUDE += -I$(PNGHDR_DIR)
-endif
 ifneq ($(TIFFHDR_DIR),NONE)
   INCLUDE += -I$(TIFFHDR_DIR)
+endif
+ifneq ($(PNGHDR_DIR),NONE)
+  INCLUDE += -I$(PNGHDR_DIR)
 endif
 ifneq ($(JPEGHDR_DIR),NONE)
   INCLUDE += -I$(JPEGHDR_DIR)
@@ -58,9 +58,9 @@ PORTBINARIES = fitstopnm gemtopnm giftopnm \
 		pnmalias pnmarith pnmcat pnmcomp pnmconvol pnmcrop \
 		pnmcut pnmdepth pnmenlarge pnmfile pnmflip pnmhisteq \
 		pnmhistmap pnminterp pnminvert pnmpad pnmpaste \
-		pnmsmooth pnmtile pnmtoddif pnmtofits \
+		pnmsmooth pnmsplit pnmtile pnmtoddif pnmtofits \
 		pnmtoplainpnm pnmtops pnmtorast \
-		pnmtosgi pnmtosir pnmtoxwd \
+		pnmtosgi pnmtosir pnmtoxwd pstopnm \
 		rasttopnm sgitopnm sirtopnm xwdtopnm zeisstopnm
 MATHBINARIES =	pnmgamma pnmnlfilt pnmrotate pnmscale pnmshear
 
@@ -94,7 +94,7 @@ MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
 
 
 BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES)
-SCRIPTS = anytopnm pnmindex pnminterp-gen pnmmargin pstopnm
+SCRIPTS = anytopnm pnmindex pnminterp-gen pnmmargin
 # MERGE_ALIASES is additional names to be linked to the merge binary which are
 # alternate names for a program whose source is called something else.
 # Every name here must be referenced in pnmmerge.c.

@@ -35,9 +35,13 @@
  *
  */
 
+#define _BSD_SOURCE 1
+    /* Make sure strdup() is in string.h */
+
 /*-----------------------------------------------------------------------------
  * System includes.
  */
+#include <string.h>
 #include <stdio.h>
 #define NO_DECLARE_MALLOC
 #include <rle.h>

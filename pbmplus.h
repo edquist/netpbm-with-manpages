@@ -229,6 +229,9 @@ extern int write();
 
 void pm_init ARGS(( int* argcP, char* argv[] ));
 
+void
+pm_nextimage(FILE * file, int * const eofP);
+
 /* Variable-sized arrays definitions. */
 
 char** pm_allocarray ARGS(( int cols, int rows, int size ));
@@ -253,11 +256,10 @@ unsigned int pm_lcm (const unsigned int x,
 
 /* Error handling definitions. */
 
-void pm_message ARGS(( char*, ... ));
-void pm_error ARGS(( char*, ... ));			/* doesn't return */
-void pm_perror ARGS(( char* reason ));			/* doesn't return */
-void pm_usage ARGS(( char* usage ));			/* doesn't return */
-
+void pm_message (const char format[], ...);              /* doesn't return */
+void pm_error (const char reason[], ...);              /* doesn't return */
+void pm_perror (const char reason[]);              /* doesn't return */
+void pm_usage (const char usage[]);              /* doesn't return */
 
 /* File open/close that handles "-" as stdin and checks errors. */
 
@@ -279,7 +281,6 @@ int pm_writelittleshort ARGS(( FILE* out, short s ));
 int pm_readlittlelong ARGS(( FILE* in, long* lP ));
 int pm_writelittlelong ARGS(( FILE* out, long l ));
 
-
 enum pm_check_code {
     PM_CHECK_OK,
     PM_CHECK_UNKNOWN_TYPE,
@@ -292,6 +293,11 @@ enum pm_check_type {
     PM_CHECK_BASIC
 };
 
+void
+pm_check(FILE * file, const enum pm_check_type check_type, 
+         const unsigned int need_raster_size,
+         enum pm_check_code * const retval_p);
+
 
 /* By making this <> instead of "", we avoid making shhopt.h a dependency
    of every program in the package when we do make dep.
@@ -300,6 +306,8 @@ enum pm_check_type {
 
 void pm_optParseOptions(int *argc, char *argv[],
                         optStruct opt[], int allowNegNum);
+void pm_optParseOptions2(int * const argc, char *argv[],
+                        const optStruct2 opt, const unsigned long flags);
 /* Use pm_optParseOptions instead of optParseOptions in order to use the
    shared Netpbm libraries
 */

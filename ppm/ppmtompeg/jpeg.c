@@ -62,6 +62,8 @@
  *
  */
 
+#define _POSIX_SOURCE 1
+    /* This makes sure fileno() is in stdio.h */
 
 /*==============*
  * HEADER FILES *

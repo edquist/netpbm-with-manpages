@@ -100,10 +100,10 @@ FILE *fp;
 	pm_error ("no space for output array (%d pixels)",
 	    HIST_WIDTH * HIST_HEIGHT, 0,0,0,0);
     for (i = 0; i < HIST_HEIGHT; ++i)
-	bzero (pixels[i], HIST_WIDTH * sizeof (pixel));
-    bzero (rhist, sizeof (rhist));
-    bzero (ghist, sizeof (ghist));
-    bzero (bhist, sizeof (bhist));
+	memset (pixels[i], 0, HIST_WIDTH * sizeof (pixel));
+    memset (rhist, 0, sizeof (rhist));
+    memset (ghist, 0, sizeof (ghist));
+    memset (bhist, 0, sizeof (bhist));
 
     /* read the pixel values into the histogram arrays */
     pixrow = ppm_allocrow (hist_cols);
@@ -171,7 +171,7 @@ FILE *fp;
     if ((bits = pbm_allocarray (HIST_WIDTH, HIST_HEIGHT)) == NULL)
 	pm_error ("no space for output array (%d bits)",
 	    HIST_WIDTH * HIST_HEIGHT, 0,0,0,0);
-    bzero (ghist, sizeof (ghist));
+    memset (ghist, 0, sizeof (ghist));
 
     /* read the pixel values into the histogram arrays */
     grayrow = pgm_allocrow (hist_cols);

@@ -295,7 +295,10 @@ int on_off;
     /* Set line buffering on stderr.  Character buffering is the default, and
      * it is SLOOWWW for large amounts of output.
      */
+    setvbuf( stderr, NULL, _IOLBF, 0);
+/*
     setlinebuf( stderr );
+*/
 }
 
 
@@ -345,13 +348,13 @@ rle_pixel *scanline[];
     if ( the_hdr->background != 1 )
     {
 	if ( the_hdr->alpha && RLE_BIT( *the_hdr, -1 ) )
-	    bzero( (char *)scanline[-1] + the_hdr->xmin,
+	    memset( (char *)scanline[-1] + the_hdr->xmin, 0,
 		   the_hdr->xmax - the_hdr->xmin + 1 );
 	for ( nc = 0; nc < the_hdr->ncolors; nc++ )
 	    if ( RLE_BIT( *the_hdr, nc ) ) {
 		/* Unless bg color given explicitly, use 0. */
 		if ( the_hdr->background != 2 || the_hdr->bg_color[nc] == 0 )
-		    bzero( (char *)scanline[nc] + the_hdr->xmin,
+		    memset( (char *)scanline[nc] + the_hdr->xmin, 0,
 			   the_hdr->xmax - the_hdr->xmin + 1 );
 		else
 		    bfill( (char *)scanline[nc] + the_hdr->xmin,

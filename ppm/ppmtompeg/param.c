@@ -160,6 +160,10 @@
  *
  */
 
+#define _POSIX_SOURCE 1
+#define _POSIX_C_SOURCE 2
+    /* This makes sure popen() is in stdio.h */
+
 
 /*==============*
  * HEADER FILES *
@@ -178,6 +182,7 @@
 #include "jpeg.h"
 #include <string.h>
 #include <ctype.h>
+#include <stdio.h>
 #include "rate.h"
 #include "opts.h"
 

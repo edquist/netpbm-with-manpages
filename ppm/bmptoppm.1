@@ -1,17 +1,27 @@
-.TH bmptoppm 1 "26 Oct 1992"
+.TH bmptoppm 1 "08 June 2000"
 .IX bmptoppm
 .SH NAME
 bmptoppm \- convert a BMP file into a portable pixmap
 .SH SYNOPSIS
 .B bmptoppm
 .RI [ bmpfile ]
+
 .SH DESCRIPTION
 Reads a Microsoft Windows or OS/2 BMP file as input.
 .IX BMP
 Produces a portable pixmap as output.
+
+This program cannot convert BMP files with compressed (run length encoded)
+image data.  It recognizes the compression and issues an error message.
+
+This program cannot convert BMP files with 16 bits per pixel (only because
+the author did not have a complete specification for them).  It recognizes
+the format and issues an error message.
+
 .SH "SEE ALSO"
-ppmtobmp(1),
-ppm(5)
+.BR ppmtobmp (1),
+.BR ppmtowinicon (1),
+.BR ppm (5)
 .SH AUTHOR
 Copyright (C) 1992 by David W. Sanderson.
 .\" Permission to use, copy, modify, and distribute this software and

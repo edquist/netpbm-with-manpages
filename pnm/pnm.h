@@ -17,6 +17,8 @@ typedef pixval xelval;
 /* Declarations of routines. */
 
 void pnm_init ARGS(( int* argcP, char* argv[] ));
+void
+pnm_nextimage(FILE *file, int * const eofP);
 
 #define pnm_allocarray( cols, rows ) ((xel**) pm_allocarray( cols, rows, sizeof(xel) ))
 #define pnm_allocrow( cols ) ((xel*) pm_allocrow( cols, sizeof(xel) ))

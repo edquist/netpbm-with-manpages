@@ -4,6 +4,8 @@
  * 2-24-98
  */
 
+#define _BSD_SOURCE
+    /* This makes sure strcasecmp() is in string.h */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

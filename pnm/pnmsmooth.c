@@ -20,8 +20,12 @@
 **
 */
 
-#include "pnm.h"
+#define _BSD_SOURCE 1
+    /* This makes sure that mkstemp() is in unistd.h */
+
+#include <unistd.h>
 #include <sys/wait.h>
+#include "pnm.h"
 
 #define TRUE    1
 #define FALSE   0

@@ -18,23 +18,132 @@
 static void fix_control_chars ARGS(( char* buf, struct font* fn ));
 static void fill_rect ARGS(( bit** bits, int row0, int col0, int height, int width, bit color ));
 
+
+
+static void
+get_line_dimensions(const char line[], struct font *font_p, 
+                    int * const bwid_p, int * const backup_space_needed_p) {
+/*----------------------------------------------------------------------------
+   Determine the widith in pixels of the line of text line[] in the font
+   *font_p, and return it as *bwid_p.  Also determine how much of this
+   width goes to the left of the nominal starting point of the line because
+   the first character in the line has a "backup" distance.  Return that
+   as *backup_space_needed_p.
+-----------------------------------------------------------------------------*/
+    int cursor;  /* cursor into the line of text */
+    unsigned char lastch;  /* line[cursor] */
+
+    int no_chars_yet; 
+        /* logical: we haven't seen any renderable characters yet in 
+           the line.
+        */
+    no_chars_yet = TRUE;   /* initial value */
+    *bwid_p = 0;  /* initial value */
+
+    for (cursor = 0; line[cursor] != '\0'; cursor++) {
+        lastch = line[cursor];
+        if (font_p->glyph[(unsigned char)lastch]) {
+            if (no_chars_yet) {
+                no_chars_yet = FALSE;
+                if (font_p->glyph[lastch]->x < 0) 
+                    *backup_space_needed_p = -font_p->glyph[lastch]->x;
+                else {
+                    *backup_space_needed_p = 0;
+                    *bwid_p += font_p->glyph[lastch]->x;
+                }
+            }
+            *bwid_p += font_p->glyph[lastch]->xadd;
+        }
+    }
+    if (no_chars_yet)
+        /* Line has no renderable characters */
+        *backup_space_needed_p = 0;
+    else {
+        /* Line has at least one renderable character.
+           Recalculate width of last character in line so it ends
+           right at the right edge of the glyph (no extra space to
+           anticipate another character).
+        */
+        *bwid_p -= font_p->glyph[lastch]->xadd;
+        *bwid_p += font_p->glyph[lastch]->width + font_p->glyph[lastch]->x;
+    }
+}
+
+
+
+static void
+insert_characters(bit ** const bits, const char ** const lp, const int lines,
+                  const struct font *font_p, 
+                  const int topmargin, const int leftmargin) {
+/*----------------------------------------------------------------------------
+   Put the lines of text 'lp' (array of 'lines' strings) into the image 'bits'
+   using font *font_p.
+-----------------------------------------------------------------------------*/
+    int line;  /* Line number in input text */
+
+    for ( line = 0; line < lines; ++line ) {
+        int row;  /* row in image of top of current typeline */
+        int leftcol;  /* Column in image of left edge of current glyph */
+        int cursor;  /* cursor into a line of input text */
+
+        row = topmargin + line * font_p->maxheight;
+        leftcol = leftmargin;
+    
+        for ( cursor = 0; lp[line][cursor] != '\0'; ++cursor ) {
+            struct glyph* glyph;   /* the glyph for this character */
+            int glyph_y, glyph_x;  /* position within the glyph */
+
+            glyph = font_p->glyph[(unsigned char)lp[line][cursor]];
+            if (glyph != NULL) {
+                int toprow;  /* row number in image of top row in glyph */
+                toprow = row + font_p->maxheight + font_p->y 
+                    - glyph->height - glyph->y;
+
+                for (glyph_y = 0; glyph_y < glyph->height; glyph_y++) {
+                    for (glyph_x = 0; glyph_x < glyph->width; glyph_x++) {
+                        if (glyph->bmap[glyph_y * glyph->width + glyph_x])
+                            bits[toprow+glyph_y][leftcol+glyph->x+glyph_x] = 
+                                PBM_BLACK;
+                    }
+                }
+                leftcol += glyph->xadd;
+            }
+        }
+    }
+}
+
+
+static void
+flow_text(char *lp[], const char input_text[]) {
+/* under construction */
+}
+
+
+static void
+truncate_text(char *lp[], const char *input_text[]) {
+/* under construction */
+}
+
+
+
 int
 main( argc, argv )
     int argc;
     char* argv[];
     {
     bit** bits;
-    int argn, rows, cols, row, col;
+    int argn, rows, cols;
     struct font* fn;
     char* fontname;
+    int fitwidth;
+        /* value of -width option, or zero if none */
     int dump;
     int vmargin, hmargin;
     char buf[5000];
+    char** input_text;
     char** lp;
-    struct glyph* glyph;
     int lines, maxlines, line;
     int maxwidth, maxleftb;
-    char* cp;
     char* usage = "[-font <fontfile>] [-builtin <fontname>] [text]";
 
     pbm_init( &argc, argv );
@@ -81,8 +190,8 @@ main( argc, argv )
 	}
     
     maxlines = 50;
-    lp = (char**) malloc( maxlines * sizeof(char*) );
-    if ( lp == (char**) 0 )
+    input_text = (char**) malloc( maxlines * sizeof(char*) );
+    if ( input_text == (char**) 0 )
 	pm_error( "out of memory" );
 
     if ( argn < argc )
@@ -96,7 +205,7 @@ main( argc, argv )
 	    ++argn;
 	    }
 	fix_control_chars( buf, fn );
-	lp[0] = buf;
+	input_text[0] = buf;
 	lines = 1;
 	}
     else
@@ -111,14 +220,15 @@ main( argc, argv )
 	    if ( lines >= maxlines )
 		{
 		maxlines *= 2;
-		lp = (char**) realloc( (char*) lp, maxlines * sizeof(char*) );
-		if ( lp == (char**) 0 )
+		input_text = (char**) realloc( (char*) input_text, 
+                                       maxlines * sizeof(char*) );
+		if ( input_text == (char**) 0 )
 		    pm_error( "out of memory" );
 		}
-	    lp[lines] = (char*) malloc( l + 1 );
-	    if ( lp[lines] == 0 )
+	    input_text[lines] = (char*) malloc( l + 1 );
+	    if ( input_text[lines] == 0 )
 		pm_error( "out of memory" );
-	    (void) strcpy( lp[lines], buf );
+	    (void) strcpy( input_text[lines], buf );
 	    ++lines;
 	    }
 	}
@@ -133,76 +243,43 @@ main( argc, argv )
 	vmargin = fn->maxheight;
 	hmargin = 2 * fn->maxwidth;
 	}
-    
+
     /* The total height is easy to figure out */
     rows = 2 * vmargin + lines * fn->maxheight;
 
     /* The total width is not so easy */
-    maxwidth = 0;
-    maxleftb = 0;
-    for ( line = 0; line < lines; ++line ) {
-	int x = 0;
-	int bwid = 0;
-	char lastch;
-    int isfirst;   /* logical */
+
+    fitwidth = 0;  /* For future expansion */
+
+    if (fitwidth > 0) {
+        maxwidth = fitwidth;
+        if (lines == 1)
+            flow_text(lp, input_text[0]);
+        else 
+            truncate_text(lp, (const char **) input_text);
+    } else {
+        lp = input_text;
     
-    isfirst = 1;   /* initial assumption */
-
-	for ( lastch = *(cp = lp[line]); *cp != '\0'; lastch=*(cp++) ) {
-	    if (fn->glyph[(unsigned char)lastch]) {
-            if (isfirst) {
-                isfirst = 0;
-                if (fn->glyph[(unsigned char)lastch]->x < 0) 
-                  x = -fn->glyph[(unsigned char)lastch]->x;
-                else
-                  bwid += fn->glyph[(unsigned char)lastch]->x;
-                bwid += x;
-            }
-            bwid += fn->glyph[(unsigned char)lastch]->xadd;
+        maxwidth = 0;  /* initial value */
+        maxleftb = 0;  /* initial value */
+        for ( line = 0; line < lines; ++line ) {
+            int bwid, backup_space_needed;
+            
+            get_line_dimensions(lp[line], fn, &bwid, &backup_space_needed);
+            
+            maxwidth = max(maxwidth, bwid);
+            maxleftb = max(maxleftb, backup_space_needed);
         }
-	}
-	if (!isfirst) {
-	    bwid -= fn->glyph[(unsigned char)lastch]->xadd;
-	    bwid += fn->glyph[(unsigned char)lastch]->width + 
-            fn->glyph[(unsigned char)lastch]->x;
-	}
-
-	if (bwid > maxwidth)
-	    maxwidth = bwid;
-	if (x > maxleftb)
-	    maxleftb = x;
     }
-
-    cols = 2 * hmargin + maxwidth + maxleftb;
+    cols = 2 * hmargin + maxwidth;
     bits = pbm_allocarray( cols, rows );
 
     /* Fill background with white */
     fill_rect( bits, 0, 0, rows, cols, PBM_WHITE );
-    
-    /* Render characters. */
-    for ( line = 0; line < lines; ++line ) {
-	row = vmargin + line * fn->maxheight;
-	col = hmargin + maxleftb;
 
-	for ( cp = lp[line]; *cp != '\0'; ++cp )
-	    {
-	    int h, w, y;
-
-	    if (!(glyph = fn->glyph[(unsigned char)*cp]))
-		continue;
-
-	    y = row + fn->maxheight + fn->y - glyph->height - glyph->y;
-
-	    for (h = 0; h < glyph->height; h++) {
-		for (w = 0; w < glyph->width; w++) {
-		    if (glyph->bmap[h * glyph->width + w])
-			bits[y][w + col + glyph->x] = PBM_BLACK;
-		}
-		y++;
-	    }
-	    col += glyph->xadd;
-	}
-    }
+    /* Put the text in  */
+    insert_characters(bits, (const char **) lp, lines, fn, 
+                      vmargin, hmargin + maxleftb);
 
     /* All done. */
     pbm_writepbm( stdout, bits, cols, rows, 0 );
@@ -210,6 +287,8 @@ main( argc, argv )
 
     exit( 0 );
     }
+
+
 
 static void
 fix_control_chars( buf, fn )

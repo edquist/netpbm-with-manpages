@@ -72,11 +72,14 @@ static void BMPreadfileheader ARGS((FILE *fp, unsigned long *ppos,
 static void BMPreadinfoheader ARGS((FILE *fp, unsigned long *ppos,
     unsigned long *pcx, unsigned long *pcy, unsigned short *pcBitCount,
     int *pclass, int *pcmapsize));
-static int BMPreadrgbtable ARGS((FILE *fp, unsigned long *ppos,
+static int BMPreadcolormap ARGS((FILE *fp, unsigned long *ppos,
     unsigned short cBitCount, int class, pixval *R, pixval *G, pixval *B,
     int cmapsize));
-static int BMPreadrow ARGS((FILE *fp, unsigned long *ppos, pixel *row,
-    unsigned long cx, unsigned short cBitCount, pixval *R, pixval *G, pixval *B));
+static int
+BMPreadrow(FILE *fp, 
+    unsigned long * const ppos,     /* number of bytes read from fp */
+    pixel * const row, const unsigned long cx, const unsigned short cBitCount, 
+    const pixval R[], const pixval G[], const pixval B[]);
 static pixel ** BMPreadbits ARGS((FILE *fp, unsigned long *ppos,
     unsigned long offBits, unsigned long cx, unsigned long cy,
     unsigned short cBitCount, int class, pixval *R, pixval *G, pixval *B));
@@ -207,6 +210,7 @@ BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass, pcmapsize)
 	unsigned long   cx;
 	unsigned long   cy;
 	unsigned short  cBitCount;
+    unsigned long   compression;
 	int             class;
 
 	cbFix = GetLong(fp);
@@ -220,7 +224,7 @@ BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass, pcmapsize)
 		cy = GetShort(fp);
 		cPlanes = GetShort(fp);
 		cBitCount = GetShort(fp);
-		*pcmapsize = -1;
+		*pcmapsize = 1 << cBitCount;
 
 		break;
 	case 40:
@@ -230,20 +234,32 @@ BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass, pcmapsize)
 		cy = GetLong(fp);
 		cPlanes = GetShort(fp);
 		cBitCount = GetShort(fp);
+        if (cBitCount <= 8)
+            *pcmapsize = 1 << cBitCount;
+        else if (cBitCount == 24)
+            *pcmapsize = 0;
+        /* There is a 16 bit truecolor format, but we don't know how the
+           bits are divided among red, green, and blue, so we can't handle it.
+           */
+        else
+            pm_error("Unrecognized bits per pixel in BMP file header: %d",
+                     cBitCount);
+ 
+		compression = GetLong(fp);
+        if (compression != 0) 
+            pm_error("Input is compressed.  This program doesn't handle "
+                     "compressed images.  Compression type code = %d",
+                     compression);
 
-		/*
-		 * We've read 16 bytes so far, need to read 24 more
-		 * for the required total of 40.
-		 */
-
+        /* And read the rest of the junk in the 40 byte header */
 		GetLong(fp);
 		GetLong(fp);
 		GetLong(fp);
 		GetLong(fp);
+        /* The code used to get *pcmapsize from the following word
+           (# of important colors).  This appears to be a bug.  2000.06.08 BJH
+           */
 		GetLong(fp);
-		*pcmapsize = GetLong(fp);
-		if (0 == *pcmapsize)
-			*pcmapsize = -1;
 
 		break;
 	default:
@@ -294,7 +310,7 @@ BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass, pcmapsize)
  * returns the number of bytes read, or -1 on error.
  */
 static int
-BMPreadrgbtable(FILE *fp, 
+BMPreadcolormap(FILE *fp, 
                 unsigned long *ppos, /* number of bytes read from fp */
                 unsigned short cBitCount, 
                 int class, pixval *R, pixval *G, pixval *B, int cmapsize)
@@ -302,10 +318,11 @@ BMPreadrgbtable(FILE *fp,
 	int             i;
 	int		nbyte = 0;
 
-	long            ncolors = cmapsize < 0 ? (1 << cBitCount) : cmapsize;
-
-	for (i = 0; i < ncolors; i++)
+	for (i = 0; i < cmapsize; i++)
 	{
+        /* There is a document that says the bytes or ordered R,G,B,Z,
+           but in practice it appears to be the following instead:
+           */
 		B[i] = (pixval) GetByte(fp);
 		G[i] = (pixval) GetByte(fp);
 		R[i] = (pixval) GetByte(fp);
@@ -322,36 +339,48 @@ BMPreadrgbtable(FILE *fp,
 	return nbyte;
 }
 
+static int
+BMPreadrow(FILE *fp, 
+    unsigned long * const ppos,     /* number of bytes read from fp */
+    pixel * const row, const unsigned long cx, const unsigned short cBitCount, 
+    const pixval R[], const pixval G[], const pixval B[])
+{
 /*
  * returns the number of bytes read, or -1 on error.
  */
-static int
-BMPreadrow(FILE *fp, 
-           unsigned long *ppos,     /* number of bytes read from fp */
-           pixel *row, unsigned long cx, unsigned short cBitCount, 
-           pixval *R, pixval *G, pixval *B)
-{
 	BITSTREAM       b;
 	unsigned        nbyte = 0;
 	int             rc;
-	unsigned        x;
+	unsigned int    col;
 
 	if ((b = pm_bitinit(fp, "r")) == (BITSTREAM) 0)
 	{
 		return -1;
 	}
 
-	for (x = 0; x < cx; x++, row++)
+	for (col = 0; col < cx; col++)
 	{
 		unsigned long   v;
 
+        /* There is a document that gives a much different format for
+           24 bit BMPs.  But this seems to be the de facto standard.
+        */
 		if ((rc = pm_bitread(b, cBitCount, &v)) == -1)
 		{
 			return -1;
 		}
 		nbyte += rc;
 
-		PPM_ASSIGN(*row, R[v], G[v], B[v]);
+        if (cBitCount <= 8)
+            /* It's colormapped, so look up v in the colormap */
+            PPM_ASSIGN(row[col], R[v], G[v], B[v]);
+        else if (cBitCount == 24)
+            /* It's truecolor, so just unpack v */
+            PPM_ASSIGN(row[col], 
+                       (v >>  0) & 0xff,
+                       (v >>  8) & 0xff,
+                       (v >> 16) & 0xff);
+
 	}
 
 	if ((rc = pm_bitfini(b)) != 0)
@@ -385,13 +414,6 @@ BMPreadbits(FILE *fp,
 	readto(fp, ppos, offBits);
 
 	pixels = ppm_allocarray(cx, cy);
-
-	if(cBitCount > 24)
-	{
-		pm_error("%s: cannot handle cBitCount: %d"
-			 ,ifname
-			 ,cBitCount);
-	}
 
 	/*
 	 * The picture is stored bottom line first, top line last
@@ -489,13 +511,13 @@ main(argc, argv)
 			, BMPoffbits(class, cBitCount, cmapsize));
 	}
 
-	rc = BMPreadrgbtable(ifp, &pos, cBitCount, class, R, G, B, cmapsize);
+	rc = BMPreadcolormap(ifp, &pos, cBitCount, class, R, G, B, cmapsize);
 
-	if(rc != BMPlenrgbtable(class, cBitCount, cmapsize))
+	if(rc != BMPlencolormap(class, cBitCount, cmapsize))
 	{
 		pm_message("warning: %d-byte RGB table, expected %d bytes"
 			, rc
-			, BMPlenrgbtable(class, cBitCount, cmapsize));
+			, BMPlencolormap(class, cBitCount, cmapsize));
 	}
 
 
@@ -515,3 +537,4 @@ main(argc, argv)
 
 	exit(0);
 }
+

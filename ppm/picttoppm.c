@@ -23,9 +23,18 @@
  * $Id: picttoppm.c,v 1.7 1993/10/26 22:40:31 phillips Exp phillips $
  */
 
+#define _POSIX_SOURCE
+#define _POSIX_C_SOURCE 2
+    /* This makes sure popen(), pclose() are in stdio.h */
+#define _BSD_SOURCE 1
+    /* This makes sure mkstemp() is in unistd.h */
+
+#include <unistd.h>
+#include <stdio.h>
+#include <string.h>
+
 #ifdef STANDALONE
 
-#include <stdio.h>
 #ifdef __STDC__
 #define ARGS(x) x
 #else
@@ -49,7 +58,6 @@ pixel* ppm_allocrow();
 
 #else
 
-#include <string.h>
 #include "ppm.h"
 
 #endif /* STANDALONE */

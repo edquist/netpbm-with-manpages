@@ -341,19 +341,21 @@ unsigned char  *buf;
 }
 
 static int
-GetCode(fd, code_size, flag)
-FILE   *fd;
-int    code_size;
-int    flag;
+GetCode(FILE *fd, const int code_size, const int first)
 {
        static unsigned char    buf[280];
        static int              curbit, lastbit, done, last_byte;
        int                     i, j, ret;
        unsigned char           count;
 
-       if (flag) {
-               curbit = 0;
-               lastbit = 0;
+       if (first) {
+               /* Fake a previous data block */
+               buf[0] = 0;
+               buf[1] = 0;
+               last_byte  = 2;
+               curbit = 16;
+               lastbit = 16;
+
                done = FALSE;
                return 0;
        }
@@ -385,10 +387,7 @@ int    flag;
 }
 
 static int
-LWZReadByte(fd, flag, input_code_size)
-FILE   *fd;
-int    flag;
-int    input_code_size;
+LWZReadByte(FILE *fd, const int first, const int input_code_size)
 {
        static int      fresh = FALSE;
        int             code, incode;
@@ -400,7 +399,7 @@ int    input_code_size;
        static int      stack[(1<<(MAX_LWZ_BITS))*2], *sp;
        register int    i;
 
-       if (flag) {
+       if (first) {
                set_code_size = input_code_size;
                code_size = set_code_size+1;
                clear_code = 1 << set_code_size ;
@@ -417,7 +416,7 @@ int    input_code_size;
                        table[1][i] = i;
                }
                for (; i < (1<<MAX_LWZ_BITS); ++i)
-                       table[0][i] = table[1][0] = 0;
+                       table[0][i] = table[1][i] = 0;
 
                sp = stack;
 

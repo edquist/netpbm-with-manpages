@@ -87,7 +87,7 @@ main( argc, argv )
         if ( out_name[0] == '\0' )
             {
             (void) strcpy( out_name, argv[argn] );
-            cp = index( out_name, '.' );
+            cp = strchr( out_name, '.' );
             if ( cp != 0 )
         	*cp = '\0';	/* remove extension */
             if ( strcmp( out_name, "-" ) == 0 )

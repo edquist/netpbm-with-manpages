@@ -20,6 +20,9 @@
 
 *****************************************************************************/
 
+#define _BSD_SOURCE 1
+    /* This makes sure strdup() is in string.h */
+
 #include <ctype.h>		/* to declare isdigit(), etc. */
 #include <stdlib.h>
 #include <string.h>

@@ -20,7 +20,10 @@
 
 #define MARGIN 0.95
 
-static void putinit ARGS(( char* name, int cols, int rows, int padright, int bps, float scale, int dpi, int pagewid, int pagehgt, int format, int turnflag, int turnokflag, int rleflag, int center ));
+static int bitspersample, item, bitsperitem, bitshift, itemsperline, items;
+static int rleitem, rlebitsperitem, rlebitshift;
+static int repeat, itembuf[128], count, repeatitem, repeatcount;
+
 static void putitem ARGS(( void ));
 static void putxelval ARGS(( xelval xv ));
 static void putrest ARGS(( void ));
@@ -30,219 +33,12 @@ static void rleputxelval ARGS(( xelval xv ));
 static void rleflush ARGS(( void ));
 static void rleputrest ARGS(( void ));
 
-int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
-    FILE* ifp;
-    xel* xelrow;
-    register xel* xP;
-    int argn, turnflag, turnokflag, rleflag, center;
-    int rows, cols, format, bps, padright, row, col;
-    xelval maxval, nmaxval;
-    float scale, f;
-    int dpi, pagewid, pagehgt;
-    char name[100];
-    char* cp;
-    char* usage = "[-scale <x>] [-dpi <n>] [-width <n>] [-height <n>] [-rle|-runlength] [-center|-nocenter] [-turn|-noturn] [pnmfile]";
 
-    pnm_init( &argc, argv );
-
-    argn = 1;
-    scale = 1.0;
-    turnflag = 0;
-    center = 1;
-    turnokflag = 1;
-    rleflag = 0;
-    /* LaserWriter defaults. */
-    dpi = 300;
-    pagewid = 612;
-    pagehgt = 762;
-
-    /* Check for flags. */
-    while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
-	{
-	if ( pm_keymatch( argv[argn], "-scale", 2 ) )
-	    {
-	    ++argn;
-	    if ( argn == argc || sscanf( argv[argn], "%f", &scale ) != 1 )
-		pm_usage( usage );
-	    }
-	else if ( pm_keymatch( argv[argn], "-turn", 2 ) )
-	    turnflag = 1;
-	else if ( pm_keymatch( argv[argn], "-noturn", 4 ) )
-	    turnokflag = 0;
-      else if ( pm_keymatch( argv[argn], "-center", 2 ) )
-          center = 1;
-      else if ( pm_keymatch( argv[argn], "-nocenter", 4 ) )
-          center = 0;
-	else if ( pm_keymatch( argv[argn], "-rle", 2 ) ||
-	          pm_keymatch( argv[argn], "-runlength", 2 ) )
-	    rleflag = 1;
-	else if ( pm_keymatch( argv[argn], "-dpi", 2 ) )
-	    {
-	    ++argn;
-	    if ( argn == argc || sscanf( argv[argn], "%d", &dpi ) != 1 )
-		pm_usage( usage );
-	    }
-	else if ( pm_keymatch( argv[argn], "-width", 2 ) )
-	    {
-	    ++argn;
-	    if ( argn == argc || sscanf( argv[argn], "%f", &f ) != 1 )
-		pm_usage( usage );
-	    pagewid = f * 72.0;
-	    }
-	else if ( pm_keymatch( argv[argn], "-height", 2 ) )
-	    {
-	    ++argn;
-	    if ( argn == argc || sscanf( argv[argn], "%f", &f ) != 1 )
-		pm_usage( usage );
-	    pagehgt = f * 72.0;
-	    }
-	else
-	    pm_usage( usage );
-	++argn;
-	}
-
-    if ( argn < argc )
-	{
-	ifp = pm_openr( argv[argn] );
-	strcpy( name, argv[argn] );
-	if ( strcmp( name, "-" ) == 0 )
-	    strcpy( name, "noname" );
-
-	if ( ( cp = index( name, '.' ) ) != 0 )
-	    *cp = '\0';
-	++argn;
-	}
-    else
-	{
-	ifp = stdin;
-	strcpy( name, "noname" );
-	}
-
-    if ( argn != argc )
-	pm_usage( usage );
-
-    pnm_readpnminit( ifp, &cols, &rows, &maxval, &format );
-    xelrow = pnm_allocrow( cols );
-
-    /* Figure out bps. */
-    bps = pm_maxvaltobits( (int) maxval );
-    if ( bps > 2 && bps < 4 )
-	bps = 4;
-    else if ( bps > 4 && bps < 8 )
-	bps = 8;
-    else if ( bps > 8 )
-	pm_error( "maxval of %d is too large for PostScript", maxval );
-    nmaxval = pm_bitstomaxval( bps );
-    
-    /* Compute padding to round cols * bps up to the nearest multiple of 8. */
-    padright = ( ( ( cols * bps + 7 ) / 8 ) * 8 - cols * bps ) / bps;
-
-    putinit(name, cols, rows, padright, bps, scale, dpi, pagewid, pagehgt,
-	format, turnflag, turnokflag, rleflag, center );
-    for ( row = 0; row < rows; ++row )
-	{
-	pnm_readpnmrow( ifp, xelrow, cols, maxval, format );
-	switch ( PNM_FORMAT_TYPE( format ) )
-	    {
-	    case PPM_TYPE:
-	    /* Color. */
-	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-		if ( maxval != nmaxval )
-		    PPM_DEPTH( *xP, *xP, maxval, nmaxval );
-	    /* First red. */
-	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-		if ( rleflag )
-		    rleputxelval( PPM_GETR( *xP ) );
-		else
-		    putxelval( PPM_GETR( *xP ) );
-	    for ( col = 0; col < padright; ++col )
-		if ( rleflag )
-		    rleputxelval( 0 );
-		else
-		    putxelval( 0 );
-	    if ( rleflag )
-		rleflush();
-	    /* Then green. */
-	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-		if ( rleflag )
-		    rleputxelval( PPM_GETG( *xP ) );
-		else
-		    putxelval( PPM_GETG( *xP ) );
-	    for ( col = 0; col < padright; ++col )
-		if ( rleflag )
-		    rleputxelval( 0 );
-		else
-		    putxelval( 0 );
-	    if ( rleflag )
-		rleflush();
-	    /* And blue. */
-	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-		if ( rleflag )
-		    rleputxelval( PPM_GETB( *xP ) );
-		else
-		    putxelval( PPM_GETB( *xP ) );
-	    for ( col = 0; col < padright; ++col )
-		if ( rleflag )
-		    rleputxelval( 0 );
-		else
-		    putxelval( 0 );
-	    if ( rleflag )
-		rleflush();
-	    break;
-	    default:
-	    /* Grayscale. */
-	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-		{
-		if ( maxval != nmaxval )
-		    PNM_ASSIGN1( *xP, (int) PNM_GET1(*xP) * nmaxval / maxval );
-		if ( rleflag )
-		    rleputxelval( PNM_GET1( *xP ) );
-		else
-		    putxelval( PNM_GET1( *xP ) );
-		}
-	    for ( col = 0; col < padright; ++col )
-		if ( rleflag )
-		    rleputxelval( 0 );
-		else
-		    putxelval( 0 );
-	    if ( rleflag )
-		rleflush();
-	    break;
-	    }
-        }
-
-    pm_close( ifp );
-
-    if ( rleflag )
-	rleputrest();
-    else
-	putrest();
-
-    exit( 0 );
-    }
-
-static int bitspersample, item, bitsperitem, bitshift, itemsperline, items;
-static int rleitem, rlebitsperitem, rlebitshift;
-static int repeat, itembuf[128], count, repeatitem, repeatcount;
-
-#if __STDC__
 static void
-putinit( char* name, int cols, int rows, int padright, int bps, float scale,
-	 int dpi, int pagewid, int pagehgt, int format, int turnflag,
-	 int turnokflag, int rleflag, int center )
-#else /*__STDC__*/
-static void
-putinit( name, cols, rows, padright, bps, scale, dpi, pagewid, pagehgt, format,
-         turnflag, turnokflag, rleflag, center )
-    char* name;
-    int cols, rows, padright, bps;
-    float scale;
-    int dpi, pagewid, pagehgt, format, turnflag, turnokflag, rleflag, center;
-#endif /*__STDC__*/
+putinit(const char name[], int cols, int rows, int padright, int bps, 
+        float scale,
+        int dpi, int pagewid, int pagehgt, int format, int turnflag,
+        int turnokflag, int rleflag, int center )
     {
     int icols, irows, devpix;
     float pixfac, scols, srows, llx, lly;
@@ -381,6 +177,239 @@ putinit( name, cols, rows, padright, bps, scale, dpi, pagewid, pagehgt, format,
 	bitshift = 8 - bitspersample;
 	}
     }
+
+
+
+static void
+convert_page(FILE *ifp, const int turnflag, const int turnokflag, 
+             const int rleflag, const int center, const float scale,
+             const int dpi, const int pagewid, const int pagehgt,
+             const char name[]) {
+
+    xel* xelrow;
+    register xel* xP;
+    int rows, cols, format, bps, padright, row, col;
+    xelval maxval, nmaxval;
+
+    pnm_readpnminit( ifp, &cols, &rows, &maxval, &format );
+    xelrow = pnm_allocrow( cols );
+
+    /* Figure out bps. */
+    bps = pm_maxvaltobits( (int) maxval );
+    if ( bps > 2 && bps < 4 )
+	bps = 4;
+    else if ( bps > 4 && bps < 8 )
+	bps = 8;
+    else if ( bps > 8 )
+	pm_error( "maxval of %d is too large for PostScript", maxval );
+    nmaxval = pm_bitstomaxval( bps );
+    
+    /* Compute padding to round cols * bps up to the nearest multiple of 8. */
+    padright = ( ( ( cols * bps + 7 ) / 8 ) * 8 - cols * bps ) / bps;
+
+    putinit(name, cols, rows, padright, bps, scale, dpi, pagewid, pagehgt,
+            format, turnflag, turnokflag, rleflag, center );
+    for ( row = 0; row < rows; ++row )
+	{
+	pnm_readpnmrow( ifp, xelrow, cols, maxval, format );
+	switch ( PNM_FORMAT_TYPE( format ) )
+	    {
+	    case PPM_TYPE:
+	    /* Color. */
+	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
+		if ( maxval != nmaxval )
+		    PPM_DEPTH( *xP, *xP, maxval, nmaxval );
+	    /* First red. */
+	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
+		if ( rleflag )
+		    rleputxelval( PPM_GETR( *xP ) );
+		else
+		    putxelval( PPM_GETR( *xP ) );
+	    for ( col = 0; col < padright; ++col )
+		if ( rleflag )
+		    rleputxelval( 0 );
+		else
+		    putxelval( 0 );
+	    if ( rleflag )
+		rleflush();
+	    /* Then green. */
+	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
+		if ( rleflag )
+		    rleputxelval( PPM_GETG( *xP ) );
+		else
+		    putxelval( PPM_GETG( *xP ) );
+	    for ( col = 0; col < padright; ++col )
+		if ( rleflag )
+		    rleputxelval( 0 );
+		else
+		    putxelval( 0 );
+	    if ( rleflag )
+		rleflush();
+	    /* And blue. */
+	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
+		if ( rleflag )
+		    rleputxelval( PPM_GETB( *xP ) );
+		else
+		    putxelval( PPM_GETB( *xP ) );
+	    for ( col = 0; col < padright; ++col )
+		if ( rleflag )
+		    rleputxelval( 0 );
+		else
+		    putxelval( 0 );
+	    if ( rleflag )
+		rleflush();
+	    break;
+	    default:
+	    /* Grayscale. */
+	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
+		{
+		if ( maxval != nmaxval )
+		    PNM_ASSIGN1( *xP, (int) PNM_GET1(*xP) * nmaxval / maxval );
+		if ( rleflag )
+		    rleputxelval( PNM_GET1( *xP ) );
+		else
+		    putxelval( PNM_GET1( *xP ) );
+		}
+	    for ( col = 0; col < padright; ++col )
+		if ( rleflag )
+		    rleputxelval( 0 );
+		else
+		    putxelval( 0 );
+	    if ( rleflag )
+		rleflush();
+	    break;
+	    }
+        }
+
+    if ( rleflag )
+	rleputrest();
+    else
+	putrest();
+
+}
+
+
+
+int
+main( argc, argv )
+    int argc;
+    char* argv[];
+    {
+    FILE* ifp;
+    int argn, turnflag, turnokflag, rleflag, center;
+    float scale, f;
+    int dpi, pagewid, pagehgt;
+    char name[100];
+    char* cp;
+    char* usage = "[-scale <x>] [-dpi <n>] [-width <n>] [-height <n>] [-rle|-runlength] [-center|-nocenter] [-turn|-noturn] [pnmfile]";
+
+    pnm_init( &argc, argv );
+
+    argn = 1;
+    scale = 1.0;
+    turnflag = 0;
+    center = 1;
+    turnokflag = 1;
+    rleflag = 0;
+    /* LaserWriter defaults. */
+    dpi = 300;
+    pagewid = 612;
+    pagehgt = 762;
+
+    /* Check for flags. */
+    while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
+	{
+	if ( pm_keymatch( argv[argn], "-scale", 2 ) )
+	    {
+	    ++argn;
+	    if ( argn == argc || sscanf( argv[argn], "%f", &scale ) != 1 )
+		pm_usage( usage );
+	    }
+	else if ( pm_keymatch( argv[argn], "-turn", 2 ) )
+	    turnflag = 1;
+	else if ( pm_keymatch( argv[argn], "-noturn", 4 ) )
+	    turnokflag = 0;
+      else if ( pm_keymatch( argv[argn], "-center", 2 ) )
+          center = 1;
+      else if ( pm_keymatch( argv[argn], "-nocenter", 4 ) )
+          center = 0;
+	else if ( pm_keymatch( argv[argn], "-rle", 2 ) ||
+	          pm_keymatch( argv[argn], "-runlength", 2 ) )
+	    rleflag = 1;
+	else if ( pm_keymatch( argv[argn], "-dpi", 2 ) )
+	    {
+	    ++argn;
+	    if ( argn == argc || sscanf( argv[argn], "%d", &dpi ) != 1 )
+		pm_usage( usage );
+	    }
+	else if ( pm_keymatch( argv[argn], "-width", 2 ) )
+	    {
+	    ++argn;
+	    if ( argn == argc || sscanf( argv[argn], "%f", &f ) != 1 )
+		pm_usage( usage );
+	    pagewid = f * 72.0;
+	    }
+	else if ( pm_keymatch( argv[argn], "-height", 2 ) )
+	    {
+	    ++argn;
+	    if ( argn == argc || sscanf( argv[argn], "%f", &f ) != 1 )
+		pm_usage( usage );
+	    pagehgt = f * 72.0;
+	    }
+	else
+	    pm_usage( usage );
+	++argn;
+	}
+
+    if ( argn < argc )
+	{
+	ifp = pm_openr( argv[argn] );
+	strcpy( name, argv[argn] );
+	if ( strcmp( name, "-" ) == 0 )
+	    strcpy( name, "noname" );
+
+	if ( ( cp = strchr( name, '.' ) ) != 0 )
+	    *cp = '\0';
+	++argn;
+	}
+    else
+	{
+	ifp = stdin;
+	strcpy( name, "noname" );
+	}
+
+    if ( argn != argc )
+	pm_usage( usage );
+
+    {
+        int eof;  /* There are no more images in the input file */
+        unsigned int image_seq;
+
+        /* I don't know if this works at all for multi-image PNM input.
+           Before July 2000, it ignored everything after the first image,
+           so this probably is at least as good -- it should be identical
+           for a single-image file, which is the only kind which was legal
+           before July 2000.
+
+           Maybe there needs to be some per-file header and trailers stuff
+           in the Postscript output, with some per-page header and trailer
+           stuff inside.  I don't know Postscript.  - Bryan 2000.06.19.
+        */
+
+        eof = FALSE;  /* There is always at least one image */
+        for (image_seq = 0; !eof; image_seq++) {
+            convert_page(ifp, turnflag, turnokflag, rleflag, center, scale,
+                         dpi, pagewid, pagehgt, name);
+            pnm_nextimage(ifp, &eof);
+        }
+    }
+
+    pm_close( ifp );
+
+    exit( 0 );
+    }
+
+
 
 static void
 putitem()

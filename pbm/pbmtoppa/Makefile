@@ -27,6 +27,8 @@ install.bin: install.bin.common
 .PHONY: install.man
 install.man: install.man.common
 
+$(PBMDIR)/$(LIBPBM): FORCE
+	cd $(PBMDIR) ; $(MAKE) $(LIBPBM)
 
 BINARIES=pbmtoppa
 MANUALS1=pbmtoppa
@@ -35,3 +37,4 @@ include $(SRCDIR)/Makefile.common
 
 clean: clean.common
 
+FORCE:

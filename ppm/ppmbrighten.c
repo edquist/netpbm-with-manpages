@@ -129,8 +129,6 @@ main( argc, argv )
     char *argv[];
 {
     FILE *fp = stdin;
-    extern char *optarg;
-    extern int optind;
     int value = 100, saturation = 100;
     int min_value, max_value;
     int flags = 0;

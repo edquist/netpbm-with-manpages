@@ -114,6 +114,9 @@
  *
  */
 
+#define _POSIX_SOURCE 1
+#define _POSIX_C_SOURCE 2
+    /* This makes sure popen() and pclose() are in stdio.h */
 
 /*==============*
  * HEADER FILES *
@@ -121,6 +124,7 @@
 
 #include "all.h"
 #include <time.h>
+#include <stdio.h>
 #include <errno.h>
 #include <ctype.h>
 #include <string.h>

@@ -33,8 +33,8 @@ static void
 pktopbm_add_suffix(name, suffix)
      char *name, *suffix ;
 {
-   char *slash = rindex(name, '/');
-   char *dot = rindex(name, '.');
+   char *slash = strrchr(name, '/');
+   char *dot = strrchr(name, '.');
 
    if ((dot && slash ? dot < slash : !dot) && strcmp(name, "-"))
       strcat(name, suffix);
