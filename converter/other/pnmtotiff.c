@@ -487,7 +487,7 @@ analyzeColors(FILE *              const ifp,
                     pm_message("Too many colors - "
                                "proceeding to write a 24-bit RGB file.");
                     pm_message("If you want an 8-bit palette file, "
-                               "try doing a 'ppmquant %d'.",
+                               "try doing a 'pnmquant %d'.",
                                maxcolors);
                     *chvP = NULL;
                 }

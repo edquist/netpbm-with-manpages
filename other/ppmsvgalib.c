@@ -9,6 +9,7 @@
    
 ******************************************************************************/
 
+#define _XOPEN_SOURCE    /* Make sure modern signal stuff is in signal.h */
 #include <stdio.h>
 #include <vga.h>
 #include <string.h>

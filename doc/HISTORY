@@ -80,7 +80,19 @@ of Netpbm it related to.  All documentation was converted to HTML.
 CHANGE HISTORY 
 --------------
 
-02.10.21 BJH  Release 10.10
+02.10.17 BJH  Release 10.11
+         
+              Fix nstring.h, ppmcmap.h dependency in analyzer/.
+
+              jpegtopnm: Handle a stream of consecutive JPEGs.
+
+              tifftopnm: use TIFFRGBAImageGet() so it works on compressed
+              images.
+
+              'make distclean' deletes all symbolic links, even if I forget
+              to put them in HEADERLINKS so that 'make clean' gets them.
+
+02.10.10 BJH  Release 10.10
 
               Add -plain common option.  Thanks "John H. DuBois III"
               <spcecdt@armory.com>.
@@ -693,8 +705,8 @@ CHANGE HISTORY
               xpmtoppm: fix bug: Bogus EOF failure.  Thanks 
               "Dr. Larry Pyeatt" <pyeatt@redwood.cs.ttu.edu>.
               
-              pnmtopng/pngtopnm: update to Release 2.37.5 of the Pnmtopng
-              package.  Make -transparent option work like Pnmtogif --
+              pnmtopng/pngtopnm: update to Release 2.37.5 of the pnmtopng
+              package.  Make -transparent option work like ppmtogif --
               you can add an "=" before the color to specify "exact".
               fix bug with background color and maxval = 65535.  Fix a 
               raft of bugs in pnmtopng from Netpbm 9.15.

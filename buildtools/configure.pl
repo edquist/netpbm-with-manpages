@@ -1072,8 +1072,8 @@ if ($platform eq "GNU") {
 
     if (!commandExists("cc") && commandExists("gcc")) {
         push(@Makefile_config, "CC = gcc\n");
-        gunCflags();
     }
+    push(@Makefile_config, gnuCflags());
 # The merged programs have a main_XXX subroutine instead of main(),
 # which would cause a warning with -Wmissing-declarations
     push(@Makefile_config, "CFLAGS_MERGE = -Wno-missing-declarations\n");
@@ -1151,7 +1151,11 @@ if ($platform eq "GNU") {
     # cut it out of the build until someone feels like fixing it.
     push(@Makefile_config, 'BUILD_FIASCO = N', "\n");
 } elsif ($platform eq "FREEBSD") {
-    # Nothing to do.
+    # Information from "alexus" <alexus@alexus.org> on 02.10.14 that
+    # /usr/local/lib is not in FreeBSD's linker's default search path,
+    # but that's where e.g. the JPEG library normally resides.  This is
+    # probably a FreeBSD bug.
+    push(@Makefile_config, "LDFLAGS = -L/usr/local/lib\n");
 } elsif ($platform eq "UNIXWARE") {
     # Nothing to do.
 } elsif ($platform eq "SCO") {

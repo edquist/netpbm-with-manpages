@@ -42,13 +42,14 @@ struct cmdline_info {
        in a form easy for the program to use.
      */
     char *input_filespec;
-    int verbose;
+    unsigned int verbose;
     unsigned int quality;
-    int force_baseline;
-    int progressive;
-    int arith_code;
+    unsigned int force_baseline;
+    unsigned int progressive;
+    unsigned int arith_code;
     J_DCT_METHOD dct_method;
-    int grayscale;
+    unsigned int grayscale;
+    unsigned int rgb;
     long int max_memory_to_use;
     unsigned int trace_level;
     char *qslots;
@@ -56,7 +57,7 @@ struct cmdline_info {
     char *sample;
     char *scans;
     int smoothing_factor;
-    int optimize;
+    unsigned int optimize;
     unsigned int restart_value;
     enum restart_unit restart_unit;
     char *restart;
@@ -137,6 +138,10 @@ parse_command_line(const int argc, char ** argv,
    On the other hand, unlike other option processing functions, we do
    not change argv at all.
 -----------------------------------------------------------------------------*/
+    optEntry *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
 
     int i;  /* local loop variable */
 
@@ -144,10 +149,7 @@ parse_command_line(const int argc, char ** argv,
     char *maxmemory;
     char *restart;
 
-    optStruct *option_def = malloc(100*sizeof(optStruct));
-    /* Instructions to OptParseOptions on how to parse our options.
-     */
-    optStruct2 opt;
+    unsigned int qualitySpec, smoothSpec;
 
     unsigned int option_def_index;
 
@@ -156,43 +158,38 @@ parse_command_line(const int argc, char ** argv,
     /* argv, except we modify it as we parse */
 
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0, "verbose",     OPT_FLAG,   &cmdline_p->verbose,        0);
-    OPTENTRY(0, "quality",     OPT_UINT,   &cmdline_p->quality,        0);
-    OPTENTRY(0, "baseline",    OPT_FLAG,   &cmdline_p->force_baseline, 0);
-    OPTENTRY(0, "progressive", OPT_FLAG,   &cmdline_p->progressive,    0);
-    OPTENTRY(0, "arithmetic",  OPT_FLAG,   &cmdline_p->arith_code,     0);
-    OPTENTRY(0, "dct",         OPT_STRING, &dctval,                    0);
-    OPTENTRY(0, "grayscale",   OPT_FLAG,   &cmdline_p->grayscale,      0);
-    OPTENTRY(0, "greyscale",   OPT_FLAG,   &cmdline_p->grayscale,      0);
-    OPTENTRY(0, "maxmemory",   OPT_STRING, &maxmemory,                 0);
-    OPTENTRY(0, "tracelevel",  OPT_UINT,   &cmdline_p->trace_level,    0);
-    OPTENTRY(0, "qslots",      OPT_STRING, &cmdline_p->qslots,         0);
-    OPTENTRY(0, "qtables",     OPT_STRING, &cmdline_p->qtablefile,     0);
-    OPTENTRY(0, "sample",      OPT_STRING, &cmdline_p->sample,         0);
-    OPTENTRY(0, "scans",       OPT_STRING, &cmdline_p->scans,          0);
-    OPTENTRY(0, "smooth",      OPT_UINT,   &cmdline_p->smoothing_factor, 0);
-    OPTENTRY(0, "optimize",    OPT_FLAG,   &cmdline_p->optimize,       0);
-    OPTENTRY(0, "optimise",    OPT_FLAG,   &cmdline_p->optimize,       0);
-    OPTENTRY(0, "restart",     OPT_STRING, &restart,                   0);
-    OPTENTRY(0, "comment",     OPT_STRING, &cmdline_p->comment,        0);
-    OPTENTRY(0, "exif",        OPT_STRING, &cmdline_p->exif_filespec,  0);
+    OPTENT3(0, "verbose",     OPT_FLAG,   NULL, &cmdline_p->verbose,        0);
+    OPTENT3(0, "quality",     OPT_UINT,   &cmdline_p->quality, 
+            &qualitySpec,        0);
+    OPTENT3(0, "baseline",    OPT_FLAG,   NULL, &cmdline_p->force_baseline, 0);
+    OPTENT3(0, "progressive", OPT_FLAG,   NULL, &cmdline_p->progressive,    0);
+    OPTENT3(0, "arithmetic",  OPT_FLAG,   NULL, &cmdline_p->arith_code,     0);
+    OPTENT3(0, "dct",         OPT_STRING, &dctval, NULL,                    0);
+    OPTENT3(0, "grayscale",   OPT_FLAG,   NULL, &cmdline_p->grayscale,      0);
+    OPTENT3(0, "greyscale",   OPT_FLAG,   NULL, &cmdline_p->grayscale,      0);
+    OPTENT3(0, "rgb",         OPT_FLAG,   NULL, &cmdline_p->rgb,            0);
+    OPTENT3(0, "maxmemory",   OPT_STRING, &maxmemory, NULL,                 0);
+    OPTENT3(0, "tracelevel",  OPT_UINT,   &cmdline_p->trace_level, NULL,    0);
+    OPTENT3(0, "qslots",      OPT_STRING, &cmdline_p->qslots,      NULL,    0);
+    OPTENT3(0, "qtables",     OPT_STRING, &cmdline_p->qtablefile,  NULL,    0);
+    OPTENT3(0, "sample",      OPT_STRING, &cmdline_p->sample,      NULL,    0);
+    OPTENT3(0, "scans",       OPT_STRING, &cmdline_p->scans,       NULL,    0);
+    OPTENT3(0, "smooth",      OPT_UINT,   &cmdline_p->smoothing_factor, 
+            &smoothSpec, 0);
+    OPTENT3(0, "optimize",    OPT_FLAG,   NULL, &cmdline_p->optimize,       0);
+    OPTENT3(0, "optimise",    OPT_FLAG,   NULL, &cmdline_p->optimize,       0);
+    OPTENT3(0, "restart",     OPT_STRING, &restart, NULL,                   0);
+    OPTENT3(0, "comment",     OPT_STRING, &cmdline_p->comment, NULL,        0);
+    OPTENT3(0, "exif",        OPT_STRING, &cmdline_p->exif_filespec, NULL,  0);
 
     /* Set the defaults */
-    cmdline_p->verbose = FALSE;
-    cmdline_p->quality = -1;  /* unspecified */
-    cmdline_p->force_baseline = FALSE;
-    cmdline_p->progressive = FALSE;
-    cmdline_p->arith_code = FALSE;
     dctval = NULL;
-    cmdline_p->grayscale = FALSE;
     maxmemory = NULL;
     cmdline_p->trace_level = 0;
     cmdline_p->qslots = NULL;
     cmdline_p->qtablefile = NULL;
     cmdline_p->sample = NULL;
     cmdline_p->scans = NULL;
-    cmdline_p->smoothing_factor = -1;
-    cmdline_p->optimize = FALSE;
     restart = NULL;
     cmdline_p->comment = NULL;
     cmdline_p->exif_filespec = NULL;
@@ -205,7 +202,16 @@ parse_command_line(const int argc, char ** argv,
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
-    optParseOptions2(&argc_parse, argv_parse, opt, 0);
+    optParseOptions3(&argc_parse, argv_parse, opt, sizeof(opt), 0);
+
+    if (!qualitySpec)
+        cmdline_p->quality = -1;  /* unspecified */
+
+    if (!smoothSpec)
+        cmdline_p->smoothing_factor = -1;
+
+    if (cmdline_p->rgb && cmdline_p->grayscale)
+        pm_error("You can't specify both -rgb and -grayscale");
 
     if (argc_parse - 1 == 0)
         cmdline_p->input_filespec = strdup("-");  /* he wants stdin */
@@ -353,7 +359,10 @@ setup_jpeg(struct jpeg_compress_struct * const cinfoP,
     else cinfoP->err->trace_level = cmdline.trace_level;
     if (cmdline.grayscale)
         jpeg_set_colorspace(cinfoP, JCS_GRAYSCALE);
-    else 
+    else if (cmdline.rgb)
+        /* This is not legal if the input is not JCS_RGB too, i.e. it's PPM */
+        jpeg_set_colorspace(cinfoP, JCS_RGB);
+    else
         /* This default will be based on the in_color_space set above */
         jpeg_default_colorspace(cinfoP);
     if (cmdline.max_memory_to_use != -1)
@@ -464,78 +473,6 @@ write_exif_header(struct jpeg_compress_struct * const cinfoP,
 
                   
 
-int
-main(int argc, char ** argv) {
-  struct jpeg_compress_struct cinfo;
-  struct jpeg_error_mgr jerr;
-  FILE *input_file;
-  FILE * output_file;
-  int height;  
-    /* height of the input image in rows, as specified by its header */
-  int width;   
-    /* width of the input image in columns, as specified by its header */
-  pixval maxval;  
-    /* maximum value of an input pixel component, as specified by header */
-  int input_fmt;
-    /* The input format, as determined by its header.  */
-  JSAMPLE *rescale;         /* => maxval-remapping array, or NULL */
-    /* This is an array that maps each possible pixval in the input to
-       a new value such that while the range of the input values is
-       0 .. maxval, the range of the output values is 0 .. MAXJSAMPLE.
-       */
-
-  pnm_init(&argc, argv);
-
-  progname = argv[0];
-
-  parse_command_line(argc, argv, &cmdline);
-
-  input_file = pm_openr(cmdline.input_filespec);
-  free(cmdline.input_filespec);
-
-  output_file = stdout;
-
-  /* Open the pnm input */
-  pnm_readpnminit(input_file, &width, &height, &maxval, &input_fmt);
-  if (cmdline.verbose) {
-    pm_message("Input file has format %c%c.\n"
-               "It has %d rows of %d columns of pixels "
-               "with max sample value of %d.", 
-               (char) (input_fmt/256), (char) (input_fmt % 256),
-               height, width, maxval);
-  }
-
-  setup_jpeg(&cinfo, &jerr, cmdline, width, height, maxval, input_fmt,
-             output_file);
-
-  compute_rescaling_array(&rescale, maxval, cinfo);
-
-  if (cmdline.comment) 
-      jpeg_write_marker(&cinfo, JPEG_COM, (const JOCTET *) cmdline.comment, 
-                        strlen(cmdline.comment));
-
-  if (cmdline.exif_filespec)
-      write_exif_header(&cinfo, cmdline.exif_filespec);
-
-  /* Translate and copy over the actual scanlines */
-  convert_scanlines(&cinfo, input_file, maxval, input_fmt, rescale);
-
-  /* Finish compression and release memory */
-  jpeg_finish_compress(&cinfo);
-  jpeg_destroy_compress(&cinfo);
-
-  /* Close files, if we opened them */
-  if (input_file != stdin)
-      fclose(input_file);
-
-  /* Program may have exited with non-zero completion code via various function
-     calls above.
-     */
-  exit((jerr.num_warnings > 0) ? EXIT_WARNING : EXIT_SUCCESS);
-}
-
-
-    
 static void
 compute_rescaling_array(JSAMPLE ** const rescale_p, const pixval maxval,
                         const struct jpeg_compress_struct cinfo) {
@@ -980,4 +917,76 @@ set_sample_factors (j_compress_ptr cinfo, char *arg)
         }
     }
     return TRUE;
+}
+
+
+
+int
+main(int argc, char ** argv) {
+  struct jpeg_compress_struct cinfo;
+  struct jpeg_error_mgr jerr;
+  FILE *input_file;
+  FILE * output_file;
+  int height;  
+    /* height of the input image in rows, as specified by its header */
+  int width;   
+    /* width of the input image in columns, as specified by its header */
+  pixval maxval;  
+    /* maximum value of an input pixel component, as specified by header */
+  int input_fmt;
+    /* The input format, as determined by its header.  */
+  JSAMPLE *rescale;         /* => maxval-remapping array, or NULL */
+    /* This is an array that maps each possible pixval in the input to
+       a new value such that while the range of the input values is
+       0 .. maxval, the range of the output values is 0 .. MAXJSAMPLE.
+       */
+
+  pnm_init(&argc, argv);
+
+  progname = argv[0];
+
+  parse_command_line(argc, argv, &cmdline);
+
+  input_file = pm_openr(cmdline.input_filespec);
+  free(cmdline.input_filespec);
+
+  output_file = stdout;
+
+  /* Open the pnm input */
+  pnm_readpnminit(input_file, &width, &height, &maxval, &input_fmt);
+  if (cmdline.verbose) {
+    pm_message("Input file has format %c%c.\n"
+               "It has %d rows of %d columns of pixels "
+               "with max sample value of %d.", 
+               (char) (input_fmt/256), (char) (input_fmt % 256),
+               height, width, maxval);
+  }
+
+  setup_jpeg(&cinfo, &jerr, cmdline, width, height, maxval, input_fmt,
+             output_file);
+
+  compute_rescaling_array(&rescale, maxval, cinfo);
+
+  if (cmdline.comment) 
+      jpeg_write_marker(&cinfo, JPEG_COM, (const JOCTET *) cmdline.comment, 
+                        strlen(cmdline.comment));
+
+  if (cmdline.exif_filespec)
+      write_exif_header(&cinfo, cmdline.exif_filespec);
+
+  /* Translate and copy over the actual scanlines */
+  convert_scanlines(&cinfo, input_file, maxval, input_fmt, rescale);
+
+  /* Finish compression and release memory */
+  jpeg_finish_compress(&cinfo);
+  jpeg_destroy_compress(&cinfo);
+
+  /* Close files, if we opened them */
+  if (input_file != stdin)
+      fclose(input_file);
+
+  /* Program may have exited with non-zero completion code via various function
+     calls above.
+     */
+  exit((jerr.num_warnings > 0) ? EXIT_WARNING : EXIT_SUCCESS);
 }

@@ -13,6 +13,7 @@
 ** implied warranty.
 */
 
+#define _BSD_SOURCE  /* Make sure string.h contains strdup() */
 #include <ctype.h>
 #include <string.h>
 #include "pam.h"

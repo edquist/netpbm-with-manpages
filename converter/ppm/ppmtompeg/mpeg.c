@@ -245,8 +245,7 @@ static void	CloseBitRateFile _ANSI_ARGS_((void));
  *
  *===========================================================================*/
 void
-SetReferenceFrameType(type)
-    char *type;
+SetReferenceFrameType(const char * const type)
 {
     if ( strcmp(type, "ORIGINAL") == 0 ) {
 	referenceFrame = ORIGINAL_FRAME;

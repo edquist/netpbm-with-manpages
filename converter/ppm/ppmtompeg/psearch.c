@@ -148,8 +148,7 @@ SetPixelSearch(const char * const searchType) {
  *
  *===========================================================================*/
 void
-SetPSearchAlg(alg)
-    char *alg;
+SetPSearchAlg(const char * const alg)
 {
     if ( strcmp(alg, "EXHAUSTIVE") == 0 ) {
         psearchAlg = PSEARCH_EXHAUSTIVE;

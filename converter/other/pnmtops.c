@@ -15,6 +15,7 @@
 **
 */
 
+#define _BSD_SOURCE  /* Make sure string.h contains strdup() */
 #include <string.h>
 #include "pam.h"
 #include "shhopt.h"

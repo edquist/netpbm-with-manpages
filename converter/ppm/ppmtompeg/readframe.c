@@ -17,6 +17,7 @@
  * HEADER FILES *
  *==============*/
 
+#define _BSD_SOURCE   /* Make sure popen() is in stdio.h */
 #include "all.h"
 #include <time.h>
 #include <stdio.h>
@@ -302,8 +303,7 @@ fprintf(stdout, "cumulative disk read time:  %d seconds\n", readDiskTime);
  *
  *===========================================================================*/
 void
-SetFileType(conversion)
-    char *conversion;
+SetFileType(const char * const conversion)
 {
     if ( strcmp(conversion, "*") == 0 ) {
 	fileType = BASE_FILE_TYPE;
@@ -325,8 +325,7 @@ SetFileType(conversion)
  *
  *===========================================================================*/
 void
-SetFileFormat(format)
-    char *format;
+SetFileFormat(const char * const format)
 {
     if ( strcmp(format, "PPM") == 0 ) {
 	baseFormat = PNM_FILE_TYPE;
@@ -397,8 +396,7 @@ ReadPNM(fp, mf)
  *
  *===========================================================================*/
 FILE *
-ReadIOConvert(fileName)
-    char *fileName;
+ReadIOConvert(const char * const fileName)
 {
     FILE	*ifp;
     char	command[1024];

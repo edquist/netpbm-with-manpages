@@ -134,7 +134,8 @@ extern void SetRateControl _ANSI_ARGS_((char *charPtr));
  *
  * RETURNS:     nothing
  *===========================================================================*/
-extern void setBufferSize _ANSI_ARGS_((char *charPtr));
+extern void 
+setBufferSize(const char * const charPtr);
 
 
 /*===========================================================================*
@@ -160,7 +161,8 @@ extern int getBufferSize _ANSI_ARGS_((void));
  *
  * SIDE EFFECTS:   global variables
  *===========================================================================*/
-extern void setBitRate _ANSI_ARGS_((char *charPtr));
+extern void 
+setBitRate(const char * const charPtr);
 
 
 /*===========================================================================*

@@ -18,6 +18,7 @@
  *  $State: Exp $
  */
 
+#define _BSD_SOURCE 1   /* Make sure strdup() is in string.h */
 #define _ERROR_C
 
 #include "config.h"
@@ -31,11 +32,7 @@
 #	include <varargs.h>
 #	define VA_START(args, lastarg) va_start(args)
 #endif /* not STDC_HEADERS */
-#if HAVE_STRING_H
-#	include <string.h>
-#else /* not HAVE_STRING_H */
-#	include <strings.h>
-#endif /* not HAVE_STRING_H */
+#include <string.h>
 
 #if HAVE_SETJMP_H
 #	include <setjmp.h>

@@ -51,8 +51,10 @@ if ( stepSize == 2 ) { \
  * EXTERNAL PROCEDURE prototypes *
  *===============================*/
 
-    void    SetPSearchAlg _ANSI_ARGS_((char *alg));
-void    SetBSearchAlg _ANSI_ARGS_((char *alg));
+void 
+SetPSearchAlg(const char * const alg);
+void 
+SetBSearchAlg(const char * const alg);
 const char *
 BSearchName(void);
 const char *

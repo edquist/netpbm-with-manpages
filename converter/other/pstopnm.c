@@ -7,6 +7,7 @@
 -----------------------------------------------------------------------------*/
 
 #define _BSD_SOURCE 1   /* Make sure strdup() is in string.h */
+#define _XOPEN_SOURCE   /* Make sure fdopen() is in stdio.h */
 
 #include <string.h>
 #include <unistd.h>

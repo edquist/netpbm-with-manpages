@@ -139,12 +139,416 @@ boolean	remote[MAX_MACHINES];
 boolean stdinUsed = FALSE;
 int mult_seq_headers = 0;  /* 0 for none, N for header/N GOPs */
 
-/*===============================*
- * INTERNAL PROCEDURE prototypes *
- *===============================*/
-static void	ReadMachineNames _ANSI_ARGS_((FILE *fpointer));
-static int	GetAspectRatio _ANSI_ARGS_((char *p));
-static int	GetFrameRate _ANSI_ARGS_((char *p));
+/* Prototype for recursively called subroutine: */
+static void
+ReadInputFileNames(FILE * const fpointer, const char * const endInput);
+
+/*===========================================================================*
+ *
+ * SkipSpacesTabs
+ *
+ *	skip all spaces and tabs
+ *
+ * RETURNS:	point to next character not a space or tab
+ *
+ * SIDE EFFECTS:    none
+ *
+ *===========================================================================*/
+static const char *
+SkipSpacesTabs(const char * const start) {
+
+    const char * p;
+
+    for (p = start; *p == ' ' || *p == '\t'; ++p);
+
+    return p;
+}
+
+
+
+/*===========================================================================*
+ *
+ * GetAspectRatio
+ *
+ * take a character string with the pixel aspect ratio
+ * and returns the correct aspect ratio code for use in the Sequence header
+ *
+ * RETURNS: aspect ratio code as per MPEG-I spec
+ *
+ * SIDE EFFECTS:    none
+ *
+ *===========================================================================*/
+static int
+GetAspectRatio(const char * const p)
+{
+  float   ratio;
+  int	  ttRatio;
+  int     retval;
+
+  sscanf(p, "%f", &ratio);
+  ttRatio = (int)(0.5+ratio*10000.0);
+
+  if ( ttRatio == 10000 )	      retval = 1;
+  else if ( ttRatio ==  6735 )    retval = 2;
+  else if ( ttRatio ==  7031 )    retval = 3;
+  else if ( ttRatio ==  7615 )    retval = 4;
+  else if ( ttRatio ==  8055 )    retval = 5;
+  else if ( ttRatio ==  8437 )    retval = 6;
+  else if ( ttRatio ==  8935 )    retval = 7;
+  else if ( ttRatio ==  9157 )    retval = 8;
+  else if ( ttRatio ==  9815 )    retval = 9;
+  else if ( ttRatio == 10255 )    retval = 10;
+  else if ( ttRatio == 10695 )    retval = 11;
+  else if ( ttRatio == 10950 )    retval = 12;
+  else if ( ttRatio == 11575 )    retval = 13;
+  else if ( ttRatio == 12015 )    retval = 14;
+  else {
+    fprintf(stderr,"INVALID ASPECT RATIO: %s frames/sec\n", p);
+    exit(1);
+  }
+  return retval;
+}
+
+
+
+static void
+expandBackTickLine(const char * const input) {
+
+    FILE *fp;
+    char cmd[300];
+    const char * start;
+    const char * end;
+    char cdcmd[110];
+
+    start = &input[1];
+    end = &input[strlen(input)-1];
+
+    while (*end != '`') {
+        end--;
+    }
+
+    end--;
+
+    if (optionSeen[OPTION_INPUT_DIR] == TRUE) {
+        sprintf(cdcmd,"cd %s;",currentPath);
+    } else {
+        strcpy(cdcmd,"");
+    }
+    {
+        char tmp[300];
+        strncpy(tmp,start,end-start+1);
+        sprintf(cmd,"(%s %s)", cdcmd, tmp);
+    }
+
+    fp = popen(cmd,"r");
+    if (fp == NULL) {
+        fprintf(stderr,
+                "Command failed!  "
+                "Could not open piped command:\n%s\n",cmd);
+    } else
+        ReadInputFileNames(fp,"HOPE-THIS_ISNT_A_FILENAME.xyz5555");
+}
+
+
+
+/*===========================================================================*
+ *
+ * ReadMachineNames
+ *
+ *	read a list of machine names for parallel execution
+ *
+ * RETURNS:	nothing
+ *
+ * SIDE EFFECTS:    machine info updated
+ *
+ *===========================================================================*/
+static void
+ReadMachineNames(FILE * const fpointer)
+{
+  char    input[256];
+  const char *charPtr;
+
+  while ( (fgets(input, 256, fpointer) != NULL) &&
+	 (strncmp(input, "END_PARALLEL", 12) != 0) ) {
+    if ( input[0] == '#' || input[0] == '\n') {
+      continue;
+    }
+
+    if ( strncmp(input, "REMOTE", 6) == 0 ) {
+      charPtr = SkipSpacesTabs(&input[6]);
+      remote[numMachines] = TRUE;
+
+      sscanf(charPtr, "%s %s %s %s", machineName[numMachines],
+	     userName[numMachines], executable[numMachines],
+	     remoteParamFile[numMachines]);
+    } else {
+      remote[numMachines] = FALSE;
+
+      sscanf(input, "%s %s %s", machineName[numMachines],
+	     userName[numMachines], executable[numMachines]);
+    }
+
+    numMachines++;
+  }
+}
+
+
+/*===========================================================================*
+ *
+ * GetFrameRate
+ *
+ * take a character string with the input frame rate 
+ * and return the correct frame rate code for use in the Sequence header
+ *
+ * RETURNS: frame rate code as per MPEG-I spec
+ *
+ * SIDE EFFECTS:    none
+ *
+ *===========================================================================*/
+static int
+GetFrameRate(const char * const p)
+{
+  float   rate;
+  int	  thouRate;
+  int     retval;
+
+  sscanf(p, "%f", &rate);
+  thouRate = (int)(0.5+1000.0*rate);
+
+  if ( thouRate == 23976 )	       retval = 1;
+  else if ( thouRate == 24000 )    retval = 2;
+  else if ( thouRate == 25000 )    retval = 3;
+  else if ( thouRate == 29970 )    retval = 4;
+  else if ( thouRate == 30000 )    retval = 5;
+  else if ( thouRate == 50000 )    retval = 6;
+  else if ( thouRate == 59940 )    retval = 7;
+  else if ( thouRate == 60000 )    retval = 8;
+  else {
+    fprintf(stderr,"INVALID FRAME RATE: %s frames/sec\n", p);
+    exit(1);
+  }
+  return retval;
+}
+
+
+
+static void
+processGlob(const char *           const input, 
+            InputFileEntry * const inputFileEntryP) {
+
+    const char *globPtr;
+    char *  charPtr;
+    char    left[256], right[256];
+    char    leftNumText[256], rightNumText[256];
+    char    skipNumText[256];
+    int	    leftNum, rightNum;
+    int	    skipNum;
+    boolean padding;
+    int	    numPadding = 0;
+
+    inputFileEntryP->glob = TRUE;
+    inputFileEntryP->repeat = FALSE;
+
+    /* star expand */
+
+    globPtr = input;
+    charPtr = left;
+    /* copy left of '*' */
+    while ( (*globPtr != '\0') && (*globPtr != '*') ) {
+        *charPtr = *globPtr;
+        charPtr++;
+        globPtr++;
+    }
+    *charPtr = '\0';
+
+    if (*globPtr == '\0') {
+        fprintf(stderr, 
+                "WARNING: expanding non-star regular expression\n");
+        inputFileEntryP->repeat = TRUE;
+        globPtr = input;
+        charPtr = left;
+        /* recopy left of whitespace */
+        while ( (*globPtr != '\0') && (*globPtr != '*') && 
+                (*globPtr != ' ')  && (*globPtr != '\t')) {
+            *charPtr = *globPtr;
+            charPtr++;
+            globPtr++;
+        }
+        *charPtr = '\0';
+        *right = '\0';
+    } else {
+
+        globPtr++;
+        charPtr = right;
+        /* copy right of '*' */
+        while ( (*globPtr != '\0') && (*globPtr != ' ') &&
+                (*globPtr != '\t') ) {
+            *charPtr = *globPtr;
+            charPtr++;
+            globPtr++;
+        }
+        *charPtr = '\0';
+    }
+      
+    globPtr = SkipSpacesTabs(globPtr);
+
+    if ( *globPtr != '[' ) {
+        fprintf(stderr, 
+                "ERROR:  "
+                "Invalid input file expansion expression (no '[')\n");
+        exit(1);
+    }
+
+    globPtr++;
+    charPtr = leftNumText;
+    /* copy left number */
+    while ( isdigit(*globPtr) ) {
+        *charPtr = *globPtr;
+        charPtr++;
+        globPtr++;
+    }
+    *charPtr = '\0';
+
+    if ( *globPtr != '-' ) {
+        fprintf(stderr, 
+                "ERROR:  "
+                "Invalid input file expansion expression (no '-')\n");
+        exit(1);
+    }
+
+    globPtr++;
+    charPtr = rightNumText;
+    /* copy right number */
+    while ( isdigit(*globPtr) ) {
+        *charPtr = *globPtr;
+        charPtr++;
+        globPtr++;
+    }
+    *charPtr = '\0';
+    if ( atoi(rightNumText) < atoi(leftNumText) ) {
+        fprintf(stderr, 
+                "ERROR:  "
+                "Beginning of input range is higher than end.\n");
+        exit(1);
+    }
+
+
+    if ( *globPtr != ']' ) {
+        if ( *globPtr != '+' ) {
+            fprintf(stderr, 
+                    "ERROR:  "
+                    "Invalid input file expansion expression "
+                    "(no ']')\n");
+            exit(1);
+        }
+
+        globPtr++;
+        charPtr = skipNumText;
+        /* copy skip number */
+        while ( isdigit(*globPtr) ) {
+            *charPtr = *globPtr;
+            charPtr++;
+            globPtr++;
+        }
+        *charPtr = '\0';
+
+        if ( *globPtr != ']' ) {
+            fprintf(stderr, 
+                    "ERROR:  Invalid input file expansion expression "
+                    "(no ']')\n");
+            exit(1);
+        }
+
+        skipNum = atoi(skipNumText);
+    } else {
+        skipNum = 1;
+    }
+
+    leftNum = atoi(leftNumText);
+    rightNum = atoi(rightNumText);
+
+    if ( (leftNumText[0] == '0') && (leftNumText[1] != '\0') ) {
+        padding = TRUE;
+        numPadding = strlen(leftNumText);
+    } else {
+        padding = FALSE;
+    }
+
+    inputFileEntryP->startID = leftNum;
+    inputFileEntryP->endID = rightNum;
+    inputFileEntryP->skip = skipNum;
+    inputFileEntryP->numFiles = 
+        (rightNum-leftNum+1)/skipNum;
+    strcpy(inputFileEntryP->left, left);
+    strcpy(inputFileEntryP->right, right);
+    if ( padding ) {
+        inputFileEntryP->numPadding = numPadding;
+    } else {
+        inputFileEntryP->numPadding = -1;
+    }
+}
+
+
+
+static void processJmovie(const char *     const input, 
+                          InputFileEntry * const inputFileEntryP)
+{
+    FILE    *jmovie;
+    char    full_path[MAXPATHLEN + 256];
+
+    inputFileEntryP->glob = TRUE;
+    full_path[0] = '\0';
+    strcpy(full_path, currentPath);
+    
+    strcat(full_path, "/");
+    strcat(full_path, input);
+    jmovie = fopen(input, "rb"); 
+    
+    if (jmovie == NULL) {
+        perror (input); 
+        exit (1);
+    }
+    
+    fseek (jmovie, (8*sizeof(char)), 0);
+    fseek (jmovie, (2*sizeof(int)), 1);
+    
+    if (fread(&(inputFileEntryP->numFiles),
+              sizeof(int), 1, jmovie) != 1) {
+        perror ("Error in reading number of frames in JMOVIE");
+        exit(1);
+    }
+    fclose (jmovie);
+
+    strcpy(inputFileEntryP->right,".jpg");
+    inputFileEntryP->numPadding = -1;
+    inputFileEntryP->startID = 1;
+    inputFileEntryP->endID = (inputFileEntryP->numFiles-1);
+    inputFileEntryP->skip = 1;
+    if (! realQuiet) {
+        fprintf (stdout, 
+                 "Encoding all %d frames from JMOVIE.\n", 
+                 inputFileEntryP->endID);
+    }
+} 
+
+
+
+static void
+processSimpleFileName(const char *     const input,
+                      InputFileEntry * const inputFileEntryP) {
+
+    inputFileEntryP->glob = FALSE;
+    inputFileEntryP->numFiles = 1;
+    /* fixes a bug from version 1.3: */
+    inputFileEntryP->numPadding = 0;
+    /* fixes a bug from version 1.4 */
+    strcpy(inputFileEntryP->right,"\0");
+    inputFileEntryP->startID = 0;
+    inputFileEntryP->endID = 0;
+    inputFileEntryP->skip = 0;
+}
+
+
 
 /*===========================================================================*
  *
@@ -159,279 +563,59 @@ static int	GetFrameRate _ANSI_ARGS_((char *p));
  *===========================================================================*/
 static void
 ReadInputFileNames(FILE * const fpointer, const char * const endInput) {
-  char      input[256];
-  char      left[256], right[256];
-  char      *globPtr, *charPtr;
-  char      leftNumText[256], rightNumText[256];
-  char      skipNumText[256];
-  int	    leftNum, rightNum;
-  int	    skipNum;
-  boolean   padding;
-  int	    numPadding = 0;
-  int	    length;
-  char      full_path[MAXPATHLEN + 256];
-  FILE      *jmovie;
+    char    input[256];
 
-  inputFileEntries = (InputFileEntry **) malloc(INPUT_ENTRY_BLOCK_SIZE*
-						sizeof(InputFileEntry *));
-  maxInputFileEntries = INPUT_ENTRY_BLOCK_SIZE;
+    inputFileEntries = (InputFileEntry **) malloc(INPUT_ENTRY_BLOCK_SIZE*
+                                                  sizeof(InputFileEntry *));
+    maxInputFileEntries = INPUT_ENTRY_BLOCK_SIZE;
 
-  length = strlen(endInput);
-
-  /* read input files up until endInput */
-  while ( (fgets(input, 256, fpointer) != NULL) &&
-	 (strncmp(input, endInput, length) != 0) ) {
-
-    /* if input is coming in via standard input, keep on looping till the 
-     * endInput string is reached so that the program points to the right 
-     * place on exit.
-     */
-    if ( stdinUsed ) {
-      continue;
-    }
-            
-    /* ignore comments and newlines */
-    if ( (input[0] == '#') || (input[0] == '\n') ) { 
-      continue;
-    }
-
-    if (input[0] == '`' ) {	/* Recurse for commands */
-      FILE *fp;
-      char cmd[300], *start, *end, tmp[300], cdcmd[110];
-
-      start = &input[1];
-      end = &input[strlen(input)-1];
-
-      while (*end != '`') {
-        end--;
-      }
-
-      end--;
-
-      if (optionSeen[OPTION_INPUT_DIR] == TRUE) {
-        sprintf(cdcmd,"cd %s;",currentPath);
-      } else {
-        strcpy(cdcmd,"");
-      }
-      strncpy(tmp,start,end-start+1);
-      sprintf(cmd,"(%s %s)", cdcmd, tmp);
-
-      fp = popen(cmd,"r");
-      if (fp == NULL) {
-        fprintf(stderr,
-                "Command failed! Could not open piped command:\n%s\n",cmd);
-        continue;
-      }
-      ReadInputFileNames(fp,"HOPE-THIS_ISNT_A_FILENAME.xyz5555");
-      continue;
-    }
-
-
-    /* get rid of trailing whitespace including newline */
-    while (isspace(input[strlen(input)-1])) {
-      input[strlen(input)-1] = '\0';
-    }
-
-    if ( numInputFileEntries == maxInputFileEntries ) {	/* more space! */
-      maxInputFileEntries += INPUT_ENTRY_BLOCK_SIZE;
-      inputFileEntries = (InputFileEntry **) realloc(inputFileEntries,
-						     maxInputFileEntries*
-						     sizeof(InputFileEntry *));
-    }
-
-    inputFileEntries[numInputFileEntries] = (InputFileEntry *)
-      malloc(sizeof(InputFileEntry));
-
-    if ( input[strlen(input)-1] == ']' ) {
-      inputFileEntries[numInputFileEntries]->glob = TRUE;
-      inputFileEntries[numInputFileEntries]->repeat = FALSE;
-
-      /* star expand */
-
-      globPtr = input;
-      charPtr = left;
-      /* copy left of '*' */
-      while ( (*globPtr != '\0') && (*globPtr != '*') ) {
-        *charPtr = *globPtr;
-        charPtr++;
-        globPtr++;
-      }
-      *charPtr = '\0';
-
-      if (*globPtr == '\0') {
-	fprintf(stderr, "WARNING: expanding non-star regular expression\n");
-	inputFileEntries[numInputFileEntries]->repeat = TRUE;
-	globPtr = input;
-	charPtr = left;
-	/* recopy left of whitespace */
-	while ( (*globPtr != '\0') && (*globPtr != '*') && 
-	        (*globPtr != ' ')  && (*globPtr != '\t')) {
-	  *charPtr = *globPtr;
-	  charPtr++;
-	  globPtr++;
-	}
-	*charPtr = '\0';
-	*right = '\0';
-      } else {
-
-	globPtr++;
-	charPtr = right;
-	/* copy right of '*' */
-	while ( (*globPtr != '\0') && (*globPtr != ' ') &&
-	       (*globPtr != '\t') ) {
-	  *charPtr = *globPtr;
-	  charPtr++;
-	  globPtr++;
-	}
-	*charPtr = '\0';
-      }
+    /* read param file up through endInput statement.  Each line until
+       endInput is a file specification.
+    */
+    while ( (fgets(input, sizeof(input), fpointer) != NULL) &&
+            (strncmp(input, endInput, strlen(endInput)) != 0) ) {
       
-      globPtr = SkipSpacesTabs(globPtr);
+        if ((input[0] == '#') || (input[0] == '\n')) { 
+            /* It's a comment or blank line.  Ignore it */
+        } else if (stdinUsed) {
+            /* Input is from Standard Input; ignore this input file
+               specification.
+            */
+        } else if (input[0] == '`' ) {
+            expandBackTickLine(input);
+        } else {
+            /* get rid of trailing whitespace including newline */
+            while (isspace(input[strlen(input)-1])) {
+                input[strlen(input)-1] = '\0';
+            }
 
-      if ( *globPtr != '[' ) {
-        fprintf(stderr, 
-                "ERROR:  Invalid input file expansion expression (no '[')\n");
-        exit(1);
-      }
+            if (numInputFileEntries == maxInputFileEntries) {
+                /* Get more space */
+                maxInputFileEntries += INPUT_ENTRY_BLOCK_SIZE;
+                inputFileEntries = (InputFileEntry **) 
+                    realloc(inputFileEntries,
+                            maxInputFileEntries*
+                            sizeof(InputFileEntry *));
+            }
 
-      globPtr++;
-      charPtr = leftNumText;
-      /* copy left number */
-      while ( isdigit(*globPtr) ) {
-        *charPtr = *globPtr;
-        charPtr++;
-        globPtr++;
-      }
-      *charPtr = '\0';
+            inputFileEntries[numInputFileEntries] = (InputFileEntry *)
+                malloc(sizeof(InputFileEntry));
 
-      if ( *globPtr != '-' ) {
-        fprintf(stderr, 
-                "ERROR:  Invalid input file expansion expression (no '-')\n");
-        exit(1);
-      }
-
-      globPtr++;
-      charPtr = rightNumText;
-      /* copy right number */
-      while ( isdigit(*globPtr) ) {
-        *charPtr = *globPtr;
-        charPtr++;
-        globPtr++;
-      }
-      *charPtr = '\0';
-      if ( atoi(rightNumText) < atoi(leftNumText) ) {
-        fprintf(stderr, 
-                "ERROR:  Beginning of input range is higher than end.\n");
-        exit(1);
-      }
-
-
-      if ( *globPtr != ']' ) {
-        if ( *globPtr != '+' ) {
-          fprintf(stderr, 
-                  "ERROR:  Invalid input file expansion expression (no ']')\n");
-          exit(1);
+            if ( input[strlen(input)-1] == ']' ) 
+                processGlob(input, inputFileEntries[numInputFileEntries]);
+            else {
+                strcpy(inputFileEntries[numInputFileEntries]->left, input);
+                if (baseFormat == JMOVIE_FILE_TYPE) 
+                    processJmovie(input, 
+                                  inputFileEntries[numInputFileEntries]);
+                else 
+                    processSimpleFileName(
+                        input, inputFileEntries[numInputFileEntries]);
+            }
+            numInputFiles += inputFileEntries[numInputFileEntries]->numFiles;
+            ++numInputFileEntries;
         }
-
-        globPtr++;
-        charPtr = skipNumText;
-        /* copy skip number */
-        while ( isdigit(*globPtr) ) {
-          *charPtr = *globPtr;
-          charPtr++;
-          globPtr++;
-        }
-        *charPtr = '\0';
-
-        if ( *globPtr != ']' ) {
-          fprintf(stderr, 
-                  "ERROR:  Invalid input file expansion expression "
-                  "(no ']')\n");
-          exit(1);
-        }
-
-        skipNum = atoi(skipNumText);
-      } else {
-        skipNum = 1;
-      }
-
-      leftNum = atoi(leftNumText);
-      rightNum = atoi(rightNumText);
-
-      if ( (leftNumText[0] == '0') && (leftNumText[1] != '\0') ) {
-        padding = TRUE;
-        numPadding = strlen(leftNumText);
-      } else {
-        padding = FALSE;
-      }
-
-      inputFileEntries[numInputFileEntries]->startID = leftNum;
-      inputFileEntries[numInputFileEntries]->endID = rightNum;
-      inputFileEntries[numInputFileEntries]->skip = skipNum;
-      inputFileEntries[numInputFileEntries]->numFiles = 
-          (rightNum-leftNum+1)/skipNum;
-      strcpy(inputFileEntries[numInputFileEntries]->left, left);
-      strcpy(inputFileEntries[numInputFileEntries]->right, right);
-      if ( padding ) {
-        inputFileEntries[numInputFileEntries]->numPadding = numPadding;
-      } else {
-        inputFileEntries[numInputFileEntries]->numPadding = -1;
-      }
-    } else {
-      strcpy(inputFileEntries[numInputFileEntries]->left, input);
-      if (baseFormat == JMOVIE_FILE_TYPE) {
-        inputFileEntries[numInputFileEntries]->glob = TRUE;
-        full_path[0] = '\0';
-        strcpy(full_path, currentPath);
-    
-        if (! stdinUsed) {
-          strcat(full_path, "/");
-          strcat(full_path, input);
-          jmovie = fopen(input, "rb"); 
-
-          if (jmovie == NULL) {
-            perror (input); 
-            exit (1);
-          }
-
-          fseek (jmovie, (8*sizeof(char)), 0);
-          fseek (jmovie, (2*sizeof(int)), 1);
-
-          if (fread (&(inputFileEntries[numInputFileEntries]->numFiles),
-                     sizeof(int), 1, jmovie) != 1) {
-            perror ("Error in reading number of frames in JMOVIE");
-            exit(1);
-          }
-          fclose (jmovie);
-        }  
-
-        strcpy(inputFileEntries[numInputFileEntries]->right,".jpg");
-        inputFileEntries[numInputFileEntries]->numPadding = -1;
-        inputFileEntries[numInputFileEntries]->startID = 1;
-        inputFileEntries[numInputFileEntries]->endID = 
-            (inputFileEntries[numInputFileEntries]->numFiles-1);
-        inputFileEntries[numInputFileEntries]->skip = 1;
-        if (! realQuiet) {
-          fprintf (stdout, 
-                   "Encoding all %d frames from JMOVIE.\n", 
-                   inputFileEntries[numInputFileEntries]->endID);
-        }
-      } else {
-        inputFileEntries[numInputFileEntries]->glob = FALSE;
-        inputFileEntries[numInputFileEntries]->numFiles = 1;
-        /* fixes a bug from version 1.3: */
-        inputFileEntries[numInputFileEntries]->numPadding = 0;
-        /* fixes a bug from version 1.4 */
-        strcpy(inputFileEntries[numInputFileEntries]->right,"\0");
-        inputFileEntries[numInputFileEntries]->startID = 0;
-        inputFileEntries[numInputFileEntries]->endID = 0;
-        inputFileEntries[numInputFileEntries]->skip = 0;
-      }
     }
-
-    numInputFiles += inputFileEntries[numInputFileEntries]->numFiles;
-    numInputFileEntries++;
-  }
 }
 
 
@@ -462,7 +646,7 @@ int function;
 {
   FILE *fpointer;
   char    input[256];
-  char    *charPtr;
+  const char *charPtr;
   boolean yuvUsed = FALSE;
   static const char * const optionText[LAST_OPTION+1] = { 
       "GOP_SIZE", "PATTERN", "PIXEL", "PQSCALE",
@@ -1040,160 +1224,6 @@ int n;
 /*=====================*
  * INTERNAL PROCEDURES *
  *=====================*/
-
-/*===========================================================================*
- *
- * ReadMachineNames
- *
- *	read a list of machine names for parallel execution
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:    machine info updated
- *
- *===========================================================================*/
-static void
-  ReadMachineNames(fpointer)
-FILE *fpointer;
-{
-  char    input[256];
-  char    *charPtr;
-
-  while ( (fgets(input, 256, fpointer) != NULL) &&
-	 (strncmp(input, "END_PARALLEL", 12) != 0) ) {
-    if ( input[0] == '#' || input[0] == '\n') {
-      continue;
-    }
-
-    if ( strncmp(input, "REMOTE", 6) == 0 ) {
-      charPtr = SkipSpacesTabs(&input[6]);
-      remote[numMachines] = TRUE;
-
-      sscanf(charPtr, "%s %s %s %s", machineName[numMachines],
-	     userName[numMachines], executable[numMachines],
-	     remoteParamFile[numMachines]);
-    } else {
-      remote[numMachines] = FALSE;
-
-      sscanf(input, "%s %s %s", machineName[numMachines],
-	     userName[numMachines], executable[numMachines]);
-    }
-
-    numMachines++;
-  }
-}
-
-
-/*===========================================================================*
- *
- * SkipSpacesTabs
- *
- *	skip all spaces and tabs
- *
- * RETURNS:	point to next character not a space or tab
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-char *
-  SkipSpacesTabs(start)
-char *start;
-{
-  while ( (*start == ' ') || (*start == '\t') ) {
-    start++;
-  }
-
-  return start;
-}
-
-
-/*===========================================================================*
- *
- * GetFrameRate
- *
- * take a character string with the input frame rate 
- * and return the correct frame rate code for use in the Sequence header
- *
- * RETURNS: frame rate code as per MPEG-I spec
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-static int
-  GetFrameRate(p)
-char *p;
-{
-  float   rate;
-  int	  thouRate;
-  int     retval;
-
-  sscanf(p, "%f", &rate);
-  thouRate = (int)(0.5+1000.0*rate);
-
-  if ( thouRate == 23976 )	       retval = 1;
-  else if ( thouRate == 24000 )    retval = 2;
-  else if ( thouRate == 25000 )    retval = 3;
-  else if ( thouRate == 29970 )    retval = 4;
-  else if ( thouRate == 30000 )    retval = 5;
-  else if ( thouRate == 50000 )    retval = 6;
-  else if ( thouRate == 59940 )    retval = 7;
-  else if ( thouRate == 60000 )    retval = 8;
-  else {
-    fprintf(stderr,"INVALID FRAME RATE: %s frames/sec\n", p);
-    exit(1);
-  }
-  return retval;
-}
-
-
-/*===========================================================================*
- *
- * GetAspectRatio
- *
- * take a character string with the pixel aspect ratio
- * and returns the correct aspect ratio code for use in the Sequence header
- *
- * RETURNS: aspect ratio code as per MPEG-I spec
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-static int
-  GetAspectRatio(p)
-char *p;
-{
-  float   ratio;
-  int	  ttRatio;
-  int     retval;
-
-  sscanf(p, "%f", &ratio);
-  ttRatio = (int)(0.5+ratio*10000.0);
-
-  if ( ttRatio == 10000 )	      retval = 1;
-  else if ( ttRatio ==  6735 )    retval = 2;
-  else if ( ttRatio ==  7031 )    retval = 3;
-  else if ( ttRatio ==  7615 )    retval = 4;
-  else if ( ttRatio ==  8055 )    retval = 5;
-  else if ( ttRatio ==  8437 )    retval = 6;
-  else if ( ttRatio ==  8935 )    retval = 7;
-  else if ( ttRatio ==  9157 )    retval = 8;
-  else if ( ttRatio ==  9815 )    retval = 9;
-  else if ( ttRatio == 10255 )    retval = 10;
-  else if ( ttRatio == 10695 )    retval = 11;
-  else if ( ttRatio == 10950 )    retval = 12;
-  else if ( ttRatio == 11575 )    retval = 13;
-  else if ( ttRatio == 12015 )    retval = 14;
-  else {
-    fprintf(stderr,"INVALID ASPECT RATIO: %s frames/sec\n", p);
-    exit(1);
-  }
-  return retval;
-}
-
-
-
-
-
 
 /****************************************************************
  *  Jim Boucher's code

@@ -13,6 +13,8 @@
  * PostScript is a registered trademark of Adobe Systems International.
  *
  */
+#define _XOPEN_SOURCE   /* Make sure popen() is in stdio.h */
+#define _BSD_SOURCE     /* Make sure stdrup() is in string.h */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

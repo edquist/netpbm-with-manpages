@@ -8,7 +8,7 @@
 /* |   provided "as is" without express or implied warranty.           | */
 /* +-------------------------------------------------------------------+ */
 
-#define _USE_BSD    /* Make sure strcasecmp() is in string.h */
+#define _BSD_SOURCE    /* Make sure strcasecmp() is in string.h */
 #include <string.h>
 
 #include "pnm.h"

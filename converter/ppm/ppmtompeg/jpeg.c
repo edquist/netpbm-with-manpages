@@ -14,7 +14,7 @@
 /*==============*
  * HEADER FILES *
  *==============*/
-
+#define _XOPEN_SOURCE    /* Make sure stdio.h contains fileno() */
 #include <stdio.h>
 #include "all.h"
 /* With the lossless jpeg patch applied to the Jpeg library
@@ -542,8 +542,9 @@ ReadJPEG(mf, fp)
     
     /* transfer data from jpeg buffer to MPEG frame */
     /* calculate the row we wish to output into */
-    for(ci=0,compptr=cinfo.comp_info;ci<cinfo.num_components;
-	ci++,compptr++){
+    for(ci=0,compptr=cinfo.comp_info;
+        ci<cinfo.num_components;
+        ci++,compptr++){
       current_row[ci] =((cinfo.output_scanline - buffer_height)*
 			(v_samp[ci])/max_v_samp);  
       

@@ -1,4 +1,4 @@
 /* version.h - define the current version of the package
 */
 
-#define NETPBM_VERSION "Netpbm 10.10"
+#define NETPBM_VERSION "Netpbm 10.11"

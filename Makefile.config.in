@@ -127,8 +127,8 @@ EXE =
 # to tell the system where the libraries are.  A "Y" here means to put
 # the directory information in the executable at link time.
 
-# Solaris, SunOS, NetBSD:
 NEED_RUNTIME_PATH = N
+# Solaris, SunOS, NetBSD:
 #NEED_RUNTIME_PATH = Y
 
 LDFLAGS =
@@ -147,6 +147,8 @@ LDFLAGS =
 #LDFLAGS=-L /usr/pubsw/lib
 #HP-UX:
 #LDFLAGS = -Wl,+b,/usr/pubsw/lib
+#FreeBSD:
+#LDFLAGS = -L/usr/local/lib
 
 # Linker options for created Netpbm shared libraries.
 

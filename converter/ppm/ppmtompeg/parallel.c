@@ -21,6 +21,7 @@
  * HEADER FILES *
  *==============*/
 
+#define _XOPEN_SOURCE  /* Make sure stdio.h contains pclose() */
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/times.h>

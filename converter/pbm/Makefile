@@ -41,3 +41,9 @@ all: $(BINARIES) $(SUBDIRS:%=%/all)
 HEADERLINKS = pm_config.h pm.h pbm.h shhopt.h nstring.h
 
 include $(SRCDIR)/Makefile.common
+
+
+thinkjettopbm.c1:%.c1:%.l
+	$(LEX) -t $< >$(notdir $@)
+thinkjettopbm.c:%.c:%.c1 $(SRCDIR)/lib/util/lexheader
+	cat $(SRCDIR)/lib/util/lexheader $< >$@

@@ -10,7 +10,9 @@
 ** implied warranty.
 */
 
+#define _BSD_SOURCE  /* Make sure string.h contains strdup() */
 #include <string.h>
+
 #include "pam.h"
 #include "pammap.h"
 #include "shhopt.h"

@@ -122,8 +122,8 @@ extern void	SetFCode _ANSI_ARGS_((void));
 int	FType_Type _ANSI_ARGS_((int frameNum));
 int	FType_FutureRef _ANSI_ARGS_((int currFrameNum));
 int	FType_PastRef _ANSI_ARGS_((int currFrameNum));
-void    SetFramePattern _ANSI_ARGS_((char *pattern));
-void    ComputeFrameTable _ANSI_ARGS_((void));
+void SetFramePattern(const char * const pattern);
+void ComputeFrameTable _ANSI_ARGS_((void));
 
 /* psearch.c */
 void	ShowPMVHistogram _ANSI_ARGS_((FILE *fpointer));

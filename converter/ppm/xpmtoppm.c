@@ -28,7 +28,9 @@
 **  - expanded line buffer to from 500 to 2048 for bigger files
 */
 
+#define _BSD_SOURCE   /* Make sure strdup() is in string.h */
 #include <string.h>
+
 #include "ppm.h"
 #include "shhopt.h"
 

@@ -108,11 +108,11 @@ main(int argc, char *argv[]) {
     if (hist == (colorhist_vector) 0)
         /*
          * BUG: This perhaps should use an exponential backoff, in
-         * the number of colors, until success - cf ppmquant's
+         * the number of colors, until success - cf pnmcolormap's
          * approach.  The results are then more what's expected, but
          * not necessarily very useful.
          */
-        pm_error("Too many colors - Try reducing with ppmquant");
+        pm_error("Too many colors - Try reducing with pnmquant");
 
     /* copy the colors into another structure for sorting */
     colorToGrayMap = (struct colorToGrayEntry *)

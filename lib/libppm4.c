@@ -10,6 +10,9 @@
 ** implied warranty.
 */
 
+#define _BSD_SOURCE 1
+    /* Make sure strdup() is in string.h */
+
 #include <string.h>
 #include "ppm.h"
 #include "colorname.h"
@@ -235,7 +238,6 @@ parseDictionaryName(const char colorname[], long const lmaxval,
 pixel
 ppm_parsecolor(const char * const colorname, pixval const maxval) {
 
-    int i;
     pixel p;
     long lmaxval, r, g, b;
     

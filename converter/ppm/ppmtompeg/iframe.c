@@ -497,7 +497,6 @@ GenIFrame(bb, current)
       }}
 	
     if (DoLaplace) {
-      extern void CalcLambdas();
       CalcLambdas();
     }
 

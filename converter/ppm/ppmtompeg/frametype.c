@@ -193,8 +193,7 @@ FType_PastRef(currFrameNum)
  *===========================================================================*/
 #define SIMPLE_ASCII_UPPER(x)  (((x)>='a') ? ((x)-'a'+'A') : (x))
 void
-SetFramePattern(pattern)
-    char *pattern;
+SetFramePattern(const char * const pattern)
 {
     int len = strlen(pattern);
     char *buf;

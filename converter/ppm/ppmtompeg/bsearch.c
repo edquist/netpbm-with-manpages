@@ -144,8 +144,7 @@ static int32    FindBestMatchSubSample _ANSI_ARGS_((LumBlock block, LumBlock cur
  *
  *===========================================================================*/
 void
-SetBSearchAlg(alg)
-    char *alg;
+SetBSearchAlg(const char * const alg)
 {
     if ( strcmp(alg, "SIMPLE") == 0 ) {
     bsearchAlg = BSEARCH_SIMPLE;

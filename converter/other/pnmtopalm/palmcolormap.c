@@ -200,7 +200,7 @@ palmcolor_build_custom_8bit_colormap (unsigned int rows, unsigned int cols,
 	/* add the new color, and re-sort */
 	if (colormap->nentries <= colormap->ncolors)
 	  pm_error("Too many colors for custom colormap (max 256).  "
-		   "Try using ppmquant to reduce the number of colors.");
+		   "Try using pnmquant to reduce the number of colors.");
 	else {
 	  temp |= ((colormap->ncolors) << 24);
 	  colormap->color_entries[colormap->ncolors] = temp;

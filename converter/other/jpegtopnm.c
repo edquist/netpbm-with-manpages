@@ -63,6 +63,7 @@
 #include "pnm.h"
 #include "shhopt.h"
 #include "exif.h"
+#include "jpegdatasource.h"
 
 #define EXIT_WARNING 2  /* Goes with EXIT_FAILURE, EXIT_SUCCESS in stdlib.h */
 
@@ -87,7 +88,7 @@ enum colorspace {
     CMYK_ADOBE_COLORSPACE
     };
 
-static struct cmdline_info {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
@@ -105,9 +106,11 @@ static struct cmdline_info {
     enum inklevel inklevel;
     int comments;
     int dumpexif;
-} cmdline;
+};
 
 
+static bool displayComments;
+    /* User wants comments from the JPEG to be displayed */
 
 static void 
 interpret_maxmemory (const char * const maxmemory, 
@@ -151,10 +154,10 @@ interpret_adobe(const int adobe, const int notadobe,
 
 static void
 parse_command_line(const int argc, char ** argv,
-                   struct cmdline_info *cmdline_p) {
+                   struct cmdlineInfo *cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that many of the strings that this function returns in the
-   *cmdline_p structure are actually in the supplied argv array.  And
+   *cmdlineP structure are actually in the supplied argv array.  And
    sometimes, one of these strings is actually just a suffix of an entry
    in argv!
 
@@ -180,28 +183,28 @@ parse_command_line(const int argc, char ** argv,
     /* argv, except we modify it as we parse */
 
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0, "verbose",     OPT_FLAG,   &cmdline_p->verbose,        0);
+    OPTENTRY(0, "verbose",     OPT_FLAG,   &cmdlineP->verbose,        0);
     OPTENTRY(0, "dct",         OPT_STRING, &dctval,                    0);
     OPTENTRY(0, "maxmemory",   OPT_STRING, &maxmemory,                 0); 
-    OPTENTRY(0, "nosmooth",    OPT_FLAG,   &cmdline_p->nosmooth,       0);
-    OPTENTRY(0, "tracelevel",  OPT_UINT,   &cmdline_p->trace_level,    0);
+    OPTENTRY(0, "nosmooth",    OPT_FLAG,   &cmdlineP->nosmooth,       0);
+    OPTENTRY(0, "tracelevel",  OPT_UINT,   &cmdlineP->trace_level,    0);
     OPTENTRY(0, "adobe",       OPT_FLAG,   &adobe,                     0);
     OPTENTRY(0, "notadobe",    OPT_FLAG,   &notadobe,                  0);
-    OPTENTRY(0, "comments",    OPT_FLAG,   &cmdline_p->comments,       0);
-    OPTENTRY(0, "exif",        OPT_STRING, &cmdline_p->exif_filespec,  0);
-    OPTENTRY(0, "dumpexif",    OPT_FLAG,   &cmdline_p->dumpexif,       0);
+    OPTENTRY(0, "comments",    OPT_FLAG,   &cmdlineP->comments,       0);
+    OPTENTRY(0, "exif",        OPT_STRING, &cmdlineP->exif_filespec,  0);
+    OPTENTRY(0, "dumpexif",    OPT_FLAG,   &cmdlineP->dumpexif,       0);
 
     /* Set the defaults */
-    cmdline_p->verbose = FALSE;
-    cmdline_p->nosmooth = FALSE;
+    cmdlineP->verbose = FALSE;
+    cmdlineP->nosmooth = FALSE;
     dctval = NULL;
     maxmemory = NULL;
-    cmdline_p->trace_level = 0;
+    cmdlineP->trace_level = 0;
     adobe = FALSE;
     notadobe = FALSE;
-    cmdline_p->comments = FALSE;
-    cmdline_p->dumpexif = FALSE;
-    cmdline_p->exif_filespec = NULL;
+    cmdlineP->comments = FALSE;
+    cmdlineP->dumpexif = FALSE;
+    cmdlineP->exif_filespec = NULL;
     
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -213,31 +216,31 @@ parse_command_line(const int argc, char ** argv,
 
     optParseOptions2(&argc_parse, argv_parse, opt, 0);
         /* Uses and sets argc_parse, argv_parse, 
-           and some of *cmdline_p and others. */
+           and some of *cmdlineP and others. */
 
     if (argc_parse - 1 == 0)
-        cmdline_p->input_filespec = NULL;  /* he wants stdin */
+        cmdlineP->input_filespec = strdup("-");  /* he wants stdin */
     else if (argc_parse - 1 == 1)
-        cmdline_p->input_filespec = strdup(argv_parse[1]);
+        cmdlineP->input_filespec = strdup(argv_parse[1]);
     else 
         pm_error("Too many arguments.  The only argument accepted "
                  "is the input file specificaton");
 
     if (dctval == NULL)
-        cmdline_p->dct_method = JDCT_DEFAULT;
+        cmdlineP->dct_method = JDCT_DEFAULT;
     else {
         if (strcmp(dctval, "int") == 0)
-            cmdline_p->dct_method = JDCT_ISLOW;
+            cmdlineP->dct_method = JDCT_ISLOW;
         else if (strcmp(dctval, "fast") == 0)
-            cmdline_p->dct_method = JDCT_IFAST;
+            cmdlineP->dct_method = JDCT_IFAST;
         else if (strcmp(dctval, "float") == 0)
-            cmdline_p->dct_method = JDCT_FLOAT;
+            cmdlineP->dct_method = JDCT_FLOAT;
         else pm_error("Invalid value for the --dct option: '%s'.", dctval);
     }
 
-    interpret_maxmemory(maxmemory, &cmdline_p->max_memory_to_use);
+    interpret_maxmemory(maxmemory, &cmdlineP->max_memory_to_use);
 
-    interpret_adobe(adobe, notadobe, &cmdline_p->inklevel);
+    interpret_adobe(adobe, notadobe, &cmdlineP->inklevel);
 
     free(argv_parse);
 }
@@ -272,7 +275,7 @@ print_text_marker (j_decompress_ptr cinfo) {
    This is a routine that you can register with the Jpeg decompressor
    with e.g.
 
-     jpeg_set_marker_processor(cinfo_p, JPEG_APP0 + app_type, 
+     jpeg_set_marker_processor(cinfoP, JPEG_APP0 + app_type, 
                                print_text_marker);
 
   The decompressor then calls it when it encounters a miscellaneous marker
@@ -288,7 +291,7 @@ print_text_marker (j_decompress_ptr cinfo) {
 -----------------------------------------------------------------------------*/
     const boolean traceit = (cinfo->err->trace_level >= 1);
     const boolean display_value = 
-        traceit || (cinfo->unread_marker == JPEG_COM && cmdline.comments);
+        traceit || (cinfo->unread_marker == JPEG_COM && displayComments);
     
     INT32 length;
     unsigned int ch;
@@ -306,7 +309,7 @@ print_text_marker (j_decompress_ptr cinfo) {
                     cinfo->unread_marker - JPEG_APP0, (long) length);
     }
     
-    if (cinfo->unread_marker == JPEG_COM && cmdline.comments)
+    if (cinfo->unread_marker == JPEG_COM && displayComments)
         fprintf(stderr, "COMMENT: ");
     
     while (--length >= 0) {
@@ -441,13 +444,13 @@ read_rgb(JSAMPLE *ptr, const enum colorspace color_space,
 
 
 
-/* pnmbuffer is declared global because it is really local to 
+/* pnmbuffer is declared global because it would be improper to pass a
+   pointer to it as input to copy_pixel_row(), since it isn't
+   logically a parameter of the operation, but rather is private to
    copy_pixel_row().  But it would be impractical to allocate and free
-   the storage with every call to copy_pixel_row() and improper to pass
-   the pointer as input to copy_pixel_row(), since it isn't logically 
-   a parameter of the operation.
-   */
-xel *pnmbuffer;      /* Output buffer.  Input to pnm_writepnmrow() */
+   the storage with every call to copy_pixel_row().
+*/
+static xel *pnmbuffer;      /* Output buffer.  Input to pnm_writepnmrow() */
 
 static void
 copy_pixel_row(const JSAMPROW jpegbuffer, const int width, 
@@ -512,6 +515,9 @@ set_color_spaces(const J_COLOR_SPACE jpeg_color_space,
     case JCS_YCbCr:
         *output_type_p = PPM_TYPE;
         *out_color_space_p = JCS_RGB;
+        /* Design note:  We found this YCbCr->RGB conversion increases
+           user mode CPU time by 2.5%.  2002.10.12
+        */
         break;
     case JCS_CMYK:
         *output_type_p = PPM_TYPE;
@@ -551,25 +557,25 @@ colorspace_name(const J_COLOR_SPACE jpeg_color_space) {
 
 
 static void
-print_verbose_info_about_header(struct jpeg_decompress_struct * const cinfo_p){
+print_verbose_info_about_header(struct jpeg_decompress_struct const cinfo){
 
     struct jpeg_marker_struct * markerP;
 
     pm_message("input color space is %d (%s)\n", 
-               cinfo_p->jpeg_color_space, 
-               colorspace_name(cinfo_p->jpeg_color_space));
+               cinfo.jpeg_color_space, 
+               colorspace_name(cinfo.jpeg_color_space));
 
     /* Note that raw information about marker, including marker type code,
        was already printed by the jpeg library, due to the jpeg library
        trace level >= 1.  Our job is to interpret it a little bit.
     */
-    if (cinfo_p->marker_list)
+    if (cinfo.marker_list)
         pm_message("Miscellaneous markers (excluding APP0, APP12) "
                    "in header:");
     else
         pm_message("No miscellaneous markers (excluding APP0, APP12) "
                    "in header");
-    for (markerP = cinfo_p->marker_list; markerP; markerP = markerP->next) {
+    for (markerP = cinfo.marker_list; markerP; markerP = markerP->next) {
         if (markerP->marker == JPEG_COM)
             pm_message("Comment marker (COM):");
         else if (markerP->marker >= JPEG_APP0 && 
@@ -587,54 +593,24 @@ print_verbose_info_about_header(struct jpeg_decompress_struct * const cinfo_p){
 
 
 static void
-begin_jpeg_input(FILE *input_file, 
-                 struct jpeg_decompress_struct * const cinfo_p,
-                 struct jpeg_error_mgr * const jerr_p, 
-                 const boolean verbose, 
-                 const int trace_level, 
-                 const J_DCT_METHOD dct_method, 
-                 const int max_memory_to_use, 
-                 const boolean nosmooth) {
+beginJpegInput(struct jpeg_decompress_struct * const cinfoP,
+               const boolean verbose, 
+               const J_DCT_METHOD dct_method, 
+               const int max_memory_to_use, 
+               const boolean nosmooth) {
 /*----------------------------------------------------------------------------
-   Open the input file, read the header, create decompressor object (and
+   Read the JPEG header, create decompressor object (and
    allocate memory for it), set up decompressor.
 -----------------------------------------------------------------------------*/
-    /* Initialize the JPEG decompression object with default error handling. */
-    cinfo_p->err = jpeg_std_error(jerr_p);
-    jpeg_create_decompress(cinfo_p);
-    if (trace_level == 0 && verbose) cinfo_p->err->trace_level = 1;
-    else cinfo_p->err->trace_level = trace_level;
-
-    {
-        unsigned int app_type;
-        /* Get all the miscellaenous markers (COM and APPn) saved for our
-           later access.
-        */
-        jpeg_save_markers(cinfo_p, JPEG_COM, 65535);
-        for (app_type = 0; app_type <= 15; ++app_type) {
-            if (app_type == 0 || app_type == 14) {
-                /* The jpeg library uses APP0 and APP14 internally (see
-                   libjpeg.doc), so we don't mess with those.
-                */
-            } else
-                jpeg_save_markers(cinfo_p, JPEG_APP0 + app_type, 65535);
-        }
-    }
-    /* Specify data source for decompression */
-    jpeg_stdio_src(cinfo_p, input_file);
-
     /* Read file header, set default decompression parameters */
-    (void) jpeg_read_header(cinfo_p, TRUE);
+    jpeg_read_header(cinfoP, TRUE);
 
-    cinfo_p->dct_method = dct_method;
+    cinfoP->dct_method = dct_method;
     if (max_memory_to_use != -1)
-        cinfo_p->mem->max_memory_to_use = max_memory_to_use;
+        cinfoP->mem->max_memory_to_use = max_memory_to_use;
     if (nosmooth)
-        cinfo_p->do_fancy_upsampling = FALSE;
+        cinfoP->do_fancy_upsampling = FALSE;
     
-    if (verbose)
-        print_verbose_info_about_header(cinfo_p);
-
 }
 
 
@@ -759,151 +735,199 @@ save_exif(struct jpeg_decompress_struct const cinfo,
 
 
 
-static void 
-cleanup(FILE* const input_file, FILE* const output_file, 
-        xel * const pnmbuffer, 
-        struct jpeg_decompress_struct * const cinfo_p) {
-/*----------------------------------------------------------------------------
-   Release memory, close out everything.
------------------------------------------------------------------------------*/
-    int rc;
+static void
+tellDetails(struct jpeg_decompress_struct const cinfo,
+            xelval                        const maxval,
+            int                           const output_type) {
+
+    print_verbose_info_about_header(cinfo);
+
+    pm_message("Input image data precision = %d bits", 
+               cinfo.data_precision);
+    pm_message("Output file will have format %c%c "
+               "with max sample value of %d.", 
+               (char) (output_type/256), (char) (output_type % 256),
+               maxval);
+}  
+
+
+
+static enum colorspace
+computeColorSpace(struct jpeg_decompress_struct * const cinfoP,
+                  enum inklevel                   const inklevel) {
+    
+    enum colorspace colorSpace;
+
+    if (cinfoP->out_color_space == JCS_GRAYSCALE)
+        colorSpace = GRAYSCALE_COLORSPACE;
+    else if (cinfoP->out_color_space == JCS_RGB)
+        colorSpace = RGB_COLORSPACE;
+    else if (cinfoP->out_color_space == JCS_CMYK) {
+        switch (inklevel) {
+        case ADOBE:
+            colorSpace = CMYK_ADOBE_COLORSPACE; break;
+        case NORMAL:
+            colorSpace = CMYK_NORMAL_COLORSPACE; break;
+        case GUESS:
+            colorSpace = CMYK_ADOBE_COLORSPACE; break;
+        }
+    } else
+        pm_error("Internal error: unacceptable output color space from "
+                 "JPEG decompressor.");
+
+    return colorSpace;
+}
+
+
+
+static void
+convertImage(FILE *                          const ofP, 
+             struct cmdlineInfo              const cmdline,
+             struct jpeg_decompress_struct * const cinfoP) {
+
+    int output_type;
+        /* The type of output file, PGM or PPM.  Value is either PPM_TYPE
+           or PGM_TYPE, which conveniently also pass as format values
+           PPM_FORMAT and PGM_FORMAT.
+        */
+    JSAMPROW jpegbuffer;  /* Input buffer.  Filled by jpeg_scanlines() */
+    unsigned int maxval;  
+        /* The maximum value of a sample (color component), both in the input
+           and the output.
+        */
+    enum colorspace color_space;
+        /* The color space of the pixels coming out of the JPEG decompressor */
+
+    beginJpegInput(cinfoP, cmdline.verbose, 
+                   cmdline.dct_method, 
+                   cmdline.max_memory_to_use, cmdline.nosmooth);
+                   
+    set_color_spaces(cinfoP->jpeg_color_space, &output_type, 
+                     &cinfoP->out_color_space);
+
+    maxval = (1 << cinfoP->data_precision) - 1;
+
+    if (cmdline.verbose) 
+        tellDetails(*cinfoP, maxval, output_type);
+
+    /* Calculate output image dimensions so we can allocate space */
+    jpeg_calc_output_dimensions(cinfoP);
+
+    jpegbuffer = ((*cinfoP->mem->alloc_sarray)
+                  ((j_common_ptr) cinfoP, JPOOL_IMAGE,
+                   cinfoP->output_width * cinfoP->output_components, 
+                   (JDIMENSION) 1)
+        )[0];
+
+    /* Start decompressor */
+    jpeg_start_decompress(cinfoP);
+
+    if (ofP)
+        /* Write pnm output header */
+        pnm_writepnminit(ofP, cinfoP->output_width, cinfoP->output_height,
+                         maxval, output_type, FALSE);
+
+    pnmbuffer = pnm_allocrow(cinfoP->output_width);
+    
+    color_space = computeColorSpace(cinfoP, cmdline.inklevel);
+
+    /* Process data */
+    while (cinfoP->output_scanline < cinfoP->output_height) {
+        jpeg_read_scanlines(cinfoP, &jpegbuffer, 1);
+        if (ofP)
+            copy_pixel_row(jpegbuffer, cinfoP->output_width, 
+                           cinfoP->out_color_components,
+                           color_space, maxval, ofP, output_type);
+    }
+
+    if (cmdline.comments)
+        print_comments(*cinfoP);
+    if (cmdline.dumpexif)
+        dump_exif(*cinfoP);
+    if (cmdline.exif_filespec)
+        save_exif(*cinfoP, cmdline.exif_filespec);
 
     pnm_freerow(pnmbuffer);
 
-    if (output_file) {
-        rc = fclose(output_file);
-        if (rc == EOF) 
-            pm_error("Error writing output file.  Errno = %s (%d).",
-                     strerror(errno), errno);
-    }
-    
     /* Finish decompression and release decompressor memory. */
-    (void) jpeg_finish_decompress(cinfo_p);
-    jpeg_destroy_decompress(cinfo_p);
+    jpeg_finish_decompress(cinfoP);
+}
 
-    /* Close files, if we opened them */
-    if (input_file != stdin) fclose(input_file);
 
-    /* Program may have exited with non-zero completion code vie
-       various function calls above.  
+
+
+static void
+saveMarkers(struct jpeg_decompress_struct * const cinfoP) {
+
+    unsigned int app_type;
+    /* Get all the miscellaneous markers (COM and APPn) saved for our
+       later access.
     */
+    jpeg_save_markers(cinfoP, JPEG_COM, 65535);
+    for (app_type = 0; app_type <= 15; ++app_type) {
+        if (app_type == 0 || app_type == 14) {
+            /* The jpeg library uses APP0 and APP14 internally (see
+               libjpeg.doc), so we don't mess with those.
+            */
+        } else
+            jpeg_save_markers(cinfoP, JPEG_APP0 + app_type, 65535);
+    }
 }
 
 
 
 int
 main(int argc, char **argv) {
-  struct jpeg_decompress_struct cinfo;
-  struct jpeg_error_mgr jerr;
-  FILE * input_file;
-  FILE * output_file;
-  int output_type;
-    /* The type of output file, PGM or PPM.  Value is either PPM_TYPE
-       or PGM_TYPE, which conveniently also pass as format values
-       PPM_FORMAT and PGM_FORMAT.
-    */
-  JSAMPROW jpegbuffer;  /* Input buffer.  Filled by jpeg_scanlines() */
-  unsigned int maxval;  
-    /* The maximum value of a sample (color component), both in the input
-       and the output.
-       */
-  enum colorspace color_space;
-      /* The color space of the pixels coming out of the JPEG decompressor */
+    FILE * ofP;
+    struct cmdlineInfo cmdline;
+    struct jpeg_decompress_struct cinfo;
+    struct jpeg_error_mgr jerr;
+    struct sourceManager * sourceManagerP;
 
-  pnm_init(&argc, argv);
+    pnm_init(&argc, argv);
 
-  parse_command_line(argc, argv, &cmdline);
+    parse_command_line(argc, argv, &cmdline);
 
-  /* Open the input file */
-  if (cmdline.input_filespec == NULL) 
-      input_file = stdin;
-  else {
-      if ((input_file = fopen(cmdline.input_filespec, "rb")) == NULL) 
-          pm_error("Can't open %s.  Errno=%s(%d).", 
-                   cmdline.input_filespec, strerror(errno), errno);
-      free(cmdline.input_filespec);
-  }
+    if (cmdline.exif_filespec && strcmp(cmdline.exif_filespec, "-") == 0)
+        /* He's got exif going to stdout, so there can be no image output */
+        ofP = NULL;
+    else
+        ofP = stdout;
 
-  if (cmdline.exif_filespec && strcmp(cmdline.exif_filespec, "-") == 0)
-      /* He's got exif going to stdout, so there can be no image output */
-      output_file = NULL;
-  else
-      output_file = stdout;
+    displayComments = cmdline.comments;
 
-  begin_jpeg_input(input_file, &cinfo, &jerr, cmdline.verbose, 
-                   cmdline.trace_level, cmdline.dct_method, 
-                   cmdline.max_memory_to_use, cmdline.nosmooth);
-                   
-  set_color_spaces(cinfo.jpeg_color_space, &output_type, 
-                   &cinfo.out_color_space);
+    /* Initialize the JPEG decompression object with default error handling. */
+    cinfo.err = jpeg_std_error(&jerr);
+    jpeg_create_decompress(&cinfo);
+
+    if (cmdline.trace_level == 0 && cmdline.verbose) 
+        cinfo.err->trace_level = 1;
+    else 
+        cinfo.err->trace_level = cmdline.trace_level;
+    
+    saveMarkers(&cinfo);
+
+    sourceManagerP = dsCreateSource(cmdline.input_filespec);
+
+    cinfo.src = dsJpegSourceMgr(sourceManagerP);
+
+    while (dsDataLeft(sourceManagerP)) {
+        convertImage(ofP, cmdline, &cinfo);
+    }
+    jpeg_destroy_decompress(&cinfo);
+
+    if (ofP) {
+        int rc;
+        rc = fclose(ofP);
+        if (rc == EOF) 
+            pm_error("Error writing output file.  Errno = %s (%d).",
+                     strerror(errno), errno);
+    }
+
+    dsDestroySource(sourceManagerP);
+
+    free(cmdline.input_filespec);
   
-  maxval = (1 << cinfo.data_precision) - 1;
-
-  if (cmdline.verbose) {
-      pm_message("Input image data precision = %d bits", cinfo.data_precision);
-      pm_message("Output file will have format %c%c "
-                 "with max sample value of %d.", 
-                 (char) (output_type/256), (char) (output_type % 256),
-                 maxval);
-  }  
-  /* Calculate output image dimensions so we can allocate space */
-  jpeg_calc_output_dimensions(&cinfo);
-
-  jpegbuffer = ((*cinfo.mem->alloc_sarray)
-                ((j_common_ptr) &cinfo, JPOOL_IMAGE,
-                 cinfo.output_width * cinfo.output_components, (JDIMENSION) 1)
-               )[0];
-
-  /* Start decompressor */
-  jpeg_start_decompress(&cinfo);
-
-  if (output_file)
-      /* Write pnm output header */
-      pnm_writepnminit(output_file, cinfo.output_width, cinfo.output_height,
-                       maxval, output_type, FALSE);
-
-  pnmbuffer = pnm_allocrow(cinfo.output_width);
-
-  if (cinfo.out_color_space == JCS_GRAYSCALE)
-      color_space = GRAYSCALE_COLORSPACE;
-  else if (cinfo.out_color_space == JCS_RGB)
-      color_space = RGB_COLORSPACE;
-  else if (cinfo.out_color_space == JCS_CMYK) {
-      switch (cmdline.inklevel) {
-      case ADOBE:
-          color_space = CMYK_ADOBE_COLORSPACE; break;
-      case NORMAL:
-          color_space = CMYK_NORMAL_COLORSPACE; break;
-      case GUESS:
-          color_space = CMYK_ADOBE_COLORSPACE; break;
-      }
-  } else
-      pm_error("Internal error: unacceptable output color space from "
-               "JPEG decompressor.");
-
-  /* Process data */
-  while (cinfo.output_scanline < cinfo.output_height) {
-    jpeg_read_scanlines(&cinfo, &jpegbuffer, 1);
-    if (output_file)
-        copy_pixel_row(jpegbuffer, cinfo.output_width, 
-                       cinfo.out_color_components,
-                       color_space, maxval, output_file, output_type);
-  }
-
-  if (cmdline.comments)
-      print_comments(cinfo);
-  if (cmdline.dumpexif)
-      dump_exif(cinfo);
-  if (cmdline.exif_filespec)
-      save_exif(cinfo, cmdline.exif_filespec);
-
-  cleanup(input_file, output_file, pnmbuffer, &cinfo); 
-  
-  exit(jerr.num_warnings > 0 ? EXIT_WARNING : EXIT_SUCCESS);
-
+    exit(jerr.num_warnings > 0 ? EXIT_WARNING : EXIT_SUCCESS);
 }
-
-
-
-
 

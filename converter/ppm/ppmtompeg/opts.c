@@ -81,131 +81,35 @@ double **L1, **L2, **Lambdas;
 int LaplaceNum, LaplaceCnum;
 boolean BSkipBlocks = TRUE;
 
-/*====================*
- * Internal Prototypes*
- *====================*/
-void	SetupCollectQuantStats _ANSI_ARGS_((char *charPtr));
-void    SetupSquashSmall _ANSI_ARGS_ ((char *charPtr));
-void    SetupKillDimAreas _ANSI_ARGS_((char *charPtr));
-void    SetupLocalDCT _ANSI_ARGS_((char *charPtr));
-void    SetupWriteDistortions _ANSI_ARGS_((char *charPtr));
-void    SetupLaplace _ANSI_ARGS_((void));
-void    CalcLambdas  _ANSI_ARGS_((void));
-void    Mpost_UnQuantZigBlockLaplace _ANSI_ARGS_((FlatBlock in, Block out, int qscale, boolean iblock));
-
 /* define this as it too much of a pain to find toupper on different arch'es */
 #define ASCII_TOUPPER(c) ((c>='a') && (c<='z')) ? c-'a'+'A' : c
-
-/*=====================*
- * EXPORTED PROCEDURES *
- *=====================*/
-
-/*===========================================================================*
- *
- * Tune_Init
- *
- *     Do any setup needed before coding stream
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:  varies
- *
- *===========================================================================*/
-void Tune_Init()
-{
-  int i;
-
-  /* Just check for each, and do whats needed */
-  if (collect_quant) {
-    if (!pureDCT) {
-      pureDCT = TRUE;
-      init_idctref();
-      init_fdct();
-    }
-    fprintf(collect_quant_fp, "# %s\n", outputFileName);
-    fprintf(collect_quant_fp, "#");
-    for (i=0; i<64; i++) 
-      fprintf(collect_quant_fp, " %d", qtable[i]);
-    fprintf(collect_quant_fp, "\n#");
-    for (i=0; i<64; i++) 
-      fprintf(collect_quant_fp, " %d", niqtable[i]);
-    fprintf(collect_quant_fp, "\n# %d %d %d\n\n", 
-	    GetIQScale(), GetPQScale(), GetBQScale());
-    
-  }
-
-  if (DoLaplace) {
-    if (!pureDCT) {
-      pureDCT = TRUE;
-      init_idctref();
-      init_fdct();
-    }
-    decodeRefFrames = TRUE;
-    printSNR = TRUE;
-  }
-    
-}
-
-/*===========================================================================*
- *
- * ParseTuneParam
- *
- *     Handle the strings following TUNE
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:  varies
- *
- *===========================================================================*/
-void ParseTuneParam(charPtr)
-char *charPtr;
-{
-  switch (ASCII_TOUPPER(*charPtr)) {
-  case 'B': 
-    if (1 != sscanf(charPtr+2, "%d", &block_bound)) {
-      fprintf(stderr, "Invalid tuning parameter (b) in parameter file.\n");
-    }
-    break;
-  case 'C':
-    SetupCollectQuantStats(charPtr+2);
-    break;
-  case 'D':
-    SetupLocalDCT(SkipSpacesTabs(charPtr+1));
-    break;
-  case 'K':
-    SetupKillDimAreas(SkipSpacesTabs(charPtr+1));
-    break;
-  case 'L':
-    SetupLaplace();
-    break;
-  case 'N':
-    SearchCompareMode = NO_DC_SEARCH;
-    break;
-  case 'Q':
-    SearchCompareMode = DO_Mean_Squared_Distortion;
-    break;
-  case 'S':
-    SetupSquashSmall(SkipSpacesTabs(charPtr+1));
-    break;
-  case 'W':
-    SetupWriteDistortions(SkipSpacesTabs(charPtr+1));
-    break;
-  case 'U':
-    BSkipBlocks = FALSE;
-    break;
-  case 'Z':
-     IntraPBAllowed = FALSE;
-    break;
-  default:
-    fprintf(stderr, "Unknown tuning (%s) in parameter file.\n",charPtr);
-    break;
-  }
-}
-
 
 /*===============*
  * Internals     *
  *===============*/
+
+/*===========================================================================*
+ *
+ * SkipSpacesTabs
+ *
+ *	skip all spaces and tabs
+ *
+ * RETURNS:	point to next character not a space or tab
+ *
+ * SIDE EFFECTS:    none
+ *
+ *===========================================================================*/
+static const char *
+SkipSpacesTabs(const char * const start) {
+
+    const char * p;
+
+    for (p = start; *p == ' ' || *p == '\t'; ++p);
+
+    return p;
+}
+
+
 
 /*===========================================================================*
  *
@@ -218,11 +122,11 @@ char *charPtr;
  * SIDE EFFECTS:    sets collect_quant and collect_quant_fp
  *
  *===========================================================================*/
-void SetupCollectQuantStats(charPtr)
-char *charPtr;
+static void 
+SetupCollectQuantStats(const char * const charPtr)
 {
-  char fname[256], *cp;
-
+  char fname[256];
+  const char * cp;
   cp = charPtr;
   while ( (*cp != ' ') && (*cp != '\t') && (*cp != '\n')) {
     cp++;
@@ -262,8 +166,8 @@ char *charPtr;
  * SIDE EFFECTS:    sets kill_dim, kill_dim_break, kill_dim_end
  *
  *===========================================================================*/
-void SetupKillDimAreas(charPtr)
-char *charPtr;
+static void 
+SetupKillDimAreas(const char * const charPtr)
 {
   int items_scanned;
 
@@ -304,8 +208,8 @@ char *charPtr;
  * SIDE EFFECTS:    sets squash_max_differences SquashMaxLum SquashMaxChr 
  *
  *===========================================================================*/
-void SetupSquashSmall(charPtr)
-char *charPtr;
+static void 
+SetupSquashSmall(const char * const charPtr)
 {
   squash_small_differences = TRUE;
 
@@ -328,8 +232,8 @@ char *charPtr;
  *                        can change LocalDCTRateScale, LocalDCTDistortScale
  *
  *===========================================================================*/
-void SetupLocalDCT(charPtr)
-char *charPtr;
+static void 
+SetupLocalDCT(const char * const charPtr)
 {
   int num_scales=0;
 
@@ -358,7 +262,8 @@ char *charPtr;
  * SIDE EFFECTS:    sets DoLaplace, L1, L2, and Lambdas
  *
  *===========================================================================*/
-void SetupLaplace()
+static void 
+SetupLaplace()
 {
   int i;
 
@@ -382,7 +287,55 @@ void SetupLaplace()
   }
 }
 
-void CalcLambdas()
+static void
+SetupWriteDistortions(const char * const charPtr)
+{
+  char fname[256];
+  const char * cp;
+  int i;
+
+  WriteDistortionNumbers = TRUE;
+  cp = charPtr;
+  while ( (*cp != ' ') && (*cp != '\t') && (*cp != '\n')) {
+    cp++;
+  }
+
+  strncpy(fname, charPtr, cp-charPtr);
+  fname[cp-charPtr] = '\0';
+  collect_quant = TRUE;
+  if ((distortion_fp = fopen(fname,"w")) == NULL) {
+    fprintf(stderr, "Error opening %s for quant statistics\n", fname);
+    fprintf(stderr, "Using stdout (ick!)\n");
+    distortion_fp = stdout;
+  }
+
+  cp = SkipSpacesTabs(cp);
+  if (*cp != '\n') {
+    switch (*cp) {
+    case 'c':
+      collect_distortion_detailed = TRUE;
+      break;
+    case 't': {
+      char scratch[256];
+      collect_distortion_detailed = 2;
+      for (i = 1;  i < 32;  i++) {
+	sprintf(scratch, "%srate%d", fname, i);
+	fp_table_rate[i-1] = fopen(scratch, "w");
+	sprintf(scratch, "%sdist%d", fname, i);
+	fp_table_dist[i-1] = fopen(scratch, "w");
+	}}
+      break;
+    default:
+      fprintf(stderr, "Unknown TUNE parameter setting format %s\n", cp);
+    }}
+}  
+
+/*=====================*
+ * EXPORTED PROCEDURES *
+ *=====================*/
+
+void 
+CalcLambdas()
 {
   int i,j,n;
   double var;
@@ -460,51 +413,8 @@ Mpost_UnQuantZigBlockLaplace(in, out, qscale, iblock)
     }
 }
 
-void
-SetupWriteDistortions(charPtr)
-char *charPtr;
-{
-  char fname[256], *cp;
-  int i;
-
-  WriteDistortionNumbers = TRUE;
-  cp = charPtr;
-  while ( (*cp != ' ') && (*cp != '\t') && (*cp != '\n')) {
-    cp++;
-  }
-
-  strncpy(fname, charPtr, cp-charPtr);
-  fname[cp-charPtr] = '\0';
-  collect_quant = TRUE;
-  if ((distortion_fp = fopen(fname,"w")) == NULL) {
-    fprintf(stderr, "Error opening %s for quant statistics\n", fname);
-    fprintf(stderr, "Using stdout (ick!)\n");
-    distortion_fp = stdout;
-  }
-
-  cp = SkipSpacesTabs(cp);
-  if (*cp != '\n') {
-    switch (*cp) {
-    case 'c':
-      collect_distortion_detailed = TRUE;
-      break;
-    case 't': {
-      char scratch[256];
-      collect_distortion_detailed = 2;
-      for (i = 1;  i < 32;  i++) {
-	sprintf(scratch, "%srate%d", fname, i);
-	fp_table_rate[i-1] = fopen(scratch, "w");
-	sprintf(scratch, "%sdist%d", fname, i);
-	fp_table_dist[i-1] = fopen(scratch, "w");
-	}}
-      break;
-    default:
-      fprintf(stderr, "Unknown TUNE parameter setting format %s\n", cp);
-    }}
-}  
-
-int mse(blk1, blk2)
-Block blk1, blk2;
+int 
+mse(Block blk1, Block blk2)
 {
   register int index, error, tmp;
   int16 *bp1, *bp2;
@@ -518,3 +428,109 @@ Block blk1, blk2;
   }
   return error;
 }
+
+
+
+
+/*===========================================================================*
+ *
+ * Tune_Init
+ *
+ *     Do any setup needed before coding stream
+ *
+ * RETURNS:	nothing
+ *
+ * SIDE EFFECTS:  varies
+ *
+ *===========================================================================*/
+void Tune_Init()
+{
+  int i;
+
+  /* Just check for each, and do whats needed */
+  if (collect_quant) {
+    if (!pureDCT) {
+      pureDCT = TRUE;
+      init_idctref();
+      init_fdct();
+    }
+    fprintf(collect_quant_fp, "# %s\n", outputFileName);
+    fprintf(collect_quant_fp, "#");
+    for (i=0; i<64; i++) 
+      fprintf(collect_quant_fp, " %d", qtable[i]);
+    fprintf(collect_quant_fp, "\n#");
+    for (i=0; i<64; i++) 
+      fprintf(collect_quant_fp, " %d", niqtable[i]);
+    fprintf(collect_quant_fp, "\n# %d %d %d\n\n", 
+	    GetIQScale(), GetPQScale(), GetBQScale());
+    
+  }
+
+  if (DoLaplace) {
+    if (!pureDCT) {
+      pureDCT = TRUE;
+      init_idctref();
+      init_fdct();
+    }
+    decodeRefFrames = TRUE;
+    printSNR = TRUE;
+  }
+    
+}
+
+/*===========================================================================*
+ *
+ * ParseTuneParam
+ *
+ *     Handle the strings following TUNE
+ *
+ * RETURNS:	nothing
+ *
+ * SIDE EFFECTS:  varies
+ *
+ *===========================================================================*/
+void ParseTuneParam(const char * const charPtr)
+{
+  switch (ASCII_TOUPPER(*charPtr)) {
+  case 'B': 
+    if (1 != sscanf(charPtr+2, "%d", &block_bound)) {
+      fprintf(stderr, "Invalid tuning parameter (b) in parameter file.\n");
+    }
+    break;
+  case 'C':
+    SetupCollectQuantStats(charPtr+2);
+    break;
+  case 'D':
+    SetupLocalDCT(SkipSpacesTabs(charPtr+1));
+    break;
+  case 'K':
+    SetupKillDimAreas(SkipSpacesTabs(charPtr+1));
+    break;
+  case 'L':
+    SetupLaplace();
+    break;
+  case 'N':
+    SearchCompareMode = NO_DC_SEARCH;
+    break;
+  case 'Q':
+    SearchCompareMode = DO_Mean_Squared_Distortion;
+    break;
+  case 'S':
+    SetupSquashSmall(SkipSpacesTabs(charPtr+1));
+    break;
+  case 'W':
+    SetupWriteDistortions(SkipSpacesTabs(charPtr+1));
+    break;
+  case 'U':
+    BSkipBlocks = FALSE;
+    break;
+  case 'Z':
+     IntraPBAllowed = FALSE;
+    break;
+  default:
+    fprintf(stderr, "Unknown tuning (%s) in parameter file.\n",charPtr);
+    break;
+  }
+}
+
+

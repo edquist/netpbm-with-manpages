@@ -72,7 +72,7 @@ int32 GenMPEGStream _ANSI_ARGS_((int whichGOP, int frameStart, int frameEnd,
 				 char *outputFileName));
 extern void	PrintStartStats _ANSI_ARGS_((int firstFrame, int lastFrame));
 extern void	IncrementTCTime _ANSI_ARGS_((void));
-void	SetReferenceFrameType _ANSI_ARGS_((char *type));
+void SetReferenceFrameType(const char * const type);
 boolean	NonLocalRefFrame _ANSI_ARGS_((int id));
 extern void ReadDecodedRefFrame _ANSI_ARGS_((MpegFrame *frame,
 					     int frameNumber));

@@ -14,13 +14,10 @@
  *  $State: Exp $
  */
 
+#define _BSD_SOURCE 1   /* Make sure strdup() is in string.h */
 #include "config.h"
 
-#if HAVE_STRING_H
-#	include <string.h>
-#else /* not HAVE_STRING_H */
-#	include <strings.h>
-#endif /* not HAVE_STRING_H */
+#include <string.h>
 #if STDC_HEADERS
 #	include <stdlib.h>
 #endif /* not STDC_HEADERS */

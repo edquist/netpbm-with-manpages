@@ -1,6 +1,8 @@
-/* pbmtonokia.c - convert a portable bitmap to Nokia Smart Messaging Formats (NOL, NGG, HEX)
+/* pbmtonokia.c - convert a portable bitmap to Nokia Smart Messaging
+   Formats (NOL, NGG, HEX)
 
-** Copyright (C)2001 OMS Open Media System GmbH, Tim Rühsen <tim.ruehsen@openmediasystem.de>.
+** Copyright (C)2001 OMS Open Media System GmbH, Tim Rühsen
+** <tim.ruehsen@openmediasystem.de>.
 **
 ** Permission to use, copy, modify, and distribute this software and its
 ** documentation for any purpose and without fee is hereby granted, provided
@@ -13,7 +15,8 @@ History
   07.06.2001 Created
   20.11.2001 Support Picture Messages
              new option -txt to embed text into Picture Messages
-             new option -net to specify operator network code for Nokia Operator Logos
+             new option -net to specify operator network code for 
+                Nokia Operator Logos
 
 Notes:
   - limited to rows<=255 and columns<=255
@@ -24,16 +27,18 @@ Testing:
   The data was send with EMI/UCP protocol over TCP/IP.
 
   - 7.6.2001: tested with Nokia 3210: 72x14 Operator Logo
-  - 7.6.2001: tested with Nokia 6210: 72x14 Operator Logo and 72x14 Group Graphic
+  - 7.6.2001: tested with Nokia 6210: 72x14 Operator Logo and 
+              72x14 Group Graphic
 
 Todo:
   - more testing
   - sendsms compatibility ?
-  - are -fmt NOL and -fmt NGG working ok?
-*/
+  - are -fmt NOL and -fmt NGG working ok?  */
+
+#define _BSD_SOURCE    /* Make sure strcasecmp() is in string.h */
+#include <string.h>
 
 #include "pbm.h"
-#include "string.h"
 
 #define FMT_HEX_NOL   1
 #define FMT_HEX_NGG   2

@@ -276,6 +276,7 @@ localclean:
 distclean: clean localdistclean
 .PHONY: localdistclean
 localdistclean:
+	-rm -f `find -type l`
 	-rm -f Makefile.config
 
 # The following endif is for the else block that contains virtually the

@@ -48,12 +48,12 @@ ppm_fs_init(int cols, pixval maxval, int flags)
         fi->flags = flags;
 
         if( flags & FS_RANDOMINIT ) {
-            srandom((int)(time(0) ^ getpid()));
+            srand((int)(time(0) ^ getpid()));
             for( i = 0; i < cols +2; i++ ) {
                 /* random errors in [-1..+1] */
-                fi->thisrederr[i]   = random() % 32 - 16;
-                fi->thisgreenerr[i] = random() % 32 - 16;
-                fi->thisblueerr[i]  = random() % 32 - 16;
+                fi->thisrederr[i]   = rand() % 32 - 16;
+                fi->thisgreenerr[i] = rand() % 32 - 16;
+                fi->thisblueerr[i]  = rand() % 32 - 16;
             }
         }
         else {

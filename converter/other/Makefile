@@ -63,8 +63,8 @@ endif
 
 MERGEBINARIES = $(BINARIES)
 
-OBJECTS = $(BINARIES:%=%.o) exif.o rast.o
-MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2) rast.o exif.o
+OBJECTS = $(BINARIES:%=%.o) jpegdatasource.o exif.o rast.o
+MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2) jpegdatasource.o exif.o rast.o
 
 SCRIPTS = anytopnm
 
@@ -106,8 +106,8 @@ pngtopnm pnmtopng: %: %.o $(NETPBMLIB) $(LIBOPT)
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(PNGLIB) $(ZLIB)` \
 	  $(MATHLIB) $(RPATH) $(LADD)
 
-jpegtopnm: %: %.o exif.o $(NETPBMLIB) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o $@ $< exif.o \
+jpegtopnm: %: %.o jpegdatasource.o exif.o $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $< jpegdatasource.o exif.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIB)` \
 	  $(MATHLIB) $(RPATH) $(LADD) 
 

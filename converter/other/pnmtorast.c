@@ -83,7 +83,7 @@ main( argc, argv )
 	    pm_message(
 		"Too many colors - proceeding to write a 24-bit non-mapped" );
 	    pm_message(
-		"rasterfile.  If you want 8 bits, try doing a 'ppmquant %d'.",
+		"rasterfile.  If you want 8 bits, try doing a 'pnmquant %d'.",
 		MAXCOLORS );
 	    depth = 24;
 	    pr_type = RT_STANDARD;

@@ -832,8 +832,7 @@ int getRateMode()
  * NOTES:	Should this be in the 400-bit units used in sequence header?
  *
  *===========================================================================*/
-void setBitRate (charPtr)
-     char * charPtr;
+void setBitRate (const char * const charPtr)
 {
   int rate, rnd;
   
@@ -890,8 +889,7 @@ int getBitRate ()
  * NOTES:	The global is in bits, NOT the 16kb units used in sequence header
  *
  *===========================================================================*/
-void setBufferSize (charPtr)
-     char * charPtr;
+void setBufferSize (const char * const charPtr)
 {
   int size;
   

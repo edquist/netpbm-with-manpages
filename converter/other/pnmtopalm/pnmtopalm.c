@@ -161,7 +161,7 @@ determinePalmFormat(int const cols, int const rows,
            is specified (not recommended by Palm) we will put in our own
            colormap; otherwise we will assume that the colors have been
            mapped to the default Palm colormap by appropriate use of
-           ppmquant.  We try for 8-bit color first, since it works on
+           pnmquant.  We try for 8-bit color first, since it works on
            more PalmOS devices. */
 
         if ((specified_bpp == 16) || 
@@ -191,10 +191,10 @@ determinePalmFormat(int const cols, int const rows,
                     *bppP = specified_bpp;
                 else
                     pm_error("Too many colors for specified depth.  "
-                             "Use ppmquant to reduce.");
+                             "Use pnmquant to reduce.");
             } else if ((max_bpp != 0) && (max_bpp < *bppP)) {
                 pm_error("Too many colors for specified max depth.  "
-                         "Use ppmquant to reduce.");
+                         "Use pnmquant to reduce.");
             }
             *directColorP = FALSE;
             if (verbose)
@@ -430,7 +430,7 @@ main( int argc, char **argv ) {
                                                   palmcolor_compare_colors));
                     if (!found) {
                         pm_error("Color %d:%d:%d not found in colormap.  "
-                                 "Try using ppmquant to reduce the "
+                                 "Try using pnmquant to reduce the "
                                  "number of colors.",
                                  PPM_GETR(pixels[row][col]), 
                                  PPM_GETG(pixels[row][col]), 

@@ -82,6 +82,7 @@
  *      - user selectable blending algorithms?
  */
 
+#define _BSD_SOURCE 1   /* Make sure strdup() is in string.h */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>

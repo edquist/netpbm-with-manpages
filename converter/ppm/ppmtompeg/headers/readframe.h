@@ -73,10 +73,10 @@ ReadFrame(MpegFrame *  const frame,
           const char * const fileName, 
           const char * const conversion, 
           boolean      const addPath);
-extern void	SetFileType _ANSI_ARGS_((char *conversion));
-extern void	SetFileFormat _ANSI_ARGS_((char *format));
-extern FILE	*ReadIOConvert _ANSI_ARGS_((char *fileName));
-extern void	SetResize _ANSI_ARGS_((boolean set));
 
+extern void	SetFileType(const char * const conversion);
+extern void	SetFileFormat(const char * const format);
+extern FILE	*ReadIOConvert(const char * const fileName);
+extern void	SetResize(boolean const set);
 
 extern int	baseFormat;

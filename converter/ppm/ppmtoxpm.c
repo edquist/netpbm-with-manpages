@@ -33,6 +33,7 @@
 **    (base 93 not base 28 -> saves a lot of space for colorful xpms)
 */
 
+#define _BSD_SOURCE   /* Make sure strdup() is in string.h */
 #include <stdio.h>
 #include <ctype.h>
 #include <string.h>
