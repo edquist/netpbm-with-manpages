@@ -197,7 +197,11 @@ argument returns the number of bytes read.
 and
 .B pm_writelittlelong()
 are routines to read and write short and long ints in either big- or
-little-endian byte order.
+little-endian byte order.  The return value is
+.B 0
+upon success and
+.B -1 
+upon failure (either EOF or I/O error).
 
 .SH DESCRIPTION - PBM-SPECIFIC ROUTINES
 

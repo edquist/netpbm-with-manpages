@@ -11,41 +11,83 @@ pnmindex - build a visual index of a bunch of anymaps
 .RB [ -colors
 .IR N ]
 .RB [ -black ]
+.RB [ -title
+.IR T ]
+.RB [ -quant | -noquant ]
 .I pnmfile
 .RI ...
+
 .SH DESCRIPTION
-This script makes small versions of a bunch of anymaps, adds
-labels, and concatenates them together into a collage.
+.B pnmindex
+creates an index image containing thumbnail (small) versions of a bunch of
+PNM files you supply.
+
+.B pnmindex
+labels each thumbnail and, optionally, contains a title.
+
 .IX index
-.IX collage
+
 .SH OPTIONS
 .TP
-.B -size
-Controls how big each image becomes; the default is 100x100.
+.B -size \fIN
+The size of each thumbnail.  The image is scaled to fit maximally inside
+a 
+.I N
+x
+.I N
+pixel box without changing its aspect ratio.
+Default is 100.
 .TP
-.B -across
-Controls how many images are in each row; the default is 6.
+.B -across \fIN
+The number of thumbnails in each row.
+Default is 6.
 .TP
-.B -colors
-Controls how many colors the final index gets quantized
-to, if quantization is necessary; the default is 256.
+.B -colors \fIN
+The maximum number of colors allowed in the overall image.
+If it would otherwise have more colors than these,
+.B pnmindex
+quantizes the result.
+The default is 256.
+
+However, this value is meaningless if you specify the
+.B -noquant
+option.
 .TP
 .B -black
-Controls the color of the padding between the images;
+This controls the color of the padding between the images;
 normally it's white and the labels are black lettering on white background,
 but the
 .B -black
 flag reverses this.
+.TP
+.B -title \fItitle
+Specifies a title top place at the top of the image.
+Default is no title.
+.TP
+.B -quant
+Enables quanization (to the number of colors specified by
+.B -colors
+).
+Quantization is on by default but you can disable it with
+.B -noquant.
+.TP
+.B -noquant
+See 
+.BR -quant .
+
 .SH "SEE ALSO"
-pnmscale(1), pnmcat(1), pbmtext(1), ppmquant(1), pnm(5)
-.SH BUGS
-It's very slow.
-.PP
-It's a csh script.
-Csh scripts are not portable to System V.
-Scripts in general are not portable to non-Unix environments.
+.BR pnmscale (1), 
+.BR pnmcat (1), 
+.BR pbmtext (1), 
+.BR ppmquant (1), 
+.BR pnm (5)
+
 .SH AUTHOR
 Copyright (C) 1991 by Jef Poskanzer.
+.B -title
+and
+.B -noquant
+added 2000 by John Heidemann.
 .\" Permission to use, copy, modify, and distribute this software and its
 .\" documentation for any purpose and without fee is hereby granted, provided
 .\" that the above copyright notice appear in all copies and that both that

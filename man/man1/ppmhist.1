@@ -1,9 +1,11 @@
-.TH ppmhist 1 "03 April 1989"
+.TH ppmhist 1 "17 September 2000"
 .IX ppmhist
 .SH NAME
 ppmhist - print a histogram of a portable pixmap
 .SH SYNOPSIS
 .B ppmhist
+.RB [ -hexcolor ]
+.RB [ -noheader ]
 .RB [ -map ]
 .RB [ -nomap ]
 .RI [ ppmfile ]
@@ -13,6 +15,12 @@ Generates a histogram of the colors in the pixmap.
 
 .SH OPTIONS
 
+.TP 
+.B -hexcolor
+Print the color components in hexadecimal.  Default is decimal.
+.TP
+.B -noheader
+Do not print the column headings.
 .TP
 .B -map
 Generates a PPM file of the colormap for the image, with the color
@@ -21,11 +29,14 @@ histogram as comments.
 .B -nomap
 Generates the histogram for human reading.  This is the default.
 
+
 .SH "SEE ALSO"
 .BR ppm (5), 
 .BR pgmhist (1),
 .BR ppmtomap (1),
-.BR pnmhistmap (1)
+.BR pnmhistmap (1),
+.BR ppmchange (1)
+
 .SH AUTHOR
 Copyright (C) 1989 by Jef Poskanzer.
 .\" Permission to use, copy, modify, and distribute this software and its
