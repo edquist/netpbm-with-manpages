@@ -1,9 +1,9 @@
 /*****************************************************************************
-                                ppmtojpeg
+                                pnmtojpeg
 ******************************************************************************
   This program is part of the Netpbm package.
 
-  This program converts from the fundamental ppm format to the JFIF format
+  This program converts from the PNM formats to the JFIF format
   which is based on JPEG.
 
   This program is by Bryan Henderson on 2000.03.06, but is derived
@@ -13,10 +13,6 @@
   file README.JPEG.
 
   Copyright (C) 1991-1998, Thomas G. Lane.
-
-  TODO:
-    - Make it pnmtojpeg instead of ppmtojpeg.  If input is PGM or PBM,
-      produce JCS_GRAYSCALE output directly.
 
 *****************************************************************************/
 
@@ -29,7 +25,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <jpeglib.h>
-#include "ppm.h"
+#include "pnm.h"
 #include "shhopt.h"
 
 #define EXIT_WARNING 2   /* Goes with EXIT_SUCCESS, EXIT_FAILURE in stdlib.h */
@@ -39,232 +35,51 @@ static const char * progname;	/* program name for error messages */
 enum restart_unit {RESTART_MCU, RESTART_ROW, RESTART_NONE};
 
 struct cmdline_info {
-  /* All the information the user supplied in the command line,
-     in a form easy for the program to use.
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
      */
-  char *input_filename;
-  int verbose;
-  unsigned int quality;
-  int force_baseline;
-  int progressive;
-  int arith_code;
-  J_DCT_METHOD dct_method;
-  int grayscale;
-  long int max_memory_to_use;
-  unsigned int trace_level;
-  char *qslots;
-  char *qtablefile;
-  char *sample;
-  char *scans;
-  int smoothing_factor;
-  int optimize;
-  unsigned int restart_value;
-  enum restart_unit restart_unit;
-  char *restart;
-  char *comment;
+    char *input_filespec;
+    int verbose;
+    unsigned int quality;
+    int force_baseline;
+    int progressive;
+    int arith_code;
+    J_DCT_METHOD dct_method;
+    int grayscale;
+    long int max_memory_to_use;
+    unsigned int trace_level;
+    char *qslots;
+    char *qtablefile;
+    char *sample;
+    char *scans;
+    int smoothing_factor;
+    int optimize;
+    unsigned int restart_value;
+    enum restart_unit restart_unit;
+    char *restart;
+    char *comment;              /* NULL if none */
+    const char *exif_filespec;  /* NULL if none */
 } cmdline;
 
-static void
-parse_command_line(const int argc, char ** argv,
-                   struct cmdline_info *cmdline_p);
-
-static void
-compute_rescaling_array(JSAMPLE ** const rescale_p, const pixval maxval,
-                        const struct jpeg_compress_struct cinfo);
-static void
-convert_scanlines(struct jpeg_compress_struct *cinfo_p, FILE *input_file,
-                  const pixval maxval, const int input_fmt,
-                  JSAMPLE xlate_table[]);
-
-static boolean read_quant_tables (j_compress_ptr cinfo, char * filename,
-                                  int scale_factor, boolean force_baseline);
-
-static boolean read_scan_script (j_compress_ptr cinfo, char * filename);
-
-static boolean set_quant_slots (j_compress_ptr cinfo, char *arg);
-
-static boolean set_sample_factors (j_compress_ptr cinfo, char *arg);
-
-
-static void
-report_compressor(const struct jpeg_compress_struct cinfo) {
+static void 
+interpret_maxmemory (const char * const maxmemory, 
+                     long int * const max_memory_to_use_p) { 
+    long int lval;
+    char ch;
     
-    if (cinfo.scan_info == NULL)
-        pm_message("No scan script is being used");
-    else {
-        int i;
-        pm_message("A scan script with %d entries is being used:",
-                   cinfo.num_scans);
-        for (i = 0; i < cinfo.num_scans; i++) {
-            int j;
-            pm_message("    Scan %2d: Ss=%2d Se=%2d Ah=%2d Al=%2d  "
-                       "%d components", 
-                       i,
-                       cinfo.scan_info[i].Ss,
-                       cinfo.scan_info[i].Se,
-                       cinfo.scan_info[i].Ah,
-                       cinfo.scan_info[i].Al,
-                       cinfo.scan_info[i].comps_in_scan
-                       );
-            for (j = 0; j < cinfo.scan_info[i].comps_in_scan; j++)
-                pm_message("        Color component %d index: %d", j,
-                           cinfo.scan_info[i].component_index[j]);
-        }
+    if (maxmemory == NULL) {
+        *max_memory_to_use_p = -1;  /* unspecified */
+    } else if (sscanf(maxmemory, "%ld%c", &lval, &ch) < 1) {
+        pm_error("Invalid value for --maxmemory option: '%s'.", maxmemory);
+        exit(EXIT_FAILURE);
+    } else {
+        if (ch == 'm' || ch == 'M') lval *= 1000L;
+        *max_memory_to_use_p = lval * 1000L;
     }
 }
 
 
-int
-main(int argc, char ** argv) {
-  struct jpeg_compress_struct cinfo;
-  struct jpeg_error_mgr jerr;
-  FILE *input_file;
-  FILE * output_file;
-  int height;  
-    /* height of the input image in rows, as specified by its header */
-  int width;   
-    /* width of the input image in columns, as specified by its header */
-  pixval maxval;  
-    /* maximum value of an input pixel component, as specified by header */
-  int input_fmt;
-    /* The input format, as determined by its header.  */
-  JSAMPLE *rescale;         /* => maxval-remapping array, or NULL */
-    /* This is an array that maps each possible pixval in the input to
-       a new value such that while the range of the input values is
-       0 .. maxval, the range of the output values is 0 .. MAXJSAMPLE.
-       */
-  int quality;
-  int q_scale_factor;
 
-  ppm_init(&argc, argv);
-
-  progname = argv[0];
-
-  parse_command_line(argc, argv, &cmdline);
-
-  /* Initialize the JPEG compression object with default error handling. */
-  cinfo.err = jpeg_std_error(&jerr);
-  jpeg_create_compress(&cinfo);
-
-  /* Initialize JPEG parameters.
-   * Much of this may be overridden later.
-   * In particular, we don't yet know the input file's color space,
-   * but we need to provide some value for jpeg_set_defaults() to work.
-   */
-
-  cinfo.in_color_space = JCS_RGB; /* arbitrary guess */
-  jpeg_set_defaults(&cinfo);
-
-  input_file = pm_openr(cmdline.input_filename);
-  free(cmdline.input_filename);
-
-  output_file = stdout;
-
-  /* Open the ppm input */
-  ppm_readppminit(input_file, &width, &height, &maxval, &input_fmt);
-  if (cmdline.verbose) {
-    pm_message("Input file has format %c%c.\n"
-               "It has %d rows of %d columns of pixels "
-               "with max sample value of %d.", 
-               (char) (input_fmt/256), (char) (input_fmt % 256),
-               height, width, maxval);
-  }
-
-  cinfo.data_precision = BITS_IN_JSAMPLE; /* we always rescale data to this */
-  cinfo.image_width = (unsigned int) width;
-  cinfo.image_height = (unsigned int) height;
-
-  /* For the pnm version, we need to change these based on PBM/PGM/PPM */
-  cinfo.in_color_space = JCS_RGB; /* format of input to compressor */
-  cinfo.input_components = 3;
-
-  compute_rescaling_array(&rescale, maxval, cinfo);
-
-  cinfo.arith_code = cmdline.arith_code;
-  cinfo.dct_method = cmdline.dct_method;
-  if (cmdline.trace_level == 0 && cmdline.verbose) cinfo.err->trace_level = 1;
-  else cinfo.err->trace_level = cmdline.trace_level;
-  if (cmdline.grayscale)
-      jpeg_set_colorspace(&cinfo, JCS_GRAYSCALE);
-  else 
-      /* This default will be based on the in_color_space set above */
-      jpeg_default_colorspace(&cinfo);
-  if (cmdline.max_memory_to_use != -1)
-      cinfo.mem->max_memory_to_use = cmdline.max_memory_to_use;
-  cinfo.optimize_coding = cmdline.optimize;
-  if (cmdline.quality == -1) {
-      quality = 75;
-      q_scale_factor = 100;
-  } else {
-      quality = cmdline.quality;
-      q_scale_factor = jpeg_quality_scaling(cmdline.quality);
-  }
-  if (cmdline.smoothing_factor != -1) 
-      cinfo.smoothing_factor = cmdline.smoothing_factor;
-
-  /* Set quantization tables for selected quality. */
-  /* Some or all may be overridden if user specified --qtables. */
-  jpeg_set_quality(&cinfo, quality, cmdline.force_baseline);
-                   
-  if (cmdline.qtablefile != NULL) {
-      if (! read_quant_tables(&cinfo, cmdline.qtablefile,
-                              q_scale_factor, cmdline.force_baseline)) 
-          pm_error("Can't use quantization table file '%s'.",
-                   cmdline.qtablefile);
-  }
-   
-  if (cmdline.qslots != NULL) {
-      if (! set_quant_slots(&cinfo, cmdline.qslots))
-          pm_error("Bad quantization-table-selectors parameter string '%s'.", 
-                   cmdline.qslots);
-  }
-          
-  if (cmdline.sample != NULL) {
-      if (! set_sample_factors(&cinfo, cmdline.sample))
-          pm_error("Bad sample-factors parameters string '%s'.",
-                   cmdline.sample);
-  }
-
-  if (cmdline.progressive)
-      jpeg_simple_progression(&cinfo);
-
-  if (cmdline.scans != NULL) {
-      if (! read_scan_script(&cinfo, cmdline.scans)) {
-          pm_message("Error in scan script '%s'.", cmdline.scans);
-      }
-  }
-
-  /* Specify data destination for compression */
-  jpeg_stdio_dest(&cinfo, output_file);
-
-  if (cmdline.verbose) report_compressor(cinfo);
-
-  /* Start compressor */
-  jpeg_start_compress(&cinfo, TRUE);
-
-  if (cmdline.comment) 
-      jpeg_write_marker(&cinfo, JPEG_COM, (const JOCTET *) cmdline.comment, 
-                        strlen(cmdline.comment));
-
-  /* Translate and copy over the actual scanlines */
-  convert_scanlines(&cinfo, input_file, maxval, input_fmt, rescale);
-
-  /* Finish compression and release memory */
-  jpeg_finish_compress(&cinfo);
-  jpeg_destroy_compress(&cinfo);
-
-  /* Close files, if we opened them */
-  if (input_file != stdin)
-      fclose(input_file);
-
-  /* Program may have exited with non-zero completion code via various function
-     calls above.
-     */
-  exit((jerr.num_warnings > 0) ? EXIT_WARNING : EXIT_SUCCESS);
-}
-
-
-    
 static void
 interpret_restart(const char * const restart,
                   unsigned int * const restart_value_p,
@@ -302,25 +117,6 @@ interpret_restart(const char * const restart,
                 }
             }
         }
-    }
-}
-
-
-
-static void 
-interpret_maxmemory (const char * const maxmemory, 
-                     long int * const max_memory_to_use_p) { 
-    long int lval;
-    char ch;
-    
-    if (maxmemory == NULL) {
-        *max_memory_to_use_p = -1;  /* unspecified */
-    } else if (sscanf(maxmemory, "%ld%c", &lval, &ch) < 1) {
-        pm_error("Invalid value for --maxmemory option: '%s'.", maxmemory);
-        exit(EXIT_FAILURE);
-    } else {
-        if (ch == 'm' || ch == 'M') lval *= 1000L;
-        *max_memory_to_use_p = lval * 1000L;
     }
 }
 
@@ -376,6 +172,7 @@ parse_command_line(const int argc, char ** argv,
     OPTENTRY(0, "optimise",    OPT_FLAG,   &cmdline_p->optimize,       0);
     OPTENTRY(0, "restart",     OPT_STRING, &restart,                   0);
     OPTENTRY(0, "comment",     OPT_STRING, &cmdline_p->comment,        0);
+    OPTENTRY(0, "exif",        OPT_STRING, &cmdline_p->exif_filespec,  0);
 
     /* Set the defaults */
     cmdline_p->verbose = FALSE;
@@ -395,6 +192,7 @@ parse_command_line(const int argc, char ** argv,
     cmdline_p->optimize = FALSE;
     restart = NULL;
     cmdline_p->comment = NULL;
+    cmdline_p->exif_filespec = NULL;
 
     /* Make private copy of arguments for optParseOptions to corrupt */
     argc_parse = argc;
@@ -407,9 +205,9 @@ parse_command_line(const int argc, char ** argv,
     pm_optParseOptions2(&argc_parse, argv_parse, opt, 0);
 
     if (argc_parse - 1 == 0)
-        cmdline_p->input_filename = strdup("-");  /* he wants stdin */
+        cmdline_p->input_filespec = strdup("-");  /* he wants stdin */
     else if (argc_parse - 1 == 1)
-        cmdline_p->input_filename = strdup(argv_parse[1]);
+        cmdline_p->input_filespec = strdup(argv_parse[1]);
     else 
         pm_error("Too many arguments.  The only argument accepted"
                  "is the input file specification.");
@@ -433,10 +231,308 @@ parse_command_line(const int argc, char ** argv,
     if (cmdline_p->smoothing_factor > 100)
         pm_error("Smoothing factor %d is greater than 100 (%%).",
                  cmdline_p->smoothing_factor);
+
+    if (strcmp(cmdline_p->input_filespec, "=") == 0 &&
+        cmdline_p->exif_filespec && 
+        strcmp(cmdline_p->exif_filespec, "-") == 0)
+
+        pm_error("Cannot have both input image and exif header be from "
+                 "Standard Input.");
+
+
     free(argv_parse);
 }
 
 
+static void
+compute_rescaling_array(JSAMPLE ** const rescale_p, const pixval maxval,
+                        const struct jpeg_compress_struct cinfo);
+static void
+convert_scanlines(struct jpeg_compress_struct *cinfo_p, FILE *input_file,
+                  const pixval maxval, const int input_fmt,
+                  JSAMPLE xlate_table[]);
+
+static boolean read_quant_tables (j_compress_ptr cinfo, char * filename,
+                                  int scale_factor, boolean force_baseline);
+
+static boolean read_scan_script (j_compress_ptr cinfo, char * filename);
+
+static boolean set_quant_slots (j_compress_ptr cinfo, char *arg);
+
+static boolean set_sample_factors (j_compress_ptr cinfo, char *arg);
+
+
+static void
+report_compressor(const struct jpeg_compress_struct cinfo) {
+    
+    if (cinfo.scan_info == NULL)
+        pm_message("No scan script is being used");
+    else {
+        int i;
+        pm_message("A scan script with %d entries is being used:",
+                   cinfo.num_scans);
+        for (i = 0; i < cinfo.num_scans; i++) {
+            int j;
+            pm_message("    Scan %2d: Ss=%2d Se=%2d Ah=%2d Al=%2d  "
+                       "%d components", 
+                       i,
+                       cinfo.scan_info[i].Ss,
+                       cinfo.scan_info[i].Se,
+                       cinfo.scan_info[i].Ah,
+                       cinfo.scan_info[i].Al,
+                       cinfo.scan_info[i].comps_in_scan
+                       );
+            for (j = 0; j < cinfo.scan_info[i].comps_in_scan; j++)
+                pm_message("        Color component %d index: %d", j,
+                           cinfo.scan_info[i].component_index[j]);
+        }
+    }
+}
+
+
+
+static void
+setup_jpeg_source_parameters(struct jpeg_compress_struct * const cinfoP, 
+                             int const width, int const height, 
+                             int const format) {
+/*----------------------------------------------------------------------------
+   Set up in the compressor descriptor *cinfoP the description of the 
+   source image as required by the compressor.
+-----------------------------------------------------------------------------*/
+
+    switch PNM_FORMAT_TYPE(format) {
+    case PBM_TYPE:
+    case PGM_TYPE:
+        cinfoP->in_color_space = JCS_GRAYSCALE;
+        cinfoP->input_components = 1;
+        break;
+    case PPM_TYPE:
+        cinfoP->in_color_space = JCS_RGB; 
+        cinfoP->input_components = 3;
+        break;
+    default:
+        pm_error("INTERNAL ERROR; invalid format in "
+                 "setup_jpeg_source_parameters()");
+    }
+}
+
+
+
+static void
+setup_jpeg(struct jpeg_compress_struct * const cinfoP,
+           struct jpeg_error_mgr       * const jerrP,
+           struct cmdline_info           const cmdline, 
+           int const width, int const height, pixval const maxval,
+           int const input_fmt,
+           FILE * const output_file
+    ) {
+  
+    int quality;
+    int q_scale_factor;
+
+    /* Initialize the JPEG compression object with default error handling. */
+    cinfoP->err = jpeg_std_error(jerrP);
+    jpeg_create_compress(cinfoP);
+
+    setup_jpeg_source_parameters(cinfoP, width, height, input_fmt);
+
+    jpeg_set_defaults(cinfoP);
+
+    cinfoP->data_precision = BITS_IN_JSAMPLE; 
+        /* we always rescale data to this */
+    cinfoP->image_width = (unsigned int) width;
+    cinfoP->image_height = (unsigned int) height;
+
+    cinfoP->arith_code = cmdline.arith_code;
+    cinfoP->dct_method = cmdline.dct_method;
+    if (cmdline.trace_level == 0 && cmdline.verbose) 
+        cinfoP->err->trace_level = 1;
+    else cinfoP->err->trace_level = cmdline.trace_level;
+    if (cmdline.grayscale)
+        jpeg_set_colorspace(cinfoP, JCS_GRAYSCALE);
+    else 
+        /* This default will be based on the in_color_space set above */
+        jpeg_default_colorspace(cinfoP);
+    if (cmdline.max_memory_to_use != -1)
+        cinfoP->mem->max_memory_to_use = cmdline.max_memory_to_use;
+    cinfoP->optimize_coding = cmdline.optimize;
+    if (cmdline.quality == -1) {
+        quality = 75;
+        q_scale_factor = 100;
+    } else {
+        quality = cmdline.quality;
+        q_scale_factor = jpeg_quality_scaling(cmdline.quality);
+    }
+    if (cmdline.smoothing_factor != -1) 
+        cinfoP->smoothing_factor = cmdline.smoothing_factor;
+
+    /* Set quantization tables for selected quality. */
+    /* Some or all may be overridden if user specified --qtables. */
+    jpeg_set_quality(cinfoP, quality, cmdline.force_baseline);
+                   
+    if (cmdline.qtablefile != NULL) {
+        if (! read_quant_tables(cinfoP, cmdline.qtablefile,
+                                q_scale_factor, cmdline.force_baseline)) 
+            pm_error("Can't use quantization table file '%s'.",
+                     cmdline.qtablefile);
+    }
+   
+    if (cmdline.qslots != NULL) {
+        if (! set_quant_slots(cinfoP, cmdline.qslots))
+            pm_error("Bad quantization-table-selectors parameter string '%s'.", 
+                     cmdline.qslots);
+    }
+          
+    if (cmdline.sample != NULL) {
+        if (! set_sample_factors(cinfoP, cmdline.sample))
+            pm_error("Bad sample-factors parameters string '%s'.",
+                     cmdline.sample);
+    }
+
+    if (cmdline.progressive)
+        jpeg_simple_progression(cinfoP);
+
+    if (cmdline.scans != NULL) {
+        if (! read_scan_script(cinfoP, cmdline.scans)) {
+            pm_message("Error in scan script '%s'.", cmdline.scans);
+        }
+    }
+
+    /* Specify data destination for compression */
+    jpeg_stdio_dest(cinfoP, output_file);
+
+    if (cmdline.verbose) report_compressor(*cinfoP);
+
+    /* Start compressor */
+    jpeg_start_compress(cinfoP, TRUE);
+
+}
+
+
+
+
+static void
+write_exif_header(struct jpeg_compress_struct * const cinfoP,
+                  const char * const exif_filespec) {
+/*----------------------------------------------------------------------------
+   Generate an APP1 marker in the JFIF output that is an Exif header.
+
+   The contents of the Exif header are in the file with filespec 
+   'exif_filespec' (file spec and contents are not validated).
+
+   exif_filespec = "-" means Standard Input.
+
+   If the file contains just two bytes of zero, don't write any marker
+   but don't recognize any error either.
+-----------------------------------------------------------------------------*/
+    FILE * exif_file;
+    short length;
+
+    exif_file = pm_openr(exif_filespec);
+
+    pm_readbigshort(exif_file, &length);
+
+    if (length == 0) {
+        /* Special value meaning "no header" */
+    } else {
+        unsigned char * exif_data;
+        int rc;
+        int const data_length = length - 2;  /* Subtract 2 byte length field*/
+
+        exif_data = malloc(data_length);
+        if (exif_data == NULL)
+            pm_error("Unable to allocate %d bytes for exif header buffer",
+                     data_length);
+
+        rc = fread(exif_data, 1, data_length, exif_file);
+
+        if (rc != data_length)
+            pm_error("Premature end of file on exif header file.  Should be "
+                     "%d bytes of data, read only %d", data_length, rc);
+
+        jpeg_write_marker(cinfoP, JPEG_APP0+1, 
+                          (const JOCTET *) exif_data, data_length);
+
+        free(exif_data);
+    }
+    
+    pm_close(exif_file);
+}
+
+                  
+
+int
+main(int argc, char ** argv) {
+  struct jpeg_compress_struct cinfo;
+  struct jpeg_error_mgr jerr;
+  FILE *input_file;
+  FILE * output_file;
+  int height;  
+    /* height of the input image in rows, as specified by its header */
+  int width;   
+    /* width of the input image in columns, as specified by its header */
+  pixval maxval;  
+    /* maximum value of an input pixel component, as specified by header */
+  int input_fmt;
+    /* The input format, as determined by its header.  */
+  JSAMPLE *rescale;         /* => maxval-remapping array, or NULL */
+    /* This is an array that maps each possible pixval in the input to
+       a new value such that while the range of the input values is
+       0 .. maxval, the range of the output values is 0 .. MAXJSAMPLE.
+       */
+
+  pnm_init(&argc, argv);
+
+  progname = argv[0];
+
+  parse_command_line(argc, argv, &cmdline);
+
+  input_file = pm_openr(cmdline.input_filespec);
+  free(cmdline.input_filespec);
+
+  output_file = stdout;
+
+  /* Open the pnm input */
+  pnm_readpnminit(input_file, &width, &height, &maxval, &input_fmt);
+  if (cmdline.verbose) {
+    pm_message("Input file has format %c%c.\n"
+               "It has %d rows of %d columns of pixels "
+               "with max sample value of %d.", 
+               (char) (input_fmt/256), (char) (input_fmt % 256),
+               height, width, maxval);
+  }
+
+  setup_jpeg(&cinfo, &jerr, cmdline, width, height, maxval, input_fmt,
+             output_file);
+
+  compute_rescaling_array(&rescale, maxval, cinfo);
+
+  if (cmdline.comment) 
+      jpeg_write_marker(&cinfo, JPEG_COM, (const JOCTET *) cmdline.comment, 
+                        strlen(cmdline.comment));
+
+  if (cmdline.exif_filespec)
+      write_exif_header(&cinfo, cmdline.exif_filespec);
+
+  /* Translate and copy over the actual scanlines */
+  convert_scanlines(&cinfo, input_file, maxval, input_fmt, rescale);
+
+  /* Finish compression and release memory */
+  jpeg_finish_compress(&cinfo);
+  jpeg_destroy_compress(&cinfo);
+
+  /* Close files, if we opened them */
+  if (input_file != stdin)
+      fclose(input_file);
+
+  /* Program may have exited with non-zero completion code via various function
+     calls above.
+     */
+  exit((jerr.num_warnings > 0) ? EXIT_WARNING : EXIT_SUCCESS);
+}
+
+
+    
 static void
 compute_rescaling_array(JSAMPLE ** const rescale_p, const pixval maxval,
                         const struct jpeg_compress_struct cinfo) {
@@ -460,12 +556,13 @@ compute_rescaling_array(JSAMPLE ** const rescale_p, const pixval maxval,
 
 
 static void
-translate_row(const pixel ppm_buffer[], 
+translate_row(const pixel pnm_buffer[], 
               JSAMPLE jpeg_buffer[], 
-              const int width, 
+              int const width, 
+              int const input_components,
               const JSAMPLE translate[]) {
 /*----------------------------------------------------------------------------
-   Convert the input row, in ppm format, to an output row in JPEG compressor
+   Convert the input row, in pnm format, to an output row in JPEG compressor
    input format.
 
    This is a byte for byte copy, translated through the array 'translate'.
@@ -477,19 +574,26 @@ translate_row(const pixel ppm_buffer[],
      index jpeg_buffer the old fashioned way.
      */
 
-  for (column = 0; column < width; column++) {
-    jpeg_buffer[column*3+0] = translate[(int)PPM_GETR(ppm_buffer[column])];
-    jpeg_buffer[column*3+1] = translate[(int)PPM_GETG(ppm_buffer[column])];
-    jpeg_buffer[column*3+2] = translate[(int)PPM_GETB(ppm_buffer[column])];
+  switch (input_components) {
+  case 1:
+      for (column = 0; column < width; column++) 
+          jpeg_buffer[column] = translate[(int)PNM_GET1(pnm_buffer[column])];
+      break;
+  case 3:
+      for (column = 0; column < width; column++) {
+          jpeg_buffer[column*3+0] = translate[(int)PPM_GETR(pnm_buffer[column])];
+          jpeg_buffer[column*3+1] = translate[(int)PPM_GETG(pnm_buffer[column])];
+          jpeg_buffer[column*3+2] = translate[(int)PPM_GETB(pnm_buffer[column])];
+      }
+  default:
+      pm_error("INTERNAL ERROR: invalid number of input components in "
+               "translate_row()");
   }
+
 }
 
 
 
-static void translate_row(const pixel ppm_buffer[], 
-                          JSAMPLE jpeg_buffer[], 
-                          const int width, 
-                          const JSAMPLE translate[]);
 static void
 convert_scanlines(struct jpeg_compress_struct *cinfo_p, FILE *input_file,
                   const pixval maxval, const int input_fmt,
@@ -497,12 +601,12 @@ convert_scanlines(struct jpeg_compress_struct *cinfo_p, FILE *input_file,
 /*----------------------------------------------------------------------------
    Read scan lines from the input file, which is already opened in the 
    netpbm library sense and ready for reading, and write them to the 
-   output JPEG object.  Translate the ppm sample values to JPEG sample
+   output JPEG object.  Translate the pnm sample values to JPEG sample
    values through the thable xlate_table[].
 -----------------------------------------------------------------------------*/
-  pixel* ppm_buffer;  
+  xel* pnm_buffer;  
     /* contains the row of the input image currently being processed,
-       in ppm_readrow format
+       in pnm_readpnmrow format
     */
   JSAMPARRAY buffer;
     /* Row 0 of this array contains the row of the output image currently 
@@ -510,26 +614,28 @@ convert_scanlines(struct jpeg_compress_struct *cinfo_p, FILE *input_file,
        has that one row.
     */
 
-  /* Allocate the libppm output and compressor input buffers */
+  /* Allocate the libpnm output and compressor input buffers */
   buffer = (*cinfo_p->mem->alloc_sarray)
     ((j_common_ptr) cinfo_p, JPOOL_IMAGE,
      (unsigned int) cinfo_p->image_width * cinfo_p->input_components, 
      (unsigned int) 1);
   
-  ppm_buffer = ppm_allocrow(cinfo_p->image_width);
+  pnm_buffer = pnm_allocrow(cinfo_p->image_width);
 
   while (cinfo_p->next_scanline < cinfo_p->image_height) {
     if (cinfo_p->err->trace_level > 1) 
         pm_message("Converting Row %d...", cinfo_p->next_scanline);
-    ppm_readppmrow(input_file, ppm_buffer, cinfo_p->image_width, 
+    pnm_readpnmrow(input_file, pnm_buffer, cinfo_p->image_width, 
                    maxval, input_fmt);
-    translate_row(ppm_buffer, buffer[0], cinfo_p->image_width, xlate_table);
+    translate_row(pnm_buffer, buffer[0], 
+                  cinfo_p->image_width, cinfo_p->input_components,
+                  xlate_table);
     jpeg_write_scanlines(cinfo_p, buffer, 1);
     if (cinfo_p->err->trace_level > 1) 
       pm_message("Done.");
   }
 
-  ppm_freerow(ppm_buffer);
+  pnm_freerow(pnm_buffer);
   /* Dont' worry about the compressor input buffer; it gets freed 
      automatically
      */
@@ -539,7 +645,7 @@ convert_scanlines(struct jpeg_compress_struct *cinfo_p, FILE *input_file,
 /*----------------------------------------------------------------------------
    The functions below here are essentially the file rdswitch.c from
    the JPEG library.  They perform the functions specifed by the following
-   ppmtojpeg options:
+   pnmtojpeg options:
 
    -qtables file          Read quantization tables from text file
    -scans file            Read scan script from text file

@@ -1,6 +1,6 @@
 
                            N E T P B M
-                           Release 9.18
+                           Release 9.19
 
 Netpbm is a toolkit for manipulation of graphic images, including
 conversion of images between a variety of different formats.  There
@@ -325,6 +325,12 @@ bryanh@giraffe-data.com.  Or as a backup, giraffedata@yahoo.com.
 Bryan actively maintains the package and wants to know about any bugs
 or problems people have with Netpbm or suggestions for improvement.
 
+There is no bug reporting database or mailing list.  These would not
+be very useful with Netpbm because Bryan personally responds to all
+bug reports and requests for help immediately and releases fixes to
+known bugs before others have a chance to encounter them.  The HISTORY
+file in the package may be useful if you want to find out whether 
+upgrading to the current release would solve your problem.
 
 
 

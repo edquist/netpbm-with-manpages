@@ -129,10 +129,10 @@ void
 pm_usage (const char usage[]);             
 
 FILE* 
-pm_openr (char* const name);
+pm_openr (const char* const name);
          
 FILE*    
-pm_openw (char* const name);
+pm_openw (const char* const name);
          
 FILE *
 pm_openr_seekable(const char name[]);

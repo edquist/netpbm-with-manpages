@@ -20,9 +20,6 @@ main(int argc, char *argv[] ) {
     int argn, rows, cols, format, row;
     register int col;
     gray maxval;
-        /* maxval of the input image */
-    gray omaxval;
-        /* maxval of the output image */
     char *usage = "[pgmfile]";
 
     pgm_init( &argc, argv );
@@ -41,12 +38,6 @@ main(int argc, char *argv[] ) {
     pgm_readpgminit( ifp, &cols, &rows, &maxval, &format );
     if ( cols < 3 || rows < 3 )
         pm_error( "the image is too small" );
-
-    if (maxval == 1) 
-        /* It's probably a PBM image being read as a PGM */
-        omaxval = PGM_MAXMAXVAL;
-    else
-        omaxval = maxval;
 
     row0 = pgm_allocrow( cols );
     row1 = pgm_allocrow( cols );
@@ -83,7 +74,7 @@ main(int argc, char *argv[] ) {
             sum = sqrt( sum1 * sum1 + sum2 * sum2 );
             sum /= 1.8;     /* arbitrary scaling factor */
             if ( sum > maxval ) sum = maxval;
-            orow[col] = (gray) (sum * ((double) omaxval/maxval)+0.5);
+            orow[col] = (gray) (sum * + 0.5);
         }
         
         /* Write out a row. */

@@ -246,8 +246,4 @@ extern int write();
 */
 #define EXTERNDATA extern
 
-/* The following is allocated in and set by libpbm1.c */
-EXTERNDATA int pm_show_version;
-  /* Programs should show version information (per the user's --version option) */
-
 #endif

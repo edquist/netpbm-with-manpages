@@ -3,7 +3,7 @@ BUILDDIR = ..
 include $(BUILDDIR)/Makefile.config
 
 LIBROOT = ppm
-LIBPPM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
+LIBPPM = $(NETPBMSHLIBPREFIX)$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
 MIN = 16
 
@@ -14,16 +14,12 @@ EXTRA_STATICLIB =
 endif
 
 PGMDIR = $(BUILDDIR)/pgm
-LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
+LIBPGM = $(NETPBMSHLIBPREFIX)pgm.$(NETPBMLIBSUFFIX)
 
 PBMDIR = $(BUILDDIR)/pbm
-LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
+LIBPBM = $(NETPBMSHLIBPREFIX)pbm.$(NETPBMLIBSUFFIX)
 
 INCLUDE= -I$(SRCDIR)/shhopt
-
-ifneq ($(JPEGHDR_DIR), NONE)
-  INCLUDE+= -I$(JPEGHDR_DIR)
-endif
 
 NETPBMLIBS = $(LIBPPM) $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
 LIBLIBS = $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
@@ -49,13 +45,9 @@ PORTBINARIES =	411toppm bmptoppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
 # We don't build vidtoppm by default, because it requires special libraries
 # and there is no known requirement for vidtoppm.
 
-ifneq ($(JPEGLIB_DIR), NONE)
-  ifneq ($(JPEGHDR_DIR), NONE)
-      NOMERGEBINARIES += ppmtojpeg
-  endif
-endif
 
 MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
+NOMERGEBINARIES =
 
 MATHBINARIES = ppmcie ppmforge ppmlabel ppmntsc ppmpat ppmqvga ppmtomap
 BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES) 
@@ -84,10 +76,6 @@ all: $(LIBPPM) $(BINARIES) $(EXTRA_STATICLIB)
 merge:      $(MERGENAME) $(NOMERGEBINARIES)
 	$(MAKE) -C ppmtompeg all
 	$(MAKE) -C hpcdtoppm all
-
-ppmtojpeg: %: %.o $(NETPBMLIBS) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
-	  -L$(JPEGLIB_DIR) -ljpeg $(CDEBUG)
 
 # And libraries.
 $(PBMDIR)/$(LIBPBM): FORCE

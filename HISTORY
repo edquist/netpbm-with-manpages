@@ -69,16 +69,38 @@ package's home to Sourceforge.
 
 CHANGE HISTORY 
 --------------
+01.09.18 BJH  Release 9.19
+
+              pnmtotiff: fix bug causing compile to fail with old Tiff library
+
+              pnmtojpeg: Add -exif option.
+
+              ppmtojpeg: Change to pnmtojpeg; PBM/PGM input causes grayscale
+              output.
+
+              pnmtotiff: Handle LSB2MSB FILLORDER.
+
+              pnmtotiff: Fix -msb2lsb, -lsb2msb.  Used to do nothing but 
+              set FILLORDER tag value.
+
+              Make maxval of a PBM image read as a PGM image 255 instead of 1.
+              
+              libpbm: eliminate external data symbol pm_show_version
+              so it works with Windows.
+
+              Use subplatform-specific prefixes on Windows shared libraries.
+              Thanks Charles Wilson <cwilson@ece.gatech.edu>.
+
 01.09.04 BJH  Release 9.18
 
-              jpegtopnm: add -dumpexif and -exif options.
+              jpegtopnm: Add -dumpexif and -exif options.
 
-              pnmtotiff: fix bug: 16 bit samples byte-swapped on little-
+              pnmtotiff: Fix bug: 16 bit samples byte-swapped on little-
               endian machines.
 
               Add -lm now needed in jpegtopnm link.
 
-              remove C++ comments from exif.c
+              Remove C++ comments from exif.c
 
 01.09.03 BJH  Release 9.17
 
@@ -86,7 +108,7 @@ CHANGE HISTORY
 
               pnmtotiff:  Add -flate, -adobeflate.  Thanks Peter Creath.
 
-              pnmindex: fix bug with -size option.  Thanks 
+              pnmindex: Fix bug with -size option.  Thanks 
               André Majorel <amajorel@teaser.fr>
 
               pnmflip: Fix memory leak, plus make special case for PBM

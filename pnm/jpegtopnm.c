@@ -722,7 +722,7 @@ save_exif(struct jpeg_decompress_struct const cinfo,
     FILE * exif_file;
     struct jpeg_marker_struct * markerP;
 
-    exif_file = pm_openw((char*)exif_filespec);
+    exif_file = pm_openw(exif_filespec);
 
     for (markerP = cinfo.marker_list; 
          markerP && !is_exif(*markerP);
@@ -763,10 +763,12 @@ cleanup(FILE* const input_file, FILE* const output_file,
 
     pnm_freerow(pnmbuffer);
 
-    rc = fclose(output_file);
-    if (rc == EOF) 
-        pm_error("Error writing output file.  Errno = %s (%d).",
-                 strerror(errno), errno);
+    if (output_file) {
+        rc = fclose(output_file);
+        if (rc == EOF) 
+            pm_error("Error writing output file.  Errno = %s (%d).",
+                     strerror(errno), errno);
+    }
     
     /* Finish decompression and release decompressor memory. */
     (void) jpeg_finish_decompress(cinfo_p);
@@ -815,7 +817,11 @@ main(int argc, char **argv) {
       free(cmdline.input_filespec);
   }
 
-  output_file = stdout;
+  if (cmdline.exif_filespec && strcmp(cmdline.exif_filespec, "-") == 0)
+      /* He's got exif going to stdout, so there can be no image output */
+      output_file = NULL;
+  else
+      output_file = stdout;
 
   begin_jpeg_input(input_file, &cinfo, &jerr, cmdline.verbose, 
                    cmdline.trace_level, cmdline.dct_method, 
@@ -844,9 +850,10 @@ main(int argc, char **argv) {
   /* Start decompressor */
   jpeg_start_decompress(&cinfo);
 
-  /* Write pnm output header */
-  pnm_writepnminit(output_file, cinfo.output_width, cinfo.output_height,
-                   maxval, output_type, FALSE);
+  if (output_file)
+      /* Write pnm output header */
+      pnm_writepnminit(output_file, cinfo.output_width, cinfo.output_height,
+                       maxval, output_type, FALSE);
 
   pnmbuffer = pnm_allocrow(cinfo.output_width);
 
@@ -870,8 +877,10 @@ main(int argc, char **argv) {
   /* Process data */
   while (cinfo.output_scanline < cinfo.output_height) {
     jpeg_read_scanlines(&cinfo, &jpegbuffer, 1);
-    copy_pixel_row(jpegbuffer, cinfo.output_width, cinfo.out_color_components,
-                   color_space, maxval, output_file, output_type);
+    if (output_file)
+        copy_pixel_row(jpegbuffer, cinfo.output_width, 
+                       cinfo.out_color_components,
+                       color_space, maxval, output_file, output_type);
   }
 
   if (cmdline.comments)

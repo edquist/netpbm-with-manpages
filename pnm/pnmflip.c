@@ -285,7 +285,7 @@ main( int argc, char * argv[] ) {
 
     parseCommandLine( argc, argv, &inputFilespec, &xform );
 
-    ifp = pm_openr( (char*) inputFilespec );
+    ifp = pm_openr( inputFilespec );
     
     pnm_readpnminit( ifp, &cols, &rows, &maxval, &format );
 

@@ -87,7 +87,7 @@ extract_one_image(FILE *infile, const char outputfilename[]) {
     pnm_check(infile, PM_CHECK_BASIC, format, cols, rows, maxval, 
               &check_retval);
 
-    outfile = pm_openw((char*)outputfilename);
+    outfile = pm_openw(outputfilename);
     pnm_writepnminit(outfile, cols, rows, maxval, format, 0);
 
     xelrow = pnm_allocrow(cols);

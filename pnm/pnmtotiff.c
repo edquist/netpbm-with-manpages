@@ -35,7 +35,7 @@
 #define MAXCOLORS 256
 
 /* 2001.09.03: Old tiff.h doesn't contain these values: */
-#ifdef COMPRESSION_ADOBE_DEFLATE
+#ifndef COMPRESSION_ADOBE_DEFLATE
 #define COMPRESSION_ADOBE_DEFLATE 8
 #endif
 
@@ -190,6 +190,158 @@ parse_command_line(int argc, char ** argv,
     } \
 }
 
+
+
+static void
+fillRowOfSubBytePixels(const xel * const xelrow, unsigned char* const buf,
+                       xelval const maxval, unsigned short const tiff_maxval,
+                       unsigned short const photometric,
+                       int const fillorder, int const bitspersample,
+                       int const cols) {
+/*----------------------------------------------------------------------------
+  This subroutine deals with cases where multiple pixels are packed into
+  a single byte of the Tiff output image, i.e. bits per pixel < 8.
+-----------------------------------------------------------------------------*/
+    int col;
+    int bitshift;
+    /* The number of bits we have to shift a pixel value
+       left to line it up with where the current pixel goes
+       in the current byte of the output buffer.
+    */
+    int const firstbitshift = 
+        (fillorder == FILLORDER_MSB2LSB) ? 8 - bitspersample : 0;
+    /* The value of 'bitshift' for the first pixel into a
+       byte of the output buffer.  (MSB2LSB is normal).
+                    */
+    xelval s;
+    /* The value of the current pixel */
+    unsigned char* tP;
+    /* The address of the byte in the output buffer in which
+                       the current pixel goes.
+                    */
+    unsigned char byte;
+    /* The under-construction value of the byte pointed to by
+                       tP, above.
+                    */
+                
+    bitshift = firstbitshift;
+    byte = 0;
+    for (col = 0, tP = buf; col < cols; ++col) {
+        s = PNM_GET1( xelrow[col] );
+        if ( maxval != tiff_maxval )
+            s = (long) s * tiff_maxval / maxval;
+ 
+        if (photometric == PHOTOMETRIC_MINISWHITE)
+            s = tiff_maxval - s;
+        byte |= s << bitshift;
+        if (fillorder == FILLORDER_MSB2LSB)
+            bitshift -= bitspersample;  /* normal case */
+        else
+            bitshift += bitspersample;
+        if (bitshift < 0 || bitshift > 7) {
+            *tP++ = byte;
+            bitshift = firstbitshift;
+            byte = 0;
+        }
+    }
+    if (bitshift != firstbitshift)
+        *tP++ = byte;
+}
+
+
+
+static void
+writeScanLines(const xel **    const xels, 
+               TIFF *          const tif, 
+               colorhash_table const cht,
+               int             const format, 
+               int             const cols, 
+               int             const rows, 
+               xelval          const maxval, 
+               unsigned short  const tiff_maxval,
+               unsigned short  const bitspersample, 
+               unsigned short  const photometric,
+               int             const bytesperrow, 
+               bool            const grayscale,
+               int             const fillorder) {
+/*----------------------------------------------------------------------------
+   Write out the raster 'xels'.
+-----------------------------------------------------------------------------*/
+    unsigned char* buf;
+    int row;
+
+    /* The man page for TIFFWriteScanLine doesn't tell the format of
+       it's 'buf' parameter, but here it is: Its format depends on the
+       bits per pixel of the TIFF image.  If it's 16, 'buf' is an
+       array of short (16 bit) integers, one per raster column.  If
+       it's 8, 'buf' is an array of characters (8 bit integers), one
+       per image column.  If it's less than 8, it's an array of characters,
+       each of which represents 1-8 raster columns, packed
+       into it in the order specified by the TIFF image's fill order,
+       with don't-care bits on the right such that each byte contains only
+       whole pixels.
+
+       In all cases, the array elements are in order left to right going
+       from low array indices to high array indices.
+    */
+
+    buf = (unsigned char*) malloc( bytesperrow );
+    if ( buf == (unsigned char*) 0 )
+	pm_error( "can't allocate memory for row buffer" );
+
+    for (row = 0; row < rows; ++row) {
+        int col;
+
+        if ( PNM_FORMAT_TYPE(format) == PPM_TYPE && ! grayscale ) {
+            if (cht == NULL) {
+                /* It's an RGB raster */
+                unsigned char* tP;
+                for (col = 0, tP = buf; col < cols; ++col) {
+                    register xelval s;
+
+                    s = PPM_GETR( xels[row][col] );
+                    PUTSAMPLE;  /* advances tP */
+                    s = PPM_GETG( xels[row][col] );
+                    PUTSAMPLE;  /* advances tP */
+                    s = PPM_GETB( xels[row][col] );
+                    PUTSAMPLE;  /* advances tP */
+                }
+            } else {
+                /* It's a colormapped raster */
+                for (col = 0; col < cols; ++col) {
+                    int s;
+
+                    s = ppm_lookupcolor(cht, &xels[row][col]);
+                    if (s == -1)
+                        pm_error("color not found?!?  "
+                                 "row=%d col=%d  r=%d g=%d b=%d",
+                                 row, col, PPM_GETR( xels[row][col] ), 
+                                 PPM_GETG(xels[row][col]),
+                                 PPM_GETB(xels[row][col]));
+                    buf[col] = (unsigned char) s;
+                }
+            }
+        } else {
+            /* It's grayscale */
+            if (bitspersample == 8 || bitspersample == 16) {
+                unsigned char* tP;
+                tP = buf;
+                for (col = 0; col < cols; ++col) {
+                    xelval s = PNM_GET1(xels[row][col]);
+                    PUTSAMPLE; /* advances tP */
+                }
+            } else 
+                fillRowOfSubBytePixels(xels[row], buf, maxval, tiff_maxval,
+                                       photometric,
+                                       fillorder, bitspersample, cols);
+        }
+        if (TIFFWriteScanline( tif, buf, row, 0 ) < 0)
+            pm_error( "failed a scanline write on row %d", row );
+    }
+}
+
+
+
 int
 main(int argc, char *argv[]) {
     struct cmdline_info cmdline;
@@ -199,8 +351,7 @@ main(int argc, char *argv[]) {
     colorhist_vector chv;
     colorhash_table cht;
     unsigned short red[MAXCOLORS], grn[MAXCOLORS], blu[MAXCOLORS];
-    int cols, rows, format, row, colors, i;
-    register int col;
+    int cols, rows, format, colors, i;
     xelval maxval;  /* maxval of PNM input */
     int grayscale;
     TIFF* tif;
@@ -213,8 +364,6 @@ main(int argc, char *argv[]) {
           determined solely by the bits per sample ('bitspersample').
           */
     int bytesperrow;
-    unsigned char* buf;
-    unsigned char* tP;
 
     pnm_init( &argc, argv );
 
@@ -344,9 +493,6 @@ main(int argc, char *argv[]) {
         rowsperstrip = ( 8 * 1024 ) / bytesperrow;
     else 
         rowsperstrip = cmdline.rowsperstrip;
-    buf = (unsigned char*) malloc( bytesperrow );
-    if ( buf == (unsigned char*) 0 )
-	pm_error( "can't allocate memory for row buffer" );
 
     /* Set TIFF parameters. */
     TIFFSetField( tif, TIFFTAG_IMAGEWIDTH, cols );
@@ -390,87 +536,10 @@ main(int argc, char *argv[]) {
 	ppm_freecolorhist( chv );
 	}
 
-    /* Now write the TIFF data. */
-    for ( row = 0; row < rows; ++row )
-	{
-	if ( PNM_FORMAT_TYPE(format) == PPM_TYPE && ! grayscale )
-	    {
-	    if ( cht == (colorhash_table) 0 )
-		{
-            /* It's an RGB raster */
-		for ( col = 0, tP = buf; col < cols; ++col )
-		    {
-		    register xelval s;
+    writeScanLines(xels, tif, cht, format, cols, rows, maxval, 
+                   tiff_maxval, bitspersample, photometric, bytesperrow, 
+                   grayscale, cmdline.fillorder);
 
-		    s = PPM_GETR( xels[row][col] );
-            PUTSAMPLE;
-		    s = PPM_GETG( xels[row][col] );
-            PUTSAMPLE;
-		    s = PPM_GETB( xels[row][col] );
-            PUTSAMPLE;
-		    }
-		}
-	    else
-		{
-            /* It's a colormapped raster */
-		for ( col = 0, tP = buf; col < cols; ++col )
-		    {
-		    register int s;
-
-		    s = ppm_lookupcolor( cht, &xels[row][col] );
-		    if ( s == -1 )
-			pm_error(
-			    "color not found?!?  row=%d col=%d  r=%d g=%d b=%d",
-			    row, col, PPM_GETR( xels[row][col] ), 
-                PPM_GETG( xels[row][col] ),
-			    PPM_GETB( xels[row][col] ) );
-		    *tP++ = (unsigned char) s;
-		    }
-		}
-	    }
-	else
-	    {
-            /* It's grayscale */
-            if (bitspersample == 8 || bitspersample == 16) {
-                unsigned char* tP;
-                tP = buf;
-                for (col = 0; col < cols; ++col) {
-                    xelval s = PNM_GET1(xels[row][col]);
-                    PUTSAMPLE;
-                }
-            } else {
-                int col;
-                int bitshift;
-                unsigned char byte;
-                xelval s;
-
-                bitshift = 8 - bitspersample;
-                byte = 0;
-                for ( col = 0, tP = buf; col < cols; ++col )
-                {
-                    s = PNM_GET1( xels[row][col] );
-                    if ( maxval != tiff_maxval )
-                        s = (long) s * tiff_maxval / maxval;
- 
-                    if (photometric == PHOTOMETRIC_MINISWHITE)
-                        s = tiff_maxval - s;
-                    byte |= s << bitshift;
-                    bitshift -= bitspersample;
-                    if ( bitshift < 0 )
-                    {
-                        *tP++ = byte;
-                        bitshift = 8 - bitspersample;
-                        byte = 0;
-                    }
-                }
-                if ( bitshift != 8 - bitspersample )
-                    *tP++ = byte;
-            }
-        }
-
-	if ( TIFFWriteScanline( tif, buf, row, 0 ) < 0 )
-	    pm_error( "failed a scanline write on row %d", row );
-	}
     TIFFFlushData( tif );
     TIFFClose( tif );
 

@@ -82,6 +82,23 @@ and
 .B -lsb2msb
 options are used to override the default and set the fill order used
 in creating the file.
+
+The fill order is the order in which pixels are packed into a byte in
+the Tiff raster, in the case that there are multiple pixels per byte.
+msb-to-lsb means that the leftmost columns go into the most
+significant bits of the byte in the Tiff image.  However, there is
+considerable confusion about the meaning of fill order.  Some believe
+it means whether 16 bit sample values in the Tiff image are
+little-endian or big-endian.  This is totally erroneous (The
+endianness of integers in a Tiff image is designated by the image's
+magic number).  However, ImageMagick and Netpbm both have been known
+to implement that interpretation.  2001.09.06.
+
+If the image does not have sub-byte pixels, these options have no effect
+other than to set the value of the FILLORDER tag in the Tiff image
+(which may be useful for those programs that misinterpret the tag with
+reference to 16 bit samples).
+
 .P
 The
 .B -rowsperstrip

@@ -343,7 +343,7 @@ main(int argc, char **argv) {
     else input_filename = NULL;
 
     if (input_filename == NULL) ifp = stdin;
-    else ifp = pm_openr((char *)input_filename);
+    else ifp = pm_openr(input_filename);
 
     eof = FALSE;
     last_maxval = 0;  /* No previous maxval */

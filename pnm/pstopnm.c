@@ -270,7 +270,7 @@ compute_box_to_extract(const struct box cmdline_extract_box,
         else {
             FILE *infile;
             int found_BB, eof;  /* logical */
-            infile = pm_openr((char*)input_filespec);
+            infile = pm_openr(input_filespec);
             
             found_BB = FALSE;
             eof = FALSE;
@@ -487,7 +487,7 @@ execute_ghostscript(const char pstrans[], const char ghostscript_device[],
         pm_message("Postscript prefix command: '%s'", pstrans);
     }
 
-    infile = pm_openr((char *)input_filespec);
+    infile = pm_openr(input_filespec);
 
     gs = popen(ghostscript_command, "w");
     if (gs == NULL) 

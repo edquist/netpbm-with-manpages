@@ -45,77 +45,83 @@ if (stat("Makefile.config")) {
 }
 
 print("\n");
-print("Which of the following best describes your platform?\n");
 
-my $default_platform;
-if ($OSNAME eq "linux") {
-    $default_platform = "gnu";
-} elsif ($OSNAME eq "aix") {
-    $default_platform = "aix";
-} elsif ($OSNAME eq "cygwin") {
-    $default_platform = "win";
-}
-# OK - if you know what $OSNAME is on any other platform, send me a patch!
+my $platform;
+{
+    print("Which of the following best describes your platform?\n");
  
-print("gnu      GNU/Linux\n");
-print("sun      Solaris or SunOS\n");
-print("hp       HP-UX\n");
-print("aix      AIX\n");
-print("tru64    Tru64\n");
-print("irix     Irix\n");
-print("win      Windows/DOS (Cygwin, DJGPP, Mingw32)\n");
-print("beos     BeOS\n");
-print("netbsd   NetBSD\n");
-print("openbsd  OpenBSD\n");
-print("unixware Unixware\n");
-print("osx      Darwin or Mac OS X\n");
-print("none     none of these are even close\n");
-print("\n");
-print("Your choice ");
-if (defined($default_platform)) {
-    print("($default_platform)");
-}
-print("==> ");
+    print("gnu      GNU/Linux\n");
+    print("sun      Solaris or SunOS\n");
+    print("hp       HP-UX\n");
+    print("aix      AIX\n");
+    print("tru64    Tru64\n");
+    print("irix     Irix\n");
+    print("win      Windows/DOS (Cygwin, DJGPP, Mingw32)\n");
+    print("beos     BeOS\n");
+    print("netbsd   NetBSD\n");
+    print("openbsd  OpenBSD\n");
+    print("unixware Unixware\n");
+    print("osx      Darwin or Mac OS X\n");
+    print("none     none of these are even close\n");
+    print("\n");
+    
+    my $default;
+    if ($OSNAME eq "linux") {
+        $default = "gnu";
+    } elsif ($OSNAME eq "aix") {
+        $default = "aix";
+    } elsif ($OSNAME eq "cygwin") {
+        $default = "win";
+    }
+    # OK - if you know what $OSNAME is on any other platform, send me a patch!
 
-my $platform_choice = <STDIN>;
+    print("Your choice ");
 
-print("\n");
+    if (defined($default)) {
+        print("($default)");
+    }
+    print("==> ");
 
-if (!defined($platform_choice)) {
-    print("Aborting.\n");
-    exit;
-}
+    my $response = <STDIN>;
 
-chomp($platform_choice);
+    print("\n");
 
-if ($platform_choice eq "") {
-    if (defined($default_platform)) {
-        $platform_choice = $default_platform;
-    } else {
+    if (!defined($response)) {
         print("Aborting.\n");
         exit;
     }
-}
-        
-my %platform = ("gnu"      => "GNU",
-                "sun"      => "SOLARIS",
-                "hp"       => "HP-UX",
-                "aix"      => "AIX",
-                "tru64"    => "TRU64",
-                "irix"     => "IRIX",
-                "win"      => "WINDOWS",
-                "beos"     => "BEOS",
-                "netbsd"   => "NETBSD",
-                "openbsd"  => "OPENBSD",
-                "unixware" => "UNIXWARE",
-                "osx"      => "DARWIN",
-                "none"     => "NONE"
-                );
 
-my $platform = $platform{$platform_choice};
-if (!defined($platform)) {
-    print("'$platform_choice' isn't one of the choices.\n");
-    exit 8;
+    chomp($response);
+
+    if ($response eq "") {
+        if (defined($default)) {
+            $response = $default;
+        } else {
+            print("Aborting.\n");
+            exit;
+        }
+    }
+        
+    my %platform = ("gnu"      => "GNU",
+                    "sun"      => "SOLARIS",
+                    "hp"       => "HP-UX",
+                    "aix"      => "AIX",
+                    "tru64"    => "TRU64",
+                    "irix"     => "IRIX",
+                    "win"      => "WINDOWS",
+                    "beos"     => "BEOS",
+                    "netbsd"   => "NETBSD",
+                    "openbsd"  => "OPENBSD",
+                    "unixware" => "UNIXWARE",
+                    "osx"      => "DARWIN",
+                    "none"     => "NONE"
+                    );
+
+    $platform = $platform{$response};
+    if (!defined($platform)) {
+        print("'$response' isn't one of the choices.\n");
+        exit 8;
+    }
 }
 
 if ($platform eq "NONE") {
@@ -127,27 +133,64 @@ if ($platform eq "NONE") {
     exit;
 }
 
+my $subplatform;
+
+if ($platform eq "WINDOWS") {
+    print("Are you building in/for the Cygwin environment?\n");
+    print("\n");
+
+    my $default;
+    if ($OSNAME eq "cygwin") {
+        $default = "y";
+    } else {
+        $default = "n";
+    }
+
+    print("(y)es or (n)o ($default)=> ");
+
+    my $response = <STDIN>;
+    chomp($response);
+    if ($response eq "") {
+        $response = $default;
+    }
+
+    if (uc($response) =~ /^(Y|YES)$/)  {
+        $subplatform = "cygwin";
+    } elsif (uc($response) =~ /^(N|NO)$/)  {
+        $subplatform = "other";
+    } else {
+        print("'$response' isn't one of the choices.  \n" .
+              "You must choose 'yes' or 'no' (or 'y' or 'n').\n");
+        exit 12;
+    }
+}
+my $install_prefix;
+
 print("Enter the installation directory (the prefix on all installation\n");
 print("paths for 'make install').  This is not built into any programs;\n");
 print("It is used only by 'make install'.\n");
 print("\n");
 
-my $install_prefix_default;
-if ($platform eq "TRU64") {
-    $install_prefix_default = "/usr/local1/DEC/packages/netpbm";
-} elsif ($platform eq "WINDOWS" and stat("/djgpp")) {
-    $install_prefix_default = "/djgpp";
-} else {
-    $install_prefix_default = "/usr/local/netpbm";
-}
+{
+    my $default;
+    if ($platform eq "TRU64") {
+        $default = "/usr/local1/DEC/packages/netpbm";
+    } elsif ($platform eq "WINDOWS" and stat("/djgpp")) {
+        $default = "/djgpp";
+    } elsif ($platform eq "WINDOWS" and $subplatform eq "cygwin") {
+        $default = "/usr/local";
+    } else {
+        $default = "/usr/local/netpbm";
+    }
 
-print("install prefix ($install_prefix_default)=> ");
-my $install_prefix = <STDIN>;
-chomp($install_prefix);
-if ($install_prefix eq "") {
-    $install_prefix = $install_prefix_default;
+    print("install prefix ($default)=> ");
+    my $response = <STDIN>;
+    chomp($response);
+    if ($response eq "") {
+        $response = $default;
+    }
+    $install_prefix = $response;
 }
-
 print("\n");
 
 my $compiler;
@@ -155,17 +198,22 @@ my $compiler;
 if ($platform eq "SOLARIS") {
     print("GNU compiler or Sun compiler?\n");
     print("\n");
-    print("gcc or sun (gcc)=> ");
 
-    my $gccsunresp = <STDIN>;
-    chomp($gccsunresp);
-    if ($gccsunresp eq "gcc" || $gccsunresp eq "") {
+    my $default = "gcc";
+    print("gcc or sun ($default)=> ");
+
+    my $response = <STDIN>;
+    chomp($response);
+    if ($response eq "") {
+        $response = $default;
+    }
+    if ($response eq "gcc") {
         $compiler = "gcc";
-    } elsif ($gccsunresp eq "sun") {
+    } elsif ($response eq "sun") {
         $compiler = "sun";
     } else {
-        print("'$gccsunresp' isn't one of the choices.  \n" .
-              "You must choose 'gcc' or 'shared'.\n");
+        print("'$response' isn't one of the choices.  \n" .
+              "You must choose 'gcc' or 'sun'.\n");
         exit 12;
     }
 }
@@ -174,81 +222,105 @@ my $default_target;
 
 print("Do you want a regular build or a merge build (see README)?\n");
 print("\n");
-print("regular or merge (regular)=> ");
 
-my $merge_resp = <STDIN>;
-chomp($merge_resp);
-if ($merge_resp eq "regular" || $merge_resp eq "") {
-    $default_target = "nonmerge";
-} elsif ($merge_resp eq "merge") {
-    $default_target = "merge";
-} else {
-    print("'$merge_resp' isn't one of the choices.  \n" .
-          "You must choose 'regular' or 'merge'.\n");
-    exit 12;
+{
+    my $default = "regular";
+    print("regular or merge ($default)=> ");
+    
+    my $response = <STDIN>;
+    chomp($response);
+    if ($response eq "") {
+        $response = $default;
+    }
+    if ($response eq "regular") {
+        $default_target = "nonmerge";
+    } elsif ($response eq "merge") {
+        $default_target = "merge";
+    } else {
+        print("'$response' isn't one of the choices.  \n" .
+              "You must choose 'regular' or 'merge'.\n");
+        exit 12;
+    }
 }
 
 print("\n");
 
-my ($netpbmlibtype, $netpbmlibsuffix);
+my ($netpbmlibtype, $netpbmlibsuffix, $shlibprefixlist);
 
-my $staticlib_default = ($default_target eq "merge") ? "static" : "shared";
 
 print("Do you want static-linked Netpbm libraries or shared?\n");
 print("\n");
-print("static or shared ($staticlib_default)=> ");
 
-my $staticlib_resp = <STDIN>;
-chomp($staticlib_resp);
-if ($staticlib_resp eq "") {
-    $staticlib_resp = $staticlib_default;
-}
-if ($staticlib_resp eq "shared") {
-    if ($platform eq "WINDOWS") {
-        $netpbmlibtype = "dll";
-        $netpbmlibsuffix = "dll";
-    } elsif ($platform eq "DARWIN") {
-        $netpbmlibtype = "dylib";
-        $netpbmlibsuffix = "dylib";
-    } else {
-        $netpbmlibtype = "unixshared";
-        if ($platform eq "AIX") {
-            $netpbmlibsuffix = "a";
-        } elsif ($platform eq "HP-UX") {
-            $netpbmlibsuffix = "sl";
-        } else {
-            $netpbmlibsuffix = "so";
-        }
+{
+    my $default = ($default_target eq "merge") ? "static" : "shared";
+
+    print("static or shared ($default)=> ");
+
+    my $response = <STDIN>;
+    chomp($response);
+    if ($response eq "") {
+        $response = $default;
     }
-} elsif ($staticlib_resp eq "static") {
-    $netpbmlibtype = "unixstatic";
-    $netpbmlibsuffix = "a";
-} else {
-    print("'$staticlib_resp' isn't one of the choices.  \n" .
-          "You must choose 'static' or 'shared'.\n");
-    exit 12;
+    if ($response eq "shared") {
+        if ($platform eq "WINDOWS") {
+            $netpbmlibtype = "dll";
+            $netpbmlibsuffix = "dll";
+            if ($subplatform eq 'cygwin') {
+                $shlibprefixlist = "cyg lib";
+            } else {
+                $shlibprefixlist = "lib";
+            }
+        } elsif ($platform eq "DARWIN") {
+            $netpbmlibtype = "dylib";
+            $netpbmlibsuffix = "dylib";
+            $shlibprefixlist = "lib";
+        } else {
+            $netpbmlibtype = "unixshared";
+            if ($platform eq "AIX") {
+                $netpbmlibsuffix = "a";
+            } elsif ($platform eq "HP-UX") {
+                $netpbmlibsuffix = "sl";
+            } else {
+                $netpbmlibsuffix = "so";
+            }
+            $shlibprefixlist = "lib";
+        }
+    } elsif ($response eq "static") {
+        $netpbmlibtype = "unixstatic";
+        $netpbmlibsuffix = "a";
+        $shlibprefixlist = "lib"; # not used in Makefile static
+        # targets, but needed for building
+        # libopt 
+    } else {
+        print("'$response' isn't one of the choices.  \n" .
+              "You must choose 'static' or 'shared'.\n");
+        exit 12;
+    }
 }
-
 print("\n");
 
 my $staticlib_too;
 
-if ($netpbmlibtype eq "unixshared") {
+if ($netpbmlibtype eq "unixshared" or $netpbmlibtype eq "dll") {
     print("Do you want to build static libraries too (for linking to \n");
     print("programs not in the Netpbm package?\n");
     print("\n");
-    print("static libraries too (yes)=> ");
 
-    my $staticlib_too_resp = <STDIN>;
-    chomp($staticlib_too_resp);
-    if ($staticlib_too_resp eq "") {
+    my $default = "y";
+
+    print("(y)es or (n)o ($default)=> ");
+
+    my $response = <STDIN>;
+    chomp($response);
+    if ($response eq "") {
+        $response = "y";
+    } 
+    if (uc($response) =~ /^(Y|YES)$/)  {
         $staticlib_too = "y";
-    } elsif (uc($staticlib_too_resp) =~ /^(Y|YES)$/)  {
-        $staticlib_too = "y";
-    } elsif (uc($staticlib_too_resp) =~ /^(N|NO)$/)  {
+    } elsif (uc($response) =~ /^(N|NO)$/)  {
         $staticlib_too = "n";
     } else {
-        print("'$staticlib_too_resp' isn't one of the choices.  \n" .
+        print("'$response' isn't one of the choices.  \n" .
               "You must choose 'yes' or 'no' (or 'y' or 'n').\n");
         exit 12;
     }
@@ -303,6 +375,7 @@ push(@Makefile_config, 'endif', "\n");
 
 push(@Makefile_config, "NETPBMLIBTYPE=$netpbmlibtype\n");
 push(@Makefile_config, "NETPBMLIBSUFFIX=$netpbmlibsuffix\n");
+push(@Makefile_config, "SHLIBPREFIXLIST=$shlibprefixlist\n");
 
 push(@Makefile_config, "STATICLIB_TOO=$staticlib_too\n");
 
@@ -375,7 +448,17 @@ if ($platform eq "GNU") {
     }
     push(@Makefile_config, 'SYMLINK = ', symlink_command(), "\n");
     push(@Makefile_config, "LDSHLIB = " . 
-         '-shared -Wl,-soname,$(SONAME) -Wl,--enable-auto-image-base', "\n");
+         '-shared -Wl,--enable-auto-image-base', "\n");
+    push(@Makefile_config, 'TIFFHDR_DIR = /usr/include', "\n");
+    push(@Makefile_config, 'TIFFLIB_DIR = /usr/lib', "\n");
+    push(@Makefile_config, 'JPEGLIB_DIR = /usr/lib', "\n");
+    push(@Makefile_config, 'JPEGHDR_DIR = /usr/include', "\n");
+    push(@Makefile_config, 'PNGLIB_DIR = /usr/lib', "\n");
+    push(@Makefile_config, 'PNGHDR_DIR = /usr/include', "\n");
+    push(@Makefile_config, 'ZLIB_DIR = /usr/lib', "\n");
+    push(@Makefile_config, 'ZHDR_DIR = /usr/include', "\n");
+    push(@Makefile_config, 'INSTALLBINARIES = $(INSTALL_PREFIX)/bin/netpbm', "\n");
+
 } elsif ($platform eq "BEOS") {
     push(@Makefile_config, "LDSHLIB = -nostart\n");
 } elsif ($platform eq "NETBSD") {

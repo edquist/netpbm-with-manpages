@@ -3,7 +3,7 @@ BUILDDIR = ..
 include $(BUILDDIR)/Makefile.config
 
 LIBROOT = pnm
-LIBPNM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
+LIBPNM = $(NETPBMSHLIBPREFIX)$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
 MIN = 16
 
@@ -14,16 +14,16 @@ EXTRA_STATICLIB =
 endif
 
 PPMDIR = $(BUILDDIR)/ppm
-LIBPPM = libppm.$(NETPBMLIBSUFFIX)
+LIBPPM = $(NETPBMSHLIBPREFIX)ppm.$(NETPBMLIBSUFFIX)
 
 PGMDIR = $(BUILDDIR)/pgm
-LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
+LIBPGM = $(NETPBMSHLIBPREFIX)pgm.$(NETPBMLIBSUFFIX)
 
 PBMDIR = $(BUILDDIR)/pbm
-LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
+LIBPBM = $(NETPBMSHLIBPREFIX)pbm.$(NETPBMLIBSUFFIX)
 
 TIFFDIR = $(BUILDDIR)/libtiff
-LIBTIFF = libtiff.$(NETPBMLIBSUFFIX)
+LIBTIFF = $(NETPBMSHLIBPREFIX)tiff.$(NETPBMLIBSUFFIX)
 
 URTDIR = $(BUILDDIR)/urt
 LIBURT = librle.a
@@ -126,12 +126,12 @@ ifneq ($(PNGHDR_DIR),NONE)
 endif
 ifneq ($(JPEGHDR_DIR),NONE)
   ifneq ($(JPEGLIB_DIR),NONE)
-    NOMERGEBINARIES += jpegtopnm
+    NOMERGEBINARIES += jpegtopnm pnmtojpeg
   endif
 endif
 ifneq ($(TIFFHDR_DIR),NONE)
   ifneq ($(TIFFLIB_DIR),NONE)
-    NOMERGEBINARIES +=  tifftopnm pnmtotiff pnmtotiffcmyk
+    NOMERGEBINARIES += tifftopnm pnmtotiff pnmtotiffcmyk
   endif
 endif
 ifneq ($(URTHDR_DIR),NONE)
@@ -192,6 +192,10 @@ jpegtopnm: %: %.o exif.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< exif.o `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) \
 	   -lm $(CDEBUG) 
 
+pnmtojpeg: %: %.o $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
+	  -L$(JPEGLIB_DIR) -ljpeg $(CDEBUG)
+
 ifeq ($(URTLIB_DIR),$(URTDIR))
 # We're using the internal URT library, so make sure it's built
 URTLIB_DEP = $(URTDIR)/$(LIBURT)
@@ -229,6 +233,10 @@ install.bin: install.bin.common
 	cd $(INSTALLBINARIES) ; \
 	rm -f gemtopbm ; \
 	$(SYMLINK) gemtopnm$(EXE) gemtopbm
+# In October 2001, pnmtojpeg replaced ppmtojpeg
+	cd $(INSTALLBINARIES) ; \
+	rm -f ppmtojpeg ; \
+	$(SYMLINK) pnmtojpeg$(EXE) ppmtojpeg
 ifneq ($(BUILD_FIASCO), N) 
 	$(MAKE) -C fiasco install.bin
 endif

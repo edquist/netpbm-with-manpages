@@ -27,7 +27,7 @@
    pm_xxx() functions.
    */
 static char* progname;
-int pm_show_version;
+static bool pm_show_version;
     /* Programs should show version information (per the user's
        --version option) 
     */
@@ -462,7 +462,7 @@ pm_arg0toprogname(const char arg0[]) {
 /* File open/close that handles "-" as stdin/stdout and checks errors. */
 
 FILE*
-pm_openr(char * const name) {
+pm_openr(const char * const name) {
     FILE* f;
 
     if (strcmp(name, "-") == 0)
@@ -482,7 +482,7 @@ pm_openr(char * const name) {
 }
 
 FILE*
-pm_openw(char * const name) {
+pm_openw(const char * const name) {
     FILE* f;
 
     if (strcmp(name, "-") == 0)

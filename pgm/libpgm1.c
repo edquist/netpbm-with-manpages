@@ -71,7 +71,24 @@ pgm_readpgminit( file, colsP, rowsP, maxvalP, formatP )
 
         case PBM_TYPE:
 	pbm_readpbminitrest( file, colsP, rowsP );
-	*maxvalP = 1;
+    
+    /* Mathematically, it makes the most sense for the maxval of a PBM
+       file seen as a PGM to be 1.  But we tried this for a while and
+       found that it causes unexpected results and frequent need for a
+       Pnmdepth stage to convert the maxval to 255.  You see, when you
+       transform a PGM file in a way that causes interpolated gray shades,
+       there's no in-between value to use when maxval is 1.  It's really
+       hard even to discover that your lack of Pnmdepth is your problem.
+       So we pick 255, which is the most common PGM maxval, and the highest
+       resolution you can get without increasing the size of the PGM 
+       image.
+
+       So this means some programs that are capable of exploiting the
+       bi-level nature of a PBM file must be PNM programs instead of PGM
+       programs.
+    */
+
+	*maxvalP = PGM_MAXMAXVAL;
 	break;
 
 	default:

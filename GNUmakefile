@@ -82,7 +82,7 @@ $(SUBDIRS):
 libopt: libopt.o
 	$(LD) $(LDFLAGS) -o $@ $< $(CDEBUG)
 libopt.o: $(SRCDIR)/libopt.c
-	$(CC) -c $(CFLAGS) -o $@ $<
+	$(CC) -c $(CFLAGS) -DSHLIBPREFIXLIST="\"$(SHLIBPREFIXLIST)\"" -o $@ $<
 
 .PHONY: config
 config: Makefile.config

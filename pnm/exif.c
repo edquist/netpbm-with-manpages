@@ -16,6 +16,8 @@
   Note that the image format called EXIF is simply JFIF with an EXIF
   header, i.e. a subformat of JFIF.
 
+  See the EXIF specs at http://exif.org (2001.09.01).
+
 --------------------------------------------------------------------------*/
 #include <stdio.h>
 #include <stdlib.h>

@@ -196,12 +196,12 @@ lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ).$(MIN): \
 endif
 
 ifeq ($(NETPBMLIBTYPE),dll)
-lib$(LIBROOT).dll: $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) $(LIBOPT)
+$(NETPBMSHLIBPREFIX)$(LIBROOT).dll: $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) $(LIBOPT)
 	dlltool -z lib$(LIBROOT).def --export-all-symbols \
             $(LIBOBJECTS) $(LIBOBJECTS_X)
-	$(LD) $(LDSHLIB) -Wl,-soname,lib$(LIBROOT).dll \
+	$(LD) $(LDSHLIB) -Wl,-soname,$(NETPBMSHLIBPREFIX)$(LIBROOT).dll \
             -Wl,--out-implib,lib$(LIBROOT).dll.a -o $@ lib$(LIBROOT).def \
-            $(LIBOBJECTS) $(LIBOBJECTS_X) `$(LIBOPT) $(LIBLIBS)` -lc $(CDEBUG)
+            $(LIBOBJECTS) $(LIBOBJECTS_X) `$(LIBOPT) $(LIBLIBS)` $(CDEBUG)
 endif
 
 ifeq ($(NETPBMLIBTYPE),dylib)
@@ -374,9 +374,11 @@ ifeq ($(NETPBMLIBTYPE),dll)
 #install a Windows DLL shared library
 #Note that unlike Unix libraries, a Windows DLL must go into a directory
 #that is in the PATH, so we use INSTALLBINARIES instead of INSTALLLIBS.
-install.lib.common: lib$(LIBROOT).dll
-	cd $(INSTALLBINARIES) ; rm -f lib$(LIBROOT).dll
-	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLBINARIES)
+install.lib.common: $(NETPBMSHLIBPREFIX)$(LIBROOT).dll
+	( cd $(INSTALLBINARIES) ; rm -f $(NETPBMSHLIBPREFIX)$(LIBROOT).dll )
+	$(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_LIBD) $< $(INSTALLBINARIES)
+	( cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).dll.a )
+	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) lib$(LIBROOT).dll.a $(INSTALLLIBS)
 endif
 ifeq ($(NETPBMLIBTYPE),dylib)
 # install a Darwin-style shared library

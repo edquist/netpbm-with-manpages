@@ -55,7 +55,8 @@ Programs designed to work with PGM, PPM, and PAM images similarly have
 
 All Netpbm programs designed to read PGM images see PBM images as if
 they were PGM too.  All Netpbm programs designed to read PPM images
-see PGM and PBM images as if they were PPM.
+see PGM and PBM images as if they were PPM.  See the section 
+"Implied Format Conversion" below.
 
 Programs that have "pnm" in their names read PBM, PGM, and PPM but 
 unlike "ppm" programs, they distinguish between them and their 
@@ -81,6 +82,18 @@ The formats are described in the man pages
 .BR ppm (5),
 and
 .BR pam (5),
+
+.SH Implied Format Conversion
+
+A program that uses the PGM library to read an image can read a PBM image
+as well as a PGM image.  The program sees the PBM image as if it were the
+equivalent PGM image, with a maxval of 255.
+
+A program that uses the PPM library to read an image can read a PGM
+image as well as a PPM image and a PBM image as well as a PGM image.
+The program sees the PBM or PGM image as if it were the equivalent PPM
+image, with a maxval of 255 in the PBM case and the same maxval as the
+PGM in the PGM case.
 
 .SH The Netpbm Programs
 
@@ -128,13 +141,13 @@ to search for a program that does what you want.
 convert series of PPM frames to an MPEG movie
 .TP
 .B jpegtopnm    
-convert JFIF/JPEG file to Netpbm format
+convert JFIF/JPEG/EXIF file to Netpbm format
+.TP
+.B pnmtojpeg    
+convert PPM to JPEG/JFIF/EXIF format
 .TP
 .B anytopnm     
 convert any graphics format to Netpbm format
-.TP
-.B ppmtojpeg    
-convert PPM to JPEG/JFIF format
 .TP
 .B bmptoppm     
 convert Windows or OS/2 Bitmap file to PPM
@@ -909,11 +922,18 @@ For the X inclined, there is also
 See
 .BR ftp://metalab.unc.edu/pub/Linux/apps/graphics/viewers/X .
 
+.B xloadimage
+and its extension
+.B xli
+are also common ways to display a graphic image in X.
+
 .B ImageMagick 
 is like a visual version of Netpbm.  Using the X/Window system on
 Unix, you can do basic editing of images and lots of format
-conversions.  The package does include at least some non-visual tools,
-e.g. the Convert program, designed to be invoked from a command shell.
+conversions.  The package does include at least some non-visual tools.
+Convert, Mogrify, Montage, and Animate are popular programs from the 
+.B ImageMagick 
+package.
 .B ImageMagick 
 runs on Unix, Windows, Windows NT, Macintosh, and VMS.
 
@@ -1034,6 +1054,17 @@ information because JPEG is a lossy compression.
 .B jpegtran
 comes with the Independent Jpeg Group's (http://www.ijg.org) JPEG library.
 
+Some tools to deal with EXIF files (see also Netpbm's
+.B jpegtopnm 
+and
+.BR pnmtojpeg ):
+To dump (interpret) an EXIF header: Exifdump
+((http://topo.math.u-psud.fr/~bousch/exifdump.py) or Jhead
+(http://www.sentex.net/~mwandel/jhead).
+
+A Python EXIF library and dumper:  http://pyexif.sourceforge.net.
+
+
 .SS Other Graphics Formats
 
 People never seem to tire of inventing new graphics formats, often 
@@ -1054,14 +1085,6 @@ Latex, PDF, PNG.  Some of these can be input to Netpbm.
 
   Microsoft Word, RTF.  Microsoft keeps a proprietary hold on these formats.
 Any software you see that can handle them is likely to cost money.
-
-  Exif.  Exif is just JFIF (often imprecisely called JPEG) with a
-bunch of extra information in an APP1 marker.  It is used by most
-digital cameras.  See http://exif.org/ .  Netpbm's jpegtopnm handles
-these images just fine -- it just ignores the extra information.  To
-extract that information, use Exifdump
-(http://topo.math.u-psud.fr/~bousch/exifdump.py) or Jhead
-(http://www.sentex.net/~mwandel/jhead).
 
 .SH HISTORY
 
