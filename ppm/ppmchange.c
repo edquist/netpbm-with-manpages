@@ -74,7 +74,6 @@ parse_command_line(int argc, char ** argv,
             cmdlineP->color1[cmdlineP->ncolors] = 
                 ppm_parsecolor(argv[argn+1], PPM_MAXMAXVAL);
             cmdlineP->ncolors++;
-            argn += 2;
         }
     }
 }

@@ -10,6 +10,10 @@
 ** implied warranty.
 */
 
+/* Note: be careful using any Netpbm library functions in here, since
+   we don't call pnm_init()
+*/
+
 #include <stdio.h>
 #include <string.h>
 #include "pnm.h"
@@ -37,7 +41,7 @@ main(int argc, char *argv[]) {
 
 #include "merge.h"   
 
-    pm_error("'%s' is a PNM program name unknown to pnmmerge\n", cp );
+    fprintf(stderr,"'%s' is a PNM program name unknown to pnmmerge\n", cp );
     exit(1);
 }
 

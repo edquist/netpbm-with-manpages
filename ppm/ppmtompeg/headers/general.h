@@ -121,10 +121,14 @@ typedef int boolean;
 /* JPEG library also defines boolean */
 #endif
 
+/* In the following, we need the "signed" in order to make these typedefs
+   match those in AIX system header files.  Otherwise, compile fails on 
+   AIX.  2000.09.11.
+*/
 typedef unsigned char uint8;
-typedef char int8;
+typedef signed char int8;
 typedef unsigned short uint16;
-typedef short int16;
+typedef signed short int16;
 
     /* LONG_32 should only be defined iff
      *	    1) long's are 32 bits and
@@ -135,7 +139,7 @@ typedef unsigned long uint32;
 typedef long int32;
 #else
 typedef unsigned int uint32;
-typedef int int32;
+typedef signed int int32;
 #endif
 
 

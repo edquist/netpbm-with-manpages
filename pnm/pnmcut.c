@@ -1,4 +1,4 @@
-/* pnmcut.c - cut a rectangle out of a portable anymap
+ /* pnmcut.c - cut a rectangle out of a portable anymap
 **
 ** Copyright (C) 1989 by Jef Poskanzer.
 **
@@ -112,7 +112,7 @@ parse_command_line(int argc, char ** argv,
         if (sscanf(argv[1], "%d", &cmdline_p->left) != 1)
             pm_error("Invalid number for left column argument");
         if (sscanf(argv[2], "%d", &cmdline_p->top) != 1)
-            pm_error("Invalid number for right column argument");
+            pm_error("Invalid number for top row argument");
         if (sscanf(argv[3], "%d", &warg) != 1)
             pm_error("Invalid number for width argument");
         if (sscanf(argv[4], "%d", &harg) != 1)
@@ -397,12 +397,12 @@ main(int argc, char *argv[]) {
                 output_row[col-leftcol] = black_xel;
             }
             /* Put in extracted columns */
-            for (col = max(leftcol, 0); col < min(rightcol, cols-1); col++) {
+            for (col = max(leftcol, 0); col <= min(rightcol, cols-1); col++) {
                 output_row[col-leftcol] = xelrow[col];
             }
             /* Put in right padding */
-            for (col = cols-1; col <= rightcol; col++) {
-                output_row[col-leftcol] = xelrow[col];
+            for (col = cols; col <= rightcol; col++) {
+                output_row[col-leftcol] = black_xel;
             }
             pnm_writepnmrow(stdout, output_row, output_cols, 
                             maxval, format, 0);

@@ -69,10 +69,10 @@ open_colorname_file(const int must_open) {
 /*----------------------------------------------------------------------------
    Open the colorname database file.  Its pathname is the value of the
    environment variable whose name is RGB_ENV (e.g. "RGBDEF").  Except
-   if that environment variable is not set, it is RGB_DB1 or RGB_DB2
-   (e.g. "/usr/lib/X11/rgb.txt").  
+   if that environment variable is not set, it is RGB_DB1, RGB_DB2,
+   or RGB_DB3 (e.g. "/usr/lib/X11/rgb.txt"), whichever exists.
    
-   'must_open' is a logical: we must get the file open or die.  Iff
+   'must_open' is a logical: we must get the file open or die.  If
    'must_open' is true and we can't open the file (e.g. it doesn't
    exist), exit the program with an error message.  If 'must_open' is
    false and we can't open the file, just return a null pointer.
@@ -85,11 +85,14 @@ open_colorname_file(const int must_open) {
            default color names database locations.
         */
         if ((f = fopen(RGB_DB1, "r")) == NULL &&
-             (f = fopen( RGB_DB2, "r")) == NULL && must_open) {
-            pm_error("can't open color names database file named %s or %s "
+            (f = fopen(RGB_DB2, "r")) == NULL &&
+            (f = fopen( RGB_DB3, "r")) == NULL && must_open) {
+            pm_error("can't open color names database file named "
+                     "%s, %s, or %s "
                      "and Environment variable %s not set.  Set %s to "
                      "the pathname of your rgb.txt file or don't use "
-                     "color names.", RGB_DB1, RGB_DB2, RGBENV);
+                     "color names.", 
+                     RGB_DB1, RGB_DB2, RGB_DB3, RGBENV, RGBENV);
         }
     } else {            
         /* The environment variable is set */

@@ -1152,12 +1152,28 @@ FILE *tfp;
     }
   }
   png_write_end (png_ptr, info_ptr);
+
+
+#if 0
+  /* The following code may be intended to solve some segfault problem
+     that arises with png_destroy_write_struct().  The latter is the
+     method recommended in the libpng documentation and this program 
+     will not compile under Cygwin because the Windows DLL for libpng
+     does not contain png_write_destroy() at all.  Since the author's
+     comment below does not make it clear what the segfault issue is,
+     we cannot consider it.  -Bryan 00.09.15
+*/
+
   png_write_destroy (png_ptr);
   /* flush first because free(png_ptr) can segfault due to jmpbuf problems
      in png_write_destroy */
   fflush (stdout);
   free (png_ptr);
   free (info_ptr);
+#else
+  png_destroy_write_struct(&png_ptr, &info_ptr);
+#endif
+
   for (i = 0 ; i < num_alphas_of_color ; i++)
     free(alphas_of_color[i]);
 }

@@ -5,7 +5,7 @@ include $(BUILDDIR)/Makefile.config
 LIBROOT = ppm
 LIBPPM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 7
+MIN = 9
 
 PGMDIR = $(BUILDDIR)/pgm
 LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
@@ -22,7 +22,7 @@ endif
 NETPBMLIBS = $(LIBPPM) $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
 LIBLIBS = $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
 
-PORTBINARIES =	bmptoppm eyuvtoppm gouldtoppm hpcdtoppm ilbmtoppm imgtoppm \
+PORTBINARIES =	bmptoppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
 		leaftoppm mtvtoppm pcxtoppm pgmtoppm pi1toppm picttoppm \
 		pjtoppm \
 		ppm3d ppmbrighten ppmchange ppmcolormask \
@@ -30,7 +30,7 @@ PORTBINARIES =	bmptoppm eyuvtoppm gouldtoppm hpcdtoppm ilbmtoppm imgtoppm \
 		ppmflash ppmhist ppmmake ppmmix ppmnorm \
 		ppmquant ppmrelief ppmshift ppmspread ppmtoacad \
 		ppmtobmp ppmtoeyuv ppmtogif ppmtoleaf \
-		ppmtoicr ppmtoilbm ppmtomitsu \
+		ppmtoicr ppmtoilbm ppmtolj ppmtomitsu \
 		ppmtopcx ppmtopgm ppmtopi1 ppmtopict ppmtopj \
 		ppmtopjxl ppmtopuzz ppmtorgb3 ppmtosixel \
 		ppmtotga ppmtouil ppmtowinicon ppmtoxpm ppmtoyuv \
@@ -71,9 +71,11 @@ INTERFACE_HEADERS = ppm.h ppmcmap.h
 .PHONY: all
 all:        $(BINARIES)
 	$(MAKE) -C ppmtompeg all
+	$(MAKE) -C hpcdtoppm all
 .PHONY: merge
 merge:      $(MERGENAME) $(NOMERGEBINARIES)
 	$(MAKE) -C ppmtompeg all
+	$(MAKE) -C hpcdtoppm all
 
 ppmtojpeg: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
@@ -87,10 +89,13 @@ $(PGMDIR)/$(LIBPGM): FORCE
 
 .PHONY: install.bin
 install.bin: install.bin.common
+	$(MAKE) -C ppmtompeg install.bin
+	$(MAKE) -C hpcdtoppm install.bin
 
 .PHONY: install.merge
 install.merge: install.merge.common
 	$(MAKE) -C ppmtompeg install.bin
+	$(MAKE) -C hpcdtoppm install.bin
 
 .PHONY: install.lib
 install.lib: install.lib.common
@@ -98,11 +103,13 @@ install.lib: install.lib.common
 .PHONY: install.man
 install.man: install.man.common
 	$(MAKE) -C ppmtompeg install.man
+	$(MAKE) -C hpcdtoppm install.man
 
 include $(SRCDIR)/Makefile.common
 
 .PHONY: clean
 clean: clean.common
 	$(MAKE) -C ppmtompeg clean
+	$(MAKE) -C hpcdtoppm clean
 
 FORCE:

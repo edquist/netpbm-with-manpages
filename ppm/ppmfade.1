@@ -5,14 +5,18 @@ ppmfade \- generate a transition between two image files using special effects.
 .SH SYNOPSIS
 .B ppmfade
 [
-.B -f first.ppm
+.B -f 
+.I first.ppm
 ] [
-.B -l last.ppm
+.B -l 
+.I last.ppm
 ] [
-.B -spread|-shift|-relief|-oil|-edge|-bentley|-block
+.BR -mix | -spread | -shift | -relief | -oil | -edge | -bentley | -block
 ] [
-.B -base name
+.B -base 
+.I name
 ]
+
 .SH DESCRIPTION
 This program generates a transition between either two input images or
 between one input image and black.  You can use the 30 intermediate
@@ -50,6 +54,12 @@ transition.  If not specified, the fade will start from black.
 This is the image file (PPM format) to be used at the ending of the
 transition.  If not specified, the fade will end with black.
 .TP
+.B -mix
+The two images are superimposed with the brightness of the first image
+decreasing from full to none and the brightness of the final image
+increasing from none to full.  The transition is quadratic in brightness
+with faster transition in the beginning and slower at the end.
+.TP
 .B -spread
 The pixels in the first image will be moved (spread) further and further
 from their original location and then moved into the proper location in
@@ -57,7 +67,7 @@ the final image.  This is the default transition.
 .TP
 .B -shift
 The pixels in the first image will be shifted further and further horizontally
-from theiroriginal location and then moved into the proper location in
+from their original location and then moved into the proper location in
 the final image.
 .TP
 .B -relief
@@ -71,7 +81,7 @@ This is then faded to an "oil transfer" version of the second image and
 finally faded to the final image.
 .TP
 .B -edge
-The first image is faded to an edge detechted version of the first image.
+The first image is faded to an edge detected version of the first image.
 This is then faded to an edge detected version of the second image and
 finally faded to the final image.
 .TP

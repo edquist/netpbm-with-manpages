@@ -64,7 +64,7 @@ PORTBINARIES =  fitstopnm gemtopnm giftopnm pamchannel pamcut \
 		pnmtoplainpnm pnmtops pnmtorast \
 		pnmtosgi pnmtosir pnmtoxwd pstopnm \
 		rasttopnm sgitopnm sirtopnm xwdtopnm zeisstopnm
-MATHBINARIES =	pnmgamma pnmnlfilt pnmrotate pnmscale pnmshear
+MATHBINARIES =	pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed pnmshear
 
 # We don't include programs that have special library dependencies in the
 # merge scheme, because we don't want those dependencies to prevent us
@@ -135,9 +135,9 @@ endif
 
 # The Tiff library references math functions.
 tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o \
-  $(NETPBMLIBS) $(TIFFLIB_DIR)/libtiff.$(LIBTIFFSUFFIX) $(LIBOPT)
+  $(NETPBMLIBS) $(TIFFLIB_DEP) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
-	  -L$(TIFFLIB_DIR) -ltiff $(JPEGLD) -lm $(CDEBUG)
+	  -L$(TIFFLIB_DIR) -ltiff $(JPEGLD) -lm $(TIFF_LDFLAGS) $(CDEBUG)
 
 pngtopnm pnmtopng: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \

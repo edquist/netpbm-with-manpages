@@ -1,6 +1,6 @@
 
                            N E T P B M
-                           Release 9.8
+                           Release 9.9
 
 Netpbm is a toolkit for conversion of images between a variety of
 different formats, as well as to allow a few basic image operations.
@@ -11,7 +11,7 @@ The maintainer uses and builds it on a platform that consists (in
 relevant part) mainly of GNU software (you probably know this kind of
 system by the name "Linux").
 
-There are over 180 separate tools in the package.
+There are over 220 separate tools in the package.
 
 The idea behind Netpbm is to define 3 very basic (and inefficient)
 portable graphics formats: PBM for black and white, PGM for grayscale,
@@ -56,7 +56,7 @@ A prebuilt version for Cygwin is at
   <ftp://ftp.franken.de/pub/win32/develop/gnuwin32/cygwin/porters>
 Contact Pierre A. Humblet <Pierre.Humblet@ieee.org>.
 
-A prebuilt version for DJGPP/GNU (Windows) is maintained by Mariano 
+A prebuilt version for DJGPP/GNU (DOS/Windows) is maintained by Mariano 
 Alvarez Fernandez <malfer@teleline.es>.  See 
   <http://www.terra.es/personal/malfer/netpbm/netpbm.htm>.
 
@@ -106,6 +106,8 @@ library and the png library (libpng).  You can get zlib from
 ftp://quest.jpl.nasa.gov/pub/zlib or
 ftp://metalab.unc.edu/pub/Linux/libs.  You can get libpng from
 ftp://ftp.au.netbsd.org/pub/NetBSD/packages/distfiles.
+Older libpng won't work -- you get unresolved external references to
+png_sig_cmp and png_set_sig_bytes.
 
 Pstopnm (the Postscript to PNM image converter) requires Ghostscript
 (installed with the name 'gs' in your command search path).  And it 
@@ -215,6 +217,9 @@ Makefile.config.
 If your system is even too exotic for that, you may need to modify
 things in the main make files or pbmplus.h.
 
+On Windows, you at least have to uncomment the #define HAVE_SETMODE
+line in pbmplus.h.  From Netpbm's perspective, Windows is pretty exotic.
+
 If you figure out how to install on other platforms, contact the
 Netpbm maintainer to have these instructions improved for the next
 person.
@@ -282,12 +287,11 @@ normal build:
 
 This creates several large ("merged") programs that contain the
 functions of lots of smaller programs.  When you invoke a merged
-program, it executes the function of the smaller program whose name
-matches the command you used to invoke the merged program.  For
-example, Ppmtogif and Ppmtobmp get merged into a program called
-Ppmmerge.  You install it with a symbolic link such that when you
-invoke 'ppmtogif' you get 'ppmmerge'.  When you invoke 'ppmtogif',
-Ppmmerge executes Ppmtogif.
+program, it behaves like the smaller program whose name matches the
+command you used to invoke the merged program.  For example, Ppmtogif
+and Ppmtobmp get merged into a program called Ppmmerge.  You install
+it with a symbolic link such that when you invoke 'ppmtogif' you get
+'ppmmerge'.  When you invoke 'ppmtogif', Ppmmerge executes Ppmtogif.
 
 Hence, 'make install-merge' installs the large merged programs and
 creates lots of symbolic links to them.
@@ -368,7 +372,8 @@ options.
     pbmtoepson    convert PBM to Epson printer graphics
     pbmtogem      convert PBM into GEM .img file
     pbmtogo       convert PBM to GraphOn graphics
-    pbmtolj       convert PBM to HP LaserJet graphics
+    pbmtolj       convert PBM to HP LaserJet black and white graphics
+    ppmtolj       convert PPM to HP LaserJet color graphics (PCL)
     pbmtoplot     convert PBM into Unix plot(5) file
     pbmtoptx      convert PBM to Printronix graphics
     pbmtozinc     convert PBM to Zinc Interface Library icon
@@ -465,7 +470,8 @@ options.
     pgmnorm       normalize contrast in a portable graymap image
     ppmnorm       normalize contrast in a PPM image
     pbmpscale     englarge a PBM image with edge smoothing
-    pnmscale      scale a portable anymap image
+    pnmscale      scale a PNM image with high precision
+    pnmscalefixed scale a PNM image quickly with low precision
     ppmdither     ordered dither for color images
     ppmquant      quantize colors in an image down to a specified number
     ppmquantall   quantize colors down to a specified number on many files
@@ -517,6 +523,7 @@ options.
 
     pnmsplit      split a multi-image PNM file into multiple 1-image files
     pnmindex      build a visual index of a bunch of anymaps
+    pcdindex      build a visual index of a photo CD from pcd overview file
     pgmbentley    Bentleyize a portable graymap
     pgmcrater     create cratered terrain by fractal forgery
     pgmoil        turn a portable graymap into an oil painting

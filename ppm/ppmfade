@@ -31,6 +31,7 @@ my $OIL =     4;
 my $EDGE =    5;
 my $BENTLEY = 6;
 my $BLOCK =   7;
+my $MIX =     8;
 #
 #  Set some defaults.
 #
@@ -83,6 +84,8 @@ for ($n = 0; $n < @ARGV; $n++) {
         $mode = $BENTLEY;
     } elsif ("$ARGV[$n]" eq "-block") {
         $mode = $BLOCK;
+    } elsif ("$ARGV[$n]" eq "-mix") {
+        $mode = $MIX;
     } elsif ($ARGV[$n] eq "-help" || $ARGV[$n] eq "-h") {
         usage();
     } else {
@@ -141,6 +144,17 @@ if ($last_file eq "undefined") {
 #
 #  Perform the fade.
 #
+
+# Here's what our temporary files are:
+#   junk1$$.ppm: The original (fade-from) image
+#   junk2$$.ppm: The target (fade-from) image
+#   junk3$$.ppm: The frame of the fade for the current iteration of the 
+#                the for loop.
+#   junk1a$$.ppm: If the fade involves a ppmmix sequence from one intermediate
+#                 image to another, this is the first frame of that 
+#                 sequence.
+#   junk2a$$.ppm: This is the last frame of the above-mentioned ppmmix sequence
+
 my $i;    # Frame number
 for ($i = 1; $i <= $nframes; $i++) {
     print("Creating $i of $nframes...\n");
@@ -273,7 +287,10 @@ for ($i = 1; $i <= $nframes; $i++) {
             system("cp", "junk3$$.ppm", "junk1a$$.ppm");
             system("pnmscale $n junk2$$.ppm | " .
                    "pnmscale -width $width -height $height >junk2a$$.ppm");
-        }
+        }    
+    } elsif ($mode eq $MIX) {
+        my $fade_factor = sqrt(1/($nframes-$i+1));
+        system("ppmmix $fade_factor junk1$$.ppm junk2$$.ppm >junk3$$.ppm");
     } else {
         print("Internal error: impossible mode value '$mode'\n");
     }
@@ -293,7 +310,7 @@ exit(0);
 
 sub usage() {
    print "Usage: ppmfade [-f first_file] [-l last_file]\n";
-   print "               [-spread|-out|-relief|-oil|-edge|-bentley|-block]\n";
+   print "               [-spread|-relief|-oil|-edge|-bentley|-block]\n";
    print "               [-base basename]\n";
    print "Notes: Default base: fade\n";
    print "       The resulting image files will be named fade.NNNN.ppm.\n";

@@ -10,6 +10,10 @@
 ** implied warranty.
 */
 
+/* Note: be careful using any Netpbm library functions in here, since
+   we don't call ppm_init()
+*/
+
 #include <stdio.h>
 #include <string.h>
 #include "ppm.h"
@@ -37,7 +41,7 @@ main(int argc, char *argv[]) {
 
 #include "merge.h"   
 
-    pm_error("'%s' is a PPM program name unknown to ppmmerge\n", cp );
+    fprintf(stderr,"'%s' is a PPM program name unknown to ppmmerge\n", cp );
     exit(1);
 }
 

@@ -11,10 +11,14 @@
 # documentation.  This software is provided "as is" without express or
 # implied warranty.
 
+# -title and -quant added by John Heidemann 13-Sep-00.
+
 set size=100		# make the images about this big
 set across=6		# show this many images per row
 set colors=256		# quantize results to this many colors
 set back="-white"	# default background color
+set doquant=true	# quantize or not
+set title=""		# default title (none)
 
 while ( 1 )
     switch ( "$1" )
@@ -33,9 +37,26 @@ while ( 1 )
 	shift
 	breaksw
 
+	case -t*:
+	if ( $#argv < 2 ) goto usage
+	set title="$2"
+	shift
+	shift
+	breaksw
+
 	case -c*:
 	set colors="$2"
 	shift
+	shift
+	breaksw
+
+	case -noq*:
+	set doquant=false
+	shift
+	breaksw
+
+	case -q*:
+	set doquant=true
 	shift
 	breaksw
 
@@ -73,6 +94,14 @@ set imagefiles=()
 @ row = 1
 @ col = 1
 
+if ( "$title" != "" ) then
+    set rowfile=/tmp/pi.${row}.$$
+    rm -f $rowfile
+    pbmtext "$title" > $rowfile
+    set rowfiles=( $rowfiles $rowfile )
+    @ row += 1
+endif
+
 foreach i ( $argv )
 
     set description=`pnmfile $i`
@@ -92,7 +121,11 @@ foreach i ( $argv )
 	    breaksw
 
 	    default:
-	    pnmscale -quiet -xysize $size $size $i | ppmquant -quiet $colors > $tmpfile
+	    if ( $doquant == false ) then
+	        pnmscale -quiet -xysize $size $size $i > $tmpfile
+	    else
+	        pnmscale -quiet -xysize $size $size $i | ppmquant -quiet $colors > $tmpfile
+	    endif
 	    set maxformat=PPM
 	    breaksw
 	endsw
@@ -110,7 +143,7 @@ foreach i ( $argv )
     if ( $col >= $across ) then
 	set rowfile=/tmp/pi.${row}.$$
 	rm -f $rowfile
-	if ( $maxformat != PPM ) then
+	if ( $maxformat != PPM || $doquant == false ) then
 	    pnmcat $back -lr -jbottom $imagefiles > $rowfile
 	else
 	    pnmcat $back -lr -jbottom $imagefiles | ppmquant -quiet $colors > $rowfile
@@ -129,7 +162,7 @@ end
 if ( $#imagefiles > 0 ) then
     set rowfile=/tmp/pi.${row}.$$
     rm -f $rowfile
-    if ( $maxformat != PPM ) then
+    if ( $maxformat != PPM || $doquant == false ) then
 	pnmcat $back -lr -jbottom $imagefiles > $rowfile
     else
 	pnmcat $back -lr -jbottom $imagefiles | ppmquant -quiet $colors > $rowfile
@@ -141,7 +174,7 @@ endif
 if ( $#rowfiles == 1 ) then
     cat $rowfiles
 else
-    if ( $maxformat != PPM ) then
+    if ( $maxformat != PPM || $doquant == false ) then
 	pnmcat $back -tb $rowfiles
     else
 	pnmcat $back -tb $rowfiles | ppmquant -quiet $colors

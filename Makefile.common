@@ -162,7 +162,8 @@ lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)
 install.merge.common: $(MERGENAME) $(NOMERGEBINARIES) install.script
 	cd $(INSTALLBINARIES) ; rm -f $(BINARIES) $(MERGE_ALIASES)
 ifneq ($(MERGENAME)x,x)
-	$(INSTALL) -c -s -m $(INSTALL_PERM_BIN) $(MERGENAME) $(INSTALLBINARIES)
+	$(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_BIN) \
+            $(MERGENAME) $(INSTALLBINARIES)
 	cd $(INSTALLBINARIES) ; \
 	   for i in $(MERGEBINARIES) $(MERGE_ALIASES) ; \
              do ln -s $(MERGENAME)$(EXE) $$i ; \
@@ -171,7 +172,8 @@ endif
 ifneq ($(NOMERGEBINARIES)x,x)
 	for x in $(NOMERGEBINARIES); \
         do \
-           $(INSTALL) -c -s -m $(INSTALL_PERM_BIN) $$x $(INSTALLBINARIES); \
+           $(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_BIN) \
+               $$x $(INSTALLBINARIES); \
 	done
 endif
 
@@ -181,7 +183,8 @@ install.bin.common: $(BINARIES) install.script
 # Make and Install know that pbmmake.exe counts as pbmmake.
 	for x in $(BINARIES); \
 	do \
-	   $(INSTALL) -c -s -m $(INSTALL_PERM_BIN) $$x $(INSTALLBINARIES); \
+	   $(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_BIN) \
+               $$x $(INSTALLBINARIES); \
 	done
 
 .PHONY: install.script

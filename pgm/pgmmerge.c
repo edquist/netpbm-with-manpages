@@ -10,6 +10,10 @@
 ** implied warranty.
 */
 
+/* Note: be careful using any Netpbm library functions in here, since
+   we don't call pgm_init()
+*/
+
 #include <stdio.h>
 #include <string.h>
 #include "pgm.h"
@@ -37,7 +41,7 @@ main(int argc, char *argv[]) {
 
 #include "merge.h"   
 
-    pm_error("'%s' is a PGM program name unknown to pgmmerge\n", cp );
+    fprintf(stderr,"'%s' is a PGM program name unknown to pgmmerge\n", cp );
     exit(1);
 }
 

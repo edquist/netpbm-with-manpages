@@ -161,8 +161,11 @@
  */
 
 #define _POSIX_SOURCE 1
-#define _POSIX_C_SOURCE 2
-    /* This makes sure popen() is in stdio.h */
+#define _XOPEN_SOURCE 1
+    /* This makes sure popen() is in stdio.h.  In GNU libc 2.1.3, 
+     _POSIX_C_SOURCE = 2 is sufficient, but on AIX 4.3, the higher level
+     _XOPEN_SOURCE is required.  2000.09.09 
+    */
 
 
 /*==============*

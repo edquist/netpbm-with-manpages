@@ -34,6 +34,15 @@
 #include "ppmcmap.h"
 #define MAXCOLORS 256
 
+/* Note: PUTSAMPLE doesn't work if bitspersample is 1-4. */
+#define PUTSAMPLE { \
+    if ( maxval != tiff_maxval ) \
+        s = s * tiff_maxval / maxval; \
+    if (bitspersample > 8) \
+        *tP++ = s >> 8; \
+    *tP++ = s & 0xff; \
+    }
+
 int
 main( argc, argv )
     int argc;
@@ -48,17 +57,21 @@ main( argc, argv )
     unsigned short red[MAXCOLORS], grn[MAXCOLORS], blu[MAXCOLORS];
     int cols, rows, format, row, colors, i;
     register int col;
-    xelval maxval;
+    xelval maxval;  /* maxval of PNM input */
     int grayscale;
     TIFF* tif;
     long g3options;
     long rowsperstrip;
     unsigned short compression;
     unsigned short fillorder;
-    short predictor;
-    short photometric;
-    short samplesperpixel;
-    short bitspersample;
+    unsigned short predictor;
+    unsigned short photometric;
+    unsigned short samplesperpixel;
+    unsigned short bitspersample;
+    unsigned short tiff_maxval;
+       /* This is the maxval of the samples in the tiff file.  It is 
+          determined solely by the bits per sample ('bitspersample').
+          */
     int bytesperrow;
     unsigned char* buf;
     unsigned char* tP;
@@ -185,48 +198,59 @@ main( argc, argv )
 	pm_error( "error opening standard output as TIFF file" );
 
     /* Figure out TIFF parameters. */
+
+    /* We determine the bits per sample by the maxval, except that if
+       it would be more than 8, we just use 16.  I don't know if bits
+       per sample between 8 and 16 are legal, but they aren't very
+       nice in any case.  If users want them, we should provide an
+       option.  It is not clear why we don't use bits per pixel < 8
+       for RGB images.  Note that code to handle maxvals <= 255 was
+       written long before maxval > 255 was possible and there are
+       backward compatibility requirements.  
+    */
     switch ( PNM_FORMAT_TYPE(format) )
 	{
 	case PPM_TYPE:
 	if ( chv == (colorhist_vector) 0 )
 	    {
 	    samplesperpixel = 3;
-	    bitspersample = 8;
+	    bitspersample = maxval > 255 ? 16 : 8;
 	    photometric = PHOTOMETRIC_RGB;
-	    bytesperrow = cols * 3;
 	    }
 	else if ( grayscale )
 	    {
 	    samplesperpixel = 1;
-	    bitspersample = pm_maxvaltobits( maxval );
+	    bitspersample = maxval > 255 ? 16 : pm_maxvaltobits( maxval );
 	    photometric = PHOTOMETRIC_MINISBLACK;
-	    i = 8 / bitspersample;
-	    bytesperrow = ( cols + i - 1 ) / i;
 	    }
 	else
 	    {
 	    samplesperpixel = 1;
 	    bitspersample = 8;
 	    photometric = PHOTOMETRIC_PALETTE;
-	    bytesperrow = cols;
 	    }
 	break;
 
 	case PGM_TYPE:
 	samplesperpixel = 1;
-	bitspersample = pm_maxvaltobits( maxval );
+	bitspersample = maxval > 255 ? 16 : pm_maxvaltobits( maxval );
 	photometric = PHOTOMETRIC_MINISBLACK;
-	i = 8 / bitspersample;
-	bytesperrow = ( cols + i - 1 ) / i;
 	break;
 
 	default:
 	samplesperpixel = 1;
 	bitspersample = 1;
 	photometric = PHOTOMETRIC_MINISBLACK;
-	bytesperrow = ( cols + 7 ) / 8;
 	break;
 	}
+    if (bitspersample < 8) {
+        int samplesperbyte;
+        samplesperbyte = 8 / bitspersample;
+        bytesperrow = 
+            (cols * samplesperpixel + samplesperbyte-1) / samplesperbyte;
+    } else 
+        bytesperrow = (cols * samplesperpixel * bitspersample) / 8;
+    tiff_maxval = pm_bitstomaxval( bitspersample );
 
     if ( rowsperstrip == 0 )
 	rowsperstrip = ( 8 * 1024 ) / bytesperrow;
@@ -278,26 +302,22 @@ main( argc, argv )
 	    {
 	    if ( cht == (colorhash_table) 0 )
 		{
+            /* It's an RGB raster */
 		for ( col = 0, tP = buf; col < cols; ++col )
 		    {
 		    register xelval s;
 
 		    s = PPM_GETR( xels[row][col] );
-		    if ( maxval != 255 )
-			s = s * 255 / maxval;
-		    *tP++ = (unsigned char)s;
+            PUTSAMPLE;
 		    s = PPM_GETG( xels[row][col] );
-		    if ( maxval != 255 )
-			s = s * 255 / maxval;
-		    *tP++ = (unsigned char)s;
+            PUTSAMPLE;
 		    s = PPM_GETB( xels[row][col] );
-		    if ( maxval != 255 )
-			s = s * 255 / maxval;
-		    *tP++ = (unsigned char)s;
+            PUTSAMPLE;
 		    }
 		}
 	    else
 		{
+            /* It's a colormapped raster */
 		for ( col = 0, tP = buf; col < cols; ++col )
 		    {
 		    register int s;
@@ -315,31 +335,40 @@ main( argc, argv )
 	    }
 	else
 	    {
-	    register xelval bigger_maxval;
-	    register int bitshift;
-	    register unsigned char byte;
-	    register xelval s;
+            /* It's grayscale */
+            if (bitspersample == 8 || bitspersample == 16) {
+                unsigned char* tP;
+                tP = buf;
+                for (col = 0; col < cols; ++col) {
+                    xelval s = PNM_GET1(xels[row][col]);
+                    PUTSAMPLE;
+                }
+            } else {
+                int col;
+                int bitshift;
+                unsigned char byte;
+                xelval s;
 
-	    bigger_maxval = pm_bitstomaxval( bitspersample );
-	    bitshift = 8 - bitspersample;
-	    byte = 0;
-	    for ( col = 0, tP = buf; col < cols; ++col )
-		{
-		s = PNM_GET1( xels[row][col] );
-		if ( maxval != bigger_maxval )
-		    s = (long) s * bigger_maxval / maxval;
-		byte |= s << bitshift;
-		bitshift -= bitspersample;
-		if ( bitshift < 0 )
-		    {
-		    *tP++ = byte;
-		    bitshift = 8 - bitspersample;
-		    byte = 0;
-		    }
-		}
-	    if ( bitshift != 8 - bitspersample )
-		*tP++ = byte;
-	    }
+                bitshift = 8 - bitspersample;
+                byte = 0;
+                for ( col = 0, tP = buf; col < cols; ++col )
+                {
+                    s = PNM_GET1( xels[row][col] );
+                    if ( maxval != tiff_maxval )
+                        s = (long) s * tiff_maxval / maxval;
+                    byte |= s << bitshift;
+                    bitshift -= bitspersample;
+                    if ( bitshift < 0 )
+                    {
+                        *tP++ = byte;
+                        bitshift = 8 - bitspersample;
+                        byte = 0;
+                    }
+                }
+                if ( bitshift != 8 - bitspersample )
+                    *tP++ = byte;
+            }
+        }
 
 	if ( TIFFWriteScanline( tif, buf, row, 0 ) < 0 )
 	    pm_error( "failed a scanline write on row %d", row );
@@ -349,3 +378,4 @@ main( argc, argv )
 
     exit( 0 );
     }
+

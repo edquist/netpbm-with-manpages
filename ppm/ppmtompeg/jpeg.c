@@ -71,7 +71,14 @@
 
 #include <stdio.h>
 #include "all.h"
+/* With the lossless jpeg patch applied to the Jpeg library
+    (ftp://ftp.wizards.dupont.com/pub/ImageMagick/delegates/ljpeg-6b.tar.gz),
+    the name of min_DCT_scaled_size changes to min_codec_data_unit,
+    for some reason.  With this macro, we change it back.  
+*/
+#define min_codec_data_unit min_DCT_scaled_size
 #include <jpeglib.h>
+#undef min_codec_data_unit
 #include "mtypes.h"
 #include "frames.h"
 #include "prototypes.h"

@@ -50,9 +50,11 @@
 #ifdef VMS
 #define RGB_DB1 "PBMplus_Dir:RGB.TXT"
 #define RGB_DB2 "PBMplus_Dir:RGB.TXT"
+#define RGB_DB3 "PBMplus_Dir:RGB.TXT"
 #else
 #define RGB_DB1 "/usr/lib/X11/rgb.txt"
 #define RGB_DB2 "/usr/openwin/lib/rgb.txt"
+#define RGB_DB3 "/usr/X11R6/lib/X11/rgb.txt"
 #endif
 
 /* CONFIGURE: This is the name of an environment variable that tells
@@ -185,6 +187,7 @@ extern int write();
 /* CONFIGURE: If your system has the setmode() function, set HAVE_SETMODE.
 ** If you do, and also the O_BINARY file mode, pm_init() will set the mode
 ** of stdin and stdout to binary for all Netpbm programs.
+** You need this with Cygwin (Windows).
 */
 /* #define HAVE_SETMODE */
 

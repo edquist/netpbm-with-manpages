@@ -66,12 +66,11 @@ strstr(s1, s2)
 
 #endif
 
-int
-main(argc, argv)
-    int argc;
-    char *argv[];
+static int verbose;
 
-{
+int
+main(int argc, char *argv[]) {
+
     FILE *ifp;
     pixel *pixrow, *colors;
     register pixel *pP;
@@ -82,26 +81,40 @@ main(argc, argv)
 
     ppm_init(&argc, argv);
 
-    if (argc > 2)
-	pm_usage("[xpmfile]");
+    verbose = 0;
+    if (argc > 3)
+        pm_usage("[-v] [xpmfile]");
 
-    if (argc == 2)
-	ifp = pm_openr(argv[1]);
-    else
-	ifp = stdin;
-
+    if (argc == 3) {
+        if (strncmp(argv[1], "-v", 2) != 0) 
+            pm_usage("[-v] [xpmfile]");
+        else {
+            verbose = 1;
+            ifp = pm_openr(argv[2]);
+        }
+    }
+    if (argc == 2) {
+        if (argv[1] == "-v") {
+            verbose = 1;
+            ifp = stdin;
+        } else      
+            ifp = pm_openr(argv[1]);
+    }
+    if (argc < 2)
+        ifp = stdin;
+   
     ReadXPMFile(
 	    ifp, &cols, &rows, &ncolors, &chars_per_pixel, &colors, &data);
-
+    
     pm_close(ifp);
 
     ppm_writeppminit(stdout, cols, rows, (pixval) PPM_MAXMAXVAL, 0);
     pixrow = ppm_allocrow(cols);
 
     for (row = 0, ptr = data; row < rows; ++row) {
-	for (col = 0, pP = pixrow; col < cols; ++col, ++pP, ++ptr)
-	    *pP = colors[*ptr];
-	ppm_writeppmrow(stdout, pixrow, cols, (pixval) PPM_MAXMAXVAL, 0);
+        for (col = 0, pP = pixrow; col < cols; ++col, ++pP, ++ptr)
+            *pP = colors[*ptr];
+        ppm_writeppmrow(stdout, pixrow, cols, (pixval) PPM_MAXMAXVAL, 0);
     }
 
     /* If the program failed, it previously aborted with nonzero completion
@@ -163,6 +176,13 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 		   ncolorsP, chars_per_pixelP) != 4)
 	    pm_error("error scanning hints line", 0, 0, 0, 0, 0);
 
+	if (verbose == 1) 
+	  {
+	  pm_message("Width x Height:  %d x %d", *widthP, *heightP);
+	  pm_message("no. of colours:  %d", *ncolorsP);
+	  pm_message("chars per pixel: %d", *chars_per_pixelP);
+	  }
+
 	/* Allocate space for color table. */
 	if (*chars_per_pixelP <= 2) {
 	    /* Up to two chars per pixel, we can use an indexed table. */
@@ -185,16 +205,18 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 
 	    /* read the chars */
 	    if ((t1 = strchr(line, '"')) == NULL)
-		pm_error("error scanning color table", 0, 0, 0, 0, 0);
+		pm_error("A error scanning color table", 0, 0, 0, 0, 0);
 	    else
-		t1++;
+		t1++;  /* Points now to first colorcode char */
 	    strncpy(str1, t1, *chars_per_pixelP);
 	    str1[*chars_per_pixelP] = '\0';
-	    t1++; t1++;
 
 	    v = 0;
 	    for (j = 0; j < *chars_per_pixelP; ++j)
+		{
 		v = (v << 8) + str1[j];
+		t1++;
+		}
 	    /*
 	     * read color keys and values 
 	     */
@@ -221,10 +243,15 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 		    key = NKEYS + 1;
 		if (key > NKEYS) {			/* append name */
 		    if (!curkey) 
-			pm_error("error scanning color table", 0, 0, 0, 0, 0);
+			pm_error("B error scanning color table", 0, 0, 0, 0, 0);
 		    if (!lastwaskey) 
 			strcat(curbuf, " ");		/* append space */
-		    strcat(curbuf, str2);		/* append buf */
+		    /* Handle transparency - ugly hack */
+		    if ( (strncmp(str2, "None", 4) == 0) 
+		      || (strncmp(str2, "none", 4) == 0) )
+			strcat(curbuf, "#000000");
+		    else
+		      strcat(curbuf, str2);		/* append buf */
 		    lastwaskey = 0;
 		}
 		if (key <= NKEYS) { 			/* new key */
@@ -261,7 +288,7 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 		highkey = curkey;
 	    }
 	    if (highkey == 1) 
-		pm_error("error scanning color table", 0, 0, 0, 0, 0);
+		pm_error("C error scanning color table", 0, 0, 0, 0, 0);
 	}
 	/* Read pixels. */
 	getline(line, sizeof(line), stream);
@@ -343,9 +370,9 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 	    getline(line, sizeof(line), stream);
 
 	    if ((t1 = strchr(line, '"')) == NULL)
-		pm_error("error scanning color table", 0, 0, 0, 0, 0);
+		pm_error("D error scanning color table", 0, 0, 0, 0, 0);
 	    if ((t2 = strchr(t1 + 1, '"')) == NULL)
-		pm_error("error scanning color table", 0, 0, 0, 0, 0);
+		pm_error("E error scanning color table", 0, 0, 0, 0, 0);
 	    if (t2 - t1 - 1 != *chars_per_pixelP)
 		pm_error("wrong number of chars per pixel in color table",
 			 0, 0, 0, 0, 0);
@@ -353,9 +380,9 @@ ReadXPMFile(stream, widthP, heightP, ncolorsP,
 	    str1[t2 - t1 - 1] = '\0';
 
 	    if ((t1 = strchr(t2 + 1, '"')) == NULL)
-		pm_error("error scanning color table", 0, 0, 0, 0, 0);
+		pm_error("F error scanning color table", 0, 0, 0, 0, 0);
 	    if ((t2 = strchr(t1 + 1, '"')) == NULL)
-		pm_error("error scanning color table", 0, 0, 0, 0, 0);
+		pm_error("G error scanning color table", 0, 0, 0, 0, 0);
 	    strncpy(str2, t1 + 1, t2 - t1 - 1);
 	    str2[t2 - t1 - 1] = '\0';
 

@@ -12,6 +12,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <pbmplus.h>
+  /* pbmplus.h is necessary for __inline__ for those compilers that don't
+     define __inline__ themselves
+     */
 #include "ppa.h"
 
 /*
