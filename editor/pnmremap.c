@@ -288,7 +288,7 @@ floydAdjustColor(struct pam *   const pamP,
     for (plane = 0; plane < pamP->depth; ++plane) {
         long int const s =
             tuple[plane] + fserrP->thiserr[plane][col+1] / FS_SCALE;
-        tuple[plane] = min(pamP->maxval, max(0,s));
+        tuple[plane] = MIN(pamP->maxval, MAX(0,s));
     }
 }
 

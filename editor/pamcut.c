@@ -401,12 +401,12 @@ main(int argc, char *argv[]) {
                 outputRow[col-leftcol] = blackTuple;
             }
             /* Put in extracted columns */
-            for (col = max(leftcol, 0); col <= min(rightcol, pam.width-1); 
+            for (col = MAX(leftcol, 0); col <= MIN(rightcol, pam.width-1); 
                  col++) {
                 outputRow[col-leftcol] = inputRow[col];
             }
             /* Put in right padding */
-            for (col = max(pam.width, leftcol); col <= rightcol; col++) {
+            for (col = MAX(pam.width, leftcol); col <= rightcol; col++) {
                 outputRow[col-leftcol] = blackTuple;
             }
             pnm_writepamrow(&outpam, outputRow);

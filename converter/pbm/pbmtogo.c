@@ -146,7 +146,7 @@ main( argc, argv )
                       olditem = buffer[nbyte++];
                       ucount++;
                   } while ((olditem != buffer[nbyte])
-                           && (ucount < min(bytesperrow, MAX_REPEAT)));
+                           && (ucount < MIN(bytesperrow, MAX_REPEAT)));
                   
                 if ((ucount != MAX_REPEAT) && (nbyte != bytesperrow)) {
                     /* Back up to the last truly unique pattern */
@@ -177,7 +177,7 @@ main( argc, argv )
                       olditem = buffer[nbyte++];
                       ecount++;
                   } while ((olditem == buffer[nbyte])
-                           && (ecount < min(bytesperrow, MAX_REPEAT)));
+                           && (ecount < MIN(bytesperrow, MAX_REPEAT)));
                   
                 if (ecount > 1) {
                     /* More than 1 equal pattern */

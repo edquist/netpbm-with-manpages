@@ -279,8 +279,8 @@ find_borders(FILE *image_file, const enum bg_choice background_choice,
                 this_row_right = col;   /* New candidate */
             }
         }
-        *right_p = max(this_row_right, *right_p);
-        *left_p = min(this_row_left, *left_p);
+        *right_p = MAX(this_row_right, *right_p);
+        *left_p = MIN(this_row_left, *left_p);
 
         if (this_row_left < cols) {
             /* This row is not entirely background */

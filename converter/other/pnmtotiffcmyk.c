@@ -70,10 +70,6 @@ Software copyrights will soon need family trees... :-)
 /* second release after testing - small mods to netpbm package */
 #define VERSION 1.01
 
-/* beware - these evaluate more than once */
-#define MAX(x, y) ( ( x ) > ( y ) ? ( x ) : ( y ) )
-#define MIN(x, y) ( ( x ) < ( y ) ? ( x ) : ( y ) )
-
 /* only support 8 bit values */
 #define MAXTIFFBITS 8
 #define MAXTIFFVAL 255 

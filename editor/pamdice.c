@@ -175,7 +175,7 @@ openOutStreams(struct pam const inpam, struct pam outpam[],
         outpam[vertSlice].file = pm_openw(filename);
 
         outpam[vertSlice].width = 
-            min(sliceWidth, inpam.width - vertSlice*sliceWidth);
+            MIN(sliceWidth, inpam.width - vertSlice*sliceWidth);
 
         outpam[vertSlice].height = sliceHeight;
 
@@ -266,7 +266,7 @@ main(int argc, char ** argv) {
 
     for (horizSlice = 0; horizSlice < nHorizSlice; ++horizSlice) {
         unsigned int row;
-        unsigned int thisSliceHeight = min(sliceHeight, inpam.height-rowsRead);
+        unsigned int thisSliceHeight = MIN(sliceHeight, inpam.height-rowsRead);
 
         openOutStreams(inpam, outpam, horizSlice, nVertSlice, 
                        thisSliceHeight, sliceWidth,

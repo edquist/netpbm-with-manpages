@@ -170,8 +170,8 @@ buildHistogram(FILE *   const ifp,
             xel const p = xelrow[col];
             if (PNM_FORMAT_TYPE(format) == PPM_TYPE) {
                 if (brightMethod == BRIGHT_MAX)
-                    brightness = max(PPM_GETR(p), 
-                                     max(PPM_GETR(p), PPM_GETB(p)));
+                    brightness = MAX(PPM_GETR(p), 
+                                     MAX(PPM_GETR(p), PPM_GETB(p)));
                 else
                     brightness = PPM_LUMIN(p);
             } else
@@ -309,7 +309,7 @@ computeTransferFunction(xelval const bvalue,
         for (i = bvalue, val = maxval/2; 
              i <= wvalue; 
              ++i, val += maxval)
-            newIntensity[i] = min(val / range, maxval);
+            newIntensity[i] = MIN(val / range, maxval);
         }
     /* Map the highest intensities to maxval */
     for (i = wvalue+1; i <= maxval; ++i)
@@ -344,9 +344,9 @@ writeRowNormalized(xel *  const xelrow,
                 float const scaler = 
                     (float)newIntensity[oldIntensity]/oldIntensity;
             
-                xelval const r = min((int)(PPM_GETR(p)*scaler+0.5), maxval);
-                xelval const g = min((int)(PPM_GETG(p)*scaler+0.5), maxval);
-                xelval const b = min((int)(PPM_GETB(p)*scaler+0.5), maxval);
+                xelval const r = MIN((int)(PPM_GETR(p)*scaler+0.5), maxval);
+                xelval const g = MIN((int)(PPM_GETG(p)*scaler+0.5), maxval);
+                xelval const b = MIN((int)(PPM_GETB(p)*scaler+0.5), maxval);
                 PNM_ASSIGN(outrow[col], r, g, b);
             } else 
                 PNM_ASSIGN(outrow[col], 

@@ -24,6 +24,9 @@
 #include <string.h>
 #include <errno.h>
 #include <stdio.h>
+/* Note: jpeglib.h prerequires stdlib.h and ctype.h.  It should include them
+   itself, but doesn't.
+*/
 #include <jpeglib.h>
 #include "pnm.h"
 #include "shhopt.h"

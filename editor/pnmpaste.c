@@ -110,8 +110,8 @@ main( argc, argv )
     if ( y + rows1 > rows2 )
 	pm_error( "y + height is too large by %d pixels", y + rows1 - rows2 );
 
-    newformat = max( PNM_FORMAT_TYPE(format1), PNM_FORMAT_TYPE(format2) );
-    newmaxval = max( maxval1, maxval2 );
+    newformat = MAX( PNM_FORMAT_TYPE(format1), PNM_FORMAT_TYPE(format2) );
+    newmaxval = MAX( maxval1, maxval2 );
 
     if ( function != 'r' && newformat != PBM_TYPE )
 	pm_error( "no logical operations allowed for non-bitmaps" );

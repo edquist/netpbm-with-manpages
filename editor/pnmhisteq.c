@@ -111,8 +111,8 @@ static void rgb_hsv(r, g, b, h, s, v)
   double r, g, b;
   double *h, *s, *v;
 {
-    double imax = max(r, max(g, b)),
-	   imin = min(r, min(g, b)),
+    double imax = MAX(r, MAX(g, b)),
+	   imin = MIN(r, MIN(g, b)),
 	   rc, gc, bc;
 
     *v = imax;
@@ -246,8 +246,8 @@ int main(argc, argv)
 	    xel *grayrow = xels[i];
 	    for (j = 0; j < hist_cols; j++) {
 		gray l = PNM_GET1(grayrow[j]);
-		lmin = min(lmin, l);
-		lmax = max(lmax, l);
+		lmin = MIN(lmin, l);
+		lmax = MAX(lmax, l);
 		lumahist[l]++;
 	    }
 	}
@@ -260,8 +260,8 @@ int main(argc, argv)
 		    ((PPM_GETR(pixrow[j]) == PPM_GETG(pixrow[j])) &&
 		     (PPM_GETR(pixrow[j]) == PPM_GETB(pixrow[j])))) {
 		    gray l = (gray) PPM_LUMIN(pixrow[j]);
-		    lmin = min(lmin, l);
-		    lmax = max(lmax, l);
+		    lmin = MIN(lmin, l);
+		    lmax = MAX(lmax, l);
 		    lumahist[l]++;
 		    pixels++;
 		}
@@ -298,7 +298,7 @@ int main(argc, argv)
 	     ((double) lumamap[0][maxluma]) : ((double) maxval));
     for (i = 0; i <= (int) maxval; i++) {
 	lumamap[0][i] = (gray)
-	    min(((long) maxval), ((long) (lumamap[0][i] * lscale + 0.5)));
+	    MIN(((long) maxval), ((long) (lumamap[0][i] * lscale + 0.5)));
     }
 
     /* If requested, print the luminosity map and original histogram. */

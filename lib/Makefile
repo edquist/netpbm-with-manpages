@@ -54,7 +54,7 @@ all: $(LIBNETPBM) $(EXTRA_STATICLIB)
 # type, but request a static library in addition.
 #----------------------------------------------------------------------------
 
-INCLUDE = -I $(SRCDIR)/$(SUBDIR) -I.
+INCLUDE = -I$(SRCDIR)/$(SUBDIR) -I.
 
 $(LIBOBJECTS): %.o: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.

@@ -120,7 +120,7 @@ buildGamma(xelval table[], xelval const maxval, double const gamma) {
         double const ind = ((double) i) / q;
             /* Xel sample value normalized to 0..1 */
         double const v = (q * pow(ind, one_over_gamma));
-        table[i] = min((xelval)(v + 0.5), maxval);  /* round and clip */
+        table[i] = MIN((xelval)(v + 0.5), maxval);  /* round and clip */
     }
 }
 
@@ -153,7 +153,7 @@ buildCie709Gamma(xelval table[], xelval const maxval,
         double const normalized = ((double) i) / maxval;
             /* Xel sample value normalized to 0..1 */
         double const v = 1.099 * pow(normalized, oneOverGamma) - 0.099;
-        table[i] = min((xelval)(v * maxval + 0.5), maxval);  
+        table[i] = MIN((xelval)(v * maxval + 0.5), maxval);  
             /* denormalize, round, and clip */
     }
 }
@@ -186,7 +186,7 @@ buildCie709GammaInverse(xelval table[], xelval const maxval,
         double const normalized = ((double) i) / maxval;
             /* Xel sample value normalized to 0..1 */
         double const v = pow((normalized + 0.099) / 1.099, gamma);
-        table[i] = min((xelval)(v * maxval + 0.5), maxval);  
+        table[i] = MIN((xelval)(v * maxval + 0.5), maxval);  
             /* denormalize, round, and clip */
     }
 }
@@ -220,7 +220,7 @@ buildSrgbGamma(xelval table[], xelval const maxval,
         double const normalized = ((double) i) / maxval;
             /* Xel sample value normalized to 0..1 */
         double const v = 1.055 * pow(normalized, oneOverGamma) - 0.055;
-        table[i] = min((xelval)(v * maxval + 0.5), maxval);  
+        table[i] = MIN((xelval)(v * maxval + 0.5), maxval);  
             /* denormalize, round, and clip */
     }
 }
@@ -254,7 +254,7 @@ buildSrgbGammaInverse(xelval table[], xelval const maxval,
         double const normalized = ((double) i) / maxval;
             /* Xel sample value normalized to 0..1 */
         double const v = pow((normalized + 0.055) / 1.055, gamma);
-        table[i] = min((xelval)(v * maxval + 0.5), maxval);  
+        table[i] = MIN((xelval)(v * maxval + 0.5), maxval);  
             /* denormalize, round, and clip */
     }
 }

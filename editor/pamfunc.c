@@ -147,25 +147,25 @@ applyFunction(struct cmdlineInfo const cmdline,
 
             switch (cmdline.function) {
             case FN_MULTIPLY:
-                outSample = roundu(inSample * cmdline.u.multiplier);
+                outSample = ROUNDU(inSample * cmdline.u.multiplier);
                 break;
             case FN_DIVIDE:
-                outSample = roundu(inSample / cmdline.u.divisor);
+                outSample = ROUNDU(inSample / cmdline.u.divisor);
                 break;
             case FN_ADD:
-                outSample = max(0, inSample + cmdline.u.adder);
+                outSample = MAX(0, inSample + cmdline.u.adder);
                 break;
             case FN_SUBTRACT:
-                outSample = max(0, inSample - cmdline.u.subtractor);
+                outSample = MAX(0, inSample - cmdline.u.subtractor);
                 break;
             case FN_MAX:
-                outSample = max(inSample, cmdline.u.min);
+                outSample = MAX(inSample, cmdline.u.min);
                 break;
             case FN_MIN:
-                outSample = min(inSample, cmdline.u.max);
+                outSample = MIN(inSample, cmdline.u.max);
                 break;
             }
-            outputRow[col][plane] = min(outpam.maxval, outSample);
+            outputRow[col][plane] = MIN(outpam.maxval, outSample);
         }
     }
 }                

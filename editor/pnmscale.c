@@ -295,15 +295,15 @@ horizontal_scale(const xel inputxelrow[], xel newxelrow[],
                 g += fraccoltofill * PPM_GETG(inputxelrow[col]);
                 b += fraccoltofill * PPM_GETB(inputxelrow[col]);
                 PPM_ASSIGN( newxelrow[newcol], 
-                            min(maxval, (int) (r + 0.5)), 
-                            min(maxval, (int) (g + 0.5)), 
-                            min(maxval, (int) (b + 0.5))
+                            MIN(maxval, (int) (r + 0.5)), 
+                            MIN(maxval, (int) (g + 0.5)), 
+                            MIN(maxval, (int) (b + 0.5))
                     );
                 break;
 
             default:
                 g += fraccoltofill * PNM_GET1(inputxelrow[col]);
-                PNM_ASSIGN1( newxelrow[newcol], min(maxval, (int) (g + 0.5)));
+                PNM_ASSIGN1( newxelrow[newcol], MIN(maxval, (int) (g + 0.5)));
                 break;
             }
             fraccolleft -= fraccoltofill;
@@ -353,15 +353,15 @@ horizontal_scale(const xel inputxelrow[], xel newxelrow[],
             b += fraccoltofill * PPM_GETB(inputxelrow[cols-1]);
 
             PPM_ASSIGN(newxelrow[newcol], 
-                       min(maxval, (int) (r + 0.5)), 
-                       min(maxval, (int) (g + 0.5)), 
-                       min(maxval, (int) (b + 0.5))
+                       MIN(maxval, (int) (r + 0.5)), 
+                       MIN(maxval, (int) (g + 0.5)), 
+                       MIN(maxval, (int) (b + 0.5))
                 );
             break;
                 
         default:
             g += fraccoltofill * PNM_GET1(inputxelrow[cols-1]);
-            PNM_ASSIGN1( newxelrow[newcol], min(maxval, (int) (g + 0.5)));
+            PNM_ASSIGN1( newxelrow[newcol], MIN(maxval, (int) (g + 0.5)));
             break;
         }
     } else 
@@ -424,9 +424,9 @@ makeRow(xel * const xelrow, float rs[], float gs[], float bs[],
     case PPM_TYPE:
         for ( col = 0; col < cols; ++col) {
             PPM_ASSIGN(xelrow[col], 
-                       min(maxval, (int) (rs[col] + 0.5)), 
-                       min(maxval, (int) (gs[col] + 0.5)), 
-                       min(maxval, (int) (bs[col] + 0.5))
+                       MIN(maxval, (int) (rs[col] + 0.5)), 
+                       MIN(maxval, (int) (gs[col] + 0.5)), 
+                       MIN(maxval, (int) (bs[col] + 0.5))
                 );
         }
         break;
@@ -434,7 +434,7 @@ makeRow(xel * const xelrow, float rs[], float gs[], float bs[],
     default:
         for ( col = 0; col < cols; ++col ) {
             PNM_ASSIGN1(xelrow[col], 
-                        min(maxval, (int) (gs[col] + 0.5)));
+                        MIN(maxval, (int) (gs[col] + 0.5)));
         }
         break;
     }

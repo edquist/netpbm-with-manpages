@@ -56,6 +56,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <errno.h>
+/* Note: jpeglib.h prerequires stdlib.h and ctype.h.  It should include them
+   itself, but doesn't.
+*/
 #include <jpeglib.h>
 #include "pnm.h"
 #include "shhopt.h"

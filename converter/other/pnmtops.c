@@ -454,7 +454,7 @@ compute_image_position(int const dpiX, int const dpiY,
         else if (imageheight == 0)
             scale = (float) imagewidth/cols;
         else
-            scale = min((float)imagewidth/cols, (float)imageheight/rows);
+            scale = MIN((float)imagewidth/cols, (float)imageheight/rows);
         
         *scolsP = cols*scale;
         *srowsP = rows*scale;
@@ -470,8 +470,8 @@ compute_image_position(int const dpiX, int const dpiY,
         const float pixfacY = 72.0 / dpiY * devpixY;  /* 1, approx. */
         float scale;
 
-        scale = min(requested_scale, 
-                    min((float)pagewid/cols, (float)pagehgt/rows));
+        scale = MIN(requested_scale, 
+                    MIN((float)pagewid/cols, (float)pagehgt/rows));
 
         *scolsP = scale * cols * pixfacX;
         *srowsP = scale * rows * pixfacY;

@@ -30,7 +30,7 @@ pnm_hashtuple(struct pam * const pamP, tuple const tuple) {
     const unsigned int hash_factor[] = {33023, 30013, 27011};
 
     hash = 0;  /* initial value */
-    for (i = 0; i < min(pamP->depth, 3); ++i) {
+    for (i = 0; i < MIN(pamP->depth, 3); ++i) {
         hash += tuple[i] * hash_factor[i];  /* May overflow */
     }
     hash %= HASH_SIZE;

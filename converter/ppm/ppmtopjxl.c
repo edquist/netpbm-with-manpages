@@ -210,7 +210,7 @@ main(argc, argv)
       char *c;
       for (i = 0; i < sizeof(options)/sizeof(struct options); i++) {
 	 if (pm_keymatch(argv[1], options[i].name,
-			 min(strlen(argv[1]), strlen(options[i].name)))) {
+			 MIN(strlen(argv[1]), strlen(options[i].name)))) {
 	    switch (options[i].type) {
 	    case DIM:
 	       if (++argv, --argc == 1)

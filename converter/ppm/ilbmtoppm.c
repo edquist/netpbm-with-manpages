@@ -412,7 +412,7 @@ main(argc, argv)
         }
 
         bytesread += chunksize;
-        if( odd(chunksize) ) {
+        if( ODD(chunksize) ) {
             (void) get_byte(ifp, iffid, NULL);
             ++bytesread;
         }
@@ -583,11 +583,11 @@ read_cmyk(ifp, iffid, chunksize, cmap)
 
         {
             pixval const red = 
-                MAXCOLVAL - min(MAXCOLVAL, c*(MAXCOLVAL-k)/MAXCOLVAL+k); 
+                MAXCOLVAL - MIN(MAXCOLVAL, c*(MAXCOLVAL-k)/MAXCOLVAL+k); 
             pixval const green = 
-                MAXCOLVAL - min(MAXCOLVAL, m*(MAXCOLVAL-k)/MAXCOLVAL+k);
+                MAXCOLVAL - MIN(MAXCOLVAL, m*(MAXCOLVAL-k)/MAXCOLVAL+k);
             pixval const blue = 
-                MAXCOLVAL - min(MAXCOLVAL, y*(MAXCOLVAL-k)/MAXCOLVAL+k);
+                MAXCOLVAL - MIN(MAXCOLVAL, y*(MAXCOLVAL-k)/MAXCOLVAL+k);
 
             PPM_ASSIGN(cmap->color[i], red, green, blue);
         }
@@ -924,7 +924,7 @@ dcol_to_ppm(ifp, chunksize, bmhd, cmap, dcol)
     redmaxval   = pm_bitstomaxval(redplanes);
     greenmaxval = pm_bitstomaxval(greenplanes);
     bluemaxval  = pm_bitstomaxval(blueplanes);
-    maxval = max(redmaxval, max(greenmaxval, bluemaxval));
+    maxval = MAX(redmaxval, MAX(greenmaxval, bluemaxval));
 
     if( maxval > PPM_OVERALLMAXVAL )
         pm_error("too many planes");
@@ -1910,7 +1910,7 @@ multi_update(cmap, row)
     int row;
 {
     if( cmap->mp_flags & MP_FLAGS_SKIPLACED ) {
-        if( odd(row) )
+        if( ODD(row) )
             return;
         if( row/2 < cmap->mp_rows && cmap->mp_change[row/2] )
             multi_adjust(cmap, row, cmap->mp_change[row/2]);

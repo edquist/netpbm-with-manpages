@@ -137,8 +137,11 @@ LDFLAGS =
 #Tru64:
 # Russ Allberry says on 2001.06.09 that -oldstyle_liblookup may be necessary
 # to keep from finding an ancient system libjpeg.so that isn't compatible with
-# NetPBM.
-#LDFLAGS = -call_shared -oldstyle_liblookup
+# NetPBM.  Michael Long found that /usr/local/lib is not in the default
+# search path, or not soon enough, and he was getting an old libjpeg that
+# caused all the jpeg symbol references to be unresolved.  He had installed
+# a new libjpeg in /usr/local/lib.
+#LDFLAGS = -call_shared -oldstyle_liblookup -L/usr/local/lib
 #AIX:
 #LDFLAGS=-L /usr/pubsw/lib
 #HP-UX:

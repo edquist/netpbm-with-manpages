@@ -207,8 +207,8 @@ static void gencraters()
 
 	    /* Determine mean elevation around the impact area. */
 
-	    gx = max(2, (g / 3));
-	    gy = max(2, g / 3);
+	    gx = MAX(2, (g / 3));
+	    gy = MAX(2, g / 3);
 
 	    for (y = cy - gy; y <= cy + gy; y++) {
 		for (x = cx-gx; x <= cx + gx; x++) {
@@ -218,9 +218,9 @@ static void gencraters()
 	    }
 	    axelev = amptot / npatch;
 
-	    gy = max(2, g);
+	    gy = MAX(2, g);
 	    g = gy;
-	    gx = max(2, g);
+	    gx = MAX(2, g);
 
 	    for (y = cy - gy; y <= cy + gy; y++) {
 		double dy = (cy - y) / (double) gy,
@@ -231,7 +231,7 @@ static void gencraters()
 			   cd = (dx * dx) + dysq,
 			   cd2 = cd * 2.25,
 			   tcz = DepthBias - sqrt(fabs(1 - cd2)),
-			   cz = max((cd2 > 1) ? 0.0 : -10, tcz),
+			   cz = MAX((cd2 > 1) ? 0.0 : -10, tcz),
 			   roll, iroll;
 		    unsigned short av;
 
@@ -241,12 +241,12 @@ static void gencraters()
 		    }
 
 #define 	    rollmin 0.9
-		    roll = (((1 / (1 - min(rollmin, cd))) /
+		    roll = (((1 / (1 - MIN(rollmin, cd))) /
 			     (1 / (1 - rollmin))) - (1 - rollmin)) / rollmin;
 		    iroll = 1 - roll;
 
 		    av = (axelev + cz) * iroll + (*Auxadr(x,y) + cz) * roll;
-		    av = max(1000, min(64000, av));
+		    av = MAX(1000, MIN(64000, av));
 		    *Auxadr(x,y) = av;
 		}
 	    }
@@ -257,7 +257,7 @@ static void gencraters()
 	}
     }
 
-    i = max((slopemax - slopemin) + 1, 1);
+    i = MAX((slopemax - slopemin) + 1, 1);
     slopemap = (unsigned char *) malloc(i * sizeof(unsigned char));
     if (slopemap == (unsigned char *) 0) {
         pm_error("out of memory allocating slope map");
@@ -292,7 +292,7 @@ static void gencraters()
 
 	for (x = 0; x < SCRX; x++) {
 	    int j = *Auxadr(x+1, y) - *Auxadr(x, y);
-	    j = min(max(slopemin, j), slopemax);
+	    j = MIN(MAX(slopemin, j), slopemax);
 	    *pix++ = slopemap[j - slopemin];
 	}
 	pgm_writepgmrow(stdout, pixels, SCRX, RGBQuant, FALSE);

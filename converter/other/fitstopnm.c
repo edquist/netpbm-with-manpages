@@ -217,7 +217,7 @@ char* argv[];
     }
 
 
-  maxval = min( h.datamax - h.datamin, PNM_OVERALLMAXVAL );
+  maxval = MIN( h.datamax - h.datamin, PNM_OVERALLMAXVAL );
   scale = 1.0;
   /* Just in case we have a file with constant value. */
   if ( h.datamin != h.datamax )
@@ -252,7 +252,7 @@ char* argv[];
             {
             read_val (ifp, h.bitpix, &val);
             t = scale * ( val * h.bscale + h.bzer - h.datamin );
-	    tx = max( 0, min( t, maxval ) );
+	    tx = MAX( 0, MIN( t, maxval ) );
 	    if ( image == imagenum )
               PNM_ASSIGN1( pnmarray[row][col], tx );
             }
@@ -271,7 +271,7 @@ char* argv[];
 	    txv[2] = PPM_GETG( pnmarray[row][col] );
 	    txv[3] = PPM_GETB( pnmarray[row][col] );
             t = scale * ( val * h.bscale + h.bzer - h.datamin );
-	    txv[image] = max( 0, min( t, maxval ));
+	    txv[image] = MAX( 0, MIN( t, maxval ));
             PPM_ASSIGN( pnmarray[row][col], txv[1], txv[2], txv[3] );
             }
 	}

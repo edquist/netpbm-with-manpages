@@ -247,7 +247,7 @@ pm_lcm(const unsigned int x,
     if (x == 0 || y == 0 || z == 0)
         pm_error("pm_lcm(): Least common multiple of zero taken.");
 
-    biggest = max(x, max(y,z));
+    biggest = MAX(x, MAX(y,z));
 
     candidate = biggest;
     while (((candidate % x) != 0 ||       /* not a multiple of x */

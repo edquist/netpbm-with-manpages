@@ -182,7 +182,7 @@ main(int argc, char * argv[] )
     pm_error(
         "the image is smaller than the convolution matrix" );
 
-    newformat = max( PNM_FORMAT_TYPE(cformat), PNM_FORMAT_TYPE(format) );
+    newformat = MAX( PNM_FORMAT_TYPE(cformat), PNM_FORMAT_TYPE(format) );
     if ( PNM_FORMAT_TYPE(cformat) != newformat )
     pnm_promoteformat( cxels, ccols, crows, cmaxval, cformat, 
                        cmaxval, newformat );

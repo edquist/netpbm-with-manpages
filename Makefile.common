@@ -51,7 +51,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 3
+NETPBM_MINOR_RELEASE = 4
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
 NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -112,7 +112,7 @@ config:
 # Rule for objects.
 $(OBJECTS): %.o: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c -I $(SRCDIR)/$(SUBDIR) -I. $(INCLUDE) \
+	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDE) \
 	    $(CFLAGS) $(CADD) -o $@ $<
 
 # libopt is a utility program used in the make file below.
@@ -162,7 +162,7 @@ $(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 
 %.o2: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c -I $(SRCDIR)/$(SUBDIR) -I. $(INCLUDE) $(CFLAGS) \
+	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDE) $(CFLAGS) \
 	  "-Dmain=main_$*" \
           $(CFLAGS_MERGE) $(CADD) -o $@ $<
 
@@ -285,8 +285,8 @@ dep: $(SUBDIRS:%=%/dep) $(HEADERLINKS)
 
 # If there are no C files in the directory, this fails -- ignore it.
 # I don't know an easy way to avoid this.	
-	-$(CC) -MM -MG -I $(BUILDDIR)/$(SUBDIR) -I. $(INCLUDE) \
-	    $(SUBDIR)/*.c >Makefile.depend
+	-$(CC) -MM -MG -I$(BUILDDIR)/$(SUBDIR) -I. $(INCLUDE) \
+	    *.c >Makefile.depend
 
 # Note: if I stack all these subdirectory targets into one rule, I get
 # weird behavior where e.g. make install-nonmerge causes all the

@@ -657,7 +657,7 @@ pbm_defaultfont( name )
 	for ( col = 0; col < DEFAULTFONT_COLS; col += 32 )
 	    {
 	    l = defaultfont_bits[row][col / 32];
-	    for ( scol = min( col + 32, DEFAULTFONT_COLS ) - 1;
+	    for ( scol = MIN( col + 32, DEFAULTFONT_COLS ) - 1;
 		  scol >= col; --scol )
 		{
 		if ( l & 1 )
@@ -874,7 +874,7 @@ pbm_dumpfont( fn )
 		else
 		    printf( "," );
 		l = 0;
-		for ( scol = col; scol < min( col + 32, fn->fcols ); ++scol )
+		for ( scol = col; scol < MIN( col + 32, fn->fcols ); ++scol )
 		    {
 		    l <<= 1;
 		    if ( fn->oldfont[row][scol] )

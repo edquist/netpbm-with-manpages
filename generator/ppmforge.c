@@ -354,7 +354,7 @@ static void temprgb(temp, r, g, b)
         eb = Planck(0.4358);
 #undef Planck
 
-        es = 1.0 / max(er, max(eg, eb));
+        es = 1.0 / MAX(er, MAX(eg, eb));
 
         *r = er * es;
         *g = eg * es;
@@ -395,7 +395,7 @@ static void etoile(pix)
                 ((rand() & 7) ? -1 : 1);
             /* Constrain temperature to a reasonable value: >= 2600K 
                (S Cephei/R Andromedae), <= 28,000 (Spica). */
-            temp = max(2600, min(28000, temp));
+            temp = MAX(2600, MIN(28000, temp));
             temprgb(temp, &r, &g, &b);
             PPM_ASSIGN(*pix, (int) (r * v + 0.499),
                        (int) (g * v + 0.499),
@@ -421,8 +421,8 @@ static void genplanet(a, n)
     pixel *pixels;            /* Pixel vector */
     pixel *rpix;              /* Current pixel pointer */
 
-#define Atthick 1.03              /* Atmosphere thickness as a percentage
-                                     of planet's diameter */
+#define Atthick 1.03             
+   /* Atmosphere thickness as a percentage of planet's diameter */
     double athfac = sqrt(Atthick * Atthick - 1.0);
     double sunvec[3];
 
@@ -644,7 +644,8 @@ static void genplanet(a, n)
 
                 /* Generate polar ice caps. */
 
-                ice = max(0.0, (icet + glaciers * max(-0.5, (r - 128) / 128.0)));
+                ice = 
+                    MAX(0.0, (icet + glaciers * MAX(-0.5, (r - 128) / 128.0)));
                 if  (ice > 0.125) {
                     ir = ig = ib = 255;
                 }
@@ -660,10 +661,10 @@ static void genplanet(a, n)
 #define         PlanetAmbient  0.05
                 if (di < 0)
                     di = 0;
-                di = min(1.0, di);
+                di = MIN(1.0, di);
 
                 ds = sqrt(dxsq + dysq);
-                ds = min(1.0, ds);
+                ds = MIN(1.0, ds);
 
                 /* Calculate  atmospheric absorption  based on the
                    thickness of atmosphere traversed by  light  on
@@ -760,8 +761,8 @@ static Boolean planet()
             for (j = 0; j < meshsize; j++) {
                 double r = Real(a, i, j);
 
-                rmin = min(rmin, r);
-                rmax = max(rmax, r);
+                rmin = MIN(rmin, r);
+                rmax = MAX(rmax, r);
             }
         }
         rmean = (rmin + rmax) / 2;
@@ -934,35 +935,43 @@ int main(argc, argv)
         i++;
     }
 
+
     /* Set defaults when explicit specifications were not given.
 
        The  default  fractal  dimension  and  power  scale depend upon
-       whether we're generating a planet or clouds. */
+       whether we are generating a planet or clouds. 
+    */
+    
+    if (!dimspec) {
+        fracdim = clouds ? 2.15 : 2.4;
+    }
+    if (!powerspec) {
+        powscale = clouds ? 0.75 : 1.2;
+    }
+    if (!icespec) {
+        icelevel = 0.4;
+    }
+    if (!glacspec) {
+        glaciers = 0.75;
+    }
+    if (!starspec) {
+        starfraction = 100;
+    }
+    if (!starcspec) {
+        starcolour = 125;
+    }
 
-                                    if (!dimspec) {
-                                        fracdim = clouds ? 2.15 : 2.4;
-                                    }
-                                    if (!powerspec) {
-                                        powscale = clouds ? 0.75 : 1.2;
-                                    }
-                                    if (!icespec) {
-                                        icelevel = 0.4;
-                                    }
-                                    if (!glacspec) {
-                                        glaciers = 0.75;
-                                    }
-                                    if (!starspec) {
-                                        starfraction = 100;
-                                    }
-                                    if (!starcspec) {
-                                        starcolour = 125;
-                                    }
+    /* Force  screen to be at least  as wide as it is high.  Long,
+       skinny screens  cause  crashes  because  picture  width  is
+       calculated based on height.  
+    */
 
-                                    /* Force  screen to be at least  as wide as it is high.  Long,
-                                       skinny screens  cause  crashes  because  picture  width  is
-                                       calculated based on height.  */
-
-                                    screenxsize = max(screenysize, screenxsize);
-                                    screenxsize = (screenxsize + 1) & (~1);
-                                    exit(planet() ? 0 : 1);
+    screenxsize = MAX(screenysize, screenxsize);
+    screenxsize = (screenxsize + 1) & (~1);
+    exit(planet() ? 0 : 1);
 }
+
+
+
+
+

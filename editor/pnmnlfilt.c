@@ -97,9 +97,10 @@ static  xelval maxval;
 #endif
 
 /* round and scale floating point to scaled integer */
-#define ROUND(x) ((int)(((x) * (double)SCALE) + 0.5))
+#define ROUNDSCALE(x) ((int)(((x) * (double)SCALE) + 0.5))
 /* round and un-scale scaled integer value */
-#define RUNSCALE(x) (((x) + (1 << (SCALEB-1))) >> SCALEB)       /* rounded un-scale */
+#define RUNSCALE(x) (((x) + (1 << (SCALEB-1))) >> SCALEB) 
+/* rounded un-scale */
 #define UNSCALE(x) ((x) >> SCALEB)
 
 
@@ -400,21 +401,21 @@ atfilt_setup(double alpha, double radius, double maxscale) {
         for (i=0; i <= MXIVAL; i++) {
             double fi;
             fi = (double)i;
-            V0[i] = ROUND(fi * v0);
-            V1[i] = ROUND(fi * v1);
-            V2[i] = ROUND(fi * v2);
-            V3[i] = ROUND(fi * v3);
-            M0[i] = ROUND(fi * m0);
-            M1[i] = ROUND(fi * m1);
-            M2[i] = ROUND(fi * m2);
-            H0[i] = ROUND(fi * h0);
-            H1[i] = ROUND(fi * h1);
-            H2[i] = ROUND(fi * h2);
-            H3[i] = ROUND(fi * h3);
+            V0[i] = ROUNDSCALE(fi * v0);
+            V1[i] = ROUNDSCALE(fi * v1);
+            V2[i] = ROUNDSCALE(fi * v2);
+            V3[i] = ROUNDSCALE(fi * v3);
+            M0[i] = ROUNDSCALE(fi * m0);
+            M1[i] = ROUNDSCALE(fi * m1);
+            M2[i] = ROUNDSCALE(fi * m2);
+            H0[i] = ROUNDSCALE(fi * h0);
+            H1[i] = ROUNDSCALE(fi * h1);
+            H2[i] = ROUNDSCALE(fi * h2);
+            H3[i] = ROUNDSCALE(fi * h3);
         }
         /* set up alpha fraction lookup table used on big/small */
         for (i=0; i < (NOIVAL * 8); i++) {
-            ALFRAC[i] = ROUND((double)i * alphafraction);
+            ALFRAC[i] = ROUNDSCALE((double)i * alphafraction);
         }
     }
     return alpharange;
@@ -890,7 +891,7 @@ main(int argc, char *argv[]) {
         
         oformat = PNM_FORMAT_TYPE(format);
         /* force output to max precision without forcing new 2-byte format */
-        omaxval = min(maxval, PPM_MAXMAXVAL);
+        omaxval = MIN(maxval, PPM_MAXMAXVAL);
         
         atfunc = atfuncs[atfilt_setup(alpha,radius,
                                       (double)omaxval/(double)maxval)];

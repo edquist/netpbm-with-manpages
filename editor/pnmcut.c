@@ -398,11 +398,11 @@ main(int argc, char *argv[]) {
                 output_row[col-leftcol] = black_xel;
             }
             /* Put in extracted columns */
-            for (col = max(leftcol, 0); col <= min(rightcol, cols-1); col++) {
+            for (col = MAX(leftcol, 0); col <= MIN(rightcol, cols-1); col++) {
                 output_row[col-leftcol] = xelrow[col];
             }
             /* Put in right padding */
-            for (col = max(cols, leftcol); col <= rightcol; col++) {
+            for (col = MAX(cols, leftcol); col <= rightcol; col++) {
                 output_row[col-leftcol] = black_xel;
             }
             pnm_writepnmrow(stdout, output_row, output_cols, 

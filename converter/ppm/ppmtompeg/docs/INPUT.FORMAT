@@ -5,33 +5,7 @@
 PPM FORMAT
 ----------
 
-To give you an idea of what a PPM file is, the following code will write
-one out:
-
-    int **red, **green, **blue;
-
-    void	WritePPM(char *fileName, int width, int height, int maxVal)
-    {
-	register int x, y;
-	unsigned char   r, g, b;
-
-	fprintf(stdout, "P6\n");
-	fprintf(stdout, "%d %d\n", width, height);
-	fprintf(stdout, "%d\n", maxVal);
-
-	for ( y = 0; y < height; y++ )
-	    for ( x = 0; x < width; x++ )
-	    {
-		r = red[x][y];  g = green[x][y];    b = blue[x][y];
-
-		fwrite(&r, 1, 1, stdout);
-		fwrite(&g, 1, 1, stdout);
-		fwrite(&b, 1, 1, stdout);
-	    }
-    }
-
-maxVal is the maximum color value.  It must be between 0 and 255 inclusive.
-Generally speaking, it should be 255 always.
+See http://netpbm.sourceforge.net/doc/ppm.html .
 
 
 UCB YUV FORMAT

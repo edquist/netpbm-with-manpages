@@ -360,8 +360,8 @@ centerBox(struct pam * const pamP,
         
         for (i = 1; i < clrs; ++i) {
             int const v = colorfreqtable[indx + i]->tuple[plane];
-            minval = min( minval, v);
-            maxval = max( maxval, v);
+            minval = MIN( minval, v);
+            maxval = MAX( maxval, v);
         }
         newTuple[plane] = (minval + maxval) / 2;
     }

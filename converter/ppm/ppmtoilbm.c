@@ -123,7 +123,7 @@ static void write_body_rows ARGS((void));
 static void write_camg ARGS((void));
 static int  length_of_text_chunks ARGS((void));
 static void write_text_chunks ARGS((void));
-#define PAD(n)      (odd(n) ? 1 : 0)    /* pad to a word */
+#define PAD(n)      (ODD(n) ? 1 : 0)    /* pad to a word */
 
 
 /* global data */
@@ -1379,7 +1379,7 @@ do_ham_body(ifp, ofp, cols, rows, maxval, hammaxval, nPlanes, colormap, colors)
             bodysize += encode_maskrow(ofp, raw_rowbuf, cols);
         ppm_fs_endrow(fi);
     }
-    if( ofp && odd(bodysize) )
+    if( ofp && ODD(bodysize) )
         put_byte(0);
 
     free(itoh);
@@ -1513,7 +1513,7 @@ do_deep_body(ifp, ofp, cols, rows, maxval, bitspercolor)
         if( maskmethod == mskHasMask )
             bodysize += encode_maskrow(ofp, redbuf, cols);
     }
-    if( ofp && odd(bodysize) )
+    if( ofp && ODD(bodysize) )
         put_byte(0);
 
     /* clean up */
@@ -1645,7 +1645,7 @@ do_dcol_body(ifp, ofp, cols, rows, maxval, dcol)
         if( maskmethod == mskHasMask )
             bodysize += encode_maskrow(ofp, redbuf, cols);
     }
-    if( ofp && odd(bodysize) )
+    if( ofp && ODD(bodysize) )
         put_byte(0);
 
     /* clean up */
@@ -1812,7 +1812,7 @@ do_std_body(ifp, ofp, cols, rows, maxval, colormap, colors, nPlanes)
             bodysize += encode_maskrow(ofp, raw_rowbuf, cols);
         ppm_fs_endrow(fi);
     }
-    if( ofp && odd(bodysize) )
+    if( ofp && ODD(bodysize) )
         put_byte(0);
 
     /* clean up */
@@ -2086,7 +2086,7 @@ write_text_chunks ARGS((void))
         put_big_long(ID_ANNO);
         put_big_long(n);
         write_bytes((unsigned char *)anno_chunk, n);
-        if( odd(n) )
+        if( ODD(n) )
             put_byte(0);
     }
     if( auth_chunk ) {
@@ -2094,7 +2094,7 @@ write_text_chunks ARGS((void))
         put_big_long(ID_AUTH);
         put_big_long(n);
         write_bytes((unsigned char *)auth_chunk, n);
-        if( odd(n) )
+        if( ODD(n) )
             put_byte(0);
     }
     if( copyr_chunk ) {
@@ -2102,7 +2102,7 @@ write_text_chunks ARGS((void))
         put_big_long(ID_copy);
         put_big_long(n);
         write_bytes((unsigned char *)copyr_chunk, n);
-        if( odd(n) )
+        if( ODD(n) )
             put_byte(0);
     }
     if( name_chunk ) {
@@ -2110,7 +2110,7 @@ write_text_chunks ARGS((void))
         put_big_long(ID_NAME);
         put_big_long(n);
         write_bytes((unsigned char *)name_chunk, n);
-        if( odd(n) )
+        if( ODD(n) )
             put_byte(0);
     }
     if( text_chunk ) {
@@ -2118,7 +2118,7 @@ write_text_chunks ARGS((void))
         put_big_long(ID_TEXT);
         put_big_long(n);
         write_bytes((unsigned char *)text_chunk, n);
-        if( odd(n) )
+        if( ODD(n) )
             put_byte(0);
     }
 }
@@ -2155,7 +2155,7 @@ write_cmap(colormap, colors, maxval)
             put_byte(PPM_GETB(colormap[i]));
         }
     }
-    if( odd(cmapsize) )
+    if( ODD(cmapsize) )
         put_byte(0);
 }
 
@@ -2306,7 +2306,7 @@ write_body_rows ARGS((void))
             total += b->len[i];
         }
     }
-    if( odd(total) )
+    if( ODD(total) )
         put_byte(0);
 }
 

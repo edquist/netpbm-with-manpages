@@ -129,7 +129,7 @@ main(int argc, char *argv[]) {
 
     outpam = inpam1;
     outpam.file = stdout;
-    outpam.maxval = max(inpam1.maxval, inpam2.maxval);
+    outpam.maxval = MAX(inpam1.maxval, inpam2.maxval);
 
     tuplerow1 = pnm_allocpamrow(&inpam1);
     tuplerow2 = pnm_allocpamrow(&inpam2);
@@ -170,18 +170,18 @@ main(int argc, char *argv[]) {
                             tuplerow2[col][plane] - tuplerow1[col][plane];
                     break;
                 case FN_MINIMUM:
-                    result = min(tuplerow1[col][plane], tuplerow2[col][plane]);
+                    result = MIN(tuplerow1[col][plane], tuplerow2[col][plane]);
                     break;
                 case FN_MAXIMUM:
-                    result = max(tuplerow1[col][plane], tuplerow2[col][plane]);
+                    result = MAX(tuplerow1[col][plane], tuplerow2[col][plane]);
                     break;
                 case FN_MEAN:
                     result = 
                         (tuplerow1[col][plane] + tuplerow2[col][plane])/2.0;
                     break;
                 }
-                result = max(0, result);
-                result = min(outpam.maxval, result);
+                result = MAX(0, result);
+                result = MIN(outpam.maxval, result);
                 tuplerowOut[col][plane] = (unsigned int) (result + 0.5);
             }
         }

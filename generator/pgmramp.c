@@ -131,11 +131,11 @@ int main(int argc, char *argv[]) {
             switch (cmdline.ramptype) {
             case RT_LR:
                 grayrow[col] = 
-                    col * cmdline.maxval / max(cmdline.cols-1, 1);
+                    col * cmdline.maxval / MAX(cmdline.cols-1, 1);
                 break;
             case RT_TB:
                 grayrow[col] = 
-                    row * cmdline.maxval / max(cmdline.rows-1, 1);
+                    row * cmdline.maxval / MAX(cmdline.rows-1, 1);
                 break;
 
             case RT_RECT: {

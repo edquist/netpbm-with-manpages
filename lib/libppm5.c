@@ -1130,10 +1130,10 @@ pixval maxval;
 char* clientdata;
 #endif
 {
-    extleft = min(extleft, x);
-    exttop = min(exttop, y);
-    extright = max(extright, x);
-    extbottom = max(extbottom, y);
+    extleft = MIN(extleft, x);
+    exttop = MIN(exttop, y);
+    extright = MAX(extright, x);
+    extbottom = MAX(extbottom, y);
 }
 
 

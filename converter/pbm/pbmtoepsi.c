@@ -168,8 +168,8 @@ outputBoundingBox(int const top, int const bottom,
     float const yScale = 72.0 / dpiY;
 
     printf("%%%%BoundingBox: %d %d %d %d\n", 
-           round(left*xScale),  round((rows - bottom)*yScale), 
-           round(right*xScale), round((rows - top)*yScale));
+           ROUND(left*xScale),  ROUND((rows - bottom)*yScale), 
+           ROUND(right*xScale), ROUND((rows - top)*yScale));
 }
 
 

@@ -885,7 +885,7 @@ main(argc, argv)
 	 flags = 0;
       }
    }
-   hppp = round((resolution<<16) / 72.27) ;
+   hppp = ROUND((resolution<<16) / 72.27) ;
    pkfile = pm_openw(pkname);
    tfmfile = pm_openw(tfmname);
    writepreamble() ;

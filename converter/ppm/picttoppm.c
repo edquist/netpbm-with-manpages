@@ -2256,11 +2256,6 @@ int x, y;
  * from "Graphics Gems", Academic Press, 1990
  */
 
-/* absolute value of a */
-#define ABS(a)		(((a)<0) ? -(a) : (a))
-/* take binary sign of a, either -1, or 1 if >= 0 */
-#define SGN(a)		(((a)<0) ? -1 : 1)
-
 /*
  * digline: draw digital line from (x1,y1) to (x2,y2),
  * calling a user-supplied procedure at each pixel.
@@ -3007,10 +3002,10 @@ struct Rect* r1;
 struct Rect* r2;
 struct Rect* r3;
 {
-	r3->left = max(r1->left, r2->left);
-	r3->top = max(r1->top, r2->top);
-	r3->right = min(r1->right, r2->right);
-	r3->bottom = min(r1->bottom, r2->bottom);
+	r3->left = MAX(r1->left, r2->left);
+	r3->top = MAX(r1->top, r2->top);
+	r3->right = MIN(r1->right, r2->right);
+	r3->bottom = MIN(r1->bottom, r2->bottom);
 }
 
 static void

@@ -4,6 +4,10 @@ use strict;
 use English;
 use File::Basename;
 use Cwd 'abs_path';
+use Fcntl;
+use File::Temp "tempfile";
+use File::Spec;
+    
 
 my ($TRUE, $FALSE) = (1,0);
 
@@ -328,6 +332,126 @@ sub help() {
 
 
 
+sub gnuOptimizeOpt() {
+#-----------------------------------------------------------------------------
+#  Compute the -O compiler flag appropriate for a GNU system.  Ordinarily,
+#  this is just -O3.  But many popular GNU systems have a broken compiler
+#  that causes -O3 to generate incorrect code (symptom: pnmtojpeg --quality=95
+#  generates a syntax error message from shhopt).
+#-----------------------------------------------------------------------------
+# I don't know what are exactly the cases that Gcc is broken.  I know 
+# Red Hat 7.1 and 7.2 and Mandrake 8.2, running gcc 2.96.1, commonly have
+# the problem.  But it may be limited to a certain subrelease level or
+# CPU type or other environment.  People who have reported the problem have
+# reported that Gcc 3.0 doesn't have it.  
+
+    my @gccVerboseResp = `gcc --verbose 2>&1`;
+
+    my $brokenCompiler;
+    
+    if (@gccVerboseResp ==2) {
+        if ($gccVerboseResp[1] =~ m{gcc version 2.96}) {
+            $brokenCompiler = $TRUE;
+        } else {
+            $brokenCompiler = $FALSE;
+        }
+    } else {
+        $brokenCompiler = $FALSE;
+    }
+
+    my $oOpt;
+
+    if ($brokenCompiler) {
+        print("You appear to have a broken compiler which would produce \n");
+        print("incorrect code if requested to to do inline optimization.\n");
+        print("Therefore, I am configuring the build to not do inline \n");
+        print("optimization.  This will make some Netpbm programs \n");
+        print("noticeably slower.  If I am wrong about your compiler, just\n");
+        print("edit Makefile.config and change -O2 to -O3 near the bottom.\n");
+        print("\n");
+        print("The problem is known to exist in the GNU Compiler \n");
+        print("release 2.96.  If you upgrade, you will not have this \n");
+        print("problem.\n");
+        print("---------------------------------------------\n");
+        print("\n");
+        $oOpt = "-O2";
+    } else {
+        $oOpt = "-O3";
+    }
+    return $oOpt;
+}
+
+
+sub testJpegHdrDefaultPath($) {
+
+    my ($compiler) = @ARGV;
+
+    my $cc;
+    my $cflags;
+
+    if (!defined($compiler)) {
+        if ($ENV{"CC"}) {
+            $cc = $ENV{"CC"};
+        } else {
+            $cc = "cc";
+        }
+    } elsif ($compiler eq "cc") {
+        $cc = "cc";
+    } elsif ($compiler eq "gcc") {
+        $cc = "gcc";
+    } else {
+        die("Internal error: invalid value for \$compiler");
+    }
+    if ($ENV{"CFLAGS"}) {
+        $cflags = $ENV{"CFLAGS"};
+    } else {
+        $cflags = "";
+    }
+
+    my ($cFile, $cFileName) = tempfile("netpbmXXXX", 
+                                       SUFFIX=>".c", 
+                                       DIR=>File::Spec->tmpdir(),
+                                       UNLINK=>1);
+
+    print $cFile ("#include <ctype.h>\n");
+    print $cFile ("#include <stdio.h>\n");
+    print $cFile ("#include <jpeglib.h>\n");
+
+    my $compileCommand = "$cc -c -o/dev/null $cflags $cFileName";
+    my $rc = system($compileCommand);
+
+    close($cFile);
+
+    if ($rc != 0) {
+        print("\n");
+        print("WARNING: You said the compile-time part of the JPEG library" .
+              "(the header\n");
+        print("files) is in the compiler's default search path, but a test " .
+              "compile failed\n");
+        print("to confirm that.  If your configuration is exotic, the test " .
+              "compile might\n");
+        print("just be wrong, but otherwise the Netpbm build will fail.\n");
+        print("\n");
+        print("To fix this, either install the JPEG library in the default " .
+              "search path\n");
+        print("or re-run Configure and answer the question about the JPEG " .
+              "library\n");
+        print("differently.\n");
+        print("\n");
+    }
+}
+
+
+
+sub testConfiguration($$) {
+
+    my ($compiler, $jpeg_hdr_dir) = @_;
+    
+    if (!defined($jpeg_hdr_dir)) {
+        testJpegHdrDefaultPath($compiler);
+    }
+}
+
 #******************************************************************************
 #
 #  MAINLINE
@@ -476,20 +600,27 @@ if ($platform eq "WINDOWS") {
 }
 my $compiler;
 
-if ($platform eq "SOLARIS") {
-    print("GNU compiler or Sun compiler?\n");
+if ($platform eq "SOLARIS" || $platform eq "TRU64") {
+    print("GNU compiler or native operating system compiler (cc)?\n");
     print("\n");
 
-    my $default = "gcc";
-    my $response = prompt("gcc or sun", $default);
+    my $default;
+
+    if ($platform eq "SOLARIS") {
+        $default = "gcc";
+    } else {
+        $default = "cc";
+    }
+
+    my $response = prompt("gcc or cc", $default);
 
     if ($response eq "gcc") {
         $compiler = "gcc";
-    } elsif ($response eq "sun") {
-        $compiler = "sun";
+    } elsif ($response eq "cc") {
+        $compiler = "cc";
     } else {
         print("'$response' isn't one of the choices.  \n" .
-              "You must choose 'gcc' or 'sun'.\n");
+              "You must choose 'gcc' or 'cc'.\n");
         exit 12;
     }
 }
@@ -543,7 +674,7 @@ my ($netpbmlibtype, $netpbmlibsuffix, $shlibprefixlist);
 
 my $willBuildShared;
 
-print("Do you want static-linked Netpbm libraries or shared?\n");
+print("Do you want libnetpbm to be statically linked or shared?\n");
 print("\n");
 
 {
@@ -665,6 +796,8 @@ print("\n");
 # We should add the JBIG and URT libraries here too.  They're a little
 # more complicated because there are versions shipped with Netpbm.
 
+testConfiguration($compiler, $jpeghdr_dir);
+
 #******************************************************************************
 #
 #  FIND THE NETPBM SOURCE TREE AND INITIALIZE BUILD TREE
@@ -764,7 +897,7 @@ if (defined($netpbmlib_runtime_dir)) {
 if ($platform eq "GNU") {
     # All the defaults are designed for a typical GNU system, so we don't
     # have to do much here.
-    push(@Makefile_config, "CFLAGS = -pedantic -O3 " .
+    push(@Makefile_config, "CFLAGS = -pedantic " . gnuOptimizeOpt() . " " .
          "-Wall -Wno-uninitialized -Wmissing-declarations\n");
 # The merged programs have a main_XXX subroutine instead of main(),
 # which would cause a warning with -Wmissing-declarations
@@ -772,7 +905,7 @@ if ($platform eq "GNU") {
 } elsif ($platform eq "SOLARIS") {
     # If the system uses gcc as a linker, the following LDFLAGS isn't right.
     if (defined($netpbmlib_runtime_dir)) {
-        push(@Makefile_config, "LDFLAGS = -R$netpbmlib_runtime_dir\n");
+        push(@Makefile_config, 'LDFLAGS = -R$NETPBMLIB_RUNTIME_DIR\n');
     } else {
         push(@Makefile_config, "LDFLAGS = \n");
     }
@@ -787,7 +920,7 @@ if ($platform eq "GNU") {
     push(@Makefile_config, "LDSHLIB=$ldshlib\n");
 
     push(@Makefile_config, 'NEED_RUNTIME_PATH = Y', "\n");
-    if ($compiler eq "sun") {
+    if ($compiler eq "cc") {
         push(@Makefile_config, "CFLAGS = -O\n");
         push(@Makefile_config, "CFLAGS_SHLIB = -Kpic\n");
     } else {
@@ -795,20 +928,29 @@ if ($platform eq "GNU") {
     }
     push(@Makefile_config, "NETWORKLD = -lsocket -lnsl\n");
 } elsif ($platform eq "HP-UX") {
-    push(@Makefile_config, 'CFLAGS = -O3 -fPIC $(CDEBUG)', "\n");
+    push(@Makefile_config, 'CFLAGS = -O3 -fPIC $(CADD)', "\n");
     push(@Makefile_config, 'LDFLAGS = -Wl,+b,/usr/pubsw/lib', "\n");
 } elsif ($platform eq "AIX") {
     # These options seem to be for gcc; I don't know what to use for any
     # other compiler; I hope someone tells us so we can do like we did 
     # for SOLARIS above
-    push(@Makefile_config, 'CFLAGS = -O3 -D_ALL_SOURCE $(CDEBUG)', "\n");
+    push(@Makefile_config, 'CFLAGS = -O3 -D_ALL_SOURCE $(CADD)', "\n");
     push(@Makefile_config, 'LDFLAGS = -L /usr/pubsw/lib', "\n");
     push(@Makefile_config, 'LDSHLIB = -shared', "\n");
 } elsif ($platform eq "TRU64") {
 #    push(@Makefile_config, "INSTALL = installbsd\n");
-    push(@Makefile_config, 'CFLAGS = -O2 -std1 -DLONG_32 $(CDEBUG)', "\n");
-    push(@Makefile_config, "LDFLAGS = -call_shared -oldstyle_liblookup\n");
-    push(@Makefile_config, "LDSHLIB = -shared -expect_unresolved \"*\"\n");
+    if ($compiler eq "cc") {
+        push(@Makefile_config, 'CFLAGS = -O2 -std1 -DLONG_32 $(CADD)', "\n");
+        push(@Makefile_config, "LDFLAGS = -call_shared -oldstyle_liblookup " .
+             "-L/usr/local/lib\n");
+        push(@Makefile_config, "LDSHLIB = -shared -expect_unresolved \"*\"\n");
+    } else {
+        # We've never tested this.  This is just here to give a user a 
+        # headstart on submitting to us the necessary information.  2002.07.04.
+        push(@Makefile_config, "CC = gcc\n");
+        push(@Makefile_config, 'CFLAGS = -O3 -DLONG_32 $(CADD)', "\n");
+        push(@Makefile_config, "LDSHLIB = -shared\n");
+    }
     push(@Makefile_config, "NETWORKLD = NONE\n");
 } elsif ($platform eq "IRIX") {
 #    push(@Makefile_config, "INSTALL = install\n");

@@ -573,7 +573,7 @@ int main(argc, argv)
         pm_usage(usage);
     }
 
-#define Sz(x) (((x) * min(pixcols, pixrows)) / 512)
+#define Sz(x) (((x) * MIN(pixcols, pixrows)) / 512)
 #define B(x, y) ((x) + xBias), (y)
 #define Bixels(y, x) pixels[y][x + xBias]
 
@@ -677,7 +677,7 @@ int main(argc, argv)
                                      ((Maxval + 1) * 3) / 4;
                 }
 		/* Scale to max(rgb) = 1. */
-		jmax = max(jr, max(jg, jb));
+		jmax = MAX(jr, MAX(jg, jb));
                 if (jmax > 0) {
 		    jr = jr / jmax;
 		    jg = jg / jmax;
@@ -912,7 +912,7 @@ int main(argc, argv)
 	    (void) constrain_rgb(&jr, &jg, &jb);
 
 	    /* Scale to max(rgb) = 1 */
-	    jmax = max(jr, max(jg, jb));
+	    jmax = MAX(jr, MAX(jg, jb));
 	    if (jmax > 0) {
 		jr = jr / jmax;
 		jg = jg / jmax;

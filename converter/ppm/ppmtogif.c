@@ -416,7 +416,7 @@ write_comment_extension(FILE *fp, const char comment[]) {
          segment < comment+strlen(comment); 
          segment += 255) {
 
-        const int length_this_segment = min(255, strlen(segment));
+        const int length_this_segment = MIN(255, strlen(segment));
 
         fputc(length_this_segment, fp);
 

@@ -27,9 +27,9 @@ static void GetHSV( r, g, b, h, s, v )
 {
     long t;
 
-    *v = max( r, max( g, b ) );
+    *v = MAX( r, MAX( g, b ) );
 
-    t = min( r, min( g, b ) );
+    t = MIN( r, MIN( g, b ) );
 
     if ( *v == 0 )
         *s = 0;

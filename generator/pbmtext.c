@@ -427,8 +427,8 @@ compute_image_width(char ** const lp, const int lines,
         get_line_dimensions(lp[line], fn, intercharacter_space,
                             &bwid, &backup_space_needed);
         
-        *maxwidthP = max(*maxwidthP, bwid);
-        *maxleftbP = max(*maxleftbP, backup_space_needed);
+        *maxwidthP = MAX(*maxwidthP, bwid);
+        *maxleftbP = MAX(*maxleftbP, backup_space_needed);
     }
 }
 

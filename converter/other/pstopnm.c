@@ -213,7 +213,7 @@ compute_size_res(const struct cmdline_info cmdline,
            */
         *yres_p = cmdline.ymax * 72 / sy;
         *xres_p = *yres_p = 
-            min(cmdline.xmax * 72 / sx, cmdline.ymax * 72 / sy);
+            MIN(cmdline.xmax * 72 / sx, cmdline.ymax * 72 / sy);
         
         if (cmdline.nocrop) {
             *xsize_p = cmdline.xmax;
