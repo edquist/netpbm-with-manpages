@@ -7,16 +7,18 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-PORTBINARIES =	atktopbm brushtopbm cmuwmtopbm g3topbm \
-		icontopbm macptopbm mdatopbm mgrtopbm \
+PORTBINARIES =	atktopbm brushtopbm cmuwmtopbm ddbugtopbm g3topbm escp2topbm \
+		icontopbm macptopbm mdatopbm mgrtopbm mrftopbm \
 		pbmto10x pbmto4425 pbmtoascii pbmtoatk \
 		pbmtobbnbg pbmtocmuwm \
-		pbmtoepsi pbmtoepson \
+		pbmtoepsi pbmtoepson pbmtoescp2 \
 		pbmtog3 pbmtogem pbmtogo pbmtoicon pbmtolj \
-		pbmtoln03 pbmtolps pbmtomacp pbmtomda pbmtomgr pbmtonokia \
+		pbmtoln03 pbmtolps \
+		pbmtomacp pbmtomatrixorbital pbmtomda pbmtomgr pbmtomrf \
+		pbmtonokia \
 		pbmtopi3 pbmtoplot pbmtopsg3 pbmtoptx pbmtowbmp \
 		pbmtox10bm pbmtoxbm pbmtoybm pbmtozinc \
-		pbmupc pi3topbm pktopbm \
+		pi3topbm pktopbm \
 		wbmptopbm xbmtopbm ybmtopbm	
 
 ifneq ($(LEX)x,x)
@@ -27,6 +29,7 @@ endif
 #in libm?
 MATHBINARIES =	pbmtopk
 BINARIES =	$(PORTBINARIES) $(MATHBINARIES)
+SCRIPTS =
 
 OBJECTS = $(BINARIES:%=%.o)
 
@@ -38,7 +41,7 @@ SUBDIRS=pbmtoppa
 .PHONY: all
 all: $(BINARIES) $(SUBDIRS:%=%/all)
 
-HEADERLINKS = pm_config.h pm.h pbm.h shhopt.h nstring.h
+HEADERLINKS = pm_config.h pm.h pbm.h shhopt.h nstring.h mallocvar.h
 
 include $(SRCDIR)/Makefile.common
 

@@ -15,6 +15,7 @@
 #include "pbm.h"
 #include "pbmfont.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 struct cmdline_info {
     /* All the information the user supplied in the command line,
@@ -382,7 +383,7 @@ get_text(const char cmdline_text[], struct font * const fn,
     char ** input_text;
 
     maxlines = 50;  /* initial value */
-    input_text = (char**) malloc(maxlines * sizeof(char*));
+    MALLOCARRAY(input_text, maxlines);
     if (input_text == NULL)
         pm_error("out of memory");
 
@@ -407,10 +408,9 @@ get_text(const char cmdline_text[], struct font * const fn,
                 if(input_text == NULL)
                     pm_error( "out of memory" );
             }
-            input_text[*linesP] = (char*) malloc(strlen(buf) + 1);
+            input_text[*linesP] = strdup(buf);
             if (input_text[*linesP] == NULL)
                 pm_error( "out of memory" );
-            strcpy(input_text[*linesP], buf);
             ++(*linesP);
         }
     }

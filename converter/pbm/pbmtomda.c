@@ -24,6 +24,7 @@
 #include <string.h>
 
 #include "pbm.h"
+#include "mallocvar.h"
 
 /* I'm being somewhat conservative in the PBM -> MDA translation. I output 
  * only the MD2 format and don't allow RLE over the ends of lines.
@@ -68,7 +69,7 @@ do_translation(bit ** const bits,
 
     int const step = bScale ? 2 : 1;
 
-    mdrow = malloc(nOutCols);
+    MALLOCARRAY(mdrow, nOutCols);
 
     if (mdrow == NULL)
         pm_error("Not enough memory for conversion.");

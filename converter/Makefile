@@ -11,4 +11,7 @@ SUBDIRS = pbm pgm ppm other
 
 all: $(SUBDIRS:%=%/all)
 
+SCRIPTS = 
+BINARIES =
+
 include $(SRCDIR)/Makefile.common

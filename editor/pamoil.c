@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include "pam.h"
-
+#include "mallocvar.h"
 
 static void 
 convertRow(struct pam const inpam, tuple ** const tuples,
@@ -112,7 +112,9 @@ main(int argc, char *argv[] ) {
     tuples = pnm_readpam(ifp, &inpam, sizeof(inpam));
     pm_close(ifp);
 
-    hist = malloc((inpam.maxval + 1) * sizeof(sample));
+    MALLOCARRAY(hist, inpam.maxval + 1);
+    if (hist == NULL)
+        pm_error("Unable to allocate memory for histogram.");
 
     outpam = inpam; outpam.file = stdout;
 

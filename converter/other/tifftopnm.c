@@ -52,6 +52,7 @@
 #include <string.h>
 #include "pnm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 #ifdef VMS
 #ifdef SYSV
@@ -717,7 +718,7 @@ convertRasterByRows(FILE *         const imageoutFile,
     if (scanbuf == NULL)
         pm_error("can't allocate memory for scanline buffer");
 
-    samplebuf = (unsigned int *) malloc(cols * sizeof(samplebuf[0]) * spp);
+    MALLOCARRAY(samplebuf, cols * spp);
     if (samplebuf == NULL)
         pm_error ("can't allocate memory for row buffer");
 
@@ -854,13 +855,12 @@ convertRasterInMemory(FILE *         const imageoutFile,
             pm_message(emsg);
             *statusP = CONV_UNABLE;
         } else {
-            unsigned int const rasterSize = cols * rows * sizeof(uint32);
             uint32* raster ;
 
-            raster = (uint32 *) malloc(rasterSize);
+            MALLOCARRAY(raster, cols * rows);
             if (raster == NULL) {
-                pm_message("Unable to allocate %u bytes of memory to hold "
-                           "raster.", rasterSize);
+                pm_message("Unable to allocate space for a raster of %u "
+                           "pixels.", cols * rows);
                 *statusP = CONV_OOM;
             } else {
                 int const stopOnErrorFalse = FALSE;

@@ -59,10 +59,8 @@ set widths=()
 set heights=()
 
 for i in ${files[@]}; do
-    widths=(${widths[*]} `egrep -v '^#' $i | head -2 | tail -1 | \
-            sed 's/ .*//'` )
-    heights=(${heights[*]} `egrep -v '^#' $i | head -2 | tail -1 | \
-            sed 's/.* //'` )
+    widths=(${widths[*]} `grep -v '^#' $i | sed '1d; s/ .*//; 2q'`)
+    heights=(${heights[*]} `grep -v '^#' $i | sed '1d; s/.* //; 2q'`)
 done
 
 #all=`tempfile -p pqa.all -m 600`

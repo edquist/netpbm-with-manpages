@@ -16,6 +16,7 @@
 */
 #include "pnm.h"
 #include "sgi.h"
+#include "mallocvar.h"
 
 /*#define DEBUG*/
 
@@ -35,8 +36,6 @@ static void write_channels ARGS((int cols, int rows, int channels, void (*put) A
 static long * build_channels ARGS((FILE *ifp, int cols, int rows, xelval maxval, int format, int bpc, int channels));
 static ScanElem *compress ARGS((ScanElem *temp, int row, int rows, int cols, int chan_no, long *table, int bpc));
 static int rle_compress ARGS((ScanElem *inbuf, int cols));
-static void * xmalloc ARGS((int bytes));
-#define MALLOC(n, type)     (type *)xmalloc((n) * sizeof(type))
 
 #define WORSTCOMPR(x)   (2*(x) + 2)
 
@@ -214,21 +213,6 @@ write_channels(cols, rows, channels, put)
     }
 }
 
-static void *
-xmalloc(bytes)
-    int bytes;
-{
-    void *mem;
-
-    if( bytes == 0 )
-        return NULL;
-
-    mem = malloc(bytes);
-    if( mem == NULL )
-        pm_error("out of memory allocating %d bytes", bytes);
-    return mem;
-}
-
 static void
 put_big_short(short s)
 {
@@ -266,13 +250,13 @@ build_channels(FILE *ifp, int cols, int rows, xelval maxval,
 #endif
 
     if( storage != STORAGE_VERBATIM ) {
-        table = MALLOC(channels * rows, long);
-        rletemp = MALLOC(WORSTCOMPR(cols), ScanElem);
+        MALLOCARRAY_NOFAIL(table, channels * rows);
+        MALLOCARRAY_NOFAIL(rletemp, WORSTCOMPR(cols));
     }
-    temp = MALLOC(cols, ScanElem);
+    MALLOCARRAY_NOFAIL(temp, cols);
 
     for( i = 0; i < channels; i++ )
-        channel[i] = MALLOC(rows, ScanLine);
+        MALLOCARRAY_NOFAIL(channel[i], rows);
 
     for( row = 0, sgirow = rows-1; row < rows; row++, sgirow-- ) {
         pnm_readpnmrow(ifp, pnmrow, cols, maxval, format);
@@ -315,13 +299,14 @@ compress(temp, row, rows, cols, chan_no, table, bpc)
         case STORAGE_VERBATIM:
             channel[chan_no][row].length = cols;
             channel[chan_no][row].data = temp;
-            temp = MALLOC(cols, ScanElem);
+            MALLOCARRAY_NOFAIL(temp, cols);
             break;
         case STORAGE_RLE:
             tabrow = chan_no * rows + row;
-            len = rle_compress(temp, cols);     /* writes result into rletemp */
+            len = rle_compress(temp, cols);    /* writes result into rletemp */
             channel[chan_no][row].length = len;
-            channel[chan_no][row].data = p = MALLOC(len, ScanElem);
+            MALLOCARRAY(p, len);
+            channel[chan_no][row].data = p;
             for( i = 0; i < len; i++, p++ )
                 *p = rletemp[i];
             table[tabrow] = len * bpc;

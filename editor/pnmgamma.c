@@ -14,6 +14,7 @@
 #include <ctype.h>
 #include "pnm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 enum transferFunction {XF_EXP, XF_CIERAMP, XF_SRGBRAMP};
 
@@ -273,9 +274,9 @@ createGammaTables(bool const ungamma,
                   xelval **rtableP, xelval **gtableP, xelval **btableP) {
 
     /* Allocate space for the tables. */
-    *rtableP = (xelval*) malloc( (maxval+1) * sizeof(xelval) );
-    *gtableP = (xelval*) malloc( (maxval+1) * sizeof(xelval) );
-    *btableP = (xelval*) malloc( (maxval+1) * sizeof(xelval) );
+    MALLOCARRAY(*rtableP, maxval+1);
+    MALLOCARRAY(*gtableP, maxval+1);
+    MALLOCARRAY(*btableP, maxval+1);
     if (*rtableP == NULL || *gtableP == NULL || *btableP == NULL)
         pm_error( "out of memory" );
 

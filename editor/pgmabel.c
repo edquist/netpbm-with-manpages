@@ -39,6 +39,7 @@ static const char* const version="$VER: pgmabel 1.009 (24 Jan 2002)";
 #include <math.h>
 #include <stdlib.h>   /* for calloc */
 #include "pgm.h"
+#include "mallocvar.h"
 
 #ifndef PID2          /*  PI/2 (on AMIGA always defined) */
 #define PID2    1.57079632679489661923  
@@ -101,7 +102,7 @@ abel ( float *y, int N, double *adl)
     double *rho, *rhop;       /* results and new index                       */
     float  *yp;               /* new indizes for the y-array                 */
 
-    rho = (double *) malloc( N*sizeof(double)); /* memory for  temporary     */
+    MALLOCARRAY(rho, N);
     if( !rho )
         pm_error( "out of memory" );
     rhop = rho;
@@ -261,7 +262,7 @@ int main( argc, argv )
     if( !ardl )
         pm_error( "out of memory" );
 
-    trow = (float *) malloc(cols*sizeof(float));     /* allocate a temp-row  */
+    MALLOCARRAY(trow, cols);
     if( !trow )
         pm_error( "out of memory" );
 

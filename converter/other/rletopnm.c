@@ -47,6 +47,7 @@
 #include <rle.h>
 #include "pnm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 #define VPRINTF if (cmdline.verbose || cmdline.headerdump) fprintf
 #define GRAYSCALE   001	/* 8 bits, no colormap */
@@ -187,7 +188,7 @@ write_ppm_data(FILE *imageout_file, FILE *alpha_file)
    pixelrow = ppm_allocrow(width);
    alpharow = pgm_allocrow(width);
 
-   scanlines = (rle_pixel ***)malloc( height * sizeof(rle_pixel **) );
+   MALLOCARRAY(scanlines, height);
    RLE_CHECK_ALLOC( hdr.cmd, scanlines, "scanline pointers" );
 
    for ( scan = 0; scan < height; scan++ )
@@ -286,7 +287,7 @@ write_pgm_data(FILE *imageout_file, FILE *alpha_file)
    pixelrow = pgm_allocrow(width);
    alpharow = pgm_allocrow(width);
 
-   scanlines = (rle_pixel ***)malloc( height * sizeof(rle_pixel **) );
+   MALLOCARRAY(scanlines, height);
    RLE_CHECK_ALLOC( hdr.cmd, scanlines, "scanline pointers" );
 
    for ( scan = 0; scan < height; scan++ )

@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "ppm.h"
+#include "mallocvar.h"
 
 /* Different types of object we support */
 typedef enum
@@ -136,23 +137,25 @@ double red, green, blue;
 }
 
 
-/* Save binary data in Object */
-static SKL_OBJ *save_bin_data (ndat,bdat)
-int ndat;
-char *bdat;
+static SKL_OBJ *
+save_bin_data(int    const ndat, 
+              char * const bdat) {
 
-{SKL_OBJ *obj;
+    /* Save binary data in Object */
 
- obj = (SKL_OBJ *)malloc (sizeof (SKL_OBJ) + ndat);
- if (obj != NULL)
- {
-   obj->otyp = BDATA;
-   obj->odata.bin_data.ndat = ndat;
-   obj->odata.bin_data.bdat = ((char *)(obj))+sizeof (SKL_OBJ);
-   memcpy (obj->odata.bin_data.bdat,bdat,ndat);
- }
- return (obj);
+    SKL_OBJ *obj;
+
+    obj = (SKL_OBJ *)malloc (sizeof (SKL_OBJ) + ndat);
+    if (obj != NULL)
+    {
+        obj->otyp = BDATA;
+        obj->odata.bin_data.ndat = ndat;
+        obj->odata.bin_data.bdat = ((char *)(obj))+sizeof (SKL_OBJ);
+        memcpy (obj->odata.bin_data.bdat,bdat,ndat);
+    }
+    return (obj);
 }
+
 
 
 /* Save integer color data in Object */

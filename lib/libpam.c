@@ -8,6 +8,7 @@
 #include <string.h>
 #include <limits.h>
 
+#include "mallocvar.h"
 #include "nstring.h"
 #include "pam.h"
 #include "ppm.h"
@@ -247,7 +248,7 @@ pnm_allocpamarray(const struct pam * const pamP) {
        by allocating one large chunk.
        */
     
-    tuplearray = malloc(pamP->height * sizeof(tuple*));
+    MALLOCARRAY(tuplearray, pamP->height);
     if (tuplearray == NULL) 
         pm_error("Out of memory allocating the row pointer section of "
                  "a %u row array", pamP->height);

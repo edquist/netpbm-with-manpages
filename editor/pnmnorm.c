@@ -29,6 +29,7 @@
 
 #include "pnm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 enum brightMethod {BRIGHT_MAX, BRIGHT_LUMIN};
 
@@ -263,7 +264,7 @@ computeEndValues(FILE *   const ifp,
 -----------------------------------------------------------------------------*/
     unsigned int * hist;  /* malloc'ed */
 
-    hist = malloc((PNM_OVERALLMAXVAL+1)*sizeof(hist[0]));
+    MALLOCARRAY(hist, PNM_OVERALLMAXVAL+1);
 
     if (hist == NULL)
         pm_error("Unable to allocate storage for intensity histogram.");

@@ -31,6 +31,7 @@
 
 #include "winico.h"
 #include "ppm.h"
+#include "mallocvar.h"
 
 #define MAJVERSION 0
 #define MINVERSION 3
@@ -101,7 +102,13 @@ writeU4 (u4 const v) {
 
 static MS_Ico 
 createIconFile (void) {
-   MS_Ico MSIconData = malloc( sizeof (* MSIconData) );
+   MS_Ico MSIconData;
+   
+   MALLOCVAR(MSIconData);
+
+   if (MSIconData == NULL)
+       pm_error("out of memory");
+
    MSIconData->reserved     = 0;
    MSIconData->type         = 1;
    MSIconData->count        = 0;
@@ -119,23 +126,35 @@ createAndBitmap (gray ** const ba, int const cols, int const rows,
     * How wide should the u1 string for each row be?
     * each byte is 8 pixels, but must be a multiple of 4 bytes.
     */
-   ICON_bmp icBitmap = malloc ( sizeof (* icBitmap) );
+   ICON_bmp icBitmap;
    int xBytes,y,x;
    int wt = cols;
    u1 ** rowData;
+
+   MALLOCVAR(icBitmap);
+   if (icBitmap == NULL)
+       pm_error("out of memory");
+
    wt >>= 3;
    if (wt & 3) {
       wt = (wt & ~3) + 4;
    }
    xBytes = wt;
-   rowData = malloc ( rows * sizeof (char *));
+   MALLOCARRAY(rowData, rows);
+   if (rowData == NULL)
+       pm_error("out of memory");
    icBitmap->xBytes = xBytes;
    icBitmap->data   = rowData;
    icBitmap->size   = xBytes * rows;
    for (y=0;y<rows;y++) {
-      u1 * row = malloc ( xBytes * sizeof (u1));
+      u1 * row;
       int byteOn = 0;
       int bitOn = 128;
+
+      MALLOCARRAY(row, xBytes);
+      if (row == NULL)
+          pm_error("out of memory");
+
       memset (row, 0, xBytes);
       rowData[rows-y-1] = row;
       /* 
@@ -179,24 +198,35 @@ create1Bitmap (pixel ** const pa, int const cols, int const rows,
     * How wide should the u1 string for each row be?
     * each byte is 8 pixels, but must be a multiple of 4 bytes.
     */
-   ICON_bmp icBitmap = malloc ( sizeof (* icBitmap) );
+   ICON_bmp icBitmap;
    int xBytes,y,x;
    int wt = cols;
    u1 ** rowData;
+
+   MALLOCVAR(icBitmap);
+   if (icBitmap != NULL)
+       pm_error("out of memory");
+   
    wt >>= 3;
    if (wt & 3) {
       wt = (wt & ~3) + 4;
    }
    xBytes = wt;
-   rowData = malloc ( rows * sizeof (char *));
+   MALLOCARRAY(rowData, rows);
+   if (rowData == NULL)
+       pm_error("out of memory");
    icBitmap->xBytes = xBytes;
    icBitmap->data   = rowData;
    icBitmap->size   = xBytes * rows;
    for (y=0;y<rows;y++) {
-      u1 * row = malloc ( xBytes * sizeof (u1));
+      u1 * row;
       int byteOn = 0;
       int bitOn = 128;
       int value;
+      
+      MALLOCARRAY(row, xBytes);
+      if (row == NULL)
+          pm_error("out of memory");
       memset (row, 0, xBytes);
       rowData[rows-y-1] = row;
       /* 
@@ -236,25 +266,37 @@ create4Bitmap (pixel ** const pa, int const cols, int const rows,
     * How wide should the u1 string for each row be?
     * each byte is 8 pixels, but must be a multiple of 4 bytes.
     */
-   ICON_bmp icBitmap = malloc ( sizeof (* icBitmap) );
+   ICON_bmp icBitmap;
    int xBytes,y,x;
    int wt = cols;
    u1 ** rowData;
+
+   MALLOCVAR(icBitmap);
+   if (icBitmap == NULL)
+       pm_error("out of memory");
+
    wt >>= 1;
    if (wt & 3) {
       wt = (wt & ~3) + 4;
    }
    xBytes = wt;
-   rowData = malloc ( rows * sizeof (char *));
+   MALLOCARRAY(rowData, rows);
+   if (rowData == NULL)
+       pm_error("out of memory");
    icBitmap->xBytes = xBytes;
    icBitmap->data   = rowData;
    icBitmap->size   = xBytes * rows;
 
    for (y=0;y<rows;y++) {
-      u1 * row = malloc ( xBytes * sizeof (u1));
+      u1 * row;
       int byteOn = 0;
       int nibble = 1;   /* high nibble = 1, low nibble = 0; */
       int value;
+
+      MALLOCARRAY(row, xBytes);
+      if (row == NULL)
+          pm_error("out of memory");
+
       memset (row, 0, xBytes);
       rowData[rows-y-1] = row;
       /* 
@@ -291,21 +333,32 @@ create8Bitmap (pixel ** const pa, int const cols, int const rows,
     * How wide should the u1 string for each row be?
     * each byte is 8 pixels, but must be a multiple of 4 bytes.
     */
-   ICON_bmp icBitmap = malloc ( sizeof (* icBitmap) );
+   ICON_bmp icBitmap;
    int xBytes,y,x;
    int wt = cols;
    u1 ** rowData;
+
+   MALLOCVAR(icBitmap);
+   if (icBitmap == NULL)
+       pm_error("out of memory");
+
    if (wt & 3) {
       wt = (wt & ~3) + 4;
    }
    xBytes = wt;
-   rowData = malloc ( rows * sizeof (char *));
+   MALLOCARRAY(rowData, rows);
+   if (rowData == NULL)
+       pm_error("out of memory");
    icBitmap->xBytes = xBytes;
    icBitmap->data   = rowData;
    icBitmap->size   = xBytes * rows;
 
    for (y=0;y<rows;y++) {
-      u1 * row = malloc ( xBytes * sizeof (u1));
+      u1 * row;
+
+      MALLOCARRAY(row, xBytes);
+      if (row == NULL)
+          pm_error("out of memory");
       memset (row, 0, xBytes);
       rowData[rows-y-1] = row;
       /* 
@@ -325,7 +378,13 @@ create8Bitmap (pixel ** const pa, int const cols, int const rows,
 static IC_InfoHeader 
 createInfoHeader(IC_Entry const entry, ICON_bmp const xbmp,
                  ICON_bmp const abmp) {
-   IC_InfoHeader ih  = malloc ( sizeof (* ih) );
+   IC_InfoHeader ih;
+   
+   MALLOCVAR(ih);
+
+   if (ih == NULL)
+       pm_error("out of memory");
+
    ih->size          = 40;
    ih->width         = entry->width;
    ih->height        = entry->height * 2;  
@@ -344,9 +403,16 @@ createInfoHeader(IC_Entry const entry, ICON_bmp const xbmp,
 
 static IC_Palette 
 createCleanPalette(void) {
-   IC_Palette palette = malloc ( sizeof (* palette) );
+   IC_Palette palette;
    int x;
-   palette->colors = malloc (MAXCOLORS * sizeof(IC_Color *));
+   
+   MALLOCVAR(palette);
+   if (palette == NULL)
+       pm_error("out of memory");
+
+   MALLOCARRAY(palette->colors, MAXCOLORS);
+   if (palette->colors == NULL)
+       pm_error("out of memory");
    for (x=0;x<MAXCOLORS;x++ ){
       palette->colors[x] = NULL;
    }
@@ -358,11 +424,15 @@ createCleanPalette(void) {
 static void 
 addColorToPalette(IC_Palette const palette, int const i,
                   int const r, int const g, int const b) {
-   palette->colors[i] = malloc ( sizeof (* palette->colors[i]) );
-   palette->colors[i]->red      = r;
-   palette->colors[i]->green    = g;
-   palette->colors[i]->blue     = b;
-   palette->colors[i]->reserved = 0;
+
+    MALLOCVAR(palette->colors[i]);
+    if (palette->colors[i] == NULL)
+        pm_error("out of memory");
+
+    palette->colors[i]->red      = r;
+    palette->colors[i]->green    = g;
+    palette->colors[i]->blue     = b;
+    palette->colors[i]->reserved = 0;
 }
 
 
@@ -396,7 +466,7 @@ static void
 addEntryToIcon (MS_Ico const MSIconData, const char * const xorPPM,
                 const char * const andPGM) {
 
-   IC_Entry entry = malloc ( sizeof (* entry) );
+   IC_Entry entry;
    FILE * xorfile;
    FILE * andfile;
    pixel ** xorPPMarray;
@@ -413,6 +483,11 @@ addEntryToIcon (MS_Ico const MSIconData, const char * const xorPPM,
    
    pixval xorMaxval;
    gray andMaxval;
+
+   MALLOCVAR(entry);
+   if (entry == NULL)
+       pm_error("out of memory");
+
    /*
     * Read the xor PPM.
     */

@@ -24,47 +24,74 @@ do Floyd-Steinberg.
 
 #include "ppm.h"
 #include "ppmfloyd.h"
+#include "mallocvar.h"
 
 static void fs_adjust ARGS((ppm_fs_info *fi, int col));
 
 
-ppm_fs_info *
-ppm_fs_init(int cols, pixval maxval, int flags)
-{
-    ppm_fs_info *fi;
-    int i;
+static ppm_fs_info *
+allocateFi(int const cols) {
 
-    if( (fi = (ppm_fs_info *)malloc(sizeof(ppm_fs_info))) &&
-        (fi->thisrederr   = (long *)malloc((cols+2) * sizeof(long))) &&
-        (fi->thisgreenerr = (long *)malloc((cols+2) * sizeof(long))) &&
-        (fi->thisblueerr  = (long *)malloc((cols+2) * sizeof(long))) &&
-        (fi->nextrederr   = (long *)malloc((cols+2) * sizeof(long))) &&
-        (fi->nextgreenerr = (long *)malloc((cols+2) * sizeof(long))) &&
-        (fi->nextblueerr  = (long *)malloc((cols+2) * sizeof(long))) ) {
+    ppm_fs_info * fi;
 
-        fi->lefttoright = 1;
-        fi->cols = cols;
-        fi->maxval = maxval;
-        fi->flags = flags;
-
-        if( flags & FS_RANDOMINIT ) {
-            srand((int)(time(0) ^ getpid()));
-            for( i = 0; i < cols +2; i++ ) {
-                /* random errors in [-1..+1] */
-                fi->thisrederr[i]   = rand() % 32 - 16;
-                fi->thisgreenerr[i] = rand() % 32 - 16;
-                fi->thisblueerr[i]  = rand() % 32 - 16;
-            }
-        }
-        else {
-            for( i = 0; i < cols + 2; i++ )
-                fi->thisrederr[i] = fi->thisgreenerr[i] = 
-                    fi->thisblueerr[i] = 0;
-        }
+    MALLOCVAR(fi);
+    
+    if (fi != NULL) {
+        MALLOCARRAY(fi->thisrederr  , cols + 2);
+        MALLOCARRAY(fi->thisgreenerr, cols + 2);
+        MALLOCARRAY(fi->thisblueerr , cols + 2);
+        MALLOCARRAY(fi->nextrederr  , cols + 2);
+        MALLOCARRAY(fi->nextgreenerr, cols + 2);
+        MALLOCARRAY(fi->nextblueerr , cols + 2);
+        
+        if (fi->thisrederr   == NULL || 
+            fi->thisgreenerr == NULL || 
+            fi->thisblueerr  == NULL ||
+            fi->nextrederr   == NULL || 
+            fi->nextgreenerr == NULL || 
+            fi->nextblueerr  == NULL)
+            pm_error("out of memory allocating "
+                     "Floyd-Steinberg control structure");
     } else
         pm_error("out of memory allocating Floyd-Steinberg control structure");
+
+    return(fi);
+}
+
+
+
+ppm_fs_info *
+ppm_fs_init(int cols, pixval maxval, int flags) {
+
+    ppm_fs_info *fi;
+    
+    fi = allocateFi(cols);
+
+    fi->lefttoright = 1;
+    fi->cols = cols;
+    fi->maxval = maxval;
+    fi->flags = flags;
+    
+    if( flags & FS_RANDOMINIT ) {
+        unsigned int i;
+        srand((int)(time(0) ^ getpid()));
+        for( i = 0; i < cols +2; i++ ) {
+            /* random errors in [-1..+1] */
+            fi->thisrederr[i]   = rand() % 32 - 16;
+            fi->thisgreenerr[i] = rand() % 32 - 16;
+            fi->thisblueerr[i]  = rand() % 32 - 16;
+        }
+    }
+    else {
+        unsigned int i;
+
+        for( i = 0; i < cols + 2; i++ )
+            fi->thisrederr[i] = fi->thisgreenerr[i] = 
+                fi->thisblueerr[i] = 0;
+    }
     return fi;
 }
+
 
 
 void

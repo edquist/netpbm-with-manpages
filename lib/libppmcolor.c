@@ -15,6 +15,7 @@
 #include <string.h>
 #include "ppm.h"
 #include "colorname.h"
+#include "mallocvar.h"
 
 
 
@@ -314,7 +315,8 @@ ppm_readcolornamefile(const char *      const fileName,
     FILE * colorFile;
 
     cht = ppm_alloccolorhash();
-    colornames = malloc(MAXCOLORNAMES * sizeof(colornames[0]));
+
+    MALLOCARRAY(colornames, MAXCOLORNAMES);
 
     if (colornames == NULL)
         pm_error("Unable to allocate space for colorname table.");

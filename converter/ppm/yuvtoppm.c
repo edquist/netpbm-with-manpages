@@ -21,6 +21,7 @@
 */
 
 #include "ppm.h"
+#include "mallocvar.h"
 
 /* x must be signed for the following to work correctly */
 #define limit(x) ((((x)>0xffffff)?0xff0000:(((x)<=0xffff)?0:(x)&0xff0000))>>16)
@@ -71,7 +72,9 @@ main(argc, argv)
 
 	ppm_writeppminit(stdout, cols, rows, (pixval) 255, 0);
 	pixrow = ppm_allocrow(cols);
-	yuvbuf = malloc(((cols+1)/2)*sizeof(struct yuv));
+    MALLOCARRAY(yuvbuf, (cols+1)/2);
+    if (yuvbuf == NULL)
+        pm_error("Unable to allocate YUV buffer for %d columns.", cols);
 
 	for (row = 0; row < rows; ++row) {
 		int    col;

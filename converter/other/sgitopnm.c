@@ -18,6 +18,7 @@
 */
 #include "pnm.h"
 #include "sgi.h"
+#include "mallocvar.h"
 #ifndef VMS
 #include <unistd.h>
 #endif
@@ -44,8 +45,6 @@ static long get_big_long ARGS((FILE *f));
 static short get_big_short ARGS((FILE *f));
 static short get_byte_as_short ARGS((FILE *f));
 static void readerr ARGS((FILE *f));
-static void * xmalloc ARGS((int bytes));
-#define MALLOC(n, type)     (type *)xmalloc((n) * sizeof(type))
 static const char *
 compression_name(char compr);
 static void       read_bytes ARGS((FILE *ifp, int n, char *buf));
@@ -142,7 +141,7 @@ read_header(ifp, channel)
 {
     Header *head;
 
-    head = MALLOC(1, Header);
+    MALLOCVAR_NOFAIL(head);
 
     head->magic     = get_big_short(ifp);
     head->storage   = get_byte(ifp);
@@ -218,7 +217,7 @@ read_table(ifp, tablen)
     TabEntry *table;
     int i;
 
-    table = MALLOC(tablen, TabEntry);
+    MALLOCARRAY_NOFAIL(table, tablen);
 
 #ifdef DEBUG
     pm_message("reading offset table");
@@ -253,12 +252,13 @@ read_channels(ifp, head, table, func, ochan)
 
     if (ochan < 0) {
         maxchannel = (head->zsize < 3) ? head->zsize : 3;
-        image = MALLOC(head->ysize * maxchannel, ScanLine);
+        MALLOCARRAY_NOFAIL(image, head->ysize * maxchannel);
     } else {
         maxchannel = ochan + 1;
-        image = MALLOC(head->ysize, ScanLine);
+        MALLOCARRAY_NOFAIL(image, head->ysize);
     }
-    if( table ) temp = MALLOC(WORSTCOMPR(head->xsize), ScanElem);
+    if ( table ) 
+        MALLOCARRAY_NOFAIL(temp, WORSTCOMPR(head->xsize));
 
     for( channel = 0; channel < maxchannel;  channel++ ) {
 #ifdef DEBUG
@@ -270,7 +270,7 @@ read_channels(ifp, head, table, func, ochan)
             sgi_index = channel * head->ysize + row;
             iindex = (ochan < 0) ? sgi_index : row;
             if (ochan < 0 || ochan == channel)
-                image[iindex] = MALLOC(head->xsize, ScanElem);
+                MALLOCARRAY_NOFAIL(image[iindex], head->xsize);
 
             if( table ) {
                 if (channel < ochan)
@@ -279,7 +279,8 @@ read_channels(ifp, head, table, func, ochan)
                 offset = table[sgi_index].start;
                 length = table[sgi_index].length;
                 if( head->bpc == 2 )
-                    length /= 2;   /* doc says length is in bytes, we are reading words */
+                    length /= 2;   
+                    /* doc says length is in bytes, we are reading words */
                 if( fseek(ifp, offset, SEEK_SET) != 0 )
                     pm_error("seek error for offset %ld", offset);
 
@@ -444,22 +445,6 @@ get_byte_as_short(ifp)
     FILE *ifp;
 {
     return (short)get_byte(ifp);
-}
-
-
-static void *
-xmalloc(bytes)
-    int bytes;
-{
-    void *mem;
-
-    if( bytes == 0 )
-        return NULL;
-
-    mem = malloc(bytes);
-    if( mem == NULL )
-        pm_error("out of memory allocating %d bytes", bytes);
-    return mem;
 }
 
 

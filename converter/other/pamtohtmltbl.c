@@ -4,6 +4,7 @@
 
 #include "pam.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 struct cmdlineInfo {
     /* All the information the user supplied in the command line,
@@ -174,12 +175,12 @@ allocOutputtedArray(unsigned int const width, unsigned int const height) {
     bool ** outputted;
     unsigned int row;
 
-    outputted = malloc(height * sizeof(*outputted));
+    MALLOCARRAY(outputted, height);
     if (outputted == NULL)
-            pm_error("Unable to allocate space for 'outputted' array");
+        pm_error("Unable to allocate space for 'outputted' array");
 
     for (row = 0; row < height; ++row) {
-        outputted[row] = malloc(width * sizeof(**outputted));
+        MALLOCARRAY(outputted[row], width);
         if (outputted[row] == NULL)
             pm_error("Unable to allocate space for 'outputted' array");
     }

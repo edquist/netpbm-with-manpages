@@ -32,13 +32,15 @@ maintainer so it can be included in the next release.
 Netpbm does not contain interactive tools and doesn't have a graphical
 interface.
 
-Netpbm replaces the widely spread Pbmplus package (released December
-10, 1991).  A lot of improvements and additions have been made.  After
-the latest release of Pbmplus, a lot of additional filters began
-circulating on the net.  The aim of Netpbm was to collect these and to
-turn them into a package.  This work has been performed by programmers
-all over the world.  If _you_ have some code to add, please contact
-the Netpbm maintainer.
+Netpbm replaces the widely spread Pbmplus package (last released
+December 10, 1991).  A lot of improvements and additions have been
+made.  After the latest release of Pbmplus, a lot of additional
+filters began circulating on the net, which was a fairly novel state
+of affairs at the time.  The aim of Netpbm was to collect these and to
+turn them into a package, hence the name "Netpbm."  This work has been
+performed by programmers all over the world.  If _you_ have some code
+to add, please contact the Netpbm maintainer.
+
 
 USING NETPBM IN A WEBSITE
 -------------------------

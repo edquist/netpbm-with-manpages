@@ -1,5 +1,13 @@
 #!/usr/bin/perl -w
 
+##############################################################################
+#                         pnmquant 
+##############################################################################
+#  By Bryan Henderson, San Jose CA; December 2001.
+#
+#  Contributed to the public domain by its author.
+##############################################################################
+
 use strict;
 use English;
 use Getopt::Long;

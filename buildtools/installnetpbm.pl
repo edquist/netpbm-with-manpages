@@ -624,9 +624,15 @@ sub tryToCreateManwebConf($) {
 
 
 sub getWebdir($) {
-
     my ($manweb_conf_filename) = @_;
-
+#-----------------------------------------------------------------------------
+#  Return the value of the Manweb "web directory," as indicated by the
+#  Manweb configuration file $manweb_conf_filename.
+#
+#  If that file doesn't exist, or doesn't have a 'webdir' value, or
+#  the 'webdir' value is a chain of directories instead of just one,
+#  we return an undefined value.
+#-----------------------------------------------------------------------------
     my $webdir;
 
     my $success = open(MANWEB_CONF, "<$manweb_conf_filename");
@@ -644,7 +650,11 @@ sub getWebdir($) {
                 #It looks like "keyword=value"
                 my ($keyword, $value) = ($1, $2);
                 if ($keyword eq "webdir") {
-                    $webdir = $value;
+                    # We can't handle a multi-directory path; we're looking
+                    # only for a webdir statement naming a sole directory.
+                    if ($value !~ m{:}) {
+                        $webdir = $value;
+                    }
                 }
             }
         }
@@ -701,6 +711,7 @@ sub makeInManwebPath($) {
                 if (userWantsManwebSymlink($webdir, $netpbmWebdir)) {
                     my $old = "$netpbmWebdir/netpbm.url";
                     my $new = "$webdir/netpbm.url";
+                    mkdir($webdir);
                     my $success = symlink($old, $new);
                     if (!$success) {
                         print("Failed to create symbolic link from $new to " .

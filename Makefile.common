@@ -57,7 +57,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 17
+NETPBM_MINOR_RELEASE = 18
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -93,7 +93,7 @@ pm.h pbm.h pgm.h ppm.h pnm.h pam.h bitio.h pbmfont.h ppmcmap.h \
      pammap.h colorname.h ppmfloyd.h ppmdraw.h pm_system.h:%:$(SRCDIR)/lib/%
 	$(SYMLINK) $< $@
 
-nstring.h shhopt.h:%:$(SRCDIR)/lib/util/%
+nstring.h shhopt.h mallocvar.h:%:$(SRCDIR)/lib/util/%
 	$(SYMLINK) $< $@
 
 bmp.h tga.h:%:$(SRCDIR)/converter/%
@@ -121,10 +121,20 @@ config:
 %.c:%.l
 	$(LEX) -t $< >$(notdir $@)
 
-# Rule for objects.
+# Rule to make regular object files, e.g. pnmtojpeg.o.
+
 $(OBJECTS): %.o: %.c $(HEADERLINKS)
+#############################################################################
 # Note that the user may have configured -I options into CFLAGS or CPPFLAGS.
 # -I. is needed when builddir != srcdir
+# Note about -o: There used to be systems that couldn't handle a space
+# between flag and value.  But we found a Solaris gcc on 2003.09.02 that
+# actually fails _without_ the space (it invokes Solaris 'as' with the
+# following command, which generates a "no input filename" error:
+# '/usr/ccs/bin/as -V -Qy -s -o/tmp/hello.o /var/tmp/ccpiNnia.s')
+# This rule has had the space since way before that, so it looks like
+# the space is no longer a problem for anyone.
+#############################################################################
 	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDES) \
 	    $(CPPFLAGS) $(CFLAGS) $(CADD) -o $@ $<
 
@@ -189,8 +199,15 @@ $(PORTBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) -o $@ $@.o `$(LIBOPT) $(NETPBMLIB)` \
 	  $(LDFLAGS) $(LDLIBS) $(RPATH) $(LADD)
 
+# Same as above, but needing math functions:
+
+# Note that GNU C library sometimes defines math functions as inline
+# functions, so linking the math library isn't really necessary.  Late
+# model GNU C libraries do this only if you specify the -ffast-math Gcc
+# option (as told by the __FAST_MATH__ preprocessor macro).  Earlier
+# ones do it regardless of __FAST_MATH__.
+
 MATHLIB ?= -lm
-# Same as above, but needing math functions
 $(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
 	$(LD) -o $@ $@.o $(MATHLIB) `$(LIBOPT) $(NETPBMLIB)` \

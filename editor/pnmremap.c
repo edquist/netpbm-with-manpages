@@ -26,6 +26,7 @@
 #include "pam.h"
 #include "pammap.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 #define MAXCOLORS 32767u
 
@@ -227,18 +228,18 @@ initFserr(struct pam * const pamP, struct fserr * const fserrP) {
 
     unsigned int const fserrSize = pamP->width + 2;
 
-    fserrP->thiserr = malloc(pamP->depth * sizeof(long*));
+    MALLOCARRAY(fserrP->thiserr, pamP->depth);
     if (fserrP->thiserr == NULL)
         pm_error("Out of memory allocating Floyd-Steinberg structures");
-    fserrP->nexterr = malloc(pamP->depth * sizeof(long*));
+    MALLOCARRAY(fserrP->nexterr, pamP->depth);
     if (fserrP->nexterr == NULL)
         pm_error("Out of memory allocating Floyd-Steinberg structures");
     
     for (plane = 0; plane < pamP->depth; ++plane) {
-        fserrP->thiserr[plane] = (long*) malloc(fserrSize * sizeof(long));
+        MALLOCARRAY(fserrP->thiserr[plane], fserrSize);
         if (fserrP->thiserr[plane] == NULL)
             pm_error("Out of memory allocating Floyd-Steinberg structures");
-        fserrP->nexterr[plane] = (long*) malloc(fserrSize * sizeof(long));
+        MALLOCARRAY(fserrP->nexterr[plane], fserrSize);
         if (fserrP->nexterr[plane] == NULL)
             pm_error("Out of memory allocating Floyd-Steinberg structures");
     }

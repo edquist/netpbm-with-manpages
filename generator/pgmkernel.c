@@ -17,6 +17,7 @@
 
 #include <math.h>
 #include "pgm.h"
+#include "mallocvar.h"
 
 int
 main ( argc, argv )
@@ -67,7 +68,7 @@ main ( argc, argv )
     kycenter = (fysize - 1) / 2.0;
     ixsize = fxsize + 0.999;
     iysize = fysize + 0.999;
-    fkernel = (double *) malloc ((unsigned)(ixsize*iysize*sizeof(double)));
+    MALLOCARRAY(fkernel, ixsize * iysize);
     for (i = 0; i < iysize; i++) 
         for (j = 0; j < ixsize; j++) {
             fkernel[i*ixsize+j] = 1.0 / (1.0 + w * sqrt((double)

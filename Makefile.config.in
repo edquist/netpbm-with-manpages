@@ -114,15 +114,19 @@ LEX = flex
 # -ansi and -Werror should work too, but are not included
 # by default because there's no point in daring the build to fail.
 # -pedantic isn't a problem because it causes at worst a warning.
-#CFLAGS = -pedantic -O3 -Wall -Wno-uninitialized -Wmissing-declarations
+#CFLAGS = -O3 -fast-math -pedantic \
+#          -Wall -Wno-uninitialized -Wmissing-declarations
 # The merged programs have a main_XXX subroutine instead of main(),
 # which would cause a warning with -Wmissing-declarations
 #CFLAGS_MERGE = -Wno-missing-declarations
-# On DEC Tru64 4.0F (at least), you need -DLONG_32 for ppmtompeg.
+# A user of DEC Tru64 4.0F in May 2000 needed -DLONG_32 for ppmtompeg.
+# A user of Tru64 5.1A in July 2003 needed NOT to have -DLONG_32.  In
+# theory, you need this if on your system, long is 32 bits and int is not.
 #Tru64:
 #CFLAGS = -O2 -std1 -DLONG_32
+#CFLAGS = -O2 -std1
 #AIX:
-#CFLAGS= -O3 -D_ALL_SOURCE
+#CFLAGS= -O3
 #HP-UX:
 #CFLAGS= -O3 -fPIC
 #Amiga with GNU compiler:

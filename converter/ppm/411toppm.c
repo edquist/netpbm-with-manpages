@@ -60,6 +60,7 @@
 
 #include "ppm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 typedef unsigned char uint8;
 
@@ -148,20 +149,17 @@ AllocYCC(const int width, const int height,
          uint8 *** const orig_cbP) {
     int y;
 
-    *orig_yP = (uint8 **) malloc(sizeof(uint8 *) * height);
-    for (y = 0; y < height; y++) {
-        (*orig_yP)[y] = (uint8 *) malloc(sizeof(uint8) * width);
-    }
+    MALLOCARRAY_NOFAIL(*orig_yP, height);
+    for (y = 0; y < height; y++) 
+        MALLOCARRAY_NOFAIL((*orig_yP)[y], width);
 
-    *orig_crP = (uint8 **) malloc(sizeof(uint8 *) * height);
-    for (y = 0; y < height; y++) {
-        (*orig_crP)[y] = (uint8 *) malloc(sizeof(uint8) * width / 4);
-    }
+    MALLOCARRAY_NOFAIL(*orig_crP, height);
+    for (y = 0; y < height; y++) 
+        MALLOCARRAY_NOFAIL((*orig_crP)[y], width/4);
 
-    *orig_cbP = (uint8 **) malloc(sizeof(uint8 *) * height);
-    for (y = 0; y < height; y++) {
-        (*orig_cbP)[y] = (uint8 *) malloc(sizeof(uint8) * width / 4);
-    }
+    MALLOCARRAY_NOFAIL(*orig_cbP, height);
+    for (y = 0; y < height; y++) 
+        MALLOCARRAY_NOFAIL((*orig_cbP)[y], width/4);
 }
 
 
@@ -178,20 +176,17 @@ YUVtoPPM(const int width, const int height,
 
     /* first, allocate tons of memory */
 
-    Y = (int **) malloc(sizeof(int *) * height);
-    for (y = 0; y < height; y++) {
-        Y[y] = (int *) malloc(sizeof(int) * width);
-    }
+    MALLOCARRAY_NOFAIL(Y, height);
+    for (y = 0; y < height; y++) 
+        MALLOCARRAY_NOFAIL(Y[y], width);
     
-    U = (int **) malloc(sizeof(int *) * height);
-    for (y = 0; y < height; y++) {
-        U[y] = (int *) malloc(sizeof(int) * width / 4);
-    }
+    MALLOCARRAY_NOFAIL(U, height);
+    for (y = 0; y < height; y++) 
+        MALLOCARRAY_NOFAIL(U[y], width / 4);
 
-    V = (int **) malloc(sizeof(int *) * height);
-    for (y = 0; y < height; y++) {
-        V[y] = (int *) malloc(sizeof(int) * width / 4);
-    }
+    MALLOCARRAY_NOFAIL(V, height);
+    for (y = 0; y < height; y++) 
+        MALLOCARRAY_NOFAIL(V[y], width/4);
 
 	for ( y = 0; y < height; y ++ ) {
         int x;

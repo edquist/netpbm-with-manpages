@@ -248,13 +248,6 @@ extern int write();
 */
 #define A_STRERROR
 
-/* CONFIGURE: On small systems without VM it is possible that there is
-** enough memory for a large array, but it is fragmented.  So the usual
-** malloc( all-in-one-big-chunk ) fails.  With this option, if the first
-** method fails, pm_allocarray() tries to allocate the array row by row.
-*/
-/* #define A_FRAGARRAY */
-
 /* CONFIGURE: If your system has the setmode() function, set HAVE_SETMODE.
 ** If you do, and also the O_BINARY file mode, pm_init() will set the mode
 ** of stdin and stdout to binary for all Netpbm programs.

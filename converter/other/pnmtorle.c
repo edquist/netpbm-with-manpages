@@ -41,6 +41,7 @@
 #include <rle.h>
 #include <stdio.h>
 #include "pnm.h"
+#include "mallocvar.h"
 
 #define VPRINTF if (verbose || header) fprintf
 
@@ -134,7 +135,7 @@ write_rle_data()
  */
     /*xelrow = pnm_allowcrow(width);*/
     xelrow = (xel*) pm_allocrow( width, sizeof(xel) );
-    scanlines = (rle_pixel ***)malloc( height * sizeof(rle_pixel **) );
+    MALLOCARRAY(scanlines, height);
     RLE_CHECK_ALLOC( hdr.cmd, scanlines, "scanline pointers" );
 
     for ( scan = 0; scan < height; scan++ )

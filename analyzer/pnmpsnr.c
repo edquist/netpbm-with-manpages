@@ -66,7 +66,7 @@ validate_input(const struct pam pam1, const struct pam pam2) {
 static void
 psnr_color(tuple const tuple1, tuple const tuple2,
            double * const ySqDiffP, 
-           double * const crSqDiffP, double * const cbSqDiffP) {
+           double * const cbSqDiffP, double * const crSqDiffP) {
 
     double y1, y2, cb1, cb2, cr1, cr2;
     
@@ -96,12 +96,12 @@ reportPsnr(struct pam const pam1, struct pam const pam2,
         / square(pam1.maxval);
 
     if (color) {
-        double const crPsnr = crSumSqDiff 
-            / (pam1.width * pam1.height) 
-            / (pam1.maxval * pam2.maxval);
         double const cbPsnr = cbSumSqDiff 
             / (pam1.width * pam1.height) 
             / square(pam1.maxval);
+        double const crPsnr = crSumSqDiff 
+            / (pam1.width * pam1.height) 
+            / (pam1.maxval * pam2.maxval);
 
         pm_message("PSNR between %s and %s:", filespec1, filespec2);
         if (yPsnr > 1e-9)
@@ -180,8 +180,8 @@ main (int argc, char **argv) {
                 psnr_color(tuplerow1[col], tuplerow2[col], 
                            &ySqDiff, &cbSqDiff, &crSqDiff);
                 ySumSqDiff += ySqDiff;
-                crSumSqDiff += crSqDiff;
                 cbSumSqDiff += cbSqDiff;
+                crSumSqDiff += crSqDiff;
                 
             } else {
                 unsigned int yDiffSq;

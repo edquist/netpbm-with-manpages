@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include "pbm.h"
+#include "mallocvar.h"
 
 /* prototypes */
 void nextrow_pscale ARGS((FILE *ifd, int row));
@@ -109,8 +110,9 @@ main(argc, argv)
    pbm_readpbminit(ifd, &columns, &rows, &format) ;
 
    outrow = pbm_allocrow(columns*scale) ;
-   flags = (unsigned char *)malloc(sizeof(unsigned char)*columns) ;
-   if (flags == NULL) pm_perror("out of memory") ;
+   MALLOCARRAY(flags, columns);
+   if (flags == NULL) 
+       pm_error("out of memory") ;
 
    pbm_writepbminit(stdout, columns*scale, rows*scale, 0) ;
 

@@ -15,6 +15,7 @@
 */
 
 #include "pgm.h"
+#include "mallocvar.h"
 
 
 #define MAX2(a,b) ( ( (a)>(b) ) ? (a) : (b) )
@@ -65,12 +66,14 @@ int main( int argc, char** argv ){
   prevrow = pgm_allocrow( cols );
   thisrow = pgm_allocrow( cols );
   
-  countTile   = (int *) malloc( ( maxval + 1 ) * sizeof(int) );
-  countEdgeX  = (int *) malloc( ( maxval + 1 ) * sizeof(int) );
-  countEdgeY  = (int *) malloc( ( maxval + 1 ) * sizeof(int) );
-  countVertex = (int *) malloc( ( maxval + 1 ) * sizeof(int) );
+  MALLOCARRAY(countTile   , maxval + 1 );
+  MALLOCARRAY(countEdgeX  , maxval + 1 );
+  MALLOCARRAY(countEdgeY  , maxval + 1 );
+  MALLOCARRAY(countVertex , maxval + 1 );
  
-  if( !countVertex ) pm_error( "out of memory" );
+  if (countTile == NULL || countEdgeX == NULL || countEdgeY == NULL ||
+      countVertex == NULL)
+      pm_error( "out of memory" );
   
   for ( i = 0; i <= maxval; i++ ) countTile[i]   = 0;
   for ( i = 0; i <= maxval; i++ ) countEdgeX[i]  = 0;

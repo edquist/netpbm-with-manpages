@@ -11,254 +11,531 @@
 # documentation.  This software is provided "as is" without express or
 # implied warranty.
 
+function putInputIntoTempfile() {
+
+    # $1 is the input file specification
+    # $2 is the temporary file name
+    
+    rm -f "$2"
+    if [ "$1" = "-" ] ; then
+            cat > "$2"
+    else
+        if [ ! -e "$1" ] ; then
+            echo "$progname: '$1' does not exist." 1>&2
+            exit 1
+            fi
+        
+        if [ ! -f "$1" ] ; then
+            echo "$progname: '$1' is not a file" 1>&2
+            exit 1
+            fi
+        
+        if [ ! -r "$1" ] ; then
+            echo "$progname: '$1' is not readable" 1>&2
+            exit 1
+            fi
+        
+        if [ -z "$1" ] ; then
+            echo "$progname: '$1' is empty" 1>&2
+            exit 1
+            fi
+        
+        cat < "$1" > "$2"
+        fi
+}
+
+
+
+function setMimeType() {
+    # $1 is the file name
+
+    # Christos Zoulas's current 'file' (see Freshmeat) has the --mime option.
+
+    file --mime /dev/null >/dev/null 2>/dev/null
+    if [ $? -eq 0 ]; then
+        # Now that we know the --mime option exists, use it.
+        mimeType=`file --mime "$1" | cut -d: -f2-`
+    else
+        # file --mime failed; we don't know why, but we assume it's because it
+        # is a traditional 'file' program that doesn't have a --mime option.
+    mimeType="unknown"
+    fi
+}
+
+
+
+function computeTypeFromMimeType () {
+
+# $1 is the mime type string
+    
+    case "$1" in
+
+        image/jpeg )
+            type = "jfif"
+            ;;
+        image/gif )
+            type = "gif"
+            ;;
+        image/tiff )
+            type = "tiff"
+            ;;
+        image/bmp )
+            type = "bmp"
+            ;;
+        image/png )
+            type = "png"
+            ;;
+        image/x-portable-bitmap | image/x-portable-pixmap | \
+                image/x-portable-greymap)
+            type = "pnm"
+            ;;
+        image/x-xpm )
+            type = "xpm"
+            ;;
+        * )
+            filetype=unknown
+            ;;
+        esac
+}
+
+
+
+function computeTypeFromTypeDescription () {
+
+# $1 is the full description from 'file' of the file type
+
+    case "$1" in
+    
+        *PBM* | *PGM* | *PPM* )
+            filetype=pnm
+            ;;
+    
+        *JPEG* | *JFIF* )
+            filetype=jfif
+            ;;
+    
+        *PNG* )
+            filetype=png
+            ;;
+    
+        *GIF* )
+            filetype=gif
+            ;;
+    
+        *TIFF* )
+            filetype=tiff
+            ;;
+    
+        *PC*bitmap*data* )
+            filetype=bmp
+            ;;
+        
+        *uuencoded* )
+            filetype=uuencoded
+            ;;
+    
+        *bzip2*compressed*data* )
+            filetype=bzip2
+            ;;
+    
+        *bzip*compressed*data* )
+            filetype=bzip
+            ;;
+        
+        *gzip*compressed*data* )
+            filetype=gzip
+            ;;
+    
+        *compress* )
+            filetype=compress
+            ;;
+    
+        *btoa* )
+            filetype=btoa
+            ;;
+    
+        *Sun* | *rasterfile* )
+            filetype=rast
+            ;;
+    
+        *IFF*ILBM* )
+            filetype=ilbm
+            ;;
+    
+        *Lisp* )
+            filetype=lispm
+            ;;
+    
+        *PC*Paintbrush* )
+            filetype=pcx
+            ;;
+    
+        *Bennet* )
+            filetype=ybm
+            ;;
+    
+        *pixmap*image*text* )
+            filetype=xpm
+            ;;
+    
+        # This has to come after all other 'text' files, or you may be
+        # disappointed.
+        *text* )
+            filetype=text
+            ;;
+    
+        *MicroDesign* )
+            filetype=mda
+            ;;
+    
+        * )
+            filetype=unknown
+            ;;
+        esac
+}
+
+
+
+function computeTypeFromFilenameExtension () {
+# $1 is the filename extension (".gif", etc.)
+
+    case "$1" in
+
+        *.pbm | *.pbm.* | *.pgm | *.pgm.* | *.ppm | *.ppm.* )
+            filetype=pnm
+            ;;
+        *.JPEG | *.jpeg | *.jpg | *.JPG )
+            filetype=jfif
+            ;;
+        *.gif | *.gif.* )
+            filetype=gif
+            ;;
+        *.png | *.PNG )
+            filetype=png
+            ;;
+        *.tif | *.tif.* | *.tiff | *.tiff.* )
+            filetype=tiff
+            ;;
+        *.bmp )
+            filetype=bmp
+            ;;
+        *.x | *.x.* | *.xbm | *.xbm.* | *.x10bm | *.x10bm.* | \
+            *.x11bm | *.x11bm.* | *.bitmap | *.bitmap.* )
+            filetype=xbm
+            ;;
+        *.r | *.r.* | *.rast | *.rast.* )
+            filetype=rast
+            ;;
+        *.mac | *.mac.* | *.macp | *.macp.* )
+            filetype=macp
+            ;;
+        *.g3 | *.g3.* | *.fax | *.fax.* )
+            filetype=g3
+            ;;
+        *.xwd | *.xwd.* | *.x10wd | *.x10wd.* \
+                | *.x11wd | *.x11wd.* )
+            filetype=xwd
+            ;;
+        *.brush | *.brush.* )
+            filetype=brush
+            ;;
+        *.img | *.img.* )
+            filetype=gem
+            ;;
+        *.pcx | *.pcx.* )
+            filetype=pcx
+            ;;
+        *.pic | *.pic.* | *.pict | *.pict.* | *.pict2 | *.pict2.* )
+            filetype=pict
+            ;;
+        *.fs | *.fs.* | *.face | *.face.* )
+            filetype=fs
+            ;;
+        *.hips | *.hips.* )
+            filetype=hips
+            ;;
+        *.fits | *.fits.* )
+            filetype=fits
+            ;;
+        *.iff | *.iff.* | *.ilbm | *.ilbm.* )
+            filetype=ilbm
+            ;;
+        *.lispm | *.lispm.* )
+            filetype=lispm
+            ;;
+        *.mtv | *.mtv.* )
+            filetype=mtv
+            ;;
+        *.qrt | *.qrt.* )
+            filetype=qrt
+            ;;
+        *.tga | *.tga.* | *.targa | *.targa.* )
+            filetype=tga
+            ;;
+        *.xim | *.xim.* )
+            filetype=xim
+            ;;
+        *.xpm | *.xpm.* | *.xpm2 | *.xpm2.* )
+            filetype=xpm
+            ;;
+        *.pi1 | *.pi1.* )
+            filetype=pi1
+            ;;
+        *.pi3 | *.pi3.* )
+            filetype=pi3
+            ;;
+        *.spu | *.spu.* )
+            filetype=spu
+            ;;
+        *.spc | *.spc.* )
+            filetype=spc
+            ;;
+        *.ybm | *.ybm.* | *.face | *.face.* )
+            filetype=ybm
+            ;;
+        *.mda | *.mdp )
+            filetype=mda
+            ;;
+        * )
+            filetype=unknown
+            ;;
+        esac
+}
+
+
+
+function determineType () {
+
+# $1 is the name of the file that contains the subject file's contents
+# $2 is the mime type or "unknown"
+# $3 is the type description from 'file'
+
+    if [ "$2" = "unknown" ]; then
+        filetype="unknown"
+    else
+        computeTypeFromMimeType "$2"
+        fi
+
+    if [ "$filetype" = "unknown" ]; then
+        computeTypeFromTypeDescription "$3"
+        fi
+
+    if [ "$filetype" = "unknown" ]; then
+        computeTypeFromFilenameExtension "$4"
+        fi
+}
+
+
+
+function convertIt () {
+# Based on the file type computed, do the conversion
+
+# $1 is the input file name
+# $2 is our file type code
+
+case "$2" in
+
+    pnm )
+        cat "$file"
+        ;;
+
+    uuencoded )
+        newfile="/tmp/atn.decode.$$"
+        rm -f "$newfile"
+        (echo begin 600 $newfile; sed 1d < "$file") | uudecode
+        tmpfiles="$tmpfiles $newfile"
+        anytopnm "$newfile"
+        ;;
+
+    bzip2 )
+        bzip2 -dk < "$file" | anytopnm -
+        ;;
+
+    bzip )
+        bzip -dk < "$file" | anytopnm -
+        ;;
+
+    gzip )
+        gzip --decompress --to-stdout < "$file" | anytopnm -
+        ;;
+
+    compress )
+        uncompress -c < "$file" | anytopnm -
+        ;;
+
+    btoa )
+        atob < "$file" | anytopnm -
+        ;;
+
+    rast )
+        rasttopnm "$file"
+        ;;
+
+    gif )
+        giftopnm "$file"
+        ;;
+
+    tiff )
+        tifftopnm "$file"
+        ;;
+
+    ilbm )
+        ilbmtoppm "$file"
+        ;;
+
+    lispm )
+        lispmtopgm "$file"
+        ;;
+
+    pcx )
+        pcxtoppm "$file"
+        ;;
+
+    ybm )
+        ybmtopbm "$file"
+        ;;
+
+    xpm )
+        xpmtoppm < "$file"
+        ;;
+
+    # This has to come after all other 'text' files, or you may be
+    # disappointed.
+    text )
+        pbmtext -builtin fixed < "$file"
+        ;;
+
+    jfif )
+        jpegtopnm "$file"
+        ;;
+
+    png )
+        pngtopnm "$file"
+        ;;
+
+    mda )
+        mdatopbm -d -- "$file"
+        ;;
+
+    bmp )
+        bmptoppm "$file"
+        ;;
+    
+    xbm )
+        xbmtopbm "$file"
+        ;;
+    macp )
+        macptopbm "$file"
+        ;;
+    g3 )
+        g3topbm "$file"
+        ;;
+    xwd )
+        xwdtopnm "$file"
+        ;;
+    brush )
+        brushtopbm "$file"
+        ;;
+    img )
+        gemtopbm "$file"
+        ;;
+    pcx ) 
+        pcxtoppm "$file"
+        ;;
+    pict )
+        picttoppm "$file"
+        ;;
+    fs )
+        fstopgm "$file"
+        ;;
+    hips )
+        hipstopgm "$file"
+        ;;
+    fits )
+        fitstopnm "$file"
+        ;;
+    mtv )
+        mtvtoppm "$file"
+        ;;
+    qrt )
+        qrttoppm "$file"
+        ;;
+    tga )
+        tgatoppm "$file"
+        ;;
+    xim )
+        ximtoppm "$file"
+        ;;
+    pi1 )
+        pi1toppm "$file"
+        ;;
+    pi3 )
+        pi3topbm "$file"
+        ;;
+    spu )
+        sputoppm "$file"
+        ;;
+    spc )
+        spctoppm "$file"
+        ;;
+    * )
+        echo "$progname: INTERNAL ERROR.  Illegal value of filetype variable"
+        exit 1
+        ;;
+
+    esac
+}
+
+
+
+###############################################################################
+#                                MAINLINE
+###############################################################################
+
+progname=$0
+
 if [ $# -gt 1 ] ; then
-    echo "Usage: $0 infilename > outfilename.pnm" 1>&2
-    echo "       $0 - < infilename > outfilename.pnm" 1>&2
-    echo "  This will convert the input file into a PNM file" 1>&2
-    echo "  It automatically determines the format of the input file" 1>&2
-    echo "    with the 'file' command, and acts accordingly" 1>&2
-    echo "  If the infilename is a '-', uses standard input" 1>&2
+    echo "Too many arguments: $#.  The only valid argument is the" \
+         "input file name." 1>&2
     exit 1
+elif [ $# -eq 1 ] ; then
+    inputFile="$1"
+else
+    inputFile="-"
 fi
 
 tmpfiles=""
 
 # Take out all spaces
 # Find the filename extension for last-ditch efforts later
-fileextension=`echo "$1" | awk '{gsub(" ","");gsub(".*\\\\.",".");print}'`
+fileExtension=`echo "$inputFile" | \
+               awk '{gsub(" ","");gsub(".*\\\\.",".");print}'`
 
 # Sanitize the filename by making our own temporary files as safely as
 # possible.
 file="/tmp/atn.stdin.$$"
-rm -f "$file"
-if [ $# -eq 0 -o "$1" = "-" ] ; then
-	cat > "$file"
-else
-    if [ ! -e "$1" ] ; then
-        echo "$0: $1: No such file" 1>&2
-        exit 1
-    fi
-    
-    if [ ! -f "$1" ] ; then
-        echo "$0: $1: Not a file" 1>&2
-        exit 1
-    fi
-    
-    if [ ! -r "$1" ] ; then
-        echo "$0: $1: Not a readable file" 1>&2
-        exit 1
-    fi
-    
-    if [ -z "$1" ] ; then
-        echo "$0: $1: Empty file" 1>&2
-        exit 1
-    fi
-    
-    cat < "$1" > "$file"
-fi
+
+putInputIntoTempfile "$inputFile" "$file"
 
 tmpfiles="$tmpfiles $file"
 
+setMimeType "$file"
 
+typeDescription=`file "$file" | cut -d: -f2-`
 
-filetype=`file "$file" | cut -d: -f2-`
+determineType "$file" "$mimeType" "$typeDescription" "$fileExtension"
 
-case "$filetype" in
+if [ "$filetype" = "unknown" ]; then
+    echo "$progname: unknown file type.  " \
+        "'file' says mime type is '$mimeType', " 1>&2
+    echo "type description is '$typeDescription'" 1>&2
+    exit 1
+    fi
 
-    *PBM* | *PGM* | *PPM* )
-    cat "$file"
-    ;;
-
-    *uuencoded* )
-    newfile="/tmp/atn.decode.$$"
-    rm -f "$newfile"
-    (echo begin 600 $newfile; tail +2 < "$file") | uudecode
-    tmpfiles="$tmpfiles $newfile"
-    anytopnm "$newfile"
-    ;;
-
-    *bzip2*compressed*data* )
-    bzip2 -dk < "$file" | anytopnm -
-    ;;
-
-    *bzip*compressed*data* )
-    bzip -dk < "$file" | anytopnm -
-    ;;
-
-    *gzip*compressed*data* )
-    gzip --decompress --to-stdout < "$file" | anytopnm -
-    ;;
-
-    *compress* )
-    uncompress -c < "$file" | anytopnm -
-    ;;
-
-    *btoa* )
-    atob < "$file" | anytopnm -
-    ;;
-
-    *Sun* | *rasterfile* )
-    rasttopnm "$file"
-    ;;
-
-    *GIF* )
-    giftopnm "$file"
-    ;;
-
-    *TIFF* )
-    tifftopnm "$file"
-    ;;
-
-    *IFF*ILBM* )
-    ilbmtoppm "$file"
-    ;;
-
-    *Lisp* )
-    lispmtopgm "$file"
-    ;;
-
-    *PC*Paintbrush* )
-    pcxtoppm "$file"
-    ;;
-
-    *Bennet* )
-    ybmtopbm "$file"
-    ;;
-
-    *pixmap*image*text* )
-    xpmtoppm < "$file"
-    ;;
-
-    # This has to come after all other 'text' files, or you may be
-    # disappointed.
-    *text* )
-    pbmtext -builtin fixed < "$file"
-    ;;
-
-    *JPEG* | *JFIF* )
-    jpegtopnm "$file"
-    ;;
-
-    *PNG* )
-    pngtopnm "$file"
-    ;;
-
-    *MicroDesign* )
-    mdatopbm -d -- "$file"
-    ;;
-
-    *PC*bitmap*data* )
-    bmptoppm "$file"
-    ;;
-    
-    * )
-    # Can't figure out the file type from the magic number,
-    # try the extension.
-    case "$fileextension" in
-
-        *.pbm | *.pbm.* | *.pgm | *.pgm.* | *.ppm | *.ppm.* )
-        cat "$file"
-        ;;
-        *.x | *.x.* | *.xbm | *.xbm.* | *.x10bm | *.x10bm.* | \
-            *.x11bm | *.x11bm.* | *.bitmap | *.bitmap.* )
-        xbmtopbm "$file"
-        ;;
-        *.r | *.r.* | *.rast | *.rast.* )
-        rasttopnm "$file"
-        ;;
-        *.mac | *.mac.* | *.macp | *.macp.* )
-        macptopbm "$file"
-        ;;
-        *.g3 | *.g3.* | *.fax | *.fax.* )
-        g3topbm "$file"
-        ;;
-        *.xwd | *.xwd.* | *.x10wd | *.x10wd.* | *.x11wd | *.x11wd.* )
-        xwdtopnm "$file"
-        ;;
-        *.brush | *.brush.* )
-        brushtopbm "$file"
-        ;;
-        *.img | *.img.* )
-        gemtopbm "$file"
-        ;;
-        *.pcx | *.pcx.* )
-        pcxtoppm "$file"
-        ;;
-        *.pic | *.pic.* | *.pict | *.pict.* | *.pict2 | *.pict2.* )
-        picttoppm "$file"
-        ;;
-        *.tif | *.tif.* | *.tiff | *.tiff.* )
-        tifftopnm "$file"
-        ;;
-        *.fs | *.fs.* | *.face | *.face.* )
-        fstopgm "$file"
-        ;;
-        *.hips | *.hips.* )
-        hipstopgm "$file"
-        ;;
-        *.fits | *.fits.* )
-        fitstopnm "$file"
-        ;;
-        *.gif | *.gif.* )
-        giftopnm "$file"
-        ;;
-        *.iff | *.iff.* | *.ilbm | *.ilbm.* )
-        ilbmtoppm "$file"
-        ;;
-        *.lispm | *.lispm.* )
-        lispmtopgm "$file"
-        ;;
-        *.mtv | *.mtv.* )
-        mtvtoppm "$file"
-        ;;
-        *.qrt | *.qrt.* )
-        qrttoppm "$file"
-        ;;
-        *.tga | *.tga.* | *.targa | *.targa.* )
-        tgatoppm "$file"
-        ;;
-        *.xim | *.xim.* )
-        ximtoppm "$file"
-        ;;
-        *.xpm | *.xpm.* | *.xpm2 | *.xpm2.* )
-        xpmtoppm "$file"
-        ;;
-        *.pi1 | *.pi1.* )
-        pi1toppm "$file"
-        ;;
-        *.pi3 | *.pi3.* )
-        pi3topbm "$file"
-        ;;
-        *.spu | *.spu.* )
-        sputoppm "$file"
-        ;;
-        *.spc | *.spc.* )
-        spctoppm "$file"
-        ;;
-        *.ybm | *.ybm.* | *.face | *.face.* )
-        ybmtopbm "$file"
-        ;;
-        *.JPEG | *.jpeg | *.jpg | *.JPG )
-        jpegtopnm "$file"
-        ;;
-        *.png | *.PNG )
-        pngtopnm "$file"
-        ;;
-        *.mda | *.mdp )
-        mdatopbm -d -- "$file"
-        ;;
-        * )
-        echo "$0: unknown file type: $filetype" 1>&2
-        exit 1
-        ;;
-
-    esac
-    ;;
-
-esac
-
+convertIt $file $filetype
 
 if [ "$tmpfiles" ] ; then
     rm -f $tmpfiles
-fi
+    fi
+
 exit 0

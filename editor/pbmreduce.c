@@ -11,6 +11,7 @@
 */
 
 #include "pbm.h"
+#include "mallocvar.h"
 
 int
 main( argc, argv )
@@ -92,9 +93,9 @@ main( argc, argv )
 
     if ( halftone == QT_FS ) {
         /* Initialize Floyd-Steinberg. */
-        thiserr = (long*) malloc( ( newcols + 2 ) * sizeof(long) );
-        nexterr = (long*) malloc( ( newcols + 2 ) * sizeof(long) );
-        if ( thiserr == 0 || nexterr == 0 )
+        MALLOCARRAY(thiserr, newcols + 2);
+        MALLOCARRAY(nexterr, newcols + 2);
+        if ( thiserr == NULL || nexterr == NULL )
           pm_error( "out of memory" );
 
         srand( (int) ( time( 0 ) ^ getpid( ) ) );

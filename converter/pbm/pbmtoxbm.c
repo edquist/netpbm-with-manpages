@@ -17,11 +17,11 @@
 
 
 static void
-generate_name(char filename_arg[], char * const name) {
+generateName(char const filenameArg[], const char ** const nameP) {
 /*----------------------------------------------------------------------------
    Generate a name for the image to put in the bitmap file.  Derive it from
-   the filename argument filename_arg[] and return it as a null-terminated
-   string in the space pointed to by 'name'.
+   the filename argument filenameArg[] and return it as a null-terminated
+   string in newly malloc'ed space at *nameP.
 
    We take the part of the name after the rightmost slash
    (i.e. filename without the directory path part), stopping before
@@ -31,75 +31,77 @@ generate_name(char filename_arg[], char * const name) {
    "noname".  Also, if the argument is null or ends in a slash, we
    return "noname".
 -----------------------------------------------------------------------------*/
-  
-  if (strcmp(filename_arg, "-") == 0) strcpy(name, "noname");
-  else {
-    int name_index, arg_index;
-      /* indices into the input and output buffers */
-
-    /* Start just after the rightmost slash, or at beginning if no slash */
-    if (strrchr(filename_arg, '/') == 0) arg_index = 0;
-    else arg_index = strrchr(filename_arg, '/') - filename_arg + 1;
-
-    if (filename_arg[arg_index] == '\0') strcpy(name, "noname");
+    if (strcmp(filenameArg, "-") == 0) 
+        *nameP = strdup("noname");
     else {
-      name_index = 0;  /* Start at beginning of name buffer */
+        int nameIndex, argIndex;
+        /* indices into the input and output buffers */
+
+        /* Start just after the rightmost slash, or at beginning if no slash */
+        if (strrchr(filenameArg, '/') == 0) 
+            argIndex = 0;
+        else argIndex = strrchr(filenameArg, '/') - filenameArg + 1;
+
+        if (filenameArg[argIndex] == '\0') 
+            *nameP = strdup("noname");
+        else {
+            char * name;
+            nameIndex = 0;  /* Start at beginning of name buffer */
+
+            name = malloc(strlen(filenameArg));
     
-      while (filename_arg[arg_index] != '\0' 
-             && filename_arg[arg_index] != '.') {
-        const char filename_char = filename_arg[arg_index++];
-        name[name_index++] = ISALNUM(filename_char) ? filename_char : '_';
-      }
-      name[name_index] = '\0';
+            while (filenameArg[argIndex] != '\0' 
+                   && filenameArg[argIndex] != '.') {
+                const char filenameChar = filenameArg[argIndex++];
+                name[nameIndex++] = 
+                    ISALNUM(filenameChar) ? filenameChar : '_';
+            }
+            name[nameIndex] = '\0';
+            *nameP = name;
+        }
     }
-  }
 }
 
 
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
+main(int argc, char * argv[]) {
+
     FILE* ifp;
     bit* bitrow;
-    register bit* bP;
-    int rows, cols, format, padright, row;
-    register int col;
-    char name[100];
+    int rows, cols, format;
+    int padright;
+    int row;
+    const char * inputFilename;
+    const char *name;
     int itemsperline;
-    register int bitsperitem;
-    register int item;
+    int bitsperitem;
+    int item;
     int firstitem;
-    const char* const hexchar = "0123456789abcdef";
+    const char hexchar[] = "0123456789abcdef";
 
+    pbm_init(&argc, argv);
 
-    pbm_init( &argc, argv );
-
-    if ( argc > 2 )
-        pm_usage( "[pbmfile]" );
-
-    if ( argc == 2 )
-        {
-        ifp = pm_openr( argv[1] );
-        generate_name(argv[1], name);
-        }
+    if (argc-1 > 1)
+        pm_error("Too many arguments (%d).  The only valid argument is an "
+                 "input file name.", argc-1);
+    else if (argc-1 == 1) 
+        inputFilename = argv[1];
     else
-        {
-        ifp = stdin;
-        strcpy( name, "noname" );
-        }
+        inputFilename = "-";
 
-    pbm_readpbminit( ifp, &cols, &rows, &format );
-    bitrow = pbm_allocrow( cols );
+    generateName(inputFilename, &name);
+    ifp = pm_openr(inputFilename);
+    
+    pbm_readpbminit(ifp, &cols, &rows, &format);
+    bitrow = pbm_allocrow(cols);
     
     /* Compute padding to round cols up to the nearest multiple of 8. */
-    padright = ( ( cols + 7 ) / 8 ) * 8 - cols;
+    padright = ((cols + 7)/8) * 8 - cols;
 
-    printf( "#define %s_width %d\n", name, cols );
-    printf( "#define %s_height %d\n", name, rows );
-    printf( "static char %s_bits[] = {\n", name );
+    printf("#define %s_width %d\n", name, cols);
+    printf("#define %s_height %d\n", name, rows);
+    printf("static char %s_bits[] = {\n", name);
 
     itemsperline = 0;
     bitsperitem = 0;
@@ -137,33 +139,24 @@ main( argc, argv )
     ++bitsperitem; \
     }
 
-    for ( row = 0; row < rows; ++row )
-        {
-        pbm_readpbmrow( ifp, bitrow, cols, format );
-        for ( col = 0, bP = bitrow; col < cols; ++col, ++bP )
-            PUTBIT(*bP);
-        for ( col = 0; col < padright; ++col )
+    for (row = 0; row < rows; ++row) {
+        int col;
+        pbm_readpbmrow(ifp, bitrow, cols, format);
+        for (col = 0; col < cols; ++col)
+            PUTBIT(bitrow[col]);
+        for (col = 0; col < padright; ++col)
             PUTBIT(0);
-        }
-
-    if ( ifp != stdin )
-        fclose( ifp );
-
-    if ( bitsperitem > 0 )
-        PUTITEM;
-    printf( "};\n" );
-
-    exit( 0 );
     }
 
+    pm_close(ifp);
 
+    if (bitsperitem > 0)
+        PUTITEM;
+    printf("};\n");
 
-/* CHANGE HISTORY
+    pbm_freerow(bitrow);
 
-99.09.08 bryanh    In determining the image name, take only the filename,
-                   not the whole filepath.  Also, convert any punctuation 
-                   to underscores.  This avoids creating an invalid C
-                   variable name, which can make the output unusable.
+    strfree(name);
 
-
-*/
+    exit(0);
+}

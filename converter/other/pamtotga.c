@@ -16,6 +16,7 @@
 #include "pam.h"
 #include "pammap.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 #include "tga.h"
 
 /* Max number of colors allowed for colormapped output. */
@@ -444,7 +445,7 @@ writeTgaRaster(struct pam *          const pamP,
     int row;
 
     if (rle)
-        runlength = (int*) malloc(pamP->width * sizeof(int));
+        MALLOCARRAY(runlength, pamP->width);
 
     for (row = 0; row < pamP->height; ++row) {
         int realrow;

@@ -15,6 +15,8 @@ BINARIES = pnmtofiasco fiascotopnm
 
 MERGEBINARIES = $(BINARIES)
 
+SCRIPTS =
+
 all: $(BINARIES)
 
 FIASCOLIBS = codec/libfiasco_codec.a \

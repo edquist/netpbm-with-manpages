@@ -91,7 +91,8 @@ else
 endif
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h pam.h \
-	shhopt.h nstring.h bmp.h tga.h bitio.h ppmcmap.h pammap.h colorname.h
+	shhopt.h nstring.h bmp.h tga.h bitio.h ppmcmap.h pammap.h colorname.h \
+	mallocvar.h
 
 include $(SRCDIR)/Makefile.common
 

@@ -20,6 +20,6 @@ MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2)
 .PHONY: all
 all: $(BINARIES)
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h shhopt.h nstring.h
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h shhopt.h nstring.h mallocvar.h
 
 include $(SRCDIR)/Makefile.common

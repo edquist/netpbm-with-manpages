@@ -167,6 +167,8 @@ sub computePlatformDefault($) {
     } elsif ($OSNAME eq "aix" || $OSNAME eq "freebsd" || $OSNAME eq "darwin" ||
              $OSNAME eq "amigaos") {
         $$defaultP = $OSNAME;
+    } elsif ($OSNAME eq "dec_osf") {
+        $$defaultP = "tru64";
     } else {
         print("Unrecognized OSNAME='$OSNAME'.  No default possible\n");
     }
@@ -859,7 +861,7 @@ sub testCompileJpeglibH($$) {
     # Note: we tried using /dev/null for the output file and got complaints
     # from the Sun compiler that it has the wrong suffix.  2002.08.09.
     
-    my $compileCommand = "$cc -c -o$oFileName $cflags $cFileName";
+    my $compileCommand = "$cc -c -o $oFileName $cflags $cFileName";
     print ("Doing test compile: $compileCommand\n");
     my $rc = system($compileCommand);
     
@@ -891,7 +893,7 @@ sub testCompileJpegMarkerStruct($$) {
     # Note: we tried using /dev/null for the output file and got complaints
     # from the Sun compiler that it has the wrong suffix.  2002.08.09.
     
-    my $compileCommand = "$cc -c -o$oFileName $cflags $cFileName";
+    my $compileCommand = "$cc -c -o $oFileName $cflags $cFileName";
     print ("Doing test compile: $compileCommand\n");
     my $rc = system($compileCommand);
     
@@ -1330,7 +1332,8 @@ if (-f("GNUmakefile")) {
 #*****************************************************************************
 
 sub gnuCflags() {
-    return("CFLAGS = -pedantic " . gnuOptimizeOpt() . " " .
+    return("CFLAGS = " . gnuOptimizeOpt() . " -ffast-math " .
+           " -pedantic " . 
            "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
            "-Wwrite-strings\n");
 }
@@ -1414,13 +1417,13 @@ if ($platform eq "GNU") {
     # These options seem to be for gcc; I don't know what to use for any
     # other compiler; I hope someone tells us so we can do like we did 
     # for SOLARIS above
-    push(@Makefile_config, 'CFLAGS = -O3 -D_ALL_SOURCE $(CADD)', "\n");
+    push(@Makefile_config, 'CFLAGS = -O3 $(CADD)', "\n");
     push(@Makefile_config, 'LDFLAGS = -L /usr/pubsw/lib', "\n");
     push(@Makefile_config, 'LDSHLIB = -shared', "\n");
 } elsif ($platform eq "TRU64") {
 #    push(@Makefile_config, "INSTALL = installbsd\n");
     if ($compiler eq "cc") {
-        push(@Makefile_config, 'CFLAGS = -O2 -std1 -DLONG_32 $(CADD)', "\n");
+        push(@Makefile_config, 'CFLAGS = -O2 -std1 $(CADD)', "\n");
         push(@Makefile_config, "LDFLAGS = -call_shared -oldstyle_liblookup " .
              "-L/usr/local/lib\n");
         push(@Makefile_config, "LDSHLIB = -shared -expect_unresolved \"*\"\n");
@@ -1428,9 +1431,15 @@ if ($platform eq "GNU") {
         # We've never tested this.  This is just here to give a user a 
         # headstart on submitting to us the necessary information.  2002.07.04.
         push(@Makefile_config, "CC = gcc\n");
-        push(@Makefile_config, 'CFLAGS = -O3 -DLONG_32 $(CADD)', "\n");
+        push(@Makefile_config, 'CFLAGS = -O3 $(CADD)', "\n");
         push(@Makefile_config, "LDSHLIB = -shared\n");
     }
+    # Between May 2000 and July 2003, we had -DLONG_32 in these options.
+    # We took it out because it generated bad code for a TRU64 user in
+    # July 2003 whose system has 64 bit long and 32 bit int.  It affects
+    # only Ppmtompeg and it isn't clear that using long instead of int is
+    # ever right anyway.
+
     push(@Makefile_config, "OMIT_NETWORK = y\n");
     push(@Makefile_config, "LINKER_CAN_DO_EXPLICIT_LIBRARY=Y\n");
 } elsif ($platform eq "IRIX") {
@@ -1505,13 +1514,13 @@ if ($platform eq "GNU") {
 }
 
 if (needLocal($platform)) {
-    push(@Makefile_config, "CFLAGS += -I/usr/local/include");
-    push(@Makefile_config, "LDFLAGS += -L/usr/local/lib");
+    push(@Makefile_config, "CFLAGS += -I/usr/local/include\n");
+    push(@Makefile_config, "LDFLAGS += -L/usr/local/lib\n");
 }
 
 if (defined($linker) && $linker eq "SUNVIACOMPILER") {
-    push(@Makefile_config, "LINKERISCOMPILER = Y");
-    push(@Makefile_config, "RPATHOPTNAME = -R");
+    push(@Makefile_config, "LINKERISCOMPILER = Y\n");
+    push(@Makefile_config, "RPATHOPTNAME = -R\n");
 }
 
 my $flex_result = `flex --version`;

@@ -104,7 +104,7 @@
    any slower, so you may prefer ppm_lumin() in ppm.h.
 
    ppm_fastlumin() works only with maxval <= 255, because the multiplication
-   tables only go up that high.
+   tables go up only that high.
 
    In the following arithmetic, note that shifting right 8 bits is the same
    as dividing by (77+150+29), but some compilers may generate faster code

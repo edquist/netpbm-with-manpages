@@ -1,4 +1,5 @@
 #include "ppm.h"
+#include "mallocvar.h"
 
 
 /*
@@ -114,8 +115,7 @@ main(int argc, char *argv[]) {
         pm_error("Too many colors - Try reducing with pnmquant");
 
     /* copy the colors into another structure for sorting */
-    colorToGrayMap = (struct colorToGrayEntry *)
-        malloc(sizeof(struct colorToGrayEntry) * colors);
+    MALLOCARRAY(colorToGrayMap, colors);
     for (color = 0; color < colors; color++) {
         colorToGrayMap[color].color = hist[color].color;
         colorToGrayMap[color].frequency = hist[color].value;

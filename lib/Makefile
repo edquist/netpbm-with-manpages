@@ -37,11 +37,11 @@ MANUALS5 = pbm pgm ppm pnm pam
 
 INTERFACE_HEADERS =  pm.h pbm.h bitio.h pbmfont.h \
 	pgm.h ppm.h ppm.h ppmcmap.h ppmfloyd.h colorname.h \
-	pnm.h pam.h pammap.h util/shhopt.h util/nstring.h
+	pnm.h pam.h pammap.h util/shhopt.h util/nstring.h util/mallocvar.h
 
 DATAFILES = rgb.txt
 
-HEADERLINKS = pm_config.h version.h compile.h shhopt.h nstring.h
+HEADERLINKS = pm_config.h version.h compile.h shhopt.h nstring.h mallocvar.h
 
 .PHONY: all
 all: libnetpbm extra_staticlib
@@ -49,6 +49,8 @@ all: libnetpbm extra_staticlib
 INCLUDES = -I$(SRCDIR)/$(SUBDIR) -I.
 
 SUBDIRS = util
+SCRIPTS = 
+BINARIES = 
 
 OMIT_LIBRARY_RULE = 1
 include $(SRCDIR)/Makefile.common
@@ -169,7 +171,7 @@ endif
 # else, so it was really sloppy.
 
 compile.h:
-	$(SRCDIR)/buildtools/stamp-date >$@
+	$(SRCDIR)/buildtools/stamp-date >$@ || rm $@
 
 util/shhopt.o util/nstring.o: FORCE
 	@if [ ! -d $(dir $@) ] ; then mkdir $(dir $@) ; fi

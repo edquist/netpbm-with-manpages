@@ -38,10 +38,6 @@ in place may not be enough.  If you get mysterious "file not found"
 kinds of errors and are not an expert with shared libraries, see the
 section "SHARED LIBRARIES" below.
 
-You may want to append the contents of the file 'magic' to your 'file'
-database (typically /etc/magic).  This allows the 'file' program to
-recognize a bunch of file formats, including the Netpbm formats.
-
 The --keep-going option to Make is handy, because it causes Make to
 make anything it can, as opposed to quitting as soon as something goes
 wrong.  With so many parts having so many requirements, it's not
@@ -185,9 +181,10 @@ programs.  But if you want to fine tune things, read up on ld-linux.so
 'ldd' to see if you have a shared library issue.  If it shows any
 shared library as "not found", you've got library trouble.
 
-On a Solaris system, use 'crle' to set the default search path for shared
-libraries.  Make sure that path includes the directory in which you 
-installed the Netpbm shared library.
+On a Solaris system, use 'crle' to set the default search path for
+shared libraries (which is kept in /var/ld/ld.config).  Make sure that
+path includes the directory in which you installed the Netpbm shared
+library.  You can also use the LD_LIBRARY_PATH environment variable.
 
 Besides the Netpbm shared library, libnetpbm, several of the converter
 programs, e.g. Jpegtopnm, use separately distributed libraries that

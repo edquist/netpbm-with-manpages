@@ -4,7 +4,9 @@
   Split a Netpbm format input file into multiple Netpbm format output files
   with one image per output file.
 
-  By Bryan Henderson June 2000
+  By Bryan Henderson, Olympia WA; June 2000
+
+  Contributed to the public domain by its author.
 ******************************************************************************/
 
 #define _BSD_SOURCE 2
@@ -14,6 +16,7 @@
 #include <stdio.h>
 #include "pnm.h"
 #include "shhopt.h"
+#include "nstring.h"
 
 struct cmdline_info {
     /* All the information the user supplied in the command line,
@@ -102,9 +105,9 @@ extract_one_image(FILE *infile, const char outputfilename[]) {
 
 
 static void
-compute_output_name(const char output_file_pattern[], 
-                    const unsigned int image_seq,
-                    char ** const output_name_p) {
+compute_output_name(char          const output_file_pattern[], 
+                    unsigned int  const image_seq,
+                    const char ** const output_name_p) {
 /*----------------------------------------------------------------------------
    Compute the name of an output file given the pattern output_file_pattern[]
    and the image sequence number 'image_seq'.  output_file_pattern[] 
@@ -114,16 +117,13 @@ compute_output_name(const char output_file_pattern[],
 -----------------------------------------------------------------------------*/
 
     char *before_sub, *after_sub;
-    int size;
 
     before_sub = strdup(output_file_pattern);
     *(strstr(before_sub, "%d")) = '\0';
+
     after_sub = strstr(output_file_pattern, "%d") + 2;
 
-    size = strlen(output_file_pattern) - 2 + 10 + 1;
-    *output_name_p = malloc(size);
-
-    sprintf(*output_name_p, "%s%d%s", before_sub, image_seq, after_sub);
+    asprintfN(output_name_p, "%s%d%s", before_sub, image_seq, after_sub);
 
     free(before_sub);
 }
@@ -146,12 +146,12 @@ main(int argc, char *argv[]) {
 
     eof = FALSE;
     for (image_seq = 0; !eof; image_seq++) {
-        char *output_file_name;  /* malloc'ed */
+        const char *output_file_name;  /* malloc'ed */
         compute_output_name(cmdline.output_file_pattern, image_seq,
                             &output_file_name);
         pm_message("WRITING %s\n", output_file_name);
         extract_one_image(ifp, output_file_name);
-        free(output_file_name);
+        strfree(output_file_name);
         pnm_nextimage(ifp, &eof);
     }
 

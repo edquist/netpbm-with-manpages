@@ -55,6 +55,10 @@ setpixel(int x,int y,int c)
 
 static void 
 setplus(int x,int y,int s)
+/*----------------------------------------------------------------------------
+   Draw a black plus sign centered at (x,y) with arms 's' pixels long.  
+   Leave the exact center of the plus white.
+-----------------------------------------------------------------------------*/
 {
   int i;
 
@@ -182,6 +186,31 @@ output_pbm(FILE *file, const int Width, const int Height,
 }
 
 
+static void
+framePerimeter(unsigned int const Width, 
+               unsigned int const Height) {
+
+    unsigned int x,y;
+
+    /* Top edge */
+    for (x = 0; x < Width; ++x)
+        setpixel(x, 0, 1);
+
+    /* Bottom edge */
+    for (x = 0; x < Width; ++x)
+        setpixel(x, Height-1, 1);
+
+    /* Left edge */
+    for (y = 0; y < Height; ++y)
+        setpixel(0, y, 1);
+
+    /* Right edge */
+    for (y = 0; y < Height; ++y)
+        setpixel(Width-1, y, 1);
+}
+
+
+
 int 
 main(int argc,char** argv)
 {
@@ -210,6 +239,7 @@ main(int argc,char** argv)
   switch(TP)
   {
   case 1:
+    framePerimeter(Width, Height);
     for(x=0; x<Width; x+=100)
       for(y=0; y<Height; y+=100)
 	setplus(x,y,4);

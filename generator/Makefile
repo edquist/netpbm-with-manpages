@@ -14,7 +14,7 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamseq pbmmake pbmtext pbmtextps pgmnoise pgmramp \
+PORTBINARIES = pamseq pbmmake pbmtext pbmtextps pbmupc pgmnoise pgmramp \
 	       ppmcolors ppmmake
 MATHBINARIES = pbmpage pgmcrater pgmkernel \
 	       ppmcie ppmforge ppmpat ppmrough ppmwheel
@@ -39,6 +39,6 @@ all: $(BINARIES)
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h \
         pnm.h pam.h shhopt.h \
-	nstring.h pbmfont.h ppmdraw.h
+	nstring.h mallocvar.h pbmfont.h ppmdraw.h
 
 include $(SRCDIR)/Makefile.common

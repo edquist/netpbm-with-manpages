@@ -15,6 +15,7 @@
 
 #include <string.h>
 #include "pgm.h"
+#include "mallocvar.h"
 
 static char gmap [128] = {
 /*00 nul-bel*/  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -39,56 +40,58 @@ static gray maxval = 127;
 
 int
 main( argc, argv )
-int argc;
-char *argv[];
-    {
+    int argc;
+    char *argv[];
+{
     FILE *ifd;
     register gray **grays;
     int argn, row;
     register int c, i;
     int rows = 0, cols = 0;
     int divisor = 1;
-    int warned = 0;
+    bool warned;
     int *obuf;
     const char * const usage = "[-d <val>] height width [asciifile]";
 
     pgm_init( &argc, argv );
 
+    warned = FALSE;
+
     argn = 1;
 
     if ( argc < 3 || argc > 6 )
-	pm_usage( usage );
+        pm_usage( usage );
 
     if ( argv[argn][0] == '-' )
-	{
-	if ( strcmp( argv[argn], "-d" ) == 0 )
-	    {
-	    if ( argc == argn + 1 )
-		pm_usage( usage );
-	    if ( sscanf( argv[argn+1], "%d", &divisor ) != 1 )
-		pm_usage( usage );
-	    argn += 2;
-	    }
-	else
-	    pm_usage( usage );
-	}
+    {
+        if ( strcmp( argv[argn], "-d" ) == 0 )
+        {
+            if ( argc == argn + 1 )
+                pm_usage( usage );
+            if ( sscanf( argv[argn+1], "%d", &divisor ) != 1 )
+                pm_usage( usage );
+            argn += 2;
+        }
+        else
+            pm_usage( usage );
+    }
 
     if ( sscanf( argv[argn++], "%d", &rows ) != 1 )
-	pm_usage( usage );
+        pm_usage( usage );
     if ( sscanf( argv[argn++], "%d", &cols ) != 1 )
-	pm_usage( usage );
+        pm_usage( usage );
     if ( rows < 1 )
-	pm_error( "height is less than 1" );
+        pm_error( "height is less than 1" );
     if ( cols < 1 )
-	pm_error( "width is less than 1" );
+        pm_error( "width is less than 1" );
 
     if ( argc > argn + 1 )
-	pm_usage( usage );
+        pm_usage( usage );
 
     if ( argc == argn + 1 )
-	ifd = pm_openr( argv[argn] );
+        ifd = pm_openr( argv[argn] );
     else
-	ifd = stdin;
+        ifd = stdin;
 
     /* Here's where the work is done:
      * - Usually, the graymap value of the input char is summed into grays
@@ -98,52 +101,60 @@ char *argv[];
      *   stays the same to allow 'overstriking'
      * NOTE that we assume the user specified a sufficiently large width!
      */
-    if ((obuf = (int *) calloc (cols, sizeof (int))) == NULL)
-	pm_error( "malloc error" );		/* wimpy message! */
+    MALLOCARRAY( obuf, cols );
+    if ( obuf == NULL )
+        pm_error( "Unable to allocate memory for %d columns.", cols);
+    else {
+        unsigned int col;
+        for (col = 0; col < cols; ++col) obuf[col] = 0;
+    }
     grays = pgm_allocarray( cols, rows );
     row = i = 0;
     while ( row < rows )
-	{
-	    switch (c = getc (ifd))
-	      {
-	      case EOF:
-		goto line_done;
-	      case '\n':
-		if ((c = getc (ifd)) == EOF)
-		    goto line_done;
-		if (c == '+')
-		    i = 0;
-		else
-		    {
-	    line_done:
-		    for (i = 0; i < cols; ++i)
-			grays[row][i] = maxval - (obuf[i] / divisor);
-		    memset (obuf, 0, cols * sizeof (int));
-		    i = 0;
-		    ++row;
-		    if ( row >= rows )
-			break;
-		    if (c != EOF)
-			obuf[i++] += gmap[c];
-		    }
-		break;
-	      default:
-		if (c > 0x7f)		/* !isascii(c) */
-		    {
-		    if (!warned)
-			{
-			fprintf (stderr, "(Warning: non-ASCII char(s) in input)\n");
-			warned = 1;
-			}
-		    c &= 0x7f;		/* toascii(c) */
-		    }
-		obuf[i++] += gmap[c];
-		break;
-	      }
-	}
+    {
+        switch (c = getc (ifd))
+        {
+        case EOF:
+            goto line_done;
+        case '\n':
+            if ((c = getc (ifd)) == EOF)
+                goto line_done;
+            if (c == '+')
+                i = 0;
+            else
+            {
+            line_done:
+                for (i = 0; i < cols; ++i)
+                    grays[row][i] = maxval - (obuf[i] / divisor);
+                {
+                    unsigned int col;
+                    for (col = 0; col < cols; ++col) obuf[col] = 0;
+                }
+                i = 0;
+                ++row;
+                if ( row >= rows )
+                    break;
+                if (c != EOF)
+                    obuf[i++] += gmap[c];
+            }
+            break;
+        default:
+            if (c > 0x7f)       /* !isascii(c) */
+            {
+                if (!warned)
+                {
+                    pm_message("Warning: non-ASCII char(s) in input");
+                    warned = TRUE;
+                }
+                c &= 0x7f;      /* toascii(c) */
+            }
+            obuf[i++] += gmap[c];
+            break;
+        }
+    }
     pm_close( ifd );
 
     pgm_writepgm( stdout, grays, cols, rows, maxval, 0 );
 
     exit( 0 );
-    }
+}

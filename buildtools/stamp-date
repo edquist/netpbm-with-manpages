@@ -10,8 +10,8 @@
 # implied warranty.
 #
 DATE=`date`
-LOGNAME=${LOGNAME:-UNKNOWN}
-USER=${USER:-$LOGNAME}
+LOGNAME_OR_UNKNOWN=${LOGNAME:-UNKNOWN}
+USER=${USER:-$LOGNAME_OR_UNKNOWN}
 if [ $USER = "UNKNOWN" ]; then
     USER=`whoami`
 fi

@@ -28,6 +28,7 @@
 #include <jpeglib.h>
 
 #include "pnm.h"
+#include "mallocvar.h"
 #include "jpegdatasource.h"
 
 #define BUFFER_SIZE 4096
@@ -141,7 +142,7 @@ dsCreateSource(const char * const fileName) {
 
     struct sourceManager * srcP;
 
-    srcP = malloc(sizeof(struct sourceManager));
+    MALLOCVAR(srcP);
     if (srcP == NULL)
         pm_error("Unable to get memory for the Jpeg library source manager.");
 

@@ -13,6 +13,7 @@
 */
 
 #include "pbm.h"
+#include "mallocvar.h"
 
 #define	LOW_RES_ROWS	8		/* printed per pass */
 #define	HIGH_RES_ROWS	16		/* printed per pass */
@@ -83,7 +84,7 @@ res_60x72()
 	bit		*bitrows[LOW_RES_ROWS], *bP[LOW_RES_ROWS];
 	char		*stripe, *sP;
 
-	stripe = malloc(cols * sizeof(stripe[0]));
+	MALLOCARRAY(stripe, cols);
     if (stripe == NULL)
         pm_error("Unable to allocate %u bytes for a stripe buffer.",
                  cols * sizeof(stripe[0]));
@@ -119,7 +120,7 @@ res_120x144()
 	bit		*bitrows[HIGH_RES_ROWS], *bP[HIGH_RES_ROWS];
 	char		*stripe, *sP;
 
-	stripe = malloc(cols * sizeof(stripe[0]));
+	MALLOCARRAY(stripe, cols);
     if (stripe == NULL)
         pm_error("Unable to allocate %u bytes for a stripe buffer.",
                  cols * sizeof(stripe[0]));

@@ -4,9 +4,6 @@
  * ppmtobmp.c - Converts from a PPM file to a Microsoft Windows or OS/2
  * .BMP file.
  *
- * The current implementation is probably not complete, but it works for
- * me.  I welcome feedback.
- *
  * Copyright (C) 1992 by David W. Sanderson.
  *
  * Permission to use, copy, modify, and distribute this software and its

@@ -12,6 +12,7 @@
 */
 
 #include "ppm.h"
+#include "mallocvar.h"
 
 /* Besides having to have enough memory available, the limiting factor
    in the dithering matrix power is the size of the dithering value.
@@ -164,7 +165,7 @@ dith_setup(const unsigned int dith_power,
     if (dith_nb < 2) 
         pm_error("too few shades for blue, minimum of 2");
 
-    *colormapP = malloc(dith_nr * dith_ng * dith_nb * sizeof(pixel));
+    MALLOCARRAY(*colormapP, dith_nr * dith_ng * dith_nb);
     if (*colormapP == NULL) 
         pm_error("Unable to allocate space for the color lookup table "
                  "(%d by %d by %d pixels).", dith_nr, dith_ng, dith_nb);

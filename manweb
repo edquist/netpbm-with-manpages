@@ -10,60 +10,8 @@ use Getopt::Long;
 my $FALSE = 0;
 my $TRUE = !$FALSE;
 
-sub readConfFile( $ );
-sub findUrl($@);
-sub subUrl($@);
-sub giveHelp();
-sub executablePathUrl($);
-
-my ($optConfig, $optHelp);
-
-my $validOptions = GetOptions("config=s" => \$optConfig,
-                              "help" => \$optHelp,
-                              );
-
-if (!$validOptions) { printf(STDERR "Invalid syntax.\n"); exit(1); }
-
-if ($optHelp) { 
-    giveHelp(); 
-    exit(0);
-}
+our $debug;
     
-my ($webdir, $browser) = readConfFile($optConfig);
-
-my $url;
-
-my $directUrl = findUrl($webdir, @ARGV);
-
-if (defined($directUrl)) {
-    $url = $directUrl;
-} else {
-    if (@ARGV == 1) {
-        $url = executablePathUrl($ARGV[0]);
-    }
-}
-
-if (defined($url)) {
-    print("Browsing URL '$url'...\n");
-    system($browser, $url);
-} else {
-    if (@ARGV == 1) {
-        my $mantopic = $ARGV[0];
-        print("No web doc.  Running 'man' on topic '$mantopic'...\n");
-        system("man", $mantopic);
-    } elsif (@ARGV == 2 && $ARGV[0] =~ m{\d+}) {
-        my ($mansection, $mantopic) = @ARGV;
-        print("No web doc.  Running 'man ' on Section $mansection, " .
-              "Topic '$mantopic'...\n");
-        system("man", $mansection, $mantopic);
-    } else {
-        print(STDERR "No web documentation found for topic chain @ARGV " .
-              "and it isn't in the right form to try a man page\n");
-        exit(1);
-    }
-}
-
-
 
 sub giveHelp() {
 
@@ -82,6 +30,14 @@ sub giveHelp() {
 }
 
 
+sub debug(@) {
+    if ($debug) {
+        print(STDERR @_, "\n");
+    }
+}
+
+
+sub findUrl($@);  # findUrl() is recursive.
 
 sub findUrl($@) {
     my ($webdir, @topicList) = @_;
@@ -93,8 +49,15 @@ sub findUrl($@) {
 #  If @topicList is an empty list, return the url that refers to the 
 #  directory $webdir itself.
 #-----------------------------------------------------------------------------
+    my $url;
+
     if (@topicList == 0) {
-        $url = directoryUrl($webdir);
+        # He's not specifying a topic; that means he just wants the index
+        # of the specified directory -- but only if it exists.
+
+        if (-d($webdir)) {
+            $url = directoryUrl($webdir);
+        } 
     } else {
         my $topic0 = shift(@topicList);
 
@@ -105,17 +68,16 @@ sub findUrl($@) {
             # No .url file.  Look for directory.
             
             my $subwebdir = "$webdir/$topic0";
-            my ($dev, $ino, $mode, $rest) = stat($subwebdir);
-            if (defined($mode) && S_ISDIR($mode)) {
+            if (-d($subwebdir)) {
                 $url = findUrl($subwebdir, @topicList);
             } else {
                 # No directory.  Look for html file.
                 my $htmlfilename = "$webdir/$topic0.html";
             
-                my ($dev, $ino, $mode, $rest) = stat($htmlfilename);
-                if (defined($mode) && S_ISREG($mode)) {
+                if (-f($htmlfilename)) {
                     if (@topicList > 0) {
-                        print("Ignoring subtopic chain '@topicList' because " .
+                        print(STDERR 
+                              "Ignoring subtopic chain '@topicList' because " .
                               "There is an html file named " .
                               "'$htmlfilename'.\n");
                     } 
@@ -129,6 +91,24 @@ sub findUrl($@) {
 
 
 
+sub findUrlInPath($@) {
+    my ($webdirR, @topicList) = @_;
+
+    my @webdirLeft = @$webdirR;
+
+    my $url;
+
+    for (my $webdir = shift(@webdirLeft);
+         defined($webdir) && !defined($url);
+         $webdir = shift(@webdirLeft)) {
+
+        $url = findUrl($webdir, @topicList);
+    }
+    return $url;
+}
+
+
+
 sub directoryUrl($$) {
     # If this directory has an index file, that's the URL.  Otherwise
     # it's just the directory itself.  Too bad the browser doesn't do
@@ -136,6 +116,9 @@ sub directoryUrl($$) {
 
     my ($webdir) = @_;
     my ($dev, $ino, $mode, $rest) = stat("$webdir/index.html");
+
+    my $url;
+
     if (defined($mode) && S_ISREG($mode)) {
         $url = "file://$webdir/index.html";
     } else {
@@ -180,7 +163,8 @@ sub doturl($$) {
             chomp($topUrl);
             if (@topicList > 0) {
                 if ($topUrl =~ m|.*[^/]$|) {
-                    print("Ignoring subtopic chain '@topicList' because " .
+                    print(STDERR 
+                          "Ignoring subtopic chain '@topicList' because " .
                           "URL '$topUrl' is not a directory URL.\n");
                 }
                 $url = $topUrl . join("/", @topicList) . ".html";
@@ -220,8 +204,10 @@ sub executablePathUrl($) {
     }
 
     if ($progDir) {
+        debug("Found program '$progName' in directory '$progDir'");
         my $urlfilename = "$progDir/doc.url";
         if (-f($urlfilename)) {
+            debug("Looking at file '$urlfilename'");
             my $openworked = open(URLFILE, "<$urlfilename");
         
             if ($openworked) {
@@ -234,6 +220,7 @@ sub executablePathUrl($) {
                 } else {
                     my $topUrl = $url[0];
                     chomp($topUrl);
+                    debug("doc.url file contains URL '$topUrl'");
                     if ($topUrl =~ m|.*[^/]$|) {
                         $url = $topUrl;
                     } else {
@@ -247,6 +234,66 @@ sub executablePathUrl($) {
     }
 
     return($url);
+}
+
+
+
+sub infoTopicExists($) {
+    my ($searchtopic) = @_;
+
+    if (!defined($searchtopic)) {
+        die("no topic passed to infoTopicExists");
+    }
+    
+    my $infopath = ($ENV{"INFOPATH"} or "/usr/info");
+    
+    my @infopath = split(/:/, $infopath);
+    
+    my $found;
+    
+    $found = $FALSE;
+
+    for (my $infodir = shift(@infopath);
+         defined($infodir) && !$found; 
+         $infodir = shift(@infopath)) {
+
+        my $opened = open(my $dirfile, "<$infodir/dir");
+
+        if ($opened) {
+            while ((defined(my $dirfileline = <$dirfile>)) && !$found) {
+                if ($dirfileline =~ m{^\* (.*):}) {
+                    my $topic = $1;
+                    
+                    if (lc($topic) eq lc($searchtopic)) {
+                        $found = $TRUE;
+                    }
+                }
+            }
+            close($dirfile);
+        }
+    }
+    return $found;
+}
+
+
+sub validateWebdir($@) {
+    my ($confFile, @webdir) = @_;
+
+    foreach my $webdir (@webdir) {
+
+        if ($webdir =~ m{^[^/]}) {
+            die("webdir component '$webdir' " .
+                "in configuration file '$confFile' " .
+                "is not valid.  It must be an absolute path, and " .
+                "therefore start with a slash.");
+        } elsif ($webdir =~ m{^//}) {
+            # Two slashes would cause a unique problem when we try
+            # to make a file: URL out of it.
+            die("webdir component '$webdir' " .
+                "in configuration file '$confFile' " .
+                "is not valid.  It starts with two slashes.");
+        }
+    }
 }
 
 
@@ -275,7 +322,7 @@ sub readConfFile($) {
     open(CONF, "<$confFile") or die("Can't open configuration file " .
                                     "'$confFile'.  $ERRNO");
     
-    my $webdir;
+    my (@webdir, $browser);
 
     while(<CONF>) {
         chomp();
@@ -287,19 +334,8 @@ sub readConfFile($) {
             #It looks like "keyword=value"
             my ($keyword, $value) = ($1, $2);
             if ($keyword eq "webdir") {
-                $webdir = $value;
-                if ($webdir =~ m{^[^/]}) {
-                    die("webdir value '$value' " .
-                        "in configuration file '$confFile' " .
-                        "is not valid.  It must be an absolute path, and " .
-                        "therefore start with a slash.");
-                } elsif ($webdir =~ m{^//}) {
-                    # Two slashes would cause a unique problem when we try
-                    # to make a file: URL out of it.
-                    die("webdir value '$value' " .
-                        "in configuration file '$confFile' " .
-                        "is not valid.  It starts with two slashes.");
-                }
+                @webdir = split(/:/, $value);
+                validateWebdir($confFile, @webdir);
             } elsif ($keyword eq "browser") {
                 $browser = $value;
             } else {
@@ -313,17 +349,81 @@ sub readConfFile($) {
     }              
     close(CONF);
 
-    if (!defined($webdir)) {
-        $webdir = "/usr/man/web";
+    if (!@webdir) {
+        @webdir = ("/usr/man/web");
     }
     if (!defined($browser)) {
         $browser = $ENV{"BROWSER"} ? $ENV{"BROWSER"} : "lynx";
     }
     
-    return($webdir, $browser);
+    return(\@webdir, $browser);
 }
 
 
+
+##############################################################################
+#                               MAINLINE
+##############################################################################
+
+my ($optConfig, $optHelp, $optDebug);
+
+my $validOptions = GetOptions("config=s" => \$optConfig,
+                              "help" => \$optHelp,
+                              "debug" => \$optDebug,
+                              );
+
+if (!$validOptions) { print(STDERR "Invalid syntax.\n"); exit(1); }
+
+if ($optHelp) { 
+    giveHelp(); 
+    exit(0);
+}
+
+$debug = $optDebug;
+
+my ($webdirR, $browser) = readConfFile($optConfig);
+
+my $url;
+
+my $directUrl = findUrlInPath($webdirR, @ARGV);
+
+if (defined($directUrl)) {
+    $url = $directUrl;
+    debug("Found URL in doc search path");
+} else {
+    if (@ARGV == 1) {
+        $url = executablePathUrl($ARGV[0]);
+        if (defined($url)) {debug("Found URL via executable path");}
+    }
+}
+
+if (defined($url)) {
+    print(STDERR "Browsing URL '$url'...\n");
+    system($browser, $url);
+} else {
+    if (@ARGV == 1) {
+        if (infoTopicExists($ARGV[0])) {
+            print(STDERR 
+                  "No web doc, but 'info' topic found.  Running 'info'...\n");
+            system("info", $ARGV[0]);
+        } else {
+            my $mantopic = $ARGV[0];
+            print(STDERR 
+                  "No web doc.  Running 'man' on topic '$mantopic'...\n");
+            system("man", $mantopic);
+        }
+    } elsif (@ARGV == 2 && $ARGV[0] =~ m{\d+}) {
+        my ($mansection, $mantopic) = @ARGV;
+        print(STDERR
+              "No web doc.  Running 'man ' on Section $mansection, " .
+              "Topic '$mantopic'...\n");
+        system("man", $mansection, $mantopic);
+    } else {
+        print(STDERR "No web documentation found for topic chain @ARGV " .
+              "and it isn't in the right form to try a man page\n");
+        exit(1);
+    }
+}
 
 
 

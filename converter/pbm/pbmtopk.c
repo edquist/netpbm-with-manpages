@@ -11,6 +11,7 @@
 
 #include "pbm.h"
 #include "nstring.h"
+#include "mallocvar.h"
 
 #define MAXPKCHAR 256
 #define MAXOPTLINE 200
@@ -444,10 +445,8 @@ static void shipcharacter()
     integer xoff = xoffset[car] ;
     integer yoff = yoffset[car] ;
    
-    repeatptr =
-        (integer *)malloc((unsigned int)((height+1)*sizeof(integer))) ;
-    bitcounts =
-        (integer *)malloc((unsigned int)((height*width)*sizeof(integer))) ;
+    MALLOCARRAY(repeatptr, height + 1);
+    MALLOCARRAY(bitcounts, height * width);
     if (repeatptr == NULL || bitcounts == NULL)
         pm_error("out of memory while allocating bit counts");
     zerorow = pbm_allocrow(width) ;      /* initialise plain rows */
@@ -730,11 +729,9 @@ optionfile(const char * const name) {
             checkchar() ;
             if (sscanf(here, "%s%n", str, &n) != 1)
                 pm_error("bad option file line %s", buffer) ;
-            filename[car] =
-                (char *)malloc((unsigned int)(sizeof(char)*(strlen(str)+1))) ;
+            filename[car] = strdup(str);
             if (filename[car] == NULL)
                 pm_error("out of memory allocating filename %s", str);
-            strcpy(filename[car], str) ;
             for (i = 1; i < 256; i<<=1) {
                 here += n;
                 if (sscanf(here, "%s%n", str, &n) != 1) break ;

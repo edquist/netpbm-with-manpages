@@ -21,6 +21,7 @@
 #include <string.h>
 #include "pnm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 #define GIFMAXVAL 255
 #define MAXCOLORMAPSIZE 256
@@ -555,7 +556,7 @@ struct stack {
 static void 
 initStack(struct stack * const stackP, unsigned int const size) {
 
-    stackP->stack = malloc(size * sizeof(int));
+    MALLOCARRAY(stackP->stack, size);
     if (stackP->stack == NULL)
         pm_error("Unable to allocate %d-word stack.", size);
     stackP->sp = stackP->stack;

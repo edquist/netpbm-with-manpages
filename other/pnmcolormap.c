@@ -28,6 +28,7 @@
 #include "pam.h"
 #include "pammap.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 #define MAXCOLORS 32767u
 #define MAXDEPTH 3
@@ -249,7 +250,7 @@ static boxVector
 newBoxVector(int const colors, int const sum, int const newcolors) {
 
     boxVector bv;
-    bv = (boxVector) malloc(sizeof(struct box) * newcolors);
+    MALLOCARRAY(bv, newcolors);
     if (bv == NULL)
         pm_error("out of memory allocating box vector table");
 

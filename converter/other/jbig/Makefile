@@ -20,6 +20,8 @@ ifneq ($(JBIGHDR_DIR),NONE)
   endif
 endif
 
+SCRIPTS =
+
 ifeq ($(JBIGLIB),$(BUILDDIR)/$(SUBDIR)/libjbig.a)
   JBIGLIB_DEP = $(JBIGLIB)
 else

@@ -32,6 +32,7 @@
 
 #include "ppm.h"
 #include "pbmfont.h"
+#include "mallocvar.h"
 
 static bool const dump = FALSE;
 
@@ -510,11 +511,12 @@ static int load_fontdir(const char * const dirfile)
             continue;
         if (n != 4)
             continue;
-        if (!(fontinfo = (struct fontinfo*)malloc(sizeof(struct fontinfo))) ||
-            !(fontinfo->filename = (char*)malloc(strlen(arg[3]) + 1)))
-        {
+        MALLOCVAR(fontinfo);
+        if (fontinfo == NULL)
             pm_error("out of memory for font information");
-        }
+        MALLOCARRAY(fontinfo->filename, strlen(arg[3] + 1));
+        if (fontinfo->filename == NULL)
+            pm_error("out of memory for font information file name");
 
         fontinfo->font = atoi(arg[0]);
         fontinfo->size = atoi(arg[1]);
@@ -600,7 +602,8 @@ static struct blit_info* add_blit_list()
 {
     struct blit_info* bi;
 
-    if (!(bi = (struct blit_info*)malloc(sizeof(struct blit_info))))
+    MALLOCVAR(bi);
+    if (bi == NULL)
         pm_error("out of memory for blit list");
     
     bi->next = 0;
@@ -1223,13 +1226,12 @@ static void alloc_planes()
     clip_rect.top = picFrame.top;
 
     planelen = rowlen * collen;
-    if ((red = (word*)malloc(planelen * sizeof(word))) == NULL ||
-        (green = (word*)malloc(planelen * sizeof(word))) == NULL ||
-        (blue = (word*)malloc(planelen * sizeof(word))) == NULL)
-    {
-
+    MALLOCARRAY(red,   planelen);
+    MALLOCARRAY(green, planelen);
+    MALLOCARRAY(blue,  planelen);
+    if (red == NULL || green == NULL || blue == NULL)
         pm_error("not enough memory to hold picture");
-    }
+
     /* initialize background to white */
     memset(red, 255, planelen * sizeof(word));
     memset(green, 255, planelen * sizeof(word));
@@ -1500,7 +1502,8 @@ read_colour_table()
 
     stage = "reading colour table";
 
-    if ((colour_table = (struct RGBColour*) malloc(sizeof(struct RGBColour) * (ctSize + 1))) == NULL)
+    MALLOCARRAY(colour_table, ctSize + 1);
+    if (colour_table == NULL)
         pm_error("no memory for colour table");
 
     for (i = 0; i <= ctSize; i++) {
@@ -1642,13 +1645,15 @@ int pixelSize;
      * possible) and complain of a corrupt file.  That fix is more complex
      * (and probably costly in CPU cycles) and will have to come later.
      */
-    if ((pm = (byte*)malloc((rowsize * (bounds->bottom - bounds->top) + 8) * sizeof(byte))) == NULL)
+    MALLOCARRAY(pm, rowsize * (bounds->bottom - bounds->top) + 8); 
+    if (pm == NULL)
         pm_error("no mem for packbits rectangle");
 
     /* Sometimes we get rows with length > rowBytes.  I'll allocate some
      * extra for slop and only die if the size is _way_ out of wack.
      */
-    if ((linebuf = (byte*)malloc(rowBytes + 100)) == NULL)
+    MALLOCARRAY(linebuf, rowBytes + 100);
+    if (linebuf == NULL)
         pm_error("can't allocate memory for line buffer");
 
     if (rowBytes < 8) {

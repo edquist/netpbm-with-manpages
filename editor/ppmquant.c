@@ -14,6 +14,7 @@
 
 #include "ppm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 #define MAXCOLORS 32767
 
@@ -191,13 +192,12 @@ mediancut(colorhist_vector chv, int colors, int sum, pixval maxval,
     register int bi, i;
     int boxes;
 
-    bv = (box_vector) malloc( sizeof(struct box) * newcolors );
-    colormap =
-    (colorhist_vector) malloc( sizeof(struct colorhist_item) * newcolors );
-    if ( bv == (box_vector) 0 || colormap == (colorhist_vector) 0 )
-    pm_error( "out of memory" );
+    MALLOCARRAY(bv, newcolors);
+    MALLOCARRAY(colormap, newcolors);
+    if (bv == NULL || colormap == NULL)
+        pm_error( "out of memory" );
     for ( i = 0; i < newcolors; ++i )
-    PPM_ASSIGN( colormap[i].color, 0, 0, 0 );
+        PPM_ASSIGN( colormap[i].color, 0, 0, 0 );
 
     /*
     ** Set up the initial box.

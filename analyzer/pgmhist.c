@@ -11,12 +11,13 @@
 */
 
 #include "pgm.h"
+#include "mallocvar.h"
 
 int
 main( argc, argv )
-int argc;
-char *argv[];
-    {
+    int argc;
+    char *argv[];
+{
     FILE *ifp;
     gray maxval, *grayrow;
     register gray *gP;
@@ -25,37 +26,36 @@ char *argv[];
     register int col;
     const char * const usage = "[pgmfile]";
 
-
     pgm_init( &argc, argv );
 
     argn = 1;
 
     if ( argn < argc )
 	{
-	ifp = pm_openr( argv[argn] );
-	argn++;
+        ifp = pm_openr( argv[argn] );
+        argn++;
 	}
     else
-	ifp = stdin;
+        ifp = stdin;
 
     if ( argn != argc )
-	pm_usage( usage );
+        pm_usage( usage );
 
     pgm_readpgminit( ifp, &cols, &rows, &maxval, &format );
     grayrow = pgm_allocrow( cols );
 
     /* Build histogram. */
-    hist = (int *) malloc( ( maxval + 1 ) * sizeof(int) );
-    rcount = (int *) malloc( ( maxval + 1 ) * sizeof(int) );
-    if ( hist == (int *) 0 || rcount == (int *) 0 )
-	pm_error( "out of memory" );
+    MALLOCARRAY(hist, maxval + 1);
+    MALLOCARRAY(rcount, maxval + 1);
+    if ( hist == NULL || rcount == NULL )
+        pm_error( "out of memory" );
     for ( i = 0; i <= maxval; i++ )
-	hist[i] = 0;
+        hist[i] = 0;
     for ( row = 0; row < rows; row++ )
 	{
-	pgm_readpgmrow( ifp, grayrow, cols, maxval, format );
+        pgm_readpgmrow( ifp, grayrow, cols, maxval, format );
         for ( col = 0, gP = grayrow; col < cols; col++, gP++ )
-	    hist[(int) *gP]++;
+            hist[(int) *gP]++;
 	}
 
     pm_close( ifp );
@@ -64,8 +64,8 @@ char *argv[];
     count = 0;
     for ( i = maxval; i >= 0; i-- )
 	{
-	count += hist[i];
-	rcount[i] = count;
+        count += hist[i];
+        rcount[i] = count;
 	}
 
     /* And print it. */
@@ -74,13 +74,14 @@ char *argv[];
     count = 0;
     size = rows * cols;
     for ( i = 0; i <= maxval; i++ )
-	if ( hist[i] > 0 )
+        if ( hist[i] > 0 )
 	    {
-	    count += hist[i];
-	    printf(
-		"%d\t%d\t%5.3g%%\t%5.3g%%\n", i, hist[i],
-		(float) count * 100.0 / size, (float) rcount[i] * 100.0 / size );
+            count += hist[i];
+            printf(
+                "%d\t%d\t%5.3g%%\t%5.3g%%\n", i, hist[i],
+                (float) count * 100.0 / size, 
+                (float) rcount[i] * 100.0 / size );
 	    }
 
     exit( 0 );
-    }
+}

@@ -3,23 +3,14 @@
 #
 #  This program creates a fade (a sequence of frames) between two images.
 #
-#  Author:     Wesley C. Barris
-#              AHPCRC
-#              Minnesota Supercomputer Center, Inc.
-#  Date:       January 7, 1994
+#  By Bryan Henderson, Olympia WA; March 2000
 #
-#  Converted to perl and renamed from pbmfade to ppmfade by Bryan Henderson
-#  on March 31, 2000 for inclusion in Netpbm.  Also, superfluous ability to 
-#  process other formats removed.
+#  Contributed to the public domain by its author.
 #
-#  Copyright @ 1994, Minnesota Supercomputer Center, Inc.
-#
-#  RESTRICTED RIGHTS LEGEND
-#
-#  Use, duplication, or disclosure of this software and its documentation
-#  by the Government is subject to restrictions as set forth in subdivision
-#  { (b) (3) (ii) } of the Rights in Technical Data and Computer Software
-#  clause at 52.227-7013.
+#  Inspired by the program Pbmfade by Wesley C. Barris of AHPCRC,
+#  Minnesota Supercomputer Center, Inc. January 7, 1994.  Pbmfade does
+#  much the same thing, but handles non-Netpbm formats too, and is 
+#  implemented in a more primitive language.
 #
 #-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 use strict;

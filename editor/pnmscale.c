@@ -295,7 +295,7 @@ horizontal_scale(const xel inputxelrow[], xel newxelrow[],
         /* Process one pixel from input ('inputxelrow') */
         fraccolleft = xscale;
         /* Output all columns, if any, that can be filled using information
-           from this input column, in addition what's already in the output
+           from this input column, in addition to what's already in the output
            column.
         */
         while (fraccolleft >= fraccoltofill) {
@@ -327,9 +327,9 @@ horizontal_scale(const xel inputxelrow[], xel newxelrow[],
             r = g = b = 0.0;
         }
         /* There's not enough left in the current input pixel to fill up 
-               a whole output column, so just accumulate the remainder of the
-               pixel into the current output column.
-            */
+           a whole output column, so just accumulate the remainder of the
+           pixel into the current output column.
+        */
         if (fraccolleft > 0.0) {
             switch (PNM_FORMAT_TYPE(format)) {
             case PPM_TYPE:

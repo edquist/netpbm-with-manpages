@@ -9,22 +9,8 @@ include $(BUILDDIR)/Makefile.config
 
 all: hpcdtoppm
 
-NONMAINOBJ = output.o color.o format.o tools.o error.o \
-	ppm.o postscr.o const.o
-
-OBJECTS = hpcdtoppm.o $(NONMAINOBJ)
-MERGE_OBJECTS = hpcdtoppm.o2 $(NONMAINOBJ)
-
-hpcdtoppm: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o hpcdtoppm $(OBJECTS) \
-	  `$(LIBOPT) $(NETPBMLIB)` $(LDLIBS) \
-	  $(RPATH) $(LADD)
-
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h
-
-BINARIES = hpcdtoppm
-MERGEBINARIES = $(BINARIES)
-SCRIPTS = pcdovtoppm
+SCRIPTS = hpcdtoppm pcdovtoppm
+MERGE_OBJECTS = empty.o
 
 include $(SRCDIR)/Makefile.common
 

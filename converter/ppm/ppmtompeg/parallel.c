@@ -22,6 +22,13 @@
  *==============*/
 
 #define _XOPEN_SOURCE 500 /* Make sure stdio.h contains pclose() */
+/* _ALL_SOURCE is needed on AIX to make the C library include the 
+   socket services (e.g. define struct sockaddr) 
+
+   Note that AIX standards.h actually sets feature declaration macros such
+   as _XOPEN_SOURCE, unless they are already set.
+*/
+#define _ALL_SOURCE
 #define __EXTENSIONS__
   /* __EXTENSIONS__ is for a broken Sun C library (uname SunOS kosh 5.8 
      generic_108528-16 sun4u sparc).  When you define _XOPEN_SOURCE,

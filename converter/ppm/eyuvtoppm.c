@@ -36,6 +36,7 @@
 #include <unistd.h>
 #include "ppm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 typedef unsigned char uint8;
 
@@ -106,13 +107,13 @@ AllocUint8Array(unsigned int const cols, unsigned int const rows) {
     uint8 **retval;
     unsigned int y;
 
-    retval = (uint8 **) malloc(sizeof(uint8 *) * rows);
+    MALLOCARRAY(retval, rows);
     if (retval == NULL)
         pm_error("Unable to allocate storage for %d x %d byte array.",
                  cols, rows);
 
     for (y = 0; y < rows; y++) {
-        retval[y] = (uint8 *) malloc(sizeof(uint8) * cols);
+        MALLOCARRAY(retval[y], cols);
         if (retval[y] == NULL)
             pm_error("Unable to allocate storage for %d x %d byte array.",
                      cols, rows);
@@ -128,13 +129,13 @@ AllocIntArray(unsigned int const cols, unsigned int const rows) {
     int **retval;
     unsigned int y;
 
-    retval = (int **) malloc(sizeof(int *) * rows);
+    MALLOCARRAY(retval, rows);
     if (retval == NULL)
         pm_error("Unable to allocate storage for %d x %d byte array.",
                  cols, rows);
 
     for (y = 0; y < rows; y++) {
-        retval[y] = (int *) malloc(sizeof(int) * cols);
+        MALLOCARRAY(retval[y], cols);
         if (retval[y] == NULL)
             pm_error("Unable to allocate storage for %d x %d byte array.",
                      cols, rows);

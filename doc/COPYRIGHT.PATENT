@@ -1,4 +1,4 @@
-Netpbm consists of code contributed by many authors. In most of the
+Netpbm consists of code contributed by many authors.  In most of the
 source code files, there is a copyright notice and license, telling
 you what you may or may not do with the code.  All authors have granted
 you the right to use and distribute their code without having to pay
@@ -21,7 +21,9 @@ commercial way: hpcdtoppm.
 Some components are contributed to the public domain.  
 
 The copyrights on individual components of this package are detailed 
-at appropriate places within the package.
+at appropriate places within the package.  A slightly out of date
+summary of all the copyrights is in the file 'doc/copyright_summary'
+in the Netpbm source tree.
 
 As with most public open source software, no one really knows for sure
 where the code came from.  It is possible that a contributor copied it
@@ -94,14 +96,14 @@ other patents covering various aspects of the "front end."
 
 Forgent owns a patent it believes covers JPEG compression.  This
 patent was virtually unknown before July 2002, when Forgent began to
-enforce it.  I has successfully enforced it against two companies
+enforce it.  It has successfully enforced it against two companies
 (Sony and an unnamed Japanese digital camera maker), but without court
 ruling.  This patent, U.S. Patent No. 4,698,672, expires in 2004.
 
 Philips and Lucent Technologies also own patents they claim cover
 JPEG.
 
-The following Netpbm components may be restricted by this patent:
+The following Netpbm components may be restricted by these patents:
 Jpegtopnm, Pnmtojpeg, Ppmtompeg, Tifftopnm, Pnmtotiff.
 
 The next best alternative to JPEG is probably PNG and maybe JBIG for

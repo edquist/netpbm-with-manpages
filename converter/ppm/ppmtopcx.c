@@ -39,6 +39,7 @@ struct cmdlineInfo {
     */
     const char *inputFilespec;  /* '-' if stdin */
     unsigned int truecolor;   /* -24bit option */
+    unsigned int use_8_bit; /* -8bit option */
     unsigned int packed;
     unsigned int verbose;
     int xpos;
@@ -74,6 +75,8 @@ parseCommandLine ( int argc, char ** argv,
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "24bit",     OPT_FLAG,   NULL,                  
             &cmdlineP->truecolor,    0 );
+    OPTENT3(0, "8bit",     OPT_FLAG,   NULL,                  
+            &cmdlineP->use_8_bit,    0 );
     OPTENT3(0, "packed",    OPT_FLAG,   NULL,                  
             &cmdlineP->packed,       0 );
     OPTENT3(0, "verbose",   OPT_FLAG,   NULL,                  
@@ -317,7 +320,8 @@ ppm_to_palette_pcx(pixel ** const pixels, int const cols, int const rows,
                    unsigned int const xPos, 
                    unsigned int const yPos,
                    colorhist_vector const chv, int const colors,
-                   bool const packbits) {
+                   bool const packbits,
+                   bool const use_8_bit) {
     
     pixel black_pixel, *cmap;
     int colors2;
@@ -353,7 +357,7 @@ ppm_to_palette_pcx(pixel ** const pixels, int const cols, int const rows,
     ppm_freecolorhist( chv );
 
     /* convert image */
-    if( colors2 <= 16 )
+    if( colors2 <= 16 && !use_8_bit )
         ppm_to_16col_pcx(pixels, cols, rows, cmap, colors2, cht, 
                          packbits, xPos, yPos);
     else
@@ -409,7 +413,7 @@ main(int argc, char *argv[]) {
     else 
         ppm_to_palette_pcx(pixels, cols, rows, maxval, 
                            cmdline.xpos, cmdline.ypos,
-                           chv, colors, cmdline.packed);
+                           chv, colors, cmdline.packed, cmdline.use_8_bit);
     exit(0);
 }
 

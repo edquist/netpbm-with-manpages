@@ -39,6 +39,7 @@
 #define VERSION "2.37.4 (5 December 1999) +netpbm"
 
 #include "pnm.h"
+#include "mallocvar.h"
 
 typedef struct _jmpbuf_wrapper {
   jmp_buf jmpbuf;
@@ -363,7 +364,7 @@ convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
     }
   }
 
-  png_image = (png_byte **)malloc (info_ptr->height * sizeof (png_byte*));
+  MALLOCARRAY(png_image, info_ptr->height);
   if (png_image == NULL) {
     png_destroy_read_struct (&png_ptr, &info_ptr, (png_infopp)NULL);
     pm_closer (ifp);

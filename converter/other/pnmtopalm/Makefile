@@ -8,6 +8,7 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 include $(BUILDDIR)/Makefile.config
 
 BINARIES = palmtopnm pnmtopalm
+SCRIPTS =
 OBJECTS = $(BINARIES:%=%.o) palmcolormap.o
 MERGE_OBJECTS = $(BINARIES:%=%.o2) palmcolormap.o
 MERGEBINARIES = $(BINARIES)

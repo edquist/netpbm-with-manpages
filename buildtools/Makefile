@@ -10,6 +10,9 @@ MERGE_OBJECTS = empty.o
 
 all: libopt
 
+BINARIES =
+SCRIPTS =
+
 OMIT_BUILDTOOL_RULE = 1
 include $(SRCDIR)/Makefile.common
 

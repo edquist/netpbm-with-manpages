@@ -30,8 +30,8 @@ set files=( $argv[2-] )
 set widths=()
 set heights=()
 foreach i ( $files )
-    set widths=( $widths `head -2 $i | tail -1 | sed 's/ .*//'` )
-    set heights=( $heights `head -2 $i | tail -1 | sed 's/.* //'` )
+    set widths=( $widths `sed '1d; s/ .*//; 2q' $i` )
+    set heights=( $heights `sed '1d; s/.* //; 2q' $i` )
 end
 
 set all=/tmp/pqa.all.$$

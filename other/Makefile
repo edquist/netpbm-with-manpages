@@ -45,7 +45,7 @@ all: $(BINARIES)
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h \
         pnm.h pam.h pammap.h \
-	colorname.h shhopt.h nstring.h pm_system.h
+	colorname.h shhopt.h nstring.h mallocvar.h pm_system.h
 
 include $(SRCDIR)/Makefile.common
 

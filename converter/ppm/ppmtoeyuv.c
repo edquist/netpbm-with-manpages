@@ -62,6 +62,7 @@
 #include <stdlib.h>
 
 #include "ppm.h"
+#include "mallocvar.h"
 
 typedef	unsigned char uint8;
 
@@ -112,14 +113,14 @@ create_multiplication_tables(const pixval maxval) {
 
     int index;
 
-    mult299   = (float *) malloc(sizeof(float) * (maxval+1));
-    mult587   = (float *) malloc(sizeof(float) * (maxval+1));
-    mult114   = (float *) malloc(sizeof(float) * (maxval+1));
-    mult16874 = (float *) malloc(sizeof(float) * (maxval+1));
-    mult33126 = (float *) malloc(sizeof(float) * (maxval+1));
-    mult5     = (float *) malloc(sizeof(float) * (maxval+1));
-    mult41869 = (float *) malloc(sizeof(float) * (maxval+1));
-    mult08131 = (float *) malloc(sizeof(float) * (maxval+1));
+    MALLOCARRAY_NOFAIL(mult299   , maxval+1);
+    MALLOCARRAY_NOFAIL(mult587   , maxval+1);
+    MALLOCARRAY_NOFAIL(mult114   , maxval+1);
+    MALLOCARRAY_NOFAIL(mult16874 , maxval+1);
+    MALLOCARRAY_NOFAIL(mult33126 , maxval+1);
+    MALLOCARRAY_NOFAIL(mult5     , maxval+1);
+    MALLOCARRAY_NOFAIL(mult41869 , maxval+1);
+    MALLOCARRAY_NOFAIL(mult08131 , maxval+1);
 
     if (maxval == YUVMAXVAL) {
         /* fast path */
@@ -254,8 +255,11 @@ WriteYUV(FILE *fpointer, const int width, const int height,
         fwrite(orig_cr[y], 1, width / 2, fpointer);
 }
 
+
+
 static void
-AllocYUV(const int width, const int height,
+AllocYUV(int       const width, 
+         int       const height,
          uint8 *** const orig_yP, 
          uint8 *** const orig_crP,
          uint8 *** const orig_cbP) {
@@ -265,24 +269,23 @@ AllocYUV(const int width, const int height,
     uint8 ** orig_cr;
     uint8 ** orig_cb;
 
-    *orig_yP = (uint8 **) malloc(sizeof(uint8 *) * height);
+    MALLOCARRAY_NOFAIL(*orig_yP, height);
     orig_y = *orig_yP;
-    for (y = 0; y < height; y++) {
-        orig_y[y] = (uint8 *) malloc(sizeof(uint8) * width);
-    }
+    for (y = 0; y < height; y++) 
+        MALLOCARRAY_NOFAIL(orig_y[y], width);
 
-    *orig_crP = (uint8 **) malloc(sizeof(uint8 *) * height / 2);
+    MALLOCARRAY_NOFAIL(*orig_crP, height / 2);
     orig_cr = *orig_crP;
-    for (y = 0; y < height / 2; y++) {
-        orig_cr[y] = (uint8 *) malloc(sizeof(uint8) * width / 2);
-    }
+    for (y = 0; y < height / 2; y++) 
+        MALLOCARRAY_NOFAIL(orig_cr[y], width / 2);
 
-    *orig_cbP = (uint8 **) malloc(sizeof(uint8 *) * height / 2);
+    MALLOCARRAY_NOFAIL(*orig_cbP, height / 2);
     orig_cb = *orig_cbP;
-    for (y = 0; y < height / 2; y++) {
-        orig_cb[y] = (uint8 *) malloc(sizeof(uint8) * width / 2);
-    }
+    for (y = 0; y < height / 2; y++) 
+        MALLOCARRAY_NOFAIL(orig_cb[y], width / 2);
 }
+
+
 
 static void
 FreeYUV(const int width, const int height,

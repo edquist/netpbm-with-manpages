@@ -6,6 +6,7 @@
 #include "nstring.h"
 #include "pngtxt.h"
 #include "pm.h"
+#include "mallocvar.h"
 
 #define MAXCOMMENTS 256
 
@@ -177,10 +178,9 @@ getFileLine(FILE *         const fileP,
 
     allocated = 128;  /* initial value */
 
-    textline = malloc(allocated * sizeof(textline[0]));
+    MALLOCARRAY(textline, allocated);
     if (textline == NULL)
-        pm_error("Unable to allocate buffer to read a line of "
-                 "a file.");
+        pm_error("Unable to allocate buffer to read a line of a file.");
     
     cursor = 0;
     eol = FALSE;
@@ -197,7 +197,7 @@ getFileLine(FILE *         const fileP,
         else {
             if (cursor > allocated - 1 - 1) { /* leave space for safety NUL */
                 allocated *= 2;
-                textline = realloc(textline, allocated);
+                textline = realloc(textline, allocated * sizeof(textline[0]));
                 if (textline == NULL)
                     pm_error("Unable to allocate buffer to read a line of "
                              "a file.");
@@ -255,7 +255,7 @@ pnmpng_read_text (png_info * const info_ptr,
 
     allocatedComments = 256;  /* initial value */
 
-    info_ptr->text = malloc(allocatedComments * sizeof(info_ptr->text[0]));
+    MALLOCARRAY(info_ptr->text, allocatedComments);
     if (info_ptr->text == NULL) 
         pm_error("unable to allocate memory for comment array");
 
