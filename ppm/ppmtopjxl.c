@@ -88,7 +88,9 @@ int bitsperpixel(v)
 
 static char *inrow = NULL;
 static char *outrow = NULL;
-static /*signed*/ char *runcnt = NULL;
+/* "signed" was commented out below, but it caused warnings on an SGI 
+   compiler, which defaulted to unsigned character.  2001.03.30 BJH */
+static signed char *runcnt = NULL;
 
 void putbits(b, n) /* put #n bits in b out, packing into bytes; n=0 flushes bits */
      int b, n; /* n should never be > 8 */
@@ -303,7 +305,7 @@ main(argc, argv)
 
    if ((inrow = (char *)malloc((unsigned)bpp)) == NULL ||
        (outrow = (char *)malloc((unsigned)bpp*2)) == NULL ||
-       (runcnt = (/*signed*/ char *)malloc((unsigned)bpp)) == NULL)
+       (runcnt = (signed char *)malloc((unsigned)bpp)) == NULL)
       pm_error("can't allocate space for row", 0,0,0,0,0);
 
    /* set up image details */

@@ -367,10 +367,8 @@ fail:
 
 
 static int
-pixel_cmp(a, b)
-    void *a, *b;
-{
-    pixel *p1 = (pixel *)a, *p2 = (pixel *)b;
+pixel_cmp(const void * const a, const void * const b) {
+    const pixel *p1 = (const pixel *)a, *p2 = (const pixel *)b;
     int diff;
 
     diff = PPM_GETR(*p1) - PPM_GETR(*p2);
@@ -382,27 +380,22 @@ pixel_cmp(a, b)
     return diff;
 }
 
-static int (*custom_cmp) ARGS((pixel *, pixel *));
+static int (*custom_cmp)(pixel *, pixel *);
 
 static int
-custom_stub(a, b)
-    void *a, *b;
-{
+custom_stub(const void * const a, const void * const b) {
     return (*custom_cmp)((pixel *)a, (pixel *)b);
 }
 
 
 void
-ppm_sortcolorrow(colorrow, ncolors, cmpfunc)
-    pixel *colorrow;
-    int ncolors;
-    int (*cmpfunc) ARGS((pixel *, pixel *));
-{
+ppm_sortcolorrow(pixel * const colorrow, const int ncolors, 
+                 int (*cmpfunc)(pixel *, pixel *)) {
+
     if( cmpfunc ) {
         custom_cmp = cmpfunc;
         qsort((void *)colorrow, ncolors, sizeof(pixel), custom_stub);
-    }
-    else
+    } else
         qsort((void *)colorrow, ncolors, sizeof(pixel), pixel_cmp);
 }
 

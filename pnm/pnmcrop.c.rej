@@ -1,5 +1,0 @@
-***************
-*** 173
--                    FILE * image_file, const int cols,
---- 179 -----
-+                    FILE * image_file, const int cols, const int rows,

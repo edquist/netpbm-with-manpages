@@ -1,4 +1,4 @@
-#!/bin/csh -f
+#!/bin/sh
 #
 # ppmquantall - run ppmquant on a bunch of files all at once, so they share
 #               a common colormap
@@ -13,13 +13,41 @@
 # concatenate them together into one big pixmap, run ppmquant on that, and
 # then split it up into little pixmaps again.
 
-if ( $#argv < 3 ) then
-    echo "usage:  ppmquantall <newcolors> <ppmfile> <ppmfile> ..."
+usage()
+{
+    echo "usage: $0 [-ext extension] <newcolours> <ppmfile> ..."
     exit 1
-endif
+}
 
-set newcolors=$argv[1]
-set files=( $argv[2-] )
+ext=
+
+while :; do
+
+    case "$1" in
+    -ext*)
+        if [ $# -lt 2 ]; then
+            usage
+        fi
+        ext=".$2"
+        shift
+        shift
+    ;;
+
+    *)  
+        break
+    ;;
+
+    esac
+done
+
+if [ $# -lt 2 ]; then
+    usage
+fi
+
+newcolors=$1
+shift
+nfiles=$#
+files=($@)
 
 # Extract the width and height of each of the images.
 # Here, we make the assumption that the width and height are on the
@@ -29,29 +57,34 @@ set files=( $argv[2-] )
 
 set widths=()
 set heights=()
-foreach i ( $files )
-    set widths=( $widths `head -2 $i | tail -1 | sed 's/ .*//'` )
-    set heights=( $heights `head -2 $i | tail -1 | sed 's/.* //'` )
-end
 
-set all=/tmp/pqa.all.$$
-rm -f $all
-pnmcat -topbottom -jleft -white $files | ppmquant -quiet $newcolors > $all
-if ( $status != 0 ) exit $status
+for i in ${files[@]}; do
+    widths=(${widths[*]} `egrep -v '^#' $i | head -2 | tail -1 | \
+            sed 's/ .*//'` )
+    heights=(${heights[*]} `egrep -v '^#' $i | head -2 | tail -1 | \
+            sed 's/.* //'` )
+done
 
-@ y = 0
-@ i = 1
-while ( $i <= $#files )
-    pnmcut -left 0 -top $y -width $widths[$i] -height $heights[$i] $all \
-       > $files[$i]
-    if ( $status != 0 ) exit $status
-    @ y = $y + $heights[$i]
-    @ i++
-end
-
+#all=`tempfile -p pqa.all -m 600`
+all=/tmp/pqa.all.$$
 rm -f $all
 
+pnmcat -topbottom -jleft -white ${files[@]} | ppmquant $newcolors > $all
+if [ $? != 0 ]; then
+    exit $?
+fi
 
+y=0
+i=0
 
+while [ $i -lt $nfiles ]; do
+    pnmcut -left 0 -top $y -width ${widths[$i]} -height ${heights[$i]} $all \
+        > ${files[$i]}$ext
+    if [ $? != 0 ]; then
+        exit $?
+    fi
+    y=$(($y + ${heights[$i]}))
+    i=$(($i + 1))
+done
 
-
+rm -f $all

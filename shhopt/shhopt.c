@@ -13,6 +13,12 @@
  |  WRITTEN BY      Sverre H. Huseby <sverrehu@online.no>
  +----------------------------------------------------------------------*/
 
+/*************************************************************************
+  This is based on work by Sverre H. Huseby <sverrehu@online.no>, released
+  by him into the public domain in 1999.  These functions are backward
+  compatible with the 'shhopt' distributed by Huseby.
+*************************************************************************/
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -44,7 +50,7 @@ static void (*optFatal)(const char *format, ...) = optFatalFunc;
  |
  |  RETURNS       Never returns. The program is aborted.
  */
-void
+static void
 optFatalFunc(const char *format, ...)
 {
     va_list ap;
@@ -69,11 +75,11 @@ optFatalFunc(const char *format, ...)
  |                be ended using an element of type OPT_END.
  */
 static int
-optStructCount(const optStruct opt[])
+optStructCount(const optEntry opt[])
 {
     int ret = 0;
 
-    while (opt[ret].type != OPT_END)
+    while (opt[ret].type != OPT_END && ret < 500)
         ++ret;
     return ret;
 }
@@ -93,30 +99,30 @@ optStructCount(const optStruct opt[])
  |                the given string.
  */
 static int
-optMatch(const optStruct opt[], const char *s, int lng)
+optMatch(const optEntry opt[], const char *s, int lng)
 {
     int        nopt, q, matchlen = 0;
     const char *p;
 
     nopt = optStructCount(opt);
     if (lng) {
-	if ((p = strchr(s, '=')) != NULL)
-	    matchlen = p - s;
-	else
-	    matchlen = strlen(s);
+        if ((p = strchr(s, '=')) != NULL)
+            matchlen = p - s;
+        else
+            matchlen = strlen(s);
     }
     for (q = 0; q < nopt; q++) {
-	if (lng) {
-	    if (!opt[q].longName)
-		continue;
-	    if (strncmp(s, opt[q].longName, matchlen) == 0)
-		return q;
-	} else {
-	    if (!opt[q].shortName)
-		continue;
-	    if (*s == opt[q].shortName)
-		return q;
-	}
+        if (lng) {
+            if (!opt[q].longName)
+                continue;
+            if (strncmp(s, opt[q].longName, matchlen) == 0)
+                return q;
+        } else {
+            if (!opt[q].shortName)
+                continue;
+            if (*s == opt[q].shortName)
+                return q;
+        }
     }
     return -1;
 }
@@ -132,20 +138,71 @@ optMatch(const optStruct opt[], const char *s, int lng)
  |  RETURNS       Pointer to static string.
  */
 static char *
-optString(const optStruct * const opt, int lng)
+optString(const optEntry opte, int lng)
 {
     static char ret[31];
 
     if (lng) {
-	strcpy(ret, "--");
-	strncpy(ret + 2, opt->longName, 28);
+        strcpy(ret, "--");
+        strncpy(ret + 2, opte.longName, 28);
     } else {
-	ret[0] = '-';
-	ret[1] = opt->shortName;
-	ret[2] = '\0';
+        ret[0] = '-';
+        ret[1] = opte.shortName;
+        ret[2] = '\0';
     }
     return ret;
 }
+
+
+    
+static optEntry
+optStructToEntry(const optStruct opt) {
+/*----------------------------------------------------------------------------
+   Return the information in 'opt' (an optStruct type) as an optEntry type.
+   optEntry is newer and has an additional field.
+-----------------------------------------------------------------------------*/
+    optEntry opte;
+
+    opte.shortName = opt.shortName;
+    opte.longName  = opt.longName;
+    opte.type      = opt.type;
+    opte.arg       = opt.arg;
+    opte.specified = NULL;
+
+    return(opte);
+}
+
+
+
+static optEntry *
+optStructTblToEntryTbl(const optStruct optStructTable[]) {
+/*----------------------------------------------------------------------------
+   Return a table of optEntry types containing the information in the
+   input table of optStruct types.
+
+   Return it in newly malloc'ed storage.
+-----------------------------------------------------------------------------*/
+    int count;
+        /* Number of entries in input table, including OPT_END marker */
+    int i;
+
+    optEntry *optEntryTable;  /* malloc'ed array */
+    
+    /* Count the entries in optStructTable[] */
+    for (i = 0; optStructTable[i].type != OPT_END && i < 500; i++);
+    count = i+1;
+
+    optEntryTable = (optEntry *) malloc(count * sizeof(optEntry));
+    if (optEntryTable) {
+        int i;
+        for (i = 0; i < count; i++) 
+            optEntryTable[i] = optStructToEntry(optStructTable[i]);
+    }
+    return(optEntryTable);
+}
+
+
+
 
 /*------------------------------------------------------------------------
  |  NAME          optNeedsArgument
@@ -157,14 +214,14 @@ optString(const optStruct * const opt, int lng)
  |  RETURNS       Boolean value.
  */
 static int
-optNeedsArgument(const optStruct * const opt)
+optNeedsArgument(const optEntry opt)
 {
-    return opt->type == OPT_STRING
-	|| opt->type == OPT_INT
-	|| opt->type == OPT_UINT
-	|| opt->type == OPT_LONG
-	|| opt->type == OPT_ULONG
-    || opt->type == OPT_FLOAT
+    return opt.type == OPT_STRING
+	|| opt.type == OPT_INT
+	|| opt.type == OPT_UINT
+	|| opt.type == OPT_LONG
+	|| opt.type == OPT_ULONG
+    || opt.type == OPT_FLOAT
         ;
 }
 
@@ -201,9 +258,12 @@ argvRemove(int *argc, char *argv[], int i)
  |
  |  RETURNS       Nothing. Aborts in case of error.
  */
-void
-optExecute(const optStruct * const opt, char *arg, int lng)
+static void
+optExecute(const optEntry * const opt, char *arg, int lng)
 {
+    if (opt->specified)
+        (*(opt->specified))++;
+
     switch (opt->type) {
       case OPT_FLAG:
 	if (opt->flags & OPT_CALLFUNC)
@@ -230,7 +290,7 @@ optExecute(const optStruct * const opt, char *arg, int lng)
 	  if (errno == ERANGE
 	      || (opt->type == OPT_INT && (tmp > INT_MAX || tmp < INT_MIN)))
 	      optFatal("number `%s' to `%s' out of range\n",
-		       arg, optString(opt, lng));
+		       arg, optString(*opt, lng));
 	  if (opt->type == OPT_INT) {
 	      if (opt->flags & OPT_CALLFUNC)
 		  ((void (*)(int)) opt->arg)((int) tmp);
@@ -256,7 +316,7 @@ optExecute(const optStruct * const opt, char *arg, int lng)
 	  if (errno == ERANGE
 	      || (opt->type == OPT_UINT && tmp > UINT_MAX))
 	      optFatal("number `%s' to `%s' out of range\n",
-		       arg, optString(opt, lng));
+		       arg, optString(*opt, lng));
 	  if (opt->type == OPT_UINT) {
 	      if (opt->flags & OPT_CALLFUNC)
 		  ((void (*)(unsigned)) opt->arg)((unsigned) tmp);
@@ -279,7 +339,7 @@ optExecute(const optStruct * const opt, char *arg, int lng)
 	      optFatal("invalid floating point number `%s'\n", arg);
 	  if (errno == ERANGE)
 	      optFatal("floating point number `%s' to `%s' out of range\n",
-		       arg, optString(opt, lng));
+		       arg, optString(*opt, lng));
       if (opt->flags & OPT_CALLFUNC)
 		  ((void (*)(float)) opt->arg)(tmp);
       else
@@ -291,6 +351,8 @@ optExecute(const optStruct * const opt, char *arg, int lng)
 	break;
     }
 }
+
+
 
 /*-----------------------------------------------------------------------+
 |  PUBLIC FUNCTIONS                                                      |
@@ -312,6 +374,7 @@ optSetFatalFunc(void (*f)(const char *, ...))
 {
     optFatal = f;
 }
+
 
 /*------------------------------------------------------------------------
  |  NAME          optParseOptions
@@ -356,6 +419,10 @@ optParseOptions(int *argc, char *argv[], optStruct opt[], int allowNegNum)
          *o,        /* pointer to an option character */
          *p;
 
+    optEntry *opt_table;  /* malloc'ed array */
+
+    opt_table = optStructTblToEntryTbl(opt);
+
     /*
      *  Loop through all arguments.
      */
@@ -375,7 +442,7 @@ optParseOptions(int *argc, char *argv[], optStruct opt[], int allowNegNum)
 	} else if (strncmp(argv[ai], "--", 2) == 0) {
 	    /* long option */
 	    /* find matching option */
-	    if ((mi = optMatch(opt, argv[ai] + 2, 1)) < 0)
+	    if ((mi = optMatch(opt_table, argv[ai] + 2, 1)) < 0)
 		optFatal("unrecognized option `%s'\n", argv[ai]);
 
 	    /* possibly locate the argument to this option. */
@@ -385,25 +452,24 @@ optParseOptions(int *argc, char *argv[], optStruct opt[], int allowNegNum)
 	    
 	    /* does this option take an argument? */
 	    optarg = -1;
-	    if (optNeedsArgument(&opt[mi])) {
+	    if (optNeedsArgument(opt_table[mi])) {
 		/* option needs an argument. find it. */
 		if (!arg) {
 		    if ((optarg = ai + 1) == *argc)
 			optFatal("option `%s' requires an argument\n",
-				 optString(&opt[mi], 1));
+				 optString(opt_table[mi], 1));
 		    arg = argv[optarg];
 		}
 	    } else {
 		if (arg)
 		    optFatal("option `%s' doesn't allow an argument\n",
-			     optString(&opt[mi], 1));
+			     optString(opt_table[mi], 1));
 	    }
-	    /* perform the action of this option. */
-	    optExecute(&opt[mi], arg, 1);
-	    /* remove option and any argument from the argv-array. */
-            if (optarg >= 0)
-                argvRemove(argc, argv, ai);
+        optExecute(&opt_table[mi], arg, 1);
+        /* remove option and any argument from the argv-array. */
+        if (optarg >= 0)
             argvRemove(argc, argv, ai);
+        argvRemove(argc, argv, ai);
 	} else if (*argv[ai] == '-') {
 	    /* A dash by itself is not considered an option. */
 	    if (argv[ai][1] == '\0') {
@@ -416,25 +482,25 @@ optParseOptions(int *argc, char *argv[], optStruct opt[], int allowNegNum)
 	    optarg = -1;
 	    while (*o && !done) {
 		/* find matching option */
-		if ((mi = optMatch(opt, o, 0)) < 0)
+		if ((mi = optMatch(opt_table, o, 0)) < 0)
 		    optFatal("unrecognized option `-%c'\n", *o);
 
 		/* does this option take an argument? */
 		optarg = -1;
 		arg = NULL;
-		if (optNeedsArgument(&opt[mi])) {
+		if (optNeedsArgument(opt_table[mi])) {
 		    /* option needs an argument. find it. */
 		    arg = o + 1;
 		    if (!*arg) {
 			if ((optarg = ai + 1) == *argc)
 			    optFatal("option `%s' requires an argument\n",
-				     optString(&opt[mi], 0));
+				     optString(opt_table[mi], 0));
 			arg = argv[optarg];
 		    }
 		    done = 1;
 		}
-		/* perform the action of this option. */
-		optExecute(&opt[mi], arg, 0);
+        /* perform the action of this option. */
+        optExecute(&opt_table[mi], arg, 0);
 		++o;
 	    }
 	    /* remove option and any argument from the argv-array. */
@@ -446,12 +512,13 @@ optParseOptions(int *argc, char *argv[], optStruct opt[], int allowNegNum)
 	    ++ai;
 	}
     }
+    free(opt_table);
 }
 
 
 static void
 parse_short_option_token(char *argv[], const int argc, const int ai,
-                         const optStruct opt_table[], 
+                         const optEntry opt_table[], 
                          int * const tokens_consumed_p) {
 
     char *o;  /* A short option character */
@@ -473,13 +540,13 @@ parse_short_option_token(char *argv[], const int argc, const int ai,
 		    optFatal("unrecognized option `-%c'\n", *o);
 
 		/* does this option take an argument? */
-		if (optNeedsArgument(&opt_table[mi])) {
+		if (optNeedsArgument(opt_table[mi])) {
 		    /* option needs an argument. find it. */
 		    arg = o + 1;
 		    if (!*arg) {
                 if (ai + 1 >= argc)
 			    optFatal("option `%s' requires an argument\n",
-				     optString(&opt_table[mi], 0));
+				     optString(opt_table[mi], 0));
 			arg = argv[ai+1];
             (*tokens_consumed_p)++;
 		    }
@@ -497,7 +564,7 @@ parse_short_option_token(char *argv[], const int argc, const int ai,
 static void
 parse_long_option(char *argv[], const int argc, const int ai,
                   const int namepos,
-                  const optStruct opt_table[], 
+                  const optEntry opt_table[], 
                   int * const tokens_consumed_p) {
 
     char *equals_arg;
@@ -524,21 +591,21 @@ parse_long_option(char *argv[], const int argc, const int ai,
             equals_arg = NULL;
     }
     /* does this option take an argument? */
-    if (optNeedsArgument(&opt_table[mi])) {
+    if (optNeedsArgument(opt_table[mi])) {
         /* option needs an argument. find it. */
         if (equals_arg)
             arg = equals_arg;
         else {
             if (ai + 1 == argc)
                 optFatal("option `%s' requires an argument\n",
-                         optString(&opt_table[mi], 1));
+                         optString(opt_table[mi], 1));
             arg = argv[ai+1];
             (*tokens_consumed_p)++;
         }
     } else {
         if (equals_arg)
             optFatal("option `%s' doesn't allow an argument\n",
-                     optString(&opt_table[mi], 1));
+                     optString(opt_table[mi], 1));
         else 
             arg = NULL;
     }
@@ -587,11 +654,98 @@ parse_long_option(char *argv[], const int argc, const int ai,
 void
 optParseOptions2(int * const argc_p, char *argv[], const optStruct2 opt, 
                  const unsigned long flags)
+/*----------------------------------------------------------------------------
+   This does the same thing as optParseOptions3(), except that there is no
+   "specified" return value.  
+
+   This function exists for backward compatibility.
+-----------------------------------------------------------------------------*/
+
+{
+    optStruct3 opt3;
+
+    opt3.short_allowed = opt.short_allowed;
+    opt3.allowNegNum   = opt.allowNegNum;
+    opt3.opt_table     = optStructTblToEntryTbl(opt.opt_table);
+
+    if (opt3.opt_table == NULL)
+        optFatal("Memory allocation failed (trying to allocate space for "
+                 "new-format option table)");
+    
+    optParseOptions3(argc_p, argv, opt3, sizeof(opt3), flags);
+
+    free(opt3.opt_table);
+}
+
+
+
+
+static void
+zero_specified(optEntry opt_table[]) {
+/*----------------------------------------------------------------------------
+   Set all the "number of times specified" return values identified in the
+   option table opt_table[] to zero.
+-----------------------------------------------------------------------------*/
+    int i;
+
+    for (i = 0; opt_table[i].type != OPT_END; i++) {
+        if (opt_table[i].specified)
+            *(opt_table[i].specified) = 0;
+    }
+}
+
+
+
+/*------------------------------------------------------------------------
+ |  NAME          optParseOptions3
+ |
+ |  FUNCTION      Parse commandline options.
+ |
+ |  INPUT         argc    Pointer to number of options.
+ |                argv    Array of option-/argument-strings.
+ |                opt     Structure describing option syntax.
+ |                optStructSize
+ |                        Size of "opt" (since the caller may be older
+ |                        than this function, it may be using a structure
+ |                        with fewer fields than exist today.  We use this
+ |                        parameter to handle those older callers). 
+ |                flags   Result is undefined if not zero.
+ |                        For future expansion.
+ |
+ |  OUTPUT        argc    new argument count.
+ |                argv    array with arguments removed.
+ |                
+ |                Areas pointed to by pointers in 'opt' get updated with
+ |                option values and counts.
+ |
+ |  RETURNS       Nothing. Aborts in case of error.
+ |
+ |  DESCRIPTION   This function checks each option in the argv-array
+ |                against strings in the opt-array, and `executes' any
+ |                matching action. Any arguments to the options are
+ |                extracted and stored in the variables or passed to
+ |                functions pointed to by entries in opt.
+ |
+ |                This differs from optParseOptions in that it accepts
+ |                long options with just one hyphen and doesn't accept
+ |                any short options.  It also has accomodations for 
+ |                future expansion.
+ |
+ |                Options and arguments used are removed from the argv-
+ |                array, and argc is decreased accordingly.
+ |
+ |                Any error leads to program abortion.
+ */
+void
+optParseOptions3(int * const argc_p, char *argv[], const optStruct3 opt, 
+                 const unsigned int optStructSize, const unsigned long flags)
 {
     int  ai;        /* argv index. */
     int tokens_consumed;
     unsigned char no_more_options;  /* boolean */
         /* We've encountered the "no more options" token */
+
+    zero_specified(opt.opt_table);
 
     /*
      *  Loop through all arguments.
@@ -645,5 +799,3 @@ optParseOptions2(int * const argc_p, char *argv[], const optStruct2 opt,
         }
     }
 }
-
-

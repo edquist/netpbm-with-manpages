@@ -159,7 +159,7 @@ read_header(ifp, channel)
 
     if( head->magic != SGI_MAGIC )
         pm_error("bad magic number - not an SGI image");
-    if( head->storage < 0 || head->storage > 1 )
+    if( head->storage != STORAGE_VERBATIM && head->storage != STORAGE_RLE )
         pm_error("unknown compression type");
     if( head->bpc < 1 || head->bpc > 2 )
         pm_error("illegal precision value %d (only 1-2 allowed)", head->bpc );

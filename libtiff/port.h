@@ -1,5 +1,6 @@
 /*
  * Warning, this file was automatically created by the TIFF configure script
+ * -- But then manually modified for use in Netpbm. --
  * VERSION:	 v3.5.4
  * DATE:	 Sat Mar 4 15:08:14 PST 2000
  * TARGET:	 i686-unknown-linux
@@ -7,6 +8,8 @@
  */
 #ifndef _PORT_
 #define _PORT_ 1
+/* For Netpbm, we include pbmplus.h to get the __inline__ macro */
+#include <pbmplus.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -21,11 +24,16 @@ extern "C" {
 #include <stdlib.h>
 #include <fcntl.h>
 typedef double dblparam_t;
+/* These don't work on Irix or Sun compiler, 
+   which have no "inline" keyword.  Note that __inline__ is defined in 
+   pbmplus.h as a null string in these cases.
 #ifdef __STRICT_ANSI__
 #define	INLINE	__inline__
 #else
 #define	INLINE	inline
 #endif
+*/
+#define INLINE __inline__
 #define GLOBALDATA(TYPE,NAME)	extern TYPE NAME
 #ifdef __cplusplus
 }

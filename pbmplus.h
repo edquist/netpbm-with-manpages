@@ -222,14 +222,29 @@ extern int write();
 #define odd(n) ((n) & 1)
 
 
-/* Definitions to make PBMPLUS work with either ANSI C or C Classic. */
+/* Definitions to make PBMPLUS work with either ANSI C or C Classic. 
 
+   This is obsolete, as all compilers recognize the ANSI syntax now.
+
+   We are slowly removing all the ARGS invocations from the programs
+   (and replacing them with explicit ANSI syntax), but we have a lot
+   of programs where we have removed ARGS from the definition but not
+   the prototype, and we have discovered that the Sun compiler
+   considers the resulting mismatch between definition and prototype
+   to be an error.  So we make ARGS create the ANSI syntax
+   unconditionally to avoid having to fix all those mismatches.  
+*/
+
+#if 0
 #if __STDC__
 #define ARGS(alist) alist
 #else /*__STDC__*/
 #define ARGS(alist) ()
 #define const
 #endif /*__STDC__*/
+#endif
+#define ARGS(alist) alist
+
 
 /*  CONFIGURE: Netpbm uses __inline__ to declare functions that should
     be compiled as inline code.  GNU C recognizes the __inline__ keyword.
@@ -325,33 +340,18 @@ pm_check(FILE * file, const enum pm_check_type check_type,
 */
 #include <shhopt.h>
 
-void pm_optParseOptions(int *argc, char *argv[],
-                        optStruct opt[], int allowNegNum);
-void pm_optParseOptions2(int * const argc, char *argv[],
-                        const optStruct2 opt, const unsigned long flags);
 /* Use pm_optParseOptions instead of optParseOptions in order to use the
    shared Netpbm libraries
 */
-
-/* You can use OPTENTRY to assign a value to a dynamically or automatically
-   allocated optStruct structure with minimal typing and easy readability.
-
-   Here is an example:
-
-       unsigned int option_def_index = 0;
-       optStruct *option_def = malloc(100*sizeof(optStruct));
-       OPTENTRY('h', "help",     OPT_FLAG, &help_flag, 0);
-       OPTENTRY(0,   "alphaout", OPT_STRING, &alpha_filename, 0);
-*/       
-
-#define OPTENTRY(shortvalue,longvalue,typevalue,outputvalue,flagvalue) {\
-    option_def[option_def_index].shortName = (shortvalue); \
-    option_def[option_def_index].longName = (longvalue); \
-    option_def[option_def_index].type = (typevalue); \
-    option_def[option_def_index].arg = (outputvalue); \
-    option_def[option_def_index].flags = (flagvalue); \
-    option_def[++option_def_index].type = OPT_END; \
-    }
+void 
+pm_optParseOptions(int *argc, char *argv[],
+                   optStruct opt[], int allowNegNum);
+void 
+pm_optParseOptions2(int * const argc, char *argv[],
+                    const optStruct2 opt, const unsigned long flags);
+void
+pm_optParseOptions3(int * const argc_p, char *argv[], const optStruct3 opt, 
+                 const unsigned int optStructSize, const unsigned long flags);
 
 char *
 pm_arg0toprogname(const char arg0[]);

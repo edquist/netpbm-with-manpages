@@ -139,6 +139,9 @@ install.man:
 	    $(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5)
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.man ; \
+	rm -f $(INSTALLMANUALS1)/netpbm.$(SUFFIXMANUALS1) ; \
+	$(MANCP) $(SRCDIR)/netpbm.1 \
+            $(INSTALLMANUALS1)/netpbm.$(SUFFIXMANUALS1) ; \
 	done
 
 .PHONY: install-dev

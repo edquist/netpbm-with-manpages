@@ -12,7 +12,7 @@ INCLUDE = -I$(SRCDIR)/shhopt
 LIBROOT = pbm
 LIBPBM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 8
+MIN = 13
 
 LIBLIBS = 
 NETPBMLIBS = $(LIBPBM)
@@ -28,7 +28,10 @@ PORTBINARIES =	atktopbm brushtopbm cmuwmtopbm g3topbm \
 		pbmtoln03 pbmtolps pbmtomacp pbmtomda pbmtomgr \
 		pbmtopi3 pbmtoplot pbmtoptx pbmtowbmp \
 		pbmtox10bm pbmtoxbm pbmtoybm pbmtozinc \
-		pbmupc pi3topbm pktopbm wbmptopbm xbmtopbm ybmtopbm
+		pbmupc pi3topbm pktopbm thinkjettopbm \
+		wbmptopbm xbmtopbm ybmtopbm	
+#pbmpage uses sqrt(), which is sometimes in libc, not libm.  Is it ever
+#in libm?
 MATHBINARIES =	pbmpage pbmtopk
 BINARIES =	$(PORTBINARIES) $(MATHBINARIES)
 
@@ -95,6 +98,7 @@ $(BUILDDIR)/shhopt/libshhopt.a:
 
 .PHONY: clean
 clean: clean.common
+	rm -f thinkjettopbm.c
 	$(MAKE) -C pbmtoppa clean
 
 FORCE:

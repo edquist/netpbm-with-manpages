@@ -1,4 +1,4 @@
-/* pgmtxtur.c - calculate textural features on a portable graymap
+/* pgmtexture.c - calculate textural features on a portable graymap
 **
 ** Author: James Darrell McCauley
 **         Texas Agricultural Experiment Station
@@ -65,32 +65,30 @@
 #define DOT fprintf(stderr,".")
 #define SWAP(a,b) {y=(a);(a)=(b);(b)=y;}
 
-float f1_asm ARGS((float **P, int Ng));
-float f2_contrast ARGS((float **P, int Ng));
-float f3_corr ARGS((float **P, int Ng));
-float f4_var ARGS((float **P, int Ng));
-float f5_idm ARGS((float **P, int Ng));
-float f6_savg ARGS((float **P, int Ng));
-float f7_svar ARGS((float **P, int Ng, float S));
-float f8_sentropy ARGS((float **P, int Ng));
-float f9_entropy ARGS((float **P, int Ng));
-float f10_dvar ARGS((float **P, int Ng));
-float f11_dentropy ARGS((float **P, int Ng));
-float f12_icorr ARGS((float **P, int Ng));
-float f13_icorr ARGS((float **P, int Ng));
-float f14_maxcorr ARGS((float **P, int Ng));
-float *vector ARGS((int nl, int nh));
-float **matrix ARGS((int nrl, int nrh, int ncl, int nch));
-void results ARGS((char *c, float *a));
-void simplesrt ARGS((int n, float arr[]));
-void mkbalanced ARGS((float **a, int n));
-void reduction ARGS((float **a, int n));
-void hessenberg ARGS((float **a, int n, float wr[], float wi[]));
+float f1_asm (float **P, int Ng);
+float f2_contrast (float **P, int Ng);
+float f3_corr (float **P, int Ng);
+float f4_var (float **P, int Ng);
+float f5_idm (float **P, int Ng);
+float f6_savg (float **P, int Ng);
+float f7_svar (float **P, int Ng, float S);
+float f8_sentropy (float **P, int Ng);
+float f9_entropy (float **P, int Ng);
+float f10_dvar (float **P, int Ng);
+float f11_dentropy (float **P, int Ng);
+float f12_icorr (float **P, int Ng);
+float f13_icorr (float **P, int Ng);
+float f14_maxcorr (float **P, int Ng);
+float *vector (int nl, int nh);
+float **matrix (int nrl, int nrh, int ncl, int nch);
+void results (char *c, float *a);
+void simplesrt (int n, float arr[]);
+void mkbalanced (float **a, int n);
+void reduction (float **a, int n);
+void hessenberg (float **a, int n, float wr[], float wi[]);
 
 int
-main (argc, argv)
-  int argc;
-  char *argv[];
+main (int argc, char *argv[])
 {
   FILE *ifp;
   register gray **grays;
@@ -326,9 +324,7 @@ main (argc, argv)
   exit (0);
 }
 
-float f1_asm (P, Ng)
-  float **P;
-  int Ng;
+float f1_asm (float **P, int Ng)
 
 /* Angular Second Moment */
 {
@@ -350,9 +346,7 @@ float f1_asm (P, Ng)
 }
 
 
-float f2_contrast (P, Ng)
-  float **P;
-  int Ng;
+float f2_contrast (float **P, int Ng)
 
 /* Contrast */
 {
@@ -378,9 +372,7 @@ float f2_contrast (P, Ng)
    */
 }
 
-float f3_corr (P, Ng)
-  float **P;
-  int Ng;
+float f3_corr (float **P, int Ng)
 
 /* Correlation */
 {
@@ -429,9 +421,7 @@ float f3_corr (P, Ng)
 }
 
 
-float f4_var (P, Ng)
-  float **P;
-  int Ng;
+float f4_var (float **P, int Ng)
 
 /* Sum of Squares: Variance */
 {
@@ -453,9 +443,7 @@ float f4_var (P, Ng)
   return var;
 }
 
-float f5_idm (P, Ng)
-  float **P;
-  int Ng;
+float f5_idm (float **P, int Ng)
 
 /* Inverse Difference Moment */
 {
@@ -471,9 +459,7 @@ float f5_idm (P, Ng)
 
 float Pxpy[2 * PGM_MAXMAXVAL];
 
-float f6_savg (P, Ng)
-  float **P;
-  int Ng;
+float f6_savg (float **P, int Ng)
 
 /* Sum Average */
 {
@@ -513,9 +499,7 @@ float f7_svar (float **P, int Ng, float S) {
   return var;
 }
 
-float f8_sentropy (P, Ng)
-  float **P;
-  int Ng;
+float f8_sentropy (float **P, int Ng)
 
 /* Sum Entropy */
 {
@@ -537,9 +521,7 @@ float f8_sentropy (P, Ng)
 }
 
 
-float f9_entropy (P, Ng)
-  float **P;
-  int Ng;
+float f9_entropy (float **P, int Ng)
 
 /* Entropy */
 {
@@ -554,9 +536,7 @@ float f9_entropy (P, Ng)
 }
 
 
-float f10_dvar (P, Ng)
-  float **P;
-  int Ng;
+float f10_dvar (float **P, int Ng)
 
 /* Difference Variance */
 {
@@ -583,10 +563,8 @@ float f10_dvar (P, Ng)
   return var;
 }
 
-float f11_dentropy (P, Ng)
-  float **P;
-  int Ng;
-
+float f11_dentropy (float **P, int Ng)
+    
 /* Difference Entropy */
 {
   int i, j;
@@ -606,9 +584,7 @@ float f11_dentropy (P, Ng)
   return -sum;
 }
 
-float f12_icorr (P, Ng)
-  float **P;
-  int Ng;
+float f12_icorr (float **P, int Ng)
 
 /* Information Measures of Correlation */
 {
@@ -650,9 +626,7 @@ float f12_icorr (P, Ng)
   return ((hxy - hxy1) / (hx > hy ? hx : hy));
 }
 
-float f13_icorr (P, Ng)
-  float **P;
-  int Ng;
+float f13_icorr (float **P, int Ng)
 
 /* Information Measures of Correlation */
 {
@@ -694,9 +668,7 @@ float f13_icorr (P, Ng)
   return (sqrt (abs (1 - exp (-2.0 * (hxy2 - hxy)))));
 }
 
-float f14_maxcorr (P, Ng)
-  float **P;
-  int Ng;
+float f14_maxcorr (float **P, int Ng)
 
 /* Returns the Maximal Correlation Coefficient */
 {
@@ -747,8 +719,7 @@ float f14_maxcorr (P, Ng)
   return sqrt (x[Ng - 1]);
 }
 
-float *vector (nl, nh)
-  int nl, nh;
+float *vector (int nl, int nh)
 {
   float *v;
 
@@ -759,8 +730,7 @@ float *vector (nl, nh)
 }
 
 
-float **matrix (nrl, nrh, ncl, nch)
-  int nrl, nrh, ncl, nch;
+float **matrix (int nrl, int nrh, int ncl, int nch)
 
 /* Allocates a float matrix with range [nrl..nrh][ncl..nch] */
 {
@@ -785,9 +755,7 @@ float **matrix (nrl, nrh, ncl, nch)
   return m;
 }
 
-void results (c, a)
-  char *c;
-  float *a;
+void results (char *c, float *a)
 {
   int i;
 
@@ -798,9 +766,7 @@ void results (c, a)
   fprintf (stdout, "% 1.3e\n", (a[0] + a[1] + a[2] + a[3]) / 4);
 }
 
-void simplesrt (n, arr)
-  int n;
-  float arr[];
+void simplesrt (int n, float arr[])
 {
   int i, j;
   float a;
@@ -818,9 +784,7 @@ void simplesrt (n, arr)
   }
 }
 
-void mkbalanced (a, n)
-  float **a;
-  int n;
+void mkbalanced (float **a, int n)
 {
   int last, j, i;
   float s, r, g, f, c, sqrdx;
@@ -870,9 +834,7 @@ void mkbalanced (a, n)
 }
 
 
-void reduction (a, n)
-  float **a;
-  int n;
+void reduction (float **a, int n)
 {
   int m, j, i;
   float y, x;
@@ -915,9 +877,7 @@ void reduction (a, n)
   }
 }
 
-void hessenberg (a, n, wr, wi)
-  float **a, wr[], wi[];
-  int n;
+void hessenberg (float **a, int n, float wr[], float wi[])
 
 {
   int nn, m, l, k, j, its, i, mmin;
@@ -1004,7 +964,8 @@ void hessenberg (a, n, wr, wi)
 	    if (m == l)
 	      break;
 	    u = fabs (a[m][m - 1]) * (fabs (q) + fabs (r));
-	    v = fabs (p) * (fabs (a[m - 1][m - 1]) + fabs (z) + fabs (a[m + 1][m + 1]));
+	    v = fabs (p) * (fabs (a[m - 1][m - 1]) + fabs (z) + 
+                        fabs (a[m + 1][m + 1]));
 	    if ((float) (u + v) == v)
 	      break;
 	  }

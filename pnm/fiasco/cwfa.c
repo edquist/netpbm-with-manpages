@@ -139,7 +139,7 @@ param_t params [] =
   {"reference-frame", "FILE", '\0', PSTR, {0}, NULL,
    "Use PPM/PGM image `%s' as reference frame."},
 #endif  
-  {NULL, NULL, 0, 0, {0}, NULL, NULL }
+  {NULL, NULL, 0, PSTR, {0}, NULL, NULL }
 };
 
 /*****************************************************************************
@@ -297,10 +297,12 @@ checkargs (int argc, char **argv, char const ***image_template,
       }
       
       {
-	 int n = * (int *) parameter_value (params, "progress-meter");
+          int n = * (int *) parameter_value (params, "progress-meter");
+          fiasco_progress_e type = (n < 0) ? 
+              FIASCO_PROGRESS_NONE : (fiasco_progress_e) n;
       
-	 if (!fiasco_c_options_set_progress_meter (*options, max (0, n)))
-	    error (fiasco_get_error_message ());
+          if (!fiasco_c_options_set_progress_meter (*options, type))
+              error (fiasco_get_error_message ());
       }
       
       {

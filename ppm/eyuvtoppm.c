@@ -107,7 +107,7 @@ main(int argc, char **argv)
     }
 
     if (width %2 != 0)
-        pm_error("The wdith of an eyuv image must be an even number "
+        pm_error("The width of an eyuv image must be an even number "
                  "of columns.  You specified %d", width);
     if (height %2 != 0)
         pm_error("The height of an eyuv image must be an even number "

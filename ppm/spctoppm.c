@@ -119,7 +119,7 @@ DoBitmap( ifp )
     {
     int i;
     long count, data;
-    char h, c;
+    signed char h, c;
 
     /* Zero out first scan line. */
     for ( i = 0; i < 160; ++i )

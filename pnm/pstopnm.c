@@ -8,6 +8,11 @@
 #define _BSD_SOURCE 1   /* Make sure strdup() is in string.h */
 #define _POSIX_SOURCE 1     /* Make sure popen(), pclose() are in stdio.h */
 #define _POSIX_C_SOURCE 2   /* Same as above */
+/* A bug in the Irix C library makes strings.h omit the declaration of
+   strdup() if _POSIX_SOURCE is set.  But _XOPEN_SOURCE=500 will make it
+   get included nonetheless, so we set that.  -Bryan 2001.03.27.
+*/
+#define _XOPEN_SOURCE 500   
 
 #include <string.h>
 #include <unistd.h>

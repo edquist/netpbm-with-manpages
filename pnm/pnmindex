@@ -1,4 +1,4 @@
-#!/bin/csh -f
+#!/bin/sh
 #
 # pnmindex - build a visual index of a bunch of anymaps
 #
@@ -11,179 +11,206 @@
 # documentation.  This software is provided "as is" without express or
 # implied warranty.
 
-# -title and -quant added by John Heidemann 13-Sep-00.
+size=100        # make the images about this big
+across=6        # show this many images per row
+colors=256      # quantize results to this many colors
+back="-white"   # default background color
+doquant=true    # quantize or not
+title=""        # default title (none)
 
-set size=100		# make the images about this big
-set across=6		# show this many images per row
-set colors=256		# quantize results to this many colors
-set back="-white"	# default background color
-set doquant=true	# quantize or not
-set title=""		# default title (none)
+usage ()
+{
+  echo "usage: $0 [-size N] [-across N] [-colors N] [-black] pnmfile ..."
+  exit 1
+}
 
-while ( 1 )
-    switch ( "$1" )
+if [ "$TMPDIR"x = ""x ] ; then
+    TMPDIR=/tmp
+fi
 
-	case -s*:
-	if ( $#argv < 2 ) goto usage
-	set size="$2"
-	shift
-	shift
-	breaksw
+while :; do
+    case "$1" in
 
-	case -a*:
-	if ( $#argv < 2 ) goto usage
-	set across="$2"
-	shift
-	shift
-	breaksw
+    -s*)
+        if [ $# -lt 2 ]; then usage; fi
+        set size="$2"
+        shift
+        shift
+    ;;
 
-	case -t*:
-	if ( $#argv < 2 ) goto usage
-	set title="$2"
-	shift
-	shift
-	breaksw
+    -a*)
+        if [ $# -lt 2 ]; then usage; fi
+        across="$2"
+        shift
+        shift
+    ;;
 
-	case -c*:
-	set colors="$2"
-	shift
-	shift
-	breaksw
+    -t*)
+        if [ $# -lt 2 ]; then usage; fi
+        title="$2"
+        shift
+        shift
+    ;;
 
-	case -noq*:
-	set doquant=false
-	shift
-	breaksw
+    -c*)
+        if [ $# -lt 2 ]; then usage; fi
+        colors="$2"
+        shift
+        shift
+    ;;
 
-	case -q*:
-	set doquant=true
-	shift
-	breaksw
+    -b*)
+        back="-black"
+        shift
+    ;;
 
-	case -b*:
-	set back="-black"
-	shift
-	breaksw
+    -w*)
+        back="-white"
+        shift
+    ;;
 
-	case -w*:
-	set back="-white"
-	shift
-	breaksw
+    -noq*)
+        doquant=false
+        shift
+    ;;
 
-	case -*:
-	goto usage
-	breaksw
+    -q*)
+        doquant=true
+        shift
+    ;;
 
-	default:
-	break
-	breaksw
+    -*)
+        usage
+    ;;
 
-    endsw
-end
+    *)
+        break
+    ;;
+    esac
+done
 
-if ( $#argv == 0 ) then
-    goto usage
-endif
+if [ $# -eq 0 ]; then
+    usage
+fi
 
-set tmpfile=/tmp/pi.tmp.$$
+#tmpfile=`tempfile -p pi -m 600`
+tmpfile=$TMPDIR/pi.tmp.$$
 rm -f $tmpfile
-set maxformat=PBM
+maxformat=PBM
 
-set rowfiles=()
-set imagefiles=()
-@ row = 1
-@ col = 1
+rowfiles=()
+imagefiles=()
+row=1
+col=1
 
-if ( "$title" != "" ) then
-    set rowfile=/tmp/pi.${row}.$$
-    rm -f $rowfile
+if [ "$title"x != ""x ] ; then
+#    rowfile=`tempfile -p pirow -m 600`
+    rowfile=$TMPDIR/pi.${row}.$$
     pbmtext "$title" > $rowfile
-    set rowfiles=( $rowfiles $rowfile )
-    @ row += 1
-endif
+    rowfiles=(${rowfiles[*]} $rowfile )
+    row=$(($row + 1))
+fi
 
-foreach i ( $argv )
+for i in "$@"; do
 
-    set description=`pnmfile $i`
-    if ( $description[4] <= $size && $description[6] <= $size ) then
-	cat $i > $tmpfile
+    description=(`pnmfile $i`)
+
+    format=${description[1]}
+    width=${description[3]}
+    height=${description[5]}
+
+    if [ $? -ne 0 ]; then
+        echo pnmfile returned an error
+        exit $?
+    fi
+
+    if [ $width -le $size ] && \
+       [ $height -le $size ]; then
+        cat $i > $tmpfile
     else
-	switch ( $description[2] )
-	    case PBM:
-	    pnmscale -quiet -xysize $size $size $i | pgmtopbm > $tmpfile
-	    breaksw
+        case $format in
 
-	    case PGM:
-	    pnmscale -quiet -xysize $size $size $i > $tmpfile
-	    if ( $maxformat == PBM ) then
-		set maxformat=PGM
-	    endif
-	    breaksw
+        PBM) 
+            pnmscale -quiet -xysize $size $size $i | pgmtopbm > $tmpfile
+        ;;
 
-	    default:
-	    if ( $doquant == false ) then
-	        pnmscale -quiet -xysize $size $size $i > $tmpfile
-	    else
-	        pnmscale -quiet -xysize $size $size $i | ppmquant -quiet $colors > $tmpfile
-	    endif
-	    set maxformat=PPM
-	    breaksw
-	endsw
-    endif
-    set imagefile=/tmp/pi.${row}.${col}.$$
+        PGM)
+            pnmscale -quiet -xysize $size $size $i > $tmpfile
+            if [ $maxformat = PBM ]; then
+                maxformat=PGM
+            fi
+        ;;
+
+        *) 
+            if [ "$doquant" = "true" ] ; then
+                pnmscale -quiet -xysize $size $size $i | \
+                ppmquant -quiet $colors > $tmpfile
+            else
+                pnmscale -quiet -xysize $size $size $i > $tmpfile
+            fi
+            maxformat=PPM
+        ;;
+        esac
+    fi
+
+    imagefile=$TMPDIR/pi.${row}.${col}.$$
     rm -f $imagefile
-    if ( "$back" == "-white" ) then
-	pbmtext "$i" | pnmcat $back -tb $tmpfile - > $imagefile
+    if [ "$back" = "-white" ]; then
+        pbmtext "$i" | pnmcat $back -tb $tmpfile - > $imagefile
     else
-	pbmtext "$i" | pnminvert | pnmcat $back -tb $tmpfile - > $imagefile
-    endif
+        pbmtext "$i" | pnminvert | pnmcat $back -tb $tmpfile - > $imagefile
+    fi
     rm -f $tmpfile
-    set imagefiles=( $imagefiles $imagefile )
+    imagefiles=( ${imagefiles[*]} $imagefile )
 
-    if ( $col >= $across ) then
-	set rowfile=/tmp/pi.${row}.$$
-	rm -f $rowfile
-	if ( $maxformat != PPM || $doquant == false ) then
-	    pnmcat $back -lr -jbottom $imagefiles > $rowfile
-	else
-	    pnmcat $back -lr -jbottom $imagefiles | ppmquant -quiet $colors > $rowfile
-	endif
-	rm -f $imagefiles
-	set imagefiles=()
-	set rowfiles=( $rowfiles $rowfile )
-	@ col = 1
-	@ row += 1
+    if [ $col -ge $across ]; then
+        rowfile=$TMPDIR/pi.${row}.$$
+        rm -f $rowfile
+
+        if [ $maxformat != PPM -o "$doquant" = "false" ]; then
+            pnmcat $back -lr -jbottom ${imagefiles[*]} > $rowfile
+        else
+            pnmcat $back -lr -jbottom ${imagefiles[*]} | \
+            ppmquant -quiet $colors > $rowfile
+        fi
+
+        rm -f ${imagefiles[*]}
+        unset imagefiles
+        imagefiles=()
+        rowfiles=( ${rowfiles[*]} $rowfile )
+        col=1
+        row=$(($row + 1))
     else
-	@ col += 1
-    endif
+        col=$(($col + 1))
+    fi
+done
 
-end
+# All the full rows have been put in row files.  
+# Now put the final partial row in its row file.
 
-if ( $#imagefiles > 0 ) then
-    set rowfile=/tmp/pi.${row}.$$
+if [ ${#imagefiles[*]} -gt 0 ]; then
+    rowfile=$TMPDIR/pi.${row}.$$
     rm -f $rowfile
-    if ( $maxformat != PPM || $doquant == false ) then
-	pnmcat $back -lr -jbottom $imagefiles > $rowfile
+    if [ $maxformat != PPM -o "$doquant" = "false" ]; then
+        pnmcat $back -lr -jbottom ${imagefiles[*]} > $rowfile
     else
-	pnmcat $back -lr -jbottom $imagefiles | ppmquant -quiet $colors > $rowfile
-    endif
-    rm -f $imagefiles
-    set rowfiles=( $rowfiles $rowfile )
-endif
+        pnmcat $back -lr -jbottom ${imagefiles[*]} | \
+        ppmquant -quiet $colors > $rowfile
+    fi
+    rm -f ${imagefiles[*]}
+    rowfiles=( ${rowfiles[*]} $rowfile )
+fi
 
-if ( $#rowfiles == 1 ) then
+if [ ${#rowfiles[*]} -eq 1 ]; then
     cat $rowfiles
 else
-    if ( $maxformat != PPM || $doquant == false ) then
-	pnmcat $back -tb $rowfiles
+    if [ $maxformat != PPM -o "$doquant" = "false" ]; then
+        pnmcat $back -tb ${rowfiles[*]}
     else
-	pnmcat $back -tb $rowfiles | ppmquant -quiet $colors
-    endif
-endif
-rm -f $rowfiles
+        pnmcat $back -tb ${rowfiles[*]} | ppmquant -quiet $colors
+    fi
+fi
+rm -f ${rowfiles[*]}
 
 exit 0
 
-usage:
-echo "usage: $0 [-size N] [-across N] [-colors N] [-black] pnmfile ..."
-exit 1

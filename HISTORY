@@ -70,6 +70,18 @@ moved the package's home to Sourceforge.
 CHANGE HISTORY 
 --------------
 
+01.04.22 BJH  Release 9.13
+
+              ppmtogif: fix divide by zero
+
+              move much of README file into a new master man page, netpbm.1.
+
+              pnmcomp: add -align and -valign options.
+              
+              Add thinkjettopbm.  Thanks Eric Norum <eric.norum@usask.ca>.
+
+              Builds with Sun compiler.
+
 01.03.25 BJH  Release 9.12
 
               Add 411toppm.  Thanks Steve Allen <sla@alumni.caltech.edu>.

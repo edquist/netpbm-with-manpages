@@ -766,16 +766,20 @@ GetUnusedFrame()
     GetNumOfFrames(&numOfFrames);
 
     for ( idx = 0; idx < numOfFrames; idx++ ) {
-	if ( ! frameMemory[idx]->inUse ) {
-	    frameMemory[idx]->inUse = TRUE;
-	    return frameMemory[idx];
-	}
+        if ( ! frameMemory[idx]->inUse ) {
+            frameMemory[idx]->inUse = TRUE;
+            break;
+        }
     }
-
-    fprintf(stderr, "ERROR:  No unused frames!!!\n");
-    fprintf(stderr, "        If you are using stdin for input, it is likely that you have too many\n");
-    fprintf(stderr, "        B-frames between two reference frames.  See the man page for help.\n");
-    exit(1);
+    if ( idx >= numOfFrames ) {
+        fprintf(stderr, "ERROR:  No unused frames!!!\n");
+        fprintf(stderr, "        If you are using stdin for input, "
+                "it is likely that you have too many\n");
+        fprintf(stderr, "        B-frames between two reference frames.  "
+                "See the man page for help.\n");
+        exit(1);
+    }
+    return frameMemory[idx]; 
 }
 
 

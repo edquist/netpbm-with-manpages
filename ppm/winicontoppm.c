@@ -386,73 +386,75 @@ MS_Ico MSIconData;
 }
 
 int main (argc, argv) 
-int argc;
-char ** argv;
+    int argc;
+    char ** argv;
 {
-   int x,y,tmp,argn;
-   int startEntry, endEntry;
-   char * usage = "[-writeands] [-allicons|-bestqual] [-multippm] [-verbose] [iconfile] [ppmdestfile]";
-   MS_Ico MSIconData;
-   IC_Entry entry;
-   pixel ** ppm_array;
-   u1 * srcBitmap;
-   char * outputFileBase;
-   char * outputFile;
-   FILE * outF;
+    int x,y,tmp,argn;
+    int startEntry, endEntry;
+    char * usage = "[-writeands] [-allicons|-bestqual] [-multippm] "
+        "[-verbose] [iconfile] [ppmdestfile]";
+    MS_Ico MSIconData;
+    IC_Entry entry;
+    pixel ** ppm_array;
+    u1 * srcBitmap;
+    char * outputFileBase;
+    char * outputFile;
+    FILE * outF;
    
-   ppm_init (&argc, argv);
-   /*
-    * Parse command line arguments.
+    ppm_init (&argc, argv);
+    /*
+     * Parse command line arguments.
     */
-   argn = 1;
-   while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
-      if (pm_keymatch(argv[argn], "-verbose", 2))
-	verbose++;
-      else if (pm_keymatch(argv[argn], "-allicons", 2))
-	allicons++;
-      else if (pm_keymatch(argv[argn], "-bestqual", 2))
-	bestqual++;
-      else if (pm_keymatch(argv[argn], "-writeands", 2))
-	writeands++;
-      else if (pm_keymatch(argv[argn], "-multippm", 2))
-	multippm++;
-      else pm_usage(usage);
-      ++argn;
-   }
+    argn = 1;
+    while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
+        if (pm_keymatch(argv[argn], "-verbose", 2))
+            verbose++;
+        else if (pm_keymatch(argv[argn], "-allicons", 2))
+            allicons++;
+        else if (pm_keymatch(argv[argn], "-bestqual", 2))
+            bestqual++;
+        else if (pm_keymatch(argv[argn], "-writeands", 2))
+            writeands++;
+        else if (pm_keymatch(argv[argn], "-multippm", 2))
+            multippm++;
+        else pm_usage(usage);
+        ++argn;
+    }
    
-   if (bestqual && allicons) {
-      pm_message ("bestqual flag ignored.");
-      bestqual--;
-   }
+    if (bestqual && allicons) {
+        pm_message ("bestqual flag ignored.");
+        bestqual--;
+    }
    
-   if (argn < argc) {
-      ifp = pm_openr(argv[argn]);
-      infname = argv[argn];
-      ++argn;
-   } else {
-      ifp = stdin;
-      infname = "noname";
-   }
+    if (argn < argc) {
+        ifp = pm_openr(argv[argn]);
+        infname = argv[argn];
+        ++argn;
+    } else {
+        ifp = stdin;
+        infname = "noname";
+    }
    
-   if (argn < argc && strcmp(argv[argn],"-")) {
-      outputFileBase = trimOutputName(argv[argn]);
-      outfname = argv[argn];
-      outputFile =  malloc ( sizeof (char) * (strlen (outputFileBase) + 20));
-      writeToFile++;
-      ++argn;
-   } else {
-      outfname = "noname";
-      if (allicons || writeands) {
-	 pm_error("When using -allicons or -writeands, please supply an output filename.\n");
-      }
-      if (argn < argc) argn++;
-   }
+    if (argn < argc && strcmp(argv[argn],"-")) {
+        outputFileBase = trimOutputName(argv[argn]);
+        outfname = argv[argn];
+        outputFile =  malloc ( sizeof (char) * (strlen (outputFileBase) + 20));
+        writeToFile++;
+        ++argn;
+    } else {
+        outfname = "noname";
+        if (allicons || writeands) {
+            pm_error("When using -allicons or -writeands, "
+                     "please supply an output filename.\n");
+        }
+        if (argn < argc) argn++;
+    }
    
-   if (argn != argc)
-     pm_usage(usage);
+    if (argn != argc)
+        pm_usage(usage);
    
-   MSIconData = readIconFile ();
-   /*
+    MSIconData = readIconFile ();
+    /*
     * Now we've read the icon file in (Hopefully! :)
     * Go through each of the entries, and write out files of the
     * form
@@ -465,108 +467,113 @@ char ** argv;
    /*
     * If allicons is set, we want everything, if not, just go through once.
     */
-   startEntry = 0;
-   if (allicons) {
-      endEntry = MSIconData->count;
-   } else {
-      endEntry = 1;
-   }
-   /*
+    startEntry = 0;
+    if (allicons) {
+        endEntry = MSIconData->count;
+    } else {
+        endEntry = 1;
+    }
+    /*
     * If bestqual is set, find the icon with highest size & bpp.
     */
-   if (bestqual) {
-      startEntry = getBestQualityIcon(MSIconData);
-      endEntry = startEntry+1;
-   }
+    if (bestqual) {
+        startEntry = getBestQualityIcon(MSIconData);
+        endEntry = startEntry+1;
+    }
    
-   if (multippm) {
-      /*
-       * Open the output file now, it'll stay open the whole time.
-       */
-      if (writeToFile) {
-          sprintf(outputFile, "%s%s_%d.ppm",
-                  outputFileBase,(writeands?"_xor":""),tmp);
-      } else {
-	 sprintf(outputFile,"-");
-      }
-      outF = pm_openw(outputFile);
-   }
+    if (multippm) {
+        /*
+         * Open the output file now, it'll stay open the whole time.
+         */
+        if (writeToFile) {
+            sprintf(outputFile, "%s%s.ppm",
+                    outputFileBase,(writeands?"_xor":""));
+        } else {
+            sprintf(outputFile,"-");
+        }
+        outF = pm_openw(outputFile);
+    }
    
-   for (tmp = startEntry ; tmp < endEntry ; tmp++ ) {
-      /*
-       * If we're writing to a file, then set the xor filename.
-       * Else, we'll open stdout in a bit.
-       */
-      if (writeToFile) {
-	 if (allicons) {
-	    sprintf(outputFile, "%s%s_%d.ppm",outputFileBase,(writeands?"_xor":""),tmp);
-	 } else {
-	    sprintf(outputFile, "%s%s.ppm",outputFileBase,(writeands?"_xor":""));
-	 }
-      }
-      /*
+    for (tmp = startEntry ; tmp < endEntry ; tmp++ ) {
+        /*
+         * If we're writing to a file, then set the xor filename.
+         * Else, we'll open stdout in a bit.
+         */
+        if (writeToFile) {
+            if (allicons) {
+                sprintf(outputFile, "%s%s_%d.ppm",
+                        outputFileBase,(writeands?"_xor":""),tmp);
+            } else {
+                sprintf(outputFile, "%s%s.ppm",
+                        outputFileBase,(writeands?"_xor":""));
+            }
+        }
+        /*
        * now write the frame's xor component as a ppm.
        */
-      entry = MSIconData->entries[tmp];
-      /* 
+        entry = MSIconData->entries[tmp];
+        /* 
        * allocate an array to save the bmp data into.
        * note that entry->height will be 1/2 entry->ih->height,
        * as the latter adds "and" and "xor" height.
        */
-      ppm_array = ppm_allocarray(entry->width, entry->height);
-      srcBitmap = entry->xorBitmap;
-      for (y=0;y<entry->height;y++)
-	for (x=0;x<entry->width;x++) {
-	   int colorIndex;
-	   IC_Color color;
-	   colorIndex  = *(srcBitmap + (y*(entry->width)) + x);
-	   color = entry->colors[colorIndex];
-	   PPM_ASSIGN(ppm_array[y][x],color->red,color->green,color->blue);
-	}
+        ppm_array = ppm_allocarray(entry->width, entry->height);
+        srcBitmap = entry->xorBitmap;
+        for (y=0;y<entry->height;y++)
+            for (x=0;x<entry->width;x++) {
+                int colorIndex;
+                IC_Color color;
+                colorIndex  = *(srcBitmap + (y*(entry->width)) + x);
+                color = entry->colors[colorIndex];
+                PPM_ASSIGN(ppm_array[y][x],
+                           color->red,color->green,color->blue);
+            }
       
-      /*
+        /*
        * If we're writing to a file, open it, else write to stdout.
        */
-      if (!multippm) {
-          if (writeToFile) {
-              outF = pm_openw(outputFile);
-          } else {
-              outF = stdout;
-          }
-      }
-      ppm_writeppm(outF,ppm_array,entry->width, entry->height, (pixval) 255, 0);
-      ppm_freearray(ppm_array,entry->height);
-      if (!multippm) 
-	if (outF != stdout) 
-	  fclose (outF);
+        if (!multippm) {
+            if (writeToFile) {
+                outF = pm_openw(outputFile);
+            } else {
+                outF = stdout;
+            }
+        }
+        ppm_writeppm(outF,ppm_array,entry->width, entry->height, 
+                     (pixval) 255, 0);
+        ppm_freearray(ppm_array,entry->height);
+        if (!multippm) 
+            if (outF != stdout) 
+                fclose (outF);
 
       /*
        * Now do the same for the and component.
        * This is black and white.
        */
-      if (writeands) {
-	 if (allicons) {
-	    sprintf(outputFile, "%s_and_%d.ppm",outputFileBase,tmp);
-	 } else {
-	    sprintf(outputFile, "%s_and.ppm",outputFileBase);
-	 }
-	 ppm_array = ppm_allocarray(entry->width, entry->height);
-	 srcBitmap = entry->andBitmap;
-	 for (y=0;y<entry->height;y++)
-	   for (x=0;x<entry->width;x++) {
-	      int color = *(srcBitmap + (y*(entry->width)) + x);
-	      PPM_ASSIGN(ppm_array[y][x],color,color,color);
-	   }
-	 if (!multippm)
-	   outF = pm_openw(outputFile);
-	 ppm_writeppm(outF,ppm_array,entry->width, entry->height, (pixval) 1, 0);
-	 ppm_freearray(ppm_array,entry->height);
-	 if (!multippm) 
-	   if (outF != stdout) 
-	     fclose (outF);	 
-      }
-   }
-   if (multippm) 
-     fclose (outF);	 
-   return 0;
+        if (writeands) {
+            if (allicons) {
+                sprintf(outputFile, "%s_and_%d.ppm",outputFileBase,tmp);
+            } else {
+                sprintf(outputFile, "%s_and.ppm",outputFileBase);
+            }
+            ppm_array = ppm_allocarray(entry->width, entry->height);
+            srcBitmap = entry->andBitmap;
+            for (y=0;y<entry->height;y++)
+                for (x=0;x<entry->width;x++) {
+                    int color = *(srcBitmap + (y*(entry->width)) + x);
+                    PPM_ASSIGN(ppm_array[y][x],color,color,color);
+                }
+            if (!multippm)
+                outF = pm_openw(outputFile);
+            ppm_writeppm(outF,ppm_array,entry->width, entry->height, 
+                         (pixval) 1, 0);
+            ppm_freearray(ppm_array,entry->height);
+            if (!multippm) 
+                if (outF != stdout) 
+                    fclose (outF);	 
+        }
+    }
+    if (multippm) 
+        fclose (outF);	 
+    return 0;
 }

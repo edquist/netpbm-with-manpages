@@ -2,10 +2,14 @@
 .IX ppmquantall
 .SH NAME
 ppmquantall - run ppmquant on a bunch of files all at once, so they share a common colormap
+
 .SH SYNOPSIS
 .B ppmquantall
+.RB [ -ext
+.IR extension ]
 .I ncolors ppmfile
 .RI ...
+
 .SH DESCRIPTION
 Takes a bunch of portable pixmap as input.
 Chooses
@@ -15,6 +19,11 @@ existing colors to the new ones, and
 .B overwrites the input files
 with the new quantized versions.
 .IX "colormap reduction"
+.PP
+If you don't want to overwrite your input files, use the
+.B -ext
+option.  The output files are then named the same as the input files,
+plus a period and the extension text you specify.
 .PP
 Verbose explanation: Let's say you've got a dozen pixmaps that you want
 to display on the screen all at the same time.  Your screen can only
@@ -32,8 +41,11 @@ colors and then use
 .IR ppmquant 's
 .B -map
 option to separately quantize each pixmap to that set.)
+
 .SH "SEE ALSO"
-ppmquant(1), ppm(5)
+.BR ppmquant (1), 
+.BR ppm(5)
+
 .SH BUGS
 It's a csh script.
 Csh scripts are not portable to System V.

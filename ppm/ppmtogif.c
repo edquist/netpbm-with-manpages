@@ -42,13 +42,17 @@ typedef unsigned short int count_short;
 typedef long int          count_int;
 #endif /*SIGNED_COMPARE_SLOW*/
 
-static int colorstobpp ARGS(( int colors ));
 static int GetPixel ARGS(( int x, int y ));
 static void BumpPixel ARGS(( void ));
 static int GIFNextPixel ARGS(( ifunptr getpixel ));
-int Red[MAXCOLORS],Green[MAXCOLORS],Blue[MAXCOLORS],perm[MAXCOLORS],permi[MAXCOLORS];
+int Red[MAXCOLORS], Green[MAXCOLORS], Blue[MAXCOLORS];
+    /* The colormap, sorted, with maxval 255. */
+int perm[MAXCOLORS], permi[MAXCOLORS];
+    /* perm[i] is the position in the sorted colormap of the color which
+       is at position i in the unsorted colormap.  permi[] is the inverse
+       function of perm[].
+       */
 int colors;
-pixval maxtmp;
 static void Putword ARGS(( int w, FILE* fp ));
 static void compress ARGS(( int init_bits, FILE* outfile, ifunptr ReadValue ));
 static void output ARGS(( code_int code ));
@@ -59,9 +63,9 @@ static void char_init ARGS(( void ));
 static void char_out ARGS(( int c ));
 static void flush_char ARGS(( void ));
 static int sqr ARGS((int x));
-static int closestcolor ARGS((pixel color));
 
-static pixel** pixels;
+static pixel** pixels;   /* The input image, in PPM format */
+static pixval input_maxval;  /* Maxval for 'pixels' */
 static colorhash_table cht;
 
 struct cmdline_info {
@@ -69,8 +73,8 @@ struct cmdline_info {
        in a form easy for the program to use.
     */
     char *input_filespec;  /* Filespecs of input files */
-    int interlace;
-    int sort;
+    unsigned int interlace;
+    unsigned int sort;
     char *mapfile;
     char *transparent;  
     char *comment;
@@ -124,63 +128,32 @@ parse_command_line(int argc, char ** argv,
 
 
 
-static int
-colorstobpp( colors )
-int colors;
-    {
-    int bpp;
-
-    if ( colors <= 2 )
-        bpp = 1;
-    else if ( colors <= 4 )
-        bpp = 2;
-    else if ( colors <= 8 )
-        bpp = 3;
-    else if ( colors <= 16 )
-        bpp = 4;
-    else if ( colors <= 32 )
-        bpp = 5;
-    else if ( colors <= 64 )
-        bpp = 6;
-    else if ( colors <= 128 )
-        bpp = 7;
-    else if ( colors <= 256 )
-        bpp = 8;
-    else
-        pm_error( "can't happen" );
-
-    return bpp;
-    }
+static int __inline__ sqr(const int x) {
+    return x*x;
+}
 
 
-static int
-sqr(x)
-int x;
-  {
-  return x*x;
-  }
+static int __inline__
+closestcolor(const pixel color, const pixval maxval) {
 
+    int i,r,g,b;
+    int imin,dmin;
 
-static int
-closestcolor(color)
-pixel color;
-  {
-  int i,r,g,b,d,
-      imin,dmin;
+    r=(int)PPM_GETR(color)*255/maxval;
+    g=(int)PPM_GETG(color)*255/maxval;
+    b=(int)PPM_GETB(color)*255/maxval;
 
-  r=(int)PPM_GETR(color)*255/maxtmp;
-  g=(int)PPM_GETG(color)*255/maxtmp;
-  b=(int)PPM_GETB(color)*255/maxtmp;
-
-  dmin=1000000;
-  for (i=0;i<colors;i++) {
-    d=sqr(r-Red[i])+sqr(g-Green[i])+sqr(b-Blue[i]);
-    if (d<dmin) {
-      dmin=d;
-      imin=i; } }
-  ppm_addtocolorhash(cht,&color,permi[imin]);
-  return imin;
-  }
+    dmin = sqr(255)*3;
+    imin = 0;
+    for (i=0;i<colors;i++) {
+        int d;
+        d=sqr(r-Red[i])+sqr(g-Green[i])+sqr(b-Blue[i]);
+        if (d<dmin) {
+            dmin=d;
+            imin=i; } }
+    ppm_addtocolorhash(cht,&color,permi[imin]);
+    return imin;
+}
 
 
 static int
@@ -191,7 +164,7 @@ int x, y;
 
     color = ppm_lookupcolor( cht, &pixels[y][x] );
     if (color == -1)
-      color = closestcolor(pixels[y][x]);
+      color = closestcolor(pixels[y][x], input_maxval);
     else
       color=perm[color];
     return color;
@@ -897,14 +870,140 @@ flush_char()
 
 
 
+static int
+compute_transparent(char colorspec[], 
+                    const pixval maxval, const colorhash_table cht) {
+/*----------------------------------------------------------------------------
+   Figure out the color index (index into the colormap) of the color
+   that is to be transparent in the GIF.
+
+   colorspec[] is the string that specifies the color the user wants
+   to be transparent (e.g. "red", "#fefefe").  'cht' is the hash table
+   of the colors in the input image.  'maxval' is the maxval by which
+   to interpret colorspec[] and 'cht'.
+-----------------------------------------------------------------------------*/
+    int retval;
+
+    int colorindex;
+    pixel transcolor;
+
+    transcolor = ppm_parsecolor(colorspec, maxval);
+    colorindex = ppm_lookupcolor(cht, &transcolor);
+    
+    if (colorindex != -1)
+        retval = perm[colorindex];
+    else
+        retval = closestcolor(transcolor, maxval);
+
+    return retval;
+}
+
+
+
+static void
+sort_colormap(int sort, int perm[], int permi[], 
+              int Red[], int Green[], int Blue[], const int colors) {
+/*----------------------------------------------------------------------------
+   Sort (in place) the colormap given by Red[], Green[], and Blue[].
+   Return as perm[] and permi[] the mapping from the input (unsorted)
+   colormap to the output (sorted) colormap and back.  The map has
+   'colors' colors in it.
+
+   'sort' is logical:  true means to sort the colormap by red intensity,
+   then by green intensity, then by blue intensity.  False means a null
+   sort -- leave it in the same order in which we found it.
+-----------------------------------------------------------------------------*/
+    int i;
+
+    for (i=0; i < colors; i++)
+        permi[i] = i;
+
+    if (sort) {
+        pm_message("sorting colormap");
+        for (i=0; i < colors; i++) {
+            int j;
+            for (j=i+1;j<colors;j++)
+                if (((Red[i]*MAXCOLORS)+Green[i])*MAXCOLORS+Blue[i] >
+                    ((Red[j]*MAXCOLORS)+Green[j])*MAXCOLORS+Blue[j]) {
+                    int tmp;
+                    
+                    tmp=permi[i]; permi[i]=permi[j]; permi[j]=tmp;
+                    tmp=Red[i]; Red[i]=Red[j]; Red[j]=tmp;
+                    tmp=Green[i]; Green[i]=Green[j]; Green[j]=tmp;
+                    tmp=Blue[i]; Blue[i]=Blue[j]; Blue[j]=tmp; } }
+    }
+
+    for (i=0; i < colors; i++)
+        perm[permi[i]] = i;
+}
+
+
+
+static void
+normalize_to_255(const colorhist_vector chv, const pixval maxval, 
+                 int Red[], int Green[], int Blue[]) {
+/*----------------------------------------------------------------------------
+   With a PPM color histogram vector 'chv' as input, produce a colormap
+   of integers 0-255 as output in arrays Red, Green, and Blue.
+-----------------------------------------------------------------------------*/
+    int i;
+
+    if ( maxval != 255 )
+        pm_message(
+            "maxval is not 255 - automatically rescaling colors" );
+
+    for ( i = 0; i < colors; ++i ) {
+        if ( maxval == 255 ) {
+            Red[i] = (int) PPM_GETR( chv[i].color );
+            Green[i] = (int) PPM_GETG( chv[i].color );
+            Blue[i] = (int) PPM_GETB( chv[i].color );
+        } else {
+            Red[i] = (int) PPM_GETR( chv[i].color ) * 255 / maxval;
+            Green[i] = (int) PPM_GETG( chv[i].color ) * 255 / maxval;
+            Blue[i] = (int) PPM_GETB( chv[i].color ) * 255 / maxval;
+        }
+    }
+}
+
+
+
+static void
+colormap_from_file(char filespec[], colorhist_vector * chvP, pixval *maxvalP){
+/*----------------------------------------------------------------------------
+   Read a colormap from the PPM file filespec[].  Return the color histogram
+   vector (which is practically a colormap) of the input image as *cvhP
+   and the maxval for that histogram as *maxvalP.
+-----------------------------------------------------------------------------*/
+    FILE *mapfile;
+    int cols, rows;
+    pixel ** colormap_ppm;
+
+    mapfile = pm_openr(filespec);
+    colormap_ppm = ppm_readppm(mapfile, &cols, &rows, maxvalP);
+    pm_close(mapfile);
+    
+    /* Figure out the colormap from the <mapfile>. */
+    pm_message("computing other colormap...");
+    *chvP = 
+        ppm_computecolorhist(colormap_ppm, cols, rows, MAXCOLORS, &colors);
+    
+    ppm_freearray(colormap_ppm, rows); 
+}
+
+
+
 int
 main(int argc, char *argv[]) {
     struct cmdline_info cmdline;
     FILE* ifp;
-    int rows, cols, i,j,k, BitsPerPixel;
-    pixel transcolor;
-    pixval colormap_maxval, input_maxval;
-    pixval maxval;
+    int rows, cols;
+    int BitsPerPixel;
+    pixval colormap_maxval;
+        /* This is the maxval of the colormap in 'chv'.  If the
+           colormap is from a separate colormap PPM image, this is the
+           maxval of that image.  Otherwise, it is the maxval of the
+           input image.  
+        */
     colorhist_vector chv;
     int transparent;
         /* color index number in GIF palette of the color that is to be
@@ -925,25 +1024,13 @@ main(int argc, char *argv[]) {
 
     if (cmdline.mapfile) {
         /* Read the colormap from a separate colormap file. */
-        FILE *mapfile;
-        int cols, rows;
-
-        mapfile = pm_openr(cmdline.mapfile);
-        pixels = ppm_readppm(mapfile, &cols, &rows, &colormap_maxval);
-        pm_close(mapfile);
-
-        /* Figure out the colormap from the <mapfile>. */
-        pm_message("computing other colormap...");
-        chv = ppm_computecolorhist(pixels, cols, rows, MAXCOLORS, &colors);
-
-        ppm_freearray(pixels, rows); 
+        colormap_from_file(cmdline.mapfile, &chv, &colormap_maxval);
     } else {
         /* Figure out the color map from the input file */
         pm_message("computing colormap...");
         chv = ppm_computecolorhist(pixels, cols, rows, MAXCOLORS, &colors); 
+        colormap_maxval = input_maxval;
     }
-
-    maxval = (cmdline.mapfile) ? colormap_maxval : input_maxval;
 
     if ( chv == (colorhist_vector) 0 )
         pm_error(
@@ -951,68 +1038,28 @@ main(int argc, char *argv[]) {
     pm_message( "%d colors found", colors );
 
     /* Now turn the ppm colormap into the appropriate GIF colormap. */
-    if ( maxval > 255 )
-        pm_message(
-            "maxval is not 255 - automatically rescaling colors" );
-    for ( i = 0; i < colors; ++i )
-        {
-        if ( maxval == 255 )
-            {
-            Red[i] = PPM_GETR( chv[i].color );
-            Green[i] = PPM_GETG( chv[i].color );
-            Blue[i] = PPM_GETB( chv[i].color );
-            }
-        else
-            {
-            Red[i] = (int) PPM_GETR( chv[i].color ) * 255 / maxval;
-            Green[i] = (int) PPM_GETG( chv[i].color ) * 255 / maxval;
-            Blue[i] = (int) PPM_GETB( chv[i].color ) * 255 / maxval;
-            }
-        }
 
-    /* Sort the colormap */
-    for (i=0;i<colors;i++)
-      permi[i]=i;
-    if (cmdline.sort) {
-      pm_message("sorting colormap");
-      for (i=0;i<colors;i++)
-        for (j=i+1;j<colors;j++)
-          if (((Red[i]*MAXCOLORS)+Green[i])*MAXCOLORS+Blue[i] >
-              ((Red[j]*MAXCOLORS)+Green[j])*MAXCOLORS+Blue[j]) {
-            k=permi[i]; permi[i]=permi[j]; permi[j]=k;
-            k=Red[i]; Red[i]=Red[j]; Red[j]=k;
-            k=Green[i]; Green[i]=Green[j]; Green[j]=k;
-            k=Blue[i]; Blue[i]=Blue[j]; Blue[j]=k; } }
-    for (i=0;i<colors;i++)
-      perm[permi[i]]=i;
+    normalize_to_255(chv, colormap_maxval, Red, Green, Blue);
 
-    BitsPerPixel = colorstobpp( colors );
+    sort_colormap(cmdline.sort, perm, permi, Red, Green, Blue, colors);
+
+    BitsPerPixel = pm_maxvaltobits( colors );
 
     /* And make a hash table for fast lookup. */
     cht = ppm_colorhisttocolorhash( chv, colors );
     ppm_freecolorhist( chv );
 
-    /* figure out the transparent colour index */
-    if (cmdline.transparent) {
-        int colorindex;
-
-        transcolor = ppm_parsecolor(cmdline.transparent, 255);
-    	colorindex = ppm_lookupcolor( cht, &transcolor );
-        
-        if (colorindex != -1)
-            transparent = perm[colorindex];
-        else
-            transparent = closestcolor(transcolor);
-    } else
+    if (cmdline.transparent)
+        transparent = compute_transparent(cmdline.transparent, 
+                                          colormap_maxval, cht);
+    else 
         transparent = -1;
 
     /* All set, let's do it. */
     GIFEncode(
         stdout, cols, rows, cmdline.interlace, 0, transparent, BitsPerPixel,
         Red, Green, Blue, GetPixel, cmdline.comment);
+    /* GetPixel above accesses 'pixels' and 'input_maxval' */
 
     exit(0);
 }
-
-
-

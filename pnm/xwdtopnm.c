@@ -340,7 +340,7 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
                            x11colors[i].red, x11colors[i].green, 
                            x11colors[i].blue);
         }
-    *visualclassP = h11P->visual_class;
+    *visualclassP = (enum visualclass) h11P->visual_class;
     if ( *visualclassP == DirectColor ) {
         *formatP = PPM_TYPE;
         *maxvalP = 65535L;
@@ -403,8 +403,8 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
 	    h11P->pixmap_width;
 	*bits_per_itemP = h11P->bitmap_unit;
 	*bits_per_pixelP = h11P->bits_per_pixel;
-	*byte_orderP = h11P->byte_order;
-	*bit_orderP = h11P->bitmap_bit_order;
+	*byte_orderP = (enum byteorder) h11P->byte_order;
+	*bit_orderP = (enum byteorder) h11P->bitmap_bit_order;
     *red_maskP = h11P->red_mask;
     *green_maskP = h11P->green_mask;
     *blue_maskP = h11P->blue_mask;
@@ -584,8 +584,8 @@ getpix(FILE *file, struct row_control * const row_controlP,
            /* How far to shift item to get the bits that are left
               right-justified 
            */
-        if ( bits_left_mask == sizeof(bits_left_mask) * 8 )
-            bits_left_mask = -1;
+        if ( row_controlP->bits_left == sizeof(bits_left_mask) * 8 )
+            bits_left_mask = -1;  /* All one bits */
         else
             bits_left_mask = ( 1 << row_controlP->bits_left ) - 1;
 

@@ -174,17 +174,20 @@ SetBSearchAlg(alg)
 char *
 BSearchName()
 {
+    char *retval;
+
     switch(bsearchAlg) {
 	case BSEARCH_SIMPLE:
-	    return "SIMPLE";
+	    retval = "SIMPLE";
 	case BSEARCH_CROSS2:
-	    return "CROSS2";
+	    retval = "CROSS2";
 	case BSEARCH_EXHAUSTIVE:
-	    return "EXHAUSTIVE";
+	    retval = "EXHAUSTIVE";
 	default:
 	    exit(1);
 	    break;
     }
+    return retval;
 }
 
 
@@ -235,6 +238,8 @@ BMotionSearch(currentBlock, prev, next, by, bx, fmy, fmx, bmy, bmx, oldMode)
     int *bmx;
     int oldMode;
 {
+    int retval;
+
   /* If we are an initial B frame, no possibility of forward motion */
   if (prev == (MpegFrame *) NULL) {
     PMotionSearch(currentBlock, next, by, bx, bmy, bmx);
@@ -245,15 +250,15 @@ BMotionSearch(currentBlock, prev, next, by, bx, fmy, fmx, bmy, bmx, oldMode)
   
     switch(bsearchAlg) {
 	case BSEARCH_SIMPLE:
-	    return BMotionSearchSimple(currentBlock, prev, next, by, bx, fmy,
-				       fmx, bmy, bmx, oldMode);
+	    retval = BMotionSearchSimple(currentBlock, prev, next, by, bx, fmy,
+                                     fmx, bmy, bmx, oldMode);
 	    break;
 	case BSEARCH_CROSS2:
-	    return BMotionSearchCross2(currentBlock, prev, next, by, bx, fmy,
-				       fmx, bmy, bmx, oldMode);
+	    retval = BMotionSearchCross2(currentBlock, prev, next, by, bx, fmy,
+                                     fmx, bmy, bmx, oldMode);
 	    break;
 	case BSEARCH_EXHAUSTIVE:
-	    return BMotionSearchExhaust(currentBlock, prev, next, by, bx, fmy,
+	    retval = BMotionSearchExhaust(currentBlock, prev, next, by, bx, fmy,
 				       fmx, bmy, bmx, oldMode);
 	    break;
 	default:
@@ -261,6 +266,7 @@ BMotionSearch(currentBlock, prev, next, by, bx, fmy, fmx, bmy, bmx, oldMode)
 		    bsearchAlg);
 	    exit(1);
     }
+    return retval;
 }
 
 

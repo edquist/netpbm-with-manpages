@@ -32,7 +32,6 @@ MS_Ico         createIconFile          ARGS((void));
 ICON_bmp       create1Bitmap           ARGS((pixel ** pa, int cols, int rows,colorhash_table cht));
 ICON_bmp       create4Bitmap           ARGS((pixel ** pa, int cols, int rows,colorhash_table cht));
 ICON_bmp       create8Bitmap           ARGS((pixel ** pa, int cols, int rows,colorhash_table cht));
-ICON_bmp       createBitmap            ARGS((int bpp,pixel ** pa, int cols, int rows,colorhash_table cht));
 IC_InfoHeader  createInfoHeader        ARGS((IC_Entry entry, ICON_bmp xbmp, ICON_bmp abmp));
 void           addEntryToIcon          ARGS((MS_Ico MSIconData, char * xorPPM, char * andPPM));
 void           writeIC_Entry           ARGS((IC_Entry entry));
@@ -295,30 +294,6 @@ colorhash_table cht;
 
 
 
-ICON_bmp createBitmap (bpp,pa,cols,rows,cht)
-int bpp;
-pixel ** pa;
-int cols;
-int rows;
-colorhash_table cht;
-{
-   if (pa == NULL) {
-      bpp = 1;
-   }
-   switch (bpp) {
-    case 1:
-      return create1Bitmap (pa,cols,rows,cht);
-      break;
-    case 4:
-      return create4Bitmap (pa,cols,rows,cht);
-      break;
-    case 8:
-    default:
-      return create8Bitmap (pa,cols,rows,cht);
-      break;
-   }
-}
-
 IC_InfoHeader createInfoHeader(entry,xbmp,abmp)
 IC_Entry entry;
 ICON_bmp xbmp;
@@ -361,6 +336,31 @@ int b;
    palette->colors[i]->green    = g;
    palette->colors[i]->blue     = b;
    palette->colors[i]->reserved = 0;
+}
+
+
+
+static ICON_bmp 
+createBitmap (const int bpp, pixel ** const pa, 
+              const int cols, const int rows, 
+              const colorhash_table cht) {
+    
+    ICON_bmp retval;
+    const int assumed_bpp = (pa == NULL) ? 1 : bpp;
+
+    switch (assumed_bpp) {
+    case 1:
+        retval = create1Bitmap (pa,cols,rows,cht);
+        break;
+    case 4:
+        retval = create4Bitmap (pa,cols,rows,cht);
+        break;
+    case 8:
+    default:
+        retval = create8Bitmap (pa,cols,rows,cht);
+        break;
+    }
+    return retval;
 }
 
 

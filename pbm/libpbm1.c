@@ -179,6 +179,16 @@ pm_optParseOptions2(int * const argc_p, char *argv[],
 }
 
 
+void
+pm_optParseOptions3(int * const argc_p, char *argv[], const optStruct3 opt, 
+                    const unsigned int optStructSize, 
+                    const unsigned long flags) {
+
+    optParseOptions3(argc_p, argv, opt, optStructSize, flags);
+
+}
+
+
 /* Log base two hacks. */
 
 int
@@ -459,10 +469,10 @@ pm_arg0toprogname(const char arg0[]) {
 
     if (slash_pos == NULL) {
         strncpy(retval, arg0, sizeof(retval));
-        retval[sizeof(retval)] = '\0';
+        retval[sizeof(retval)-1] = '\0';
     } else {
         strncpy(retval, slash_pos +1, sizeof(retval));
-        retval[sizeof(retval)] = '\0';
+        retval[sizeof(retval)-1] = '\0';
     }
 
     /* Chop any .exe off the right end */
@@ -647,50 +657,47 @@ strstr(s1, s2)
 #endif /*NEED_STRSTR*/
 
 
-/* File open/close that handles "-" as stdin and checks errors. */
+/* File open/close that handles "-" as stdin/stdout and checks errors. */
 
 FILE*
-pm_openr( name )
-    char* name;
-    {
+pm_openr(char * const name) {
     FILE* f;
 
-    if ( strcmp( name, "-" ) == 0 )
+    if (strcmp(name, "-") == 0)
         f = stdin;
-    else
-        {
+    else {
 #ifndef VMS
-  	f = fopen( name, "rb" );
+        f = fopen(name, "rb");
 #else
-	f = fopen ( name, "r", "ctx=stm" );
+        f = fopen (name, "r", "ctx=stm");
 #endif
-        if ( f == NULL )
-            {
-            pm_perror( name );
-            exit( 1 );
-            }
+        if (f == NULL) {
+            pm_perror(name);
+            exit(1);
         }
-    return f;
     }
+    return f;
+}
 
 FILE*
-pm_openw( name )
-    char* name;
-    {
+pm_openw(char * const name) {
     FILE* f;
 
+    if (strcmp(name, "-") == 0)
+        f = stdout;
+    else {
 #ifndef VMS
-    f = fopen( name, "wb" );
+        f = fopen(name, "wb");
 #else
-    f = fopen ( name, "w", "mbc=32", "mbf=2" );  /* set buffer factors */
+        f = fopen (name, "w", "mbc=32", "mbf=2");  /* set buffer factors */
 #endif
-    if ( f == NULL )
-        {
-        pm_perror( name );
-        exit( 1 );
+        if (f == NULL) {
+            pm_perror(name);
+            exit(1);
         }
-    return f;
     }
+    return f;
+}
 
 
 void

@@ -252,19 +252,22 @@ SetPSearchAlg(alg)
 char *
 PSearchName()
 {
+    char *retval;
+
     switch(psearchAlg) {
 	case PSEARCH_EXHAUSTIVE:
-	    return "EXHAUSTIVE";
+	    retval = "EXHAUSTIVE";
 	case PSEARCH_SUBSAMPLE:
-	    return "SUBSAMPLE";
+	    retval = "SUBSAMPLE";
 	case PSEARCH_LOGARITHMIC:
-	    return "LOGARITHMIC";
+	    retval = "LOGARITHMIC";
 	case PSEARCH_TWOLEVEL:
-	    return "TWOLEVEL";
+	    retval = "TWOLEVEL";
 	default:
 	    exit(1);
 	    break;
     }
+    return retval;
 }
 
 

@@ -162,10 +162,6 @@ hashfind(hash, length, code, a, b)
     tableentry* te;
 
     pos = ((length+a)*(code+b))%HASHSIZE;
-    if (pos < 0 || pos >= HASHSIZE)
-	pm_error(
-	    "internal error: bad hash position, length %d code %d pos %d",
-	    length, code, pos );
     te = hash[pos];
     return ((te && te->length == length && te->code == code) ? te : 0);
     }

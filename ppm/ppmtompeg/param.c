@@ -1267,23 +1267,25 @@ static int
 char *p;
 {
   float   rate;
-  int	    thouRate;
+  int	  thouRate;
+  int     retval;
 
   sscanf(p, "%f", &rate);
   thouRate = (int)(0.5+1000.0*rate);
 
-  if ( thouRate == 23976 )	     return 1;
-  else if ( thouRate == 24000 )    return 2;
-  else if ( thouRate == 25000 )    return 3;
-  else if ( thouRate == 29970 )    return 4;
-  else if ( thouRate == 30000 )    return 5;
-  else if ( thouRate == 50000 )    return 6;
-  else if ( thouRate == 59940 )    return 7;
-  else if ( thouRate == 60000 )    return 8;
+  if ( thouRate == 23976 )	       retval = 1;
+  else if ( thouRate == 24000 )    retval = 2;
+  else if ( thouRate == 25000 )    retval = 3;
+  else if ( thouRate == 29970 )    retval = 4;
+  else if ( thouRate == 30000 )    retval = 5;
+  else if ( thouRate == 50000 )    retval = 6;
+  else if ( thouRate == 59940 )    retval = 7;
+  else if ( thouRate == 60000 )    retval = 8;
   else {
     fprintf(stderr,"INVALID FRAME RATE: %s frames/sec\n", p);
     exit(1);
   }
+  return retval;
 }
 
 
@@ -1304,29 +1306,31 @@ static int
 char *p;
 {
   float   ratio;
-  int	    ttRatio;
+  int	  ttRatio;
+  int     retval;
 
   sscanf(p, "%f", &ratio);
   ttRatio = (int)(0.5+ratio*10000.0);
 
-  if ( ttRatio == 10000 )	   return 1;
-  else if ( ttRatio ==  6735 )    return 2;
-  else if ( ttRatio ==  7031 )    return 3;
-  else if ( ttRatio ==  7615 )    return 4;
-  else if ( ttRatio ==  8055 )    return 5;
-  else if ( ttRatio ==  8437 )    return 6;
-  else if ( ttRatio ==  8935 )    return 7;
-  else if ( ttRatio ==  9157 )    return 8;
-  else if ( ttRatio ==  9815 )    return 9;
-  else if ( ttRatio == 10255 )    return 10;
-  else if ( ttRatio == 10695 )    return 11;
-  else if ( ttRatio == 10950 )    return 12;
-  else if ( ttRatio == 11575 )    return 13;
-  else if ( ttRatio == 12015 )    return 14;
+  if ( ttRatio == 10000 )	      retval = 1;
+  else if ( ttRatio ==  6735 )    retval = 2;
+  else if ( ttRatio ==  7031 )    retval = 3;
+  else if ( ttRatio ==  7615 )    retval = 4;
+  else if ( ttRatio ==  8055 )    retval = 5;
+  else if ( ttRatio ==  8437 )    retval = 6;
+  else if ( ttRatio ==  8935 )    retval = 7;
+  else if ( ttRatio ==  9157 )    retval = 8;
+  else if ( ttRatio ==  9815 )    retval = 9;
+  else if ( ttRatio == 10255 )    retval = 10;
+  else if ( ttRatio == 10695 )    retval = 11;
+  else if ( ttRatio == 10950 )    retval = 12;
+  else if ( ttRatio == 11575 )    retval = 13;
+  else if ( ttRatio == 12015 )    retval = 14;
   else {
     fprintf(stderr,"INVALID ASPECT RATIO: %s frames/sec\n", p);
     exit(1);
   }
+  return retval;
 }
 
 

@@ -4,8 +4,12 @@ include $(SRCDIR)/Makefile.config
 NULL=
 
 # For netpbm, we're going to forego all the code integrity options because 
-# the code imported from the libtiff generates too many warnings.
-CFLAGS = $(CFLAGS_SHLIB) -O2 $(IPATH) $(CDEBUG)
+# the code imported from the libtiff package generates too many warnings.
+CFLAGS = $(CFLAGS_SHLIB) $(IPATH) $(CDEBUG)
+
+# In the following, the shhopt directory is necessarily only to avoid
+# compile errors from pbmplus.h.  Nothing in this directory uses shhopt.
+IPATH += -I$(SRCDIR) -I$(SRCDIR)/shhopt
 
 ifneq ($(JPEGHDR_DIR), NONE)
   IPATH+= -I$(JPEGHDR_DIR)

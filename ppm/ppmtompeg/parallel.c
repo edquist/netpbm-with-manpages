@@ -107,6 +107,18 @@
 #include "frames.h"
 
 
+/* We use type socklenx_t where we should use socklen_t from the C
+  library, but older systems don't have socklen_t.  And there doesn't
+  appear to be any way for the preprocessor to know whether it exists
+  or not.  On older systems with no socklen_t, a message length is a
+  signed integer, but on modern systems, socklen_t is an unsigned
+  integer.  Until we have some kind of build-time check for the existence
+  of socklen_t, we just use this socklenx_t, which is an unsigned
+  integer, and accept compiler warnings on older system.
+  -Bryan 2001.04.22.
+*/
+typedef unsigned int socklenx_t;
+
 #define MAX_IO_SERVERS	10
 #ifndef SOMAXCONN
 #define SOMAXCONN 5
@@ -265,17 +277,8 @@ int portNum;
 {
   int	    ioPortNum;
   int	    serverSocket;
-  /* otherSize ought to be socklen_t, not int.  socklen_t is unsigned
-     integer on modern systems, but on older ones socklen_t is
-     undefined and a message length is a signed integer.  And there
-     doesn't appear to be any way for the preprocessor to know whether
-     it exists or not.  Until we have some kind of build-time check
-     for the existence of socklen_t, we leave this as int and accept
-     compile-time warnings.  (A manual configuration of its existence
-     would be more trouble than just ignoring the warnings).  
-     -Bryan  2000.05.07 
-  */
-  int	    otherSock, otherSize;
+  socklenx_t otherSize;
+  int	    otherSock;
   struct sockaddr otherSocket;
   int32   buffer[8];
   boolean	done = FALSE;
@@ -763,7 +766,7 @@ void
 int number;
 {
   int	    otherSock;
-  static int otherSize = sizeof(struct sockaddr);
+  static socklenx_t otherSize = sizeof(struct sockaddr);
   struct sockaddr otherSocket;
   int	    frameNumber;
   int32   buffer[8];
@@ -835,7 +838,8 @@ char *outputFileName;
   int	    serverSocket;
   boolean finished[MAX_MACHINES];
   int	    numFinished;
-  int	    otherSock, otherSize;
+  int	    otherSock;
+  socklenx_t otherSize;
   struct sockaddr otherSocket;
   int	    seconds;
   int32   buffer[8];
@@ -1305,136 +1309,140 @@ int *frameEnd;
  *
  *===========================================================================*/
 void
-  StartDecodeServer(numInputFiles, decodeFileName, parallelHostName, portNum)
-int numInputFiles;
-char *decodeFileName;
-char *parallelHostName;
-int portNum;
+StartDecodeServer(numInputFiles, decodeFileName, parallelHostName, portNum)
+    int numInputFiles;
+    char *decodeFileName;
+    char *parallelHostName;
+    int portNum;
 {
-  int	    otherSock, otherSize;
-  struct sockaddr otherSocket;
-  int	    decodePortNum;
-  int32   buffer[8];
-  int	    frameReady;
-  boolean *ready;
-  int	    *waitMachine;
-  int	    *waitPort;
-  int	    *waitList;
-  int	    slaveNumber;
-  int	    slavePort;
-  int	    waitPtr;
-  struct hostent *nullHost = NULL;
-  int	    clientSocket;
+    int	    otherSock;
+    socklenx_t otherSize;
+    struct sockaddr otherSocket;
+    int	    decodePortNum;
+    int32   buffer[8];
+    int	    frameReady;
+    boolean *ready;
+    int	    *waitMachine;
+    int	    *waitPort;
+    int	    *waitList;
+    int	    slaveNumber;
+    int	    slavePort;
+    int	    waitPtr;
+    struct hostent *nullHost = NULL;
+    int	    clientSocket;
 
-  /* should keep list of port numbers to notify when frames become ready */
+    /* should keep list of port numbers to notify when frames become ready */
 
-  ready = (boolean *) calloc(numInputFiles, sizeof(boolean));
-  waitMachine = (int *) calloc(numInputFiles, sizeof(int));
-  waitPort = (int *) malloc(numMachines*sizeof(int));
-  waitList = (int *) calloc(numMachines, sizeof(int));
+    ready = (boolean *) calloc(numInputFiles, sizeof(boolean));
+    waitMachine = (int *) calloc(numInputFiles, sizeof(int));
+    waitPort = (int *) malloc(numMachines*sizeof(int));
+    waitList = (int *) calloc(numMachines, sizeof(int));
 
-  /* once we get Decode port num, should transmit it to parallel server */
+    /* once we get Decode port num, should transmit it to parallel server */
 
-  decodeServerSocket = CreateListeningSocket(&decodePortNum);
+    decodeServerSocket = CreateListeningSocket(&decodePortNum);
 
-  if ( debugSockets ) {
-    fprintf(stdout, "====DECODE USING PORT %d\n", decodePortNum);
-  }
-
-  TransmitPortNum(parallelHostName, portNum, decodePortNum);
-
-  frameDone = (boolean *) malloc(numInputFiles*sizeof(boolean));
-  memset((char *)frameDone, 0, numInputFiles*sizeof(boolean));
-
-  /* wait for ready signals and requests */
-  while ( TRUE ) {
-    otherSize = sizeof(otherSocket);
-    otherSock = accept(decodeServerSocket, &otherSocket, &otherSize);
-    if ( otherSock == -1 ) {
-      fprintf(stderr, "ERROR:  DECODE SERVER accept returned error %d\n", errno);
-      exit(1);
+    if ( debugSockets ) {
+        fprintf(stdout, "====DECODE USING PORT %d\n", decodePortNum);
     }
 
-    SafeRead(otherSock, (char *)buffer, 4);
-    frameReady = buffer[0];
-    frameReady = ntohl(frameReady);
+    TransmitPortNum(parallelHostName, portNum, decodePortNum);
 
-    if ( frameReady == -2 ) {
-      SafeRead(otherSock, (char *)buffer, 4);
-      frameReady = buffer[0];
-      frameReady = ntohl(frameReady);
+    frameDone = (boolean *) malloc(numInputFiles*sizeof(boolean));
+    memset((char *)frameDone, 0, numInputFiles*sizeof(boolean));
 
-      if ( debugSockets ) {
-	fprintf(stdout, "====DECODE SERVER:  REQUEST FOR %d\n", frameReady);
-	fflush(stdout);	    
-      }
+    /* wait for ready signals and requests */
+    while ( TRUE ) {
+        otherSize = sizeof(otherSocket);
+        otherSock = accept(decodeServerSocket, &otherSocket, &otherSize);
+        if ( otherSock == -1 ) {
+            fprintf(stderr, 
+                    "ERROR:  DECODE SERVER accept returned error %d\n", errno);
+            exit(1);
+        }
 
-      /* now respond if it's ready yet */
-      buffer[0] = frameDone[frameReady];
-      buffer[0] = htonl(buffer[0]);
-      SafeWrite(otherSock, (char *)buffer, 4);
+        SafeRead(otherSock, (char *)buffer, 4);
+        frameReady = buffer[0];
+        frameReady = ntohl(frameReady);
 
-      if ( ! frameDone[frameReady] ) {
-	/* read machine number, port number */
-	SafeRead(otherSock, (char *)buffer, 8);
-	slaveNumber = buffer[0];
-	slaveNumber = ntohl(slaveNumber);
-	slavePort = buffer[1];
-	slavePort = ntohl(slavePort);
+        if ( frameReady == -2 ) {
+            SafeRead(otherSock, (char *)buffer, 4);
+            frameReady = buffer[0];
+            frameReady = ntohl(frameReady);
 
-	if ( debugSockets ) {
-	  fprintf(stdout, "WAITING:  SLAVE %d, PORT %d\n",
-		  slaveNumber, slavePort);
-	}
+            if ( debugSockets ) {
+                fprintf(stdout, 
+                        "====DECODE SERVER:  REQUEST FOR %d\n", frameReady);
+                fflush(stdout);	    
+            }
 
-	waitPort[slaveNumber] = slavePort;
-	if ( waitMachine[frameReady] == 0 ) {
-	  waitMachine[frameReady] = slaveNumber+1;
-	} else {
-	  /* someone already waiting for this frame */
-	  /* follow list of waiters to the end */
-	  waitPtr = waitMachine[frameReady]-1;
-	  while ( waitList[waitPtr] != 0 ) {
-	    waitPtr = waitList[waitPtr]-1;
-	  }
+            /* now respond if it's ready yet */
+            buffer[0] = frameDone[frameReady];
+            buffer[0] = htonl(buffer[0]);
+            SafeWrite(otherSock, (char *)buffer, 4);
 
-	  waitList[waitPtr] = slaveNumber+1;
-	  waitList[slaveNumber] = 0;
-	}
-      }
-    } else {
-      frameDone[frameReady] = TRUE;
+            if ( ! frameDone[frameReady] ) {
+                /* read machine number, port number */
+                SafeRead(otherSock, (char *)buffer, 8);
+                slaveNumber = buffer[0];
+                slaveNumber = ntohl(slaveNumber);
+                slavePort = buffer[1];
+                slavePort = ntohl(slavePort);
 
-      if ( debugSockets ) {
-	fprintf(stdout, "====DECODE SERVER:  FRAME %d READY\n", frameReady);
-	fflush(stdout);
-      }
+                if ( debugSockets ) {
+                    fprintf(stdout, "WAITING:  SLAVE %d, PORT %d\n",
+                            slaveNumber, slavePort);
+                }
 
-      if ( waitMachine[frameReady] ) {
-	/* need to notify one or more machines it's ready */
-	waitPtr = waitMachine[frameReady]-1;
-	while ( waitPtr >= 0 ) {
-	  clientSocket = ConnectToSocket(machineName[waitPtr],
-					 waitPort[waitPtr],
-					 &nullHost);
-	  close(clientSocket);
-	  waitPtr = waitList[waitPtr]-1;
-	}
-      }
+                waitPort[slaveNumber] = slavePort;
+                if ( waitMachine[frameReady] == 0 ) {
+                    waitMachine[frameReady] = slaveNumber+1;
+                } else {
+                    /* someone already waiting for this frame */
+                    /* follow list of waiters to the end */
+                    waitPtr = waitMachine[frameReady]-1;
+                    while ( waitList[waitPtr] != 0 ) {
+                        waitPtr = waitList[waitPtr]-1;
+                    }
+
+                    waitList[waitPtr] = slaveNumber+1;
+                    waitList[slaveNumber] = 0;
+                }
+            }
+        } else {
+            frameDone[frameReady] = TRUE;
+
+            if ( debugSockets ) {
+                fprintf(stdout, 
+                        "====DECODE SERVER:  FRAME %d READY\n", frameReady);
+                fflush(stdout);
+            }
+
+            if ( waitMachine[frameReady] ) {
+                /* need to notify one or more machines it's ready */
+                waitPtr = waitMachine[frameReady]-1;
+                while ( waitPtr >= 0 ) {
+                    clientSocket = ConnectToSocket(machineName[waitPtr],
+                                                   waitPort[waitPtr],
+                                                   &nullHost);
+                    close(clientSocket);
+                    waitPtr = waitList[waitPtr]-1;
+                }
+            }
+        }
+
+        close(otherSock);
     }
 
-    close(otherSock);
-  }
+    if ( debugSockets ) {
+        fprintf(stdout, "====DECODE SERVER:  Shutting Down\n");
+        fflush(stdout);
+    }
 
-  if ( debugSockets ) {
-    fprintf(stdout, "====DECODE SERVER:  Shutting Down\n");
-    fflush(stdout);
-  }
+    /* tell Master server we are done */
+    TransmitPortNum(parallelHostName, portNum, decodePortNum);
 
-  /* tell Master server we are done */
-  TransmitPortNum(parallelHostName, portNum, decodePortNum);
-
-  close(decodeServerSocket);
+    close(decodeServerSocket);
 }
 
 
@@ -1641,7 +1649,8 @@ int id;
   if ( ! ready ) {
     int	    waitSocket;
     int	    waitPort;
-    int	    otherSock, otherSize;
+    int	    otherSock;
+    socklenx_t otherSize;
     struct sockaddr otherSocket;
 
     /* it's not ready; set up a connection and wait for decode server */

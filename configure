@@ -30,6 +30,17 @@ if (@ARGV > 0) {
     $config_in_path = "Makefile.config.in";
 }
 
+if (stat("Makefile.config")) {
+    print("Discard existing Makefile.config?\n");
+    print("Y or N (N) ==> ");
+
+    my $answer = <STDIN>;
+    chomp($answer);
+    if (uc($answer) ne "Y") {
+        exit(1);
+    }
+}
+
 print("\n");
 print("Which of the following best describes your platform?\n");
 
@@ -105,6 +116,25 @@ if ($install_prefix eq "") {
 
 print("\n");
 
+my $compiler;
+
+if ($platform eq "SOLARIS") {
+    print("GNU compiler or Sun compiler?\n");
+    print("\n");
+    print("gcc or sun (gcc)=> ");
+
+    my $gccsunresp = <STDIN>;
+    chomp($gccsunresp);
+    if ($gccsunresp eq "gcc" || $gccsunresp eq "") {
+        $compiler = "gcc";
+    } elsif ($gccsunresp eq "sun") {
+        $compiler = "sun";
+    } else {
+        print("'$gccsunresp' isn't one of the choices.  \n" .
+              "You must choose 'gcc' or 'shared'.\n");
+        exit 12;
+    }
+}
 
 my ($netpbmlibsuffix, $libtiffsuffix);
 
@@ -198,13 +228,16 @@ if ($platform eq "GNU") {
         push(@Makefile_config, "INSTALL = install\n");
     }
 } elsif ($platform eq "SOLARIS") {
-    push(@Makefile_config, "CC=cc\n");
     push(@Makefile_config, "INSTALL = /usr/ucb/install\n");
     # If the system uses gcc as a linker, the following LDFLAGS isn't right.
     push(@Makefile_config, 'LDFLAGS = -R$(INSTALLLIBS)', "\n");
     # If the system uses GNU Ld, the following LDSHLIB isn't right.
     push(@Makefile_config, 'LDSHLIB = -Wl,-B,dynamic,-G,-h,$(SONAME)', "\n");
-    push(@Makefile_config, "CFLAGS_SHLIB = -fpic\n");
+    if ($compiler eq "sun") {
+        push(@Makefile_config, "CC = cc");
+        push(@Makefile_config, "CFLAGS = -O\n");
+        push(@Makefile_config, "CFLAGS_SHLIB = -kpic\n");
+    }
     push(@Makefile_config, "NETWORKLD = -lsocket -lnsl\n");
 } elsif ($platform eq "AIX") {
     # There must be special settings for AIX, but no one has reported 
@@ -228,14 +261,20 @@ if ($platform eq "GNU") {
     push(@Makefile_config, "INSTALL = install\n");
     push(@Makefile_config, 'MANCP = $(SRCDIR)/mantocat', "\n");
     push(@Makefile_config, 'RANLIB =', "\n");
-    push(@Makefile_config, 'CFLAG = -n32', "\n");
+    push(@Makefile_config, 'CFLAG = -n32 -O3', "\n");
     push(@Makefile_config, 'LDFLAGS = -n32', "\n");
     push(@Makefile_config, 'LDSHLIB = -shared -n32');
 } elsif ($platform eq "WINDOWS") {
     push(@Makefile_config, 'MANCP = $(SRCDIR)/mantocat', "\n");
     push(@Makefile_config, "EXE = .exe\n");
     push(@Makefile_config, "NETWORKLD = NONE\n");
-    push(@Makefile_config, "\n");
+    # Though it may not have the link as "ginstall", "install" in a Windows
+    # Unix environment is usually GNU install.
+    my $ginstall_result = `ginstall --version`;
+    if (!$ginstall_result) {
+        # System doesn't have 'ginstall', so use 'install' instead.
+        push(@Makefile_config, "INSTALL = install\n");
+    }
 } elsif ($platform eq "BEOS") {
     push(@Makefile_config, "LDSHLIB = -nostart\n");
 } elsif ($platform eq "NETBSD") {

@@ -111,6 +111,10 @@ libpnm.h: $(SRCDIR)/pnm/libpnm.h
 $(BUILDDIR)/Makefile.config: $(BUILDDIR)/Makefile.config.in
 	$(MAKE) -C $(BUILDDIR) Makefile.config
 
+# Rule to make C source from lex source.
+%.c:%.l
+	$(LEX) -o$@ $<
+
 # Rule for objects.
 $(OBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
