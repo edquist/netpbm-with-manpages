@@ -69,10 +69,14 @@
    But in light of Janssen's discovery, we have made the assumption
    since February 2001 that when ColorsUsed is zero, the colormap size
    is as specified, and when it is nonzero, the colormap size is given
-   by ColorsUsed.  
+   by ColorsUsed.
 
-   Now we just have to wait for reports of BMPs for which this
-   assumption is not true.
+   But we were also assuming that if ColorsUsed is nonzero, the image
+   is colormapped.  We heard from "Ron & Bes Vantreese"
+   <eaglesun@aggienetwork.com> in February 2003 that some
+   non-colormapped (24 bit) BMPs set ColorsUsed = 2**24 (though most
+   set ColorsUsed = 0).  So since then, we look at ColorsUsed only if
+   we know because bits per pixel <= 8 that it is a colormapped image.
 
 */
 

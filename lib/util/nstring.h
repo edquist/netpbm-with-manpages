@@ -46,7 +46,7 @@
 #define ISPRINT(C) (isprint((unsigned char)(C)))
 #define ISPUNCT(C) (ispunct((unsigned char)(C)))
 #define ISSPACE(C) (isspace((unsigned char)(C)))
-#define ISUPPER(C) (islower((unsigned char)(C)))
+#define ISUPPER(C) (isupper((unsigned char)(C)))
 #define ISXDIGIT(C) (isxdigit((unsigned char)(C)))
 #define TOUPPER(C) ((char)toupper((unsigned char)(C)))
 
@@ -85,7 +85,15 @@ int asnprintfN(const char **ptr, size_t str_m, const char *fmt, ...)
   __attribute__ ((format (printf, 3, 4)))
 #endif
 ;
-int vasnprintfN(const char **ptr, size_t str_m, const char *fmt, va_list ap);
-void strfree(const char * const string);
+
+int 
+vasnprintfN(const char **ptr, size_t str_m, const char *fmt, va_list ap);
+
+void 
+strfree(const char * const string);
+
+const char *
+strsepN(char ** const stringP, const char * const delim);
+
 #endif
 

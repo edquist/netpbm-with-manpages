@@ -21,6 +21,9 @@
 #include <stdarg.h>
 #include <string.h>
 #include <errno.h>
+#ifdef __DJGPP__
+  #include <io.h>
+#endif
 
 /* The following are set by pm_init(), then used by subsequent calls to other
    pm_xxx() functions.

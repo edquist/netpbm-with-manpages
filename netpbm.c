@@ -71,6 +71,7 @@ main(int argc, char *argv[]) {
     TRY("ppmtotga", main_pamtotga);
     TRY("pnmarith", main_pamarith);
     TRY("pnmfile", main_pamfile);
+    TRY("pgmedge", main_pamedge);
 
     fprintf(stderr,"'%s' is an unknown Netpbm program name \n", cp );
     exit(1);

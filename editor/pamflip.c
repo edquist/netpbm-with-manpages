@@ -66,6 +66,7 @@
 
 #include "pam.h"
 #include "shhopt.h"
+#include "nstring.h"
 
 enum xformType {LEFTRIGHT, TOPBOTTOM, TRANSPOSE};
 
@@ -96,41 +97,35 @@ parseXformOpt(const char *     const xformOpt,
    10 elements.
 -----------------------------------------------------------------------------*/
     unsigned int xformCount;
-
-    if (strlen(xformOpt) == 0) {
-        /* strsep() treats this as a special case of one token consisting
-           of the null string.  So we must treat it as a special case here
-           to compensate.
-        */
-        xformCount = 0;
-    } else {
-        char * xformOptWork;
-        char * cursor;
-        bool eol;
-        
-        xformOptWork = strdup(xformOpt);
-        cursor = &xformOptWork[0];
-        
-        eol = FALSE;    /* initial value */
-        xformCount = 0; /* initial value */
-        while (!eol && xformCount < 10) {
-            const char * token;
-            token = strsep(&cursor, ",");
-            if (token) {
-                if (strcmp(token,"leftright") == 0)
+    char * xformOptWork;
+    char * cursor;
+    bool eol;
+    
+    xformOptWork = strdup(xformOpt);
+    cursor = &xformOptWork[0];
+    
+    eol = FALSE;    /* initial value */
+    xformCount = 0; /* initial value */
+    while (!eol && xformCount < 10) {
+        const char * token;
+        token = strsepN(&cursor, ",");
+        if (token) {
+                if (strcmp(token, "leftright") == 0)
                     xformList[xformCount++] = LEFTRIGHT;
-                else if (strcmp(token,"topbottom") == 0)
+                else if (strcmp(token, "topbottom") == 0)
                     xformList[xformCount++] = TOPBOTTOM;
-                else if (strcmp(token,"transpose") == 0)
+                else if (strcmp(token, "transpose") == 0)
                     xformList[xformCount++] = TRANSPOSE;
+                else if (strcmp(token, "") == 0)
+                    { /* ignore it */}
                 else
                     pm_error("Invalid transform type in -xform option: '%s'",
                              token );
-            } else
-                eol = TRUE;
-        }
-        free(xformOptWork);
+        } else
+            eol = TRUE;
     }
+    free(xformOptWork);
+
     *xformCountP = xformCount;
 }
 

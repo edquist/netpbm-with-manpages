@@ -170,7 +170,7 @@ endif
 compile.h:
 	$(SRCDIR)/buildtools/stamp-date >$@
 
-util/shhopt.o util/nstring.o:
+util/shhopt.o util/nstring.o: FORCE
 	@if [ ! -d $(dir $@) ] ; then mkdir $(dir $@) ; fi
 	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
 		SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 

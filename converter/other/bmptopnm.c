@@ -247,20 +247,19 @@ BMPreadinfoheader(FILE *             const ifP,
            */
         colorsimportant = GetLong(ifP);  /* ColorsImportant */
 
-        if (colorsused != 0)
-            headerP->cmapsize = colorsused;
-        else {
-            if (cBitCount <= 8)
+        if (cBitCount <= 8) {
+            if (colorsused != 0)
+                headerP->cmapsize = colorsused;
+            else 
                 headerP->cmapsize = 1 << cBitCount;
-            else if (cBitCount == 24)
-                headerP->cmapsize = 0;
-            /* There is a 16 bit truecolor format, but we don't know
-               how the bits are divided among red, green, and blue, so
-               we can't handle it.  */
-            else
-                pm_error("Unrecognized bits per pixel in BMP file header: %d",
-                         cBitCount);
-        }
+        } else if (cBitCount == 24)
+            headerP->cmapsize = 0;
+        /* There is a 16 bit truecolor format, but we don't know
+           how the bits are divided among red, green, and blue, so
+           we can't handle it.  */
+        else
+            pm_error("Unrecognized bits per pixel in BMP file header: %d",
+                     cBitCount);
     }
         break;
     default:

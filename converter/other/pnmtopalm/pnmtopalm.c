@@ -5,6 +5,8 @@
  * Mods for multiple bits per pixel by George Caswell 
  * <tetsujin@sourceforge.net>
  *  and Bill Janssen <bill@janssen.org>
+ * 
+ * See LICENSE file for licensing information.
  *
  * Based on ppmtopuzz.c by Jef Poskanzer, from the netpbm-1mar1994 package.
  */

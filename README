@@ -175,10 +175,13 @@ with Netpbm or suggestions for improvement.
 
 There is no bug reporting database or mailing list.  These would not
 be very useful with Netpbm because Bryan personally responds to all
-bug reports and requests for help immediately and releases fixes to
-known bugs before others have a chance to encounter them.  The doc/HISTORY
-file in the package may be useful if you want to find out whether 
-upgrading to the current release would solve your problem.
+bug reports and requests for help immediately.  All known bugs in the
+"latest" release are listed in its release notes on Sourceforge
+(updated as the bugs are reported) and the "stable" release is
+generally maintained so as not to have known bugs for more than a few
+days.  The doc/HISTORY file in the package may be useful if you want
+to find out whether upgrading to the current release would solve your
+problem.
 
 
 

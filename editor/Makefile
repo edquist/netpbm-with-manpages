@@ -24,7 +24,7 @@ PORTBINARIES = pamcut pamdeinterlace pamdice \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
 	       ppmdim ppmdist ppmdither ppmflash  ppmmix \
 	       ppmquant ppmrelief ppmshift ppmspread ppmtv
-MATHBINARIES = pgmabel pgmedge \
+MATHBINARIES = pgmabel pamedge \
 	       pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed \
 	       pnmshear pnmstitch ppmlabel ppmntsc 
 
@@ -74,3 +74,7 @@ install.bin.local: $(PKGDIR)/bin
 	cd $(PKGDIR)/bin ; \
 	rm -f pgmnorm ; \
 	$(SYMLINK) pnmnorm$(EXE) pgmnorm
+# In March 2003, pamedge replaced pgmedge
+	cd $(PKGDIR)/bin ; \
+	rm -f pgmedge ; \
+	$(SYMLINK) pamedge$(EXE) pgmedge

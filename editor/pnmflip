@@ -21,6 +21,8 @@
 #============================================================================
 
 use strict;
+use File::Basename;
+use Cwd 'abs_path';
 
 my $xformOpt;
 my $infile;
@@ -61,6 +63,11 @@ chomp($xformOpt);
 
 my $infileParm = defined($infile) ? $infile : "-";
 
+# We want to get Pamflip from the same directory we came from if
+# it's there.  Frequently, the directory containing Netpbm programs is
+# not in the PATH and we were invoked by absolute path.
+
+my $my_directory = abs_path(dirname($0));
+$ENV{"PATH"} = $my_directory . ":" . $ENV{"PATH"};
+
 exec("pamflip", $xformOpt, $infileParm);
-
-

@@ -1,6 +1,10 @@
 typedef unsigned char uchar;
 
-#define MAX_COMMENT 1000
+#define MAX_COMMENT 2000
+
+#ifdef _WIN32
+    #define PATH_MAX _MAX_PATH
+#endif
 
 /*--------------------------------------------------------------------------
   This structure stores Exif header image elements in a simple manner
@@ -12,6 +16,7 @@ typedef struct {
     char  CameraModel  [40];
     char  DateTime     [20];
     int   Height, Width;
+    int   Orientation;
     int   IsColor;
     int   FlashUsed;
     float FocalLength;
@@ -30,6 +35,7 @@ typedef struct {
     unsigned char * ThumbnailPointer;  /* Pointer at the thumbnail */
     unsigned ThumbnailSize;     /* Size of thumbnail. */
 
+    char * DatePointer;
 }ImageInfo_t;
 
 

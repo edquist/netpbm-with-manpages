@@ -42,6 +42,14 @@ LD = $(CC)
 #LD = cc
 #LD = gcc 
 
+#If the linker identified above is a compiler that invokes a linker
+#(as in 'cc foo.o -o foo'), set LINKERISCOMPILER.  The main difference is
+#that we expect a compiler to take linker options in the '-Wl,-opt1,val1'
+#syntax whereas the actual linker would take '-opt1 val1'.
+LINKERISCOMPILER=Y
+#If $(LD) is 'ld':
+#LINKERISCOMPILER=N
+
 # CC and LD are for building the Netpbm programs, which are not necessarily
 # intended to run on the same system on which Make is running.  But when we 
 # build a build tool such as Libopt, it is meant to run only on the same 
@@ -172,6 +180,16 @@ LDSHLIB = -shared -Wl,-soname,$(SONAME)
 # compiler/linker.
 #LDSHLIB = -shared
 
+# LDRELOC is the command to combine two .o files (relocateable object files)
+# into a single .o file that can later be linked into something else.  NONE
+# means no such command is available.
+
+LDRELOC = NONE
+# GNU Ld:
+#LDRELOC = ld --relocateable
+#LDRELOC = ld -r
+
+
 # On older systems, you have to make shared libraries out of position
 # independent code, so you need -fpic or fPIC here.  (The rule is: if
 # -fpic works, use it.  If it bombs, go to fPIC).  On newer systems,
@@ -212,7 +230,7 @@ SHLIB_CLIB =
 
 # On some systems you have to build into an executable the list of
 # directories where its dynamically linked libraries can be found at
-# run time.  This is typically done with a -R or --rpath linker
+# run time.  This is typically done with a -R or -rpath linker
 # option.  Even on systems that don't require it, you might prefer to do
 # that rather than set up environment variables or configuration files
 # to tell the system where the libraries are.  A "Y" here means to put
@@ -349,22 +367,26 @@ LINUXSVGAHDR_DIR =
 #LINUXSVGALIB_DIR = 
 #LINUXSVGAHDR_DIR = /usr/include/vgalib
 
+# If you don't want any network functions, set OMIT_NETWORK to "y".
+# The only thing that requires network functions is the option in
+# ppmtompeg to run it on multiple computers simultaneously.  On some
+# systems network functions don't work or we haven't figured out how to 
+# make them work, or they just aren't worth the effort.  
+OMIT_NETWORK =
+#DJGPP/Windows, Tru64:
+#   (there's some minor header problem that prevents network functions from 
+#   building on Tru64 2000.10.06)
+#OMIT_NETWORK = Y
+
 # These are -l options to link in the network libraries.  Often, these are
-# built into the standard C library, so this can be null.  If you don't 
-# want any network functions, make it NONE.  The only thing that requires
-# network functions is the option in ppmtompeg to run it on multiple
-# computers simultaneously.
+# built into the standard C library, so this can be null.  This is irrelevant
+# if OMIT_NETWORK is "y".
 
 NETWORKLD = 
 # Solaris, SunOS:
 #NETWORKLD = -lsocket -lnsl
 # SCO:
 #NETWORKLD = -lsocket, -lresolv
-# Don't build network functions:
-#DJGPP/Windows, Tru64:
-#   (there's some minor header problem that prevents network functions from 
-#   building on Tru64 2000.10.06)
-#NETWORKLD = NONE
 
 VMS = 
 #VMS:

@@ -44,6 +44,8 @@
 # CC: C compiler command 
 # CFLAGS: C compiler general options
 # LD: linker command
+# LINKERISCOMPILER: 'Y' if the linker invoked by LD is actually a compiler
+#   front end, so takes linker options in a different format
 # LDFLAGS: linker options 
 # INCLUDES: Compiler option string to establish the search path for include
 #   files when compiling things or computing dependencies (make dep).
@@ -53,7 +55,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 13
+NETPBM_MINOR_RELEASE = 14
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -139,8 +141,18 @@ $(BUNDLED_URTLIB): $(BUILDDIR)/urt
 endif
 
 ifneq ($(NETPBMLIB_RUNTIME_PATH)x,x)
-  ifeq ($(LINKERISGCC),Y)
-    RPATH = -Wl,--rpath,$(NETPBMLIB_RUNTIME_PATH)
+  ifeq ($(LINKERISCOMPILER),Y)
+    # Before Netpbm 10.14 (March 2003), there were two hyphens in --rpath.
+    # But on an Irix system, we found that it works only with one hyphen,
+    # and experiments on Linux GNU Ld show that it works either way.
+    #
+    # Before Netpbm 10.14 (March 2003), it looks like we used -R
+    # instead of -Wl,-rpath on all but a few selected platforms as configured
+    # by Configure.  But that doesn't make sense, because we also used
+    # LD=$(CC) always.  A note from Nelson H. F. Beebe
+    # on 2002.04.16 indicates that we need -Wl,-rpath everywhere that 
+    # compiler is used, whether native or GNU, to link.
+    RPATH = -Wl,-rpath,$(NETPBMLIB_RUNTIME_PATH)
   else
     RPATH = -R$(NETPBMLIB_RUNTIME_PATH)
   endif
@@ -190,6 +202,19 @@ mergelist: $(SUBDIRS:%=%/mergelist) $(MERGE_OBJECTS)
 	cat /dev/null $(SUBDIRS:%=%/mergelist) >$@
 	echo $(MERGE_OBJECTS:%=$(CURDIR)/%) >>$@
 
+# merge.o is the object file that contains all the code in this directory
+# that needs to be linked into the merged Netpbm program.  This is not used
+# today, but some day it will be used instead of mergelist (above).
+merge.o: $(SUBDIRS:%=%/merge.o) $(MERGE_OBJECTS)
+	$(LDRELOC) -o $@ $^
+
+# empty.o is useful in doing a merge build.  Every directory must be able to
+# produce a merge.o file, but not every directory has anything to contribute
+# to the merge.
+empty.o: %.o: %.c
+	$(CC) -c $(CADD) $< -o $@
+empty.c:
+	cat /dev/null >empty.c
 
 ###########################################################################
 # PACKAGING / INSTALLING
@@ -283,7 +308,7 @@ endif
 clean: $(SUBDIRS:%=%/clean)
 	-rm -f *.o *.o2 *.a *.so *.so.* *.dll *.dylib *.cat *~ *.i *.s \
 	  $(EXEPATTERN) *.def *.lnk \
-	  core *.core empty_file mergelist mergetrylist *.c1 \
+	  core *.core mergelist mergetrylist *.c1 empty.c \
 	  $(BINARIES) $(HEADERLINKS)
 
 .PHONY: distclean
@@ -328,6 +353,9 @@ $(SUBDIRS:%=%/mergetrylist): %/mergetrylist: $(CURDIR)/% FORCE
 $(SUBDIRS:%=%/mergelist): %/mergelist: $(CURDIR)/% FORCE
 	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
 	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+$(SUBDIRS:%=%/merge.o): %/merge.o: $(CURDIR)/% FORCE
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
 $(SUBDIRS:%=%/clean): %/clean: $(CURDIR)/%
 	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
 	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
@@ -360,7 +388,7 @@ Makefile.depend:
 # The automatic dependency generation is a pain in the butt and
 # totally unnecessary for people just installing the distributed code,
 # so to avoid needless failures in the field and a complex build, the
-# 'distclean' program simply makes Makefile.depend an empty file.  A
+# 'distclean' target simply makes Makefile.depend an empty file.  A
 # developer may do 'make dep' to create a Makefile.depend full of real
 # dependencies.
 include Makefile.depend

@@ -1,9 +1,14 @@
-shhopt was originally written by Sverre H. Huseby, and extended by
-Bryan Henderson in March 2000 for use in Neptbm.  Below is the README
-file from Huseby's package.
+Shhopt was originally written by Sverre H. Huseby, and extended by
+Bryan Henderson starting in March 2000 for use in Netpbm.  
 
+Below is the README file from Huseby's package.
 
-The following changes were made to shhopt for Netpbm:
+The file LICENSE.TXT in this directory contains the license (the
+Artistic License) under which Bryan took and redistributed Shhopt and
+the license under which Bryan offers the modified Shhopt to others.
+
+Bryan made the following changes to shhopt for Netpbm.  It is fully
+backward compatible with the original.
 
 - OPT_FLOAT (floating point number) data type added
 
@@ -26,6 +31,8 @@ The following changes were made to shhopt for Netpbm:
 - OPTENTRY/OPTENT3 macros added for declaring the option definition
   array.
 
+- replace isdigit() with ISDIGIT() from Netpbm nstring.h so weird 
+  8-bit characters don't cause incorrect results.
 
 ------------------------------------------------------------------------------
 

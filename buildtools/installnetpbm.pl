@@ -102,6 +102,8 @@ sub getPrefix() {
     my $default;
     if ($OSNAME eq "cygwin") {
         $default = "/usr/local";
+    } elsif ($ENV{OSTYPE} && $ENV{OSTYPE} eq "msdosdjgpp") {
+        $default = "/dev/env/DJDIR";
     } else {
         $default = "/usr/local/netpbm";
     }

@@ -6,6 +6,8 @@ SUBDIR = buildtools
 VPATH = .:$(SRCDIR)/$(SUBDIR)
 include $(BUILDDIR)/Makefile.config
 
+MERGE_OBJECTS = empty.o
+
 OMIT_BUILDTOOL_RULE = 1
 include $(SRCDIR)/Makefile.common
 

@@ -335,62 +335,62 @@ composite(const int originleft, const int origintop,
 int
 main(int argc, char *argv[]) {
 
-        FILE    *ifp, *ofp;
-        pixel   **image;
-        int     imageCols, imageRows, imageType;
-        xelval  imageMax;
-        int     cols, rows, type;
-        xelval  maxval;
-        gray    **alpha;
-        int     alphaCols, alphaRows;
-        xelval  alphaMax;
-        struct cmdlineInfo cmdline;
-        int originLeft, originTop;
+    FILE    *ifp, *ofp;
+    pixel   **image;
+    int     imageCols, imageRows, imageType;
+    xelval  imageMax;
+    int     cols, rows, type;
+    xelval  maxval;
+    gray    **alpha;
+    int     alphaCols, alphaRows;
+    xelval  alphaMax;
+    struct cmdlineInfo cmdline;
+    int originLeft, originTop;
 
-        pnm_init(&argc, argv);
+    pnm_init(&argc, argv);
 
-        parseCommandLine(argc, argv, &cmdline);
+    parseCommandLine(argc, argv, &cmdline);
         
-        { /* Read the overlay image into 'image' */
-            FILE *fp;
-            fp = pm_openr(cmdline.overlayFilespec);
-            image = 
-                pnm_readpnm(fp, &imageCols, &imageRows, &imageMax, &imageType);
-            pm_close(fp);
-        }
-        if (cmdline.alphaFilespec) {
-            /* Read the alpha mask file into 'alpha' */
-            FILE *fp = pm_openr(cmdline.alphaFilespec);
-            alpha = pgm_readpgm(fp, &alphaCols, &alphaRows, &alphaMax);
-            pm_close(fp);
+    { /* Read the overlay image into 'image' */
+        FILE *fp;
+        fp = pm_openr(cmdline.overlayFilespec);
+        image = 
+            pnm_readpnm(fp, &imageCols, &imageRows, &imageMax, &imageType);
+        pm_close(fp);
+    }
+    if (cmdline.alphaFilespec) {
+        /* Read the alpha mask file into 'alpha' */
+        FILE *fp = pm_openr(cmdline.alphaFilespec);
+        alpha = pgm_readpgm(fp, &alphaCols, &alphaRows, &alphaMax);
+        pm_close(fp);
             
-            if (imageCols != alphaCols || imageRows != alphaRows)
-                pm_error("Alpha map and overlay image are not the same size");
-        } else
-            alpha = NULL;
+        if (imageCols != alphaCols || imageRows != alphaRows)
+            pm_error("Alpha map and overlay image are not the same size");
+    } else
+        alpha = NULL;
 
-        ifp = pm_openr(cmdline.underlyingFilespec);
+    ifp = pm_openr(cmdline.underlyingFilespec);
 
-        ofp = pm_openw(cmdline.outputFilespec);
+    ofp = pm_openw(cmdline.outputFilespec);
 
-        pnm_readpnminit(ifp, &cols, &rows, &maxval, &type);
+    pnm_readpnminit(ifp, &cols, &rows, &maxval, &type);
 
-        computeOverlayPosition(cols, rows, imageCols, imageRows, 
-                               cmdline, &originLeft, &originTop);
+    computeOverlayPosition(cols, rows, imageCols, imageRows, 
+                           cmdline, &originLeft, &originTop);
 
-        composite(originLeft, originTop,
-                  image, imageCols, imageRows, imageMax, imageType, 
-                  cols, rows, maxval, type, 
-                  alpha, alphaMax, cmdline.alphaInvert, cmdline.opacity,
-                  ifp, ofp);
+    composite(originLeft, originTop,
+              image, imageCols, imageRows, imageMax, imageType, 
+              cols, rows, maxval, type, 
+              alpha, alphaMax, cmdline.alphaInvert, cmdline.opacity,
+              ifp, ofp);
 
-        pm_close(ifp);
-        pm_close(ofp);
+    pm_close(ifp);
+    pm_close(ofp);
 
-        /* If the program failed, it previously aborted with nonzero completion
-           code, via various function calls.
-        */
-        return 0;
+    /* If the program failed, it previously aborted with nonzero completion
+       code, via various function calls.
+    */
+    return 0;
 }
 
 

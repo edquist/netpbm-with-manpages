@@ -173,22 +173,40 @@ ifeq ($(URTLIB),$(BUNDLED_URTLIB))
   URTLIBDEP = $(URTLIB)
 endif
 
-# We do the merge build a weird way.  The natural way would be to have a 
-# merge build in Directory D do a merge build in each of its subdirectories S,
-# resulting a single S/merge.o2 file in each.  Then it would combine all the
-# S/merge.o2 with .o2 files in D to create a single merge.o2.  Then, at the
-# top level, you would just link merge.o2 with netpbm.o and the libraries and
-# you'd have it.  This way, the dependencies would all work out and it's 
-# conceptually simple.
+# We have two different ways to do the merge build:
+#  
+#   1) Each directory produces an object file merge.o containing all the code
+#      in that directory and its descendants that needs to go into the 'netpbm'
+#      program.  The make files do this recursively, via a link command that
+#      combines multiple relocateable object files into one.  All we do here
+#      at the top level is make merge.o and link it with netpbm.o and the
+#      libraries.
+#
+#      This is the clean way, and we use it whenever we can.  But we don't
+#      know how to do the link on every platform.
+#
+#   2) Each directory produces a list of all the object files in that 
+#      directory and its descendants that need to go into the 'netpbm'
+#      program.  This list is in a file called 'mergelist'.  The make files
+#      do this recursively.  Here at the top level, we make mergelist and
+#      then do one large link of everything listed in it, plus netpbm.o and
+#      the libraries.
+#
+#      This doesn't require any special link command like (1), but is
+#      not very clean.  The dependencies don't work right.  And at least
+#      one linker (on DJGPP) can't handle that many input files.
 
-# We don't do it that way because we don't know how to merge two .o files into
-# a single .o file on all the platforms (With GNU Ld, it's the --relocateable
-# option).  So instead, we make the subdirectory builds just generate a load
-# list of .o files (.o2, actually) and then do one huge link of them now.
+ifeq ($(LDRELOC),NONE)
+  OBJECT_DEP = mergelist
+  OBJECT_LIST = `cat mergelist`
+else
+  OBJECT_DEP = merge.o
+  OBJECT_LIST = merge.o
+endif
 
-netpbm:%:%.o mergelist $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
+netpbm:%:%.o $(OBJECT_DEP) $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
-	$(LD) -o $@ $< `cat mergelist` \
+	$(LD) -o $@ $< $(OBJECT_LIST) \
           $(LDFLAGS) `$(LIBOPT) $(NETPBMLIB) $(MERGELIBS)` \
 	  $(MATHLIB) $(NETWORKLD) $(LADD)
 

@@ -7,6 +7,7 @@ use English;
 use File::Basename;
 use Cwd 'abs_path';
 use Fcntl;
+use Config;
 #use File::Temp "tempfile";   Not available before Perl 5.6.1
     
 
@@ -63,6 +64,66 @@ sub prompt($$) {
 
 
 
+sub askAboutCygwin() {
+
+    print("Are you building in/for the Cygwin environment?\n");
+    print("\n");
+    
+    my $default;
+    if ($OSNAME eq "cygwin") {
+        $default = "y";
+    } else {
+        $default = "n";
+    }
+    
+    my $retval;
+
+    while (!defined($retval)) {
+        my $response = prompt("(y)es or (n)o", $default);
+    
+        if (uc($response) =~ /^(Y|YES)$/)  {
+            $retval = $TRUE;
+        } elsif (uc($response) =~ /^(N|NO)$/)  {
+            $retval = $FALSE;
+        } else {
+            print("'$response' isn't one of the choices.  \n" .
+                  "You must choose 'yes' or 'no' (or 'y' or 'n').\n");
+        }
+    }
+}
+
+
+
+sub askAboutDjgpp() {
+
+    print("Are you building in/for the DJGPP environment?\n");
+    print("\n");
+    
+    my $default;
+    if ($OSNAME eq "dos") {
+        $default = "y";
+    } else {
+        $default = "n";
+    }
+    
+    my $retval;
+
+    while (!defined($retval)) {
+        my $response = prompt("(y)es or (n)o", $default);
+    
+        if (uc($response) =~ /^(Y|YES)$/)  {
+            $retval = $TRUE;
+        } elsif (uc($response) =~ /^(N|NO)$/)  {
+            $retval = $FALSE;
+        } else {
+            print("'$response' isn't one of the choices.  \n" .
+                  "You must choose 'yes' or 'no' (or 'y' or 'n').\n");
+        }
+    }
+}
+
+
+
 sub getPlatform() {
 
     my $platform;
@@ -93,6 +154,9 @@ sub getPlatform() {
     } elsif ($OSNAME eq "aix") {
         $default = "aix";
     } elsif ($OSNAME eq "cygwin") {
+        $default = "win";
+    } elsif ($OSNAME eq "dos") {
+        # DJGPP says "dos"
         $default = "win";
     } elsif ($OSNAME eq "freebsd") {
         $default = "freebsd";
@@ -155,26 +219,30 @@ sub getPlatform() {
     my $subplatform;
 
     if ($platform eq "WINDOWS") {
-        print("Are you building in/for the Cygwin environment?\n");
-        print("\n");
+        my ($djgpp, $cygwin);
 
-        my $default;
-        if ($OSNAME eq "cygwin") {
-            $default = "y";
+        if ($OSNAME eq "dos") {
+            $djgpp = askAboutDjgpp();
+            if ($djgpp) {
+                $cygwin = $FALSE;
+            } else {
+                $cygwin = askAboutCygwin();
+            }
         } else {
-            $default = "n";
+            $cygwin = askAboutCygwin();
+            if ($cygwin) {
+                $djgpp = $FALSE;
+            } else {
+                $djgpp = askAboutDjgpp();
+            }
         }
 
-        my $response = prompt("(y)es or (n)o", $default);
-
-        if (uc($response) =~ /^(Y|YES)$/)  {
+        if ($cygwin) {
             $subplatform = "cygwin";
-        } elsif (uc($response) =~ /^(N|NO)$/)  {
-            $subplatform = "other";
+        } elsif ($djgpp) {
+            $subplatform = "djgpp";
         } else {
-            print("'$response' isn't one of the choices.  \n" .
-                  "You must choose 'yes' or 'no' (or 'y' or 'n').\n");
-            exit 12;
+            $subplatform = "other";
         }
     }
 
@@ -440,20 +508,21 @@ sub symlink_command() {
 
     # Some Windows environments don't have symbolic links (or even a
     # simulation via a "ln" command, but have a "cp" command which works
-    # in a pinch.
+    # in a pinch.  Some Windows environments have "ln", but it won't do
+    # symbolic links.
     
-    # I wish I knew how to eliminate the stderr messages from these,
-    # but I don't think I can count on /dev/null existing on these
-    # systems.
-    print("We now check to see if the 'ln' and 'cp' commands exist on \n");
-    print("your system.  Ignore any error messages.\n");
-    my $ln_rc = system("ln");
-    my $cp_rc = system("cp");
+    if (commandExists("ln")) {
+        # We assume if Perl can do symbolic links, so can Ln, and vice
+        # versa.
 
-    # I think 127 is universally the return code for "command not found"
-    if ($ln_rc != 127) {
-        $retval = "ln -s";
-    } elsif ($cp_rc != 127) {
+        my $symlink_exists = eval { symlink("",""); 1 };
+        
+        if ($symlink_exists) {
+            $retval = "ln -s";
+        } else {
+            $retval = "ln";
+        }
+    } elsif (commandExists("cp")) {
         $retval = "cp";
     } else {
         # Well, maybe we just made a mistake.
@@ -463,6 +532,11 @@ sub symlink_command() {
 }
 
 sub getLinuxsvgaLibrary($) {
+#-----------------------------------------------------------------------------
+#  Get the file name of the Linux SVGA library and directory of its
+#  interface headers.  If there isn't an SVGA library, return "undefined"
+#  values.
+#-----------------------------------------------------------------------------
     my ($platform) = @_;
 
     my ($linuxsvgahdr_dir, $linuxsvgalib);
@@ -484,7 +558,7 @@ sub getLinuxsvgaLibrary($) {
 
             my $response = <STDIN>;
             chomp($response);
-            if ($response ne "") {
+            if ($response ne "" && $response ne "none") {
                 $linuxsvgahdr_dir = $response;
             }
         }
@@ -504,7 +578,7 @@ sub getLinuxsvgaLibrary($) {
 
                 my $response = <STDIN>;
                 chomp($response);
-                if ($response ne "") {
+                if ($response ne "" && $response ne "none") {
                     $linuxsvgalib = $response;
                 }
             }
@@ -643,11 +717,18 @@ sub tmpdir() {
 # This is our approximation of File::Spec->tmpdir(), which became part of
 # basic Perl some time after Perl 5.005_03.
 
+    my $retval;
+    
     if ($ENV{"TMPDIR"}) {
-        return $ENV{"TMPDIR"};
+        $retval = $ENV{"TMPDIR"};
     } else {
-        return "/tmp";
+        if ($Config{'osvers'} eq "djgpp") {
+            $retval = "/dev/env/DJDIR/tmp";
+        } else {
+            $retval =  "/tmp";
+        }
     }
+    return $retval;
 }
 
 
@@ -857,6 +938,8 @@ sub testConfiguration($$$$) {
         testJpegHdr($compiler, $needLocal, $jpeg_hdr_dir);
     }
 }
+
+
 
 #******************************************************************************
 #
@@ -1094,6 +1177,34 @@ print("\n");
 # We should add the JBIG and URT libraries here too.  They're a little
 # more complicated because there are versions shipped with Netpbm.
 
+
+#******************************************************************************
+#
+#  CONFIGURE DOCUMENTATION
+#
+#*****************************************************************************
+
+print("What URL will you use for the main Netpbm documentation page?\n");
+print("This information does not get built into any programs or libraries.\n");
+print("It does not make anything actually install that web page.\n");
+print("It is just for including in legacy man pages.\n");
+print("\n");
+
+my $default = "http://netpbm.sourceforge.net/doc/";
+
+my $netpbm_docurl = prompt("Documentation URL", $default);
+
+print("\n");
+
+
+
+
+#******************************************************************************
+#
+#  VALIDATE THE CONFIGURATION USER HAS SELECTED
+#
+#*****************************************************************************
+
 validateLibraries($jpeglib, $tifflib, $pnglib, $zlib);
 
 warnJpegTiffDependency($jpeglib, $tifflib);
@@ -1204,9 +1315,6 @@ if (defined($netpbmlib_runtime_path)) {
 }
 
 if ($platform eq "GNU") {
-    # All the defaults are designed for a typical GNU system, so we don't
-    # have to do much here.
-
     if (!commandExists("cc") && commandExists("gcc")) {
         push(@Makefile_config, "CC = gcc\n");
     }
@@ -1214,6 +1322,7 @@ if ($platform eq "GNU") {
 # The merged programs have a main_XXX subroutine instead of main(),
 # which would cause a warning with -Wmissing-declarations
     push(@Makefile_config, "CFLAGS_MERGE = -Wno-missing-declarations\n");
+    push(@Makefile_config, "LDRELOC = ld --relocateable\n");
 } elsif ($platform eq "SOLARIS") {
     push(@Makefile_config, 'LDSHLIB = -Wl,-Bdynamic,-G,-h,$(SONAME)', "\n");
 
@@ -1250,7 +1359,7 @@ if ($platform eq "GNU") {
         push(@Makefile_config, 'CFLAGS = -O3 -DLONG_32 $(CADD)', "\n");
         push(@Makefile_config, "LDSHLIB = -shared\n");
     }
-    push(@Makefile_config, "NETWORKLD = NONE\n");
+    push(@Makefile_config, "OMIT_NETWORK = y\n");
 } elsif ($platform eq "IRIX") {
 #    push(@Makefile_config, "INSTALL = install\n");
     push(@Makefile_config, "MANPAGE_FORMAT = cat\n");
@@ -1264,7 +1373,7 @@ if ($platform eq "GNU") {
         push(@Makefile_config, gnuCflags());
     }
     push(@Makefile_config, "EXE = .exe\n");
-    push(@Makefile_config, "NETWORKLD = NONE\n");
+    push(@Makefile_config, "OMIT_NETWORK = y\n");
 #    # Though it may not have the link as "ginstall", "install" in a Windows
 #    # Unix environment is usually GNU install.
 #    my $ginstall_result = `ginstall --version 2>/dev/null`;
@@ -1279,7 +1388,6 @@ if ($platform eq "GNU") {
 } elsif ($platform eq "BEOS") {
     push(@Makefile_config, "LDSHLIB = -nostart\n");
 } elsif ($platform eq "NETBSD") {
-    push(@Makefile_config, "LINKERISGCC = Y\n");
     push(@Makefile_config, 'CFLAGS_SHLIB = -fpic', "\n");
 } elsif ($platform eq "OPENBSD") {
     # vedge@vedge.com.ar says on 2001.04.29 that there are a ton of 
@@ -1293,7 +1401,6 @@ if ($platform eq "GNU") {
     # probably a FreeBSD bug.
     push(@Makefile_config, "LDFLAGS = -L/usr/local/lib\n");
 } elsif ($platform eq "AMIGA") {
-    push(@Makefile_config, "LINKERISGCC = Y\n");
     push(@Makefile_config, "CFLAGS = -m68020-60 -ffast-math -mstackextend\n");
 } elsif ($platform eq "UNIXWARE") {
     # Nothing to do.
@@ -1325,8 +1432,8 @@ if ($platform eq "GNU") {
 }
 
 if (needLocal($platform)) {
-    push(@Makefile_config, "CFLAGS += /usr/local/include");
-    push(@Makefile_config, "LDFLAGS += /usr/local/lib");
+    push(@Makefile_config, "CFLAGS += -I/usr/local/include");
+    push(@Makefile_config, "LDFLAGS += -L/usr/local/lib");
 }
 
 my $flex_result = `flex --version`;
@@ -1388,6 +1495,9 @@ if (defined($linuxsvgalib)) {
     push(@Makefile_config, "LINUXSVGALIB = $linuxsvgalib\n");
 }
 
+if (defined($netpbm_docurl)) {
+    push(@Makefile_config, "NETPBM_DOCURL = $netpbm_docurl\n");
+}
 
 
 #******************************************************************************

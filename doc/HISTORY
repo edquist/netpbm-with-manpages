@@ -81,25 +81,76 @@ of Netpbm it related to.  All documentation was converted to HTML.
 CHANGE HISTORY 
 --------------
 
-03.01.08 BJH  Release 10.13
+03.02.13 BJH  Release 10.14
 
-              Ppmrainbow:  Add -norepeat option.
+              bmptopnm: fix for the case of ColorsUsed != 0 in 
+              non-colormapped (24 bit) image.
 
-              Configure: Add -I/usr/local/include and -I/usr/local/lib to
-              OpenBSD and NetBSD compiles and links.
+              pbmtopgm: limit the maxval to legal values.
+         
+              Add merge.o (vs mergelist) method of doing merge build.
+         
+              fix bug: jbig converters missing from merge build.
 
-              Add some protection against Netpbm images that indicate
-              dimensions too big to process without arithmetic overflow.
+              pnmgamma: fix bug in -ungamma -cieramp. 1/gamma vs gamma.
 
-              Add PKGDIR_DEFAULT Makefile.config variable.
+              pnmtopng: fix bug: background color = transparent color in
+              colormapped image causes transparent color not to be
+              transparent.  Also make bilevel images with background color
+              use 1 bit per pixel instead of 2.
 
-              Configure: Test for old JPEG library without jpeg_marker_struct.
+              pnmflip: add pnmflip directory to search path for pamflip.
+
+              configure: Handle explicit "none" response to svgalib prompt.
+
+              ppmbrighten: -normalize works with nonseekable input.
+
+              Fix broken ISUPPER; affects sbigtopgm and color name functions
+
+              pngtopnm: Fix bug: wrong exit code.
+
+              picttoppm: Recognize DirectBitsRgn opcode.  Thanks
+              <kabe@sra-tohoku.co.jp>.
+
+              Add strsepN() to libnetpbm, because strsep() is not available
+              everywhere.
+
+              pamflip: Use bundled strsepN() instead of strsep().
+
+              pamarith: minimum output maxval of 2 for -compare.
+
+              rgb.txt: remove redundant lines, clean up.
+
+              jpegtopnm: Update exif stuff to match Jhead 1.9.
+
+              Change --rpath to -rpath.
+
+              Change LINKERISGCC to LINKERISCOMPILER and default to Y.
+
+              giftopnm: fix bug with GIFs that (invalidly) contain translation
+              cycles.  Clean up LZW decompression so it is readable and more
+              robust.
+              
+              Add ppmwheel, adpated from ppmcirc by Peter Kirchgessner, 1995.
+
+              Add pamedge, adapted from pnmedge by Peter Kirchgessner, 1995.
+
+03.01.09 BJH  Release 10.13
+
+              Add pamlookup.
+              
+              Add pamflip: replacement of pnmflip.  Does PAM images and has
+              -xform option.
 
               Add pm_system().
 
-              thinkjettopbm: works with Solaris Lex.
-              
-              Replace isdigit() with ISDIGIT(), etc.
+              Ppmrainbow:  Add -norepeat option.
+
+              tifftopnm: handle 32 bits per sample -- Use upper 16 bits.
+
+              tifftopnm: add -byrow.
+
+              pamarith:  Add -compare operator.
 
               ppmtompeg: Check for missing YUV_SIZE option with 
               -combine_frames and -combine_gops.
@@ -107,26 +158,29 @@ CHANGE HISTORY
               ppmtompeg: fix buffer overrun with invalid message received
               by slave processor.
 
-              pnmnorm: malloc histogram array instead of using stack
-              variable to avoid stack overflow.
-
-              tifftopnm: handle 32 bits per sample -- Use upper 16 bits.
-
-              tifftopnm: add -byrow.
-
-              Change make variable from INCLUDE to INCLUDES to avoid collision
-              with Cygwin environment variable.
-
-              Add pamflip: replacement of pnmflip.  Does PAM images and has
-              -xform option.
-
               pamseq: Fix crash/memory corruption.
 
               pamseq: Remove debugging statement.
 
-              Add pamlookup.
+              Add some protection against Netpbm images that indicate
+              dimensions too big to process without arithmetic overflow.
+
+              Replace isdigit() with ISDIGIT(), etc.
+
+              pnmnorm: malloc histogram array instead of using stack
+              variable to avoid stack overflow.
+
+              thinkjettopbm: works with Solaris Lex.
               
-              pamarith:  Add -compare operator.
+              Add PKGDIR_DEFAULT Makefile.config variable.
+
+              Configure: Test for old JPEG library without jpeg_marker_struct.
+
+              Configure: Add -I/usr/local/include and -I/usr/local/lib to
+              OpenBSD and NetBSD compiles and links.
+
+              Change make variable from INCLUDE to INCLUDES to avoid collision
+              with Cygwin environment variable.
 
 02.11.09 BJH  Release 10.12
               

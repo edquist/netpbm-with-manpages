@@ -1,3 +1,6 @@
+/* See LICENSE file for licensing information.
+*/
+
 #include "pnm.h"
 
 #include "palm.h"

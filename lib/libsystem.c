@@ -17,8 +17,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
+#include <signal.h>
 #include <sys/wait.h>
-#include <sys/signal.h>
 
 #include "pm.h"
 #include "pm_system.h"

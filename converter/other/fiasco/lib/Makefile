@@ -10,6 +10,8 @@ include $(BUILDDIR)/Makefile.config
 
 OBJECTS = arith.o bit-io.o dither.o error.o image.o list.o misc.o rpf.o
 
+MERGE_OBJECTS = $(OBJECTS)
+
 INCLUDES = -I$(SRCDIR)/$(FIASCOSUBDIR)
 
 all: libfiasco_lib.a

@@ -100,9 +100,10 @@ parseCommandLine(int argc, char ** const argv,
 
 
 static void
-computeOutputType(struct pam * const outpamP,
-                  struct pam const inpam1,
-                  struct pam const inpam2) {
+computeOutputType(struct pam *  const outpamP,
+                  struct pam    const inpam1,
+                  struct pam    const inpam2,
+                  enum function const function) {
 
     outpamP->size = sizeof(struct pam);
     outpamP->len = sizeof(struct pam);
@@ -113,6 +114,8 @@ computeOutputType(struct pam * const outpamP,
     outpamP->width = inpam1.width;
     outpamP->depth = MAX(inpam1.depth, inpam2.depth);
     outpamP->maxval = MAX(inpam1.maxval, inpam2.maxval);
+    if (function == FN_COMPARE)
+        outpamP->maxval = MAX(outpamP->maxval, 2);
     outpamP->bytes_per_sample = (pm_maxvaltobits(outpamP->maxval)+7)/8;
     strcpy(outpamP->tuple_type, inpam1.tuple_type);
 }
@@ -154,7 +157,7 @@ main(int argc, char *argv[]) {
                  "must have depth 1.  The first has depth %d and the second "
                  "has depth %d", inpam1.depth, inpam2.depth);
 
-    computeOutputType(&outpam, inpam1, inpam2);
+    computeOutputType(&outpam, inpam1, inpam2, cmdline.function);
 
     tuplerow1 = pnm_allocpamrow(&inpam1);
     tuplerow2 = pnm_allocpamrow(&inpam2);

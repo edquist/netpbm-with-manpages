@@ -10,6 +10,8 @@ include $(BUILDDIR)/Makefile.config
 
 OBJECTS =  matrices.o mc.o nd.o tree.o weights.o write.o
 
+MERGE_OBJECTS = $(OBJECTS)
+
 INCLUDES = -I$(SRCDIR)/$(FIASCOSUBDIR) \
 	   -I$(SRCDIR)/$(FIASCOSUBDIR)/lib \
 	   -I$(SRCDIR)/$(FIASCOSUBDIR)/codec 

@@ -2,6 +2,8 @@
  *
  * Program by Ian Goldberg <iang@cs.berkeley.edu>, and 
  * Bill Janssen <bill@janssen.org>
+ *
+ * See LICENSE file for licensing information.
  */
 
 #include "pnm.h"

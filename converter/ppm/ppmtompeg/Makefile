@@ -42,12 +42,10 @@ MP_ENCODE_OBJS = iframe.o pframe.o bframe.o psearch.o bsearch.o block.o
 MP_OTHER_OBJS = mpeg.o subsample.o param.o rgbtoycc.o \
 	readframe.o combine.o jrevdct.o frame.o fsize.o frametype.o \
 	specifics.o rate.o opts.o
-ifeq ($(NETWORKLD),NONE)
+ifeq ($(OMIT_NETWORK),y)
   MP_PARALLEL_OBJS = noparallel.o
-  LIB_NETWORKLD =
 else
   MP_PARALLEL_OBJS = parallel.o
-  LIB_NETWORKLD = $(NETWORKLD)
 endif
 NONMAIN_OBJS = $(MP_BASE_OBJS) $(MP_OTHER_OBJS) $(MP_ENCODE_OBJS) \
 	      $(MP_PARALLEL_OBJS) $(JPEG_MODULE).o
@@ -76,13 +74,13 @@ endif
 ppmtompeg: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) -o $@ $(LDFLAGS) \
           $(OBJECTS) `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIBX)` \
-	  $(LIB_NETWORKLD) $(MATHLIB) \
+	  $(NETWORKLD) $(MATHLIB) \
 	  $(RPATH) $(LADD)
 
 profile: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) -o $@ -Bstatic -pg $(LDFLAGS) \
           $(OBJECTS) `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIBX)` \
-	  $(LIB_NETWORKLD) $(MATHLIB) \
+	  $(NETWORKLD) $(MATHLIB) \
 	  $(RPATH) $(LADD)
 
 

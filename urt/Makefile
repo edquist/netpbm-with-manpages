@@ -13,6 +13,8 @@ LIBOBJECTS = Runput.o cmd_name.o \
         rle_row_alc.o \
         scanargs.o vaxshort.o     
 
+MERGE_OBJECTS = empty.o
+
 all: librle.a
 
 librle.a: $(LIBOBJECTS)

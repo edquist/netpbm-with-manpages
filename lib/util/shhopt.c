@@ -14,9 +14,11 @@
  +----------------------------------------------------------------------*/
 
 /*************************************************************************
-  This is based on work by Sverre H. Huseby <sverrehu@online.no>, released
-  by him into the public domain in 1999.  These functions are backward
-  compatible with the 'shhopt' distributed by Huseby.
+  This is based on work by Sverre H. Huseby <sverrehu@online.no>.
+  These functions are backward compatible with the 'shhopt'
+  distributed by Huseby.
+
+  See the file README.shhopt for copy licensing information.
 *************************************************************************/
 
 #include <stdio.h>
