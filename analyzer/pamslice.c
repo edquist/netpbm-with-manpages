@@ -151,7 +151,7 @@ main(int argc, char *argv[]) {
 
     ifP = pm_openr(cmdline.inputFilespec);
 
-    tuples = pnm_readpam(ifP, &inpam, sizeof(inpam));
+    tuples = pnm_readpam(ifP, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
     switch (cmdline.orientation) {
     case COLUMN:

@@ -37,7 +37,6 @@
 #include "general.h"
 #include "ansi.h"
 #include "mtypes.h"
-#include "ppm.h"
 
 /*===========*
  * CONSTANTS *
@@ -58,21 +57,19 @@ typedef struct mpegFrame {
     boolean inUse;	/* TRUE iff this frame is currently being used */
 			/* FALSE means any data here can be thrashed */
 
-    uint8   **ppm_data;
-    pixel **rgb_data;       /* ppm format -- see pbmplus docs */
-    pixval rgb_maxval;      /* largest value of any pixel index */
-    int rgb_format;         /* Netpbm format code */
-
     /*  
      *  now, the YCrCb data.  All pixel information is stored in unsigned
      *  8-bit pieces.  We separate y, cr, and cb because cr and cb are
      *  subsampled by a factor of 2.
+     *
+     *  if orig_y is NULL, then orig_cr, orig_cb are undefined
      */
     uint8 **orig_y, **orig_cr, **orig_cb;
 
     /* now, the decoded data -- relevant only if
      *	    referenceFrame == DECODED_FRAME
      *
+     * if decoded_y is NULL, then decoded_cr, decoded_cb are undefined 
      */
     uint8 **decoded_y, **decoded_cr, **decoded_cb;
 
@@ -82,6 +79,7 @@ typedef struct mpegFrame {
     /*  
      *  these are the Blocks which will ultimately compose MacroBlocks.
      *  A Block is in a format that mp_fwddct() can crunch.
+     *  if y_blocks is NULL, then cr_blocks, cb_blocks are undefined
      */
     Block **y_blocks, **cr_blocks, **cb_blocks;
 

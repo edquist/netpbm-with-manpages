@@ -509,14 +509,16 @@ main(int argc, char *argv[]) {
         FILE * overlayFileP;
         overlayFileP = pm_openr(cmdline.overlayFilespec);
         overlayImage = 
-            pnm_readpam(overlayFileP, &overlayPam, sizeof(overlayPam));
+            pnm_readpam(overlayFileP, &overlayPam, 
+                        PAM_STRUCT_SIZE(tuple_type));
         pm_close(overlayFileP);
     }
     if (cmdline.alphaFilespec) {
         /* Read the alpha mask file into 'alpha' */
         FILE * alphaFileP;
         alphaFileP = pm_openr(cmdline.alphaFilespec);
-        alpha = pnm_readpam(alphaFileP, &alphaPam, sizeof(alphaPam));
+        alpha = pnm_readpam(alphaFileP, &alphaPam, 
+                            PAM_STRUCT_SIZE(tuple_type));
         pm_close(alphaFileP);
 
         if (overlayPam.width != alphaPam.width || 
@@ -527,7 +529,7 @@ main(int argc, char *argv[]) {
 
     underlayFileP = pm_openr(cmdline.underlyingFilespec);
 
-    pnm_readpaminit(underlayFileP, &underlayPam, sizeof(underlayPam));
+    pnm_readpaminit(underlayFileP, &underlayPam, PAM_STRUCT_SIZE(tuple_type));
 
     computeOverlayPosition(underlayPam.width, underlayPam.height, 
                            overlayPam.width,  overlayPam.height,

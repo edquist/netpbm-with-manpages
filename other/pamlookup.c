@@ -124,7 +124,7 @@ getLookup(const char * const lookupFilespec,
 
     lookupfileP = pm_openr(lookupFilespec);
     inputLookup = pnm_readpam(lookupfileP, 
-                              &inputLookuppam, sizeof(inputLookuppam));
+                              &inputLookuppam, PAM_STRUCT_SIZE(tuple_type));
 
     pm_close(lookupfileP);
     
@@ -270,7 +270,7 @@ main(int argc, char *argv[]) {
 
     ifP = pm_openr(cmdline.indexFilespec);
 
-    pnm_readpaminit(ifP, &indexpam, sizeof(indexpam));
+    pnm_readpaminit(ifP, &indexpam, PAM_STRUCT_SIZE(tuple_type));
 
     if (indexpam.depth != 1 && indexpam.depth != 2)
         pm_error("The input (index) file must have depth 1 or 2.  "

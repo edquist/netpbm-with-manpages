@@ -475,24 +475,9 @@ static void determine_world_parallelogram (world_data *const world)
 
 
 
-static int max_i (int const a, int const b)
-{
-  return (a<b) ? b : a;
-}
-
 static int diff (int const a, int const b)
 {
-  return max_i (b-a, a-b);
-}
-
-static int min_i (int const a, int const b)
-{
-  return (a<b ? a : b);
-}
-
-static number max_n (number const a, number const b)
-{
-  return (a<b) ? b : a;
+  return MAX (b-a, a-b);
 }
 
 
@@ -512,7 +497,7 @@ static number norm_vector (number const x1, number const y1, number const z1,
   dx = (x2-x1)/z1 - (z2-z1)*x1/(z1*z1);
   dy = (y2-y1)/z1 - (z2-z1)*y1/(z1*z1);
 
-  return max_n(abs(dx),abs(dy));
+  return MAX (abs(dx), abs(dy));
 }
 
 
@@ -531,8 +516,8 @@ static number norm_side (number const x1, number const y1, number const z1,
   This is our notion of losslessness with --detail=1.
 -----------------------------------------------------------------------------*/
 {
-  return max_n(norm_vector(x1,y1,z1,x2,y2,z2),
-               norm_vector(x2,y2,z2,x1,y1,z1));
+  return MAX (norm_vector(x1,y1,z1,x2,y2,z2),
+              norm_vector(x2,y2,z2,x1,y1,z1));
 }
 
 
@@ -545,14 +530,14 @@ static void determine_output_width_and_height (const world_data *const world,
 
   /* Determine the number of steps for losslessness */
 
-  du = max_n(norm_side(world->xw_ul, world->yw_ul, world->zw_ul,
-                       world->xw_ur, world->yw_ur, world->zw_ur),
-             norm_side(world->xw_ll, world->yw_ll, world->zw_ll,
-                       world->xw_lr, world->yw_lr, world->zw_lr));
-  dv = max_n(norm_side(world->xw_ul, world->yw_ul, world->zw_ul,
-                       world->xw_ll, world->yw_ll, world->zw_ll),
-             norm_side(world->xw_ur, world->yw_ur, world->zw_ur,
-                       world->xw_lr, world->yw_lr, world->zw_lr));
+  du = MAX (norm_side(world->xw_ul, world->yw_ul, world->zw_ul,
+                      world->xw_ur, world->yw_ur, world->zw_ur),
+            norm_side(world->xw_ll, world->yw_ll, world->zw_ll,
+                      world->xw_lr, world->yw_lr, world->zw_lr));
+  dv = MAX (norm_side(world->xw_ul, world->yw_ul, world->zw_ul,
+                      world->xw_ll, world->yw_ll, world->zw_ll),
+            norm_side(world->xw_ur, world->yw_ur, world->zw_ur,
+                      world->xw_lr, world->yw_lr, world->zw_lr));
   xsteps = ceil(du*options->floats[8]);  /* option->floats[8] is --detail */
   ysteps = ceil(dv*options->floats[8]);
 
@@ -576,10 +561,10 @@ static void determine_output_width_and_height (const world_data *const world,
     break;
   case fixed:   /* correction now */
     /* options->floats[9] is --ratio */
-    width = max_i(floor(0.5 + ((number)height) * options->floats[9]),
-                  width);
-    height = max_i(floor(0.5 + ((number)width) / options->floats[9]),
-                   height);
+    width = MAX (floor(0.5 + ((number)height) * options->floats[9]),
+                 width);
+    height = MAX (floor(0.5 + ((number)width) / options->floats[9]),
+                  height);
     break;
   };
 
@@ -701,11 +686,11 @@ static void init_buffer (buffer *const b, const world_data *const world,
   yll = outpixel_to_iny (outpam->width-1,0,world);
   ylr = outpixel_to_iny (outpam->width-1,outpam->height-1,world);
 
-  y_min = min_i (min_i(yul,yur), min_i(yll,ylr));
-  num_rows = max_i (max_i (diff (yul, yur),
-                           diff (yll, ylr)),
-                    max_i (diff (clean_y(yul,outpam), clean_y(y_min,outpam)),
-                           diff (clean_y(yur,outpam), clean_y(y_min,outpam))))
+  y_min = MIN (MIN (yul,yur), MIN (yll,ylr));
+  num_rows = MAX (MAX (diff (yul, yur),
+                       diff (yll, ylr)),
+                  MAX (diff (clean_y(yul,outpam), clean_y(y_min,outpam)),
+                       diff (clean_y(yur,outpam), clean_y(y_min,outpam))))
     + 2;
   switch (options->enums[3]) {  /* --interpolation */
   case nearest:
@@ -794,7 +779,7 @@ static void clean_interpolation_global_vars (void)
 
 static tuple attempt_read (int const x, int const y)
 {
-  if ((x<0) || (x>=width) || (y<0) || (y>=width))
+  if ((x<0) || (x>=width) || (y<0) || (y>=height))
     return background;
   else
     return read_buffer(indata, y)[x];
@@ -868,7 +853,7 @@ int main (int argc, char* argv[])
   set_command_line_defaults (&options);
   parse_command_line (argc, argv, &options);
   infp = pm_openr (options.infilename);
-  pnm_readpaminit (infp, &inpam, sizeof (inpam));
+  pnm_readpaminit (infp, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
   /* Our own initializations */
 

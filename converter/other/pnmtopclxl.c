@@ -1251,7 +1251,7 @@ print_pages(int                 const s,
                 ++pageNum;
                 pm_message("Processing File %u, Page %u", sourceNum, pageNum);
 
-                pnm_readpaminit(in_file, &pam, sizeof(pam));
+                pnm_readpaminit(in_file, &pam, PAM_STRUCT_SIZE(tuple_type));
                 
                 pnm_to_pclimg(&pam, &pcl_img, colorok);
 

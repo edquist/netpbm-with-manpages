@@ -84,7 +84,7 @@ main(int argc, char *argv[]) {
 
     ifp = pm_openr(cmdline.inputFilespec);
     
-    pnm_readpaminit(ifp, &inpam, sizeof(inpam));
+    pnm_readpaminit(ifp, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
     tuplerow = pnm_allocpamrow(&inpam);
 

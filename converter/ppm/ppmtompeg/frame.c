@@ -8,7 +8,6 @@
  *	Frame_Exit							     *
  *	Frame_New							     *
  *	Frame_Free							     *
- *	Frame_AllocPPM							     *
  *	Frame_AllocBlocks						     *
  *	Frame_AllocYCC							     *
  *	Frame_AllocDecoded						     *
@@ -417,28 +416,21 @@ double slope,diff;
  *
  *===========================================================================*/
 void
-Frame_Init()
-{
-    register int idx;
+Frame_Init(void) {
+    int idx;
     int numOfFrames = 0;
 
     GetNumOfFrames(&numOfFrames);
 
-    for ( idx = 0; idx < numOfFrames; idx++ ) {
-	frameMemory[idx] = (MpegFrame *) malloc(sizeof(MpegFrame));
-	frameMemory[idx]->inUse = FALSE;
-	frameMemory[idx]->ppm_data = NULL;
-	frameMemory[idx]->rgb_data = NULL;
-	frameMemory[idx]->orig_y = NULL;	/* if NULL, then orig_cr, orig_cb invalid */
-	frameMemory[idx]->y_blocks = NULL; /* if NULL, then cr_blocks, cb_blocks invalid */
-	frameMemory[idx]->decoded_y = NULL;	/* if NULL, then blah blah */
-	frameMemory[idx]->halfX = NULL;
-	frameMemory[idx]->next = NULL;
+    for (idx = 0; idx < numOfFrames; ++idx) {
+        frameMemory[idx] = (MpegFrame *) malloc(sizeof(MpegFrame));
+        frameMemory[idx]->inUse = FALSE;
+        frameMemory[idx]->orig_y = NULL;	
+        frameMemory[idx]->y_blocks = NULL; 
+        frameMemory[idx]->decoded_y = NULL;
+        frameMemory[idx]->halfX = NULL;
+        frameMemory[idx]->next = NULL;
     }
-
-#ifdef BLEAH
-fprintf (stderr, "%d frames allocated.\n", numOfFrames);
-#endif
 }
 
 
@@ -508,37 +500,6 @@ Frame_New(id, type)
     ResetFrame(id, type, frame);
 
     return frame;
-}
-
-
-/*===========================================================================*
- *
- * Frame_AllocPPM
- *
- *	allocate memory for ppm data for the given frame, if required
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-void
-Frame_AllocPPM(frame)
-    MpegFrame *frame;
-{
-    register int y;
-
-    if ( frame->ppm_data != NULL ) {	/* already allocated */
-	return;
-    }
-
-    frame->ppm_data = (uint8 **) malloc(sizeof(uint8 *) * Fsize_y);
-    ERRCHK(frame->ppm_data, "malloc");
-
-    for ( y = 0; y < Fsize_y; y++ ) {
-	frame->ppm_data[y] = (uint8 *) malloc(3*sizeof(uint8) * Fsize_x);
-	ERRCHK(frame->ppm_data[y], "malloc");
-    }
 }
 
 
@@ -883,95 +844,68 @@ ResetFrame(id, type, frame)
  *
  *===========================================================================*/
 static void
-FreeFrame(frame)
-    MpegFrame *frame;
-{
-    int i;
+FreeFrame(MpegFrame * const frameP) {
 
-    if (!frame) {
-	return;
+    if (frameP) {
+        if (frameP->orig_y) {
+            unsigned int i;
+            for (i = 0; i < Fsize_y; ++i)
+                free(frameP->orig_y[i]);
+            free(frameP->orig_y);
+
+            for (i = 0; i < (Fsize_y >> 1); ++i)
+                free(frameP->orig_cr[i]);
+            free(frameP->orig_cr);
+
+            for (i = 0; i < (Fsize_y >> 1); ++i)
+                free(frameP->orig_cb[i]);
+            free(frameP->orig_cb);
+        }
+        if (frameP->decoded_y) {
+            unsigned int i;
+            for (i = 0; i < Fsize_y; ++i)
+                free(frameP->decoded_y[i]);
+            free(frameP->decoded_y);
+
+            for (i = 0; i < (Fsize_y >> 1); ++i)
+                free(frameP->decoded_cr[i]);
+            free(frameP->decoded_cr);
+
+            for (i = 0; i < (Fsize_y >> 1); ++i)
+                free(frameP->decoded_cb[i]);
+            free(frameP->decoded_cb);
+        }
+
+        if (frameP->y_blocks) {
+            unsigned int i;
+            for (i = 0; i < Fsize_y / DCTSIZE; ++i)
+                free(frameP->y_blocks[i]);
+            free(frameP->y_blocks);
+
+            for (i = 0; i < Fsize_y / (2 * DCTSIZE); ++i)
+                free(frameP->cr_blocks[i]);
+            free(frameP->cr_blocks);
+
+            for (i = 0; i < Fsize_y / (2 * DCTSIZE); ++i)
+                free(frameP->cb_blocks[i]);
+            free(frameP->cb_blocks);
+        }
+        if (frameP->halfX) {
+            unsigned int i;
+            for ( i = 0; i < Fsize_y; ++i )
+                free(frameP->halfX[i]);
+            free(frameP->halfX);
+            
+            for (i = 0; i < Fsize_y-1; ++i)
+                free(frameP->halfY[i]);
+            free(frameP->halfY);
+            
+            for (i = 0; i < Fsize_y-1; ++i)
+                free(frameP->halfBoth[i]);
+            free(frameP->halfBoth);
+        }
+        free(frameP);
     }
-
-    if ( frame->ppm_data ) {
-	/* it may be a little bigger than Fsize_y, but that's fine for
-	   our purposes, since we aren't going to free until we exit anyway,
-	   so by the time we call this we won't care
-	 */
-	ppm_freearray(frame->ppm_data, Fsize_y);
-	frame->ppm_data = NULL;
-    }
-
-    if (frame->rgb_data) {
-        ppm_freearray(frame->rgb_data, Fsize_y);
-    }
-    if (frame->orig_y) {
-	for (i = 0; i < Fsize_y; i++) {
-	    free(frame->orig_y[i]);
-	}
-	free(frame->orig_y);
-
-	for (i = 0; i < (Fsize_y >> 1); i++) {
-	    free(frame->orig_cr[i]);
-	}
-	free(frame->orig_cr);
-
-	for (i = 0; i < (Fsize_y >> 1); i++) {
-	    free(frame->orig_cb[i]);
-	}
-	free(frame->orig_cb);
-    }
-    if ( frame->decoded_y ) {
-	for (i = 0; i < Fsize_y; i++) {
-	    free(frame->decoded_y[i]);
-	}
-	free(frame->decoded_y);
-
-	for (i = 0; i < (Fsize_y >> 1); i++) {
-	    free(frame->decoded_cr[i]);
-	}
-	free(frame->decoded_cr);
-
-	for (i = 0; i < (Fsize_y >> 1); i++) {
-	    free(frame->decoded_cb[i]);
-	}
-	free(frame->decoded_cb);
-    }
-
-    if (frame->y_blocks) {
-	for (i = 0; i < Fsize_y / DCTSIZE; i++) {
-	    free(frame->y_blocks[i]);
-	}
-	free(frame->y_blocks);
-
-	for (i = 0; i < Fsize_y / (2 * DCTSIZE); i++) {
-	    free(frame->cr_blocks[i]);
-	}
-	free(frame->cr_blocks);
-
-	for (i = 0; i < Fsize_y / (2 * DCTSIZE); i++) {
-	    free(frame->cb_blocks[i]);
-	}
-	free(frame->cb_blocks);
-    }
-    if ( frame->halfX ) {
-	for ( i = 0; i < Fsize_y; i++ ) {
-	    free(frame->halfX[i]);
-	}
-	free(frame->halfX);
-
-	for ( i = 0; i < Fsize_y-1; i++ ) {
-	    free(frame->halfY[i]);
-	}
-	free(frame->halfY);
-
-	for ( i = 0; i < Fsize_y-1; i++ ) {
-	    free(frame->halfBoth[i]);
-	}
-	free(frame->halfBoth);
-    }
-
-        
-    free(frame);
 }
 
 

@@ -690,7 +690,7 @@ convert_page(FILE *ifp, const int turnflag, const int turnokflag,
     float llx, lly;
     bool turned;
 
-    pnm_readpaminit(ifp, &inpam, sizeof(inpam));
+    pnm_readpaminit(ifp, &inpam, PAM_STRUCT_SIZE(tuple_type));
     tuplerow = pnm_allocpamrow(&inpam);
     
     if (!STRSEQ(inpam.tuple_type, PAM_PBM_TUPLETYPE) &&

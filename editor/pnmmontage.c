@@ -289,7 +289,7 @@ main(int argc, char **argv)
     imgs[0].file = stdin;
   }
 
-  pnm_readpaminit(imgs[0].file, &imgs[0], sizeof(struct pam));
+  pnm_readpaminit(imgs[0].file, &imgs[0], PAM_STRUCT_SIZE(tuple_type));
   outimg.maxval = imgs[0].maxval;
   outimg.format = imgs[0].format;
   memcpy(outimg.tuple_type, imgs[0].tuple_type, sizeof(imgs[0].tuple_type));
@@ -297,7 +297,7 @@ main(int argc, char **argv)
 
   for (i = 1; i < nfiles; ++i)
   {
-    pnm_readpaminit(imgs[i].file, &imgs[i], sizeof(struct pam));
+    pnm_readpaminit(imgs[i].file, &imgs[i], PAM_STRUCT_SIZE(tuple_type));
     if (PAM_FORMAT_TYPE(imgs[i].format) > PAM_FORMAT_TYPE(outimg.format))
       outimg.format = imgs[i].format,
       memcpy(outimg.tuple_type, imgs[i].tuple_type, 

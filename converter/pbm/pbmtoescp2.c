@@ -17,6 +17,8 @@
 #include "pbm.h"
 #include "shhopt.h"
 
+static char const esc = 033;
+
 /* compress l data bytes from src to dest and return the compressed length */
 static unsigned int
 enc_epson_rle(const unsigned int l, 
@@ -63,8 +65,8 @@ enc_epson_rle(const unsigned int l,
 
 
 int
-main(int argc, char* argv[])
-{
+main(int argc, char* argv[]) {
+
     FILE* ifp;
     int rows, cols;
     int format;
@@ -97,14 +99,14 @@ main(int argc, char* argv[])
         if ( res != 360 && res != 180)
             pm_error( "Invalid -resolution value: %u.  "
                       "Only 180 and 360 are valid.", res );
-
-        if ( argc-1 == 1 )
-            ifp = pm_openr( argv[1] );
+        
+        if (argc-1 == 1)
+            ifp = pm_openr(argv[1]);
         else
             ifp = stdin;
     }
 
-    pbm_readpbminit( ifp, &cols, &rows, &format );
+    pbm_readpbminit(ifp, &cols, &rows, &format);
 
     if ((bytes    = malloc(24*pbm_packed_bytes(cols)+2)) == NULL ||
         (cprbytes = malloc(2*24*pbm_packed_bytes(cols))) == NULL )
@@ -113,23 +115,21 @@ main(int argc, char* argv[])
     h = v = 3600/res;
 
     /* Set raster graphic mode. */
-    printf("\033(G%c%c%c",1,0,1);
+    printf("%c%c%c%c%c%c", esc, '(', 'G', 1, 0, 1);
 
     /* Set line spacing in units of 1/360 inches. */
-    printf("\033+%c",24*h/10);
+    printf("%c%c%c", esc, '+', 24*h/10);
 
     /* Write out raster stripes 24 rows high. */
-    for ( row = 0; row < rows; row += 24 )
-    {
+    for (row = 0; row < rows; row += 24) {
         unsigned int const m = (rows-row<24) ? rows%24 : 24;
-        printf("\033.%c%c%c%c%c%c",cpr,v,h,m,cols%256,cols/256);
+        printf("%c%c%c%c%c%c%c%c", esc, '.', cpr, v, h, m, cols%256, cols/256);
         /* Read pbm rows, each padded to full byte */
-        for ( idx = 0; idx < 24 && row+idx < rows; idx++ )
+        for (idx = 0; idx < 24 && row+idx < rows; ++idx)
             pbm_readpbmrow_packed(ifp,bytes+idx*pbm_packed_bytes(cols),
                                   cols,format);
         /* Write raster data. */
-        if(cpr)
-        {
+        if (cpr) {
             /* compressed */
             len = enc_epson_rle(m * pbm_packed_bytes(cols), bytes, cprbytes);
             fwrite(cprbytes,len,1,stdout);
@@ -138,13 +138,13 @@ main(int argc, char* argv[])
             /* uncompressed */
             fwrite(bytes,pbm_packed_bytes(cols),m,stdout);    
 
-        if(rows-row >= 24) putchar('\n');
+        if (rows-row >= 24) putchar('\n');
     }
     free(bytes); free (cprbytes);
-    pm_close( ifp );
+    pm_close(ifp);
 
     /* Reset printer. */
-    printf("\033@");
+    printf("%c%c", esc, '@');
 
     return 0;
 }

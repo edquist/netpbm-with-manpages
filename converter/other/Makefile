@@ -42,7 +42,7 @@ PORTBINARIES =  bmptopnm fitstopnm gemtopnm giftopnm hdifftopam infotopam \
 		pamtohdiff pamtohtmltbl pamtopfm pamtopnm pamtouil \
 		pbmtopgm pfmtopam \
 	        pgmtopbm pgmtoppm ppmtopgm pnmtoddif pnmtofits \
-		pnmtopclxl pnmtoplainpnm pnmtops \
+		pnmtopclxl pnmtopnm pnmtops \
 		pnmtosgi pnmtosir pamtotga pnmtoxwd pstopnm \
 		sgitopnm sirtopnm xwdtopnm zeisstopnm
 
@@ -73,7 +73,7 @@ ifneq ($(JPEGLIB),NONE)
 endif
 
 
-SCRIPTS = anytopnm
+SCRIPTS = anytopnm pnmtoplainpnm
 
 .PHONY: all
 all:	$(BINARIES) $(SUBDIRS:%=%/all)

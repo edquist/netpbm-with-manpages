@@ -109,7 +109,7 @@ main(int argc, char *argv[] ) {
     if ( argn != argc )
         pm_usage( usage );
 
-    tuples = pnm_readpam(ifp, &inpam, sizeof(inpam));
+    tuples = pnm_readpam(ifp, &inpam, PAM_STRUCT_SIZE(tuple_type));
     pm_close(ifp);
 
     MALLOCARRAY(hist, inpam.maxval + 1);

@@ -585,7 +585,7 @@ main(int argc, char * argv[]) {
     else
         ifP = pm_openr(cmdline.inputFilespec);
     
-    pnm_readpaminit(ifP, &inpam, sizeof(inpam));
+    pnm_readpaminit(ifP, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
     computeXformMatrix(&xform, cmdline.xformCount, cmdline.xformList);
 

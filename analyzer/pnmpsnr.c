@@ -151,8 +151,8 @@ main (int argc, char **argv) {
     file1 = pm_openr(filespec1);
     file2 = pm_openr(filespec2);
 
-    pnm_readpaminit(file1, &pam1, sizeof(pam1));
-    pnm_readpaminit(file2, &pam2, sizeof(pam1));
+    pnm_readpaminit(file1, &pam1, PAM_STRUCT_SIZE(tuple_type));
+    pnm_readpaminit(file2, &pam2, PAM_STRUCT_SIZE(tuple_type));
 
     validate_input(pam1, pam2);
 

@@ -14,17 +14,17 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamseq pamstereogram pbmmake pbmtext pbmtextps pbmupc pgmnoise \
-	       ppmcolors ppmmake
-MATHBINARIES = pbmpage pgmcrater pgmkernel pgmramp \
-	       ppmcie ppmforge ppmpat ppmrough ppmwheel
+PORTBINARIES = pamgauss pamseq pamstereogram \
+	       pbmpage pbmmake pbmtext pbmtextps pbmupc \
+	       pgmcrater pgmkernel pgmnoise pgmramp \
+	       ppmcie ppmcolors ppmforge ppmmake ppmpat ppmrough ppmwheel
 
 # We don't include programs that have special library dependencies in the
 # merge scheme, because we don't want those dependencies to prevent us
 # from building all the other programs.
 
 NOMERGEBINARIES = 
-MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
+MERGEBINARIES = $(PORTBINARIES)
 
 
 BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES)

@@ -25,6 +25,7 @@
 #include <ctype.h>
 #include <string.h>
 #include <unistd.h>
+#include <assert.h>
 #include "pm.h"
 #include "mtypes.h"
 #include "frames.h"
@@ -73,7 +74,6 @@ char *CurrFile;
  * INTERNAL PROCEDURE prototypes *
  *===============================*/
 
-static void ReadPNM _ANSI_ARGS_((FILE * fp, MpegFrame * mf));
 static void ReadEYUV _ANSI_ARGS_((MpegFrame * mf, FILE *fpointer,
                  int width, int height));
 static void ReadAYUV _ANSI_ARGS_((MpegFrame * mf, FILE *fpointer,
@@ -102,6 +102,30 @@ static void DoKillDim _ANSI_ARGS_((MpegFrame *mf, int w, int h));
 void    
 SetResize(bool const set) {
     resizeFrame = set;
+}
+
+
+
+static void
+ReadPNM(MpegFrame * const mpegFrameP,
+        FILE *      const fp) {
+/*----------------------------------------------------------------------------
+   Read a PPM file containing one movie frame.
+-----------------------------------------------------------------------------*/
+    int pnmCols, pnmRows;
+    xelval maxval;
+    xel ** xels;
+
+    xels = ppm_readppm(fp, &pnmCols, &pnmRows, &maxval);
+    ERRCHK(mpegFrameP, "ppm_readppm");
+
+    /*
+     * if this is the first frame read, set the global frame size
+     */
+    Fsize_Note(mpegFrameP->id, pnmCols, pnmRows);
+
+    PNMtoYUV(mpegFrameP, xels, Fsize_x, Fsize_y, maxval);
+    ppm_freearray(xels, pnmRows);
 }
 
 
@@ -139,8 +163,6 @@ time(&diskStartTime);
 
     if ( resizeFrame ) {
       tempFrame.inUse = FALSE;
-      tempFrame.ppm_data = NULL;
-      tempFrame.rgb_data = NULL;
       tempFrame.orig_y = NULL;
       tempFrame.y_blocks = NULL;
       tempFrame.decoded_y = NULL;
@@ -241,8 +263,7 @@ time(&diskStartTime);
         ReadY(framePtr, ifp, realWidth, realHeight);
         break;
     case PNM_FILE_TYPE:
-        ReadPNM(ifp, framePtr);
-        PNMtoYUV(framePtr);
+        ReadPNM(framePtr, ifp);
         break;
     case SUB4_FILE_TYPE:
         ReadSub4(framePtr, ifp, yuvWidth, yuvHeight);
@@ -349,41 +370,6 @@ SetFileFormat(const char * const format)
     fprintf(stderr, "ERROR:  Invalid file format:  %s\n", format);
     exit(1);
     }
-}
-
-
-/*===========================================================================*
- *
- * ReadPNM
- *
- *  read a PPM file
- *
- * RETURNS: mf modified
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-static void
-ReadPNM(fp, mf)
-    FILE *fp;
-    MpegFrame *mf;
-{
-    int x, y;
-    pixval maxval;
-
-    if (mf->rgb_data) {
-    ppm_freearray(mf->rgb_data, Fsize_y);
-    }
-    mf->rgb_data = ppm_readppm(fp, &x, &y, &maxval);
-    ERRCHK(mf, "ppm_readppm");
-
-    /*
-     * if this is the first frame read, set the global frame size
-     */
-    Fsize_Note(mf->id, x, y);
-
-    mf->rgb_maxval = maxval;
-    mf->rgb_format = PPM_FORMAT;
 }
 
 

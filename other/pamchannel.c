@@ -17,7 +17,7 @@
 #define MAX_CHANNELS 16
     /* The most channels we allow user to specify */
 
-struct cmdline_info {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
@@ -31,8 +31,8 @@ struct cmdline_info {
 
 
 static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdlineP) {
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo *cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
@@ -93,9 +93,6 @@ parse_command_line(int argc, char ** argv,
     }
     if (cmdlineP->n_channel < 1)
         pm_error("You must specify at least one channel to extract.");
-
-
-
 }
 
 
@@ -120,18 +117,18 @@ validate_channels(int          const n_channel,
 int
 main(int argc, char *argv[]) {
 
-    struct cmdline_info cmdline;
+    struct cmdlineInfo cmdline;
     FILE* ifp;
     struct pam inpam;   /* Input PAM image */
     struct pam outpam;  /* Output PAM image */
 
     pnm_init(&argc, argv);
 
-    parse_command_line(argc, argv, &cmdline);
-
+    parseCommandLine(argc, argv, &cmdline);
+    
     ifp = pm_openr(cmdline.input_filespec);
 
-    pnm_readpaminit(ifp, &inpam, sizeof(inpam));
+    pnm_readpaminit(ifp, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
     validate_channels(cmdline.n_channel, cmdline.channel_to_extract, 
                       inpam.depth);
@@ -168,6 +165,6 @@ main(int argc, char *argv[]) {
         pnm_freepamrow(outrow);
         pnm_freepamrow(inrow);        
     }
-    exit(0);
+    return 0;
 }
 

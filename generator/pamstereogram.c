@@ -770,7 +770,7 @@ int main (int argc, char *argv[]) {
     if (cmdline.patfile) {
         FILE * patfile;
         patfile = pm_openr(cmdline.patfile);
-        patTuples = pnm_readpam(patfile, &patPam, sizeof(patPam));
+        patTuples = pnm_readpam(patfile, &patPam, PAM_STRUCT_SIZE(tuple_type));
         pm_close(patfile);
     } else
         patTuples = NULL;
@@ -778,14 +778,14 @@ int main (int argc, char *argv[]) {
     if (verbose)
         reportParameters(cmdline);
 
-    pnm_readpaminit(infile, &heightPam, sizeof(heightPam));
+    pnm_readpaminit(infile, &heightPam, PAM_STRUCT_SIZE(tuple_type));
 
     produceStereogram(cmdline, &heightPam, &patPam, patTuples, stdout);
 
     if (patTuples)
-        pnm_freepamarray (patTuples, &patPam);
+        pnm_freepamarray(patTuples, &patPam);
 
-    pm_close (infile);
+    pm_close(infile);
 
     return 0;
 }

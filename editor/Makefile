@@ -14,8 +14,8 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamcomp pamcut pamdeinterlace pamdice pamedge \
-	       pamflip pamfunc pamoil pamperspective pampop9 \
+PORTBINARIES = pamcomp pamcut pamdeinterlace pamdice pamditherbw pamedge \
+	       pamflip pamfunc pammasksharpen pamoil pamperspective pampop9 \
 	       pamscale pamstretch \
 	       pbmclean pbmlife pbmmask pbmpscale pbmreduce \
 	       pgmabel pgmbentley pgmenhance pgmmorphconv \

@@ -56,21 +56,47 @@ struct pam {
         /* Number of bytes used to represent each sample in the image file.
            Note that this is strictly a function of 'maxval'.  It is in a
            a separate member for computational speed.
-           */
+        */
     char tuple_type[256];
         /* The tuple type string from the image header.  If the PAM image
            is really a view of a PBM, PGM, or PPM image, the value is
            PAM_PBM_TUPLETYPE, PAM_PGM_TUPLETYPE, or PAM_PPM_TUPLETYPE,
            respectively.
-           */
+        */
+    unsigned int allocation_depth;
+        /* The number of samples for which memory is allocated for any
+           'tuple' type associated with this PAM structure.  This must
+           be at least as great as 'depth'.  Only the first 'depth' of
+           the samples of a tuple are meaningful.
+
+           The purpose of this is to make it possible for a program to
+           change the type of a tuple to one with more or fewer
+           planes.  
+
+           0 means the allocation depth is the same as the image depth.
+        */
 };
+
+/* PAM_STRUCT_SIZE(x) tells you how big a struct pam is up through the 
+   member named x.  This is useful in conjunction with the 'len' value
+   to determine which fields are present in the structure.
+*/
+#define PAM_MEMBER_OFFSET(mbrname) \
+  ((unsigned int)(char*)&((struct pam *)0)->mbrname)
+#define PAM_MEMBER_SIZE(mbrname) \
+  sizeof(((struct pam *)0)->mbrname)
+#define PAM_STRUCT_SIZE(mbrname) \
+  (PAM_MEMBER_OFFSET(mbrname) + PAM_MEMBER_SIZE(mbrname))
+
+#define PAM_BLACK 0
+#define PAM_BW_WHITE 1
 
 #define PAM_PBM_TUPLETYPE "BLACKANDWHITE"
 #define PAM_PGM_TUPLETYPE "GRAYSCALE"
 #define PAM_PPM_TUPLETYPE "RGB"
 
-#define PAM_PBM_BLACK 0
-#define PAM_PBM_WHITE 1
+#define PAM_PBM_BLACK PAM_BLACK
+#define PAM_PBM_WHITE PAM_BW_WHITE
     /* These are values of samples in a PAM image that represents a black
        and white bitmap image.  They are the values of black and white,
        respectively.  For example, if you use pnm_readpamrow() to read a
@@ -168,6 +194,18 @@ pnm_scaletuplerow(const struct pam * const pamP,
                   tuple *            const sourceRow,
                   sample             const newMaxval);
 
+void 
+pnm_maketuplergb(const struct pam * const pamP,
+                 tuple              const tuple);
+
+void 
+pnm_makerowrgb(const struct pam * const pamP,
+               tuple *            const tuplerow);
+
+void 
+pnm_makearrayrgb(const struct pam * const pamP,
+                 tuple **           const tuples);
+
 void
 pnm_createBlackTuple(const struct pam * const pamP, tuple * const blackTupleP);
 
@@ -175,8 +213,8 @@ void
 createBlackTuple(const struct pam * const pamP, tuple * const blackTupleP);
 
 
-#define pnm_allocpamtuple(pamP) \
-    ((tuple) pm_allocrow(1, (pamP)->depth*sizeof(sample)))
+tuple
+pnm_allocpamtuple(const struct pam * const pamP);
 
 #define pnm_freepamtuple(tuple) pm_freerow((char*) tuple)
 
@@ -271,8 +309,8 @@ pnm_normalizeTuple(struct pam * const pamP,
 
 void
 pnm_unnormalizeTuple(struct pam * const pamP,
-                    tuplen       const tuplen,
-                    tuple        const tuple);
+                    tuplen        const tuplen,
+                    tuple         const tuple);
 
 
 /*---------------------------------------------------------------------------*/

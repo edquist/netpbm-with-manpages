@@ -144,7 +144,12 @@ putPixel(struct pam *          const pamP,
          tuple                 const tuple, 
          enum TGAbaseImageType const imgType, 
          tuplehash             const cht) {
-
+/*----------------------------------------------------------------------------
+   Write a single pixel of the TGA raster to Standard Output.  The
+   pixel is to have color 'tuple'.  The raster has format 'imgType'.
+   The color palette from which the specified color is to be drawn, if
+   'imgType' indicates use of a color palette, is 'cht'.
+-----------------------------------------------------------------------------*/
     if (imgType == TGA_MAP_TYPE) {
         int retval;
         int found;
@@ -159,7 +164,7 @@ putPixel(struct pam *          const pamP,
             /* Make RGB pixel out of a single input plane */
             unsigned int plane;
             
-            for (plane = 0; plane < pamP->depth; ++plane) 
+            for (plane = 0; plane < 3; ++plane) 
                 putchar(pnm_scalesample(tuple[0], 
                                         pamP->maxval, TGA_MAXVAL));
         } else if (imgType == TGA_MONO_TYPE)
@@ -339,8 +344,10 @@ computeImageType_cht(struct pam *            const pamP,
                 baseImgType = TGA_RGB_TYPE;
             } else 
                 baseImgType = TGA_MAP_TYPE;
-        } else
+        } else {
             baseImgType = TGA_MONO_TYPE;
+            *chvP = NULL;
+        }
     } else {
         baseImgType = cmdline.imgType;
 
@@ -352,7 +359,8 @@ computeImageType_cht(struct pam *            const pamP,
                 pm_error("Too many colors for colormapped TGA.  "
                          "Use 'pnmquant %d' to reduce the number of colors.", 
                          MAXCOLORS);
-        }
+        } else
+            *chvP = NULL;
         if (baseImgType == TGA_MONO_TYPE && pamP->depth > 1)
             pm_error("For Mono TGA output, input must be "
                      "GRAYSCALE or BLACKANDWHITE PAM or PBM or PGM");
@@ -503,7 +511,7 @@ main(int argc, char *argv[]) {
 
     computeOutName(cmdline, &outName);
 
-    tuples = pnm_readpam(ifP, &pam, sizeof(pam));
+    tuples = pnm_readpam(ifP, &pam, PAM_STRUCT_SIZE(tuple_type));
     pm_close(ifP);
 
     computeImageType_cht(&pam, cmdline, tuples, 
@@ -530,5 +538,5 @@ main(int argc, char *argv[]) {
 
     pnm_freepamarray(tuples, &pam);
 
-    exit(0);
+    return 0;
 }

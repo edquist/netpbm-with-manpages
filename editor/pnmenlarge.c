@@ -13,65 +13,71 @@
 #include "pnm.h"
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
-    FILE* ifp;
+main(int argc, char * argv[]) {
+
+    FILE* ifP;
     xel* xelrow;
     xel* newxelrow;
-    register xel *xP;
-    register xel *nxP;
-    int argn, n, rows, cols, format, row;
-    register int col, subrow, subcol;
+    int argn, n, rows, cols, format;
     xelval maxval;
+    bool eof;
     const char* const usage = "N [pnmfile]";
 
-    pnm_init( &argc, argv );
+    pnm_init(&argc, argv);
 
     argn = 1;
-
+    
     if ( argn == argc )
-	pm_usage( usage );
+        pm_usage( usage );
     if ( sscanf( argv[argn], "%d", &n ) != 1 )
-	pm_usage( usage );
+        pm_usage( usage );
     if ( n < 2 )
-	pm_error( "N must be greater than 1" );
+        pm_error( "N must be greater than 1" );
     ++argn;
 
-    if ( argn != argc )
-	{
-	ifp = pm_openr( argv[argn] );
-	++argn;
-	}
-    else
-	ifp = stdin;
-
-    if ( argn != argc )
-	pm_usage( usage );
-
-    pnm_readpnminit( ifp, &cols, &rows, &maxval, &format );
-    xelrow = pnm_allocrow( cols );
-    pnm_writepnminit( stdout, cols * n, rows * n, maxval, format, 0 );
-    newxelrow = pnm_allocrow( cols * n );
-
-    for ( row = 0; row < rows; ++row )
-	{
-	pnm_readpnmrow( ifp, xelrow, cols, maxval, format );
-	for ( subrow = 0; subrow < n; ++subrow )
-	    {
-	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-		{
-		for ( subcol = 0, nxP = &(newxelrow[col * n]);
-		      subcol < n; ++subcol, ++nxP )
-		    *nxP = *xP;
-		}
-	    pnm_writepnmrow( stdout, newxelrow, cols * n, maxval, format, 0 );
-	    }
-	}
-
-    pm_close( ifp );
-    pm_close( stdout );
-
-    exit( 0 );
+    if (argn != argc) {
+        ifP = pm_openr( argv[argn] );
+        ++argn;
     }
+    else
+        ifP = stdin;
+
+    if ( argn != argc )
+        pm_usage( usage );
+    
+    eof = FALSE;
+    while (!eof) {
+        int row;
+
+        pnm_readpnminit(ifP, &cols, &rows, &maxval, &format);
+        xelrow = pnm_allocrow(cols);
+        pnm_writepnminit(stdout, cols * n, rows * n, maxval, format, 0);
+        newxelrow = pnm_allocrow(cols * n);
+        
+        for (row = 0; row < rows; ++row) {
+            int subrow;
+            pnm_readpnmrow(ifP, xelrow, cols, maxval, format);
+            for (subrow = 0; subrow < n; ++subrow) {
+                int col;
+                for (col = 0; col < cols; ++col) {
+                    int subcol;
+                    for (subcol = 0; subcol < n; ++subcol)
+                        newxelrow[col * n + subcol] = xelrow[col];
+                }
+                pnm_writepnmrow(stdout, newxelrow, cols * n, maxval, 
+                                format, 0);
+            }
+        }
+        
+        pnm_freerow(newxelrow);
+        pnm_freerow(xelrow);
+
+        pnm_nextimage(ifP, &eof);
+    }
+
+    pm_close(ifP);
+    pm_close(stdout);
+
+    return 0;
+}
+

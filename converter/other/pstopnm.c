@@ -375,9 +375,9 @@ language_declaration(const char input_filespec[], int const verbose) {
         if (fgets(line, sizeof(line), infile) == NULL)
             language = COMMON_POSTSCRIPT;
         else {
-            const char eps_header[] = "%!PS-Adobe EPSF-3.0";
-            
-            if (strncmp(line, eps_header, sizeof(eps_header)) == 0)
+            const char eps_header[] = " EPSF-";
+
+            if (strstr(line, eps_header))
                 language = ENCAPSULATED_POSTSCRIPT;
             else
                 language = COMMON_POSTSCRIPT;

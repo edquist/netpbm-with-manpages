@@ -109,12 +109,13 @@ parseCommandLine(int argc, char ** argv,
 
 
 
-int main(int argc, char *argv[]) {
+int 
+main(int argc, char *argv[]) {
 
     struct cmdlineInfo cmdline;
     gray *grayrow;
     int rowso2, colso2;
-    int row;
+    unsigned int row;
 
     pgm_init( &argc, argv );
 
@@ -140,16 +141,16 @@ int main(int argc, char *argv[]) {
                 break;
 
             case RT_RECT: {
-                float const r = fabs(rowso2 - row ) / rowso2;
-                float const c = fabs(colso2 - col ) / colso2;
+                float const r = fabs((int)(rowso2 - row)) / rowso2;
+                float const c = fabs((int)(colso2 - col)) / colso2;
                 grayrow[col] = 
                     cmdline.maxval - (r + c) / 2.0 * cmdline.maxval;
             }
             break;
             
             case RT_ELLIP: {
-                float const r = fabs(rowso2 - row) / rowso2;
-                float const c = fabs(colso2 - col) / colso2;
+                float const r = fabs((int)(rowso2 - row)) / rowso2;
+                float const c = fabs((int)(colso2 - col)) / colso2;
                 float v;
 
                 v = r * r + c * c;
@@ -165,5 +166,5 @@ int main(int argc, char *argv[]) {
 
     pgm_freerow(grayrow);
     pm_close(stdout);
-    exit(0);
+    return 0;
 }

@@ -39,7 +39,7 @@ int main(int argc, char *argv[]) {
 
     pnm_init(&argc, argv);
 
-    pnm_readpaminit(stdin, &inpam, sizeof(inpam));
+    pnm_readpaminit(stdin, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
     outpam = inpam;
     outpam.file = stdout;

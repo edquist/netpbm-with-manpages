@@ -23,8 +23,8 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input1Filespec;  
-    char *input2Filespec;  
+    const char *input1Filespec;  
+    const char *input2Filespec;  
     enum function function;
 };
 
@@ -59,7 +59,7 @@ parseCommandLine(int argc, char ** const argv,
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
-    opt.allowNegNum = TRUE;  /* We may have parms that are negative numbers */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
     optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
@@ -136,18 +136,18 @@ main(int argc, char *argv[]) {
     tuple* tuplerowOut;
     unsigned int row;
     
-    pnm_init( &argc, argv );
+    pnm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
     if1P = pm_openr(cmdline.input1Filespec);
     if2P = pm_openr(cmdline.input2Filespec);
 
-    pnm_readpaminit(if1P, &inpam1, sizeof(inpam1));
-    pnm_readpaminit(if2P, &inpam2, sizeof(inpam2));
+    pnm_readpaminit(if1P, &inpam1, PAM_STRUCT_SIZE(tuple_type));
+    pnm_readpaminit(if2P, &inpam2, PAM_STRUCT_SIZE(tuple_type));
 
-    if (inpam1.width != inpam2.width || inpam1.height != inpam1.height)
-        pm_error("The two images must be the same dimensions.  "
+    if (inpam1.width != inpam2.width || inpam1.height != inpam2.height)
+        pm_error("The two images must be the same width and height.  "
                  "The first is %dx%dx%d, but the second is %dx%dx%d",
                  inpam1.width, inpam1.height, inpam1.depth,
                  inpam2.width, inpam2.height, inpam2.depth);
@@ -184,8 +184,7 @@ main(int argc, char *argv[]) {
 
                 double result;
 
-                switch (cmdline.function)
-                {
+                switch (cmdline.function) {
                 case FN_ADD:
                     result = tuplerow1[col][plane1] + tuplerow2[col][plane2];
                     break;
@@ -237,5 +236,5 @@ main(int argc, char *argv[]) {
     pnm_freepamrow(tuplerow2);
     pnm_freepamrow(tuplerowOut);
     
-    exit(0);
+    return 0;
 }

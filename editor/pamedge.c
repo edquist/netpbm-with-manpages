@@ -144,7 +144,7 @@ main(int argc, char *argv[]) {
         pm_error("Too many arguments.  Program takes at most 1 argument: "
                  "input file name");
 
-    pnm_readpaminit(ifP, &inpam, sizeof(inpam));
+    pnm_readpaminit(ifP, &inpam, PAM_STRUCT_SIZE(tuple_type));
     if (inpam.width < 3)
         pm_error("Image is %u columns wide.  It must be at least 3.",
                  inpam.width);

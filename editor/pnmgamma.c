@@ -33,7 +33,7 @@ static void
 parseCommandLine(int argc, char ** argv, 
                  struct cmdlineInfo * const cmdlineP) {
 
-    optEntry *option_def = malloc( 100*sizeof( optEntry ) );
+    optEntry *option_def = malloc(100*sizeof(optEntry));
         /* Instructions to optParseOptions3 on how to parse our options.
          */
     optStruct3 opt;
@@ -44,17 +44,17 @@ parseCommandLine(int argc, char ** argv,
 
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "ungamma",     OPT_FLAG,   NULL,                  
-            &cmdlineP->ungamma,       0 );
+            &cmdlineP->ungamma,       0);
     OPTENT3(0, "cieramp",     OPT_FLAG,   NULL,                  
-            &cieramp,       0 );
+            &cieramp,                 0);
     OPTENT3(0, "srgbramp",    OPT_FLAG,   NULL,                  
-            &srgbramp,      0 );
+            &srgbramp,                0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = TRUE; 
 
-    optParseOptions3( &argc, argv, opt, sizeof(opt), 0 );
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdline_p and others. */
 
     if (cieramp && srgbramp)

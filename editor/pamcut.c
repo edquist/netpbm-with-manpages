@@ -67,7 +67,7 @@ parseCommandLine(int argc, char ** const argv,
 
     unsigned int option_def_index;
 
-    option_def_index = 0;   /* incremented by OPTENTRY */
+    option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0,   "left",       OPT_INT,    &cmdlineP->left,     NULL,      0);
     OPTENT3(0,   "right",      OPT_INT,    &cmdlineP->right,    NULL,      0);
     OPTENT3(0,   "top",        OPT_INT,    &cmdlineP->top,      NULL,      0);
@@ -351,7 +351,7 @@ main(int argc, char *argv[]) {
 
     ifP = pm_openr(cmdline.inputFilespec);
 
-    pnm_readpaminit(ifP, &pam, sizeof(pam));
+    pnm_readpaminit(ifP, &pam, PAM_STRUCT_SIZE(tuple_type));
 
     inputRow = pnm_allocpamrow(&pam);
 

@@ -722,7 +722,7 @@ main(int argc, char * argv[] ) {
 
     ifp = pm_openr(cmdline.inputFilespec);
 
-    pnm_readpaminit(ifp, &inpam, sizeof(inpam));
+    pnm_readpaminit(ifp, &inpam, PAM_STRUCT_SIZE(tuple_type));
     
     {
         FILE * mapfile;
@@ -730,7 +730,7 @@ main(int argc, char * argv[] ) {
         tuple ** maptuples;
 
         mapfile = pm_openr(cmdline.mapFilespec);
-        maptuples = pnm_readpam(mapfile, &mappam, sizeof(mappam));
+        maptuples = pnm_readpam(mapfile, &mappam, PAM_STRUCT_SIZE(tuple_type));
         pm_close(mapfile);
 
         computeColorMapFromMap(&mappam, maptuples, &colormap, &colormapSize);

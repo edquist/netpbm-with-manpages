@@ -103,88 +103,62 @@ ppm_readppmrow(FILE*  const fileP,
                int    const cols, 
                pixval const maxval, 
                int    const format) {
-    int col;
-    pixel* pP;
-    pixval r, g, b;
-    gray* grayrow;
-    gray* gP;
-    bit* bitrow;
-    bit* bP;
 
-    switch ( format )
-	{
-	case PPM_FORMAT:
-        for ( col = 0, pP = pixelrow; col < cols; ++col, ++pP ) 
-        {
-            r = pm_getuint( fileP );
-#ifdef DEBUG
-            if ( r > maxval )
-                pm_error( "r value out of bounds (%u > %u)", r, maxval );
-#endif /*DEBUG*/
-            g = pm_getuint( fileP );
-#ifdef DEBUG
-            if ( g > maxval )
-                pm_error( "g value out of bounds (%u > %u)", g, maxval );
-#endif /*DEBUG*/
-            b = pm_getuint( fileP );
-#ifdef DEBUG
-            if ( b > maxval )
-                pm_error( "b value out of bounds (%u > %u)", b, maxval );
-#endif /*DEBUG*/
-            PPM_ASSIGN( *pP, r, g, b );
+    switch (format) {
+	case PPM_FORMAT: {
+        unsigned int col;
+        for (col = 0; col < cols; ++col) {
+            pixval const r = pm_getuint(fileP);
+            pixval const g = pm_getuint(fileP);
+            pixval const b = pm_getuint(fileP);
+            PPM_ASSIGN(pixelrow[col], r, g, b);
 	    }
-	break;
+    }
+    break;
 
-	case RPPM_FORMAT:
-	for ( col = 0; col < cols; ++col ) 
-	    {
-	    r = pgm_getrawsample( fileP, maxval );
-#ifdef DEBUG
-	    if ( r > maxval )
-		pm_error( "r value out of bounds (%u > %u)", r, maxval );
-#endif /*DEBUG*/
-	    g = pgm_getrawsample( fileP, maxval );
-#ifdef DEBUG
-	    if ( g > maxval )
-		pm_error( "g value out of bounds (%u > %u)", g, maxval );
-#endif /*DEBUG*/
-	    b = pgm_getrawsample( fileP, maxval );
-#ifdef DEBUG
-	    if ( b > maxval )
-		pm_error( "b value out of bounds (%u > %u)", b, maxval );
-#endif /*DEBUG*/
-	    PPM_ASSIGN( pixelrow[col], r, g, b );
+	case RPPM_FORMAT: {
+        unsigned int col;
+        for (col = 0; col < cols; ++col) {
+            pixval const r = pgm_getrawsample(fileP, maxval);
+            pixval const g = pgm_getrawsample(fileP, maxval);
+            pixval const b = pgm_getrawsample(fileP, maxval);
+            PPM_ASSIGN(pixelrow[col], r, g, b);
 	    }
+    }
 	break;
 
 	case PGM_FORMAT:
-	case RPGM_FORMAT:
-	grayrow = pgm_allocrow( cols );
-	pgm_readpgmrow( fileP, grayrow, cols, maxval, format );
-	for ( col = 0, gP = grayrow, pP = pixelrow; col < cols; ++col, ++gP, ++pP )
-	    {
-	    r = *gP;
-	    PPM_ASSIGN( *pP, r, r, r );
+	case RPGM_FORMAT: {
+        gray * const grayrow = pgm_allocrow(cols);
+        unsigned int col;
+
+        pgm_readpgmrow(fileP, grayrow, cols, maxval, format);
+        for (col = 0; col < cols; ++col) {
+            pixval const g = grayrow[col];
+            PPM_ASSIGN(pixelrow[col], g, g, g);
 	    }
-	pgm_freerow( grayrow );
-	break;
+        pgm_freerow(grayrow);
+    }
+    break;
 
 	case PBM_FORMAT:
-	case RPBM_FORMAT:
-	bitrow = pbm_allocrow( cols );
-	pbm_readpbmrow( fileP, bitrow, cols, format );
-	for ( col = 0, bP = bitrow, pP = pixelrow; col < cols; ++col, ++bP, ++pP )
-	    {
-	    r = ( *bP == PBM_WHITE ) ? maxval : 0;
-	    PPM_ASSIGN( *pP, r, r, r );
+	case RPBM_FORMAT: {
+        bit * const bitrow = pbm_allocrow(cols);
+        unsigned int col;
+
+        pbm_readpbmrow(fileP, bitrow, cols, format);
+        for (col = 0; col < cols; ++col) {
+            pixval const g = (bitrow[col] == PBM_WHITE) ? maxval : 0;
+            PPM_ASSIGN(pixelrow[col], g, g, g);
 	    }
-	pbm_freerow( bitrow );
-	break;
+        pbm_freerow(bitrow);
+    }
+    break;
 
 	default:
-	pm_error( "can't happen" );
+        pm_error("Invalid format code");
 	}
-    }
+}
 
 
 

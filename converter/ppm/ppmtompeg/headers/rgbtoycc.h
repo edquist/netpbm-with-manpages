@@ -29,7 +29,11 @@
 
 
 #include "frame.h"
+#include "pnm.h"
 
-
-extern void PNMtoYUV _ANSI_ARGS_((MpegFrame * frame));
-extern void PPMtoYUV _ANSI_ARGS_((MpegFrame * frame));
+void
+PNMtoYUV(MpegFrame *  const frame,
+         xel **       const xels,
+         unsigned int const cols,
+         unsigned int const rows,
+         xelval       const maxval);

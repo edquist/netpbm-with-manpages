@@ -51,6 +51,13 @@ discontinued his effort in deference to the new Pbmplus effort
 mentioned below.  Bryan did not know about Anderson's work until March
 2000.
 
+In August 2000, the PAM format appeared.  But it took a long time
+after that for there to be enough programs and library routines to
+make it useful.  It still is barely known and used; PAM is more of a
+direction or philosophy than a practical tool.  Along with PAM came a
+whole new suite of library routines for processing both classic PNM
+and PAM format images.  The new "pam" routines are easier to use.
+
 In parallel, and unknown to Bryan, Jef was working on a new release
 under the original name Pbmplus and claiming again (or maybe still) to
 be maintaining Pbmplus.  He did a limited release of a beta version of
@@ -76,10 +83,85 @@ single monolithic package.  There was one subroutine library and the source
 tree was divided according to program function rather than what generation
 of Netpbm it related to.  All documentation was converted to HTML.
 
+In January 2004, Netpbm started to get the linear/gamma-adjusted
+sample value thing right.  Many programs had always used the gamma
+adjusted values from Netpbm images as if they were linear, which
+produced incorrect and rather terrible results.  Netpbm 10.20 brought
+the pm_[un]gamma709() library routines and pnm_readpamrown() etc.  for
+manipulating Netpbm images in floating point 0..1 sample values, both
+linear and gamma-adjusted.
 
 
 CHANGE HISTORY 
 --------------
+
+04.07.17 BJH  Release 10.23
+
+              Add pamgauss.
+
+              Add pammasksharpen.
+
+              pnmconvol: Add -nooffset.
+
+              pamdice: add -hoverlap, -voverlap.  Thanks Geoff
+              Kuenning <geoff@cs.hmc.edu>.
+         
+              pbmtoepson: Add -dpi, -adjacent, -noadjacent, and -protocol
+              options.
+
+              pnmtops: recognize Encapsulated Postscript by presence of 
+              "EPSF-" in the header instead of a whole specific header line.
+              Thanks Philip Hallstrom <philip.hallstrom@gilbarco.com>.
+
+              pnmpad: Allow -left/-right along with -width,
+              -bottom/-top along with -height.  Thanks David Jones 
+              <drj@pobox.com>.
+
+              pnmpad: round to nearest instead of lowest in interpretation
+              of -halign, -valign.
+
+              pnmsplit: Add -padname option.
+
+              pnmenlarge: work on multi-image streams.
+              
+              libnetpbm: add allocation_depth to PAM structure.  Add
+              maketuplergb(), makerowrgb(), makearrayrgb().
+
+              pnmtojpeg: fix bug with large exif files. (negative malloc)
+
+              pnmtopng: Fix estimation of whether it's better to use a
+              colormap or not.
+         
+              pnminvert: much faster for PBMs.  Thanks 
+              Prophet of the Way <afu@wta.att.ne.jp>.
+
+              pbmmake: use packed bits to speed up.  Thanks Prophet of
+              the Way <afu@wta.att.ne.jp> (Akira Urushibata ("Douso")).
+
+              pbmtog3: speedups.  Thanks Prophet of the Way
+              <afu@wta.att.ne.jp>.
+
+              Fix gamma value (from .45 to 2.2) in pm_gamma(), pm_ungamma().
+
+              pgmramp: Fix signedness bug with -rectangle, -ellipse.
+
+              Replace pnmtoplainpnm with pnmtopnm.
+
+              Add pamditherbw, replacement for pgmtopbm.
+
+              pamperspective: Fix bug.  Incorrect output.  Thanks
+              <Mark.Weyer@math.uni-freiburg.de>.
+
+              ppmtompeg: fix crash with input that is not a multiple of
+              16 pixels high and wide.
+
+              pamtotga: fix crash due to freeing nonexistent color table.
+
+              pamtotga: fix bug: invalid TGA when you use -rgb with a
+              non-color input.
+
+              pgmtopbm: fix calculations that divide by maxval+1; should
+              divide by maxval.  Thanks David Jones <drj@pobox.com>.
 
 04.05.01 BJH  Release 10.22
 
@@ -109,6 +191,9 @@ CHANGE HISTORY
               All programs that interpret color specifiers (ppmchange, etc.):
               warn if the specified color can't be represented, to the 
               precision specified, in the operative maxval.
+
+              ppmchange: fail if the specified color can't be represented in
+              the maxval of the input image.
 
               pcxtoppm: Imply standard palette when palette in PCX header is
               all black.  This function apparently got lost some time since
@@ -152,6 +237,8 @@ CHANGE HISTORY
               ppmtopcx: add -planes option.
          
               pbmtext: add -width option.
+
+              replace pnmcomp with pamcomp, do transparency right wrt gamma.
 
               tifftopnm: Use better CMYK->RGB algorithm: y=1-(b+k) instead
               of y=(1-k)*(1-b) in Row By Row mode.

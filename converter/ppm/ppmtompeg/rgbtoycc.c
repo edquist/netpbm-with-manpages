@@ -58,9 +58,9 @@
  * HEADER FILES *
  *==============*/
 
+#include "pnm.h"
 #include "all.h"
 #include "frame.h"
-#include "fsize.h"
 #include "rgbtoycc.h"
 
 
@@ -149,16 +149,18 @@ compute_mult_tables(const pixval maxval) {
  *
  *===========================================================================*/
 void
-PNMtoYUV(frame)
-    MpegFrame *frame;
-{
-    register int x, y;
-    register uint8 *dy0, *dy1;
-    register uint8 *dcr, *dcb;
-    register pixel *src0, *src1;
+PNMtoYUV(MpegFrame *  const frame,
+         xel **       const xels,
+         unsigned int const cols,
+         unsigned int const rows,
+         xelval       const maxval) {
+    
+    int x, y;
+    uint8 *dy0, *dy1;
+    uint8 *dcr, *dcb;
+    pixel *src0, *src1;
 
-    compute_mult_tables(frame->rgb_maxval);
-       /* This sets up mult299[], etc. */
+    compute_mult_tables(maxval);  /* This sets up mult299[], etc. */
 
     Frame_AllocYCC(frame);
 
@@ -174,103 +176,59 @@ PNMtoYUV(frame)
      * With Y, Cb, and Cr then normalized to the range 0 - 255.
      */
 
-    for (y = 0; y < Fsize_y; y += 2) {
-	for (x = 0, src0 = frame->rgb_data[y], src1 = frame->rgb_data[y + 1],
-	     dy0 = frame->orig_y[y], dy1 = frame->orig_y[y + 1],
-	     dcr = frame->orig_cr[y >> 1], dcb = frame->orig_cb[y >> 1];
-	     x < Fsize_x;
-	     x += 2, dy0 += 2, dy1 += 2, dcr++,
-	     dcb++, src0 += 2, src1 += 2) {
+    for (y = 0; y < rows; y += 2) {
+        for (x = 0, src0 = xels[y], src1 = xels[y + 1],
+                 dy0 = frame->orig_y[y], dy1 = frame->orig_y[y + 1],
+                 dcr = frame->orig_cr[y >> 1], dcb = frame->orig_cb[y >> 1];
+             x < cols;
+             x += 2, dy0 += 2, dy1 += 2, dcr++,
+                 dcb++, src0 += 2, src1 += 2) {
 
-	    *dy0 = (mult299[PPM_GETR(*src0)] +
-		    mult587[PPM_GETG(*src0)] +
-		    mult114[PPM_GETB(*src0)]);
+            *dy0 = (mult299[PPM_GETR(*src0)] +
+                    mult587[PPM_GETG(*src0)] +
+                    mult114[PPM_GETB(*src0)]);
 
-	    *dy1 = (mult299[PPM_GETR(*src1)] +
-		    mult587[PPM_GETG(*src1)] +
-		    mult114[PPM_GETB(*src1)]);
+            *dy1 = (mult299[PPM_GETR(*src1)] +
+                    mult587[PPM_GETG(*src1)] +
+                    mult114[PPM_GETB(*src1)]);
 
-	    dy0[1] = (mult299[PPM_GETR(src0[1])] +
-		      mult587[PPM_GETG(src0[1])] +
-		      mult114[PPM_GETB(src0[1])]);
+            dy0[1] = (mult299[PPM_GETR(src0[1])] +
+                      mult587[PPM_GETG(src0[1])] +
+                      mult114[PPM_GETB(src0[1])]);
 
-	    dy1[1] = (mult299[PPM_GETR(src1[1])] +
-		      mult587[PPM_GETG(src1[1])] +
-		      mult114[PPM_GETB(src1[1])]);
+            dy1[1] = (mult299[PPM_GETR(src1[1])] +
+                      mult587[PPM_GETG(src1[1])] +
+                      mult114[PPM_GETB(src1[1])]);
 
-	    *dcb = ((mult16874[PPM_GETR(*src0)] +
-		     mult33126[PPM_GETG(*src0)] +
-		     mult5[PPM_GETB(*src0)] +
-		     mult16874[PPM_GETR(*src1)] +
-		     mult33126[PPM_GETG(*src1)] +
-		     mult5[PPM_GETB(*src1)] +
-		     mult16874[PPM_GETR(src0[1])] +
-		     mult33126[PPM_GETG(src0[1])] +
-		     mult5[PPM_GETB(src0[1])] +
-		     mult16874[PPM_GETR(src1[1])] +
-		     mult33126[PPM_GETG(src1[1])] +
-		     mult5[PPM_GETB(src1[1])]) / 4) + 128;
+            *dcb = ((mult16874[PPM_GETR(*src0)] +
+                     mult33126[PPM_GETG(*src0)] +
+                     mult5[PPM_GETB(*src0)] +
+                     mult16874[PPM_GETR(*src1)] +
+                     mult33126[PPM_GETG(*src1)] +
+                     mult5[PPM_GETB(*src1)] +
+                     mult16874[PPM_GETR(src0[1])] +
+                     mult33126[PPM_GETG(src0[1])] +
+                     mult5[PPM_GETB(src0[1])] +
+                     mult16874[PPM_GETR(src1[1])] +
+                     mult33126[PPM_GETG(src1[1])] +
+                     mult5[PPM_GETB(src1[1])]) / 4) + 128;
 
-	    *dcr = ((mult5[PPM_GETR(*src0)] +
-		     mult41869[PPM_GETG(*src0)] +
-		     mult08131[PPM_GETB(*src0)] +
-		     mult5[PPM_GETR(*src1)] +
-		     mult41869[PPM_GETG(*src1)] +
-		     mult08131[PPM_GETB(*src1)] +
-		     mult5[PPM_GETR(src0[1])] +
-		     mult41869[PPM_GETG(src0[1])] +
-		     mult08131[PPM_GETB(src0[1])] +
-		     mult5[PPM_GETR(src1[1])] +
-		     mult41869[PPM_GETG(src1[1])] +
-		     mult08131[PPM_GETB(src1[1])]) / 4) + 128;
+            *dcr = ((mult5[PPM_GETR(*src0)] +
+                     mult41869[PPM_GETG(*src0)] +
+                     mult08131[PPM_GETB(*src0)] +
+                     mult5[PPM_GETR(*src1)] +
+                     mult41869[PPM_GETG(*src1)] +
+                     mult08131[PPM_GETB(*src1)] +
+                     mult5[PPM_GETR(src0[1])] +
+                     mult41869[PPM_GETG(src0[1])] +
+                     mult08131[PPM_GETB(src0[1])] +
+                     mult5[PPM_GETR(src1[1])] +
+                     mult41869[PPM_GETG(src1[1])] +
+                     mult08131[PPM_GETB(src1[1])]) / 4) + 128;
 
-	    /* if your floating point is faster than your loads, you
-	     * might consider this:
-	     */
-#ifdef BLEAH
-	    *dy0 = (PPM_GETR(*src0) * 0.29900 +
-		    PPM_GETG(*src0) * 0.58700 +
-		    PPM_GETB(*src0) * 0.11400) * 255 / maxval;
-	    *dy1 = (PPM_GETR(*src1) * 0.29900 +
-		    PPM_GETG(*src1) * 0.58700 +
-		    PPM_GETB(*src1) * 0.11400) * 255 / maxval;
-
-	    dy0[1] = (PPM_GETR(src0[1]) * 0.29900 +
-		      PPM_GETG(src0[1]) * 0.58700 +
-		      PPM_GETB(src0[1]) * 0.11400) * 255 / maxval;
-
-	    dy1[1] = (PPM_GETR(src1[1]) * 0.29900 +
-		      PPM_GETG(src1[1]) * 0.58700 +
-		      PPM_GETB(src1[1]) * 0.11400) * 255 / maxval;
-
-	    *dcb = ((PPM_GETR(*src0) * -0.16874 +
-		     PPM_GETG(*src0) * -0.33126 +
-		     PPM_GETB(*src0) * 0.50000 +
-		     PPM_GETR(*src1) * -0.16874 +
-		     PPM_GETG(*src1) * -0. +
-		     PPM_GETB(*src1) * 0.50000 +
-		     PPM_GETR(src0[1]) * -0.16874 +
-		     PPM_GETG(src0[1]) * -0.33126 +
-		     PPM_GETB(src0[1]) * 0.50000 +
-		     PPM_GETR(src1[1]) * -0.16874 +
-		     PPM_GETG(src1[1]) * -0.33126 +
-		     PPM_GETB(src1[1]) * 0.50000) * 4 * 255 / maxval) + 128;
-
-	    *dcr = ((PPM_GETR(*src0) * 0.50000 +
-		     PPM_GETG(*src0) * -0.41869 +
-		     PPM_GETB(*src0) * -0.08131 +
-		     PPM_GETR(*src1) * 0.50000 +
-		     PPM_GETG(*src1) * -0.41869 +
-		     PPM_GETB(*src1) * -0.08131 +
-		     PPM_GETR(src0[1]) * 0.50000 +
-		     PPM_GETG(src0[1]) * -0.41869 +
-		     PPM_GETB(src0[1]) * -0.08131 +
-		     PPM_GETR(src1[1]) * 0.50000 +
-		     PPM_GETG(src1[1]) * -0.41869 +
-		     PPM_GETB(src1[1]) * -0.08131) * 4 * 255 / maxval) + 128;
-#endif
-
-	    DBG_PRINT(("%3d,%3d: (%3d,%3d,%3d) --> (%3d,%3d,%3d)\n", x, y, PPM_GETR(*src0), PPM_GETG(*src0), PPM_GETB(*src0), *dy0, *dcb, *dcr));
-	}
+            DBG_PRINT(("%3d,%3d: (%3d,%3d,%3d) --> (%3d,%3d,%3d)\n", 
+                       x, y, PPM_GETR(*src0), PPM_GETG(*src0), PPM_GETB(*src0), 
+                       *dy0, *dcb, *dcr));
+        }
     }
 }

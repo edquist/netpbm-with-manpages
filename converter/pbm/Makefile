@@ -41,7 +41,8 @@ SUBDIRS=pbmtoppa
 .PHONY: all
 all: $(BINARIES) $(SUBDIRS:%=%/all)
 
-HEADERLINKS = pm_config.h pm.h pbm.h shhopt.h nstring.h mallocvar.h
+HEADERLINKS = pm_config.h pm.h pbm.h shhopt.h nstring.h mallocvar.h \
+	bitreverse.h wordaccess.h
 
 include $(SRCDIR)/Makefile.common
 

@@ -367,7 +367,7 @@ main(int argc,char *argv[]) {
 
     ifp = pm_openr(cmdline.input_filespec);
 
-    pnm_readpaminit(ifp, &inpam, sizeof(inpam));
+    pnm_readpaminit(ifp, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
     if (inpam.width < 2)
         pm_error("Image is too narrow.  Must be at least 2 columns.");

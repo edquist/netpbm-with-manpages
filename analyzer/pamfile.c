@@ -113,7 +113,7 @@ describe_one_file(const char * const name, FILE *file, const int allimages) {
         else 
             printf( "%s:\t", name );
 
-        pnm_readpaminit(file, &pam, sizeof(pam));
+        pnm_readpaminit(file, &pam, PAM_STRUCT_SIZE(tuple_type));
         
         dump_header(pam);
 

@@ -96,17 +96,17 @@ pm_message(const char format[], ... ) {
     }
 
 void GNU_PRINTF_ATTR
-pm_error(const char format[], ... ) {
+pm_error(const char format[], ...) {
     va_list args;
 
-    va_start( args, format );
+    va_start(args, format);
 
-    fprintf( stderr, "%s: ", pm_progname );
-    (void) vfprintf( stderr, format, args );
-    fputc( '\n', stderr );
-    va_end( args );
-    exit( 1 );
-    }
+    fprintf(stderr, "%s: ", pm_progname);
+    (void) vfprintf(stderr, format, args);
+    fputc('\n', stderr);
+    va_end(args);
+    exit(1);
+}
 
 
 /* Variable-sized arrays. */

@@ -143,7 +143,7 @@ main(int argc, char *argv[]) {
         ifp[inputSeq] = pm_openr(cmdline.inputFilespec[inputSeq]);
 
         pnm_readpaminit(ifp[inputSeq], &inpam[inputSeq], 
-                        sizeof(inpam[inputSeq]));
+                        PAM_STRUCT_SIZE(tuple_type));
 
         if (inputSeq > 0) {
             /* All images, including this one, must be compatible with the 

@@ -456,6 +456,5 @@ main(int argc, char * argv[]) {
     if (alpha_file)
         pm_close( alpha_file );
 
-    exit( 0 );
+    return 0;
 }
-

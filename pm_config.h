@@ -319,4 +319,31 @@ typedef long int pm_filepos;
 #define FSEEKO fseek
 #endif
 
+
+/* Really good code usually is not sensitive to endianness.  But fast,
+   not-so-good code often is.  The best way for code to determine
+   endianness is for it to do a runtime cast of an integer to an array
+   of characters and see where the bytes land.  But if speed requires
+   even sleazier code than that, use these macros.  As you can see,
+   they aren't very mature.  We probably need something in the Netpbm
+   configuration step to generate this file and put the proper
+   definitions here.
+*/
+
+/* LITTLE_ENDIAN, BIG_ENDIAN, and BYTE_ORDER may come from the C library */
+#ifndef LITTLE_ENDIAN
+#define LITTLE_ENDIAN 1234
 #endif
+#ifndef BIG_ENDIAN
+#define BIG_ENDIAN 4321
+#endif
+   
+#if defined(i486) || defined(i386)
+  #ifndef BYTE_ORDER
+    #define BYTE_ORDER LITTLE_ENDIAN
+  #endif
+  #define BITS_PER_WORD 32
+#endif
+
+#endif
+

@@ -1586,7 +1586,7 @@ if ($platform eq "GNU") {
 # The merged programs have a main_XXX subroutine instead of main(),
 # which would cause a warning with -Wmissing-declarations
     push(@Makefile_config, "CFLAGS_MERGE = -Wno-missing-declarations\n");
-    push(@Makefile_config, "LDRELOC = ld --relocateable\n");
+    push(@Makefile_config, "LDRELOC = ld --reloc\n");
     push(@Makefile_config, "LINKER_CAN_DO_EXPLICIT_LIBRARY=Y\n");
 } elsif ($platform eq "SOLARIS") {
     push(@Makefile_config, 'LDSHLIB = -Wl,-Bdynamic,-G,-h,$(SONAME)', "\n");

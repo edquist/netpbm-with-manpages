@@ -63,7 +63,7 @@ int main(int argc, char *argv[])
 
     fp = pm_openr(filename);
 
-    spix = pnm_readpam(fp, &spam, sizeof(struct pam));
+    spix = pnm_readpam(fp, &spam, PAM_STRUCT_SIZE(tuple_type));
 
     pm_close(fp);
 

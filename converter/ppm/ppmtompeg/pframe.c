@@ -25,6 +25,7 @@
 
 #include <assert.h>
 #include <sys/param.h>
+#include "pm.h"
 #include "all.h"
 #include "mtypes.h"
 #include "bitio.h"
@@ -260,13 +261,19 @@ computeCurrentBlock(MpegFrame * const current,
 
 
 static void
-computeMotionVectors(bool const specificsOn, bool const IntraPBAllowed,
-                     MpegFrame * const current, MpegFrame * const prev,
-                     int const mbAddress,
-                     BlockMV ** const infoP, int const QScale, 
-                     LumBlock currentBlock, int const y, int const x,
-                     bool * const useMotionP, 
-                     int * const motionYP, int * const motionXP) {
+computeMotionVectors(bool        const specificsOn, 
+                     bool        const IntraPBAllowed,
+                     MpegFrame * const current, 
+                     MpegFrame * const prev,
+                     int         const mbAddress,
+                     BlockMV **  const infoP,
+                     int         const QScale, 
+                     LumBlock          currentBlock,
+                     int         const y, 
+                     int         const x,
+                     bool *      const useMotionP, 
+                     int *       const motionYP, 
+                     int *       const motionXP) {
 
     bool useCached;
     BlockMV * info;

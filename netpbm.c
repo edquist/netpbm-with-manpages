@@ -52,7 +52,6 @@ main(int argc, char *argv[]) {
 #include "mergetrylist"
 
     /* Add the obsolete names for some programs */
-    TRY("pnmnoraw", main_pnmtoplainpnm);
     TRY("gemtopbm", main_gemtopnm);
     TRY("pnminterp", main_pamstretch);
     TRY("pgmoil", main_pamoil);

@@ -61,6 +61,7 @@
 #include "pnm.h"
 #include "pngtxt.h"
 #include "mallocvar.h"
+#include "nstring.h"
 
 struct zlib_compression {
     /* These are parameters that describe a form of zlib compression. 
@@ -311,7 +312,7 @@ getChv(FILE *             const ifP,
        int                const format, 
        int                const maxColors, 
        colorhist_vector * const chvP,
-       int *              const colorsP) {
+       unsigned int *     const colorsP) {
 /*----------------------------------------------------------------------------
    Return a list of all the colors in a libpnm image and the number of
    times they occur.  The image is in the seekable file 'ifP', whose
@@ -593,22 +594,23 @@ alpha_trans(FILE *     const ifp,
 
 
 static void
-findRedundantBits(FILE * const ifp, 
-                  int const imagepos, 
-                  int const cols,
-                  int const rows,
-                  xelval const maxval,
-                  int const format,
-                  bool const alpha,
-                  bool const force,
+findRedundantBits(FILE *         const ifp, 
+                  int            const imagepos, 
+                  int            const cols,
+                  int            const rows,
+                  xelval         const maxval,
+                  int            const format,
+                  bool           const alpha,
+                  bool           const force,
                   unsigned int * const meaningfulBitsP) {
 /*----------------------------------------------------------------------------
-   Find out if we can use just a subset of the bits from each input sample.
-   Often, people create an image with e.g. 8 bit samples from one that has
-   e.g. only 4 bit samples by just repeating the bits.  1011 becomes
-   10111011.  We detect this case.  We return as *meaningfulBitsP the
-   minimum number of bits, starting from the least significant end, that
-   contain original information.
+   Find out if we can use just a subset of the bits from each input
+   sample.  Often, people create an image with e.g. 8 bit samples from
+   one that has e.g. only 4 bit samples by scaling by 256/16, which is
+   the same as repeating the bits.  E.g.  1011 becomes 10111011.  We
+   detect this case.  We return as *meaningfulBitsP the minimum number
+   of bits, starting from the least significant end, that contain
+   original information.
 -----------------------------------------------------------------------------*/
   if (!alpha && PNM_FORMAT_TYPE(format) == PGM_TYPE && !force) 
       meaningful_bits_pgm(ifp, imagepos, cols, rows, maxval, format,
@@ -621,7 +623,7 @@ findRedundantBits(FILE * const ifp,
 
   if (verbose && *meaningfulBitsP != pm_maxvaltobits(maxval))
       pm_message("Using only %d rightmost bits of input samples.  The "
-                 "rest are just copies of those.", *meaningfulBitsP);
+                 "rest are redundant.", *meaningfulBitsP);
 }
 
 
@@ -908,7 +910,7 @@ compute_alpha_palette(FILE *         const ifP,
    don't return any palette information -- just return *tooBigP == TRUE.
 -----------------------------------------------------------------------------*/
     colorhist_vector chv;
-    int colors;
+    unsigned int colors;
 
     gray *alphas_of_color[MAXPALETTEENTRIES];
     unsigned int alphas_first_index[MAXPALETTEENTRIES];
@@ -1043,6 +1045,8 @@ findOrAddBackgroundInPalette(pixel          const backColor,
   Note that PNG specs say that transparency of the background is meaningless;
   i.e. a viewer must ignore the transparency of the palette entry when 
   using the background color.
+
+  Return the palette index of the background color as *backgroundIndexP.
 -----------------------------------------------------------------------------*/
     int backgroundIndex;  /* negative means not found */
     unsigned int paletteIndex;
@@ -1147,6 +1151,240 @@ buildColorAlphaLookup(pixel              palette_pnm[],
 
 
 
+static void
+tryAlphaPalette(FILE *         const ifP,
+                int            const cols,
+                int            const rows,
+                xelval         const maxval,
+                int            const format,
+                pm_filepos     const imagepos,
+                gray **        const alpha_mask,
+                FILE *         const pfP,
+                pixel *        const palette_pnm,
+                unsigned int * const paletteSizeP,
+                gray *         const trans_pnm,
+                unsigned int * const transSizeP,
+                const char **  const impossibleReasonP) {
+    
+    bool tooBig;
+    if (pfP)
+        pm_error("This program is not capable of generating "
+                 "a PNG with transparency when you specify "
+                 "the palette with -palette.");
+
+    compute_alpha_palette(ifP, cols, rows, maxval, format, 
+                          imagepos,  alpha_mask, palette_pnm, trans_pnm, 
+                          paletteSizeP, transSizeP, &tooBig);
+    if (tooBig) {
+        asprintfN(impossibleReasonP,
+                  "too many color/transparency pairs "
+                  "(more than the PNG maximum of %u", 
+                  MAXPALETTEENTRIES);
+    } else
+        *impossibleReasonP = NULL;
+} 
+
+
+
+static void
+computePixelWidth(int            const pnm_type,
+                  unsigned int   const pnm_meaningful_bits,
+                  bool           const alpha,
+                  unsigned int * const bitsPerSampleP,
+                  unsigned int * const bitsPerPixelP) {
+
+    unsigned int bitsPerSample, bitsPerPixel;
+
+    if (pnm_type == PPM_TYPE || alpha) {
+        /* PNG allows only depths of 8 and 16 for a truecolor image 
+           and for a grayscale image with an alpha channel.
+          */
+        if (pnm_meaningful_bits > 8)
+            bitsPerSample = 16;
+        else 
+            bitsPerSample = 8;
+    } else {
+        /* A grayscale, non-colormapped, no-alpha PNG may have any 
+             bit depth from 1 to 16
+          */
+        if (pnm_meaningful_bits > 8)
+            bitsPerSample = 16;
+        else if (pnm_meaningful_bits > 4)
+            bitsPerSample = 8;
+        else if (pnm_meaningful_bits > 2)
+            bitsPerSample = 4;
+        else if (pnm_meaningful_bits > 1)
+            bitsPerSample = 2;
+        else
+            bitsPerSample = 1;
+    }
+    if (alpha) {
+        if (pnm_type == PPM_TYPE)
+            bitsPerPixel = 4 * bitsPerSample;
+        else
+            bitsPerPixel = 2 * bitsPerSample;
+    } else {
+        if (pnm_type == PPM_TYPE)
+            bitsPerPixel = 3 * bitsPerSample;
+        else
+            bitsPerPixel = bitsPerSample;
+    }
+    if (bitsPerPixelP)
+        *bitsPerPixelP = bitsPerPixel;
+    if (bitsPerSampleP)
+        *bitsPerSampleP = bitsPerSample;
+}
+
+
+
+static unsigned int
+paletteIndexBits(unsigned int const nColors) {
+/*----------------------------------------------------------------------------
+  Return the number of bits that a palette index in the PNG will
+  occupy given that the palette has 'nColors' colors in it.  It is 1,
+  2, 4, or 8 bits.
+  
+  If 'nColors' is not a valid PNG palette size, return 0.
+-----------------------------------------------------------------------------*/
+    unsigned int retval;
+
+    if (nColors < 1)
+        retval = 0;
+    else if (nColors <= 2)
+        retval = 1;
+    else if (nColors <= 4)
+        retval = 2;
+    else if (nColors <= 16)
+        retval = 4;
+    else if (nColors <= 256)
+        retval = 8;
+    else
+        retval = 0;
+
+    return retval;
+}
+
+
+
+static void
+computeColorMap(FILE *         const ifP,
+                pm_filepos     const imagepos,
+                int            const cols,
+                int            const rows,
+                xelval         const maxval,
+                int            const format,
+                bool           const force,
+                FILE *         const pfP,
+                bool           const alpha,
+                int            const transparent,
+                pixel          const transcolor,
+                bool           const transexact,
+                int            const background,
+                pixel          const backcolor,
+                gray **        const alpha_mask,
+                unsigned int   const pnm_meaningful_bits,
+                /* Outputs */
+                pixel *        const palette_pnm,
+                unsigned int * const paletteSizeP,
+                gray *         const trans_pnm,
+                unsigned int * const transSizeP,
+                unsigned int * const backgroundIndexP,
+                const char **  const noColormapReasonP) {
+/*---------------------------------------------------------------------------
+  Determine whether to do a colormapped or truecolor PNG and if
+  colormapped, compute the full PNG palette -- both color and
+  transparency.
+
+  If we decide to do truecolor, we return as *noColormapReasonP a text
+  description of why, in newly malloced memory.  If we decide to go
+  with colormapped, we return *noColormapReasonP == NULL.
+
+  In the colormapped case, we return the palette as arrays
+  palette_pnm[] and trans_pnm[], allocated by Caller, with sizes
+  *paletteSizeP and *transSizeP.
+
+  If the image is to have a background color, we return the palette index
+  of that color as *backgroundIndexP.
+-------------------------------------------------------------------------- */
+    if (force)
+        asprintfN(noColormapReasonP, "You requested no color map");
+    else if (maxval > PALETTEMAXVAL)
+        asprintfN(noColormapReasonP, "The maxval of the input image (%u) "
+                  "exceeds the PNG palette maxval (%u)", 
+                  maxval, PALETTEMAXVAL);
+    else {
+        unsigned int bitsPerPixel;
+        computePixelWidth(PNM_FORMAT_TYPE(format), pnm_meaningful_bits, alpha,
+                          NULL, &bitsPerPixel);
+
+        if (!pfP && bitsPerPixel == 1)
+            /* No palette can beat 1 bit per pixel -- no need to waste time
+               counting the colors.
+            */
+            asprintfN(noColormapReasonP, "pixel is already only 1 bit");
+        else {
+            /* We'll have to count the colors ('colors') to know if a
+               palette is possible and desirable.  Along the way, we'll
+               compute the actual set of colors (chv) too, and then create
+               the palette itself if we decide we want one.
+            */
+            colorhist_vector chv;
+            unsigned int colors;
+            
+            getChv(ifP, imagepos, cols, rows, maxval, format, MAXCOLORS, 
+                   &chv, &colors);
+
+            if (chv == NULL) {
+                asprintfN(noColormapReasonP, 
+                          "More than %u colors found -- too many for a "
+                          "colormapped PNG", MAXCOLORS);
+            } else {
+                /* There are few enough colors that a palette is possible */
+                if (bitsPerPixel <= paletteIndexBits(colors) && !pfP)
+                    asprintfN(noColormapReasonP, 
+                              "palette index for %u colors would be "
+                              "no smaller than the indexed value (%u bits)", 
+                              colors, bitsPerPixel);
+                else {
+                    unsigned int paletteSize;
+                    unsigned int transSize;
+                    if (alpha)
+                        tryAlphaPalette(ifP, cols, rows, maxval, format,
+                                        imagepos, alpha_mask, pfP,
+                                        palette_pnm, &paletteSize, 
+                                        trans_pnm, &transSize,
+                                        noColormapReasonP);
+
+                    else {
+                        *noColormapReasonP = NULL;
+
+                        compute_nonalpha_palette(chv, colors, maxval, pfP,
+                                                 palette_pnm, &paletteSize, 
+                                                 trans_pnm, &transSize);
+    
+                        if (transparent != -1)
+                            makeOneColorTransparentInPalette(
+                                transcolor, transexact, 
+                                palette_pnm, *paletteSizeP, trans_pnm, 
+                                transSizeP);
+                    }
+                    if (!*noColormapReasonP) {
+                        if (background > -1)
+                            findOrAddBackgroundInPalette(
+                                backcolor, palette_pnm, &paletteSize,
+                                backgroundIndexP);
+                        *paletteSizeP = paletteSize;
+                        *transSizeP   = transSize;
+                    }
+                }
+            }
+            freeChv();
+        }
+    }
+}
+
+
+
 static void computeColorMapLookupTable(
     bool                   const colorMapped,
     pixel                        palette_pnm[],
@@ -1187,19 +1425,20 @@ static void computeColorMapLookupTable(
 
 
 static void
-computePixelWidth(bool           const colorMapped,
-                  unsigned int   const palette_size,
-                  int            const pnm_type,
-                  unsigned int   const pnm_meaningful_bits,
-                  bool           const alpha,
-                  unsigned int * const bitsPerSampleP,
-                  unsigned int * const bitsPerPixelP) {
+computeRasterWidth(bool           const colorMapped,
+                   unsigned int   const palette_size,
+                   int            const pnm_type,
+                   unsigned int   const pnm_meaningful_bits,
+                   bool           const alpha,
+                   unsigned int * const bitsPerSampleP,
+                   unsigned int * const bitsPerPixelP) {
 /*----------------------------------------------------------------------------
    Compute the number of bits per raster sample and per raster pixel:
    *bitsPerSampleP and *bitsPerPixelP.  Note that a raster element may be a
    palette index, or a gray value or color with or without alpha mask.
 -----------------------------------------------------------------------------*/
     if (colorMapped) {
+        /* The raster element is a palette index */
         if (palette_size <= 2)
             *bitsPerSampleP = 1;
         else if (palette_size <= 4)
@@ -1212,40 +1451,10 @@ computePixelWidth(bool           const colorMapped,
         if (verbose)
             pm_message("Writing %d-bit color indexes", *bitsPerSampleP);
     } else {
-        if (pnm_type == PPM_TYPE || alpha) {
-            /* PNG allows only depths of 8 and 16 for a truecolor image 
-               and for a grayscale image with an alpha channel.
-          */
-            if (pnm_meaningful_bits > 8)
-                *bitsPerSampleP = 16;
-            else 
-                *bitsPerSampleP = 8;
-        } else {
-            /* A grayscale, non-colormapped, no-alpha PNG may have any 
-             bit depth from 1 to 16
-          */
-            if (pnm_meaningful_bits > 8)
-                *bitsPerSampleP = 16;
-            else if (pnm_meaningful_bits > 4)
-                *bitsPerSampleP = 8;
-            else if (pnm_meaningful_bits > 2)
-                *bitsPerSampleP = 4;
-            else if (pnm_meaningful_bits > 1)
-                *bitsPerSampleP = 2;
-            else
-                *bitsPerSampleP = 1;
-        }
-        if (alpha) {
-            if (pnm_type == PPM_TYPE)
-                *bitsPerPixelP = 4 * *bitsPerSampleP;
-            else
-                *bitsPerPixelP = 2 * *bitsPerSampleP;
-        } else {
-            if (pnm_type == PPM_TYPE)
-                *bitsPerPixelP = 3 * *bitsPerSampleP;
-            else
-                *bitsPerPixelP = *bitsPerSampleP;
-        }
+        /* The raster element is an explicit pixel -- color and transparency */
+        computePixelWidth(pnm_type, pnm_meaningful_bits, alpha,
+                          bitsPerSampleP, bitsPerPixelP);
+
         if (verbose)
             pm_message("Writing %d bits per component per pixel", 
                        *bitsPerSampleP);
@@ -1380,10 +1589,12 @@ convertpnm(FILE * const ifp,
   int alpha_rows;
   int alpha_cols;
   int alpha_can_be_transparency_index;
-
-  int colors;
+  const char * noColormapReason;
+      /* The reason that we shouldn't make a colormapped PNG, or NULL if
+         we should.  malloc'ed null-terminated string.
+      */
   unsigned int depth;
-      /* The number of bits per pixel in the (uncompressed) png 
+      /* The number of bits per sample in the (uncompressed) png 
          raster -- if the raster contains palette indices, this is the
          number of bits in the index.
       */
@@ -1541,92 +1752,32 @@ convertpnm(FILE * const ifp,
   findRedundantBits(ifp, imagepos, cols, rows, maxval, format, alpha,
                     force, &pnm_meaningful_bits);
   
-  /* -----------------------------------------------------------------
-     Determine whether to do a colormapped or truecolor PNG (variable
-     'colorMapped'), and if colormapped, compute the full PNG palette
-     -- both color and transparency -- as the arrays palette_pnm[]
-     and trans_pnm[], with sizes palette_size and trans_size.
-  -------------------------------------------------------------------- */
+  computeColorMap(ifp, imagepos, cols, rows, maxval, format,
+                  force, pfp, alpha, transparent, transcolor, transexact, 
+                  background, backcolor,
+                  alpha_mask, pnm_meaningful_bits,
+                  palette_pnm, &palette_size, trans_pnm, &trans_size,
+                  &background_index, &noColormapReason);
 
-  if (force)
+  if (noColormapReason) {
+      if (pfp)
+          pm_error("You specified a particular palette, but this image "
+                   "cannot be represented by any palette.  %s",
+                   noColormapReason);
+      if (verbose)
+          pm_message("Not using color map.  %s", noColormapReason);
+      strfree(noColormapReason);
       colorMapped = FALSE;
-  else if (pnm_type == PBM_TYPE)
-      colorMapped = FALSE;
-  else if (maxval > PALETTEMAXVAL)
-      colorMapped = FALSE;
-  else {
-      colorhist_vector chv;
-
-      getChv(ifp, imagepos, cols, rows, maxval, format, MAXCOLORS, 
-             &chv, &colors);
-
-      if (chv == NULL) {
-          if (pfp)
-              pm_error("You specified -palette, but there are more than %d "
-                       "colors in the "
-                       "image -- too many for a colormapped PNG", MAXCOLORS);
-          else {
-              colorMapped = FALSE;
-              if (verbose)
-                  pm_message("More than %d colors found -- too many for a "
-                             "colormapped PNG", MAXCOLORS);
-          }
-      } else {
-          if (!pfp && ((pnm_type == PGM_TYPE && pm_maxvaltobits(colors-1) > 
-               (pm_maxvaltobits(maxval) / 2)) ||
-              (pnm_type == PPM_TYPE && maxval > 255))) {
-              
-              colorMapped = FALSE;
-              if (verbose) 
-                  pm_message ("palette index would be larger than the "
-                              "indexed value, so not doing colormap");
-          } else {
-              if (alpha) {
-                  bool tooBig;
-                  if (pfp)
-                      pm_error("This program is not capable of generating "
-                               "a PNG with transparency when you specify "
-                               "the palette with -palette.");
-                  compute_alpha_palette(ifp, cols, rows, maxval, format, 
-                                        imagepos,  alpha_mask,
-                                        palette_pnm, trans_pnm, 
-                                        &palette_size, &trans_size,
-                                        &tooBig);
-                  if (tooBig) {
-                      colorMapped = FALSE;
-                      if (verbose)
-                          pm_message("too many color/transparency pairs, "
-                                     "writing a non-mapped file");
-                  } else
-                      colorMapped = TRUE;
-              } else {
-                  colorMapped = TRUE;
-                  compute_nonalpha_palette(chv, colors, maxval, pfp,
-                                           palette_pnm, &palette_size, 
-                                           trans_pnm, &trans_size);
-
-                  if (transparent != -1)
-                      makeOneColorTransparentInPalette(
-                          transcolor, transexact, 
-                          palette_pnm, palette_size, trans_pnm, &trans_size);
-              }
-              
-              if (background > -1) {
-                  findOrAddBackgroundInPalette(
-                      backcolor, palette_pnm, &palette_size, 
-                      &background_index);
-              }
-          }
-      }
-  }
+  } else
+      colorMapped = TRUE;
   
   computeColorMapLookupTable(colorMapped, palette_pnm, palette_size,
                              trans_pnm, trans_size, alpha, alpha_maxval,
                              &cht, &caht);
 
-  computePixelWidth(colorMapped, palette_size, pnm_type, 
-                    pnm_meaningful_bits, alpha,
-                    &depth, &fulldepth);
+  computeRasterWidth(colorMapped, palette_size, pnm_type, 
+                     pnm_meaningful_bits, alpha,
+                     &depth, &fulldepth);
   if (verbose)
     pm_message ("writing a%s %d-bit %s%s file%s",
                 fulldepth == 8 ? "n" : "", fulldepth,
@@ -1707,7 +1858,7 @@ convertpnm(FILE * const ifp,
     /* creating hIST chunk */
     if (hist) {
         colorhist_vector chv;
-        int colors;
+        unsigned int colors;
         colorhash_table cht;
         
         getChv(ifp, imagepos, cols, rows, maxval, format, MAXCOLORS, 
@@ -1758,8 +1909,6 @@ convertpnm(FILE * const ifp,
             pm_message("No transparent color");
     }
   }
-
-  freeChv();
 
   /* bKGD chunk */
   if (background > -1) {

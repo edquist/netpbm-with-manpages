@@ -80,6 +80,23 @@ stripeq(const char * const comparand, const char * const comparator) {
 
 
 
+static unsigned int
+allocationDepth(const struct pam * const pamP) {
+
+    unsigned int retval;
+
+    if (pamP->len >= PAM_STRUCT_SIZE(allocation_depth)) {
+        if (pamP->depth > pamP->allocation_depth)
+            pm_error("'allocationDepth' (%u) is smaller than 'depth' (%u)",
+                     pamP->allocation_depth, pamP->depth);
+        retval = pamP->allocation_depth;
+    } else
+        retval = pamP->depth;
+    return retval;
+}
+
+
+
 static void
 validateComputableSize(struct pam * const pamP) {
 /*----------------------------------------------------------------------------
@@ -96,22 +113,40 @@ validateComputableSize(struct pam * const pamP) {
    Another common operation is adding 1 or 2 to the highest row, column,
    or plane number in the image, so we make sure that's possible.
 -----------------------------------------------------------------------------*/
-    if (pamP->depth > INT_MAX/sizeof(sample))
-        pm_error("image depth (%u) too large to be processed", pamP->depth);
-    else if (pamP->depth * sizeof(sample) > INT_MAX/pamP->width)
-        pm_error("image width and depth (%u, %u) too large "
-                 "to be processed.", pamP->width, pamP->depth);
-    else if (pamP->width * (pamP->depth * sizeof(sample)) >
-             INT_MAX - pamP->depth * sizeof(tuple *))
-        pm_error("image width and depth (%u, %u) too large "
-                 "to be processed.", pamP->width, pamP->depth);
+    unsigned int const depth = allocationDepth(pamP);
 
-    if (pamP->depth > INT_MAX - 2)
-        pm_error("image depth (%u) too large to be processed", pamP->depth);
+    if (depth > INT_MAX/sizeof(sample))
+        pm_error("image depth (%u) too large to be processed", depth);
+    else if (depth * sizeof(sample) > INT_MAX/pamP->width)
+        pm_error("image width and depth (%u, %u) too large "
+                 "to be processed.", pamP->width, depth);
+    else if (pamP->width * (depth * sizeof(sample)) >
+             INT_MAX - depth * sizeof(tuple *))
+        pm_error("image width and depth (%u, %u) too large "
+                 "to be processed.", pamP->width, depth);
+    
+    if (depth > INT_MAX - 2)
+        pm_error("image depth (%u) too large to be processed", depth);
     if (pamP->width > INT_MAX - 2)
         pm_error("image width (%u) too large to be processed", pamP->width);
     if (pamP->height > INT_MAX - 2)
         pm_error("image height (%u) too large to be processed", pamP->height);
+}
+
+
+
+tuple
+pnm_allocpamtuple(const struct pam * const pamP) {
+
+    tuple retval;
+
+    retval = malloc(allocationDepth(pamP) * sizeof(retval[0]));
+
+    if (retval == NULL)
+        pm_error("Out of memory allocating %u-plane tuple", 
+                 allocationDepth(pamP));
+
+    return retval;
 }
 
 
@@ -167,18 +202,6 @@ pnm_scaletuple(const struct pam * const pamP,
 
 
 
-void 
-pnm_scaletuplerow(const struct pam * const pamP,
-                  tuple *            const destRow,
-                  tuple *            const sourceRow,
-                  sample             const newMaxval) {
-
-    unsigned int col;
-    for (col = 0; col < pamP->width; ++col) 
-        pnm_scaletuple(pamP, destRow[col], sourceRow[col], newMaxval);
-}
-
- 
 void
 pnm_createBlackTuple(const struct pam * const pamP, 
                      tuple *            const blackTupleP) {
@@ -226,7 +249,7 @@ pnm_allocpamrow(const struct pam * const pamP) {
    overflow will not occur in our calculations.  NOTE: pnm_readpaminit()
    ensures this assumption is valid.
 -----------------------------------------------------------------------------*/
-    const int bytes_per_tuple = pamP->depth * sizeof(sample);
+    const int bytes_per_tuple = allocationDepth(pamP) * sizeof(sample);
     tuple * tuplerow;
 
     /* The tuple row data structure starts with 'width' pointers to
@@ -238,7 +261,7 @@ pnm_allocpamrow(const struct pam * const pamP) {
     if (tuplerow == NULL)
         pm_error("Out of memory allocating space for a tuple row of\n"
                  "%d tuples by %d samples per tuple by %d bytes per sample.",
-                 pamP->width, pamP->depth, sizeof(sample));
+                 pamP->width, allocationDepth(pamP), sizeof(sample));
 
     {
         /* Now we initialize the pointers to the individual tuples to make this
@@ -259,6 +282,18 @@ pnm_allocpamrow(const struct pam * const pamP) {
 
 
 
+void 
+pnm_scaletuplerow(const struct pam * const pamP,
+                  tuple *            const destRow,
+                  tuple *            const sourceRow,
+                  sample             const newMaxval) {
+
+    unsigned int col;
+    for (col = 0; col < pamP->width; ++col) 
+        pnm_scaletuple(pamP, destRow[col], sourceRow[col], newMaxval);
+}
+
+ 
 tuple **
 pnm_allocpamarray(const struct pam * const pamP) {
     
@@ -424,7 +459,7 @@ process_header_line(const char buffer[], struct pam * const pamP,
 
 
 static void
-pnm_readpaminitrest(struct pam * const pamP) {
+readpaminitrest(struct pam * const pamP) {
 /*----------------------------------------------------------------------------
    Read the rest of the PAM header (after the first line -- the magic
    number line).  Fill in all the information in *pamP.
@@ -439,11 +474,12 @@ pnm_readpaminitrest(struct pam * const pamP) {
     pamP->maxval = 0;
     pamP->tuple_type[0] = '\0';
 
-    { int c;
-    /* Read off rest of 1st line -- probably just the newline after the 
-       magic number 
-    */
-    while ((c = getc(pamP->file)) != -1 && c != '\n');
+    { 
+        int c;
+        /* Read off rest of 1st line -- probably just the newline after the 
+           magic number 
+        */
+        while ((c = getc(pamP->file)) != -1 && c != '\n');
     }    
 
     through_header = FALSE;
@@ -485,7 +521,10 @@ pnm_bytespersample(sample const maxval) {
 
 
 void 
-pnm_readpaminit(FILE *file, struct pam * const pamP, const int size) {
+pnm_readpaminit(FILE *       const file, 
+                struct pam * const pamP, 
+                int          const size) {
+
     if (size < (char*)&pamP->tuple_type - (char*)pamP) 
         pm_error("pam object passed to pnm_readpaminit() is too small.  "
                  "It must be large\n"
@@ -508,7 +547,7 @@ pnm_readpaminit(FILE *file, struct pam * const pamP, const int size) {
 
     switch (PAM_FORMAT_TYPE(pamP->format)) {
     case PAM_TYPE: 
-        pnm_readpaminitrest(pamP);
+        readpaminitrest(pamP);
         break;
     case PPM_TYPE: {
         pixval maxval;
@@ -768,6 +807,62 @@ pnm_checkpam(const struct pam *   const pamP,
 
 
 
+void 
+pnm_maketuplergb(const struct pam * const pamP,
+                 tuple              const tuple) {
+
+    if (allocationDepth(pamP) < 3)
+        pm_error("allocation depth %u passed to pnm_maketuplergb().  "
+                 "Must be at least 3.", allocationDepth(pamP));
+
+    if (pamP->depth < 3)
+        tuple[2] = tuple[1] = tuple[0];
+}
+
+
+
+void 
+pnm_makerowrgb(const struct pam * const pamP,
+               tuple *            const tuplerow) {
+    
+    if (pamP->depth < 3) {
+        unsigned int col;
+
+        if (allocationDepth(pamP) < 3)
+            pm_error("allocation depth %u passed to pnm_makerowrgb().  "
+                     "Must be at least 3.", allocationDepth(pamP));
+        
+        for (col = 0; col < pamP->width; ++col) {
+            tuple const thisTuple = tuplerow[col];
+            thisTuple[2] = thisTuple[1] = thisTuple[0];
+        }
+    }
+}
+
+
+
+void 
+pnm_makearrayrgb(const struct pam * const pamP,
+                 tuple **           const tuples) {
+
+    if (pamP->depth < 3) {
+        unsigned int row;
+        if (allocationDepth(pamP) < 3)
+            pm_error("allocation depth %u passed to pnm_makearrayrgb().  "
+                     "Must be at least 3.", allocationDepth(pamP));
+        
+        for (row = 0; row < pamP->height; ++row) {
+            tuple * const tuplerow = tuples[row];
+            unsigned int col;
+            for (col = 0; col < pamP->width; ++col) {
+                tuple const thisTuple = tuplerow[col];
+                thisTuple[2] = thisTuple[1] = thisTuple[0];
+            }
+        }
+    }
+}
+
+
 
 /*=============================================================================
    pm_system() Standard Input feeder and Standard Output accepter functions.   
@@ -807,6 +902,3 @@ pm_accept_to_pamtuples(int    const pipeToSuckFd,
 
     pm_close(inpam.file);
 }
-
-
-

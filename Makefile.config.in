@@ -214,7 +214,10 @@ LDSHLIB = -shared -Wl,-soname,$(SONAME)
 
 LDRELOC = NONE
 # GNU Ld:
-#LDRELOC = ld --relocateable
+# Older GNU Ld misspells the option as --relocateable.  Newer GNU Ld
+# correctly spells it --relocatable.  The abbreviation --reloc works on
+# both.
+#LDRELOC = ld --reloc
 #LDRELOC = ld -r
 
 

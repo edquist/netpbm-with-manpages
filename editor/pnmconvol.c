@@ -18,6 +18,67 @@
 /* A change history is at the bottom */
 
 #include "pnm.h"
+#include "shhopt.h"
+#include "mallocvar.h"
+
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    const char *inputFilespec;  /* '-' if stdin */
+    const char *kernelFilespec;
+    unsigned int nooffset;
+};
+
+static void
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo *cmdlineP) {
+/*----------------------------------------------------------------------------
+   parse program command line described in Unix standard form by argc
+   and argv.  Return the information in the options as *cmdlineP.  
+
+   If command line is internally inconsistent (invalid options, etc.),
+   issue error message to stderr and abort program.
+
+   Note that the strings we return are stored in the storage that
+   was passed to us as the argv array.  We also trash *argv.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def;
+        /* Instructions to optParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
+
+    unsigned int option_def_index;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0, "nooffset",     OPT_FLAG,   NULL,                  
+            &cmdlineP->nooffset,       0 );
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    optParseOptions3( &argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+    if (argc-1 < 1)
+        pm_error("Need at least one argument: file specification of the "
+                 "convolution kernel image.");
+
+    cmdlineP->kernelFilespec = argv[1];
+
+    if (argc-1 >= 2)
+        cmdlineP->inputFilespec = argv[2];
+    else
+        cmdlineP->inputFilespec = "-";
+
+    if (argc-1 > 2)
+        pm_error("Too many arguments.  Only acceptable arguments are: "
+                 "convolution file name and input file name");
+}
+
 
 /* Macros to verify that r,g,b values are within proper range */
 
@@ -41,24 +102,10 @@
     else if ( tempbsum > maxval ) b = maxval; \
     else b = tempbsum;
 
-
-static int check_convolve_type ARGS((xel **cxels));
-static void pgm_general_convolve ARGS((void));
-static void ppm_general_convolve ARGS((void));
-static void pgm_mean_convolve ARGS((void));
-static void ppm_mean_convolve ARGS((void));
-static void pgm_vertical_convolve ARGS((void));
-static void ppm_vertical_convolve ARGS((void));
-static void pgm_horizontal_convolve ARGS((void));
-static void ppm_horizontal_convolve ARGS((void));
-
-#define TRUE    1
-#define FALSE   0
-
-#define GENERAL_CONVOLVE    0
-#define MEAN_CONVOLVE       1
-#define HORIZONTAL_CONVOLVE 2
-#define VERTICAL_CONVOLVE   3
+enum convolveType {GENERAL_CONVOLVE, 
+                   MEAN_CONVOLVE, 
+                   HORIZONTAL_CONVOLVE,
+                   VERTICAL_CONVOLVE};
 
 static FILE* ifp;
 static float** rweights;
@@ -68,16 +115,32 @@ static int crows, ccols, ccolso2, crowso2;
 static int cols, rows;
 static xelval maxval;
 static int format, newformat;
-static float rmeanweight, gmeanweight, bmeanweight;
 
 
 
 static void
-computeWeights(xel ** const cxels, int const ccols, int const crows,
-               int const cformat, xelval const cmaxval,
-               float *** const rweightsP,
-               float *** const gweightsP,
-               float *** const bweightsP ) {
+computeWeights(xel * const *   const cxels, 
+               int             const ccols, 
+               int             const crows,
+               int             const cformat, 
+               xelval          const cmaxval,
+               bool            const offsetPgm,
+               float ***       const rweightsP,
+               float ***       const gweightsP,
+               float ***       const bweightsP) {
+/*----------------------------------------------------------------------------
+   Compute the convolution matrix in normalized form from the PGM
+   form.  Each element of the output matrix is the actual weight we give an
+   input pixel -- i.e. the thing by which we multiple a value from the
+   input image.
+
+   'offsetPgm' means the PGM convolution matrix is defined in offset form so
+   that it can represent negative values.  E.g. with maxval 100, 50 means
+   0, 100 means 50, and 0 means -50.  If 'offsetPgm' is false, 0 means 0
+   and there are no negative weights.
+-----------------------------------------------------------------------------*/
+    double const scale = (offsetPgm ? 2.0 : 1.0) / cmaxval;
+    double const offset = offsetPgm ? - 1.0 : 0.0;
 
     float** rweights;
     float** gweights;
@@ -85,31 +148,31 @@ computeWeights(xel ** const cxels, int const ccols, int const crows,
 
     float rsum, gsum, bsum;
 
-    int crow;
+    unsigned int crow;
 
     /* Set up the normalized weights. */
-    rweights = (float**) pm_allocarray( ccols, crows, sizeof(float) );
-    gweights = (float**) pm_allocarray( ccols, crows, sizeof(float) );
-    bweights = (float**) pm_allocarray( ccols, crows, sizeof(float) );
+    rweights = (float**) pm_allocarray(ccols, crows, sizeof(float));
+    gweights = (float**) pm_allocarray(ccols, crows, sizeof(float));
+    bweights = (float**) pm_allocarray(ccols, crows, sizeof(float));
 
-    rsum = gsum = bsum = 0.0;
-
-    for ( crow = 0; crow < crows; ++crow ) {
-        int ccol;
-        for ( ccol = 0; ccol < ccols; ++ccol ) {
-            switch ( PNM_FORMAT_TYPE(cformat) ) {
+    rsum = gsum = bsum = 0.0;  /* initial value */
+    
+    for (crow = 0; crow < crows; ++crow) {
+        unsigned int ccol;
+        for (ccol = 0; ccol < ccols; ++ccol) {
+            switch (PNM_FORMAT_TYPE(cformat)) {
             case PPM_TYPE:
                 rsum += rweights[crow][ccol] =
-                    ( PPM_GETR(cxels[crow][ccol]) * 2.0 / cmaxval - 1.0 );
+                    (PPM_GETR(cxels[crow][ccol]) * scale + offset);
                 gsum += gweights[crow][ccol] =
-                    ( PPM_GETG(cxels[crow][ccol]) * 2.0 / cmaxval - 1.0 );
+                    (PPM_GETG(cxels[crow][ccol]) * scale + offset);
                 bsum += bweights[crow][ccol] =
-                    ( PPM_GETB(cxels[crow][ccol]) * 2.0 / cmaxval - 1.0 );
+                    (PPM_GETB(cxels[crow][ccol]) * scale + offset);
                 break;
                 
             default:
                 gsum += gweights[crow][ccol] =
-                    ( PNM_GET1(cxels[crow][ccol]) * 2.0 / cmaxval - 1.0 );
+                    (PNM_GET1(cxels[crow][ccol]) * scale + offset);
                 break;
             }
         }
@@ -121,11 +184,15 @@ computeWeights(xel ** const cxels, int const ccols, int const crows,
     switch (PNM_FORMAT_TYPE(format)) {
     case PPM_TYPE:
         if (rsum < 0.9 || rsum > 1.1 || gsum < 0.9 || gsum > 1.1 ||
-            bsum < 0.9 || bsum > 1.1)
+            bsum < 0.9 || bsum > 1.1) {
             pm_message("WARNING - this convolution matrix is biased.  " 
                        "red, green, and blue average weights: %f, %f, %f "
-                       "(unbiased would be 1)",
+                       "(unbiased would be 1).",
                        rsum, gsum, bsum);
+
+            if (rsum < 0 && gsum < 0 && bsum < 0)
+                pm_message("Maybe you want the -nooffset option?");
+        }
         break;
 
     default:
@@ -138,238 +205,99 @@ computeWeights(xel ** const cxels, int const ccols, int const crows,
 }
 
 
-int
-main(int argc, char * argv[] )
-    {
-    FILE* cifp;
-    xel** cxels;
-    int argn, cformat;
-    xelval cmaxval;
-    const char* const usage = "<convolutionfile> [pnmfile]";
-    int convolve_type;
 
-    pnm_init( &argc, argv );
+static void
+determineConvolveType (xel * const *       const cxels,
+                       enum convolveType * const typeP) {
+/*----------------------------------------------------------------------------
+   Determine which form of convolution is best.  The general form always
+   works, but with some special case convolution matrices, faster forms
+   of convolution are possible.
 
-    argn = 1;
-
-    if ( argn == argc )
-    pm_usage( usage );
-    cifp = pm_openr( argv[argn] );
-    ++argn;
-
-    if ( argn != argc )
-    {
-    ifp = pm_openr( argv[argn] );
-    ++argn;
-    }
-    else
-    ifp = stdin;
-
-    if ( argn != argc )
-    pm_usage( usage );
-
-    /* Read in the convolution matrix. */
-    cxels = pnm_readpnm( cifp, &ccols, &crows, &cmaxval, &cformat );
-    pm_close( cifp );
-    if ( ccols % 2 != 1 || crows % 2 != 1 )
-    pm_error(
-     "the convolution matrix must have an odd number of rows and columns" );
-    ccolso2 = ccols / 2;
-    crowso2 = crows / 2;
-
-    pnm_readpnminit( ifp, &cols, &rows, &maxval, &format );
-    if ( cols < ccols || rows < crows )
-    pm_error(
-        "the image is smaller than the convolution matrix" );
-
-    newformat = MAX( PNM_FORMAT_TYPE(cformat), PNM_FORMAT_TYPE(format) );
-    if ( PNM_FORMAT_TYPE(cformat) != newformat )
-    pnm_promoteformat( cxels, ccols, crows, cmaxval, cformat, 
-                       cmaxval, newformat );
-    if ( PNM_FORMAT_TYPE(format) != newformat )
-        {
-        switch ( PNM_FORMAT_TYPE(newformat) )
-            {
-            case PPM_TYPE:
-            if ( PNM_FORMAT_TYPE(format) != newformat )
-                pm_message( "promoting to PPM" );
-            break;
-            case PGM_TYPE:
-            if ( PNM_FORMAT_TYPE(format) != newformat )
-                pm_message( "promoting to PGM" );
-            break;
-            }
-        }
-
-    computeWeights(cxels, ccols, crows, newformat, cmaxval,
-                   &rweights, &gweights, &bweights);
-    /* For mean_convolve routines.  All weights of a single color are the same
-    ** so just grab any one of them.
-    */
-    rmeanweight = rweights[0][0];
-    gmeanweight = gweights[0][0];
-    bmeanweight = bweights[0][0];
-
-    /* Handle certain special cases when runtime can be improved. */
-
-    convolve_type = check_convolve_type(cxels);
-
-    switch ( PNM_FORMAT_TYPE(format) )
-    {
-    case PPM_TYPE:
-    switch (convolve_type)
-        {
-        case MEAN_CONVOLVE:
-        ppm_mean_convolve();
-        break;
-
-        case HORIZONTAL_CONVOLVE:
-        ppm_horizontal_convolve();
-        break;
-
-        case VERTICAL_CONVOLVE:
-        ppm_vertical_convolve();
-        break;
-
-        default: /* GENERAL_CONVOLVE */
-        ppm_general_convolve();
-        break;  
-        }
-    break;
-
-    default:
-    switch (convolve_type)
-        {
-        case MEAN_CONVOLVE:
-        pgm_mean_convolve();
-        break;
-
-        case HORIZONTAL_CONVOLVE:
-        pgm_horizontal_convolve();
-        break;
-
-        case VERTICAL_CONVOLVE:
-        pgm_vertical_convolve();
-        break;
-
-        default: /* GENERAL_CONVOLVE */
-        pgm_general_convolve();
-        break;  
-        }
-    break;
-    } /* PNM_TYPE */
-
-    pm_close( ifp );
-    exit( 0 );
-    }
-
-
-
-/* check_convolve_type
-**
-** Determine if the convolution matrix is one of the special cases that
-** can be processed faster than the general form.
-**
-** Does not check for the case where one of the PPM colors can have differing 
-** types.  Only handles cases where all PPM's are of the same special case.
-*/
-
-static int
-check_convolve_type (cxels)
-    xel **cxels;
-    {
-    int convolve_type;
+   We don't check for the case that one of the PPM colors can have 
+   differing types.  We handle only cases where all PPMs are of the same
+   special case.
+-----------------------------------------------------------------------------*/
     int horizontal, vertical;
     int tempcxel, rtempcxel, gtempcxel, btempcxel;
     int crow, ccol;
 
-    switch ( PNM_FORMAT_TYPE(format) )
-    {
+    switch (PNM_FORMAT_TYPE(format)) {
     case PPM_TYPE:
-    horizontal = TRUE;
-    crow = 0;
-    while ( horizontal && (crow < crows) )
-        {
-        ccol = 1;
-        rtempcxel = PPM_GETR(cxels[crow][0]);
-        gtempcxel = PPM_GETG(cxels[crow][0]);
-        btempcxel = PPM_GETB(cxels[crow][0]);
-        while ( horizontal && (ccol < ccols) )
-        {
-        if (( PPM_GETR(cxels[crow][ccol]) != rtempcxel ) |
-            ( PPM_GETG(cxels[crow][ccol]) != gtempcxel ) |
-            ( PPM_GETB(cxels[crow][ccol]) != btempcxel )) 
-            horizontal = FALSE;
-        ++ccol;
-        }
-        ++crow;
+        horizontal = TRUE;  /* initial assumption */
+        crow = 0;
+        while (horizontal && (crow < crows)) {
+            ccol = 1;
+            rtempcxel = PPM_GETR(cxels[crow][0]);
+            gtempcxel = PPM_GETG(cxels[crow][0]);
+            btempcxel = PPM_GETB(cxels[crow][0]);
+            while (horizontal && (ccol < ccols)) {
+                if ((PPM_GETR(cxels[crow][ccol]) != rtempcxel) ||
+                    (PPM_GETG(cxels[crow][ccol]) != gtempcxel) ||
+                    (PPM_GETB(cxels[crow][ccol]) != btempcxel)) 
+                    horizontal = FALSE;
+                ++ccol;
+            }
+            ++crow;
         }
 
-    vertical = TRUE;
-    ccol = 0;
-    while ( vertical && (ccol < ccols) )
-        {
-        crow = 1;
-        rtempcxel = PPM_GETR(cxels[0][ccol]);
-        gtempcxel = PPM_GETG(cxels[0][ccol]);
-        btempcxel = PPM_GETB(cxels[0][ccol]);
-        while ( vertical && (crow < crows) )
-        {
-        if (( PPM_GETR(cxels[crow][ccol]) != rtempcxel ) |
-            ( PPM_GETG(cxels[crow][ccol]) != gtempcxel ) |
-            ( PPM_GETB(cxels[crow][ccol]) != btempcxel ))
-            vertical = FALSE;
-        ++crow;
+        vertical = TRUE;   /* initial assumption */
+        ccol = 0;
+        while (vertical && (ccol < ccols)) {
+            crow = 1;
+            rtempcxel = PPM_GETR(cxels[0][ccol]);
+            gtempcxel = PPM_GETG(cxels[0][ccol]);
+            btempcxel = PPM_GETB(cxels[0][ccol]);
+            while (vertical && (crow < crows)) {
+                if ((PPM_GETR(cxels[crow][ccol]) != rtempcxel) |
+                    (PPM_GETG(cxels[crow][ccol]) != gtempcxel) |
+                    (PPM_GETB(cxels[crow][ccol]) != btempcxel))
+                    vertical = FALSE;
+                ++crow;
+            }
+            ++ccol;
         }
-        ++ccol;
-        }
-    break;
-
+        break;
+        
     default:
-    horizontal = TRUE;
-    crow = 0;
-    while ( horizontal && (crow < crows) )
-        {
-        ccol = 1;
-        tempcxel = PNM_GET1(cxels[crow][0]);
-        while ( horizontal && (ccol < ccols) )
-        {
-        if ( PNM_GET1(cxels[crow][ccol]) != tempcxel )
-            horizontal = FALSE;
-        ++ccol;
+        horizontal = TRUE; /* initial assumption */
+        crow = 0;
+        while (horizontal && (crow < crows)) {
+            ccol = 1;
+            tempcxel = PNM_GET1(cxels[crow][0]);
+            while (horizontal && (ccol < ccols)) {
+                if (PNM_GET1(cxels[crow][ccol]) != tempcxel)
+                    horizontal = FALSE;
+                ++ccol;
+            }
+            ++crow;
         }
-        ++crow;
+        
+        vertical = TRUE;  /* initial assumption */
+        ccol = 0;
+        while (vertical && (ccol < ccols)) {
+            crow = 1;
+            tempcxel = PNM_GET1(cxels[0][ccol]);
+            while (vertical && (crow < crows)) {
+                if (PNM_GET1(cxels[crow][ccol]) != tempcxel)
+                    vertical = FALSE;
+                ++crow;
+            }
+            ++ccol;
         }
-
-    vertical = TRUE;
-    ccol = 0;
-    while ( vertical && (ccol < ccols) )
-        {
-        crow = 1;
-        tempcxel = PNM_GET1(cxels[0][ccol]);
-        while ( vertical && (crow < crows) )
-        {
-        if ( PNM_GET1(cxels[crow][ccol]) != tempcxel )
-            vertical = FALSE;
-        ++crow;
-        }
-        ++ccol;
-        }
-    break;
+        break;
     }
-
+    
     /* Which type do we have? */
     if ( horizontal && vertical )
-    convolve_type = MEAN_CONVOLVE;
-    else if ( horizontal )
-    convolve_type = HORIZONTAL_CONVOLVE;
-    else if ( vertical )
-    convolve_type = VERTICAL_CONVOLVE;
+        *typeP = MEAN_CONVOLVE;
+    else if (horizontal)
+        *typeP = HORIZONTAL_CONVOLVE;
+    else if (vertical)
+        *typeP = VERTICAL_CONVOLVE;
     else
-    convolve_type = GENERAL_CONVOLVE;
-
-    return (convolve_type);
-    }
+        *typeP = GENERAL_CONVOLVE;
+}
 
 
 
@@ -380,94 +308,88 @@ check_convolve_type (cxels)
 */
 
 static void
-pgm_general_convolve()
-    {
-    register int ccol, col;
+pgm_general_convolve() {
     xel** xelbuf;
     xel* outputrow;
     xelval g;
-    int row, crow;
-    float gsum;
+    int row;
     xel **rowptr, *temprptr;
     int toprow, temprow;
     int i, irow;
-    int leftcol;
     long tempgsum;
 
     /* Allocate space for one convolution-matrix's worth of rows, plus
-    ** a row output buffer. */
-    xelbuf = pnm_allocarray( cols, crows );
-    outputrow = pnm_allocrow( cols );
+       a row output buffer.
+    */
+    xelbuf = pnm_allocarray(cols, crows);
+    outputrow = pnm_allocrow(cols);
 
     /* Allocate array of pointers to xelbuf */
-    rowptr = (xel **) pnm_allocarray( 1, crows );
+    rowptr = (xel **) pnm_allocarray(1, crows);
 
-    pnm_writepnminit( stdout, cols, rows, maxval, newformat, 0 );
+    pnm_writepnminit(stdout, cols, rows, maxval, newformat, 0);
 
     /* Read in one convolution-matrix's worth of image, less one row. */
-    for ( row = 0; row < crows - 1; ++row )
-    {
-    pnm_readpnmrow( ifp, xelbuf[row], cols, maxval, format );
-    if ( PNM_FORMAT_TYPE(format) != newformat )
-        pnm_promoteformatrow(
-        xelbuf[row], cols, maxval, format, maxval, newformat );
-    /* Write out just the part we're not going to convolve. */
-    if ( row < crowso2 )
-        pnm_writepnmrow( stdout, xelbuf[row], cols, maxval, newformat, 0 );
+    for (row = 0; row < crows - 1; ++row) {
+        pnm_readpnmrow(ifp, xelbuf[row], cols, maxval, format);
+        if (PNM_FORMAT_TYPE(format) != newformat)
+            pnm_promoteformatrow(xelbuf[row], cols, maxval, format, 
+                                 maxval, newformat);
+        /* Write out just the part we're not going to convolve. */
+        if (row < crowso2)
+            pnm_writepnmrow(stdout, xelbuf[row], cols, maxval, newformat, 0);
     }
 
     /* Now the rest of the image - read in the row at the end of
-    ** xelbuf, and convolve and write out the row in the middle.
+       xelbuf, and convolve and write out the row in the middle.
     */
-    for ( ; row < rows; ++row )
-    {
-    toprow = row + 1;
-    temprow = row % crows;
-    pnm_readpnmrow( ifp, xelbuf[temprow], cols, maxval, format );
-    if ( PNM_FORMAT_TYPE(format) != newformat )
-        pnm_promoteformatrow(
-        xelbuf[temprow], cols, maxval, format, maxval, newformat );
+    for (; row < rows; ++row) {
+        int col;
+        toprow = row + 1;
+        temprow = row % crows;
+        pnm_readpnmrow(ifp, xelbuf[temprow], cols, maxval, format);
+        if ( PNM_FORMAT_TYPE(format) != newformat )
+            pnm_promoteformatrow(xelbuf[temprow], cols, maxval, format, 
+                                 maxval, newformat);
 
-    /* Arrange rowptr to eliminate the use of mod function to determine
-    ** which row of xelbuf is 0...crows.  Mod function can be very costly.
-    */
-    temprow = toprow % crows;
-    i = 0;
-    for (irow = temprow; irow < crows; ++i, ++irow)
-        rowptr[i] = xelbuf[irow];
-    for (irow = 0; irow < temprow; ++irow, ++i)
-        rowptr[i] = xelbuf[irow];
+        /* Arrange rowptr to eliminate the use of mod function to determine
+           which row of xelbuf is 0...crows.  Mod function can be very costly.
+        */
+        temprow = toprow % crows;
+        i = 0;
+        for (irow = temprow; irow < crows; ++i, ++irow)
+            rowptr[i] = xelbuf[irow];
+        for (irow = 0; irow < temprow; ++irow, ++i)
+            rowptr[i] = xelbuf[irow];
 
-    for ( col = 0; col < cols; ++col )
-        {
-        if ( col < ccolso2 || col >= cols - ccolso2 )
-        outputrow[col] = rowptr[crowso2][col];
-        else
-        {
-        leftcol = col - ccolso2;
-        gsum = 0.0;
-        for ( crow = 0; crow < crows; ++crow )
-            {
-            temprptr = rowptr[crow] + leftcol;
-            for ( ccol = 0; ccol < ccols; ++ccol )
-            gsum += PNM_GET1( *(temprptr + ccol) )
-                * gweights[crow][ccol];
-            }
-            tempgsum = gsum + 0.5;
+        for (col = 0; col < cols; ++col) {
+            if (col < ccolso2 || col >= cols - ccolso2)
+                outputrow[col] = rowptr[crowso2][col];
+            else {
+                int const leftcol = col - ccolso2;
+                int crow;
+                float gsum;
+                gsum = 0.0;
+                for (crow = 0; crow < crows; ++crow) {
+                    int ccol;
+                    temprptr = rowptr[crow] + leftcol;
+                    for (ccol = 0; ccol < ccols; ++ccol)
+                        gsum += PNM_GET1(*(temprptr + ccol))
+                            * gweights[crow][ccol];
+                }
+                tempgsum = gsum + 0.5;
             CHECK_GRAY;
             PNM_ASSIGN1( outputrow[col], g );
+            }
         }
-        }
-    pnm_writepnmrow( stdout, outputrow, cols, maxval, newformat, 0 );
+        pnm_writepnmrow(stdout, outputrow, cols, maxval, newformat, 0);
     }
 
     /* Now write out the remaining unconvolved rows in xelbuf. */
-    for ( irow = crowso2 + 1; irow < crows; ++irow )
-    pnm_writepnmrow(
-            stdout, rowptr[irow], cols, maxval, newformat, 0 );
+    for (irow = crowso2 + 1; irow < crows; ++irow)
+        pnm_writepnmrow(stdout, rowptr[irow], cols, maxval, newformat, 0 );
+}
 
-    pm_close( stdout );
-    }
 
 
 /* PGM Mean Convolution
@@ -492,9 +414,10 @@ pgm_general_convolve()
 
 
 static void
-pgm_mean_convolve()
-    {
-    register int ccol, col;
+pgm_mean_convolve() {
+    float const gmeanweight = gweights[0][0];
+
+    int ccol, col;
     xel** xelbuf;
     xel* outputrow;
     xelval g;
@@ -657,7 +580,6 @@ pgm_mean_convolve()
     pnm_writepnmrow(
             stdout, rowptr[irow], cols, maxval, newformat, 0 );
 
-    pm_close( stdout );
     }
 
 
@@ -845,7 +767,6 @@ pgm_horizontal_convolve()
     pnm_writepnmrow(
             stdout, rowptr[irow], cols, maxval, newformat, 0 );
 
-    pm_close( stdout );
     }
 
 
@@ -1029,7 +950,6 @@ pgm_vertical_convolve()
     pnm_writepnmrow(
             stdout, rowptr[irow], cols, maxval, newformat, 0 );
 
-    pm_close( stdout );
     }
 
 
@@ -1138,7 +1058,6 @@ ppm_general_convolve()
     pnm_writepnmrow(
             stdout, rowptr[irow], cols, maxval, newformat, 0 );
 
-    pm_close( stdout );
     }
 
 
@@ -1149,9 +1068,15 @@ ppm_general_convolve()
 */
 
 static void
-ppm_mean_convolve()
-    {
-    register int ccol, col;
+ppm_mean_convolve() {
+    /* All weights of a single color are the same so just grab any one
+       of them.  
+    */
+    float const rmeanweight = rweights[0][0];
+    float const gmeanweight = gweights[0][0];
+    float const bmeanweight = bweights[0][0];
+
+    int ccol, col;
     xel** xelbuf;
     xel* outputrow;
     xelval r, g, b;
@@ -1166,6 +1091,8 @@ ppm_mean_convolve()
     long temprsum, tempgsum, tempbsum;
     int tempcol, crowsp1;
     long *rcolumnsum, *gcolumnsum, *bcolumnsum;
+
+
 
     /* Allocate space for one convolution-matrix's worth of rows, plus
     ** a row output buffer.  MEAN uses an extra row. */
@@ -1372,7 +1299,6 @@ ppm_mean_convolve()
     pnm_writepnmrow(
             stdout, rowptr[irow], cols, maxval, newformat, 0 );
 
-    pm_close( stdout );
     }
 
 
@@ -1633,7 +1559,6 @@ ppm_horizontal_convolve()
     pnm_writepnmrow(
             stdout, rowptr[irow], cols, maxval, newformat, 0 );
 
-    pm_close( stdout );
     }
 
 
@@ -1644,20 +1569,17 @@ ppm_horizontal_convolve()
 */
 
 static void
-ppm_vertical_convolve()
-    {
-    register int ccol, col;
+ppm_vertical_convolve() {
+    int ccol, col;
     xel** xelbuf;
     xel* outputrow;
     xelval r, g, b;
     int row, crow;
     xel **rowptr, *temprptr;
-    int leftcol;
     int i, irow;
     int toprow, temprow;
     int subrow, addrow;
     int tempcol;
-    float rsum, gsum, bsum;
     long *rcolumnsum, *gcolumnsum, *bcolumnsum;
     int crowsp1;
     int addcol;
@@ -1665,35 +1587,34 @@ ppm_vertical_convolve()
 
     /* Allocate space for one convolution-matrix's worth of rows, plus
     ** a row output buffer. VERTICAL uses an extra row. */
-    xelbuf = pnm_allocarray( cols, crows + 1 );
-    outputrow = pnm_allocrow( cols );
+    xelbuf = pnm_allocarray(cols, crows + 1);
+    outputrow = pnm_allocrow(cols);
 
     /* Allocate array of pointers to xelbuf */
-    rowptr = (xel **) pnm_allocarray( 1, crows + 1 );
+    rowptr = (xel **) pnm_allocarray(1, crows + 1);
 
     /* Allocate space for intermediate column sums */
-    rcolumnsum = (long *) pm_allocrow( cols, sizeof(long) );
-    gcolumnsum = (long *) pm_allocrow( cols, sizeof(long) );
-    bcolumnsum = (long *) pm_allocrow( cols, sizeof(long) );
-    for ( col = 0; col < cols; ++col )
-    {
-    rcolumnsum[col] = 0L;
-    gcolumnsum[col] = 0L;
-    bcolumnsum[col] = 0L;
+    MALLOCARRAY_NOFAIL(rcolumnsum, cols);
+    MALLOCARRAY_NOFAIL(gcolumnsum, cols);
+    MALLOCARRAY_NOFAIL(bcolumnsum, cols);
+
+    for (col = 0; col < cols; ++col) {
+        rcolumnsum[col] = 0L;
+        gcolumnsum[col] = 0L;
+        bcolumnsum[col] = 0L;
     }
 
-    pnm_writepnminit( stdout, cols, rows, maxval, newformat, 0 );
+    pnm_writepnminit(stdout, cols, rows, maxval, newformat, 0);
 
     /* Read in one convolution-matrix's worth of image, less one row. */
-    for ( row = 0; row < crows - 1; ++row )
-    {
-    pnm_readpnmrow( ifp, xelbuf[row], cols, maxval, format );
-    if ( PNM_FORMAT_TYPE(format) != newformat )
-        pnm_promoteformatrow(
-        xelbuf[row], cols, maxval, format, maxval, newformat );
-    /* Write out just the part we're not going to convolve. */
-    if ( row < crowso2 )
-        pnm_writepnmrow( stdout, xelbuf[row], cols, maxval, newformat, 0 );
+    for (row = 0; row < crows - 1; ++row) {
+        pnm_readpnmrow(ifp, xelbuf[row], cols, maxval, format);
+        if (PNM_FORMAT_TYPE(format) != newformat)
+            pnm_promoteformatrow(xelbuf[row], cols, maxval, format, 
+                                 maxval, newformat);
+        /* Write out just the part we're not going to convolve. */
+        if (row < crowso2)
+            pnm_writepnmrow(stdout, xelbuf[row], cols, maxval, newformat, 0);
     }
 
     /* Now the rest of the image - read in the row at the end of
@@ -1703,10 +1624,10 @@ ppm_vertical_convolve()
 
     toprow = row + 1;
     temprow = row % crows;
-    pnm_readpnmrow( ifp, xelbuf[temprow], cols, maxval, format );
-    if ( PNM_FORMAT_TYPE(format) != newformat )
-    pnm_promoteformatrow(
-        xelbuf[temprow], cols, maxval, format, maxval, newformat );
+    pnm_readpnmrow(ifp, xelbuf[temprow], cols, maxval, format);
+    if (PNM_FORMAT_TYPE(format) != newformat)
+        pnm_promoteformatrow(xelbuf[temprow], cols, maxval, format, maxval, 
+                             newformat);
 
     /* Arrange rowptr to eliminate the use of mod function to determine
     ** which row of xelbuf is 0...crows.  Mod function can be very costly.
@@ -1714,176 +1635,291 @@ ppm_vertical_convolve()
     temprow = toprow % crows;
     i = 0;
     for (irow = temprow; irow < crows; ++i, ++irow)
-    rowptr[i] = xelbuf[irow];
+        rowptr[i] = xelbuf[irow];
     for (irow = 0; irow < temprow; ++irow, ++i)
-    rowptr[i] = xelbuf[irow];
+        rowptr[i] = xelbuf[irow];
 
-    for ( col = 0; col < cols; ++col )
-    {
-    if ( col < ccolso2 || col >= cols - ccolso2 )
-        outputrow[col] = rowptr[crowso2][col];
-    else if ( col == ccolso2 )
-        {
-        rsum = 0.0;
-        gsum = 0.0;
-        bsum = 0.0;
-        leftcol = col - ccolso2;
-        for ( crow = 0; crow < crows; ++crow )
-        {
-        temprptr = rowptr[crow] + leftcol;
-        for ( ccol = 0; ccol < ccols; ++ccol )
-            {
-            rcolumnsum[leftcol + ccol] += 
-            PPM_GETR( *(temprptr + ccol) );
-            gcolumnsum[leftcol + ccol] += 
-            PPM_GETG( *(temprptr + ccol) );
-            bcolumnsum[leftcol + ccol] += 
-            PPM_GETB( *(temprptr + ccol) );
+    for (col = 0; col < cols; ++col) {
+        if (col < ccolso2 || col >= cols - ccolso2)
+            outputrow[col] = rowptr[crowso2][col];
+        else if (col == ccolso2) {
+            int const leftcol = col - ccolso2;
+            float rsum, gsum, bsum;
+            rsum = 0.0;
+            gsum = 0.0;
+            bsum = 0.0;
+            for (crow = 0; crow < crows; ++crow) {
+                temprptr = rowptr[crow] + leftcol;
+                for (ccol = 0; ccol < ccols; ++ccol) {
+                    rcolumnsum[leftcol + ccol] += 
+                        PPM_GETR(*(temprptr + ccol));
+                    gcolumnsum[leftcol + ccol] += 
+                        PPM_GETG(*(temprptr + ccol));
+                    bcolumnsum[leftcol + ccol] += 
+                        PPM_GETB(*(temprptr + ccol));
+                }
             }
-        }
-        for ( ccol = 0; ccol < ccols; ++ccol)
-        {
-        rsum += rcolumnsum[leftcol + ccol] * rweights[0][ccol];
-        gsum += gcolumnsum[leftcol + ccol] * gweights[0][ccol];
-        bsum += bcolumnsum[leftcol + ccol] * bweights[0][ccol];
-        }
-        temprsum = rsum + 0.5;
-        tempgsum = gsum + 0.5;
-        tempbsum = bsum + 0.5;
-        CHECK_RED;
-        CHECK_GREEN;
-        CHECK_BLUE;
-        PPM_ASSIGN( outputrow[col], r, g, b );
-        }
-    else
-        {
-        rsum = 0.0;
-        gsum = 0.0;
-        bsum = 0.0;
-        leftcol = col - ccolso2;
-        addcol = col + ccolso2;  
-        for ( crow = 0; crow < crows; ++crow )
-        {
-        rcolumnsum[addcol] += PPM_GETR( rowptr[crow][addcol] );
-        gcolumnsum[addcol] += PPM_GETG( rowptr[crow][addcol] );
-        bcolumnsum[addcol] += PPM_GETB( rowptr[crow][addcol] );
-        }
-        for ( ccol = 0; ccol < ccols; ++ccol )
-        {
-        rsum += rcolumnsum[leftcol + ccol] * rweights[0][ccol];
-        gsum += gcolumnsum[leftcol + ccol] * gweights[0][ccol];
-        bsum += bcolumnsum[leftcol + ccol] * bweights[0][ccol];
-        }
-        temprsum = rsum + 0.5;
-        tempgsum = gsum + 0.5;
-        tempbsum = bsum + 0.5;
-        CHECK_RED;
-        CHECK_GREEN;
-        CHECK_BLUE;
-        PPM_ASSIGN( outputrow[col], r, g, b );
+            for (ccol = 0; ccol < ccols; ++ccol) {
+                rsum += rcolumnsum[leftcol + ccol] * rweights[0][ccol];
+                gsum += gcolumnsum[leftcol + ccol] * gweights[0][ccol];
+                bsum += bcolumnsum[leftcol + ccol] * bweights[0][ccol];
+            }
+            temprsum = rsum + 0.5;
+            tempgsum = gsum + 0.5;
+            tempbsum = bsum + 0.5;
+            CHECK_RED;
+            CHECK_GREEN;
+            CHECK_BLUE;
+            PPM_ASSIGN(outputrow[col], r, g, b);
+        } else {
+            int const leftcol = col - ccolso2;
+            float rsum, gsum, bsum;
+            rsum = 0.0;
+            gsum = 0.0;
+            bsum = 0.0;
+            addcol = col + ccolso2;  
+            for (crow = 0; crow < crows; ++crow) {
+                rcolumnsum[addcol] += PPM_GETR( rowptr[crow][addcol]);
+                gcolumnsum[addcol] += PPM_GETG( rowptr[crow][addcol]);
+                bcolumnsum[addcol] += PPM_GETB( rowptr[crow][addcol]);
+            }
+            for (ccol = 0; ccol < ccols; ++ccol) {
+                rsum += rcolumnsum[leftcol + ccol] * rweights[0][ccol];
+                gsum += gcolumnsum[leftcol + ccol] * gweights[0][ccol];
+                bsum += bcolumnsum[leftcol + ccol] * bweights[0][ccol];
+            }
+            temprsum = rsum + 0.5;
+            tempgsum = gsum + 0.5;
+            tempbsum = bsum + 0.5;
+            CHECK_RED;
+            CHECK_GREEN;
+            CHECK_BLUE;
+            PPM_ASSIGN(outputrow[col], r, g, b);
         }
     }
-    pnm_writepnmrow( stdout, outputrow, cols, maxval, newformat, 0 );
-
+    pnm_writepnmrow(stdout, outputrow, cols, maxval, newformat, 0);
+    
     /* For all subsequent rows */
     subrow = crows;
     addrow = crows - 1;
     crowsp1 = crows + 1;
     ++row;
-    for ( ; row < rows; ++row )
-    {
-    toprow = row + 1;
-    temprow = row % (crows +1);
-    pnm_readpnmrow( ifp, xelbuf[temprow], cols, maxval, format );
-    if ( PNM_FORMAT_TYPE(format) != newformat )
-        pnm_promoteformatrow(
-        xelbuf[temprow], cols, maxval, format, maxval, newformat );
+    for (; row < rows; ++row) {
+        toprow = row + 1;
+        temprow = row % (crows +1);
+        pnm_readpnmrow(ifp, xelbuf[temprow], cols, maxval, format);
+        if (PNM_FORMAT_TYPE(format) != newformat)
+            pnm_promoteformatrow(xelbuf[temprow], cols, maxval, format, 
+                                 maxval, newformat);
 
-    /* Arrange rowptr to eliminate the use of mod function to determine
-    ** which row of xelbuf is 0...crows.  Mod function can be very costly.
-    */
-    temprow = (toprow + 1) % crowsp1;
-    i = 0;
-    for (irow = temprow; irow < crowsp1; ++i, ++irow)
-        rowptr[i] = xelbuf[irow];
-    for (irow = 0; irow < temprow; ++irow, ++i)
-        rowptr[i] = xelbuf[irow];
+        /* Arrange rowptr to eliminate the use of mod function to determine
+        ** which row of xelbuf is 0...crows.  Mod function can be very costly.
+        */
+        temprow = (toprow + 1) % crowsp1;
+        i = 0;
+        for (irow = temprow; irow < crowsp1; ++i, ++irow)
+            rowptr[i] = xelbuf[irow];
+        for (irow = 0; irow < temprow; ++irow, ++i)
+            rowptr[i] = xelbuf[irow];
 
-    for ( col = 0; col < cols; ++col )
-        {
-        if ( col < ccolso2 || col >= cols - ccolso2 )
-        outputrow[col] = rowptr[crowso2][col];
-        else if ( col == ccolso2 )
-        {
-        rsum = 0.0;
-        gsum = 0.0;
-        bsum = 0.0;
-        leftcol = col - ccolso2;
-        for ( ccol = 0; ccol < ccols; ++ccol )
-            {
-            tempcol = leftcol + ccol;
-            rcolumnsum[tempcol] = rcolumnsum[tempcol] 
-            - PPM_GETR( rowptr[subrow][ccol] )
-            + PPM_GETR( rowptr[addrow][ccol] );
-            rsum = rsum + rcolumnsum[tempcol] * rweights[0][ccol];
-            gcolumnsum[tempcol] = gcolumnsum[tempcol] 
-            - PPM_GETG( rowptr[subrow][ccol] )
-            + PPM_GETG( rowptr[addrow][ccol] );
-            gsum = gsum + gcolumnsum[tempcol] * gweights[0][ccol];
-            bcolumnsum[tempcol] = bcolumnsum[tempcol] 
-            - PPM_GETB( rowptr[subrow][ccol] )
-            + PPM_GETB( rowptr[addrow][ccol] );
-            bsum = bsum + bcolumnsum[tempcol] * bweights[0][ccol];
+        for (col = 0; col < cols; ++col) {
+            if (col < ccolso2 || col >= cols - ccolso2)
+                outputrow[col] = rowptr[crowso2][col];
+            else if (col == ccolso2) {
+                int const leftcol = col - ccolso2;
+                float rsum, gsum, bsum;
+                rsum = 0.0;
+                gsum = 0.0;
+                bsum = 0.0;
+
+                for (ccol = 0; ccol < ccols; ++ccol) {
+                    tempcol = leftcol + ccol;
+                    rcolumnsum[tempcol] = rcolumnsum[tempcol] 
+                        - PPM_GETR(rowptr[subrow][ccol])
+                        + PPM_GETR(rowptr[addrow][ccol]);
+                    rsum = rsum + rcolumnsum[tempcol] * rweights[0][ccol];
+                    gcolumnsum[tempcol] = gcolumnsum[tempcol] 
+                        - PPM_GETG(rowptr[subrow][ccol])
+                        + PPM_GETG(rowptr[addrow][ccol]);
+                    gsum = gsum + gcolumnsum[tempcol] * gweights[0][ccol];
+                    bcolumnsum[tempcol] = bcolumnsum[tempcol] 
+                        - PPM_GETB(rowptr[subrow][ccol])
+                        + PPM_GETB(rowptr[addrow][ccol]);
+                    bsum = bsum + bcolumnsum[tempcol] * bweights[0][ccol];
+                }
+                temprsum = rsum + 0.5;
+                tempgsum = gsum + 0.5;
+                tempbsum = bsum + 0.5;
+                CHECK_RED;
+                CHECK_GREEN;
+                CHECK_BLUE;
+                PPM_ASSIGN(outputrow[col], r, g, b);
+            } else {
+                int const leftcol = col - ccolso2;
+                float rsum, gsum, bsum;
+                rsum = 0.0;
+                gsum = 0.0;
+                bsum = 0.0;
+                addcol = col + ccolso2;
+                rcolumnsum[addcol] = rcolumnsum[addcol]
+                    - PPM_GETR(rowptr[subrow][addcol])
+                    + PPM_GETR(rowptr[addrow][addcol]);
+                gcolumnsum[addcol] = gcolumnsum[addcol]
+                    - PPM_GETG(rowptr[subrow][addcol])
+                    + PPM_GETG(rowptr[addrow][addcol]);
+                bcolumnsum[addcol] = bcolumnsum[addcol]
+                    - PPM_GETB(rowptr[subrow][addcol])
+                    + PPM_GETB(rowptr[addrow][addcol]);
+                for (ccol = 0; ccol < ccols; ++ccol) {
+                    rsum += rcolumnsum[leftcol + ccol] * rweights[0][ccol];
+                    gsum += gcolumnsum[leftcol + ccol] * gweights[0][ccol];
+                    bsum += bcolumnsum[leftcol + ccol] * bweights[0][ccol];
+                }
+                temprsum = rsum + 0.5;
+                tempgsum = gsum + 0.5;
+                tempbsum = bsum + 0.5;
+                CHECK_RED;
+                CHECK_GREEN;
+                CHECK_BLUE;
+                PPM_ASSIGN(outputrow[col], r, g, b);
             }
-        temprsum = rsum + 0.5;
-        tempgsum = gsum + 0.5;
-        tempbsum = bsum + 0.5;
-        CHECK_RED;
-        CHECK_GREEN;
-        CHECK_BLUE;
-        PPM_ASSIGN( outputrow[col], r, g, b );
         }
-        else
-        {
-        rsum = 0.0;
-        gsum = 0.0;
-        bsum = 0.0;
-        leftcol = col - ccolso2;
-        addcol = col + ccolso2;
-        rcolumnsum[addcol] = rcolumnsum[addcol]
-            - PPM_GETR( rowptr[subrow][addcol] )
-            + PPM_GETR( rowptr[addrow][addcol] );
-        gcolumnsum[addcol] = gcolumnsum[addcol]
-            - PPM_GETG( rowptr[subrow][addcol] )
-            + PPM_GETG( rowptr[addrow][addcol] );
-        bcolumnsum[addcol] = bcolumnsum[addcol]
-            - PPM_GETB( rowptr[subrow][addcol] )
-            + PPM_GETB( rowptr[addrow][addcol] );
-        for ( ccol = 0; ccol < ccols; ++ccol )
-            {
-            rsum += rcolumnsum[leftcol + ccol] * rweights[0][ccol];
-            gsum += gcolumnsum[leftcol + ccol] * gweights[0][ccol];
-            bsum += bcolumnsum[leftcol + ccol] * bweights[0][ccol];
-            }
-        temprsum = rsum + 0.5;
-        tempgsum = gsum + 0.5;
-        tempbsum = bsum + 0.5;
-        CHECK_RED;
-        CHECK_GREEN;
-        CHECK_BLUE;
-        PPM_ASSIGN( outputrow[col], r, g, b );
-        }
-        }
-    pnm_writepnmrow( stdout, outputrow, cols, maxval, newformat, 0 );
+        pnm_writepnmrow(stdout, outputrow, cols, maxval, newformat, 0);
     }
 
     /* Now write out the remaining unconvolved rows in xelbuf. */
-    for ( irow = crowso2 + 1; irow < crows; ++irow )
-    pnm_writepnmrow(
-            stdout, rowptr[irow], cols, maxval, newformat, 0 );
+    for (irow = crowso2 + 1; irow < crows; ++irow)
+        pnm_writepnmrow(stdout, rowptr[irow], cols, maxval, newformat, 0);
 
-    pm_close( stdout );
+}
+
+
+
+static void
+convolveIt(int               const format,
+           enum convolveType const convolve_type,
+           float**           const rweightsArg,
+           float**           const gweightsArg,
+           float**           const bweightsArg) {
+
+    /* Ugly global variables we need to get rid of some day */
+    rweights = rweightsArg;
+    gweights = bweightsArg;
+    bweights = gweightsArg;
+    
+    switch (PNM_FORMAT_TYPE(format)) {
+    case PPM_TYPE:
+        switch (convolve_type) {
+        case MEAN_CONVOLVE:
+            ppm_mean_convolve();
+            break;
+
+        case HORIZONTAL_CONVOLVE:
+            ppm_horizontal_convolve();
+            break;
+            
+        case VERTICAL_CONVOLVE:
+            ppm_vertical_convolve();
+            break;
+            
+        case GENERAL_CONVOLVE:
+            ppm_general_convolve();
+            break;  
+        }
+        break;
+
+    default:
+        switch (convolve_type) {
+        case MEAN_CONVOLVE:
+            pgm_mean_convolve();
+            break;
+
+        case HORIZONTAL_CONVOLVE:
+            pgm_horizontal_convolve();
+            break;
+
+        case VERTICAL_CONVOLVE:
+            pgm_vertical_convolve();
+            break;
+            
+        case GENERAL_CONVOLVE:
+            pgm_general_convolve();
+            break;  
+        }
+        break;
+    } /* PNM_TYPE */
+}
+
+
+
+int
+main(int argc, char * argv[]) {
+
+    struct cmdlineInfo cmdline;
+    FILE* cifp;
+    xel** cxels;
+    int cformat;
+    xelval cmaxval;
+    enum convolveType convolveType;
+    float** rweights;
+    float** gweights;
+    float** bweights;
+
+    pnm_init(&argc, argv);
+
+    parseCommandLine(argc, argv, &cmdline);
+
+    cifp = pm_openr(cmdline.kernelFilespec);
+
+    /* Read in the convolution matrix. */
+    cxels = pnm_readpnm(cifp, &ccols, &crows, &cmaxval, &cformat);
+    pm_close(cifp);
+
+    if (ccols % 2 != 1 || crows % 2 != 1)
+        pm_error("the convolution matrix must have an odd number of "
+                 "rows and columns" );
+
+    ccolso2 = ccols / 2;
+    crowso2 = crows / 2;
+
+    ifp = pm_openr(cmdline.inputFilespec);
+
+    pnm_readpnminit(ifp, &cols, &rows, &maxval, &format);
+    if (cols < ccols || rows < crows)
+        pm_error("the image is smaller than the convolution matrix" );
+
+    newformat = MAX(PNM_FORMAT_TYPE(cformat), PNM_FORMAT_TYPE(format));
+    if (PNM_FORMAT_TYPE(cformat) != newformat)
+        pnm_promoteformat(cxels, ccols, crows, cmaxval, cformat, 
+                          cmaxval, newformat);
+    if (PNM_FORMAT_TYPE(format) != newformat) {
+        switch (PNM_FORMAT_TYPE(newformat)) {
+        case PPM_TYPE:
+            if (PNM_FORMAT_TYPE(format) != newformat)
+                pm_message("promoting to PPM");
+            break;
+        case PGM_TYPE:
+            if (PNM_FORMAT_TYPE(format) != newformat)
+                pm_message("promoting to PGM");
+            break;
+        }
     }
+
+    computeWeights(cxels, ccols, crows, newformat, cmaxval, !cmdline.nooffset,
+                   &rweights, &gweights, &bweights);
+
+    /* Handle certain special cases when runtime can be improved. */
+
+    determineConvolveType(cxels, &convolveType);
+
+    convolveIt(format, convolveType, rweights, gweights, bweights);
+
+    pm_close(stdout);
+    pm_close(ifp);
+    return 0;
+}
+
+
 
 /******************************************************************************
                             SOME CHANGE HISTORY
@@ -1979,11 +2015,3 @@ ppm_vertical_convolve()
  ----------------------------------------------------------------------------
 
 */
-
-
-
-
-
-
-
-

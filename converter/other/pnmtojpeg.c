@@ -24,6 +24,7 @@
 #include <string.h>
 #include <errno.h>
 #include <stdio.h>
+#include <assert.h>
 /* Note: jpeglib.h prerequires stdlib.h and ctype.h.  It should include them
    itself, but doesn't.
 */
@@ -545,10 +546,15 @@ write_exif_header(struct jpeg_compress_struct * const cinfoP,
 
     if (length == 0) {
         /* Special value meaning "no header" */
-    } else {
+    } else if (length < 3)
+        pm_error("Invalid length %u at start of exif file", length);
+    else {
         unsigned char * exif_data;
         int rc;
-        int const data_length = length - 2;  /* Subtract 2 byte length field*/
+        size_t const data_length = length - 2;  
+            /* Subtract 2 byte length field*/
+
+        assert(data_length > 0);
 
         exif_data = malloc(data_length);
         if (exif_data == NULL)
