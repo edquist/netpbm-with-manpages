@@ -1,4 +1,4 @@
-.TH pstopnm 1 "28 December 92"
+.TH pstopnm 1 "10 April 2000"
 .IX pstopnm
 .SH NAME
 pstopnm - convert a PostScript file into a portable anymap
@@ -38,34 +38,66 @@ psfile[.ps]
 Reads a PostScript file as input.
 .IX PostScript
 Produces portable anymap files as output.
-This program is just a useful shell script that runs 
-.I GhostScript
-to render a PostScript into one or more pnm files.
-.I Pstopnm 
-will create as many files as the number of pages in
-the Postscript document.  If the input file is named
-.IR psfile.ps ,
+This program simply uses
+.B GhostScript
+to render a PostScript file with its PNM device drivers.  If you don't
+have
+.B GhostScript
+installed (invoked by a 
+.B gs
+command), or the version you have installed was not built with the relevant
+PNM device drivers, 
+.B pstopnm
+will fail.  You can see if you have the proper environment by issuing the
+command
+.B gs --help \fR.
+If it responds and lists under "Available Devices" 
+.BR pbm ,
+.BR pbmraw , 
+.BR pgm , 
+.BR pgmraw , 
+.BR pnm , 
+.BR pnmraw , 
+.BR ppm , 
+or 
+.BR ppmraw ,
+you're in business. 
+
+.B pstopnm
+does not use the Netpbm libraries to generate the output files, so may 
+not be entirely consistent with most Netpbm programs.
+
+.B Pstopnm 
+creates one file for each page in the Postscript document.  If the
+input file is named
+.BR psfile.ps ,
 the name of the files will be
-.IR psfile001.ppm , 
-.IR psfile002.ppm , 
-etc.
+.BR psfile001.ppm , 
+.BR psfile002.ppm , 
+etc.  The filetype suffix is 
+.BR .ppm ,
+.BR .pgm ,
+or
+.BR .pbm ,
+depending on which kind of output you choose with your invocation
+options.
 .PP
-The program maps a rectangular portion of the PostScript document into
-an image file according to the command line options.  The selected area will
-always be centered in the output file, and may have borders around it.
-The image area to be extracted from the PostScript file and rendered
-into a portable anymap is defined by four numbers, the lower left
-corner  and the upper right corner x and y coordinates.
-These coordinates are usually specified by the BoundingBox comment
-in the PostScript file header, but they can be overridden by the user by 
-specifying one or more of the following flags:
+Each output file contains the image of a rectangular part of the page
+to which it pertains.  The selected area will always be centered in
+the output file, and may have borders around it.  The image area to be
+extracted from the PostScript file and rendered into a portable anymap
+is defined by four numbers, the lower left corner and the upper right
+corner x and y coordinates.  These coordinates are usually specified
+by the BoundingBox comment in the PostScript file header, but they can
+be overridden by the user by specifying one or more of the following
+options:
 .BR \-llx ,
 .BR \-lly ,
 .BR \-urx ,
 and
 .BR \-ury .
 The presence and thickness of a border to be left around the image
-area is controlled by the use of the flags
+area is controlled by the use of the options
 .B \-xborder
 and
 .BR \-yborder .
@@ -75,13 +107,16 @@ Unless both output file width and height are specified via the
 .B \-xsize 
 and
 .B \-ysize 
-flags, the program will map the document into the output image
+options, the program will map the document into the output image
 by preserving its aspect ratio.
 .SH OPTIONS
 .PP
 .B \-forceplain
 .RS
-forces the output file to be a plain (i.e. not "raw") portable anymap.
+forces the output file to be in plain (text) format.  Otherwise, it is
+in raw (binary) format.  See 
+.BR pbm (1), 
+etc.
 .RE
 .PP
 .B \-help
@@ -203,14 +238,14 @@ pixels.
 The program will produce incorrect results with PostScript files that
 initialize the current transformation matrix.  In these cases, page
 translation and rotation will not have any effect.  To render these
-files, probably the best bet is to use the following flags:
+files, probably the best bet is to use the following options:
 .PP
 \ \ \ pstopnm -xborder 0 -yborder 0 -portrait -nocrop file.ps
 .PP
-Additional flags may be needed if the document is supposed to be
+Additional options may be needed if the document is supposed to be
 rendered on a medium different from letter-size paper.
 .SH SEE ALSO
-gs(l), pstofits(l)
+.BR gs (1), pstofits (1), pnmtops (1), psidtopgm (1).
 .SH COPYRIGHT
 Copyright (c) 1992 Smithsonian Astrophysical Observatory
 .br

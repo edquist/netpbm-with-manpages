@@ -1,0 +1,166 @@
+.TH PPMCIE 1 "26th September 1994"
+.SH NAME
+ppmcie \- draw a CIE colour chart in a portable pixmap
+.SH SYNOPSIS
+.na
+.nh
+.B ppmcie
+.RB [ \-noblack ]
+'in +9n
+.RB [ \-nowpoint ]
+.RB [ \-interpwp ]
+.RB [ \-full ]
+.RB [ \-cie | \-ebu | \-hdtv
+.RB | \-ntsc | \-smpte ]
+.RB [ \-red
+.I rx
+.IR ry ]
+.RB [ \-green
+.I gx
+.IR gy ]
+.RB [ \-blue
+.I bx
+.IR by ]
+.RB [ \-white
+.I wx
+.IR wy ]
+.RB [ \-size
+.IR edge ]
+.RB [ \-xsize | \-width
+.IR width ]
+.RB [ \-ysize | \-height
+.IR height ]
+.in -9n
+.ad
+.hy
+.SH DESCRIPTION
+.B ppmcie
+creates a portable pixmap containing a plot of the CIE ``tongue''
+colour chart, showing the colour gamut of either a standard or
+user-specified colour system, annotated with axes, a mark indicating
+the white point of the colour system, and the black body chromaticity
+curve for Planckian radiators from 1000 to 30000 kelvins.  The
+axes are labeled with the CIE X and Y coordinates, the periphery of
+the tongue is annotated with the wavelength of light, in nanometres,
+of the pure hues which appear there, and the black body chromaticity
+curve is marked with the temperature in kelvins.
+.PP
+CIE charts, by their very nature, contain a very large number of
+colours.  If you're encoding the chart for a colour mapped device or
+file format, you'll need to use
+.B ppmquant
+or
+.B ppmdither
+to reduce the number of colours in the image.
+.SH OPTIONS
+.TP 10
+.B \-cie|\-ebu|\-hdtv|\-ntsc|\-smpte
+Select a standard colour system whose gamut (the area inside the triangle
+formed by the three primary colours) and white point are plotted
+within the CIE tongue chart.  The default is
+.BR \-ebu ,
+the primaries used in the PAL and SECAM broadcasting standards.
+.B \-ntsc
+chooses the primaries specified by the NTSC broadcasting system
+(few modern monitors actually cover this range).
+.B \-smpte
+selects the primaries recommended by the Society of Motion
+Picture and Television Engineers (SMPTE) in standards RP-37 and
+RP-145, and
+.B \-hdtv
+uses the much broader
+.I HDTV ideal
+primaries.
+.B \-cie
+uses the CIE RGB primaries with wavelengths of 700 nm, 546.1 nm, and
+438.8 nm respectively; the CIE white point is defined by equal R, G, and B
+intensities.
+.TP
+.BI \-red " rx ry"
+specifies the CIE
+.IR x " and " y
+co-ordinates of the red illuminant of a custom colour system and selects the
+custom system.
+.TP
+.BI \-green " gx gy"
+specifies the CIE
+.IR x " and " y
+co-ordinates of the green illuminant of the colour system and selects the 
+custom system.
+.TP
+.BI \-blue " bx by"
+specifies the CIE
+.IR x " and " y
+co-ordinates of the blue illuminant of the colour system and selects the 
+custom system.
+.TP
+.BI \-white " wx wy"
+specifies the CIE
+.IR x " and " y
+co-ordinates of the white point of the colour system and selects the 
+custom system.
+.TP
+.BI \-size " edge"
+Create a pixmap of
+.IR edge " by " edge
+pixels.  The default is 512x512.
+.TP
+.BI \-xsize|\-width " width"
+Sets the width of the generated image to
+.I width
+pixels.  The default width is 512 pixels.  If the height and width of
+the image are not the same, the CIE diagram will be stretched in the
+longer dimension.
+.TP
+.BI \-ysize|\-height " height"
+Sets the height of the generated image to
+.I height
+pixels.  The default height is 512 pixels.  If the height and width of
+the image are not the same, the CIE diagram will be stretched in the
+longer dimension.
+.TP
+.B \-noblack
+Don't plot the black body chromaticity curve.
+.TP
+.B \-nowhite
+Don't plot the colour system's white point.
+.TP
+.B \-full
+Plot the entire CIE tongue in full intensity; don't enhance the gamut of
+the specified colour system.
+.TP
+.B \-interpwp
+Interpolate out-of-gamut colours using the colour system's white point
+as the origin of the interpolation line.  By default, the white
+defined by an equal mix of the three primaries is used.
+.PP
+All flags can be abbreviated to their shortest unique prefix.
+.SH BUGS
+.PP
+Obviously, colours outside the gamut of the device used to view or
+print the CIE chart cannot be rendered accurately.  Colours outside the
+Maxwell's triangle formed by the three illuminants are desaturated and
+rendered as the shade where the edge of the gamut triangle intersects
+a line drawn from the requested shade to the white point defined by an
+equal mixture of the illuminants (or the colour system's white point,
+if
+.B \-interpwp
+is specified).  These out of gamut colours are drawn ``subdued'' at 3/4
+the intensity of the shades within the gamut unless the
+.B \-full
+switch is specified, in which case in-gamut and out of gamut
+colours are not distinguished.
+.SH "SEE ALSO"
+.PD
+.BR ppmdither (1),
+.BR ppmquant (1),
+.BR ppm (5)
+.SH AUTHOR
+.ce 2
+Copyright (C) 1995 by John Walker (kelvin@fourmilab.ch)
+WWW home page: http://www.fourmilab.ch/
+.PP
+Permission to use, copy, modify, and distribute this software and its
+documentation for any purpose and without fee is hereby granted,
+without any conditions or restrictions.  This software is provided ``as
+is'' without express or implied warranty.

@@ -1,4 +1,4 @@
-.TH ppm 5 "27 September 1991"
+.TH ppm 5 "08 April 2000"
 .SH NAME
 ppm - portable pixmap file format
 .SH DESCRIPTION
@@ -8,7 +8,7 @@ file format.
 The definition is as follows:
 .IP - 2
 A "magic number" for identifying the file type.
-A ppm file's magic number is the two characters "P3".
+A pgm file's magic number is the two characters "P6".
 .IX "magic numbers"
 .IP - 2
 Whitespace (blanks, TABs, CRs, LFs).
@@ -21,18 +21,48 @@ A height, again in ASCII decimal.
 .IP - 2
 Whitespace.
 .IP - 2
-The maximum color-component value, again in ASCII decimal.
+The maximum color value (Maxval), again in ASCII decimal.  Must be less
+than 65536.
 .IP - 2
-Whitespace.
+Newline or other single whitespace character.
 .IP - 2
-Width * height pixels, each three ASCII decimal values between 0 and the
-specified maximum value, starting at the top-left
-corner of the pixmap, proceeding in normal English reading order.
-The three values for each pixel represent red, green, and blue, respectively;
-a value of 0 means that color is off, and the maximum value means that color
-is maxxed out.
+A raster of Width * Height pixels, proceeding through the image in
+normal English reading order.  Each pixel is a triplet of samples
+reprenting, respectively, red, green, and blue intensity.  Each sample
+is a number ranges from 0 through Maxval, with 0 being the intensity
+of that color component in black, and Maxval being the intensity of
+that color component in white.  The samples are in the following order
+for each pixel: red, green, blue.  Each sample is represented in pure
+binary by either 1 or 2 bytes.  If the Maxval is less than 256, it is
+1 byte.  Otherwise, it is 2 bytes.  The most significant byte is
+first.
 .IP - 2
-Characters from a "#" to the next end-of-line are ignored (comments).
+Characters from a "#" to the next end-of-line, before the height line,
+are comments and are ignored.
+.PP
+Note that you can use
+.B pnmdepth
+To convert between a the format with 1 byte per sample and the one
+with 2 bytes per sample.
+.PP
+There is actually another version of the PPM format that is fairly rare:
+"plain" PPM format.  The format above, which generally considered the 
+normal one, is known as the "raw" PPM format.  See 
+.BR pbm (5)
+for some commentary on how plain and raw formats relate to one another.
+.PP
+The difference in the plain format is:
+.IP - 2
+The magic number is P3 instead of P6.
+.IP - 2
+Each sample in the raster is represented as an ASCII decimal number
+(of arbitrary size).
+.IP - 2
+Each sample in the raster has white space before and after it.  There must
+be at least one character of white space between any two samples, but there
+is no maximum.  There is no particular separation of one pixel from another --
+just the required separation between the blue sample of one pixel from the
+red sample of the next pixel.
 .IP - 2
 No line should be longer than 70 characters.
 .PP
@@ -50,30 +80,9 @@ P3
 .PP
 Programs that read this format should be as lenient as possible,
 accepting anything that looks remotely like a pixmap.
-.PP
-There is also a variant on the format, available
-by setting the RAWBITS option at compile time.  This variant is
-different in the following ways:
-.IX RAWBITS
-.IP - 2
-The "magic number" is "P6" instead of "P3".
-.IP - 2
-The pixel values are stored as plain bytes, instead of ASCII decimal.
-.IP - 2
-Whitespace is not allowed in the pixels area, and only a single character
-of whitespace (typically a newline) is allowed after the maxval.
-.IP - 2
-The files are smaller and many times faster to read and write.
-.PP
-Note that this raw format can only be used for maxvals less than
-or equal to 255.
-If you use the
-.I ppm 
-library and try to write a file with a larger maxval,
-it will automatically fall back on the slower but more general plain
-format.
+
 .SH "SEE ALSO"
-giftoppm(1), gouldtoppm(1), ilbmtoppm(1), imgtoppm(1), mtvtoppm(1),
+giftopnm(1), gouldtoppm(1), ilbmtoppm(1), imgtoppm(1), mtvtoppm(1),
 pcxtoppm(1), pgmtoppm(1), pi1toppm(1), picttoppm(1), pjtoppm(1), qrttoppm(1),
 rawtoppm(1), rgb3toppm(1), sldtoppm(1), spctoppm(1), sputoppm(1), tgatoppm(1),
 ximtoppm(1), xpmtoppm(1), yuvtoppm(1),

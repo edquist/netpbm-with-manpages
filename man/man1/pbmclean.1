@@ -5,7 +5,8 @@ pbmclean - flip isolated pixels in portable bitmap
 pbmclean [-connect] [pbmfile]
 .SH DESCRIPTION
 Reads a portable bitmap as input. Outputs a portable bitmap with every 
-pixel which has less than \fIconnect\fR identical neighbours inverted.
+pixel which has less than \fIconnect\fR (default 1)
+identical neighbours inverted.
 Pbmclean can be used to clean up "snow" on bitmap images.
 .SH "SEE ALSO"
 pbm(5)
