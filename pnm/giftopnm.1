@@ -21,17 +21,19 @@ and then convert those using
 .BR giftopnm .
 .IX GIF
 
-If the image identifies a transparent background color (i.e. a color that
-a user of the image should treat as transparent in the event that the 
-image is overlaid over another), 
+A GIF image contains rectangular pixels.  They all have the same
+aspect ratio, but may not be square (it's actually quite unusual for
+them not to be square, but it could happen).  The pixels of a Netpbm
+image are always square.  Because of the computational complexity to 
+do otherwise, 
 .B giftopnm
-issues a message telling you what color that is when you use the
-.B -verbose
-option.  You can then use
-.B ppmcolormask
-to create a PGM file representing a transparency mask and use that PGM
-file with other Netpbm programs to effect transparency.
-
+converts a GIF image to a Netpbm image pixel-for-pixel.
+This means if the GIF pixels are not square, the Netpbm output image has
+the wrong aspect ratio.  In this case, 
+.B giftopnm
+issues an informational message telling you to run 
+.B pnmscale
+to correct the output.
 
 .SH OPTIONS
 .TP

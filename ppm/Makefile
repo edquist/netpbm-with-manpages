@@ -5,7 +5,7 @@ include $(BUILDDIR)/Makefile.config
 LIBROOT = ppm
 LIBPPM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 15
+MIN = 16
 
 PGMDIR = $(BUILDDIR)/pgm
 LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
@@ -52,7 +52,7 @@ MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
 
 MATHBINARIES = ppmcie ppmforge ppmlabel ppmntsc ppmpat ppmqvga ppmtomap
 BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES) 
-SCRIPTS = ppmquantall ppmshadow ppmfade
+SCRIPTS = ppmfade ppmrainbow ppmquantall ppmshadow
 
 OBJECTS = $(patsubst %, %.o, $(BINARIES))
 

@@ -9,7 +9,7 @@ pnmtopng - convert a portable anymap into a Portable Network Graphics file
 [-interlace]
 [-alpha file]
 .br
-[-transparent color]
+[-transparent [=]color]
 [-background color]
 [-gamma value]
 .br
@@ -62,12 +62,32 @@ a transparency index, it will be used, since this should result in a smaller
 image file.
 .TP
 .B -transparent color
-Allows to make
-.I one
-particular color fully transparent. The format to specify the color is either
-(when for example orange) "1.0,0.5,0.0", where the values are floats between 
-zero and one, or with the syntax "#RGB", "#RRGGBB" or "#RRRRGGGGBBBB" where 
-R, G and B are hexa-decimal numbers.
+.B ppmtogif
+marks the specified color as transparent in the PNG image.
+
+You specify the color as in
+.BR ppmmake (1).  E.g.
+.B red
+or
+.BR rgb:ff/00/0d .
+If the color you specify is not present in the image, 
+.B pnmtopnm
+selects instead the color in the image that is closest to the one you
+specify.  Closeness is measured as a cartesian distance between colors
+in RGB space.  If multiple colors are equidistant, 
+.B pnmtopnm
+chooses one of them arbitrarily.
+
+However, if you prefix your color specification with "=", e.g.
+
+.B -transparent =red
+
+Only the exact color you specify will be transparent.  If that color does
+not appear in the image, there will be no transparency.  
+.B pnmtopng
+issues an information message when this is the case.
+
+
 .TP
 .B -background color
 To create a background color chunck in the 

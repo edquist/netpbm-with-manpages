@@ -1,6 +1,6 @@
 
                            N E T P B M
-                           Release 9.15
+                           Release 9.16  
 
 Netpbm is a toolkit for manipulation of graphic images, including
 conversion of images between a variety of different formats.  There
@@ -15,9 +15,9 @@ of what the package does.
 
 The package is intended to be portable to many platforms. It has, at
 least at one time, been tested under various Unix-based systems,
-Windows, VMS and Amiga OS.  The maintainer uses and builds it on a
-platform that consists (in relevant part) mainly of GNU software (you
-probably know this kind of system by the name "Linux").
+Windows, Mac OS X, VMS and Amiga OS.  The maintainer uses and builds
+it on a platform that consists (in relevant part) mainly of GNU
+software (you probably know this kind of system by the name "Linux").
 
 The goal of Netpbm is to be a single source for all the primitive
 graphics utilities, especially converters, one might need.  So if you
@@ -75,13 +75,8 @@ them himself, he can help you.  And if there is a problem with a
 prerequisite package that its own maintainer cannot fix, it may be
 possible to ship a fix with Netpbm.
 
-Ordinarily, the Tiff library would be a prerequisite for building the
-Tiff tools, but we have included a complete version of the Tiff
-library in Netpbm.  The main reason we did this is to make it easier
-for you to build, particularly in a way compatible with Netpbm.  The
-automatic configuration tool that comes with the regular distribution
-of the library has bugs.  The official source for the Tiff library is
-http://www.libtiff.org.
+To build pnmtotiff or tifftopnm or pnmtotiffcmyk, you need the Tiff
+library.  You can get it from http://www.libtiff.org.
 
 To build ppmtojpeg or jpegtopnm, you need the JPEG/JFIF library from
 the Independent JPEG Group (IJG).  You can get it at
@@ -89,10 +84,13 @@ ftp://ftp.uu.net/graphics/jpeg.  See http://www.ijg.org for more
 information.  You need Release 6 or better.  With Release 5, Netpbm
 build fails with undefined jpeg symbols.
 
-If you want the tiff programs to be able to deal with JPEG-compressed
-tiff files, you need the jpeg library (above).  If you don't have the
-jpeg library, you must specify so in Makefile.config or you won't be
-able to build the tiff tools at all.
+You may also need the JPEG library to build the Tiff converters.  If
+your Tiff library references a shared JPEG library, then you do.  The
+Tiff library may also include a static copy of the JPEG library, in
+which case you won't need a separate JPEG library.  Or it may have
+been built without any JPEG compression capability, in which case you
+won't need a separate JPEG library, but the Tiff converters won't be
+able to handle Tiff with JPEG compression.
 
 The same goes for Ppmtompeg.  You need the jpeg library if you want to
 create MPEGs from JPEGs (without the loss of quality that comes with
@@ -269,21 +267,17 @@ file by doing a catman -w -M <directory>, or makewhatis -w, or
 whatever the equivalent is on your system.  Without Whatis, you may
 have a hard time finding the Netpbm tools you have installed.
 
-There is a patch to Zgv 5.0 to allow it to work with the newer Netbpm
-formats with maxval > 255.  If you have Zgv 5.1 or later, you don't
-need it.  The patch is in the Netpbm source directory as
-zgv_bigmaxval.patch.  Zgv is a graphics file viewer.  See below.
 
 
 INSTALLATION - SHARED LIBRARIES
 -------------------------------
 
-There are over 180 programs in the Netpbm package and they do a lot of 
-common things.  In order to avoid the expense of copying the code for 
+There are over 220 programs in the Netpbm package and they do a lot of
+common things.  In order to avoid the expense of copying the code for
 those common things into every program, Netpbm places it in 4 shared
-libraries:  libpbm, libpgm, libppm, and libpnm.  There is also a libtiff
-shared library that comes with Netpbm.  When you invoke a Netpbm program,
-your system notices that it needs these libraries and accesses them too.
+libraries: libpbm, libpgm, libppm, and libpnm.  When you invoke a
+Netpbm program, your system notices that it needs these libraries and
+accesses them too.
 
 The tricky part of installing the shared (runtime) libraries is
 telling your system where to find them in the event that you invoke a
@@ -313,8 +307,8 @@ INSTALLATION WITHOUT SHARED LIBRARIES
 Since shared libraries can be such a pain, and in fact some systems
 don't even have them, you can build Netpbm with static libraries
 instead.  Just answer "static" to the static/shared question when you
-run 'configure' (if you don't use 'configure', set NETPBMLIBSUFFIX and
-LIBTIFFSUFFIX as directed in Makefile.config).
+run 'configure' (if you don't use 'configure', set NETPBMLIBTYPE as
+directed in Makefile.config).
 
 If you do this, you probably want to do a merge build instead of the
 normal build:

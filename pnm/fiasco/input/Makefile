@@ -9,7 +9,8 @@ INCLUDE = -I.. -I../lib -I../codec
 all: libfiasco_input.a
 
 libfiasco_input.a: $(OBJECTS)
-	ar -rc $@ $(OBJECTS)
+	$(AR) -rc $@ $(OBJECTS)
+	$(RANLIB) $@
 
 .PHONY: clean
 clean: clean.common

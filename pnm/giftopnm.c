@@ -92,24 +92,28 @@ parse_command_line(int argc, char ** argv,
 
 
 
-static struct {
-       unsigned int    Width;
-       unsigned int    Height;
-       unsigned char   ColorMap[3][MAXCOLORMAPSIZE];
-       unsigned int    BitPixel;
-       unsigned int    ColorResolution;
-       unsigned int    Background;
-       unsigned int    AspectRatio;
+struct GifScreen {
+    unsigned int    Width;
+    unsigned int    Height;
+    unsigned char   ColorMap[3][MAXCOLORMAPSIZE];
+    unsigned int    ColorMapSize;
+    unsigned int    ColorResolution;
+    unsigned int    Background;
+    unsigned int    AspectRatio;
+        /* Aspect ratio of each pixel, times 64, minus 15.  (i.e. 1 => 1:4).
+           But Zero means 1:1.
+        */
+    int      has_gray;  
+        /* Boolean: global colormap has at least one gray color
+           (not counting black and white) 
+        */
+    int      has_color;
+        /* Boolean: global colormap has at least one non-gray,
+           non-black, non-white color 
+        */
+};
 
-       int      has_gray;  
-           /* Boolean: global colormap has at least one gray color
-              (not counting black and white) 
-           */
-       int      has_color;
-           /* Boolean: global colormap has at least one non-gray,
-              non-black, non-white color 
-           */
-} GifScreen;
+static struct GifScreen GifScreen;
 
 static struct {
        int     transparent;
@@ -186,9 +190,7 @@ do_comment_extension(FILE *fd) {
 
 
 static int
-DoExtension(fd, label)
-FILE   *fd;
-int    label;
+DoExtension(FILE * const fd, int const label)
 {
        static char     buf[256];
        char            *str;
@@ -364,10 +366,12 @@ transparency_message(int transparent_index,
         if (transparent_index == -1)
             pm_message("no transparency");
         else
-            pm_message("transparent background color: rgb:%02x/%02x/%02x",
+            pm_message("transparent background color: rgb:%02x/%02x/%02x "
+                       "Index %d",
                        cmap[CM_RED][transparent_index],
                        cmap[CM_GREEN][transparent_index],
-                       cmap[CM_BLUE][transparent_index]
+                       cmap[CM_BLUE][transparent_index],
+                       transparent_index
                 );
     }
 }
@@ -423,124 +427,159 @@ output_alpha(FILE *alpha_file, pixel ** const image,
 
 
 static void
+readGifHeader(FILE * const gifFile, struct GifScreen * const GifScreenP) {
+/*----------------------------------------------------------------------------
+   Read the header off the file gifFile, which is present positioned to the 
+   beginning of a GIF file.  Return the info from it as *GifScreenP.
+-----------------------------------------------------------------------------*/
+    unsigned char   buf[16];
+    char     version[4];
+
+
+    if (! ReadOK(gifFile,buf,6))
+        pm_error("error reading magic number" );
+    
+    if (strncmp((char *)buf,"GIF",3) != 0)
+        pm_error("not a GIF file" );
+    
+    strncpy(version, (char *)buf + 3, 3);
+    version[3] = '\0';
+    
+    if (verbose)
+        pm_message("GIF format version is '%s'", version);
+    
+    if ((strcmp(version, "87a") != 0) && (strcmp(version, "89a") != 0))
+        pm_error("bad version number, not '87a' or '89a'" );
+    
+    if (! ReadOK(gifFile,buf,7))
+        pm_error("failed to read screen descriptor" );
+    
+    GifScreenP->Width           = LM_to_uint(buf[0],buf[1]);
+    GifScreenP->Height          = LM_to_uint(buf[2],buf[3]);
+    GifScreenP->ColorMapSize    = 2<<(buf[4]&0x07);
+    GifScreenP->ColorResolution = (((buf[4]&0x70)>>3)+1);
+    GifScreenP->Background      = buf[5];
+    GifScreenP->AspectRatio     = buf[6];
+
+    if (verbose) {
+        pm_message("GIF Width = %d GIF Height = %d "
+                   "Pixel aspect ratio = %d (%f:1)",
+                   GifScreenP->Width, GifScreenP->Height, 
+                   GifScreenP->AspectRatio, 
+                   GifScreenP->AspectRatio == 0 ? 
+                   1 : (GifScreenP->AspectRatio + 15) / 64.0);
+        pm_message("Colors = %d   Color Resolution = %d",
+                   GifScreenP->ColorMapSize, GifScreenP->ColorResolution);
+    }           
+    if (BitSet(buf[4], LOCALCOLORMAP)) {    /* Global Colormap */
+        ReadColorMap(gifFile, GifScreenP->ColorMapSize, GifScreenP->ColorMap,
+                     &GifScreenP->has_gray, &GifScreenP->has_color);
+        if (verbose) {
+            pm_message("Color map %s grays, %s colors", 
+                       GifScreenP->has_gray ? "contains" : "doesn't contain",
+                       GifScreenP->has_color ? "contains" : "doesn't contain");
+        }
+    }
+    
+    if (GifScreenP->AspectRatio != 0 && GifScreenP->AspectRatio != 49) {
+        float   r;
+        r = ( (float) GifScreenP->AspectRatio + 15.0 ) / 64.0;
+        pm_message("warning - input pixels are not square, "
+                   "but we are rendering them as square pixels "
+                   "in the output.  "
+                   "To fix the output, run it through "
+                   "'pnmscale -%cscale %g'",
+                   r < 1.0 ? 'x' : 'y',
+                   r < 1.0 ? 1.0 / r : r );
+    }
+}
+
+
+
+static void
 ConvertImages(FILE *fd, const int imageNumber, 
               FILE *imageout_file, FILE *alphafile) {
 
-       unsigned char   buf[16];
-       unsigned char   c;
-       unsigned char   localColorMap[3][MAXCOLORMAPSIZE];
-       int      useGlobalColormap;
-       int      bitPixel;
-       int      imageCount = 0;
-       char     version[4];
+    unsigned char   buf[16];
+    unsigned char   c;
+    unsigned char   localColorMap[3][MAXCOLORMAPSIZE];
+    int      useGlobalColormap;
+    int      imageCount = 0;
+       
+    readGifHeader(fd, &GifScreen);
 
-       if (! ReadOK(fd,buf,6))
-               pm_error("error reading magic number" );
+    for (;;) {
+        pixel **image;  /* The image, in libpnm format */
+        int cols, rows;  /* Dimensions of the image */
+        int      localColorMapSize;
 
-       if (strncmp((char *)buf,"GIF",3) != 0)
-               pm_error("not a GIF file" );
+        if (! ReadOK(fd,&c,1))
+            pm_error("EOF / read error on image data" );
 
-       strncpy(version, (char *)buf + 3, 3);
-       version[3] = '\0';
+        if (c == ';') {         /* GIF terminator */
+            if (imageCount < imageNumber)
+                pm_error("You requested Image %d, but "
+                         "only %d image%s found in file",
+                         imageNumber,
+                         imageCount, imageCount>1?"s":"" );
+            return;
+        }
 
-       if ((strcmp(version, "87a") != 0) && (strcmp(version, "89a") != 0))
-               pm_error("bad version number, not '87a' or '89a'" );
+        if (c == '!') {         /* Extension */
+            if (! ReadOK(fd,&c,1))
+                pm_error("EOF / "
+                         "read error on extension function code");
+            DoExtension(fd, c);
+            continue;
+        }
 
-       if (! ReadOK(fd,buf,7))
-               pm_error("failed to read screen descriptor" );
+        if (c != ',') {         /* Not a valid start character */
+            pm_message("bogus character 0x%02x, ignoring", (int) c );
+            continue;
+        }
 
-       GifScreen.Width           = LM_to_uint(buf[0],buf[1]);
-       GifScreen.Height          = LM_to_uint(buf[2],buf[3]);
-       GifScreen.BitPixel        = 2<<(buf[4]&0x07);
-       GifScreen.ColorResolution = (((buf[4]&0x70)>>3)+1);
-       GifScreen.Background      = buf[5];
-       GifScreen.AspectRatio     = buf[6];
+        ++imageCount;
 
-       if (BitSet(buf[4], LOCALCOLORMAP)) {    /* Global Colormap */
-           ReadColorMap(fd,GifScreen.BitPixel,GifScreen.ColorMap,
-                        &GifScreen.has_gray, &GifScreen.has_color);
-       }
+        if (! ReadOK(fd,buf,9))
+            pm_error("couldn't read left/top/width/height");
 
-       if (GifScreen.AspectRatio != 0 && GifScreen.AspectRatio != 49) {
-               float   r;
-               r = ( (float) GifScreen.AspectRatio + 15.0 ) / 64.0;
-               pm_message("warning - non-square pixels; "
-                          "to fix do a 'pnmscale -%cscale %g'",
-                   r < 1.0 ? 'x' : 'y',
-                   r < 1.0 ? 1.0 / r : r );
-       }
+        useGlobalColormap = ! BitSet(buf[8], LOCALCOLORMAP);
 
-       for (;;) {
-           pixel **image;  /* The image, in libpnm format */
-           int cols, rows;  /* Dimensions of the image */
+        localColorMapSize = 1<<((buf[8]&0x07)+1);
 
-               if (! ReadOK(fd,&c,1))
-                       pm_error("EOF / read error on image data" );
+        cols = LM_to_uint(buf[4],buf[5]);
+        rows = LM_to_uint(buf[6],buf[7]);
 
-               if (c == ';') {         /* GIF terminator */
-                       if (imageCount < imageNumber)
-                           pm_error("You requested Image %d, but "
-                                    "only %d image%s found in file",
-                                    imageNumber,
-                                    imageCount, imageCount>1?"s":"" );
-                       return;
-               }
+        image = pnm_allocarray(cols, rows);
+        if (!image)
+            pm_error("couldn't alloc space for image" );
 
-               if (c == '!') {         /* Extension */
-                       if (! ReadOK(fd,&c,1))
-                           pm_error("OF / "
-                                    "read error on extension function code");
-                       DoExtension(fd, c);
-                       continue;
-               }
+        if (! useGlobalColormap) {
+            int has_gray, has_color;
 
-               if (c != ',') {         /* Not a valid start character */
-                   pm_message("bogus character 0x%02x, ignoring", (int) c );
-                   continue;
-               }
+            ReadColorMap(fd, localColorMapSize, localColorMap, 
+                         &has_gray, &has_color);
+            transparency_message(Gif89.transparent, localColorMap);
+            ReadImage(fd, image, cols, rows, localColorMap, 
+                      BitSet(buf[8], INTERLACE));
+            if (imageCount == imageNumber)
+                WritePnm(imageout_file, image, cols, rows,
+                         has_gray, has_color);
+            output_alpha(alphafile, image, cols, rows, 
+                         Gif89.transparent, localColorMap);
+        } else {
+            transparency_message(Gif89.transparent, GifScreen.ColorMap);
+            ReadImage(fd, image, cols, rows, GifScreen.ColorMap, 
+                      BitSet(buf[8], INTERLACE));
+            if (imageCount == imageNumber)
+                WritePnm(imageout_file, image, cols, rows,
+                         GifScreen.has_gray, GifScreen.has_color);
+            output_alpha(alphafile, image, cols, rows, 
+                         Gif89.transparent, GifScreen.ColorMap);
+        }
 
-               ++imageCount;
-
-               if (! ReadOK(fd,buf,9))
-                       pm_error("couldn't read left/top/width/height");
-
-               useGlobalColormap = ! BitSet(buf[8], LOCALCOLORMAP);
-
-               bitPixel = 1<<((buf[8]&0x07)+1);
-
-               cols = LM_to_uint(buf[4],buf[5]);
-               rows = LM_to_uint(buf[6],buf[7]);
-
-               image = pnm_allocarray(cols, rows);
-               if (!image)
-                   pm_error("couldn't alloc space for image" );
-
-               if (! useGlobalColormap) {
-                   int has_gray, has_color;
-
-                   ReadColorMap(fd, bitPixel, localColorMap, 
-                                &has_gray, &has_color);
-                   transparency_message(Gif89.transparent, localColorMap);
-                   ReadImage(fd, image, cols, rows, localColorMap, 
-                             BitSet(buf[8], INTERLACE));
-                   if (imageCount == imageNumber)
-                       WritePnm(imageout_file, image, cols, rows,
-                                has_gray, has_color);
-                   output_alpha(alphafile, image, cols, rows, 
-                                Gif89.transparent, localColorMap);
-               } else {
-                   transparency_message(Gif89.transparent, GifScreen.ColorMap);
-                   ReadImage(fd, image, cols, rows, GifScreen.ColorMap, 
-                             BitSet(buf[8], INTERLACE));
-                   if (imageCount == imageNumber)
-                       WritePnm(imageout_file, image, cols, rows,
-                                GifScreen.has_gray, GifScreen.has_color);
-                   output_alpha(alphafile, image, cols, rows, 
-                                Gif89.transparent, GifScreen.ColorMap);
-               }
-
-               pnm_freearray(image, rows);
-       }
+        pnm_freearray(image, rows);
+    }
 }
 
 

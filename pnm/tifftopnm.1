@@ -6,7 +6,7 @@ tifftopnm \- convert a TIFF file into a portable anymap
 .B tifftopnm
 \fR[\fB--alphaout=\fR{\fIalpha-filename\fR,\fB-\fR}]
 .RB [ --headerdump ]
-.I tiff-filename
+.RI [ tiff-filename ]
 
 .SH DESCRIPTION
 Reads a TIFF file as input.
@@ -54,9 +54,11 @@ it seriously and produce a matching output maxval.
 
 The 
 .I tiff-filename
-argument names the regular file that contains the Tiff image.  You
-cannot use Standard Input or any other special file because the Tiff
-library must be able to perform seeks on it.
+argument names the regular file that contains the Tiff image.  
+If you specify "-" or don't specify this argument, 
+.B tfftopnm
+uses Standard Input. In either case, the file must be seekable.  That
+means no pipe, but any regular file is fine.
 
 .SH OPTIONS
 .TP

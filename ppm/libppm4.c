@@ -17,10 +17,13 @@ static void canonstr ARGS((char* str));
 static void
 canonstr( str )
     char* str;
-    {
+{
     while ( *str != '\0' )
         {
-        if ( *str == ' ' )
+	/* Modification by Arjen Bax, 2001-06-21: delete all whitespace,
+	 * including carriage returns originating from MSDOS line ends.
+	 */
+	if ( isspace(*str) )
             {
             (void) strcpy( str, &(str[1]) );
             continue;
@@ -29,7 +32,7 @@ canonstr( str )
             *str = tolower( *str );
         ++str;
         }
-    }
+}
 
 static FILE *
 open_colorname_file(const int must_open) {
@@ -53,7 +56,7 @@ open_colorname_file(const int must_open) {
         */
         if ((f = fopen(RGB_DB1, "r")) == NULL &&
             (f = fopen(RGB_DB2, "r")) == NULL &&
-            (f = fopen( RGB_DB3, "r")) == NULL && must_open) {
+            (f = fopen(RGB_DB3, "r")) == NULL && must_open) {
             pm_error("can't open color names database file named "
                      "%s, %s, or %s "
                      "and Environment variable %s not set.  Set %s to "
@@ -72,11 +75,18 @@ open_colorname_file(const int must_open) {
 }
 
 
+
+struct colorfile_entry {
+    long r, g, b;
+    char * colorname;
+};
+
+
+
 static int
-colorget(long * const r_p, long * const g_p, long * const b_p, 
-         char ** const colorname_p, FILE *f) {
+colorget(struct colorfile_entry * const ceP, FILE * const f) {
 /*----------------------------------------------------------------------------
-   Get next color entry from the color name database file 'f'.a
+   Get next color entry from the color name database file 'f'.
 
    If eof or error, return FALSE;  Else, return TRUE.
 
@@ -89,14 +99,15 @@ colorget(long * const r_p, long * const g_p, long * const b_p,
     got_one = FALSE;  /* initial value */
     while (!got_one && fgets(buf, sizeof(buf), f ) != NULL) {
         if (buf[0] != '\0' && buf[0] != '!' && buf[0] != '#') {
-            if (sscanf(buf, "%ld %ld %ld %[^\n]", r_p, g_p, b_p, colorname) 
+            if (sscanf(buf, "%ld %ld %ld %[^\n]", 
+                       &ceP->r, &ceP->g, &ceP->b, colorname) 
                 != 4 ) 
                 pm_message("can't parse color names database line - \"%s\"", 
                            buf);
             else got_one = TRUE;
         }
     }
-    *colorname_p = colorname;
+    ceP->colorname = colorname;
     return (got_one);
 }
 
@@ -189,7 +200,8 @@ ppm_parsecolor( colorname, maxval )
         for ( i = 0, ++cp; *cp != '\0'; ++i, ++cp )
             b = b * 16 + hexit[(int)*cp];
         b = rgbnorm( b, lmaxval, i, colorname );
-        if ( r < 0 || r > lmaxval || g < 0 || g > lmaxval || b < 0 || b > lmaxval )
+        if ( r < 0 || r > lmaxval || g < 0 || g > lmaxval 
+             || b < 0 || b > lmaxval )
             pm_error( inval, colorname );
         }
     else if ( strncmp( colorname, "rgbi:", 5 ) == 0 )
@@ -199,8 +211,10 @@ ppm_parsecolor( colorname, maxval )
 
         if ( sscanf( colorname, "rgbi:%f/%f/%f", &fr, &fg, &fb ) != 3 )
             pm_error( inval, colorname );
-        if ( fr < 0.0 || fr > 1.0 || fg < 0.0 || fg > 1.0 || fb < 0.0 || fb > 1.0 )
-            pm_error( "invalid color specifier - \"%s\" - values must be between 0.0 and 1.0", colorname );
+        if ( fr < 0.0 || fr > 1.0 || fg < 0.0 || fg > 1.0 
+             || fb < 0.0 || fb > 1.0 )
+            pm_error( "invalid color specifier - \"%s\" - "
+                      "values must be between 0.0 and 1.0", colorname );
         r = fr * lmaxval;
         g = fg * lmaxval;
         b = fb * lmaxval;
@@ -208,9 +222,9 @@ ppm_parsecolor( colorname, maxval )
     else if ( colorname[0] == '#' )
         {
         /* It's an old-X11-style hexadecimal rgb specifier. */
-        switch ( strlen( colorname ) )
+        switch ( strlen( colorname ) - 1 /* (Number of hex digits) */ )
             {
-            case 4:
+            case 3:
             r = hexit[(int)colorname[1]];
             g = hexit[(int)colorname[2]];
             b = hexit[(int)colorname[3]];
@@ -219,7 +233,7 @@ ppm_parsecolor( colorname, maxval )
             b = rgbnorm( b, lmaxval, 1, colorname );
             break;
 
-            case 7:
+            case 6:
             r = ( hexit[(int)colorname[1]] << 4 ) + hexit[(int)colorname[2]];
             g = ( hexit[(int)colorname[3]] << 4 ) + hexit[(int)colorname[4]];
             b = ( hexit[(int)colorname[5]] << 4 ) + hexit[(int)colorname[6]];
@@ -228,7 +242,7 @@ ppm_parsecolor( colorname, maxval )
             b = rgbnorm( b, lmaxval, 2, colorname );
             break;
 
-            case 10:
+            case 9:
             r = ( hexit[(int)colorname[1]] << 8 ) +
               ( hexit[(int)colorname[2]] << 4 ) +
                 hexit[(int)colorname[3]];
@@ -243,7 +257,7 @@ ppm_parsecolor( colorname, maxval )
             b = rgbnorm( b, lmaxval, 3, colorname );
             break;
 
-            case 13:
+            case 12:
             r = ( hexit[(int)colorname[1]] << 12 ) + 
               ( hexit[(int)colorname[2]] << 8 ) +
                 ( hexit[(int)colorname[3]] << 4 ) + hexit[(int)colorname[4]];
@@ -261,7 +275,8 @@ ppm_parsecolor( colorname, maxval )
             default:
             pm_error( inval, colorname );
             }
-        if ( r < 0 || r > lmaxval || g < 0 || g > lmaxval || b < 0 || b > lmaxval )
+        if ( r < 0 || r > lmaxval || g < 0 || g > lmaxval 
+             || b < 0 || b > lmaxval )
             pm_error( inval, colorname );
         }
     else if ( ( colorname[0] >= '0' && colorname[0] <= '9' ) ||
@@ -272,8 +287,10 @@ ppm_parsecolor( colorname, maxval )
 
         if ( sscanf( colorname, "%f,%f,%f", &fr, &fg, &fb ) != 3 )
             pm_error( inval, colorname );
-        if ( fr < 0.0 || fr > 1.0 || fg < 0.0 || fg > 1.0 || fb < 0.0 || fb > 1.0 )
-            pm_error( "invalid color specifier - \"%s\" - values must be between 0.0 and 1.0", colorname );
+        if ( fr < 0.0 || fr > 1.0 || fg < 0.0 || fg > 1.0 
+             || fb < 0.0 || fb > 1.0 )
+            pm_error( "invalid color specifier - \"%s\" - "
+                      "values must be between 0.0 and 1.0", colorname );
         r = fr * lmaxval;
         g = fg * lmaxval;
         b = fb * lmaxval;
@@ -282,36 +299,39 @@ ppm_parsecolor( colorname, maxval )
         {
         /* Must be a name from the X-style rgb file. */
         FILE* f;
-        char *this_colorname;
+        struct colorfile_entry colorfile_entry;
         int gotit;
 
         f = open_colorname_file(TRUE);  /* exits if error */
         canonstr( colorname );
         gotit = FALSE;
-        while ( !gotit && colorget( &r, &g, &b, &this_colorname, f ) ) {
-            canonstr( this_colorname );
-            if ( strcmp( colorname, this_colorname ) == 0 )
+        while ( !gotit && colorget( &colorfile_entry, f ) ) {
+            canonstr( colorfile_entry.colorname );
+            if ( strcmp( colorname, colorfile_entry.colorname ) == 0 )
                 gotit = TRUE;
         }
-        (void) fclose( f );
+        fclose( f );
 
         if (!gotit)
             pm_error( "unknown color - \"%s\"", colorname );
 
         /* Rescale from [0..255] if necessary. */
-        if ( lmaxval != 255 )
-            {
-            r = r * lmaxval / 255;
-            g = g * lmaxval / 255;
-            b = b * lmaxval / 255;
-            }
+        if ( lmaxval != 255 ) {
+            r = colorfile_entry.r * lmaxval / 255;
+            g = colorfile_entry.g * lmaxval / 255;
+            b = colorfile_entry.b * lmaxval / 255;
+        } else {
+            r = colorfile_entry.r;
+            g = colorfile_entry.g;
+            b = colorfile_entry.b;
         }
-
+        }
+    
     PPM_ASSIGN( p, r, g, b );
     return p;
     }
 
-static char colorname[200];
+
 
 #if __STDC__
 char*
@@ -326,6 +346,7 @@ ppm_colorname( colorP, maxval, hexok )
     {
     int r, g, b;
     FILE* f;
+    static char colorname[200];
 
     if ( maxval == 255 )
         {
@@ -342,19 +363,18 @@ ppm_colorname( colorP, maxval, hexok )
 
     f = open_colorname_file(!hexok);
     if (f != NULL) {
-        long this_r, this_g, this_b;
-        char *this_colorname;
         int best_diff, this_diff;
+        struct colorfile_entry ce;
 
         best_diff = 32767;
-        while (colorget(&this_r, &this_g, &this_b, &this_colorname, f)) 
+        while (colorget(&ce, f)) 
         {
             this_diff = 
-                abs( r - this_r ) + abs( g - this_g ) + abs( b - this_b );
+                abs( r - ce.r ) + abs( g - ce.g ) + abs( b - ce.b );
             if ( this_diff < best_diff )
             {
                 best_diff = this_diff;
-                (void) strcpy( colorname, this_colorname );
+                (void) strcpy( colorname, ce.colorname );
             }
         }
         (void) fclose( f );

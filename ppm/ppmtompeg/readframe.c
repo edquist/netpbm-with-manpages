@@ -117,6 +117,14 @@
 #define _POSIX_SOURCE 1
 #define _POSIX_C_SOURCE 2
     /* This makes sure popen() and pclose() are in stdio.h */
+/*
+   On some systems, all the POSIX declarations we need are there without
+   _POSIX_SOURCE, so we just undefine it.
+*/
+#if defined(__OpenBSD__) || defined(__bsdi__)
+#undef _POSIX_SOURCE
+#undef _POSIX_C_SOURCE
+#endif
 
 /*==============*
  * HEADER FILES *

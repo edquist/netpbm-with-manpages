@@ -9,7 +9,8 @@ INCLUDE = -I.. -I../lib -I../codec
 all: libfiasco_output.a
 
 libfiasco_output.a: $(OBJECTS)
-	ar -rc $@ $(OBJECTS)
+	$(AR) -rc $@ $(OBJECTS)
+	$(RANLIB) $@
 
 all: $(OBJECTS)
 

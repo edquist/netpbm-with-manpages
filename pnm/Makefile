@@ -5,7 +5,7 @@ include $(BUILDDIR)/Makefile.config
 LIBROOT = pnm
 LIBPNM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 15
+MIN = 16
 
 PPMDIR = $(BUILDDIR)/ppm
 LIBPPM = libppm.$(NETPBMLIBSUFFIX)
@@ -17,7 +17,7 @@ PBMDIR = $(BUILDDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
 TIFFDIR = $(BUILDDIR)/libtiff
-LIBTIFF = libtiff.$(LIBTIFFSUFFIX)
+LIBTIFF = libtiff.$(NETPBMLIBSUFFIX)
 
 URTDIR = $(BUILDDIR)/urt
 LIBURT = librle.a
@@ -46,7 +46,48 @@ ifeq ($(JPEGLIB_DIR),NONE)
   JPEGLD =
 else
   JPEGLD = -L$(JPEGLIB_DIR) -ljpeg
+  ifeq ($(NEED_RUNTIME_PATH),Y)
+    JPEGLD += -R$(JPEGLIB_DIR)
+  endif
 endif
+
+ifeq ($(PNGLIB_DIR),NONE)
+  PNGLD =
+else
+  PNGLD = -L$(PNGLIB_DIR) -lpng
+  ifeq ($(NEED_RUNTIME_PATH),Y)
+    PNGLD += -R$(PNGLIB_DIR)
+  endif
+endif
+
+ifeq ($(URTLIB_DIR),NONE)
+  URTLD =
+else
+  URTLD = -L$(URTLIB_DIR) -lrle
+  ifeq ($(NEED_RUNTIME_PATH),Y)
+    URTLD += -R$(URTLIB_DIR)
+  endif
+endif
+
+ifeq ($(TIFFLIB_DIR),NONE)
+  TIFFLD =
+else
+  TIFFLD = -L$(TIFFLIB_DIR) -ltiff
+  ifeq ($(NEED_RUNTIME_PATH),Y)
+    TIFFLD += -R$(TIFFLIB_DIR)
+  endif
+endif
+
+ifeq ($(ZLIB_DIR),NONE)
+  ZLD =
+else
+  ZLD = -L$(ZLIB_DIR) -lz
+  ifeq ($(NEED_RUNTIME_PATH),Y)
+    ZLD += -R$(ZLIB_DIR)
+  endif
+endif
+
+
 
 # We tend to separate out the build targets so that we don't have
 # any more dependencies for a given target than it really needs.
@@ -56,7 +97,7 @@ endif
 # build.
 
 PORTBINARIES =  fitstopnm gemtopnm giftopnm pamchannel pamcut \
-		pamfile pamtopnm \
+		pamfile pamoil pamtopnm \
 		pnmalias pnmarith pnmcat pnmcomp pnmconvol pnmcrop \
 		pnmcut pnmdepth pnmenlarge pnmfile pnmflip pnmhisteq \
 		pnmhistmap pnminterp pnminvert pnmmontage pnmpad pnmpaste \
@@ -132,23 +173,14 @@ endif
 	$(MAKE) -C jbig all
 	$(MAKE) -C pnmtopalm all
 
-ifeq ($(TIFFLIB_DIR),$(TIFFDIR))
-# We're using the internal Tiff library, so make sure it's built
-TIFFLIB_DEP = $(TIFFDIR)/$(LIBTIFF)
-else
-# It's user's own Tiff library, so if it doesn't exist now -- too bad.
-TIFFLIB_DEP = 
-endif
-
 # The Tiff library references math functions.
-tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o \
-  $(NETPBMLIBS) $(TIFFLIB_DEP) $(LIBOPT)
+tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
-	  -L$(TIFFLIB_DIR) -ltiff $(JPEGLD) -lm $(TIFFLIB_LDFLAGS) $(CDEBUG)
+	  $(TIFFLD) $(JPEGLD) -lm $(TIFFLIB_LDFLAGS) $(CDEBUG)
 
 pngtopnm pnmtopng: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
-	  -L$(PNGLIB_DIR) -lpng -L$(ZLIB_DIR) -lz -lm $(CDEBUG)
+	  $(PNGLD) $(ZLD) -lm $(CDEBUG)
 
 jpegtopnm: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) \
@@ -164,7 +196,7 @@ endif
 
 rletopnm pnmtorle: %: %.o $(NETPBMLIBS) $(LIBOPT) $(URTLIB_DEP)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
-	  -L$(URTLIB_DIR) -lrle $(CDEBUG)
+	  $(URTLD) $(CDEBUG)
 
 # And libraries.
 $(PBMDIR)/$(LIBPBM): FORCE
@@ -173,8 +205,6 @@ $(PGMDIR)/$(LIBPGM): FORCE
 	$(MAKE) -C $(PGMDIR) $(LIBPGM)
 $(PPMDIR)/$(LIBPPM): FORCE
 	$(MAKE) -C $(PPMDIR) $(LIBPPM)
-$(TIFFDIR)/$(LIBTIFF): FORCE
-	$(MAKE) -C $(TIFFDIR) $(LIBTIFF)
 $(URTDIR)/$(LIBURT): FORCE
 	$(MAKE) -C $(URTDIR) $(LIBURT)
 

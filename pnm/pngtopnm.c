@@ -347,12 +347,20 @@ FILE *tfp;
       strcpy (gamma_string, "");
     }
 
-    if (verbose)
-      pm_message ("reading a %d x %d image, %d bit%s %s%s%s%s",
+    if (verbose) {
+      pm_message ("reading a %dw x %dh image, %d bit%s %s%s%s%s",
 		  info_ptr->width, info_ptr->height,
 		  info_ptr->bit_depth, info_ptr->bit_depth > 1 ? "s" : "",
 		  type_string, alpha_string, gamma_string,
 		  info_ptr->interlace_type ? ", Adam7 interlaced" : "");
+      pm_message ("background {index, gray, red, green, blue} = "
+                  "{%d, %d, %d, %d, %d}",
+                  info_ptr->background.index,
+                  info_ptr->background.gray,
+                  info_ptr->background.red,
+                  info_ptr->background.green,
+                  info_ptr->background.blue);
+    }
   }
 
   png_image = (png_byte **)malloc (info_ptr->height * sizeof (png_byte*));

@@ -180,6 +180,9 @@ convert Fiasco (wfa) highly compressed format to Netpbm image
 .B hpcdtoppm    
 convert photo CD to PPM
 .TP
+.B pbmtonokia
+convert PBM to Nokia Smart Messaging Format (SMF)
+.TP
 .B pbmtowbmp    
 convert PBM to WAP (Wireless App Protocol) Wireless Bitmap
 .TP
@@ -335,6 +338,9 @@ convert PBM image to Postscript using lines
 .TP
 .B pbmtoepsi    
 convert a PBM image to encapsulated Postscript preview bitmap
+.TP
+.B pbmtopsg3
+convert PBM images to Postscript using G3 fax compression.
 .TP
 .B rawtopgm     
 convert raw grayscale bytes to PGM
@@ -515,8 +521,14 @@ create a blank PBM image of a specified size
 .B ppmmake       
 create a PPM image of a specified size and color
 .TP
+.B pgmramp       
+generate a grayscale ramp
+.TP
 .B ppmpat        
 create a pretty PPM image
+.TP
+.B ppmrainbow
+create a spectrum-like image with colors fading together.
 .TP
 .B pgmnoise      
 create a PGM image of white noise
@@ -588,7 +600,7 @@ perform arithmetic on two images
 concatenate images
 .TP              
 .B pnmpad        
-add borders to am image
+add borders to an image
 .TP              
 .B pnmcomp       
 create composite (overlay) of images
@@ -658,6 +670,12 @@ move pixels of PPM image a random amount
 .TP              
 .B pnmconvol     
 general MxN convolution on an image
+.TP
+.B rgb3toppm     
+combine three portable graymaps into one PPM
+.TP
+.B ppmtorgb3     
+separate a PPM into three portable graymaps
 .TP              
 .B pbmlife       
 apply Conway's rules of Life to a PBM image
@@ -686,9 +704,6 @@ edge-detect a PGM image
 .B pgmenhance    
 edge-enhance a PGM image
 .TP
-.B pgmramp       
-generate a grayscale ramp
-.TP
 .B pgmslice      
 print grayscale values for a row or column of a PGM image
 .TP
@@ -703,12 +718,6 @@ print a histogram of a PPM
 .TP
 .B ppmtomap      
 generate a map of all colors in an image
-.TP
-.B rgb3toppm     
-combine three portable graymaps into one PPM
-.TP
-.B ppmtorgb3     
-separate a PPM into three portable graymaps
 
 .SS Miscellaneous
 
@@ -737,8 +746,8 @@ Bentleyize a PGM image
 .B pgmcrater     
 create cratered terrain by fractal forgery
 .TP
-.B pgmoil        
-turn a PGM image into an oil painting
+.B pamoil        
+turn a PNM or PAM image into an oil painting
 .TP
 .B ppmforge      
 fractal forgeries of clouds, planets, and starry skies
@@ -1026,7 +1035,16 @@ http://www.landfield.com/faqs/graphics/fileformats-faq/part3/section-24.html
   Windows Meta File (.WMF).  Libwmf converts from WMF to things like 
 Latex, PDF, PNG.  Some of these can be input to Netpbm.
 
+  Microsoft Word, RTF.  Microsoft keeps a proprietary hold on these formats.
+Any software you see that can handle them is likely to cost money.
 
+  Exif.  Exif is just JFIF (often imprecisely called JPEG) with a
+bunch of extra information in an APP1 marker.  It is used by most
+digital cameras.  See http://exif.org/ .  Netpbm's jpegtopnm handles
+these images just fine -- it just ignores the extra information.  To
+extract that information, use Exifdump
+(http://topo.math.u-psud.fr/~bousch/exifdump.py) or Jhead
+(http://www.sentex.net/~mwandel/jhead).
 
 
 

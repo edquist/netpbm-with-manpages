@@ -12,7 +12,8 @@ OBJECTS =  approx.o bintree.o coder.o coeff.o \
 all: libfiasco_codec.a
 
 libfiasco_codec.a: $(OBJECTS)
-	ar -rc $@ $(OBJECTS)
+	$(AR) -rc $@ $(OBJECTS)
+	$(RANLIB) $@
 
 .PHONY: clean
 clean: clean.common

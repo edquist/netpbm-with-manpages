@@ -299,7 +299,6 @@ main(int argc, char *argv[]) {
         gray    **alpha;
         int     alphaCols, alphaRows;
         xelval  alphaMax;
-        int     InvertFlag;
         struct cmdlineInfo cmdline;
         int originLeft, originTop;
 
@@ -338,7 +337,7 @@ main(int argc, char *argv[]) {
         composite(originLeft, originTop,
                   image, imageCols, imageRows, imageMax, imageType, 
                   cols, rows, maxval, type, 
-                  alpha, alphaMax, InvertFlag,
+                  alpha, alphaMax, cmdline.alphaInvert,
                   ifp, ofp);
 
         pm_close(ifp);

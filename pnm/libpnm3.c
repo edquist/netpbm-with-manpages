@@ -384,3 +384,14 @@ pnm_promoteformatrow( xelrow, cols, maxval, format, newmaxval, newformat )
 	    pm_error( "Invalid old format passed to pnm_promoteformatrow()" );
 	}
     }
+
+
+pixel
+xeltopixel(xel const inputxel) {
+    
+    pixel outputpixel;
+
+    PPM_ASSIGN(outputpixel, 
+               PNM_GET1(inputxel), PNM_GET1(inputxel), PNM_GET1(inputxel));
+    return outputpixel;
+}

@@ -45,6 +45,11 @@
 
 */
 
+/* Modifications by Arjen Bax, 2001-06-21: Remove black vertical line at right
+ * edge. Make craters wrap around the image (enables tiling of image).
+ */
+
+#include <assert.h>
 #include <math.h>
 #include "pgm.h"
 
@@ -85,6 +90,17 @@ static long ncraters = 50000L;	      /* Number of craters to generate */
 static double CdepthPower = 1.5;      /* Crater depth power factor */
 static double DepthBias = 0.707107;   /* Depth bias */
 
+static int modulo(int t, int n)
+{
+    int m;
+    assert(n>0);
+    m = t % n;
+    while (m<0) {
+	m+=n;
+    }
+    return m;
+}
+
 /*  INITSEED  --  Generate initial random seed, if needed.  */
 
 static void initseed()
@@ -110,7 +126,7 @@ static void gencraters()
     unsigned char *slopemap;   /* Slope to pixel map */
     gray *pixels;	       /* Pixel vector */
 
-#define Auxadr(x, y)  ((unsigned short *) (aux + ((((y)) * SCRX) + (x))))
+#define Auxadr(x, y)  &aux[modulo(y, SCRY)*SCRX+modulo(x, SCRX)]
 
     /* Acquire the elevation array and initialise it to mean
        surface elevation. */
@@ -155,16 +171,20 @@ static void gencraters()
 
 	/* If the crater is tiny, handle it specially. */
 
+#if 0
+	fprintf(stderr, "crater=%lu ", (unsigned long)l);
+	fprintf(stderr, "cx=%d ", cx);
+	fprintf(stderr, "cy=%d ", cy);
+	fprintf(stderr, "size=%g\n", g);
+#endif
+
 	if (g < 3) {
 
 	   /* Set pixel to the average of its Moore neighbourhood. */
 
-	    for (y = max(0, cy - 1); y <= min(SCRY - 1, cy + 1); y++) {
-		int sx = max(0, cx - 1);
-		unsigned short *a = Auxadr(sx, y);
-
-		for (x = sx; x <= min(SCRX - 1, cx + 1); x++) {
-		    amptot += *a++;
+	    for (y = cy - 1; y <= cy + 1; y++) {
+		for (x = cx - 1; x <= cx + 1; x++) {
+		    amptot += *Auxadr(x, y);
 		    npatch++;
 		}
 	    }
@@ -190,12 +210,9 @@ static void gencraters()
 	    gx = max(2, (g / 3));
 	    gy = max(2, g / 3);
 
-	    for (y = max(0, cy - gy); y <= min(SCRY - 1, cy + gy); y++) {
-		int sx = max(0, cx - gx);
-		unsigned short *a = Auxadr(sx, y);
-
-		for (x = sx; x <= min(SCRX - 1, cx + gx); x++) {
-		    amptot += *a++;
+	    for (y = cy - gy; y <= cy + gy; y++) {
+		for (x = cx-gx; x <= cx + gx; x++) {
+		    amptot += *Auxadr(x,y);
 		    npatch++;
 		}
 	    }
@@ -205,13 +222,11 @@ static void gencraters()
 	    g = gy;
 	    gx = max(2, g);
 
-	    for (y = max(0, cy - gy); y <= min(SCRY - 1, cy + gy); y++) {
-		int sx = max(0, cx - gx);
-		unsigned short *ax = Auxadr(sx, y);
+	    for (y = cy - gy; y <= cy + gy; y++) {
 		double dy = (cy - y) / (double) gy,
 		       dysq = dy * dy;
 
-		for (x = sx; x <= min(SCRX - 1, cx + gx); x++) {
+		for (x = cx - gx; x <= cx + gx; x++) {
 		    double dx = ((cx - x) / (double) gx),
 			   cd = (dx * dx) + dysq,
 			   cd2 = cd * 2.25,
@@ -230,9 +245,9 @@ static void gencraters()
 			     (1 / (1 - rollmin))) - (1 - rollmin)) / rollmin;
 		    iroll = 1 - roll;
 
-		    av = (axelev + cz) * iroll + (*ax + cz) * roll;
+		    av = (axelev + cz) * iroll + (*Auxadr(x,y) + cz) * roll;
 		    av = max(1000, min(64000, av));
-		    *ax++ = av;
+		    *Auxadr(x,y) = av;
 		}
 	    }
 	 }
@@ -273,14 +288,12 @@ static void gencraters()
     pixels = pgm_allocrow(SCRX);
 
     for (y = 0; y < SCRY; y++) {
-	unsigned short *ax = Auxadr(0, y);
 	gray *pix = pixels;
 
-	for (x = 0; x < SCRX - 1; x++) {
-	    int j = ax[1] - ax[0];
+	for (x = 0; x < SCRX; x++) {
+	    int j = *Auxadr(x+1, y) - *Auxadr(x, y);
 	    j = min(max(slopemin, j), slopemax);
 	    *pix++ = slopemap[j - slopemin];
-	    ax++;
 	}
 	pgm_writepgmrow(stdout, pixels, SCRX, RGBQuant, FALSE);
     }

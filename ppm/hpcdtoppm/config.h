@@ -9,6 +9,7 @@
 */
 
 
+#include "pm_config.h"
 
 /* define OWN_WRITE either here or by compiler-option if you don't want to use
    the pbmplus-routines for writing */

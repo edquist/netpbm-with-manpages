@@ -16,22 +16,15 @@
 #  this is typically a relative directory, and it must be relative to the
 #  make file that includes this file.  So it's normally "..".
 
+DEFAULT_TARGET = nonmerge
+#DEFAULT_TARGET = merge
+
 # Fiasco has some special requirements that make it fail to compile on
 # some systems, and since it isn't very important, just set this to "N"
 # and skip it on those systems unless you want to debug it and fix it.
 # OpenBSD:
 #BUILD_FIASCO = N
 BUILD_FIASCO = Y
-
-# STATICLIB = Y means to build the Netpbm and Tiff libraries (if
-# built) as static libraries instead of shared.  With static
-# libraries, you should consider doing a merge build ('make merge')
-# instead of the default to save disk space and memory.
-#
-# For cygwin, only static libraries work, so set STATICLIB = Y  .
-
-STATICLIB = N
-#STATICLIB = Y
 
 # The following are commands for the build process to use.  These values
 # do not get built into anything.
@@ -77,7 +70,7 @@ SYMLINK = ln -s
 # calls compress or pack.  Mantocat, included with Netpbm, is used on
 # systems which use man pages in the "cat" format.
 
-MANCP =	$(INSTALL) -m $(INSTALL_PERM_MAN)
+MANCP =	$(INSTALL) -c -m $(INSTALL_PERM_MAN)
 #DJGPP/Windows:
 #MANCP = $(SRCDIR)/mantocat
 
@@ -115,6 +108,18 @@ EXE =
   
 # linker options.  
 
+# On some systems you have to build into an executable the list of
+# directories where its dynamically linked libraries can be found at
+# run time.  This is typically done with a -R or --rpath linker
+# option.  Even on systems that don't require it, you might prefer to do
+# that rather than set up environment variables or configuration files
+# to tell the system where the libraries are.  A "Y" here means to put
+# the directory information in the executable at link time.
+
+# Solaris, SunOS, NetBSD:
+NEED_RUNTIME_PATH = N
+#NEED_RUNTIME_PATH = Y
+
 LDFLAGS =
 # Eunice users may want to use -noshare so that the executables can
 # run standalone:
@@ -129,14 +134,12 @@ LDFLAGS =
 #HP-UX:
 #LDFLAGS = -Wl,+b,/usr/pubsw/lib
 
-# Many systems, including SunOS and Solaris, and NetBSD, need options to 
-# tell where Netpbm libraries will be at runtime.  Even if you don't need
-# it, you may prefer to use it than to set up environment variables or 
-# configuration files at runtime to give the same information.
-# For a traditional linker:
-#LDFLAGS = -R$(INSTALLLIBS)
+ifeq ($(NEED_RUNTIME_PATH),Y)
 #If the linker is gcc (e.g. NetBSD):
-#LDFLAGS = -Wl,--rpath,$(INSTALLLIBS)
+#LDFLAGS += -Wl,--rpath,$(INSTALLLIBS)
+#Any other linker:
+LDFLAGS += -R$(INSTALLLIBS)
+endif
 
 # Linker options for created Netpbm shared libraries.
 
@@ -150,13 +153,19 @@ LDSHLIB = -shared -Wl,-soname,$(SONAME)
 #LDSHLIB = -nostart
 #LDSHLIB = -G
 # Solaris, SunOS with GNU Ld:
-# (You need -R here, as above, because the Netpbm
-# libraries depend on each other.  These systems have no soname option).
-#LDSHLIB = -shared -R$(INSTALLLIBS)
+# These systems have no soname option.
+#LDSHLIB = -shared
 # Solaris with Sun Ld:
 #LDSHLIB = -Wl,-B,dynamic,-G,-h,$(SONAME) 
 #Tru64:
 #LDSHLIB = -shared -expect_unresolved "*"
+
+ifeq ($(NEED_RUNTIME_PATH),Y)
+#If the linker is gcc (e.g. NetBSD):
+#LDSHLIB += -Wl,--rpath,$(INSTALLLIBS)
+#Any other linker:
+LDSHLIB += -R$(INSTALLLIBS)
+endif
 
 # On older systems, you have to make shared libraries out of position
 # independent code, so you need -fpic or fPIC here.  (The rule is: if
@@ -177,29 +186,33 @@ CFLAGS_SHLIB =
 #CFLAGS_SHLIB = -fpic
 #CFLAGS_SHLIB = -fPIC
 # Sun compiler:
-#CFLAGS_SHLIB = -kpic
-#CFLAGS_SHLIB = -kPIC
+#CFLAGS_SHLIB = -Kpic
+#CFLAGS_SHLIB = -KPIC
 
+# The following variables tell where your various libraries on which 
+# Netpbm depends live.  The xxxHDR_DIR variable is the directory in which
+# the interface headers for the library live (e.g. /usr/include) and
+# xxxLIB_DIR is the directory in which the link library (not necessarily
+# the library used at run time) lives, e.g. /usr/lib.  If you don't have
+# the library in question, use a value of NONE and the build will simply
+# skip the programs that require that library.  If the library is in your
+# compiler's/linker's default search path, it doesn't matter what you put
+# here.
 
-# The netpbm package contains a version of the Tiff library,
-# libtiff.  If you want to use your own, fill in the appropriate paths
-# below for the library and its interface headers
+# The TIFF library.  See above.  If you want to build the tiff
+# converters, you must have the tiff library already installed.
 
-# Put the location of the TIFF library here.  Netpbm comes with a version
-# of the TIFF library, so you can just specify the library in the Netpbm
-# source tree unless you want to use your own TIFF library.  If you 
-# specify the included TIFF library, 'make install' will also install it,
-# but otherwise will not.
-
-# Use the Tiff library included with Netpbm:
-TIFFHDR_DIR = $(SRCDIR)/libtiff
-TIFFLIB_DIR = $(SRCDIR)/libtiff
+TIFFLIB_DIR = /usr/lib
+TIFFHDR_DIR = /usr/include/libtiff
 #NetBSD:
-#TIFFHDR_DIR = $(LOCALBASE)/include
 #TIFFLIB_DIR = $(LOCALBASE)/lib
+#TIFFHDR_DIR = $(LOCALBASE)/include
 # OSF, Tru64:
-#TIFFHDR_DIR = /usr/local1/DEC/include
 #TIFFLIB_DIR = /usr/local1/DEC/lib
+#TIFFHDR_DIR = /usr/local1/DEC/include
+
+#TIFFLIB_DIR = NONE
+#TIFFHDR_DIR = NONE
 
 # If your Tiff library depends on libraries other than libc and libm, 
 # put the required linker options here.
@@ -207,23 +220,17 @@ TIFFLIB_LDFLAGS =
 # libtiff 3.5.5 with the lzw patch needs libz:
 #TIFFLIB_LDFLAGS = -lz
 
-# Put the location of your JPEG library here.
-# If you want to build the jpeg converters or tiff
-# converters that use jpeg compression in tiff files, you must have
-# the jpeg library already installed.  Put the locations of the link
-# library and the interface header files here.  If you do not have the
-# JPEG library, and still want to successully build everything else,
-# including non-JPEG versions of the tiff converters, put NONE for
-# these.
+# The JPEG library.  See above.  If you want to build the jpeg
+# converters you must have the jpeg library already installed.
 
-# Special note for people using an already-installed Tiff library:  If
-# your library was built with the JPEG stuff statically linked in, you
-# don't need the JPEG library and the tiff converters will still do jpeg.
-# If your library references a dynamic JPEG library, you must specify
-# at least JPEGLIB_DIR here, or the tiff converters will not build at
-# all.
+# Tiff files can use JPEG compression, so the Tiff library can reference
+# the JPEG library.  If your Tiff library references a dynamic JPEG 
+# library, you must specify at least JPEGLIB_DIR here, or the Tiff
+# converters will not build.  Note that your Tiff library may have the
+# JPEG stuff statically linked in, in which case you won't need 
+# JPEGLIB_DIR in order to build the Tiff converters.
 
-JPEGLIB_DIR = /usr/lib/jpeg
+JPEGLIB_DIR = /usr/lib
 JPEGHDR_DIR = /usr/include/jpeg
 # Netbsd:
 #JPEGLIB_DIR = ${LOCALBASE}/lib
@@ -239,13 +246,10 @@ JPEGHDR_DIR = /usr/include/jpeg
 #JPEGHDR_DIR = NONE
 
 
-# Put the location of your PNG library here.  If you want to build the
-# PNG converters you must have the PNG library already installed.  Put
-# the locations of the link library and the interface header files
-# here.  If you do not have the PNG library, and still want to
-# successully build everything else, put NONE for these.
+# The PNG library.  See above.  If you want to build the PNG
+# converters you must have the PNG library already installed.
 
-PNGLIB_DIR = /lib
+PNGLIB_DIR = /usr/lib
 PNGHDR_DIR = /usr/include/png
 # NetBSD:
 #PNGLIB_DIR = $(LOCALBASE)/lib
@@ -260,12 +264,12 @@ PNGHDR_DIR = /usr/include/png
 #PNGLIB_DIR = NONE
 #PNGHDR_DIR = NONE
 
-# Put the location of your zlib compression library here.  You need it
-# to build anything that needs the PNG library (see above).  If you 
-# selected NONE for the PNG library, it doesn't matter what you specify
-# here -- it won't get used.
+# The zlib compression library.  See above.  You need it to build
+# anything that needs the PNG library (see above).  If you selected
+# NONE for the PNG library, it doesn't matter what you specify here --
+# it won't get used.
 
-ZLIB_DIR = /lib
+ZLIB_DIR = /usr/lib
 ZHDR_DIR = /usr/include
 
 # And the Utah Raster Toolkit (aka URT aka RLE) library:
@@ -353,7 +357,7 @@ INSTALLMANUALS5 =	$(INSTALL_PREFIX)/man/man5
 SUFFIXMANUALS5 =	5
 
 # Specify the directory where you want the interface header files for
-# the Netpbm (and possibly Tiff) libraries installed.
+# the Netpbm libraries installed.
 
 INSTALLHDRS = $(INSTALL_PREFIX)/include
 
@@ -362,14 +366,29 @@ INSTALLHDRS = $(INSTALL_PREFIX)/include
 
 INSTALLDATA = $(INSTALL_PREFIX)/lib
 
+#NETPBMLIBTYPE tells the kind of libraries that will get built to hold the
+#Netpbm library functions.  The value is used only in make file tests.
+# "unix" means a unix-style shared library, typically named like libxyz.so.2.3
+NETPBMLIBTYPE = unixshared
+# "static" means a unix-style static library, (like libxyz.a)
+#NETPBMLIBTYPE = ar
+# "dll" means a Windows DLL shared library
+#NETPBMLIBTYPE = dll
+# "dylib" means a Darwin/Mac OS shared library
+#NETPBMLIBTYPE = dylib
 
-#NETPBMLIBSUFFIX is the suffix on the filename of the generated and installed
-#Netpbm libraries.  But you can't make it just anything, because there has to
-#be a rule in the makefiles to make whatever the filename turns out to be.
-#Only .a and .so work.
-# For static libraries:
-#NETPBMLIBSUFFIX = a
-#LIBTIFFSUFFIX = a
-# For shared libraries:
+#NETPBMLIBSUFFIX is the suffix used on whatever kind of library is 
+#selected above.  All this is used for is to construct library names.
+#The make files never examine the actual value.
 NETPBMLIBSUFFIX = so
-LIBTIFFSUFFIX = so
+# "a" is the suffix for unix-style static libraries.  Also for AIX shared
+# libraries.
+#NETPBMLIBSUFFIX = a
+# For HP-UX shared libraries:
+#NETPBMLIBSUFFIX = sl
+# Darwin/Mac OS shared library:
+#NETPBMLIBSUFFIX = dylib
+# Windows shared library:
+#NETPBMLIBSUFFIX = dll
+
+

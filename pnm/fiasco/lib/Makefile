@@ -10,7 +10,8 @@ INCLUDE = -I$(SRCDIR)/shhopt -I..
 all: libfiasco_lib.a
 
 libfiasco_lib.a: $(OBJECTS)
-	ar -rc $@ $(OBJECTS)
+	$(AR) -rc $@ $(OBJECTS)
+	$(RANLIB) $@
 
 .PHONY: clean
 clean: clean.common

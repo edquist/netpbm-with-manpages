@@ -404,8 +404,7 @@ parse_command_line(const int argc, char ** argv,
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
-    pm_optParseOptions2(&argc_parse, argv, opt, 0);
-        /* Uses and sets argc_parse, argv, + some of *cmdline_p and others. */
+    pm_optParseOptions2(&argc_parse, argv_parse, opt, 0);
 
     if (argc_parse - 1 == 0)
         cmdline_p->input_filename = strdup("-");  /* he wants stdin */

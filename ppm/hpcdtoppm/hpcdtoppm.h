@@ -11,7 +11,6 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <malloc.h>
 #include <sys/types.h>
 #include <ctype.h>
 #include "config.h"

@@ -10,7 +10,7 @@ In 1988, Jef distributed the forerunner of Netpbm, Pbmplus, which
 gathered together the various tools he had developed to work with PBM
 files.  These were mainly tools to convert between PBM and other
 existing graphics formats, making it possible to deal with the Tower
-Of Babel siutation that had arisen with the proliferation of graphics
+Of Babel situation that had arisen with the proliferation of graphics
 formats.
 
 By the end of 1988, Jef had added the PGM and PPM formats and lots more
@@ -70,6 +70,59 @@ package's home to Sourceforge.
 CHANGE HISTORY 
 --------------
 
+01.07.24 BJH  Release 9.16
+
+              Builds on Darwin/Mac OS.  Thanks m-sekino@mb.kcom.ne.jp 
+              (Masanori Sekino)
+
+              Add pbmtopsg3.  (Postscript G3 fax) Thanks Kristof Koehler 
+              <kristof@fachschaft.physik.uni-karlsruhe.de>
+
+              Add pbmtonokia.  Thanks Tim.Ruehsen@OpenMediaSystem.de.
+
+              Add ppmrainbow.  Thanks Arjen Bax <arjen.bax@cmg.nl>.
+
+              Add pamoil, as replacement for pgmoil.  Based on ppmoil by
+              Chris <cesheppa@midnightsun.uwaterloo.ca>.
+
+              ppmtogif:  Add -alpha option.
+
+              ppmtojpeg: fix bug: option takes as input filename.
+
+              xpmtoppm: fix bug: Bogus EOF failure.  Thanks 
+              "Dr. Larry Pyeatt" <pyeatt@redwood.cs.ttu.edu>.
+              
+              pnmtopng/pngtopnm: update to Release 2.37.5 of the Pnmtopng
+              package.  Make -transparent option work like Pnmtogif --
+              you can add an "=" before the color to specify "exact".
+              fix bug with background color and maxval = 65535.  Fix a 
+              raft of bugs in pnmtopng from Netpbm 9.15.
+
+              Remove Tiff library from the package.
+
+              Proper naming of AIX and HP-UX shared libraries.
+
+              giftopnm: Add color index to transparency message.
+
+              Add some -R link options in make files.
+
+              ppm3d: fix bug: ignores offset argument.
+
+              tifftopnm: fix bug: shifted right one pixel.
+         
+              pnmshear: remove sscanf so it works better with Cygwin,
+              convert to shhopt, clean up.
+
+              pgmcrater: Remove black vertical line at right
+              edge. Make craters wrap around the image (enables tiling
+              of image).  Thanks Arjen Bax.
+              
+              pgmtopbm: remove sscanf so it works better with Cygwin.
+              Thanks Arjen Bax.
+
+              Treat all white space, including DOS carriage returns,    
+              in color name db file as white space;  Thanks Arjen Bax.
+
 01.06.24 BJH  Release 9.15
 
               Change format specs to state that sample values are
@@ -79,7 +132,7 @@ CHANGE HISTORY
 
               pnmgamma: Add -ungamma option
               
-              ppmcie: Add -rec709 color system option as defaultso
+              ppmcie: Add -rec709 color system option as default so
               that it produces true PPM output (per the new spec) and
               carefully document what the program generates.
               

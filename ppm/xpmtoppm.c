@@ -642,7 +642,8 @@ ReadXPMFile(FILE * const stream, int * const widthP, int * const heightP,
             interpretXpmLine(line, chars_per_pixel, 
                              ncolors, ptab, &cursor, maxcursor);
         }
-	    getline(line, sizeof(line), stream);
+        if (cursor <= maxcursor)
+            getline(line, sizeof(line), stream);
     }
     if (ptab) free(ptab);
 }

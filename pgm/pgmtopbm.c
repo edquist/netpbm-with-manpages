@@ -10,6 +10,7 @@
 ** implied warranty.
 */
 
+#include <assert.h>
 #include "pgm.h"
 #include "dithers.h"
 
@@ -78,10 +79,19 @@ main( argc, argv )
 	    halftone = QT_CLUSTER8;
 	else if ( pm_keymatch( argv[argn], "-value", 2 ) )
 	{
+	    /* Modification by Arjen Bax, 2001-06-08: sscanf("%f") on CYGWIN
+	     * uses comma (,) as the decimal separator. Although this may be
+	     * correct according to ISO standards, I consider this as a bug.
+	     * Replaced by the use of strtod().
+	     */
+	    char *ep;
 	    ++argn;
-	    if ( argn == argc || sscanf( argv[argn], "%f", &fthreshval ) != 1 ||
-		fthreshval < 0.0 || fthreshval > 1.0 )
+	    if ( argn == argc
+		    || (fthreshval = strtod(argv[argn], &ep), *ep != 0)
+		    || fthreshval < 0.0 || fthreshval > 1.0 )
+	    {
 		pm_usage( usage );
+	    }
 	}
 	else if ( pm_keymatch( argv[argn], "-clump", 2 ) )
 	{

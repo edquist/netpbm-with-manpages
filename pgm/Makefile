@@ -17,7 +17,7 @@ LIBLIBS = $(PBMDIR)/$(LIBPBM)
 
 PORTBINARIES =	asciitopgm bioradtopgm fstopgm hipstopgm \
 		lispmtopgm pbmtopgm pgmbentley pgmenhance pgmhist \
-		pgmnoise pgmnorm pgmoil pgmramp pgmslice pgmtofs pgmtolispm \
+		pgmnoise pgmnorm pgmramp pgmslice pgmtofs pgmtolispm \
 		pgmtopbm psidtopgm spottopgm sbigtopgm
 MATHBINARIES =	pgmcrater pgmedge pgmtexture rawtopgm pgmkernel
 BINARIES =	$(PORTBINARIES) $(MATHBINARIES)
@@ -48,6 +48,10 @@ $(PBMDIR)/$(LIBPBM): FORCE
 
 .PHONY: install.bin
 install.bin: install.bin.common
+# pamoil replaced pgmoil in June 2001.
+	cd $(INSTALLBINARIES) ; \
+	rm -f pnmnoraw ; \
+	$(SYMLINK) pamoil pgmoil
 
 .PHONY: install.merge
 install.merge: install.merge.common

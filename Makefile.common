@@ -161,37 +161,54 @@ $(LIBOBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 
 SONAME = lib$(LIBROOT).so.$(MAJ)
 
+ifeq ($(NETPBMLIBTYPE),unixshared)
 # The libxxx.so link is needed to link the executables.
-lib$(LIBROOT).so: $(SONAME)
+lib$(LIBROOT).$(NETPBMLIBSUFFIX): $(SONAME)
 	rm -f $@
 	$(SYMLINK) $< $@
 # The $(SONAME) link is only needed to test the programs without
 # installing the libraries (in that case, you also need to direct the 
 # dynamic linker to the source directories, e.g. set LD_LIBRARY_PATH).
-$(SONAME): lib$(LIBROOT).so.$(MAJ).$(MIN)
+$(SONAME): lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ).$(MIN)
 	rm -f $@
 	$(SYMLINK) $< $@
-lib$(LIBROOT).so.$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) \
-                                $(LIBOPT)
+lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ).$(MIN): \
+    $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) $(LIBOPT)
 	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
           `$(LIBOPT) $(LIBLIBS)` -lc $(CDEBUG)
-
-# Static library. 
-lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)
+endif
+ifeq ($(NETPBMLIBTYPE),unixstatic)
+lib$(LIBROOT).$(NETPBMLIBSUFFIX): $(LIBOBJECTS) $(LIBOBJECTS_X)
 	-rm -f $@
 	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
 ifneq ($(RANLIB)x,x)
 	-$(RANLIB) $@
 endif
+endif
 
-# Windows DLL (.so libraries, above, are inapplicable to Windows)
+ifeq ($(NETPBMLIBTYPE),dll)
 lib$(LIBROOT).dll: $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) $(LIBOPT)
 	dlltool -z lib$(LIBROOT).def --export-all-symbols \
             $(LIBOBJECTS) $(LIBOBJECTS_X)
 	$(LD) $(LDSHLIB) -Wl,-soname,lib$(LIBROOT).dll \
             -Wl,--out-implib,lib$(LIBROOT).dll.a -o $@ lib$(LIBROOT).def \
             $(LIBOBJECTS) $(LIBOBJECTS_X) `$(LIBOPT) $(LIBLIBS)` -lc $(CDEBUG)
+endif
 
+ifeq ($(NETPBMLIBTYPE),dylib)
+lib$(LIBROOT).dylib: lib$(LIBROOT).$(MAJ).dylib
+	rm -f $@
+	$(SYMLINK) $< $@
+
+lib$(LIBROOT).$(MAJ).dylib: lib$(LIBROOT).$(MAJ).$(MIN).dylib
+	rm -f $@
+	$(SYMLINK) $< $@
+
+lib$(LIBROOT).$(MAJ).$(MIN).dylib: $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) \
+                                   $(LIBOPT)
+	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
+          `$(LIBOPT) $(LIBLIBS)` -lc $(CDEBUG)
+endif
 
 # INSTALLING
 
@@ -207,6 +224,12 @@ lib$(LIBROOT).dll: $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) $(LIBOPT)
 # directory by default, or you can specify it with a -f option.
 # 2000.06.15
 
+# DJGPP can do SYMKINKs for programs but not for ordinary files, so
+# it define SYMLINKEXE, other system don't need it
+ifeq ($(SYMLINKEXE)x,x)
+  SYMLINKEXE := $(SYMLINK)
+endif
+
 
 # Before Netpbm 8.4, we did hard links instead of symbolic.  A user
 # requested symbolic, and I couldn't see a reason for hard (original reason
@@ -219,7 +242,7 @@ ifneq ($(MERGENAME)x,x)
             $(MERGENAME) $(INSTALLBINARIES)
 	cd $(INSTALLBINARIES) ; \
 	   for i in $(MERGEBINARIES) $(MERGE_ALIASES) ; \
-             do $(SYMLINK) $(MERGENAME)$(EXE) $$i ; \
+             do $(SYMLINKEXE) $(MERGENAME)$(EXE) $$i ; \
              done
 endif
 ifneq ($(NOMERGEBINARIES)x,x)
@@ -289,24 +312,35 @@ install.hdr:
 # Install a static library 
 #
 .PHONY: install.staticlib
-install.staticlib: lib$(LIBROOT).a
+install.staticlib: lib$(LIBROOT).$(LIB_SUFFIX)
 	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
 
 .PHONY: install.lib.common
-ifeq ($(NETPBMLIBSUFFIX),so)
+ifeq ($(NETPBMLIBTYPE),unixshared)
 # install a Unix-style shared library
-install.lib.common: lib$(LIBROOT).so.$(MAJ).$(MIN) 
-	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so.$(MAJ).*
+install.lib.common: lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ).$(MIN) 
+	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ).*
 	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
 	cd $(INSTALLLIBS) ; \
-          rm -f lib$(LIBROOT).so; $(SYMLINK) $< lib$(LIBROOT).so
-	cd $(INSTALLLIBS) ; rm -f $(SONAME); $(SYMLINK) $< $(SONAME)
+          rm -f lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ); \
+          $(SYMLINK) $< lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ)
 endif
-ifeq ($(NETPBMLIBSUFFIX),dll)
+ifeq ($(NETPBMLIBTYPE),dll)
 #install a Windows DLL shared library
 install.lib.common: lib$(LIBROOT).dll
 	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).dll
 	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
+endif
+ifeq ($(NETPBMLIBTYPE),dylib)
+# install a Darwin-style shared library
+install.lib.common: lib$(LIBROOT).$(MAJ).$(MIN).dylib
+	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).*.dylib
+	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
+	cd $(INSTALLLIBS) ; \
+          rm -f lib$(LIBROOT).dylib; $(SYMLINK) $< lib$(LIBROOT).dylib
+	cd $(INSTALLLIBS) ; \
+          rm -f lib$(LIBROOT).$(MAJ).dylib; \
+          $(SYMLINK) $< lib$(LIBROOT).$(MAJ).dylib
 endif
 
 .PHONY: clean.common
@@ -316,7 +350,7 @@ else
 EXEPATTERN = 
 endif
 clean.common:
-	-rm -f *.o *.o2 *.a *.so *.so.* *.dll *.cat *~ *.i *.s $(EXEPATTERN) \
+	-rm -f *.o *.o2 *.a *.so *.so.* *.dll *.dylib *.cat *~ *.i *.s $(EXEPATTERN) \
 	  merge.h compile.h *.def *.lnk \
 	  core *.core \
           $(BINARIES) $(MERGENAME) $(HEADERLINKS)

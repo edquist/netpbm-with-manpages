@@ -4,14 +4,18 @@
 
 # Targets in this file:
 #
-#   all: (default).  Build everything, in the source directory.
+#   nonmerge:  Build everything, in the source directory.
+#   merge:  Build everything as merged executables, in the source directory
 #   install:  Install everything into the live system
 #   install.bin:  Install executables into the live system
-#   install.lib:  Install Netpbm (and maybe tiff) shared libraries
+#   install.lib:  Install Netpbm shared libraries
 #   install.man:  Install man pages
+#   install.staticlib:  Install Netpbm static libraries
+#   install.hdr:  Install Netpbm library interface headers
 #   install-dev:  Install development stuff: headers and static libraries
-#   merge:  Build everything, but in the "merge" style.  See below.
-#   install-merge: Install everything, built in the "merge" style.
+
+#   The default target is either "merge" or "nonmerge", as determined by
+#   the DEFAULT_TARGET variable set by Makefile.config.
 
 # About the "merge" target: Normally the Makefiles build and install
 # separate executables for each program.  However, on some systems
@@ -24,12 +28,10 @@
 # of each program it includes.  On a Sun3 under SunOS 3.5 the space
 # for executables went from 2970K to 370K in an older Netpbm.
 # On a Linux x86 system with Netpbm 8.4, it saved 615K.
-#
-# To build a "merge" system, do a "make merge" instead of "make [all]"
-# and "make install-merge" instead of "make install".  And as long as
-# you're building a merge system, you aren't gaining a lot from the 
-# shared libraries, so you might want to avoid the headache and add
-# a STATICLIB=Y to both those Make commands.
+
+# To build a "merge" system, just set DEFAULT_TARGET to "merge" instead
+# of "nomerge" in Makefile.config.  In that case, you should probably also
+# set NETPBMLIBTYPE to "ar", since shared libraries don't do you much good.
 
 # The CURDIR variable presents a problem because it was introduced in
 # GNU Make 3.77.  We need the CURDIR variable in order for our 'make
@@ -41,7 +43,7 @@
 
 ifeq ($(CURDIR)x,x)
 all install install.bin install.lib install.man install-dev \
-merge install-merge:
+install-merge:
 	@echo "YOU NEED AT LEAST VERSION 3.77 OF GNU MAKE TO BUILD NETPBM."
 	@echo "Netpbm's makefiles need the CURDIR variable that was "
 	@echo "introduced in 3.77.  Your version does not have CURDIR."
@@ -63,16 +65,15 @@ include Makefile.config
 
 SUBDIRS = pbm pgm ppm pnm
 
-# Note that the Tiff library, from the libtiff subdirectory, only gets built
-# if you specify the homegrown libtiff as $(TIFFLIB), in which case it is
-# a dependency of stuff in the pnm subdirectory.  Or you can cd to the 
-# libtiff subdirectory and do a "make all" there.
+default: $(DEFAULT_TARGET)
 
-.PHONY: all
-all: $(SUBDIRS)
+all: nonmerge
 
-.PHONY: $(SUBDIRS) libtiff
-$(SUBDIRS) libtiff:
+.PHONY: nonmerge
+nonmerge: $(SUBDIRS)
+
+.PHONY: $(SUBDIRS)
+$(SUBDIRS):
 	$(MAKE) -C $@ -f $(SRCDIR)/$@/Makefile all
 
 #libopt is a utility program used by the make files
@@ -89,16 +90,22 @@ Makefile.config: $(SRCDIR)/Makefile.config.in
 	@echo
 	@echo
 
-ifeq ($(STATICLIB),Y)
+ifeq ($(NETPBMLIBTYPE),ar)
     SHAREDLIB_INSTALL_DEP = 
 else
     SHAREDLIB_INSTALL_DEP = install.lib
 endif
 
 .PHONY: install
-install: install.bin $(SHAREDLIB_INSTALL_DEP) install.man 
-.PHONY: install-merge
+ifeq ($(DEFAULT_TARGET),merge)
+install: install-merge
+else
+install: install-nonmerge
+endif
+
 install-merge: install.merge $(SHAREDLIB_INSTALL_DEP) install.man
+
+install-nonmerge: install.bin $(SHAREDLIB_INSTALL_DEP) install.man 
 
 MERGELIST = $(patsubst %,%.merge,$(SUBDIRS))
 
@@ -131,10 +138,6 @@ install.lib:
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.lib ; \
 	done
-ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
-# We built using our own TIFF library, so better install it too.
-	$(MAKE) -C libtiff -f $(SRCDIR)/libtiff/Makefile install.lib
-endif
 
 .PHONY: install.man
 install.man:
@@ -160,10 +163,6 @@ install.hdr:
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.hdr ; \
 	done
-ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
-# We built using our own TIFF library, so better install it too.
-	$(MAKE) -C libtiff -f $(SRCDIR)/libtiff/Makefile install.hdr
-endif
 
 .PHONY: install.staticlib
 install.staticlib:
@@ -171,15 +170,11 @@ install.staticlib:
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.staticlib ; \
 	done
-ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
-# We built using our own TIFF library, so better install it too.
-	$(MAKE) -C libtiff -f $(SRCDIR)/libtiff/Makefile install.staticlib
-endif
 
 .PHONY: clean
 clean:
 	rm -f libopt libopt.o
-	for i in $(SUBDIRS) libtiff urt shhopt ; do \
+	for i in $(SUBDIRS) urt shhopt ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile clean ; \
 	done
 
@@ -190,7 +185,7 @@ distclean: clean
 
 .PHONY: dep
 dep:
-	for i in $(SUBDIRS) libtiff ; do \
+	for i in $(SUBDIRS); do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile dep ; \
 	done
 # The following endif is for the else block that contains virtually the

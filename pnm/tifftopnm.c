@@ -76,7 +76,7 @@ struct cmdline_info {
        in a form easy for the program to use.
     */
     char *input_filename;
-    int headerdump;
+    unsigned int headerdump;
     char *alpha_filename;
     int alpha_stdout;
 } cmdline;
@@ -85,7 +85,45 @@ struct cmdline_info {
 
 static void
 parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdline_p);
+                   struct cmdline_info *cmdline_p) {
+/*----------------------------------------------------------------------------
+   Note that many of the strings that this function returns in the
+   *cmdline_p structure are actually in the supplied argv array.  And
+   sometimes, one of these strings is actually just a suffix of an entry
+   in argv!
+-----------------------------------------------------------------------------*/
+    optStruct3 opt;
+    optEntry *option_def = malloc(100*sizeof(optEntry));
+    unsigned int option_def_index;
+    unsigned int alpha_spec;
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;
+    opt.allowNegNum = FALSE;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENT3('h', "headerdump", OPT_FLAG,   NULL, &cmdline_p->headerdump, 0);
+    OPTENT3(0,   "alphaout",   OPT_STRING, &cmdline_p->alpha_filename, 
+            &alpha_spec, 0);
+
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+
+    if (argc - 1 == 0)
+        cmdline_p->input_filename = NULL;  /* he wants stdin */
+    else if (argc - 1 == 1)
+        cmdline_p->input_filename = strdup(argv[1]);
+    else 
+        pm_error("Too many arguments.  The only argument accepted\n"
+                 "is the input file specificaton");
+
+    if (alpha_spec && strcmp(cmdline_p->alpha_filename, "-") == 0 )
+        cmdline_p->alpha_stdout = 1;
+    else 
+        cmdline_p->alpha_stdout = 0;
+}
+
+
+
 
 static void read_directory(TIFF * const tif,
                            unsigned short * const fillorder_p,
@@ -230,9 +268,9 @@ readscanline(TIFF * const tif, unsigned short * const samplebuf,
         int bitsleft;
         unsigned char * inP;
 
-        bitsleft = 0;
-        inP = scanbuf;
-        for (sample = 0; sample < cols*spp; sample++) {
+        for (sample = 0, bitsleft=8, inP=scanbuf; 
+             sample < cols*spp; 
+             sample++) {
             if (bitsleft == 0) {
                 ++inP; 
                 bitsleft = 8;
@@ -249,21 +287,19 @@ readscanline(TIFF * const tif, unsigned short * const samplebuf,
         case FILLORDER_MSB2LSB: {
             int sample;
             unsigned char * inP;
-            inP = scanbuf;  /* initial value */
-            for (sample = 0; sample < cols*spp; sample++) {
+            for (sample = 0, inP = scanbuf; 
+                 sample < cols*spp; 
+                 sample++, inP += 2) 
                 samplebuf[sample] = (*inP << 8) | *(inP+1);
-                inP += 2;
-            }
         }
         break;
         case FILLORDER_LSB2MSB: {
             int sample;
             unsigned char * inP;
-            inP = scanbuf;  /* initial value */
-            for (sample = 0; sample < cols*spp; sample++) {
+            for (sample = 0, inP = scanbuf; 
+                 sample < cols*spp; 
+                 sample++, inP += 2) 
                 samplebuf[sample] = (*(inP+1) << 8) | *inP;
-                inP += 2;
-            }
         }
         break;
         default:
@@ -595,44 +631,4 @@ main(int argc, char * argv[]) {
     }
 
 
-
-static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdline_p) {
-/*----------------------------------------------------------------------------
-   Note that many of the strings that this function returns in the
-   *cmdline_p structure are actually in the supplied argv array.  And
-   sometimes, one of these strings is actually just a suffix of an entry
-   in argv!
------------------------------------------------------------------------------*/
-    optStruct *option_def = malloc(100*sizeof(optStruct));
-        /* Instructions to OptParseOptions on how to parse our options.
-         */
-    unsigned int option_def_index;
-
-    option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY('h', "headerdump", OPT_FLAG,   &cmdline_p->headerdump,     0);
-    OPTENTRY(0,   "alphaout",   OPT_STRING, &cmdline_p->alpha_filename, 0);
-
-    /* Set the defaults */
-    cmdline_p->headerdump = 0;
-    cmdline_p->alpha_filename = NULL;
-
-    optParseOptions(&argc, argv, option_def, 0);
-        /* Uses and sets argc, argv, and all of *cmdline_p. */
-
-    if (argc - 1 == 0)
-        cmdline_p->input_filename = NULL;  /* he wants stdin */
-    else if (argc - 1 == 1)
-        cmdline_p->input_filename = strdup(argv[1]);
-    else 
-        pm_error("Too many arguments.  The only argument accepted\n"
-                 "is the input file specificaton");
-
-    if (cmdline_p->alpha_filename && 
-        strcmp(cmdline_p->alpha_filename, "-") == 0 )
-        cmdline_p->alpha_stdout = 1;
-    else 
-        cmdline_p->alpha_stdout = 0;
-}
 

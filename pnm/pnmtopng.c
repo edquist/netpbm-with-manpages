@@ -48,10 +48,14 @@
    because xels were only 8 bits.  Now they're 32.
 */
    
-/* 
-   BJH 20000408:  remove BIGGRAYS stuff -- it's not an option anymore.
-                  MAXMAXVAL renamed to OVERALLMAXVAL.
-   BJH 20000303: fix include statement so dependencies work out right.  */
+/* GRR 20000930:  fixed bug reported by Steven Grady <grady@xcf.berkeley.edu>:
+ *  if -transparent option given but exact color does not exist (e.g., when
+ *  doing batch conversion of a web site), pnmtopng would pick an approximate
+ *  color instead of ignoring the transparency.  Also added 2 (== warning)
+ *  return code for such cases.  (1 already used by pm_error().) */
+
+/* GRR 20000315:  ifdef'd out a never-reached (for non-PGM_BIGGRAYS) case
+ *  that causes a gcc warning. */
 
 /* GRR 19991203:  incorporated fix by Rafal Rzeczkowski <rzeczkrg@mcmaster.ca>:
  *  gray images with exactly 16 shades were being to 8-bit grayscale rather
@@ -83,8 +87,13 @@
  */
 #define GRR_GRAY_PALETTE_FIX
 
+#ifndef PNMTOPNG_WARNING_LEVEL
+#  define PNMTOPNG_WARNING_LEVEL 0   /* use 0 for backward compatibility, */
+#endif                               /*  2 for warnings (1 == error) */
+
+#include <string.h>	/* strcat() */
 #include <png.h>	/* includes zlib.h and setjmp.h */
-#define VERSION "2.37.4 (5 December 1999) +netpbm"
+#define VERSION "2.37.5 (24 October 2000) +netpbm"
 #include "pnm.h"
 
 #include "ppmcmap.h"
@@ -119,7 +128,7 @@ static int closestcolor (pixel color, colorhist_vector chv, int colors,
                          xelval maxval);
 static void read_text (png_info *info_ptr, FILE *tfp);
 static void pnmtopng_error_handler (png_structp png_ptr, png_const_charp msg);
-static void convertpnm (FILE *ifp, FILE *afp, FILE *tfp);
+static int convertpnm (FILE *ifp, FILE *afp, FILE *tfp);
 int main (int argc, char *argv[]);
 #endif
 
@@ -289,24 +298,168 @@ png_const_charp msg;
   longjmp(jmpbuf_ptr->jmpbuf, 1);
 }
 
+
+static void
+meaningful_bits_pgm(FILE *         const ifp, 
+                    int            const imagepos, 
+                    int            const cols,
+                    int            const rows,
+                    xelval         const maxval,
+                    int            const format,
+                    unsigned int * const retvalP) {
+/*----------------------------------------------------------------------------
+   In the PGM raster with maxval 'maxval' at file offset 'imagepos'
+   in file 'ifp', the samples may be composed of groups of 1, 2, 4, or 8
+   bits repeated.  This would be the case if the image were converted
+   at some point from a 2 bits-per-pixel image to an 8-bits-per-pixel
+   image, for example.
+
+   If this is the case, we find out and find out how small these repeated
+   groups of bits are and return the number of bits.
+-----------------------------------------------------------------------------*/
+    int mayscale;
+    int x, y;
+    xel * xelrow;
+
+    xelrow = pnm_allocrow(cols);
+
+    *retvalP = pm_maxvaltobits(maxval);
+
+    if (maxval == 65535) {
+        pm_seek(ifp, imagepos);
+        for (y = 0 ; y < rows && mayscale ; y++) {
+            pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+            for (x = 0 ; x < cols && mayscale ; x++) {
+                xel const p = xelrow[x];
+                if ( (PNM_GET1 (p)&0xff)*0x101 != PNM_GET1 (p) )
+                    mayscale = FALSE;
+            }
+        }
+        if (mayscale)
+            *retvalP = 8;
+    }
+    if (maxval == 255 || *retvalP == 8) {
+        mayscale = TRUE;
+        pm_seek(ifp, imagepos);
+        for (y = 0 ; y < rows && mayscale ; y++) {
+            pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+            for (x = 0 ; x < cols && mayscale ; x++) {
+                if ((PNM_GET1 (xelrow[x]) & 0xf) * 0x11 
+                    != PNM_GET1 (xelrow[x]))
+                    mayscale = FALSE;
+            }
+        }
+        if (mayscale)
+            *retvalP = 4;
+    }
+
+    if (maxval == 15 || *retvalP == 4) {
+        mayscale = TRUE;
+        pm_seek(ifp, imagepos);
+        for (y = 0 ; y < rows && mayscale ; y++) {
+            pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+            for (x = 0 ; x < cols && mayscale ; x++) {
+                if ((PNM_GET1 (xelrow[x])&3) * 0x5 != PNM_GET1 (xelrow[x]))
+                    mayscale = FALSE;
+            }
+        }
+        if (mayscale) {
+            *retvalP = 2;
+        }
+    }
+
+    if (maxval == 3 || *retvalP == 2) {
+        mayscale = TRUE;
+        pm_seek(ifp, imagepos);
+        for (y = 0 ; y < rows && mayscale ; y++) {
+            pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+            for (x = 0 ; x < cols && mayscale ; x++) {
+                if ((PNM_GET1 (xelrow[x])&1) * 0x3 != PNM_GET1 (xelrow[x]))
+                    mayscale = FALSE;
+            }
+        }
+        if (mayscale) {
+            *retvalP = 1;
+        }
+    }
+    pnm_freerow(xelrow);
+}
+
+
+static void
+meaningful_bits_ppm(FILE *         const ifp, 
+                    int            const imagepos, 
+                    int            const cols,
+                    int            const rows,
+                    xelval         const maxval,
+                    int            const format,
+                    unsigned int * const retvalP) {
+/*----------------------------------------------------------------------------
+   In the PPM raster with maxval 'maxval' at file offset 'imagepos'
+   in file 'ifp', the samples may be composed of groups of 8
+   bits repeated twice.  This would be the case if the image were converted
+   at some point from a 8 bits-per-pixel image to an 16-bits-per-pixel
+   image, for example.
+
+   We return the smallest number of bits we can take from the right of
+   a sample without losing information (8 or all).
+-----------------------------------------------------------------------------*/
+    int mayscale;
+    int x, y;
+    xel * xelrow;
+
+    xelrow = pnm_allocrow(cols);
+
+    *retvalP = pm_maxvaltobits(maxval);
+
+    if (maxval == 65535) {
+        pm_seek(ifp, imagepos);
+        for (y = 0 ; y < rows && mayscale ; y++) {
+            pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+            for (x = 0 ; x < cols && mayscale ; x++) {
+                xel const p = xelrow[x];
+                if ( (PPM_GETR (p)&0xff)*0x101 != PPM_GETR (p) ||
+                     (PPM_GETG (p)&0xff)*0x101 != PPM_GETG (p) ||
+                     (PPM_GETB (p)&0xff)*0x101 != PPM_GETB (p) )
+                    mayscale = FALSE;
+            }
+        }
+        if (mayscale)
+            *retvalP = 8;
+    }
+    pnm_freerow(xelrow);
+}
+
+
+
 #ifdef __STDC__
-static void convertpnm (FILE *ifp, FILE *afp, FILE *tfp)
+static int convertpnm (FILE *ifp, FILE *afp, FILE *tfp)
 #else
-static void convertpnm (ifp, afp, tfp)
-FILE *ifp;
-FILE *afp;
-FILE *tfp;
+static int convertpnm (ifp, afp, tfp)
+    FILE *ifp, *afp, *tfp;
 #endif
 {
   xel p;	/*        (pnm.h)                  (ppm.h)  */
   int rows, cols, format;
   xelval maxval;
-  xelval scaleval;
-  xelval value;
+      /* The maxval of the input image */
+  xelval png_maxval;
+      /* The maxval of the samples in the PNG output 
+         (must be 1, 3, 7, 15, 255, or 65535)
+      */
   pixel transcolor;
-  int mayscale;
+      /* The color that is to be transparent, with maxval equal to that
+         of the input image.
+      */
+  int transexact;  
+    /* boolean: the user wants only the exact color he specified to be
+       transparent; not just something close to it.
+    */
+  xelval pnm_meaningful_bits;
   pixel backcolor;
-
+      /* The background color, with maxval equal to that of the input
+         image.
+      */
   png_struct *png_ptr;
   png_info *info_ptr;
 
@@ -327,6 +480,7 @@ FILE *tfp;
   int mapping[MAXCOLORS];
   int colors;
   int fulldepth;
+      /* The total number of bits per pixel, including all channels */
   int x, y;
   int i, j;
   int imagepos;  
@@ -342,24 +496,23 @@ FILE *tfp;
    * in the absence of any other error condition) */
   static int pnm_type;
   static xelval maxmaxval;
-  static int sbitval;
   static gray **alpha_mask;
-  static int alpha_sbitval;
   static int num_alphas_of_color;
   static int palette_size;
   static colorhist_vector chv;
   static colorhash_table cht;
   static int depth;
+  static int errorlevel;
   
 
   /* these guys are initialized to quiet compiler warnings: */
   maxmaxval = 255;
   num_alphas_of_color = 0;
   alpha_mask = NULL;
-  alpha_sbitval = 0;
   palette_size = 0;
   cht = NULL;
   depth = 0;
+  errorlevel = 0;
 
   png_ptr = png_create_write_struct (PNG_LIBPNG_VER_STRING,
     &pnmtopng_jmpbuf_struct, pnmtopng_error_handler, NULL);
@@ -383,7 +536,6 @@ FILE *tfp;
 
   pnm_readpnminit (ifp, &cols, &rows, &maxval, &format);
   imagepos = pm_tell(ifp);
-pm_message("imagepos=%d", imagepos);
   pnm_type = PNM_FORMAT_TYPE (format);
 
   xelrow = pnm_allocrow(cols);
@@ -402,9 +554,23 @@ pm_message("imagepos=%d", imagepos);
   else if (pnm_type == PPM_TYPE)
     maxmaxval = PPM_OVERALLMAXVAL;
 
-  if (transparent > 0)   /* -1 or 1 are the only possibilities so far */
-    transcolor = ppm_parsecolor (transstring, maxmaxval);
-
+  if (transparent > 0) {  /* -1 or 1 are the only possibilities so far */
+    char * transstring2;  
+      /* Same as transstring, but with possible leading '=' removed */
+    if (transstring[0] == '=') {
+      transexact = 1;
+      transstring2 = transstring+1;
+    } else {
+      transexact = 0;
+      transstring2 = transstring;
+    }  
+    /* We do this funny PPM_DEPTH thing instead of just passing 'maxval'
+       to ppm_parsecolor() because ppm_parsecolor() does a cheap maxval
+       scaling, and this is more precise.
+    */
+    PPM_DEPTH (transcolor, ppm_parsecolor(transstring2, maxmaxval),
+               maxmaxval, maxval);
+  }
   if (alpha) {
     alpha_mask = pgm_readpgm (afp, &alpha_cols, &alpha_rows, &alpha_maxval);
     if (alpha_cols != cols || alpha_rows != rows) {
@@ -427,7 +593,7 @@ pm_message("imagepos=%d", imagepos);
           if (transparent < 0) {
             alpha_trans = TRUE;
             transparent = 2;
-            transcolor = xelrow[x];
+            transcolor = xeltopixel(xelrow[x]);
           }
         }
       }
@@ -468,8 +634,9 @@ pm_message("imagepos=%d", imagepos);
   }
 
   /* gcc 2.7.0 -fomit-frame-pointer causes stack corruption here */
-  if (background > -1)  /* scale to maxval later: */
-    backcolor = ppm_parsecolor (backstring, maxmaxval);
+  if (background > -1) 
+      PPM_DEPTH(backcolor, ppm_parsecolor (backstring, maxmaxval), 
+                maxmaxval, maxval);;
 
   /* first of all, check if we have a grayscale image written as PPM */
 
@@ -491,245 +658,26 @@ pm_message("imagepos=%d", imagepos);
 
   /* handle `odd' maxvalues */
 
-  sbitval = 0;
-  if (pnm_type != PBM_TYPE || alpha) {
     if (maxval > 65535 && !downscale) {
       png_destroy_write_struct (&png_ptr, &info_ptr);
       pm_closer (ifp);
       pm_error ("can only handle files up to 16-bit (use -downscale to override");
     }
 
-    if (maxval < 65536) {
-      sbitval = pm_maxvaltobits (maxval);
-      if (maxval != pm_bitstomaxval (sbitval))
-        sbitval = 0;
-    }
+  /* Find out if we can mask off redundant (repeated) bits in sample values */
 
-    if (maxval != 255 && maxval != 65535 &&
-        (alpha || pnm_type != PGM_TYPE ||
-         (maxval != 1 && maxval != 3 && maxval != 15))) {
-      if (!alpha && maxval == 7 && pnm_type == PGM_TYPE) {
-        if (verbose)
-          pm_message ("rescaling to 4-bit");
-        scaleval = 15;
-      } else
-      if (maxval < 255) {
-        if (verbose)
-          pm_message ("rescaling to 8-bit");
-        scaleval = 255;
-      } else {
-        /* to do:  this can fail; xels aren't big enough - larger pixels &
-         * maxvals are needed */
-        if (sizeof(scaleval) < 2) {   /* unsigned char by default */
-          pm_message ("cannot rescale to 16-bit; rescaling to 8-bit instead (maxval = %d)",
-            maxval);
-          scaleval = 255;
-        } else {
-          if (verbose)
-            pm_message ("rescaling to 16-bit");
-          scaleval = 65535;
-        }
-      }
-      pm_seek(ifp, imagepos);
-      for (y = 0 ; y < rows ; y++) {
-        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-        for (x = 0 ; x < cols ; x++) {
-          p = xelrow[x];
-          PPM_DEPTH (xelrow[x], p, maxval, scaleval);
-        }
-      }
-      if (transparent == 2) {   /* "1" case (-transparent) handled below */
-        PPM_DEPTH (transcolor, transcolor, maxval, scaleval);
-      }
-      maxval = scaleval;
-    } else {
-      sbitval = 0; /* no scaling happened */
-    }
-  }
+  if (!alpha && pnm_type == PGM_TYPE && !force) 
+      meaningful_bits_pgm(ifp, imagepos, cols, rows, maxval, format,
+                          &pnm_meaningful_bits);
+  else if (pnm_type == PPM_TYPE && !force)
+      meaningful_bits_ppm(ifp, imagepos, cols, rows, maxval, format,
+                          &pnm_meaningful_bits);
+  else 
+      pnm_meaningful_bits = pm_maxvaltobits(maxval);
 
-  /* now do a real scaling (better than ppm_parsecolor()) */
-
-  if (maxval != 65535) {
-    if (background > -1)
-      PPM_DEPTH (backcolor, backcolor, maxmaxval, maxval);
-    if (transparent == 1)   /* "2" case (-alpha) already done */
-      PPM_DEPTH (transcolor, transcolor, maxmaxval, maxval);
-  }
-
-  /* check for 16-bit entries that are just scaled 8-bit entries, e.g.,
-     when converting an 8-bit palette TIFF to PPM */
-
-  if (pnm_type != PBM_TYPE && maxval == 65535 && !force) {
-    mayscale = TRUE;
-    pm_seek(ifp, imagepos);
-    if (pnm_type == PGM_TYPE)
-      for (y = 0 ; y < rows && mayscale ; y++) {
-        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-        for (x = 0 ; x < cols && mayscale ; x++) {
-          p = xelrow[x];
-          if ( (PNM_GET1 (p)&0xff)*0x101 != PNM_GET1 (p) )
-            mayscale = FALSE;
-        }
-    } else /* PPM_TYPE */
-      for (y = 0 ; y < rows && mayscale ; y++) {
-        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-        for (x = 0 ; x < cols && mayscale ; x++) {
-          p = xelrow[x];
-          if ( (PPM_GETR (p)&0xff)*0x101 != PPM_GETR (p) ||
-               (PPM_GETG (p)&0xff)*0x101 != PPM_GETG (p) ||
-               (PPM_GETB (p)&0xff)*0x101 != PPM_GETB (p) )
-            mayscale = FALSE;
-        }
-      }
-    if (mayscale) {
-      if (verbose)
-        pm_message ("scaling to 8-bit (superfluous 16-bit data)");
-      maxval = 255;
-      pm_seek(ifp, imagepos);
-      if (pnm_type == PGM_TYPE) {
-        for (y = 0 ; y < rows ; y++) {
-          pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-          for (x = 0 ; x < cols ; x++) {
-            p = xelrow[x];
-            PNM_ASSIGN1 (xelrow[x], PNM_GET1 (p)&0xff);
-          }
-        }
-      } else { /* PPM_TYPE */
-        for (y = 0 ; y < rows ; y++) {
-          pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-          for (x = 0 ; x < cols ; x++) {
-            p = xelrow[x];
-            PPM_ASSIGN (xelrow[x], PPM_GETR (p)&0xff,  PPM_GETG (p)&0xff,
-                        PPM_GETB (p)&0xff);
-          }
-        }
-      }
-      if (transparent > 0) {
-        p = transcolor;
-        if (pnm_type == PGM_TYPE) {
-          PNM_ASSIGN1 (transcolor, PNM_GET1 (p)&0xff);
-        } else {
-          PPM_ASSIGN (transcolor, PPM_GETR (p)&0xff,  PPM_GETG (p)&0xff,
-                      PPM_GETB (p)&0xff);
-        }
-      }
-
-      if (sbitval > 0) sbitval >>= 1;
-    }
-  }
-
-  /* scale alpha mask to match bit depth of image */
-
-  if (alpha) {
-    if (alpha_maxval < 65536) {
-      alpha_sbitval = pm_maxvaltobits (alpha_maxval);
-      if (alpha_maxval != pm_bitstomaxval (alpha_sbitval))
-        alpha_sbitval = 0;
-    } else
-      alpha_sbitval = 0;
-
-    if (alpha_maxval != maxval) {
-      if (verbose)
-        pm_message ("rescaling alpha mask to match image bit depth");
-      for (y = 0 ; y < rows ; y++)
-        for (x = 0 ; x < cols ; x++)
-          alpha_mask[y][x] = (alpha_mask[y][x] * maxval + alpha_maxval / 2) /
-                                                                 alpha_maxval;
-      alpha_maxval = maxval;
-    } else {
-      alpha_sbitval = 0; /* no scaling happened */
-    }
-  }
-
-  /* now do scaling for grayscale pics of bit-depth 4, 2 and 1, but only
-     when we don't have an alpha channel */
-
-  if (!alpha && pnm_type == PGM_TYPE && !force) {
-    if (maxval == 255) {
-      mayscale = TRUE;
-      pm_seek(ifp, imagepos);
-      for (y = 0 ; y < rows && mayscale ; y++) {
-        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-        for (x = 0 ; x < cols && mayscale ; x++) {
-          if ((PNM_GET1 (xelrow[x]) & 0xf) * 0x11 != PNM_GET1 (xelrow[x]))
-            mayscale = FALSE;
-        }
-      }
-      pm_seek(ifp, imagepos);
-      if (mayscale) {
-        for (y = 0 ; y < rows ; y++) {
-          pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-          for (x = 0 ; x < cols ; x++) {
-            PNM_ASSIGN1 (xelrow[x], PNM_GET1 (xelrow[x])&0xf);
-          }
-        }
-        if (transparent > 0) {
-          PNM_ASSIGN1 (transcolor, PNM_GET1 (transcolor)&0xf);
-        }
-
-        maxval = 15;
-        if (verbose)
-          pm_message ("scaling to 4-bit (grayscale superfluous data)");
-        if (sbitval > 0) sbitval >>= 1;
-      }
-    }
-
-    if (maxval == 15) {
-      mayscale = TRUE;
-      pm_seek(ifp, imagepos);
-      for (y = 0 ; y < rows && mayscale ; y++) {
-        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-        for (x = 0 ; x < cols && mayscale ; x++) {
-          if ((PNM_GET1 (xelrow[x])&3) * 5 != PNM_GET1 (xelrow[x]))
-            mayscale = FALSE;
-        }
-      }
-      pm_seek(ifp, imagepos);
-      if (mayscale) {
-        for (y = 0 ; y < rows ; y++) {
-          pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-          for (x = 0 ; x < cols ; x++) {
-            PNM_ASSIGN1 (xelrow[x], PNM_GET1 (xelrow[x]) & 3);
-          }
-        }
-        if (transparent > 0) {
-          PNM_ASSIGN1 (transcolor, PNM_GET1 (transcolor) & 3);
-        }
-        maxval = 3;
-        if (verbose)
-          pm_message ("scaling to 2-bit (grayscale superfluous data)");
-        if (sbitval > 0) sbitval >>= 1;
-      }
-    }
-
-    if (maxval == 3) {
-      mayscale = TRUE;
-      pm_seek(ifp, imagepos);
-      for (y = 0 ; y < rows && mayscale ; y++) {
-        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-        for (x = 0 ; x < cols && mayscale ; x++) {
-          if ((PNM_GET1 (xelrow[x])&1) * 3 != PNM_GET1 (xelrow[x]))
-            mayscale = FALSE;
-        }
-      }
-      if (mayscale) {
-        pm_seek(ifp, imagepos);
-        for (y = 0 ; y < rows ; y++) {
-          pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-          for (x = 0 ; x < cols ; x++) {
-            PNM_ASSIGN1 (xelrow[x], PNM_GET1 (xelrow[x])&1);
-          }
-        }
-        if (transparent > 0) {
-          PNM_ASSIGN1 (transcolor, PNM_GET1 (transcolor) & 1);
-        }
-        maxval = 1;
-        if (verbose)
-          pm_message ("scaling to 1-bit (grayscale superfluous data)");
-        sbitval = 0;
-      }
-    }
-  }
+  if (verbose && pnm_meaningful_bits != pm_maxvaltobits(maxval))
+      pm_message("Using only %d rightmost bits of input samples.  The "
+                 "rest are just copies of those.", pnm_meaningful_bits);
 
   /* 
      We can write a palette file if maxval <= 255 and one of the following is
@@ -744,20 +692,7 @@ pm_message("imagepos=%d", imagepos);
 
   if ((!force) && (pnm_type != PBM_TYPE) && (maxval <= 255)) {
     if (verbose) {
-      pm_message ("maxval is %d", maxval);
       pm_message ("computing colormap...");
-    }
-    /* for the palette check, we have to copy the grayscale values to the RGB
-        channels if we want to apply ppm-functions to grayscale images */
-    if (pnm_type == PGM_TYPE) {
-      pm_seek(ifp, imagepos);
-      for (y = 0 ; y < rows ; y++) {
-        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-        for (x = 0 ; x < cols ; x++) {
-          value = PNM_GET1 (xelrow[x]);
-          PPM_ASSIGN (xelrow[x], value, value, value);
-        }
-      }
     }
     pm_seek(ifp, imagepos);
     chv = ppm_computecolorhist2 (ifp, cols, rows, maxval, format, 
@@ -800,6 +735,7 @@ pm_message("imagepos=%d", imagepos);
         pm_seek(ifp, imagepos);
         for (y = 0 ; y < rows ; y++) {
           pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+          pnm_promoteformatrow(xelrow, cols, maxval, format, maxval, PPM_TYPE);
           for (x = 0 ; x < cols ; x++) {
             color = ppm_lookupcolor (cht, &xelrow[x]);
             for (i = 0 ; i < alphas_of_color_cnt[color] ; i++) {
@@ -848,6 +784,7 @@ pm_message("imagepos=%d", imagepos);
               pm_message ("added background color to palette");
           } else {
             background = closestcolor (backcolor, chv, colors, maxval);
+            errorlevel = PNMTOPNG_WARNING_LEVEL;
             if (verbose)
               pm_message ("no room in palette for background color; using closest match instead");
           }
@@ -866,27 +803,6 @@ pm_message("imagepos=%d", imagepos);
     else
       palette_size = colors;
 
-#ifdef GRR_GRAY_PALETTE_FIX
-    if (maxval < 255) {
-      if (verbose)
-        pm_message ("rescaling palette values to 8-bit");
-      for (i = 0 ; i < colors ; i++) {
-        p = chv[i].color;
-        PPM_DEPTH (chv[i].color, p, maxval, 255);
-      }
-      /* ...also image pixels so they still match the palette [inefficient!] */
-      pm_seek(ifp, imagepos);
-      for (y = 0 ; y < rows ; y++) {
-        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-        for (x = 0 ; x < cols ; x++) {
-          p = xelrow[x];
-          PPM_DEPTH (xelrow[x], p, maxval, 255);
-        }
-      }
-      maxval = 255;  /* necessary for transparent case, at least */
-    }
-#endif
-
     if (palette_size <= 2)
       depth = 1;
     else if (palette_size <= 4)
@@ -896,25 +812,33 @@ pm_message("imagepos=%d", imagepos);
     else
       depth = 8;
     fulldepth = depth;
+    if (verbose)
+      pm_message("Writing %d-bit color indexes", depth);
   } else {
-    /* non-mapped color or grayscale */
-
-    if (maxval == 65535)
-      depth = 16;
-    else if (maxval == 255)
-      depth = 8;
-    else if (maxval == 15)
-      depth = 4;
-    else if (maxval == 3)
-      depth = 2;
-    else if (maxval == 1)
-      depth = 1;
-    else {
-      png_destroy_write_struct (&png_ptr, &info_ptr);
-      pm_closer (ifp);
-      pm_error (" (can't happen) undefined maxval");
-    }
-
+    /* truecolor (or grayscale) - not colormapped (paletted) image */
+      if (pnm_type == PPM_TYPE || alpha) {
+          /* PNG allows only depths of 8 and 16 for a truecolor image 
+             and for a grayscale image with an alpha channel.
+          */
+          if (pnm_meaningful_bits > 8)
+              depth = 16;
+          else 
+              depth = 8;
+      } else {
+          /* A grayscale, non-colormapped, no-alpha PNG may have any 
+             bit depth from 1 to 16
+          */
+          if (pnm_meaningful_bits > 8)
+              depth = 16;
+          else if (pnm_meaningful_bits > 4)
+              depth = 8;
+          else if (pnm_meaningful_bits > 2)
+              depth = 4;
+          else if (pnm_meaningful_bits > 1)
+              depth = 2;
+          else
+              depth = 1;
+      }
     if (alpha) {
       if (pnm_type == PPM_TYPE)
         fulldepth = 4 * depth;
@@ -926,6 +850,8 @@ pm_message("imagepos=%d", imagepos);
       else
         fulldepth = depth;
     }
+    if (verbose)
+      pm_message("Writing %d bits per component per pixel", depth);
   }
 
   if (verbose)
@@ -992,34 +918,46 @@ pm_message("imagepos=%d", imagepos);
   }
 
   /* PLTE chunk */
+
   if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
     cht = ppm_colorhisttocolorhash (chv, colors);
     /* before creating palette figure out the transparent color */
     if (transparent > 0) {
       transparent = ppm_lookupcolor (cht, &transcolor);
       if (transparent == -1) {
-        transparent = closestcolor (transcolor, chv, colors, maxval);
-        transcolor = chv[transparent].color;
+        if (transexact) {
+          pm_message ("specified transparent color not present in palette; "
+                      "ignoring -transparent");
+          errorlevel = PNMTOPNG_WARNING_LEVEL;
+        } else {
+          transparent = closestcolor (transcolor, chv, colors, maxval);
+          transcolor = chv[transparent].color;
+        }
+      } 
+      if (transparent != -1) {
+        /* now put transparent color in entry 0 by swapping */
+        chv[transparent].color = chv[0].color;
+        chv[0].color = transcolor;
+        /* check if background color was by bad luck part of swap */
+        if (background == transparent)
+            background = 0;
+        else if (background == 0)
+            background = transparent;
+        /* rebuild hashtable */
+        ppm_freecolorhash (cht);
+        cht = ppm_colorhisttocolorhash (chv, colors);
+        transparent = 0;
+        trans[0] = 0; /* fully transparent */
+        info_ptr->valid |= PNG_INFO_tRNS;
+        info_ptr->trans = trans;
+        info_ptr->num_trans = 1;
       }
-      /* now put transparent color in entry 0 by swapping */
-      chv[transparent].color = chv[0].color;
-      chv[0].color = transcolor;
-      /* check if background color was by bad luck part of swap */
-      if (background == transparent)
-        background = 0;
-      else if (background == 0)
-        background = transparent;
-      /* rebuild hashtable */
-      ppm_freecolorhash (cht);
-      cht = ppm_colorhisttocolorhash (chv, colors);
-      transparent = 0;
-      trans[0] = 0; /* fully transparent */
-      info_ptr->valid |= PNG_INFO_tRNS;
-      info_ptr->trans = trans;
-      info_ptr->num_trans = 1;
     }
 
     /* creating PNG palette (tRNS *not* yet valid) */
+    /* Note that while the PNM image, and thus chv and cht may have
+       any maxval, the "maxval" of the PNG palette is always 255.
+    */
     if (alpha) {
       int bot_idx = 0;
       int top_idx = alphas_first_index[colors] - 1;
@@ -1042,9 +980,11 @@ pm_message("imagepos=%d", imagepos);
       }
       for (i = 0 ; i < colors ; i++) {
         for (j = alphas_first_index[i] ; j < alphas_first_index[i+1] ; j++) {
-          palette[mapping[j]].red   = PPM_GETR (chv[i].color);
-          palette[mapping[j]].green = PPM_GETG (chv[i].color);
-          palette[mapping[j]].blue  = PPM_GETB (chv[i].color);
+          pixel p;
+          PPM_DEPTH(p, chv[i].color, maxval, 255);
+          palette[mapping[j]].red   = PPM_GETR (p);
+          palette[mapping[j]].green = PPM_GETG (p);
+          palette[mapping[j]].blue  = PPM_GETB (p);
           trans[mapping[j]] = alphas_of_color[i][j-alphas_first_index[i]];
         }
       }
@@ -1054,9 +994,11 @@ pm_message("imagepos=%d", imagepos);
       pm_message ("writing %d non-opaque transparency values", bot_idx);
     } else {
       for (i = 0 ; i < MAXCOLORS ; i++) {
-        palette[i].red = PPM_GETR (chv[i].color);
-        palette[i].green = PPM_GETG (chv[i].color);
-        palette[i].blue = PPM_GETB (chv[i].color);
+          pixel p;
+          PPM_DEPTH(p, chv[i].color, maxval, 255);
+          palette[i].red = PPM_GETR (p);
+          palette[i].green = PPM_GETG (p);
+          palette[i].blue = PPM_GETB (p);
       }
     }
     info_ptr->valid |= PNG_INFO_PLTE;
@@ -1074,19 +1016,27 @@ pm_message("imagepos=%d", imagepos);
     }
     ppm_freecolorhist (chv);
 
-  } else /* color_type != PNG_COLOR_TYPE_PALETTE */
+  } else { /* color_type != PNG_COLOR_TYPE_PALETTE */
+    pixel png_transcolor;
+        /* Same as 'transcolor', only based on the maxval that is used in
+           the samples we send to the PNG compressor instead of the maxval
+           of the samples we get from the PNM input.
+        */
+
+    PPM_DEPTH(png_transcolor, transcolor, maxval, pm_bitstomaxval(depth));
+
     if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY) {
       if (transparent > 0) {
         info_ptr->valid |= PNG_INFO_tRNS;
-        info_ptr->trans_values.gray = PNM_GET1 (transcolor);
+        info_ptr->trans_values.gray = PNM_GET1 (png_transcolor);
       }
     } else
     if (info_ptr->color_type == PNG_COLOR_TYPE_RGB) {
       if (transparent > 0) {
         info_ptr->valid |= PNG_INFO_tRNS;
-        info_ptr->trans_values.red = PPM_GETR (transcolor);
-        info_ptr->trans_values.green = PPM_GETG (transcolor);
-        info_ptr->trans_values.blue = PPM_GETB (transcolor);
+        info_ptr->trans_values.red =   PPM_GETR (png_transcolor);
+        info_ptr->trans_values.green = PPM_GETG (png_transcolor);
+        info_ptr->trans_values.blue =  PPM_GETB (png_transcolor);
       }
     } else {
       if (transparent > 0) {
@@ -1095,7 +1045,18 @@ pm_message("imagepos=%d", imagepos);
         pm_error (" (can't happen) transparency AND alpha");
       }
     }
-
+    if (verbose) {
+        if (info_ptr->valid && PNG_INFO_tRNS) 
+            pm_message("Transparent color {gray, red, green, blue} = "
+                       "{%d, %d, %d, %d}",
+                       info_ptr->trans_values.gray,
+                       info_ptr->trans_values.red,
+                       info_ptr->trans_values.green,
+                       info_ptr->trans_values.blue);
+        else
+            pm_message("No transparent color");
+    }
+  }
   /* bKGD chunk */
   if (background > -1) {
     info_ptr->valid |= PNG_INFO_bKGD;
@@ -1104,27 +1065,49 @@ pm_message("imagepos=%d", imagepos);
         info_ptr->background.index = mapping[alphas_first_index[background]];
       else
         info_ptr->background.index = background;
-    } else
-    if (info_ptr->color_type == PNG_COLOR_TYPE_RGB ||
+    } else {
+      pixel png_backcolor;
+      /* Same as 'backcolor', only based on the maxval that is used in
+         the samples we send to the PNG compressor instead of the maxval
+         of the samples we get from the PNM input.
+      */
+
+     PPM_DEPTH(png_backcolor, backcolor, maxval, pm_bitstomaxval(depth));
+     if (info_ptr->color_type == PNG_COLOR_TYPE_RGB ||
         info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA) {
-      info_ptr->background.red = PPM_GETR (backcolor);
-      info_ptr->background.green = PPM_GETG (backcolor);
-      info_ptr->background.blue = PPM_GETB (backcolor);
+      info_ptr->background.red =   PPM_GETR (png_backcolor);
+      info_ptr->background.green = PPM_GETG (png_backcolor);
+      info_ptr->background.blue =  PPM_GETB (png_backcolor);
     } else
     if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
         info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA) {
-      info_ptr->background.gray = PNM_GET1 (backcolor);
+      info_ptr->background.gray = PNM_GET1 (png_backcolor);
     }
+     if (verbose)
+         pm_message("Writing bKGD chunk with background color "
+                    " {gray, red, green, blue} = {%d, %d, %d, %d}",
+                    info_ptr->background.gray, 
+                    info_ptr->background.red, 
+                    info_ptr->background.green, 
+                    info_ptr->background.blue ); 
+  }
   }
 
-  /* sBIT chunk */
-  if ((sbitval != 0) || (alpha && (alpha_sbitval != 0))) {
+  if (!chv && (pm_bitstomaxval(depth) != maxval || 
+               (alpha && pm_bitstomaxval(depth) != alpha_maxval))) {
+    /* We're writing in a bit depth that doesn't match the maxval of the
+       input image and the alpha mask.  So we write an sBIT chunk to tell
+       what the original image's maxval was.  The sBit chunk doesn't let
+       us specify any maxval -- only powers of two minus one.  So we pick
+       the power of two minus one which is greater than or equal to the
+       actual input maxval.
+    */
+    /* sBIT chunk */
+    int sbitval;
+
     info_ptr->valid |= PNG_INFO_sBIT;
 
-    if (sbitval == 0)
-      sbitval = pm_maxvaltobits (maxval);
-    if (alpha_sbitval == 0)
-      alpha_sbitval = pm_maxvaltobits (maxval);
+    sbitval = pm_maxvaltobits(maxval);
 
     if (info_ptr->color_type & PNG_COLOR_MASK_COLOR) {
       info_ptr->sig_bit.red   = sbitval;
@@ -1133,9 +1116,11 @@ pm_message("imagepos=%d", imagepos);
     } else {
       info_ptr->sig_bit.gray = sbitval;
     }
+    if (verbose)
+        pm_message("Writing sBIT chunk with sbitval = %d", sbitval);
 
     if (info_ptr->color_type & PNG_COLOR_MASK_ALPHA) {
-      info_ptr->sig_bit.alpha = alpha_sbitval;
+      info_ptr->sig_bit.alpha = pm_maxvaltobits(alpha_maxval);
     }
   }
 
@@ -1193,20 +1178,30 @@ pm_message("imagepos=%d", imagepos);
     pm_error ("out of memory allocating PNG row buffer");
   }
 
+  png_maxval = pm_bitstomaxval(depth);
+
   for (pass = 0 ; pass < png_set_interlace_handling (png_ptr) ; pass++) {
     pm_seek(ifp, imagepos);
     for (y = 0 ; y < rows ; y++) {
       pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+      pnm_promoteformatrow(xelrow, cols, maxval, format, maxval, PPM_TYPE);
       pp = line;
       for (x = 0 ; x < cols ; x++) {
+        pixel p, p_png;
         p = xelrow[x];
+        PPM_DEPTH(p_png, p, maxval, png_maxval);
         if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
             info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA) {
           if (depth == 16)
-            *pp++ = PNM_GET1 (p) >> 8;
-          *pp++ = PNM_GET1 (p)&0xff;
+            *pp++ = PNM_GET1 (p_png) >> 8;
+          *pp++ = PNM_GET1 (p_png)&0xff;
         } else if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
           color = ppm_lookupcolor (cht, &p);
+          if (color == -1)
+              pm_error("Internal error - The color map we made doesn't "
+                       "contain the color of the pixel at row %d col %d): "
+                       "(%d, %d, %d)", y, x,
+                       PPM_GETR(p), PPM_GETG(p), PPM_GETB(p));
           if (alpha) {
             for (i = alphas_first_index[color] ;
                  i < alphas_first_index[color+1] ; i++)
@@ -1221,23 +1216,25 @@ pm_message("imagepos=%d", imagepos);
         } else if (info_ptr->color_type == PNG_COLOR_TYPE_RGB ||
                    info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA) {
           if (depth == 16)
-            *pp++ = PPM_GETR (p) >> 8;
-          *pp++ = PPM_GETR (p)&0xff;
+            *pp++ = PPM_GETR (p_png) >> 8;
+          *pp++ = PPM_GETR (p_png)&0xff;
           if (depth == 16)
-            *pp++ = PPM_GETG (p) >> 8;
-          *pp++ = PPM_GETG (p)&0xff;
+            *pp++ = PPM_GETG (p_png) >> 8;
+          *pp++ = PPM_GETG (p_png)&0xff;
           if (depth == 16)
-            *pp++ = PPM_GETB (p) >> 8;
-          *pp++ = PPM_GETB (p)&0xff;
+            *pp++ = PPM_GETB (p_png) >> 8;
+          *pp++ = PPM_GETB (p_png)&0xff;
         } else {
           png_destroy_write_struct (&png_ptr, &info_ptr);
           pm_closer (ifp);
           pm_error (" (can't happen) undefined color_type");
         }
         if (info_ptr->color_type & PNG_COLOR_MASK_ALPHA) {
+          int const png_alphaval = 
+              (int) alpha_mask[y][x] * (float) png_maxval / maxval +0.5;
           if (depth == 16)
-            *pp++ = alpha_mask[y][x] >> 8;
-          *pp++ = alpha_mask[y][x]&0xff;
+            *pp++ = png_alphaval >> 8;
+          *pp++ = png_alphaval & 0xff;
         }
       }
       png_write_row (png_ptr, line);
@@ -1269,18 +1266,20 @@ pm_message("imagepos=%d", imagepos);
   for (i = 0 ; i < num_alphas_of_color ; i++)
     free(alphas_of_color[i]);
   pnm_freerow(xelrow);
+
+  return errorlevel;
 }
 
 #ifdef __STDC__
-int main (int argc, char *argv[])
+  int main (int argc, char *argv[])
 #else
-int main (argc, argv)
-int argc;
-char *argv[];
+  int main (argc, argv)
+  int argc;
+  char *argv[];
 #endif
 {
   FILE *ifp, *tfp, *afp;
-  int argn;
+  int argn, errorlevel=0;
 
   char *usage = "[-verbose] [-downscale] [-interlace] [-alpha file] ...\n\
              ... [-transparent color] [-background color] [-gamma value] ...\n\
@@ -1477,7 +1476,7 @@ char *argv[];
   else
     tfp = NULL;
 
-  convertpnm (ifp, afp, tfp);
+  errorlevel = convertpnm (ifp, afp, tfp);
 
   if (alpha)
     pm_closer (afp);
@@ -1487,5 +1486,5 @@ char *argv[];
   pm_closer (ifp);
   pm_closew (stdout);
 
-  exit (0);
+  return errorlevel;
 }

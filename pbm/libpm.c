@@ -15,6 +15,14 @@
 
 #define _POSIX_SOURCE
     /* This makes sure fileno() is in stdio.h */
+/*
+   On some systems, all the POSIX declarations we need are there without
+   _POSIX_SOURCE, so we just undefine it.
+*/
+#if defined(__OpenBSD__) || defined(__bsdi__)
+#undef _POSIX_SOURCE
+#undef _POSIX_C_SOURCE
+#endif
 
 #include "pm_config.h"
 
@@ -28,16 +36,18 @@
 #include <string.h>
 #include <errno.h>
 
-int pm_show_version;
-  /* Programs should show version information (per the user's --version option) */
-
-
 /* The following are set by pm_init(), then used by subsequent calls to other
    pm_xxx() functions.
    */
 static char* progname;
-static int showmessages;
-
+int pm_show_version;
+    /* Programs should show version information (per the user's
+       --version option) 
+    */
+static bool showmessages;  
+    /* Programs should display informational messages (because the user didn't
+       specify the --quiet option).
+    */
 
 /* Variable-sized arrays. */
 
@@ -300,7 +310,7 @@ pm_init(int * const argcP, char * argv[]) {
         --(*argcP);
         }
 /* Set the stdin and stdout mode to binary.  This means nothing on Unix,
-   but matters on cygwin.
+   but matters on Windows.
 
    Note that stdin and stdout aren't necessarily image files.  In
    particular, stdout is sometimes text for human consumption,

@@ -86,13 +86,14 @@
    some _non-POSIX_ functions (including some that are non-POSIX 1 even
    though they are POSIX 2).  2001.04.30 Bryan
 
-   BSD/OS has the same problem.  2001.05.22 Bryan
+   BSD/OS and Mac OS have the same problem.  2001.05.22, 2001.07.01 Bryan
 
    On these systems, all the POSIX declarations we need are there without
    _POSIX_SOURCE, so we just undefine it.
 */
-#if defined(__OpenBSD__) || defined(__bsdi__)
+#if defined(__OpenBSD__) || defined(__bsdi__) || defined(__APPLE__)
 #undef _POSIX_SOURCE
+#undef _POSIX_C_SOURCE
 #endif
 
 /*==============*

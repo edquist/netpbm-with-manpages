@@ -50,12 +50,13 @@ print(" 3) HP-UX\n");
 print(" 4) AIX\n");
 print(" 5) Tru64\n");
 print(" 6) Irix\n");
-print(" 7) Windows/DOS (Cygwin or DJGPP)\n");
+print(" 7) Windows/DOS (Cygwin, DJGPP, Mingw32)\n");
 print(" 8) BeOS\n");
 print(" 9) NetBSD\n");
 print("10) OpenBSD\n");
-print("11) Unixware");
-print("12) none of these are even close\n");
+print("11) Unixware\n");
+print("12) Darwin or Mac OS X\n");
+print("13) none of these are even close\n");
 print("\n");
 print("Your choice ==> ");
 
@@ -81,7 +82,8 @@ my %platform = (1 => "GNU",
                 9 => "NETBSD",
                 10=> "OPENBSD",
                 11=> "UNIXWARE",
-                12=> "NONE"
+                12=> "DARWIN",
+                13=> "NONE"
                 );
 
 my $platform = $platform{$platform_choice};
@@ -142,7 +144,7 @@ if ($platform eq "SOLARIS") {
     }
 }
 
-my ($netpbmlibsuffix, $libtiffsuffix);
+my ($netpbmlibtype, $netpbmlibsuffix);
 
 print("Do you want static-linked Netpbm libraries or shared?\n");
 print("\n");
@@ -152,15 +154,24 @@ my $staticlib_resp = <STDIN>;
 chomp($staticlib_resp);
 if ($staticlib_resp eq "shared" || $staticlib_resp eq "") {
     if ($platform eq "WINDOWS") {
+        $netpbmlibtype = "dll";
         $netpbmlibsuffix = "dll";
-        $libtiffsuffix = "dll";
+    } elsif ($platform eq "DARWIN") {
+        $netpbmlibtype = "dylib";
+        $netpbmlibsuffix = "dylib";
     } else {
-        $netpbmlibsuffix = "so";
-        $libtiffsuffix = "so";
+        $netpbmlibtype = "unixshared";
+        if ($platform eq "AIX") {
+            $netpbmlibsuffix = "a";
+        } elsif ($platform eq "HP-UX") {
+            $netpbmlibsuffix = "sl";
+        } else {
+            $netpbmlibsuffix = "so";
+        }
     }
 } elsif ($staticlib_resp eq "static") {
+    $netpbmlibtype = "unixstatic";
     $netpbmlibsuffix = "a";
-    $libtiffsuffix = "a";
 } else {
     print("'$staticlib_resp' isn't one of the choices.  \n" .
           "You must choose 'static' or 'shared'.\n");
@@ -216,8 +227,8 @@ push(@Makefile_config, 'ifneq ($(PREFIX)x,x)', "\n");
 push(@Makefile_config, '  INSTALL_PREFIX = $(PREFIX)', "\n");
 push(@Makefile_config, 'endif', "\n");
 
+push(@Makefile_config, "NETPBMLIBTYPE=$netpbmlibtype\n");
 push(@Makefile_config, "NETPBMLIBSUFFIX=$netpbmlibsuffix\n");
-push(@Makefile_config, "LIBTIFFSUFFIX=$libtiffsuffix\n");
 
 
 if ($platform eq "GNU") {
@@ -236,11 +247,13 @@ if ($platform eq "GNU") {
     # If the system uses gcc as a linker, the following LDFLAGS isn't right.
     push(@Makefile_config, 'LDFLAGS = -R$(INSTALLLIBS)', "\n");
     # If the system uses GNU Ld, the following LDSHLIB isn't right.
-    push(@Makefile_config, 'LDSHLIB = -Wl,-B,dynamic,-G,-h,$(SONAME)', "\n");
+    push(@Makefile_config, 
+         'LDSHLIB = -Wl,-B,dynamic,-G,-h,$(SONAME) -R$(INSTALLLIBS)', "\n");
+    push(@Makefile_config, 'NEED_RUNTIME_PATH = Y', "\n");
     if ($compiler eq "sun") {
         push(@Makefile_config, "CC = cc\n");
         push(@Makefile_config, "CFLAGS = -O\n");
-        push(@Makefile_config, "CFLAGS_SHLIB = -kpic\n");
+        push(@Makefile_config, "CFLAGS_SHLIB = -Kpic\n");
     }
     push(@Makefile_config, "NETWORKLD = -lsocket -lnsl\n");
 } elsif ($platform eq "HP-UX") {
@@ -306,6 +319,17 @@ if ($platform eq "GNU") {
     push(@Makefile_config, 'BUILD_FIASCO = N', "\n");
 } elsif ($platform eq "UNIXWARE") {
     # Nothing to do.
+} elsif ($platform eq "DARWIN") {
+    push(@Makefile_config, "CC = cc -traditional-cpp\n");
+    push(@Makefile_config, 'CFLAGS_SHLIB = -fno-common', "\n");
+    push(@Makefile_config, 'LDSHLIB = -dynamiclib -install_name $(INSTALLLIBS)/lib$(LIBROOT).$(MAJ).dylib', "\n");
+    push(@Makefile_config, "INSTALL = install\n");
+    push(@Makefile_config, 'TIFFHDR_DIR = $(LOCALBASE)/include', "\n");
+    push(@Makefile_config, 'TIFFLIB_DIR = $(LOCALBASE)/lib', "\n"); 
+    push(@Makefile_config, 'JPEGLIB_DIR = $(LOCALBASE)/lib', "\n");     
+    push(@Makefile_config, 'JPEGHDR_DIR = $(LOCALBASE)/include', "\n");
+    push(@Makefile_config, 'PNGLIB_DIR = $(LOCALBASE)/lib', "\n");
+    push(@Makefile_config, 'PNGHDR_DIR = $(LOCALBASE)/include', "\n");
 } else {
     die ("Internal error: invalid value for \$platform: '$platform'\n");
 }

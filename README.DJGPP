@@ -16,6 +16,9 @@ ftp://ftp.simtel.net/pub/simtelnet/gnu/djgpp/
 To build the Netpbm programs do the following:
 
   Copy Makefile.config.djgpp to Makefile.config
+
+  Run "touch Makefile.config" to prevent Make from updating the file.
+
   Copy libtiff/port_djgpp.h to libtiff/port.h
 
   Read the Makefile.config and do any changes you want

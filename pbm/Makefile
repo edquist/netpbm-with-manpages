@@ -25,8 +25,8 @@ PORTBINARIES =	atktopbm brushtopbm cmuwmtopbm g3topbm \
 		pbmtobbnbg pbmtocmuwm \
 		pbmtoepsi pbmtoepson \
 		pbmtog3 pbmtogem pbmtogo pbmtoicon pbmtolj \
-		pbmtoln03 pbmtolps pbmtomacp pbmtomda pbmtomgr \
-		pbmtopi3 pbmtoplot pbmtoptx pbmtowbmp \
+		pbmtoln03 pbmtolps pbmtomacp pbmtomda pbmtomgr pbmtonokia \
+		pbmtopi3 pbmtoplot pbmtopsg3 pbmtoptx pbmtowbmp \
 		pbmtox10bm pbmtoxbm pbmtoybm pbmtozinc \
 		pbmupc pi3topbm pktopbm \
 		wbmptopbm xbmtopbm ybmtopbm	
