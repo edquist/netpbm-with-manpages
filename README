@@ -1,6 +1,6 @@
 
                               NETPBM
-                           Release 9.24
+                           Release 9.25
 
 Netpbm is a toolkit for manipulation of graphic images, including
 conversion of images between a variety of different formats.  There
@@ -82,7 +82,13 @@ To build ppmtojpeg or jpegtopnm, you need the JPEG/JFIF library from
 the Independent JPEG Group (IJG).  You can get it at
 ftp://ftp.uu.net/graphics/jpeg.  See http://www.ijg.org for more
 information.  You need Release 6 or better.  With Release 5, Netpbm
-build fails with undefined jpeg symbols.
+build fails with undefined jpeg symbols.  The basic JPEG library installation
+procedure installs only the runtime part of the package -- you nee the
+development part as well, so run 'make install-lib'.  The JPEG library 
+documentation erroneously calls this installing "the library itself."
+This apparently was written before shared libraries.  With shared libraries,
+"the library itself" is part of the runtime installation, but install-lib
+still installs the compile-time stuff you need.
 
 You may also need the JPEG library to build the Tiff converters.  If
 your Tiff library references a shared JPEG library, then you do.  The
@@ -199,6 +205,20 @@ libraries are parts of cygwin package.
     3) libjpeg6b (cygjpeg6b.dll)
     4) libz (cygz.dll)
 
+Find Cygwin at http://sources.redhat.com/cygwin/ .
+
+One problem special to Windows is the common existence of directories
+with space in their names (e.g. Windows 2000's "Documents and
+Settings" directory.  (Such filenames are possible on non-Windows
+systems, but are highly unconventional).  Don't try to build Netpbm in
+such a directory or with files in such a directory.  It ought to work,
+but it just doesn't.  And the error messages are far from helpful,
+since those spaces completely change the nature of the commands that
+include them.
+
+One way to deal with this is to use the Cygwin "mount" facility to map
+the Windows path "c:/Documents and Settings/aaa/bbb/cccc/Distributions" to
+something short and friendly, such as /Distributions.
 
 
 

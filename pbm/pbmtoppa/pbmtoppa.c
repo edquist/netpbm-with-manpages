@@ -15,6 +15,7 @@
 #include "pbm.h"
 #include "ppa.h"
 #include "ppapbm.h"
+#include "cutswath.h"
 
 #include "defaults.h"
 
@@ -36,11 +37,10 @@ int Pwidth;     /* width in bytes */
 
 #define MAX_LINES 300
 
-int cut_pbm_swath(pbm_stat* pbm,ppa_stat* prn,int maxlines,ppa_sweep_data* sweep_data);
-
 ppa_stat printer;
 
-int print_pbm (FILE *in)
+static int 
+print_pbm (FILE *in)
 {
   char line[1024];
   pbm_stat pbm;
@@ -133,7 +133,10 @@ int print_pbm (FILE *in)
   return 0;
 }
 
-void set_printer_specific_defaults()
+
+
+static void 
+set_printer_specific_defaults()
 {
   switch(printer.version)
   {
@@ -176,7 +179,10 @@ void set_printer_specific_defaults()
   }
 }
 
-void show_usage(char* prog)
+
+
+static void 
+show_usage(char* prog)
 {
   printf("usage: %s [ options ] [ <infile> [ <outfile> ] ]\n\n",prog);
   printf("  Prints a pbm- or pbmraw-format <infile> to HP720/820/1000-format <outfile>.\n\n");
@@ -207,7 +213,10 @@ void show_usage(char* prog)
   printf("  file before any command-line parameters are processed.\n\n");
 }
 
-void parm_version(char* arg)
+
+
+static void 
+parm_version(char* arg)
 {
   if(!strcasecmp(arg,"hp720") || !strcmp(arg,"720"))
     printer.version=HP720;
@@ -223,7 +232,10 @@ void parm_version(char* arg)
   set_printer_specific_defaults();
 }
 
-void parm_iversion(int arg)
+
+
+static void 
+parm_iversion(int arg)
 {
   switch(arg)
   {
@@ -245,7 +257,10 @@ void parm_iversion(int arg)
   set_printer_specific_defaults();
 }
 
-void dump_config()
+
+
+static void 
+dump_config()
 {
   printf("version:  ");
   switch(printer.version)
@@ -262,7 +277,10 @@ void dump_config()
   exit(0);
 }
 
-void read_config_file(char* fname)
+
+
+static void 
+read_config_file(char* fname)
 {
   FILE* cfgfile=fopen(fname,"r");
   char line[1024],key[14],buf[10];
@@ -342,8 +360,14 @@ void read_config_file(char* fname)
   exit(1);
 }
 
+
+
 char* defaultcfgfile="/etc/pbmtoppa.conf";
-int main (int argc, char *argv[])
+
+
+
+int 
+main (int argc, char *argv[])
 {
   int argn;
   int got_in=0, got_out=0, do_continue=1;

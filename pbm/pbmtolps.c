@@ -19,6 +19,7 @@
  *      University of British Columbia
  */
 
+#include <string.h>
 #include <stdio.h>
 #include "pbm.h"
 

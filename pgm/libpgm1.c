@@ -18,27 +18,24 @@
 #include "pbm.h"
 #include "libpbm.h"
 
-void
-pgm_init( argcP, argv )
-    int* argcP;
-    char* argv[];
-    {
+void 
+pgm_init(int * const argcP, char ** const argv) {
     pbm_init( argcP, argv );
-    }
+}
+
+
 
 void
-pgm_nextimage(FILE *file, int * const eofP) {
+pgm_nextimage(FILE * const file, int * const eofP) {
     pm_nextimage(file, eofP);
 }
 
 
 void
-pgm_readpgminitrest( file, colsP, rowsP, maxvalP )
-    FILE* file;
-    int* colsP;
-    int* rowsP;
-    gray* maxvalP;
-    {
+pgm_readpgminitrest(FILE * const file, 
+                    int * const colsP, int * const rowsP, 
+                    gray * const maxvalP) {
+
     int maxval;
 
     /* Read size. */
@@ -48,56 +45,55 @@ pgm_readpgminitrest( file, colsP, rowsP, maxvalP )
     /* Read maxval. */
     maxval = pbm_getint( file );
     if ( maxval > PGM_OVERALLMAXVAL )
-	pm_error( "maxval is too large.  The largest we can handle is %d.", 
+    pm_error( "maxval is too large.  The largest we can handle is %d.", 
               PGM_OVERALLMAXVAL );
     *maxvalP = maxval;
-    }
+}
+
+
 
 void
-pgm_readpgminit( file, colsP, rowsP, maxvalP, formatP )
-    FILE* file;
-    int* colsP;
-    int* rowsP;
-    int* formatP;
-    gray* maxvalP;
-    {
+pgm_readpgminit(FILE * const file, int * const colsP, 
+                int * const rowsP, gray * const maxvalP, int * const formatP) {
+
     /* Check magic number. */
     *formatP = pbm_readmagicnumber( file );
-    switch ( PGM_FORMAT_TYPE(*formatP) )
-	{
+    switch ( PGM_FORMAT_TYPE(*formatP) ) {
         case PGM_TYPE:
-	pgm_readpgminitrest( file, colsP, rowsP, maxvalP );
-	break;
-
-        case PBM_TYPE:
-	pbm_readpbminitrest( file, colsP, rowsP );
+            pgm_readpgminitrest( file, colsP, rowsP, maxvalP );
+    break;
     
-    /* Mathematically, it makes the most sense for the maxval of a PBM
-       file seen as a PGM to be 1.  But we tried this for a while and
-       found that it causes unexpected results and frequent need for a
-       Pnmdepth stage to convert the maxval to 255.  You see, when you
-       transform a PGM file in a way that causes interpolated gray shades,
-       there's no in-between value to use when maxval is 1.  It's really
-       hard even to discover that your lack of Pnmdepth is your problem.
-       So we pick 255, which is the most common PGM maxval, and the highest
-       resolution you can get without increasing the size of the PGM 
-       image.
+    case PBM_TYPE:
+        pbm_readpbminitrest( file, colsP, rowsP );
+        
+        /* Mathematically, it makes the most sense for the maxval of a PBM
+           file seen as a PGM to be 1.  But we tried this for a while and
+           found that it causes unexpected results and frequent need for a
+           Pnmdepth stage to convert the maxval to 255.  You see, when you
+           transform a PGM file in a way that causes interpolated gray shades,
+           there's no in-between value to use when maxval is 1.  It's really
+           hard even to discover that your lack of Pnmdepth is your problem.
+           So we pick 255, which is the most common PGM maxval, and the highest
+           resolution you can get without increasing the size of the PGM 
+           image.
 
-       So this means some programs that are capable of exploiting the
-       bi-level nature of a PBM file must be PNM programs instead of PGM
-       programs.
-    */
+           So this means some programs that are capable of exploiting the
+           bi-level nature of a PBM file must be PNM programs instead of PGM
+           programs.
+        */
+        
+        *maxvalP = PGM_MAXMAXVAL;
+        break;
 
-	*maxvalP = PGM_MAXMAXVAL;
-	break;
-
-	default:
-	pm_error( "bad magic number - not a pgm or pbm file" );
-	}
+    default:
+        pm_error( "bad magic number - not a pgm or pbm file" );
     }
+}
+
+
 
 gray
-pgm_getrawsample(FILE *file, const gray maxval) {
+pgm_getrawsample(FILE * const file, gray const maxval) {
 
     if (maxval < 256) {
         /* The sample is just one byte.  Read it. */
@@ -120,81 +116,76 @@ pgm_getrawsample(FILE *file, const gray maxval) {
 
 
 
-#if __STDC__
 void
-pgm_readpgmrow( FILE* file, gray* grayrow, int cols, gray maxval, int format )
-#else /*__STDC__*/
-void
-pgm_readpgmrow( file, grayrow, cols, maxval, format )
-    FILE* file;
-    gray* grayrow;
-    int cols;
-    gray maxval;
-    int format;
-#endif /*__STDC__*/
-    {
-    register int col;
-    register gray* gP;
-    bit* bitrow;
-    register bit* bP;
+pgm_readpgmrow(FILE* const file, gray* const grayrow, 
+               int const cols, gray const maxval, int const format) {
 
-    switch ( format )
-	{
-	case PGM_FORMAT:
-	for ( col = 0, gP = grayrow; col < cols; ++col, ++gP )
-	    {
-	    *gP = pbm_getint( file );
+    switch (format) {
+    case PGM_FORMAT: {
+        int col;
+        for (col = 0; col < cols; ++col) {
+            grayrow[col] = pbm_getint(file);
 #ifdef DEBUG
-	    if ( *gP > maxval )
-		pm_error( "value out of bounds (%u > %u)", *gP, maxval );
+            if (grayrow[col] > maxval)
+                pm_error( "value out of bounds (%u > %u)", 
+                          grayrow[col], maxval );
 #endif /*DEBUG*/
-	    }
-	break;
-	
-	case RPGM_FORMAT:
-        for ( col = 0; col < cols; ++col) {
-	    grayrow[col] = pgm_getrawsample( file, maxval );
-#ifdef DEBUG
-	    if ( grayrow[col] > maxval )
-		pm_error( "value out of bounds (%u > %u)", grawrow[col], maxval );
-#endif /*DEBUG*/
-	    }
-	break;
-	
-	case PBM_FORMAT:
-	case RPBM_FORMAT:
-	bitrow = pbm_allocrow( cols );
-	pbm_readpbmrow( file, bitrow, cols, format );
-	for ( col = 0, gP = grayrow, bP = bitrow; col < cols; ++col, ++gP, ++bP )
-	    *gP = ( *bP == PBM_WHITE ) ? maxval : 0;
-	pbm_freerow( bitrow );
-	break;
-
-	default:
-	pm_error( "can't happen" );
-	}
+        }
     }
+    break;
+        
+    case RPGM_FORMAT: {
+        int col;
+        for (col = 0; col < cols; ++col) {
+            grayrow[col] = pgm_getrawsample( file, maxval );
+#ifdef DEBUG
+            if ( grayrow[col] > maxval )
+                pm_error( "value out of bounds (%u > %u)", 
+                          grayrow[col], maxval );
+#endif /*DEBUG*/
+        }
+    }
+    break;
+    
+    case PBM_FORMAT:
+    case RPBM_FORMAT:
+    {
+        bit * bitrow;
+        int col;
+
+        bitrow = pbm_allocrow(cols);
+        pbm_readpbmrow( file, bitrow, cols, format );
+        for (col = 0; col < cols; ++col)
+            grayrow[col] = (bitrow[col] == PBM_WHITE ) ? maxval : 0;
+        pbm_freerow(bitrow);
+    }
+    break;
+        
+    default:
+        pm_error( "can't happen" );
+    }
+}
+
+
 
 gray**
-pgm_readpgm( file, colsP, rowsP, maxvalP )
-    FILE* file;
-    int* colsP;
-    int* rowsP;
-    gray* maxvalP;
-    {
+pgm_readpgm(FILE * const file, int * const colsP, int * const rowsP, 
+            gray * const maxvalP) {
+
     gray** grays;
     int row;
     int format;
 
     pgm_readpgminit( file, colsP, rowsP, maxvalP, &format );
-
+    
     grays = pgm_allocarray( *colsP, *rowsP );
-
+    
     for ( row = 0; row < *rowsP; ++row )
-	pgm_readpgmrow( file, grays[row], *colsP, *maxvalP, format );
-
+        pgm_readpgmrow( file, grays[row], *colsP, *maxvalP, format );
+    
     return grays;
-    }
+}
+
 
 
 void

@@ -50,6 +50,7 @@ struct cmdline_info {
     int predictor;     /* PREDICTOR Tiff tag value or -1 for none */
     int rowsperstrip;  /* -1 = unspecified */
     unsigned int minisblack;   /* logical: User wants MINISBLACK photometric */
+    unsigned int miniswhite;   /* logical: User wants MINISWHITE photometric */
     unsigned int truecolor;    /* logical: User wants truecolor, not cmap */
     unsigned int color;        /* logical: assume not grayscale */
     float xresolution; /* XRESOLUTION Tiff tag value or -1 for none */
@@ -88,6 +89,8 @@ parse_command_line(int argc, char ** argv,
     OPTENT3(0, "fill",         OPT_FLAG,   NULL, &fill,                    0);
     OPTENT3(0, "minisblack",   OPT_FLAG,   NULL, &cmdline_p->minisblack,   0);
     OPTENT3(0, "mb",           OPT_FLAG,   NULL, &cmdline_p->minisblack,   0);
+    OPTENT3(0, "miniswhite",   OPT_FLAG,   NULL, &cmdline_p->miniswhite,   0);
+    OPTENT3(0, "mw",           OPT_FLAG,   NULL, &cmdline_p->miniswhite,   0);
     OPTENT3(0, "truecolor",    OPT_FLAG,   NULL, &cmdline_p->truecolor,    0);
     OPTENT3(0, "color",        OPT_FLAG,   NULL, &cmdline_p->color,        0);
     OPTENT3(0, "predictor",    OPT_UINT,   &cmdline_p->predictor,    NULL, 0);
@@ -99,6 +102,7 @@ parse_command_line(int argc, char ** argv,
     cmdline_p->predictor = -1;
     cmdline_p->rowsperstrip = -1;
     cmdline_p->minisblack = FALSE;
+    cmdline_p->miniswhite = FALSE;
     cmdline_p->xresolution = -1;
     cmdline_p->yresolution = -1;
 
@@ -142,6 +146,10 @@ parse_command_line(int argc, char ** argv,
     else 
         cmdline_p->fillorder = FILLORDER_MSB2LSB;
     
+
+    if (cmdline_p->miniswhite && cmdline_p->minisblack)
+        pm_error("You cannot specify both -miniswhite and -minisblack");
+
     cmdline_p->g3options = 0;  /* initial value */
     if (opt_2d)
         cmdline_p->g3options |= GROUP3OPT_2DENCODING;
@@ -429,12 +437,21 @@ computeRasterParm(int              const cols,
                   bool             const grayscale,
                   int              const compression,
                   bool             const minisblack,
+                  bool             const miniswhite,
                   int              const requested_rowsperstrip,
                   unsigned short * const samplesperpixelP,
                   unsigned short * const bitspersampleP,
                   unsigned short * const photometricP,
                   int            * const bytesperrowP,
                   unsigned short * const rowsperstripP) {
+/*----------------------------------------------------------------------------
+   Compute the parameters of the raster portion of the TIFF image.
+
+   'minisblack' and 'miniswhite' mean the user requests the corresponding
+   photometric.  Both FALSE means user has no explicit requirement.
+-----------------------------------------------------------------------------*/
+    unsigned short defaultPhotometric;
+        /* The photometric we use if the user specified no preference */
 
     /* We determine the bits per sample by the maxval, except that if
        it would be more than 8, we just use 16.  I don't know if bits
@@ -451,35 +468,41 @@ computeRasterParm(int              const cols,
         if (chv == NULL) {
             *samplesperpixelP = 3;
             *bitspersampleP = maxval > 255 ? 16 : 8;
-            *photometricP = PHOTOMETRIC_RGB;
+            defaultPhotometric = PHOTOMETRIC_RGB;
         } else if (grayscale) {
             *samplesperpixelP = 1;
             *bitspersampleP = maxval > 255 ? 16 : pm_maxvaltobits(maxval);
-            *photometricP = PHOTOMETRIC_MINISBLACK;
+            defaultPhotometric = PHOTOMETRIC_MINISBLACK;
         } else {
             *samplesperpixelP = 1;
             *bitspersampleP = 8;
-            *photometricP = PHOTOMETRIC_PALETTE;
+            defaultPhotometric = PHOTOMETRIC_PALETTE;
         }
         break;
 
     case PGM_TYPE:
         *samplesperpixelP = 1;
         *bitspersampleP = maxval > 255 ? 16 : pm_maxvaltobits(maxval);
-        *photometricP = PHOTOMETRIC_MINISBLACK;
+        defaultPhotometric = PHOTOMETRIC_MINISBLACK;
         break;
 
     default:
         *samplesperpixelP = 1;
         *bitspersampleP = 1;
-        if (((compression == COMPRESSION_CCITTFAX3) ||
-             (compression == COMPRESSION_CCITTFAX4)) &&
-            ! minisblack)
-            *photometricP = PHOTOMETRIC_MINISWHITE;
+        if ((compression == COMPRESSION_CCITTFAX3) ||
+            (compression == COMPRESSION_CCITTFAX4))
+            defaultPhotometric = PHOTOMETRIC_MINISWHITE;
         else
-            *photometricP = PHOTOMETRIC_MINISBLACK;
+            defaultPhotometric = PHOTOMETRIC_MINISBLACK;
         break;
     }
+
+    if (miniswhite)
+        *photometricP = PHOTOMETRIC_MINISWHITE;
+    else if (minisblack)
+        *photometricP = PHOTOMETRIC_MINISBLACK;
+    else
+        *photometricP = defaultPhotometric;
 
     if (*bitspersampleP < 8) {
         int samplesperbyte;
@@ -554,7 +577,8 @@ main(int argc, char *argv[]) {
 
     computeRasterParm(cols, format, maxval, chv, grayscale, 
                       cmdline.compression,
-                      cmdline.minisblack, cmdline.rowsperstrip,
+                      cmdline.minisblack, cmdline.miniswhite,
+                      cmdline.rowsperstrip,
                       &samplesperpixel, &bitspersample, &photometric,
                       &bytesperrow, &rowsperstrip);
 

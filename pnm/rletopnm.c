@@ -87,7 +87,8 @@ int		width, height;
 /*-----------------------------------------------------------------------------
  *                                                         Read the rle header.
  */
-void read_rle_header(FILE *ifp)
+static void 
+read_rle_header(FILE *ifp)
 {
    int	i;
    hdr.rle_file = ifp;

@@ -84,7 +84,7 @@ pnm_destroytuplehash(tuplehash const tuplehash) {
 
 
 
-struct tupleint_list_item * 
+static struct tupleint_list_item * 
 allocTupleIntListItem(struct pam * const pamP) {
 
 

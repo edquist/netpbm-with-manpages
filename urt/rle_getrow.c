@@ -33,6 +33,7 @@
 #include "stdio.h"
 #include "rle.h"
 #include "rle_code.h"
+#include "vaxshort.h"
 
 /* Read a two-byte "short" that started in VAX (LITTLE_ENDIAN) order */
 #define VAXSHORT( var, fp )\
@@ -46,7 +47,6 @@
 
 static int	   debug_f;		/* If non-zero, print debug info. */
 static void	bfill();
-extern int vax_gshort();
 
 /*****************************************************************
  * TAG( rle_get_setup )

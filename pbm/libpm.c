@@ -32,6 +32,58 @@ static bool pm_showmessages;
        specify the --quiet option).
     */
 
+void
+pm_usage( const char usage[] ) {
+    fprintf( stderr, "usage:  %s %s\n", pm_progname, usage );
+    exit( 1 );
+    }
+
+void
+pm_perror(const char reason[] ) {
+    const char* e;
+
+#ifdef A_STRERROR
+    e = strerror(errno);
+#else /* A_STRERROR */
+    e = sys_errlist[errno];
+#endif /* A_STRERROR */
+
+    if ( reason != 0 && reason[0] != '\0' )
+        pm_error( "%s - %s", reason, e );
+    else
+        pm_error( "%s", e );
+    }
+
+void GNU_PRINTF_ATTR
+pm_message(const char format[], ... ) {
+
+    va_list args;
+
+    va_start( args, format );
+
+    if ( pm_showmessages )
+        {
+        fprintf( stderr, "%s: ", pm_progname );
+        (void) vfprintf( stderr, format, args );
+        fputc( '\n', stderr );
+        }
+    va_end( args );
+    }
+
+void GNU_PRINTF_ATTR
+pm_error(const char format[], ... ) {
+    va_list args;
+
+    va_start( args, format );
+
+    fprintf( stderr, "%s: ", pm_progname );
+    (void) vfprintf( stderr, format, args );
+    fputc( '\n', stderr );
+    va_end( args );
+    exit( 1 );
+    }
+
+
 /* Variable-sized arrays. */
 
 char*
@@ -245,6 +297,35 @@ pm_lcm(const unsigned int x,
 /* Initialization. */
 
 
+#ifdef VMS
+static const char *
+vmsProgname(int * const argcP, char * argv[]) {   
+    char **temp_argv = argv;
+    int old_argc = *argcP;
+    int i;
+    const char * retval;
+    
+    getredirection( argcP, &temp_argv );
+    if (*argcP > old_argc) {
+        /* Number of command line arguments has increased */
+        fprintf( stderr, "Sorry!! getredirection() for VMS has "
+                 "changed the argument list!!!\n");
+        fprintf( stderr, "This is intolerable at the present time, "
+                 "so we must stop!!!\n");
+        exit(1);
+    }
+    for (i=0; i<*argcP; i++)
+        argv[i] = temp_argv[i];
+    retval = strrchr( argv[0], '/');
+    if ( retval == NULL ) retval = rindex( argv[0], ']');
+    if ( retval == NULL ) retval = rindex( argv[0], '>');
+
+    return retval;
+}
+#endif
+
+
+
 void
 pm_init(const char * const progname, unsigned int const flags) {
 /*----------------------------------------------------------------------------
@@ -282,6 +363,102 @@ pm_init(const char * const progname, unsigned int const flags) {
 
 
 
+static void
+showVersion(void) {
+    pm_message( "Using libpbm from Netpbm Version: %s", NETPBM_VERSION );
+#if defined(COMPILE_TIME) && defined(COMPILED_BY)
+    pm_message( "Compiled %s by user \"%s\"",
+                COMPILE_TIME, COMPILED_BY );
+#endif
+#ifdef BSD
+    pm_message( "BSD defined" );
+#endif /*BSD*/
+#ifdef SYSV
+#ifdef VMS
+    pm_message( "VMS & SYSV defined" );
+#else
+    pm_message( "SYSV defined" );
+#endif
+#endif /*SYSV*/
+#ifdef MSDOS
+    pm_message( "MSDOS defined" );
+#endif /*MSDOS*/
+#ifdef AMIGA
+    pm_message( "AMIGA defined" );
+#endif /* AMIGA */
+    {
+        const char * rgbdef;
+        pm_message( "RGB_ENV='%s'", RGBENV );
+        rgbdef = getenv(RGBENV);
+        if( rgbdef )
+            pm_message( "RGBENV= '%s' (env vbl set to '%s')", 
+                        RGBENV, rgbdef );
+        else
+            pm_message( "RGBENV= '%s' (env vbl is unset)", RGBENV);
+    }
+}
+
+
+
+static void
+showNetpbmHelp(const char progname[]) {
+/*----------------------------------------------------------------------------
+  Tell the user where to get help for this program, assuming it is a Netpbm
+  program (a program that comes with the Netpbm package, as opposed to a 
+  program that just uses the Netpbm libraries).
+
+  Tell him to go to the URL listed in the Netpbm configuration file.
+  The Netpbm configuration file is the file named by the NETPBM_CONF
+  environment variable, or /etc/netpbm if there is no such environment
+  variable.
+
+  If the configuration file doesn't exist or can't be read, or doesn't
+  contain a DOCURL value, tell him to go to a hardcoded source for
+  documentation.
+-----------------------------------------------------------------------------*/
+    const char * netpbmConfigFileName;
+    FILE * netpbmConfigFile;
+    char * docurl;
+
+    if (getenv("NETPBM_CONF"))
+        netpbmConfigFileName = getenv("NETPBM_CONF");
+    else 
+        netpbmConfigFileName = "/etc/netpbm";
+    
+    netpbmConfigFile = fopen(netpbmConfigFileName, "r");
+    if (netpbmConfigFile == NULL) {
+        pm_message("Unable to open Netpbm configuration file '%s'.  "
+                   "Errno = %d (%s).  "
+                   "Use the NETPBM_CONF environment variable "
+                   "to control the identity of the Netpbm configuration file.",
+                   netpbmConfigFileName,errno, strerror(errno));
+        docurl = NULL;
+    } else {
+        docurl = NULL;  /* default */
+        while (!feof(netpbmConfigFile) && !ferror(netpbmConfigFile)) {
+            char line[80+1];
+            fgets(line, sizeof(line), netpbmConfigFile);
+            if (line[0] != '#') {
+                int rc;
+                rc = sscanf(line, "docurl=%s", docurl);
+            }
+        }
+        if (docurl == NULL)
+            pm_message("No 'docurl=' line in Netpbm configuration file '%s'.",
+                       netpbmConfigFileName);
+    }
+    if (docurl == NULL)
+        pm_message("We have no reliable indication of where the Netpbm "
+                   "documentation is, but try "
+                   "http://netpbm.sourceforge.net or email "
+                   "Bryan Henderson (bryanh@giraffe-data.com) for help.");
+    else
+        pm_message("This program is part of the Netpbm package.  Find "
+                   "documentation for it at %s/%s\n", docurl, progname);
+}
+
+
+
 void
 pm_proginit(int * const argcP, char * argv[]) {
 /*----------------------------------------------------------------------------
@@ -293,35 +470,24 @@ pm_proginit(int * const argcP, char * argv[]) {
    This includes calling pm_init() to initialize the Netpbm libraries.
 -----------------------------------------------------------------------------*/
     int argn, i;
-    char *rgbdef;
     const char * progname;
     bool showmessages;
     bool show_version;
-      /* We're supposed to just show the version information, then exit the
-         program.
-      */
+        /* We're supposed to just show the version information, then exit the
+           program.
+        */
+    bool show_help;
+        /* We're supposed to just tell user where to get help, then exit the
+           program.
+        */
     
-#ifndef VMS
     /* Extract program name. */
-    progname = strrchr( argv[0], '/');
+#ifdef VMS
+    progname = vmsProgname(argcP, argv);
 #else
-{   char **temp_argv = argv;
-    int old_argc = *argcP;
-    int i;
-    getredirection( argcP, &temp_argv );
-    if (*argcP > old_argc) {
-        /* Number of command line arguments has increased */
-        fprintf( stderr, "Sorry!! getredirection() for VMS has changed the argument list!!!\n");
-        fprintf( stderr, "This is intolerable at the present time, so we must stop!!!\n");
-        exit(1);
-    }
-    for (i=0; i<*argcP; i++)
-        argv[i] = temp_argv[i];
-    }
-    if ( progname == NULL ) progname = rindex( argv[0], ']');
-    if ( progname == NULL ) progname = rindex( argv[0], '>');
+    progname = strrchr( argv[0], '/');
 #endif
-    if ( progname == NULL )
+    if (progname == NULL)
         progname = argv[0];
     else
         ++progname;
@@ -331,70 +497,38 @@ pm_proginit(int * const argcP, char * argv[]) {
     /* Check for any global args. */
     showmessages = TRUE;
     show_version = FALSE;
-    for ( argn = 1; argn < *argcP; ++argn ) {
-        if ( pm_keymatch( argv[argn], "-quiet", 6 ) ||
-             pm_keymatch( argv[argn], "--quiet", 7 ) ) {
+    show_help = FALSE;
+    for (argn = 1; argn < *argcP; ++argn) {
+        if (pm_keymatch(argv[argn], "-quiet", 6) ||
+            pm_keymatch(argv[argn], "--quiet", 7)) 
             showmessages = FALSE;
-        } else if ( pm_keymatch( argv[argn], "-version", 8 ) ||
-                    pm_keymatch( argv[argn], "--version", 9 ) ) 
+        else if (pm_keymatch(argv[argn], "-version", 8) ||
+                   pm_keymatch(argv[argn], "--version", 9)) 
             show_version = TRUE;
+        else if (pm_keymatch(argv[argn], "-help", 5) ||
+                 pm_keymatch(argv[argn], "--help", 6) ||
+                 pm_keymatch(argv[argn], "-?", 2)) 
+            show_help = TRUE;
         else
             continue;
-        for ( i = argn + 1; i <= *argcP; ++i )
+        for (i = argn + 1; i <= *argcP; ++i)
             argv[i - 1] = argv[i];
         --(*argcP);
-        }
+    }
 
     pm_setMessage((unsigned int) showmessages, NULL);
 
     if (show_version) {
-        pm_message( "Using libpbm from Netpbm Version: %s", NETPBM_VERSION );
-#if defined(COMPILE_TIME) && defined(COMPILED_BY)
-        pm_message( "Compiled %s by user \"%s\"",
-                    COMPILE_TIME, COMPILED_BY );
-#endif
-#ifdef BSD
-        pm_message( "BSD defined" );
-#endif /*BSD*/
-#ifdef SYSV
-#ifdef VMS
-        pm_message( "VMS & SYSV defined" );
-#else
-        pm_message( "SYSV defined" );
-#endif
-#endif /*SYSV*/
-#ifdef MSDOS
-        pm_message( "MSDOS defined" );
-#endif /*MSDOS*/
-#ifdef AMIGA
-        pm_message( "AMIGA defined" );
-#endif /* AMIGA */
-#ifdef PBMPLUS_BROKENPUTC1
-        pm_message( "PBMPLUS_BROKENPUTC1 defined" );
-#endif /*PBMPLUS_BROKENPUTC1*/
-#ifdef PBMPLUS_BROKENPUTC2
-        pm_message( "PBMPLUS_BROKENPUTC2 defined" );
-#endif /*PBMPLUS_BROKENPUTC2*/
-#ifdef PPM_PACKCOLORS
-        pm_message( "PPM_PACKCOLORS defined" );
-#endif /*PPM_PACKCOLORS*/
-#ifdef DEBUG
-        pm_message( "DEBUG defined" );
-#endif /*DEBUG*/
-#ifdef NEED_VFPRINTF1
-        pm_message( "NEED_VFPRINTF1 defined" );
-#endif /*NEED_VFPRINTF1*/
-#ifdef NEED_VFPRINTF2
-        pm_message( "NEED_VFPRINTF2 defined" );
-#endif /*NEED_VFPRINTF2*/
-        pm_message( "RGB_ENV='%s'", RGBENV );
-        rgbdef = getenv(RGBENV);
-        if( rgbdef )
-            pm_message( "RGBENV= '%s' (env vbl set to '%s')", 
-                        RGBENV, rgbdef );
-        else
-            pm_message( "RGBENV= '%s' (env vbl is unset)", RGBENV);
+        showVersion();
         exit( 0 );
+    } else if (show_help) {
+        pm_error("Use 'man %s' for help.", progname);
+        /* If we can figure out a way to distinguish Netpbm programs from 
+           other programs using the Netpbm libraries, we can do better here.
+        */
+        if (0)
+            showNetpbmHelp(progname);
+        exit(0);
     }
 }
 
@@ -407,60 +541,6 @@ pm_setMessage(int const newState, int * const oldStateP) {
 
     pm_showmessages = !!newState;
 }
-
-
-/* Error handling. */
-
-void
-pm_usage( const char usage[] ) {
-    fprintf( stderr, "usage:  %s %s\n", pm_progname, usage );
-    exit( 1 );
-    }
-
-void
-pm_perror(const char reason[] ) {
-    const char* e;
-
-#ifdef A_STRERROR
-    e = strerror(errno);
-#else /* A_STRERROR */
-    e = sys_errlist[errno];
-#endif /* A_STRERROR */
-
-    if ( reason != 0 && reason[0] != '\0' )
-        pm_error( "%s - %s", reason, e );
-    else
-        pm_error( "%s", e );
-    }
-
-void
-pm_message(const char format[], ... ) {
-
-    va_list args;
-
-    va_start( args, format );
-
-    if ( pm_showmessages )
-        {
-        fprintf( stderr, "%s: ", pm_progname );
-        (void) vfprintf( stderr, format, args );
-        fputc( '\n', stderr );
-        }
-    va_end( args );
-    }
-
-void
-pm_error(const char format[], ... ) {
-    va_list args;
-
-    va_start( args, format );
-
-    fprintf( stderr, "%s: ", pm_progname );
-    (void) vfprintf( stderr, format, args );
-    fputc( '\n', stderr );
-    va_end( args );
-    exit( 1 );
-    }
 
 
 char *

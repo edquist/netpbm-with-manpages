@@ -19,14 +19,18 @@
 
 #include "pbm.h"
 
-void outputint(int i) {
+static void 
+outputint(int i) {
   int c = 1;
   while(i & 0x7f << 7*c) c++;
   while(c > 1) putchar(0x80 | ((i >> 7*--c) & 0xff));
   putchar(i & 0x7f);
 }
 
-int main(int argc, char *argv[]) {
+
+
+int 
+main(int argc, char *argv[]) {
   FILE *f;
   bit **image;
   int rows, cols, row, col;

@@ -13,8 +13,6 @@
 #include "ppm.h"
 #include "ppmcmap.h"
 
-#define MAXCOLORS 100000
-
 enum sort {SORT_BY_FREQUENCY, SORT_BY_RGB};
 
 struct cmdline_info {
@@ -131,9 +129,7 @@ main(int argc, char *argv[] ) {
 
     pm_close( ifp );
 
-    chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colors );
-    if ( chv == (colorhist_vector) 0 )
-        pm_error( "too many colors - try doing a ppmquant" );
+    chv = ppm_computecolorhist(pixels, cols, rows, 0, &colors);
 
     switch (cmdline.sort) {
     case SORT_BY_FREQUENCY:

@@ -162,11 +162,11 @@ typedef struct {
 /* This routine reads a rgb text file.  It stores the rgb values (0->65535)
    and the rgb mnemonics (malloc'ed) into the "rgbn" array.  Returns the
    number of entries stored in "rgbn_max". */
-void
+static void
 read_rgb_names(rgb_fname, rgbn, rgbn_max)
     char *rgb_fname;
     rgb_names rgbn[MAX_RGBNAMES];
-int *rgbn_max;
+    int *rgbn_max;
 
 {
     FILE *rgbf;
@@ -235,7 +235,7 @@ int *rgbn_max;
 
 
 
-char *
+static char *
 gen_numstr(int const input, int const digits) {
 /*---------------------------------------------------------------------------
    Given a number and a base (MAXPRINTABLE), this routine prints the
@@ -273,7 +273,7 @@ gen_numstr(int const input, int const digits) {
 
 
 
-void
+static void
 gen_cmap(colorhist_vector const chv, int const ncolors, 
          pixval const maxval, int map_rgb_names, 
          rgb_names rgbn[MAX_RGBNAMES], int const rgbn_max,

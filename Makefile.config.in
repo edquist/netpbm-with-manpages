@@ -42,9 +42,17 @@ LD = $(CC)
 #LD = cc
 #LD = gcc 
 
+# CC and LD are for building the Netpbm programs, which are not necessarily
+# intended to run on the same system on which Make is running.  But when we 
+# build a build tool such as Libopt, it is meant to run only on the same 
+# system on which the Make is running.  The variables below define programs
+# to use to compile and link build tools.
+CC_FOR_BUILD = $(CC)
+LD_FOR_BUILD = $(LD)
+
 # MAKE is set automatically by Make to what was used to invoke Make.
 
-INSTALL = ginstall
+INSTALL = $(SRCDIR)/buildtools/install.sh
 #Solaris:
 #INSTALL = /usr/ucb/install
 #Tru64:
@@ -84,6 +92,7 @@ MANCP =	$(INSTALL) -c -m $(INSTALL_PERM_MAN)
 
 AR = ar
 RANLIB = ranlib
+#RANLIB = true
 LEX = flex
 # Solaris:
 # LEX = flex -e
@@ -96,7 +105,10 @@ LEX = flex
 # -ansi and -Werror should work too, but are not included
 # by default because there's no point in daring the build to fail.
 # -pedantic isn't a problem because it causes at worst a warning.
-CFLAGS = -pedantic -O3 -Wall -Wno-uninitialized
+#CFLAGS = -pedantic -O3 -Wall -Wno-uninitialized -Wmissing-declarations
+# The merged programs have a main_XXX subroutine instead of main(),
+# which would cause a warning with -Wmissing-declarations
+#CFLAGS_MERGE = -Wno-missing-declarations
 # On DEC Tru64 4.0F (at least), you need -DLONG_32 for ppmtompeg.
 #Tru64:
 #CFLAGS = -O2 -std1 -DLONG_32
@@ -280,6 +292,11 @@ PNGHDR_DIR = /usr/include/png
 ZLIB_DIR = /usr/lib
 ZHDR_DIR = /usr/include
 
+# The JBIG lossless image compression library (aka JBIG-KIT):
+
+JBIGHDR_DIR = $(SRCDIR)/pnm/jbig
+JBIGLIB_DIR = $(SRCDIR)/pnm/jbig
+
 # And the Utah Raster Toolkit (aka URT aka RLE) library:
 
 URTHDR_DIR = $(SRCDIR)/urt
@@ -337,8 +354,9 @@ INSTALL_PERM_MAN =  644       # u=rw,go=r
 # data files (pnmtopalm color maps, etc)
 INSTALL_PERM_DATA = 644       # u=rw,go=r
 
-# Everything gets installed relative to directory INSTALL_PREFIX.  If
-# you're spreading Netpbm across your system, use "/".
+# Everything except /etc/netpbm gets installed relative to directory
+# INSTALL_PREFIX.  If you're spreading Netpbm across your system, use
+# "/".
 
 # DEC Tru64:
 #INSTALL_PREFIX = /usr/local1/DEC/packages/netpbm
@@ -371,11 +389,12 @@ INSTALLSTATICLIBS = $(INSTALL_PREFIX)/lib
 # Specify the directories that you want the man page sources,
 # plus the suffix you want them to have.
 
-INSTALLMANUALS1 =	$(INSTALL_PREFIX)/man/man1
+INSTALLMAN = $(INSTALL_PREFIX)/man
+INSTALLMANUALS1 =	$(INSTALLMAN)/man1
 SUFFIXMANUALS1 =	1
-INSTALLMANUALS3 =	$(INSTALL_PREFIX)/man/man3
+INSTALLMANUALS3 =	$(INSTALLMAN)/man3
 SUFFIXMANUALS3 =	3
-INSTALLMANUALS5 =	$(INSTALL_PREFIX)/man/man5
+INSTALLMANUALS5 =	$(INSTALLMAN)/man5
 SUFFIXMANUALS5 =	5
 
 # Specify the directory where you want the interface header files for
@@ -437,4 +456,16 @@ SHLIBPREFIXLIST = lib
 
 NETPBMSHLIBPREFIX = $(firstword $(SHLIBPREFIXLIST))
 
+#NETPBM_DOCURL is the URL of the main documentation page for Netpbm.
+#This is a directory which contains a file for each Netpbm program,
+#library, and file type.  E.g. The documentation for jpegtopnm might be in
+#http://netpbm.sourceforge.net/doc/jpegtopnm .  This value gets
+#installed in the /etc/netpbm file and in the man pages (which say no
+#more than to read the webpage).
+NETPBM_DOCURL = http://netpbm.sourceforge.net/doc
+#For a system with no web access, but a local copy of the doc:
+#NETPBM_DOCURL = file://usr/doc/netpbm
+NETPBM_PROGDOCURL = $(NETPBM_DOCURL)/program
+NETPBM_LIBDOCURL = $(NETPBM_DOCURL)/library
+NETPBM_FILEDOCURL = $(NETPBM_DOCURL)/fileformat
 

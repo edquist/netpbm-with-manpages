@@ -141,8 +141,9 @@ typedef struct {
 
 /* parse an arg with a float value.  name should be the full key name,
    preceded by '-' */
-Err floatArg( float *arg, char *name, int size, float lo, float hi,
-              int *argn, int argc, char **argv ) {
+static Err 
+floatArg( float *arg, char *name, int size, float lo, float hi,
+          int *argn, int argc, char **argv ) {
 
   char extra ;
   int count ;
@@ -174,8 +175,9 @@ Err floatArg( float *arg, char *name, int size, float lo, float hi,
 
 /* parse an arg with a long value.  name should be the full key name,
    preceded by '-' */
-Err longArg( long *arg, char *name, int size, long lo, long hi,
-             int *argn, int argc, char **argv ) {
+static Err 
+longArg( long *arg, char *name, int size, long lo, long hi,
+         int *argn, int argc, char **argv ) {
 
   char extra ;
   int count ;
@@ -211,7 +213,8 @@ Err longArg( long *arg, char *name, int size, long lo, long hi,
    also change this routine.  by keeping all the options in one place
    it is also easier to calculate the minimum key name length (passed
    to pnm_keymatch) */
-void printUsage( ) {
+static void 
+printUsage( ) {
   fprintf( stderr, "\nusage: pnmtocmyk [Compargs] [Tiffargs] [Convargs] [pnmfile]\n" ) ;
   fprintf( stderr, " Compargs: [-none|-packbits|-lzw [-predictor 1|-predictor 2]]\n" ) ;
   fprintf( stderr, " Tiffargs: [-msb2lsb|-lsb2msb] [-rowsperstrip n]\n" ) ;
@@ -288,7 +291,8 @@ typedef struct {
 
 /* the only output option is the filename, which will be the last
    argument, if it doesn't start with '-' */
-Err pnmOpt( In *in, Root *r, int *argn, int argc, char **argv ) {
+static Err 
+pnmOpt( In *in, Root *r, int *argn, int argc, char **argv ) {
   PnmIn *p = (PnmIn*)in->private ;
   if ( *argn + 1 == argc && argv[*argn][0] != '\0' &&
        argv[*argn][0] != '-' ) {
@@ -300,7 +304,8 @@ Err pnmOpt( In *in, Root *r, int *argn, int argc, char **argv ) {
 
 
 /* free the row buffer when closing the input */
-void pnmClose( In *in ) {
+static void 
+pnmClose( In *in ) {
   if ( in ) {
     PnmIn *p = (PnmIn*)in->private ;
     if ( p ) {
@@ -314,7 +319,8 @@ void pnmClose( In *in ) {
 
 /* open the file, storing dimensions both locally and in the global
    root structure */
-Err pnmOpen( In *in, Root *r ) {
+static Err 
+pnmOpen( In *in, Root *r ) {
 
   PnmIn *p = (PnmIn*)in->private ;
 
@@ -333,14 +339,16 @@ Err pnmOpen( In *in, Root *r ) {
 
 
 /* more data available? */
-int pnmHasMore( In *in ) {
+static int 
+pnmHasMore( In *in ) {
   PnmIn *p = (PnmIn*)in->private ;
   return p->iPix < p->maxPix ;
 }
 
 
 /* read next pixel - buffered by row.  return values in range 0 to 1 */
-Err pnmNext( In *in, float *r, float *g, float *b ) {
+static Err 
+pnmNext( In *in, float *r, float *g, float *b ) {
 
   PnmIn *p = (PnmIn*)in->private ;
   float m = (float)p->maxVal ;
@@ -364,7 +372,8 @@ Err pnmNext( In *in, float *r, float *g, float *b ) {
 
 
 /* build the input struct */
-Err newPnmInput( In **in ) {
+static Err 
+newPnmInput( In **in ) {
   if ( ! (*in = (In*)calloc( 1, sizeof( In ) )) ) {
     fprintf( stderr, "cannot allocate memory\n" ) ;
     return ERR_MEMORY ;
@@ -421,7 +430,8 @@ typedef struct {
 
 /* these options come from either the tiff 6.0 spec or the pnmtotiff
    code */
-Err tiffOpt( Out *out, Root* rt, int *argn, int argc, char **argv ) {
+static Err 
+tiffOpt( Out *out, Root* rt, int *argn, int argc, char **argv ) {
 
   Err err ;
   int oldn ;
@@ -486,7 +496,8 @@ Err tiffOpt( Out *out, Root* rt, int *argn, int argc, char **argv ) {
 
 
 /* helper routine - writes individual bytes */
-Err tiffWriteByte( TiffOut *t, int b ) {
+static Err 
+tiffWriteByte( TiffOut *t, int b ) {
   ((unsigned char*)(t->buffer))[t->iBuffer] = (unsigned char)b ;
   if ( ++(t->iBuffer) == t->maxBuffer ) {
     if ( TIFFWriteScanline( t->tiff, t->buffer, t->iRow, 0 ) == -1 ) {
@@ -500,7 +511,8 @@ Err tiffWriteByte( TiffOut *t, int b ) {
 
 
 /* write the pixel to the tiff file */
-Err tiffWrite( Out *out, int c, int m, int y, int k ) {
+static Err 
+tiffWrite( Out *out, int c, int m, int y, int k ) {
   Err err ;
   TiffOut *t = (TiffOut*)out->private ;
   if ( t->kFlag == K_ONLY ) {
@@ -517,7 +529,8 @@ Err tiffWrite( Out *out, int c, int m, int y, int k ) {
 
 
 /* open output to stdout - see warning below */
-Err tiffOpen( Out* out, Root *r ) {
+static Err 
+tiffOpen( Out* out, Root *r ) {
 
   TiffOut *t = (TiffOut*)out->private ;
 
@@ -572,7 +585,8 @@ Err tiffOpen( Out* out, Root *r ) {
 
 
 /* close file and tidy memory */
-void tiffClose( Out *out ) {
+static void 
+tiffClose( Out *out ) {
   if ( out ) {
     TiffOut *t = (TiffOut*)out->private ;
     if ( t ) {
@@ -586,7 +600,8 @@ void tiffClose( Out *out ) {
 
 
 /* assemble the routines above into a single struct/object */
-Err newTiffOutput( Out **out ) {
+static Err 
+newTiffOutput( Out **out ) {
 
   TiffOut *t ;
 
@@ -656,8 +671,9 @@ typedef struct {
 
 /* represent an rgb colour as a hue (angle), white level and colour
    strength */
-void rgbToHueWhiteColour( float r, float g, float b, 
-                          double *phi, float *white, float *colour ) {
+static void 
+rgbToHueWhiteColour( float r, float g, float b, 
+                     double *phi, float *white, float *colour ) {
   *white = MIN( r, MIN( g, b ) ) ;
   r -= *white ;
   g -= *white ;
@@ -676,8 +692,9 @@ void rgbToHueWhiteColour( float r, float g, float b,
 
 
 /* represent hue, white and colour values as rgb */
-void hueWhiteColourToRgb( double phi, float white, float colour,
-                          float *r, float *g, float *b ) {
+static void 
+hueWhiteColourToRgb( double phi, float white, float colour,
+                     float *r, float *g, float *b ) {
   while ( phi < 0 ) { phi += THREESIXTY ; }
   while ( phi > THREESIXTY ) { phi -= THREESIXTY ; }
   if ( phi < ONETWENTY ) {
@@ -704,8 +721,9 @@ void hueWhiteColourToRgb( double phi, float white, float colour,
 
 /* for details, see the proposal.  it's pretty simple - a rotation
    before conversion, with colour removal */
-Err standardConvert( Conv *conv, Root *rt, float r, float g, float b, 
-                     int *c, int *m, int *y, int *k ) {
+static Err 
+standardConvert( Conv *conv, Root *rt, float r, float g, float b, 
+                 int *c, int *m, int *y, int *k ) {
 
   float c0, m0, y0, k0 ; /* CMYK before colour removal */
   float grey, white, colour ;
@@ -755,7 +773,8 @@ Err standardConvert( Conv *conv, Root *rt, float r, float g, float b,
 
 /* parse options for this conversion - note the ugly use of -1 for
    gammap to indicate no removal of cmy under k */
-Err standardOpt( Conv *conv, Root *r, int *argn, int argc, char **argv ) {
+static Err 
+standardOpt( Conv *conv, Root *r, int *argn, int argc, char **argv ) {
 
   Err err ;
   int oldn ;
@@ -787,7 +806,8 @@ Err standardOpt( Conv *conv, Root *r, int *argn, int argc, char **argv ) {
 
 
 /* free conversion structure */
-void standardClose( Conv *conv ) {
+static void 
+standardClose( Conv *conv ) {
   if ( conv ) {
     if ( conv->private ) { free( conv->private ) ; }
     free( conv ) ; 
@@ -796,7 +816,8 @@ void standardClose( Conv *conv ) {
 
 
 /* build new conversion structure */
-Err newStandardMap( Conv **conv ) {
+static Err 
+newStandardMap( Conv **conv ) {
 
   Standard *s ;
 
@@ -825,8 +846,9 @@ Err newStandardMap( Conv **conv ) {
 
 
 /* the conversion routine must match the Convert typedef */
-Err negativeConvert( Conv *conv, Root *rt, float r, float g, float b,
-                     int *c, int *m, int *y, int *k ) {
+static Err 
+negativeConvert( Conv *conv, Root *rt, float r, float g, float b,
+                 int *c, int *m, int *y, int *k ) {
 
   /* the simple conversion is c=1-r, but for negatives we will use
      c=r, so only need to convert from rgb 0-1 floats to cmyk
@@ -842,20 +864,23 @@ Err negativeConvert( Conv *conv, Root *rt, float r, float g, float b,
 
 /* since this simple conversion takes no parameters, we don't need to
    parse them - this routine must match the Opt typedef */
-Err negativeOpt( Conv *conv, Root *r, int *argn, int argc, char **argv ) {
+static Err 
+negativeOpt( Conv *conv, Root *r, int *argn, int argc, char **argv ) {
   return ERR_OK ;
 }
 
 
 /* with no parameters we haven't needed the private data structure, so
    closing is trivial - this routine must match the Close typedef */
-void negativeClose( Conv *conv ) { }
+static void 
+negativeClose( Conv *conv ) { }
 
 
 /* and that's it, apart from assembling the routines above into a
    single struct/object (and adding code in parseOpts to select the
    algorithm and printUsage to help the user) */
-Err newNegativeMap( Conv **conv ) {
+static Err 
+newNegativeMap( Conv **conv ) {
 
   if ( ! (*conv = (Conv*)calloc( 1, sizeof( Conv ) )) ) goto error ;
   (*conv)->opt = negativeOpt ;
@@ -875,7 +900,8 @@ Err newNegativeMap( Conv **conv ) {
 
 
 /* run through args, passing to sub components */
-Err parseOpts( int argc, char **argv, Root *r ) {
+static Err 
+parseOpts( int argc, char **argv, Root *r ) {
 
   int argn = 1 ;
   int oldn ;

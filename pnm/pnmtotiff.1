@@ -12,7 +12,7 @@ pnmtotiff - convert a PNM image to a TIFF file
 .RB [ -msb2lsb | -lsb2msb ]
 .RB [ -rowsperstrip
 .IR n ]
-.RB [ -minisblack ]
+.RB [ -minisblack | -miniswhite ]
 .RB [ -truecolor ]
 .RB [ -color ]
 .RI [ pnmfile ]
@@ -114,16 +114,16 @@ strip is no more than 8 kilobytes long.
 
 The
 .B -minisblack
-option forces the output image to have a "minimum is black" photometric
-even when using Group 3 or Group 4 compression, in which case CCITT
-fax standards say the proper photometric is "minimum is white."
-
-Without the 
-.B -minisblack
-option, 
-.B pnmtotiff
-follows the standard.  This usually results in better compression and 
-is generally preferred for bilevel coding.
+and
+.B -miniswhite
+option force the output image to have a "minimum is black" 
+or "minimum is white" photometric, respectively.  If you don't specify either,
+.B pnmtotiff uses "minimum is black" except
+when using Group 3 or Group 4 compression, in which case 
+.B pnmtotiff 
+follows CCITT fax standards and uses "minimum is white."  This usually
+results in better compression and is generally preferred for bilevel
+coding.
 
 Before February 2001, 
 .B pnmtotiff 

@@ -8,7 +8,7 @@
  * Copyright (c) 1990, University of Michigan
  */
 
-#include "rle_config.h"
+#include "rle.h"
 #include <stdio.h>
 #include <unistd.h>
 
@@ -49,13 +49,13 @@ static FILE *my_popen();
  * 
  */
 FILE *
-rle_open_f_noexit( prog_name, file_name, mode ) 
-char *prog_name, *file_name, *mode;
+rle_open_f_noexit(const char * prog_name, const char * file_name, 
+                  const char * mode ) 
 {
     FILE *fp;
     void perror();
     CONST_DECL char *err_str;
-    register char *cp;
+    const char *cp;
     char *combuf;
 
 /* In the original code, the code to add of the "b" was conditionally included
@@ -128,7 +128,7 @@ char *prog_name, *file_name, *mode;
 	 *  If it starts with "|", popen that command.
 	 */
 	    
-	cp = file_name + strlen( file_name ) - 2;
+	cp = file_name + strlen( (char*) file_name ) - 2;
 	/* Pipe case. */
 	if ( *file_name == '|' )
 	{
@@ -210,8 +210,7 @@ err:
 }
 
 FILE *
-rle_open_f( prog_name, file_name, mode )
-char *prog_name, *file_name, *mode;
+rle_open_f(const char * prog_name, const char * file_name, const char * mode)
 {
     FILE *fp;
 
@@ -249,7 +248,7 @@ FILE *fd;
 
 
 #ifndef NO_OPEN_PIPES
-static FILE *
+FILE *
 my_popen( cmd, mode, pid )
 char *cmd, *mode;
 int *pid;

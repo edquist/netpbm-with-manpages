@@ -19,13 +19,17 @@
 
 #include "pbm.h"
 
-int readc(FILE *f) {
+static int 
+readc(FILE *f) {
   int c = fgetc(f);
   if(c == EOF) pm_error("EOF / read error");
   return c;
 }
 
-int readint(FILE *f) {
+
+
+static int 
+readint(FILE *f) {
   int c=0, pos=0, sum=0;
   do {
     c = readc(f);
@@ -34,7 +38,10 @@ int readint(FILE *f) {
   return sum;
 }
 
-void readheader(int h, FILE *f) {
+
+
+static void 
+readheader(int h, FILE *f) {
   int c,i;
   switch(h & 0x60) {
   case 0x00:
@@ -48,7 +55,10 @@ void readheader(int h, FILE *f) {
   }
 }
 
-bit **readwbmp(FILE *f, int *cols, int *rows) {
+
+
+static bit **
+readwbmp(FILE *f, int *cols, int *rows) {
   int i,j,k,row,c;
   bit **image;
   /* Type */
@@ -78,7 +88,10 @@ bit **readwbmp(FILE *f, int *cols, int *rows) {
   return image;
 }
 
-int main(int argc, char *argv[]) {
+
+
+int 
+main(int argc, char *argv[]) {
   FILE *f;
   bit **image;
   int rows, cols;

@@ -229,22 +229,22 @@ main( argc, argv )
 	{
 	if ( pm_keymatch( argv[argn], "-dim", 1) &&  argn + 1 < argc ) {
 	    argn++;
-	    if (sscanf(argv[argn], "%d", &dith_power) != 1)
+	    if (sscanf(argv[argn], "%u", &dith_power) != 1)
 		pm_usage( usage );
 	}
 	else if ( pm_keymatch( argv[argn], "-red", 1 ) && argn + 1 < argc ) {
 	    argn++;
-	    if (sscanf(argv[argn], "%d", &dith_nr) != 1)
+	    if (sscanf(argv[argn], "%u", &dith_nr) != 1)
 		pm_usage( usage );
 	}
 	else if ( pm_keymatch( argv[argn], "-green", 1 ) && argn + 1 < argc ) {
 	    argn++;
-	    if (sscanf(argv[argn], "%d", &dith_ng) != 1)
+	    if (sscanf(argv[argn], "%u", &dith_ng) != 1)
 		pm_usage( usage );
 	}
 	else if ( pm_keymatch( argv[argn], "-blue", 1 ) && argn + 1 < argc ) {
 	    argn++;
-	    if (sscanf(argv[argn], "%d", &dith_nb) != 1)
+	    if (sscanf(argv[argn], "%u", &dith_nb) != 1)
 		pm_usage( usage );
 	}
 	else if ( pm_keymatch( argv[argn], "-debug", 6 )) {

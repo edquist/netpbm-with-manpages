@@ -69,6 +69,9 @@ void pgm_writepgmrow ARGS(( FILE* file, gray* grayrow, int cols, gray maxval, in
 
 
 void
+pgm_nextimage(FILE * const file, int * const eofP);
+
+void
 pgm_check(FILE * file, const enum pm_check_type check_type, 
           const int format, const int cols, const int rows, const int maxval,
           enum pm_check_code * const retval_p);

@@ -27,6 +27,19 @@ colorhist_vector
 ppm_computecolorhist( pixel ** const pixels, 
                       const int cols, const int rows, const int maxcolors, 
                       int * const colorsP ) {
+/*----------------------------------------------------------------------------
+   Compute a color histogram for the image described by 'pixels',
+   'cols', and 'rows'.  I.e. a colorhist_vector containing an entry
+   for each color in the image and for each one the number of pixels
+   of that color (i.e. a color histogram).
+
+   If 'maxcolors' is zero, make the output have 5 spare slots at the end
+   for expansion.
+   
+   If 'maxcolors' is nonzero, make the output have 'maxcolors' slots in
+   it, and if there are more colors than that in the image, don't return
+   anything except a NULL pointer.
+-----------------------------------------------------------------------------*/
     colorhash_table cht;
     colorhist_vector chv;
 
@@ -118,9 +131,9 @@ computecolorhash(pixel ** const pixels,
 
    Return the number of colors found as *colorsP.
 
-   However, if the number of colors is greater than 'maxcolors', return
-   a null return value and *colorsP undefined.
-
+   However, if 'maxcolors' is nonzero and the number of colors is
+   greater than 'maxcolors', return a null return value and *colorsP
+   undefined.
 -----------------------------------------------------------------------------*/
     colorhash_table cht;
     int row;
@@ -146,13 +159,13 @@ computecolorhash(pixel ** const pixels,
             pixelrow = pixels[row];
 
         for (col = 0; col < cols; ++col) {
-            const pixel pixel = pixelrow[col];
-            const int hash = ppm_hashpixel(pixel);
+            const pixel apixel = pixelrow[col];
+            const int hash = ppm_hashpixel(apixel);
             colorhist_list chl; 
 
             for (chl = cht[hash]; 
                  chl != (colorhist_list) 0 && 
-                     !PPM_EQUAL(chl->ch.color, pixel);
+                     !PPM_EQUAL(chl->ch.color, apixel);
                  chl = chl->next);
 
             if (chl)
@@ -168,7 +181,7 @@ computecolorhash(pixel ** const pixels,
                         malloc(sizeof(struct colorhist_list_item));
                     if (chl == NULL)
                         pm_error("out of memory computing hash table");
-                    chl->ch.color = pixel;
+                    chl->ch.color = apixel;
                     chl->ch.value = 1;
                     chl->next = cht[hash];
                     cht[hash] = chl;
@@ -206,20 +219,21 @@ ppm_computecolorhash2(FILE * const ifp,
 
 
 colorhash_table
-ppm_alloccolorhash( )
-    {
+ppm_alloccolorhash(void)  {
     colorhash_table cht;
     int i;
 
-    cht = (colorhash_table) malloc( HASH_SIZE * sizeof(colorhist_list) );
-    if ( cht == 0 )
-    pm_error( "out of memory allocating hash table" );
+    cht = (colorhash_table) malloc(HASH_SIZE * sizeof(colorhist_list));
+    if (cht == 0)
+        pm_error( "out of memory allocating hash table" );
 
-    for ( i = 0; i < HASH_SIZE; ++i )
-    cht[i] = (colorhist_list) 0;
+    for (i = 0; i < HASH_SIZE; ++i)
+        cht[i] = NULL;
 
     return cht;
-    }
+}
+
+
 
 int
 ppm_addtocolorhash( colorhash_table cht, const pixel * const colorP, 
@@ -239,33 +253,67 @@ ppm_addtocolorhash( colorhash_table cht, const pixel * const colorP,
 }
 
 
+static unsigned int
+colorHashSize(colorhash_table const cht) {
+/*----------------------------------------------------------------------------
+   Return the number of colors in the colorhash table 'cht'
+-----------------------------------------------------------------------------*/
+    unsigned int nColors;
+        /* Number of colors found so far */
+    int i;
+    /* Loop through the hash table. */
+    nColors = 0;
+    for (i = 0; i < HASH_SIZE; ++i) {
+        colorhist_list chl;
+        for (chl = cht[i]; chl; chl = chl->next) 
+            ++nColors;
+    }
+    return nColors;
+}
+
+
 
 colorhist_vector
-ppm_colorhashtocolorhist( const colorhash_table cht, const int maxcolors )
-    {
+ppm_colorhashtocolorhist(colorhash_table const cht, int const maxcolors) {
+
     colorhist_vector chv;
     colorhist_list chl;
-    int i, j;
+    unsigned int chvSize;
 
-    /* Now collate the hash table into a simple colorhist array. */
-    chv = (colorhist_vector) malloc(maxcolors * sizeof(struct colorhist_item));
+    if (maxcolors == 0)
+        /* We leave space for 5 more colors so caller can add in special
+           colors like background color and transparent color.
+        */
+        chvSize = colorHashSize(cht) + 5;
+    else
+        /* Caller is responsible for making sure there are no more
+           than 'maxcolors' colors in the colorhash table.  NOTE:
+           Before March 2002, the maxcolors == 0 invocation didn't
+           exist.  
+        */
+        chvSize = maxcolors;
+
+    /* Collate the hash table into a simple colorhist array. */
+    chv = (colorhist_vector) malloc(chvSize * sizeof(struct colorhist_item));
     /* (Leave room for expansion by caller.) */
-    if ( chv == (colorhist_vector) 0 )
-    pm_error( "out of memory generating histogram" );
+    if (chv == NULL)
+        pm_error("out of memory generating histogram");
 
-    /* Loop through the hash table. */
-    j = 0;
-    for ( i = 0; i < HASH_SIZE; ++i )
-    for ( chl = cht[i]; chl != (colorhist_list) 0; chl = chl->next )
-        {
-        /* Add the new entry. */
-        chv[j] = chl->ch;
-        ++j;
-        }
-
-    /* All done. */
-    return chv;
+    {
+        int i, j;
+        /* Loop through the hash table. */
+        j = 0;
+        for (i = 0; i < HASH_SIZE; ++i)
+            for (chl = cht[i]; chl; chl = chl->next) {
+                /* Add the new entry. */
+                chv[j] = chl->ch;
+                ++j;
+            }
     }
+    return chv;
+}
+
+
 
 colorhash_table
 ppm_colorhisttocolorhash( const colorhist_vector chv, const int colors )

@@ -57,14 +57,14 @@ my $platform;
     print("sun      Solaris or SunOS\n");
     print("hp       HP-UX\n");
     print("aix      AIX\n");
+    print("win      Windows/DOS (Cygwin, DJGPP, Mingw32)\n");
     print("tru64    Tru64\n");
     print("irix     Irix\n");
-    print("win      Windows/DOS (Cygwin, DJGPP, Mingw32)\n");
-    print("beos     BeOS\n");
-    print("netbsd   NetBSD\n");
+    print("bsd      NetBSD, BSD/OS\n");
     print("openbsd  OpenBSD\n");
-    print("unixware Unixware\n");
     print("osx      Darwin or Mac OS X\n");
+    print("unixware Unixware\n");
+    print("beos     BeOS\n");
     print("none     none of these are even close\n");
     print("\n");
     
@@ -113,7 +113,7 @@ my $platform;
                     "irix"     => "IRIX",
                     "win"      => "WINDOWS",
                     "beos"     => "BEOS",
-                    "netbsd"   => "NETBSD",
+                    "bsd"      => "NETBSD",
                     "openbsd"  => "OPENBSD",
                     "unixware" => "UNIXWARE",
                     "osx"      => "DARWIN",
@@ -437,6 +437,25 @@ print("\n");
 }
 print("\n");
 
+my $installman;
+
+print("Enter the install location for man pages,\n");
+print("relative to $install_prefix.\n");
+print("\n");
+{
+    my $default = "man";
+    print("man page directory ($default)=> ");
+    my $response = <STDIN>;
+    chomp($response);
+    if ($response eq "") {
+        $response = $default;
+    } elsif (substr($response,0,1) eq "/") {
+        die("Cannot start with '/'.  This is a _relative_ path.");
+    }
+    $installman = '$(INSTALL_PREFIX)/' . $response;
+}
+print("\n");
+
 my ($linuxsvgahdr, $linuxsvgalib) = getsvga($platform);
 
 #******************************************************************************
@@ -489,15 +508,20 @@ if ($platform eq "GNU") {
     # All the defaults are designed for a typical GNU system, so we don't
     # have to do much here.
 
-    # Red Hat Linux doesn't have 'ginstall', for some crazy reason, but
-    # of course 'install' is GNU install.
-    my $ginstall_result = `ginstall --version 2>/dev/null`;
-    if (!$ginstall_result) {
-        # System doesn't have 'ginstall', so use 'install' instead.
-        push(@Makefile_config, "INSTALL = install\n");
-    }
+#    # Red Hat Linux doesn't have 'ginstall', for some crazy reason, but
+#    # of course 'install' is GNU install.
+#    my $ginstall_result = `ginstall --version 2>/dev/null`;
+#    if (!$ginstall_result) {
+#        # System doesn't have 'ginstall', so use 'install' instead.
+#        push(@Makefile_config, "INSTALL = install\n");
+#   }
+    push(@Makefile_config, "CFLAGS = -pedantic -O3 " .
+         "-Wall -Wno-uninitialized -Wmissing-declarations\n");
+# The merged programs have a main_XXX subroutine instead of main(),
+# which would cause a warning with -Wmissing-declarations
+    push(@Makefile_config, "CFLAGS_MERGE = -Wno-missing-declarations\n");
 } elsif ($platform eq "SOLARIS") {
-    push(@Makefile_config, "INSTALL = /usr/ucb/install\n");
+#    push(@Makefile_config, "INSTALL = /usr/ucb/install\n");
     # If the system uses gcc as a linker, the following LDFLAGS isn't right.
     push(@Makefile_config, 'LDFLAGS = -R$(INSTALLLIBS)', "\n");
     # If the system uses GNU Ld, the following LDSHLIB isn't right.
@@ -519,7 +543,7 @@ if ($platform eq "GNU") {
 } elsif ($platform eq "TRU64") {
     push(@Makefile_config, "CC=cc\n");
     push(@Makefile_config, "LD=cc\n");
-    push(@Makefile_config, "INSTALL = installbsd\n");
+#    push(@Makefile_config, "INSTALL = installbsd\n");
     push(@Makefile_config, 'CFLAGS = -O2 -std1 -DLONG_32 $(CDEBUG)', "\n");
     push(@Makefile_config, "LDFLAGS = -call_shared -oldstyle_liblookup\n");
     push(@Makefile_config, "LDSHLIB = -shared -expect_unresolved \"*\"\n");
@@ -532,25 +556,25 @@ if ($platform eq "GNU") {
     push(@Makefile_config, "NETWORKLD = NONE\n");
 } elsif ($platform eq "IRIX") {
     push(@Makefile_config, "CC=cc\n");
-    push(@Makefile_config, "INSTALL = install\n");
+#    push(@Makefile_config, "INSTALL = install\n");
     push(@Makefile_config, 'MANCP = $(SRCDIR)/buildtools/mantocat', "\n");
-    push(@Makefile_config, 'RANLIB =', "\n");
+    push(@Makefile_config, 'RANLIB = true', "\n");
     push(@Makefile_config, 'CFLAGS = -n32 -O3', "\n");
     push(@Makefile_config, 'LDFLAGS = -n32', "\n");
-    push(@Makefile_config, 'LDSHLIB = -shared -n32');
+    push(@Makefile_config, 'LDSHLIB = -shared -n32', "\n");
 } elsif ($platform eq "WINDOWS") {
     # Until 9.15 (June 2001), we set MANCP here because it appeared that DJGPP
     # required it.  Now I'm not sure.
 #    push(@Makefile_config, 'MANCP = $(SRCDIR)/buildtools/mantocat', "\n");
     push(@Makefile_config, "EXE = .exe\n");
     push(@Makefile_config, "NETWORKLD = NONE\n");
-    # Though it may not have the link as "ginstall", "install" in a Windows
-    # Unix environment is usually GNU install.
-    my $ginstall_result = `ginstall --version 2>/dev/null`;
-    if (!$ginstall_result) {
-        # System doesn't have 'ginstall', so use 'install' instead.
-        push(@Makefile_config, "INSTALL = install\n");
-    }
+#    # Though it may not have the link as "ginstall", "install" in a Windows
+#    # Unix environment is usually GNU install.
+#    my $ginstall_result = `ginstall --version 2>/dev/null`;
+#    if (!$ginstall_result) {
+#        # System doesn't have 'ginstall', so use 'install' instead.
+#        push(@Makefile_config, "INSTALL = install\n");
+#    }
     push(@Makefile_config, 'SYMLINK = ', symlink_command(), "\n");
     push(@Makefile_config, "LDSHLIB = " . 
          '-shared -Wl,--enable-auto-image-base', "\n");
@@ -585,7 +609,7 @@ if ($platform eq "GNU") {
     push(@Makefile_config, "CC = cc -no-cpp-precomp\n");
     push(@Makefile_config, 'CFLAGS_SHLIB = -fno-common', "\n");
     push(@Makefile_config, 'LDSHLIB = -dynamiclib -install_name $(INSTALLLIBS)/lib$(LIBROOT).$(MAJ).dylib', "\n");
-    push(@Makefile_config, "INSTALL = install\n");
+#    push(@Makefile_config, "INSTALL = install\n");
     push(@Makefile_config, 'TIFFHDR_DIR = $(LOCALBASE)/include', "\n");
     push(@Makefile_config, 'TIFFLIB_DIR = $(LOCALBASE)/lib', "\n"); 
     push(@Makefile_config, 'JPEGLIB_DIR = $(LOCALBASE)/lib', "\n");     
@@ -648,6 +672,9 @@ if (defined($installstaticlibs)) {
 if (defined($installhdrs)) {
     push(@Makefile_config, "INSTALLHDRS = $installhdrs\n");
 }
+if (defined($installman)) {
+    push(@Makefile_config, "INSTALLMAN = $installman\n");
+}
 
 
 
@@ -670,8 +697,8 @@ print("\n");
 print("We have created the file 'Makefile.config'.  You can now \n");
 print("proceed to enter the 'make' command.\n");
 print("\n");
-print("Note, however, that we have only made a rough guess at your \n");
-print("configuration, and you may want to look at Makefile.config and\n");
+print("Note, however, that we guessed a lot at your configuration,\n");
+print("and you may want to look at Makefile.config and\n");
 print("edit it to your requirements and taste before doing the make. \n");
 
 exit 0;          

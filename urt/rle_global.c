@@ -33,18 +33,7 @@
 #include <stdio.h>
 #include "rle_put.h"
 #include "rle.h"
-
-extern int	RunSetup( ARB_ARGS ),
-		RunSkipBlankLines( ARB_ARGS ),
-		RunSetColor( ARB_ARGS ),
-		RunSkipPixels( ARB_ARGS ),
-		RunNewScanLine( ARB_ARGS ),
-		Runputdata( ARB_ARGS ),
-		Runputrun( ARB_ARGS ),
-		RunputEof( ARB_ARGS );
-
-extern int	DefaultBlockHook( ARB_ARGS );
-extern void	NullputEof( ARB_ARGS );
+#include "Runput.h"
 
 struct rle_dispatch_tab rle_DTable[] = {
     {
@@ -85,6 +74,7 @@ rle_hdr rle_dflt_hdr = {
     /* Can't initialize the union */
 };
 
+#if 0
 /* ARGSUSED */
 void
 NullputEof(the_hdr)
@@ -92,3 +82,4 @@ rle_hdr * the_hdr;
 {
 				/* do nothing */
 }
+#endif

@@ -152,8 +152,24 @@ install.man: $(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5)
             $(INSTALLMANUALS1)/netpbm.$(SUFFIXMANUALS1) ; \
 	done
 
+# RENAME THIS TO install.man WHEN READY TO SWITCH TO POINTER MAN PAGES
+# Install the pointer man pages -- synthetic man pages that just say to go to
+# the appropriate URL.
+.PHONY: install.pointerman
+install.pointerman: 
+	for i in $(SUBDIRS) ; do \
+	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.man ; \
+	$(SRCDIR)/buildtools/makepointerman netpbm $(NETPBM_PROGDOCURL) \
+            $(INSTALLMANUALS1)/netpbm.$(SUFFIXMANUALS1) 1 \
+	    $(INSTALL_PERM_MAN) ; \
+	done
+
 .PHONY: install-dev
-install-dev: install.hdr install.staticlib install.sharedlibstub
+# Note that you might install the development package and NOT the runtime
+# package.  If you have a special system for building stuff, maybe for 
+# multiple platforms, that's what you'd do.  Ergo, install.lib is here even
+# though it is also part of the runtime install.
+install-dev: install.hdr install.staticlib install.lib install.sharedlibstub
 
 .PHONY: install.hdr
 install.hdr: $(INSTALLHDRS) $(SRCDIR)/pm_config.h
@@ -202,7 +218,7 @@ clean:
 .PHONY: distclean
 distclean: clean
 	rm -f Makefile.config
-	$(SRCDIR)/buildtools/empty_depend
+	perl -w $(SRCDIR)/buildtools/empty_depend
 
 .PHONY: dep
 dep:

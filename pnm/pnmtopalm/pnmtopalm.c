@@ -208,7 +208,8 @@ determinePalmFormat(int const cols, int const rows,
 }
 
 
-const char * formatName(int const format) {
+static const char * 
+formatName(int const format) {
     
     const char * retval;
 

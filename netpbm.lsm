@@ -1,8 +1,8 @@
 Begin4
 Title:          netpbm: collection of primitive graphics tools 
                 (converters, etc)
-Version:        9.24
-Entered-date:   2002-01-27
+Version:        9.25
+Entered-date:   2002-03-15
 Description:    A whole bunch of utilities for primitive manipulation of
                 graphic images.  Includes a wide array of converters
                 from one graphics format to another.  For example,

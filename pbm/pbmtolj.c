@@ -28,6 +28,7 @@
 */
 
 #include "pbm.h"
+#include <string.h>
 #include <assert.h>
 
 static int dpi = 75;

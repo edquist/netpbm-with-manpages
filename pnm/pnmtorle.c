@@ -57,7 +57,8 @@ gray	maxval;
 /*-----------------------------------------------------------------------------
  *                                        Read the pnm image file header.
  */
-void read_pnm_header()
+static void 
+read_pnm_header()
 {
    pnm_readpnminit(fp, &width, &height, &maxval, &format);
    switch (format) {
@@ -88,7 +89,8 @@ void read_pnm_header()
 /*-----------------------------------------------------------------------------
  *                                             Write the rle image file header.
  */
-void write_rle_header()
+static void 
+write_rle_header()
 {
    hdr.xmin    = 0;
    hdr.xmax    = width-1;
@@ -120,7 +122,8 @@ void write_rle_header()
 /*-----------------------------------------------------------------------------
  *                                      Write the rle data portion of the file.
  */
-void write_rle_data()
+static void 
+write_rle_data()
 {
    register int		x;
    register int		scan;

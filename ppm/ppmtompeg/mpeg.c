@@ -295,7 +295,7 @@ GenMPEGStream(whichGOP, frameStart, frameEnd, qtable, niqtable, numFrames,
     FILE *ofp;
     char *outputFileName;
 {
-    extern void        PrintItoIBitRate _ANSI_ARGS_((int numBits, int frameNum));
+    extern void        PrintItoIBitRate (int numBits, int frameNum);
     BitBucket *bb;
     int i;
     char frameType;
@@ -312,8 +312,10 @@ GenMPEGStream(whichGOP, frameStart, frameEnd, qtable, niqtable, numFrames,
     if ( (whichGOP == -1) && (frameStart == -1) &&
          (! stdinUsed) && (FType_Type(numFrames-1) == 'b') ) {
         fprintf(stderr, "\n");
-        fprintf(stderr, "WARNING:  One or more B-frames at end will not be encoded.\n");
-        fprintf(stderr, "          See FORCE_ENCODE_LAST_FRAME option in man page.\n");
+        fprintf(stderr, "WARNING:  "
+                "One or more B-frames at end will not be encoded.\n");
+        fprintf(stderr, "          "
+                "See FORCE_ENCODE_LAST_FRAME option in man page.\n");
         fprintf(stderr, "\n");
     }
 
@@ -345,7 +347,8 @@ GenMPEGStream(whichGOP, frameStart, frameEnd, qtable, niqtable, numFrames,
 
             /* can't find the previous frame interactively */
             if ( stdinUsed ) {
-                fprintf(stderr, "ERROR: Cannot encode GOP from stdin when first frame is a B-frame.\n");
+                fprintf(stderr, "ERROR: Cannot encode GOP from stdin when "
+                        "first frame is a B-frame.\n");
                 exit(1);
             }
 
@@ -399,7 +402,8 @@ GenMPEGStream(whichGOP, frameStart, frameEnd, qtable, niqtable, numFrames,
 
             /* can't find the previous frame interactively */
             if ( stdinUsed ) {
-                fprintf(stderr, "ERROR: Cannot encode frames from stdin when first frame is not an I-frame.\n");
+                fprintf(stderr, "ERROR: Cannot encode frames from stdin "
+                        "when first frame is not an I-frame.\n");
                 exit(1);
             }
 
@@ -411,7 +415,8 @@ GenMPEGStream(whichGOP, frameStart, frameEnd, qtable, niqtable, numFrames,
 
             /* can't find the next reference frame interactively */
             if ( stdinUsed ) {
-                fprintf(stderr, "ERROR: Cannot encode frames from stdin when last frame is a B-frame.\n");
+                fprintf(stderr, "ERROR: Cannot encode frames from stdin "
+                        "when last frame is a B-frame.\n");
                 exit(1);
             }
 

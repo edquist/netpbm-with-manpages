@@ -14,6 +14,7 @@
 
 #include "ppa.h"
 #include "ppapbm.h"
+#include "cutswath.h"
 
 extern int Width;
 extern int Height;
@@ -28,7 +29,8 @@ extern int Pwidth;
 /* Returns: 0 if unsuccessful
             1 if successful, but with non-printing result (end of page)
             2 if successful, with printing result */
-int cut_pbm_swath(pbm_stat* pbm,ppa_stat* prn,int maxlines,ppa_sweep_data* sweep_data)
+int 
+cut_pbm_swath(pbm_stat* pbm,ppa_stat* prn,int maxlines,ppa_sweep_data* sweep_data)
 {
   unsigned char *data, *ppa, *place, *maxplace;
   int p_width, width8, p_width8;

@@ -93,11 +93,15 @@ version.h: $(SRCDIR)/version.h
 	$(SYMLINK) $< $@
 pm_config.h: $(SRCDIR)/pm_config.h
 	$(SYMLINK) $< $@
+bmp.h: $(SRCDIR)/bmp.h
+	$(SYMLINK) $< $@
 pm.h: $(SRCDIR)/pbm/pm.h
 	$(SYMLINK) $< $@
 pbm.h: $(SRCDIR)/pbm/pbm.h
 	$(SYMLINK) $< $@
 libpbm.h: $(SRCDIR)/pbm/libpbm.h
+	$(SYMLINK) $< $@
+bitio.h: $(SRCDIR)/pbm/bitio.h
 	$(SYMLINK) $< $@
 pbmfont.h: $(SRCDIR)/pbm/pbmfont.h
 	$(SYMLINK) $< $@
@@ -150,7 +154,8 @@ $(MATHBINARIES): %: %.o $(NETPBMLIBS) $(LIBOPT)
 
 $(MERGE_OBJECTS): %.o2: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c $(INCLUDE) $(CFLAGS) "-Dmain=main_$*" $(CDEBUG) -o $@ $<
+	$(CC) -c $(INCLUDE) $(CFLAGS) "-Dmain=main_$*" \
+          $(CFLAGS_MERGE) $(CDEBUG) -o $@ $<
 
 merge.h: 
 	$(SRCDIR)/buildtools/make_merge.sh $(MERGEBINARIES)
@@ -248,9 +253,7 @@ ifeq ($(BUILD_STATICLIB),y)
 lib$(LIBROOT).$(STATICLIBSUFFIX): $(LIBOBJECTS) $(LIBOBJECTS_X)
 	-rm -f $@
 	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
-ifneq ($(RANLIB)x,x)
 	-$(RANLIB) $@
-endif
 endif
 
 ###########################################################################
@@ -342,6 +345,34 @@ ifneq ($(MANUALS5)x,x)
 	done
 endif
 
+# Rename this to install.man.common when ready to switch to pointer man pgs
+.PHONY: install.pointerman.common
+install.pointerman.common:
+ifneq ($(MANUALS1)x,x)
+	for i in $(MANUALS1) ; do \
+	    perl -w $(SRCDIR)/buildtools/makepointerman netpbm \
+                $(NETPBM_PROGDOCURL) \
+                $(INSTALLMANUALS1)/$$i.$(SUFFIXMANUALS1) 1 \
+	        $(INSTALL_PERM_MAN) ; \
+	done
+endif
+ifneq ($(MANUALS3)x,x)
+	for i in $(MANUALS3) ; do \
+	    perl -w $(SRCDIR)/buildtools/makepointerman netpbm \
+                $(NETPBM_LIBDOCURL) \
+                $(INSTALLMANUALS3)/$$i.$(SUFFIXMANUALS3) 3 \
+	        $(INSTALL_PERM_MAN) ; \
+	done
+endif
+ifneq ($(MANUALS5)x,x)
+	for i in $(MANUALS5) ; do \
+	    perl -w $(SRCDIR)/buildtools/makepointerman netpbm \
+                $(NETPBM_FILEDOCURL) \
+                $(INSTALLMANUALS5)/$$i.$(SUFFIXMANUALS5) 5 \
+	        $(INSTALL_PERM_MAN) ; \
+	done
+endif
+
 .PHONY: install.hdr
 install.hdr:
 # You need to install the interface header files only if you are going to
@@ -363,18 +394,17 @@ install.staticlib: lib$(LIBROOT).$(STATICLIBSUFFIX)
 # Install a shared library stub -- the ".so" file used at link time to
 # prepare a program for dynamically linking a library at run time 
 .PHONY: install.sharedlibstub
+install.sharedlibstub: 
 ifeq ($(NETPBMLIBTYPE),unixshared)
 # install the link-time (.so) links to the runtime libraries
-install.sharedlibstub: 
 	cd $(INSTALLSTATICLIBS) ; \
           rm -f lib$(LIBROOT).$(NETPBMLIBSUFFIX); \
           $(SYMLINK) $(INSTALLLIBS)/lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ) \
             lib$(LIBROOT).$(NETPBMLIBSUFFIX)
-else
-# I have no idea what link-time stuff is required for other library types.
-# static libraries are of course entirely link-time and are handled
-# by the install.staticlib target.
-install.sharedlibstub:
+endif
+ifeq ($(NETPBMLIBTYPE),dll)
+	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) \
+          lib$(LIBROOT).dll.a $(INSTALLSTATICLIBS)
 endif
 
 # Install a shared library
@@ -395,9 +425,8 @@ ifeq ($(NETPBMLIBTYPE),dll)
 #that is in the PATH, so we use INSTALLBINARIES instead of INSTALLLIBS.
 install.lib.common: $(NETPBMSHLIBPREFIX)$(LIBROOT).dll
 	( cd $(INSTALLBINARIES) ; rm -f $(NETPBMSHLIBPREFIX)$(LIBROOT).dll )
-	$(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_LIBD) $< $(INSTALLBINARIES)
-	( cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).dll.a )
-	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) lib$(LIBROOT).dll.a $(INSTALLLIBS)
+	$(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_LIBD) \
+          $< $(INSTALLBINARIES)
 endif
 ifeq ($(NETPBMLIBTYPE),dylib)
 # install a Darwin-style shared library

@@ -31,7 +31,8 @@
   (*): responses, autostatus, and pacing are communicated from the printer to
        the computer, and may be safely ignored.
 */
-void vlink_put(FILE *fptr, int channel, int length, void *data)
+static void 
+vlink_put(FILE *fptr, int channel, int length, void *data)
 {
   fputc ('$', fptr);
   fputc (channel, fptr);
@@ -59,7 +60,8 @@ void vlink_put(FILE *fptr, int channel, int length, void *data)
        19       1     Handle Media
        18       1     Print Sweep
 */
-void scp_put(FILE *fptr, int comspec, int comref, int priority,
+static void 
+scp_put(FILE *fptr, int comspec, int comref, int priority,
 	     int length, void *data)
 {
   /* encapsulate the vlink_put call in here, to avoid a memcpy */
@@ -99,7 +101,8 @@ void scp_put(FILE *fptr, int comspec, int comref, int priority,
      0x181      1     Handle Media
      0x180      1     Print Sweep
 */
-void scp2_put(FILE *fptr,unsigned short comspec,unsigned short pkt_len_s16,
+static void 
+scp2_put(FILE *fptr,unsigned short comspec,unsigned short pkt_len_s16,
 	      unsigned char priority,unsigned short comref,unsigned data_len,
 	      void *data)
 {
@@ -149,7 +152,8 @@ void scp2_put(FILE *fptr,unsigned short comspec,unsigned short pkt_len_s16,
      0x181      1     Handle Media
      0x180      1     Print Sweep
 */
-void scp3_put(FILE *fptr,unsigned short comspec,unsigned short pkt_len_s16,
+static void 
+scp3_put(FILE *fptr,unsigned short comspec,unsigned short pkt_len_s16,
 	      unsigned char priority,unsigned short comref,unsigned data_len,
 	      void *data)
 {
@@ -282,7 +286,10 @@ void ppa_eject_page(ppa_stat* prn)
   }
 }
 
-int compress(unsigned char *in, int num_lines_d2, int final_len, 
+
+
+static int 
+compress(unsigned char *in, int num_lines_d2, int final_len, 
              unsigned char *iout)
 {
   unsigned char* out = iout;

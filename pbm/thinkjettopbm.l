@@ -35,6 +35,9 @@
 #include <unistd.h>
 #include "pbm.h"
 
+static int yylex(void);
+static int yywrap(void);
+
 struct RowInfo {
     int     length;    /* length, in bytes */
     char    *bits;     /* Bitmap */
@@ -153,7 +156,8 @@ main (int argc, char **argv)
 /*
  * Finish at end of file
  */
-int yywrap (void)
+static int 
+yywrap (void)
 {
     int row;
     unsigned char * packed_bitrow;

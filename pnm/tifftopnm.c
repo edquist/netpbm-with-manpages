@@ -350,7 +350,7 @@ computeFillorder(unsigned short   const fillorderTag,
         *fillorderP = FILLORDER_MSB2LSB;
         if (fillorderTag != *fillorderP)
             pm_message("Warning: overriding FILLORDER tag in the tiff input "
-                       "and assuming msb-to-msb.  Consider the "
+                       "and assuming msb-to-lsb.  Consider the "
                        "-respectfillorder option.");
     }
 }
@@ -546,7 +546,7 @@ convertRow(unsigned short samplebuf[], xel xelrow[], gray alpharow[],
         for (col = 0, sample = 0; col < cols; ++col, sample+=spp) {
             PPM_ASSIGN(xelrow[col], samplebuf[sample+0],
                        samplebuf[sample+1], samplebuf[sample+2]);
-            if (spp < 4)
+            if (spp >= 4)
                 alpharow[col] = samplebuf[sample+3];
             else
                 alpharow[col] = 0;

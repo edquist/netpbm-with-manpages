@@ -416,20 +416,18 @@ extern rle_hdr rle_dflt_hdr;
      *
      * Open an input/output file with default.
      */
-    extern FILE *
-    rle_open_f( CONST_DECL char *prog_name,
-		CONST_DECL char *f_name,
-		CONST_DECL char *mode );
+     FILE *
+     rle_open_f(const char * prog_name, const char * file_name, 
+                const char * mode);
 
     /*****************************************************************
      * TAG( rle_open_f_noexit )
      *
      * Open an input/output file with default.
      */
-    extern FILE *
-    rle_open_f_noexit( CONST_DECL char *prog_name,
-		       CONST_DECL char *f_name,
-		       CONST_DECL char *mode );
+    FILE *
+    rle_open_f_noexit(const char * prog_name, const char * file_name, 
+                      const char * mode );
 
     /*****************************************************************
      * TAG( rle_close_f )

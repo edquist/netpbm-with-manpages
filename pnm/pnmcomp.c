@@ -38,8 +38,7 @@ struct cmdlineInfo {
 
 static void
 parseCommandLine ( int argc, char ** argv,
-                   struct cmdlineInfo *cmdlineP ) 
-{
+                   struct cmdlineInfo *cmdlineP ) {
 /*----------------------------------------------------------------------------
    parse program command line described in Unix standard form by argc
    and argv.  Return the information in the options as *cmdlineP.  

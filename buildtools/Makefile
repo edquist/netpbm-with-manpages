@@ -5,9 +5,9 @@ include $(BUILDDIR)/Makefile.config
 
 #libopt is a utility program used by the make files
 libopt: libopt.o
-	$(LD) $(LDFLAGS) -o $@ $< $(CDEBUG)
+	$(LD_FOR_BUILD) -o $@ $<
 libopt.o: $(SRCSUBDIR)/libopt.c
-	$(CC) -c $(CFLAGS) -DSHLIBPREFIXLIST="\"$(SHLIBPREFIXLIST)\"" -o $@ $<
+	$(CC_FOR_BUILD) -c -DSHLIBPREFIXLIST="\"$(SHLIBPREFIXLIST)\"" -o $@ $<
 
 
 

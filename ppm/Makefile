@@ -5,7 +5,7 @@ include $(BUILDDIR)/Makefile.config
 LIBROOT = ppm
 LIBPPM = $(NETPBMSHLIBPREFIX)$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 16
+MIN = 25
 
 ifeq ($(STATICLIB_TOO),y)
 EXTRA_STATICLIB = lib$(LIBROOT).$(STATICLIBSUFFIX)
@@ -34,13 +34,13 @@ else
   LINUXSVGALD = -L$(LINUXSVGALIB_DIR) -lvga -lm
 endif
 
-PORTBINARIES =	411toppm bmptoppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
+PORTBINARIES =	411toppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
 		leaftoppm mtvtoppm neotoppm \
 		pcxtoppm pgmtoppm pi1toppm picttoppm \
 		pjtoppm \
 		ppm3d ppmbrighten ppmchange ppmcolormask ppmcolors \
 		ppmdim ppmdist ppmdither \
-		ppmflash ppmhist ppmmake ppmmix ppmnorm \
+		ppmflash ppmhist ppmmake ppmmix \
 		ppmquant ppmrelief ppmshift ppmspread ppmtoacad \
 		ppmtobmp ppmtoeyuv ppmtogif ppmtoleaf \
 		ppmtoicr ppmtoilbm ppmtolj ppmtomitsu ppmtoneo \
@@ -73,7 +73,7 @@ OBJECTS = $(patsubst %, %.o, $(BINARIES))
 MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
 LIBOBJECTS = libppm1.o libppm2.o libppmcmap.o libppm4.o libppm5.o \
-	libppmfloyd.o bitio.o
+	libppmfloyd.o
 
 MANUALS1 = $(BINARIES) $(SCRIPTS)
 MANUALS3 = libppm
@@ -83,10 +83,6 @@ MERGENAME= ppmmerge
 
 INTERFACE_HEADERS = ppm.h ppmcmap.h ppmfloyd.h
 
-ppmsvgalib: %: %.o $(NETPBMLIBS) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o $@ $< `$(LIBOPT) $(NETPBMLIBS)` $(LINUXSVGALD) \
-	   $(CDEBUG) 
-
 .PHONY: all
 all: $(LIBPPM) $(BINARIES) $(EXTRA_STATICLIB)
 	$(MAKE) -C ppmtompeg all
@@ -95,6 +91,10 @@ all: $(LIBPPM) $(BINARIES) $(EXTRA_STATICLIB)
 merge:      $(MERGENAME) $(NOMERGEBINARIES)
 	$(MAKE) -C ppmtompeg all
 	$(MAKE) -C hpcdtoppm all
+
+ppmsvgalib: %: %.o $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $< `$(LIBOPT) $(NETPBMLIBS)` $(LINUXSVGALD) \
+	   $(CDEBUG) 
 
 # And libraries.
 $(PBMDIR)/$(LIBPBM): FORCE
@@ -119,6 +119,8 @@ install.lib: install.lib.common
 install.man: install.man.common
 # The following are for programs that have been renamed
 	rm -f $(INSTALLMANUALS1)/ppmtojpeg.*
+	rm -f $(INSTALLMANUALS1)/bmptoppm.*
+	rm -f $(INSTALLMANUALS1)/ppmnorm.*
 	$(MAKE) -C ppmtompeg install.man
 	$(MAKE) -C hpcdtoppm install.man
 

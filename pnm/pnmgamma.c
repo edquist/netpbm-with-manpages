@@ -15,12 +15,14 @@
 #include "pnm.h"
 
 
+enum transferFunction {XF_EXP, XF_CIERAMP, XF_SRGBRAMP};
+
 struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
     char *filespec;  /* '-' if stdin */
-    unsigned int cieramp;
+    enum transferFunction transferFunction;
     double rgamma, ggamma, bgamma;
     unsigned int ungamma;
 };
@@ -35,13 +37,17 @@ parseCommandLine(int argc, char ** argv,
          */
     optStruct3 opt;
 
+    unsigned int cieramp, srgbramp;
+
     unsigned int option_def_index;
 
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "ungamma",     OPT_FLAG,   NULL,                  
             &cmdlineP->ungamma,       0 );
     OPTENT3(0, "cieramp",     OPT_FLAG,   NULL,                  
-            &cmdlineP->cieramp,       0 );
+            &cieramp,       0 );
+    OPTENT3(0, "srgbramp",    OPT_FLAG,   NULL,                  
+            &srgbramp,      0 );
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -50,8 +56,20 @@ parseCommandLine(int argc, char ** argv,
     pm_optParseOptions3( &argc, argv, opt, sizeof(opt), 0 );
         /* Uses and sets argc, argv, and some of *cmdline_p and others. */
 
+    if (cieramp && srgbramp)
+        pm_error("You can't specify both -cieramp and -srgbramp");
+    else if (cieramp) 
+        cmdlineP->transferFunction = XF_CIERAMP;
+    else if (srgbramp)
+        cmdlineP->transferFunction = XF_SRGBRAMP;
+    else
+        cmdlineP->transferFunction = XF_EXP;
+
     if (argc-1 == 0) {
-        cmdlineP->rgamma = cmdlineP->ggamma = cmdlineP->bgamma = 1.0/0.45;
+        if (cmdlineP->transferFunction == XF_SRGBRAMP)
+            cmdlineP->rgamma = cmdlineP->ggamma = cmdlineP->bgamma = 2.2;
+        else
+            cmdlineP->rgamma = cmdlineP->ggamma = cmdlineP->bgamma = 1.0/0.45;
         cmdlineP->filespec = "-";
     } else if (argc-1 == 1) {
         cmdlineP->rgamma = cmdlineP->ggamma = cmdlineP->bgamma = atof(argv[1]);
@@ -115,7 +133,7 @@ buildCie709Gamma(xelval table[], xelval const maxval,
    Build a gamma table of size maxval+1 for the CIE Rec. 709 gamma
    transfer function.
 
-   'gamma' must be 0.45 for true Rec. 709.
+   'gamma' must be 1/0.45 for true Rec. 709.
 -----------------------------------------------------------------------------*/
     double const oneOverGamma = 1.0 / gamma;
     xelval i;
@@ -149,9 +167,8 @@ buildCie709GammaInverse(xelval table[], xelval const maxval,
    Build a gamma table of size maxval+1 for the Inverse of the CIE
    Rec. 709 gamma transfer function.
 
-   'gamma' must be 0.45 for true Rec. 709.
+   'gamma' must be 1/0.45 for true Rec. 709.
 -----------------------------------------------------------------------------*/
-    double const oneOverGamma = 1.0 / gamma;
     xelval i;
 
     /* This transfer function is linear for sample values 0
@@ -161,14 +178,14 @@ buildCie709GammaInverse(xelval table[], xelval const maxval,
     */
     xelval const linearCutoff = (xelval) maxval * 0.018 + 0.5;
     double const linearExpansion = 
-        (1.099 * pow(0.018, oneOverGamma) - 0.099) / 0.018;
+        (1.099 * pow(0.018, gamma) - 0.099) / 0.018;
 
     for (i = 0; i <= linearCutoff * linearExpansion; ++i) 
         table[i] = i / linearExpansion;
     for (; i <= maxval; ++i) {
         double const normalized = ((double) i) / maxval;
             /* Xel sample value normalized to 0..1 */
-        double const v = pow((normalized + 0.099) / 1.099, oneOverGamma);
+        double const v = pow((normalized + 0.099) / 1.099, gamma);
         table[i] = min((xelval)(v * maxval + 0.5), maxval);  
             /* denormalize, round, and clip */
     }
@@ -177,7 +194,76 @@ buildCie709GammaInverse(xelval table[], xelval const maxval,
 
 
 static void
-createGammaTables(bool const ungamma, bool const cieramp, 
+buildSrgbGamma(xelval table[], xelval const maxval,
+                 double const gamma) {
+/*----------------------------------------------------------------------------
+   Build a gamma table of size maxval+1 for the IEC SRGB gamma
+   transfer function (Standard IEC 61966-2-1).
+
+   'gamma' must be 2.4 for true SRGB
+-----------------------------------------------------------------------------*/
+    double const oneOverGamma = 1.0 / gamma;
+    xelval i;
+
+    /* This transfer function is linear for sample values 0
+       .. maxval*.040405 and an exponential for larger sample values.
+       The exponential is slightly stretched and translated, though,
+       unlike the popular pure exponential gamma transfer function.
+    */
+    xelval const linearCutoff = (xelval) maxval * 0.040405 + 0.5;
+    double const linearExpansion = 
+        (1.055 * pow(0.040405, oneOverGamma) - 0.055) / 0.040405;
+
+    for (i = 0; i <= linearCutoff; ++i) 
+        table[i] = i * linearExpansion;
+    for (; i <= maxval; ++i) {
+        double const normalized = ((double) i) / maxval;
+            /* Xel sample value normalized to 0..1 */
+        double const v = 1.055 * pow(normalized, oneOverGamma) - 0.055;
+        table[i] = min((xelval)(v * maxval + 0.5), maxval);  
+            /* denormalize, round, and clip */
+    }
+}
+
+
+
+static void
+buildSrgbGammaInverse(xelval table[], xelval const maxval,
+                        double const gamma) {
+/*----------------------------------------------------------------------------
+   Build a gamma table of size maxval+1 for the Inverse of the IEC SRGB gamma
+   transfer function (Standard IEC 61966-2-1).
+
+   'gamma' must be 2.4 for true SRGB
+-----------------------------------------------------------------------------*/
+    double const oneOverGamma = 1.0 / gamma;
+    xelval i;
+
+    /* This transfer function is linear for sample values 0
+       .. maxval*.040405 and an exponential for larger sample values.
+       The exponential is slightly stretched and translated, though,
+       unlike the popular pure exponential gamma transfer function.
+    */
+    xelval const linearCutoff = (xelval) maxval * 0.040405 + 0.5;
+    double const linearExpansion = 
+        (1.055 * pow(0.040405, oneOverGamma) - 0.055) / 0.040405;
+
+    for (i = 0; i <= linearCutoff * linearExpansion; ++i) 
+        table[i] = i / linearExpansion;
+    for (; i <= maxval; ++i) {
+        double const normalized = ((double) i) / maxval;
+            /* Xel sample value normalized to 0..1 */
+        double const v = pow((normalized + 0.055) / 1.055, gamma);
+        table[i] = min((xelval)(v * maxval + 0.5), maxval);  
+            /* denormalize, round, and clip */
+    }
+}
+
+
+
+static void
+createGammaTables(bool const ungamma, 
+                  enum transferFunction const transferFunction,
                   xelval const maxval,
                   double const rgamma, 
                   double const ggamma, 
@@ -192,17 +278,32 @@ createGammaTables(bool const ungamma, bool const cieramp,
         pm_error( "out of memory" );
 
     /* Build the gamma corection tables. */
-    if (cieramp) {
+    switch (transferFunction) {
+    case XF_CIERAMP: {
         if (ungamma) {
-            buildCie709GammaInverse(*rtableP, maxval, 1.0/rgamma);
-            buildCie709GammaInverse(*gtableP, maxval, 1.0/ggamma);
-            buildCie709GammaInverse(*btableP, maxval, 1.0/bgamma);
+            buildCie709GammaInverse(*rtableP, maxval, rgamma);
+            buildCie709GammaInverse(*gtableP, maxval, ggamma);
+            buildCie709GammaInverse(*btableP, maxval, bgamma);
         } else {
             buildCie709Gamma(*rtableP, maxval, rgamma);
             buildCie709Gamma(*gtableP, maxval, ggamma);
             buildCie709Gamma(*btableP, maxval, bgamma);
         }
-    } else {
+    }
+    break;
+    case XF_SRGBRAMP: {
+        if (ungamma) {
+            buildSrgbGammaInverse(*rtableP, maxval, rgamma);
+            buildSrgbGammaInverse(*gtableP, maxval, ggamma);
+            buildSrgbGammaInverse(*btableP, maxval, bgamma);
+        } else {
+            buildSrgbGamma(*rtableP, maxval, rgamma);
+            buildSrgbGamma(*gtableP, maxval, ggamma);
+            buildSrgbGamma(*btableP, maxval, bgamma);
+        }
+    }
+    break;
+    case XF_EXP: {
         if (ungamma) {
             buildGamma(*rtableP, maxval, 1.0/rgamma);
             buildGamma(*gtableP, maxval, 1.0/ggamma);
@@ -212,6 +313,8 @@ createGammaTables(bool const ungamma, bool const cieramp,
             buildGamma(*gtableP, maxval, ggamma);
             buildGamma(*btableP, maxval, bgamma);
         }
+    }
+    break;
     }
 }
 
@@ -240,9 +343,8 @@ main(int argc, char *argv[] ) {
 
     if (PNM_FORMAT_TYPE(format) == PPM_TYPE)
         outputFormat = PPM_TYPE;
-    else if (!cmdline.cieramp && 
-             (cmdline.rgamma != cmdline.ggamma 
-              || cmdline.ggamma != cmdline.bgamma)) 
+    else if (cmdline.rgamma != cmdline.ggamma 
+             || cmdline.ggamma != cmdline.bgamma) 
         outputFormat = PPM_TYPE;
     else 
         outputFormat = PGM_TYPE;
@@ -254,7 +356,7 @@ main(int argc, char *argv[] ) {
             pm_message("Promoting to PGM");
     }
 
-    createGammaTables(cmdline.ungamma, cmdline.cieramp, maxval,
+    createGammaTables(cmdline.ungamma, cmdline.transferFunction, maxval,
                       cmdline.rgamma, cmdline.ggamma, cmdline.bgamma,
                       &rtable, &gtable, &btable);
 

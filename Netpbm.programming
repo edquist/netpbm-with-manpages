@@ -27,7 +27,7 @@ it.  This saves a lot of time, and ensures conformity with these rules.
 But pick a recent one (check the file modification date and the
 HISTORY file), because many things you see in old programs are
 grandfathered in.  Pamtopnm is good example of a thoroughly modern
-Netpbm program.  Pnmcut is another good one.
+Netpbm program.  Pamcut is another good one.
 
 The Netpbm maintainer accepts programs that do not meet these guidelines,
 so don't feel you need to hold back a contribution because you wrote it
@@ -72,20 +72,27 @@ before you read these.
        These programs use the libpbm, libpgm, libppm, and libpnm
        Netpbm libraries.  They have "pnm" or "pam" in their names.
 
-  Decide which one of these formats your program belongs to.
+  Decide which one of these classes your program belongs to.
+
+* If your program involves transparency (alpha masks), follow the
+  example of Pngtopnm/Pnmtopng and Giftopnm/Pnmtogif command syntax,
+  etc.  And don't consider inventing a new Netpbm format that includes
+  transparency.  That's been carefully considered in the past and
+  determined to violate the simple building block principle of Netpbm.
+  In Netpbm, an alpha mask is represented as a separate PGM image.
 
 * Declare all your symbols except 'main' as static so that they won't
   cause problems to other programs when you do a "merge build" of 
   Netpbm.
 
-* Declare main() with return type 'int', not 'main'.  Some systems won't
+* Declare main() with return type 'int', not 'void'.  Some systems won't
   compile void main().
 
 * Always start the code in main() with a call to p?m_init().
 
 * Use shhopt for option processing.  i.e. call pm_optParseOptions3().
   This is really easy if you just copy the parse_command_line() function
-  and struct cmdline_info declaration from pnmcut.c and adapt it to 
+  and struct cmdline_info declaration from pamcut.c and adapt it to 
   your program. 
 
   When you do this, you get a command line syntax consistent with all the
@@ -130,7 +137,7 @@ before you read these.
 
   Similarly, if your program does two things which would be useful
   separately, write two programs and advise users to pipe them
-  together.
+  together.  Or add a third program that simply calls the first 
 
 * Your program should, if appropriate, allow the user to use Standard
   Input and Output for images.  This is because Netpbm users commonly
@@ -161,5 +168,17 @@ obsolete and you shouldn't propagate them into a new program:
        void foo(arg1)
            int arg1;
            {}
+
+* for (col=0, xP = row; col < cols; col++, xP++)
+      foo(*xP);
+
+  This was done in the days before optimizing compilers because it ran faster
+  than the more readable:
+
+    for (col=0; col < cols; col++)
+        foo(row[col]);
+
+  Now, just use the latter.
+
 
 

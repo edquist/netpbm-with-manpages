@@ -17,7 +17,7 @@ EXTRA_STATICLIB =
 endif
 
 MAJ = 9
-MIN = 23
+MIN = 25
 
 LIBLIBS = 
 NETPBMLIBS = $(LIBPBM)
@@ -51,7 +51,7 @@ MERGEBINARIES = $(BINARIES)
 MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
 # Library objects to be built and linked by Makefile.common:
-LIBOBJECTS = libpm.o libpbm1.o libpbm2.o libpbm3.o libpbm4.o libpbm5.o 
+LIBOBJECTS = libpm.o libpbm1.o libpbm2.o libpbm3.o libpbm4.o libpbm5.o bitio.o
 ifneq (${VMS}x,x)
 LIBOBJECTS += libpbmvms.o
 endif
@@ -64,7 +64,7 @@ MANUALS5 =	pbm
 
 MERGENAME = pbmmerge
 
-INTERFACE_HEADERS = pm.h pbm.h
+INTERFACE_HEADERS = pm.h pbm.h bitio.h
 
 .PHONY: all
 all:	$(LIBPBM) $(BINARIES) $(EXTRA_STATICLIB)

@@ -25,6 +25,7 @@
  * Copyright (c) 1990, University of Michigan
  */
 
+#include "rle.h"
 static char no_name[] = "(no-name)";
 
 char *

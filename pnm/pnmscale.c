@@ -472,7 +472,7 @@ scaleWithMixing(FILE * const ifP,
        and stretching it so it is the same size as the output row.  It
        still contains 100 pixels, but they are 1.5 units wide each.
        Our goal is to make the output row look as much as possible
-       like the input row, while observing that a pixel can only be
+       like the input row, while observing that a pixel can be only
        one color.
 
        Output Pixel 0 is completely covered by Input Pixel 0, so we
@@ -565,8 +565,7 @@ scaleWithMixing(FILE * const ifP,
                                    cols, format);
                     fracrowtofill -= rowsleft;
                     rowsleft = 0.0;
-                }
-                else {
+                } else {
                     accumOutputRow(xelrow, fracrowtofill, rs, gs, bs,
                                    cols, format);
                     rowsleft = rowsleft - fracrowtofill;

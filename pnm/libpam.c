@@ -325,7 +325,7 @@ process_header_line(const char buffer[], struct pam * const pamP,
 
 
 
-void
+static void
 pnm_readpaminitrest(struct pam * const pamP) {
 /*----------------------------------------------------------------------------
    Read the rest of the PAM header (after the first line -- the magic
@@ -638,7 +638,7 @@ write_sample(FILE *file, const unsigned int value, const int bytes) {
 
         cursor = 0;
         for (shift = (bytes-1)*8; shift >= 0; shift-=8) {
-            outval[cursor++] = (value >> shift) && 0xFF;
+            outval[cursor++] = (value >> shift) & 0xFF;
         }
         n_written = fwrite(&outval, bytes, 1, file);
         if (n_written == 0) 

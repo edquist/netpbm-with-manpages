@@ -13,9 +13,7 @@ all: librle.a
 librle.a: $(OBJECTS)
 	rm -f $@
 	ar rc $@ $^
-#ifneq ($(RANLIB)x,x)
 	$(RANLIB) $@
-#endif
 
 # Rule for objects.
 $(OBJECTS): %.o: %.c

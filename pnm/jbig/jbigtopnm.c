@@ -11,8 +11,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include <jbig.h>
 #include "pnm.h"
-#include "jbig.h"
 
 #define BUFSIZE 8192
 
@@ -31,7 +31,8 @@ static void usage(void)
 /*
  * Call-back routine for merged image output
  */
-void write_it(unsigned char *data, size_t len, void *file)
+static void 
+write_it(unsigned char *data, size_t len, void *file)
 {
   fwrite(data, len, 1, (FILE *) file);
 }
@@ -110,7 +111,8 @@ write_raw_pbm(FILE *fout, const unsigned char * const binary_image,
 /*
  *
  */
-void diagnose_bie(FILE *f)
+static void 
+diagnose_bie(FILE *f)
 {
   unsigned char bih[20];
   int len;

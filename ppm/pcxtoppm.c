@@ -33,8 +33,6 @@
  */
 #include        "ppm.h"
 
-#define DEBUG
-
 #define PCX_MAGIC       0x0a            /* PCX magic number             */
 #define PCX_HDR_SIZE    128             /* size of PCX header           */
 #define PCX_256_COLORS  0x0c            /* magic number for 256 colors  */
@@ -50,137 +48,268 @@ static void GetPCXRow ARGS((FILE *ifp, unsigned char *pcxrow, int bytesperline))
 static void pcx_planes_to_pixels ARGS(( unsigned char *pixels, unsigned char *bitplanes, int bytesperline, int planes, int bitsperpixel ));
 static void pcx_unpack_pixels ARGS(( unsigned char *pixels, unsigned char *bitplanes, int bytesperline, int planes, int bitsperpixel ));
 static int GetByte ARGS(( FILE *fp ));
-static int GetWord ARGS(( FILE *fp ));
 
 /* standard palette */
-static unsigned char StdRed[]   = { 0, 255,   0,   0, 170, 170, 170, 170, 85,  85,  85,  85, 255, 255, 255, 255 };
-static unsigned char StdGreen[] = { 0, 255, 170, 170,   0,   0, 170, 170, 85,  85, 255, 255,  85,  85, 255, 255 };
-static unsigned char StdBlue[]  = { 0, 255,   0, 170,   0, 170,   0, 170, 85, 255,  85, 255,  85, 255,  85, 255 };
+static unsigned char const StdRed[]   = { 0, 255,   0,   0, 170, 170, 170, 170, 85,  85,  85,  85, 255, 255, 255, 255 };
+static unsigned char const StdGreen[] = { 0, 255, 170, 170,   0,   0, 170, 170, 85,  85, 255, 255,  85,  85, 255, 255 };
+static unsigned char const StdBlue[]  = { 0, 255,   0, 170,   0, 170,   0, 170, 85, 255,  85, 255,  85, 255,  85, 255 };
+
+static pixel stdPalette[16];
+
+static void
+generateStdPalette(void) {
+
+    int i;
+    for (i = 0; i < 16; i++)
+        PPM_ASSIGN(stdPalette[i], StdRed[i], StdGreen[i], StdBlue[i]);
+}
+
+
+
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *inputFilespec;  /* '-' if stdin */
+    unsigned int verbose;  
+    unsigned int stdpalette;
+};
+
+
+
+static void
+parseCommandLine ( int argc, char ** argv,
+                   struct cmdlineInfo *cmdlineP ) {
+/*----------------------------------------------------------------------------
+   parse program command line described in Unix standard form by argc
+   and argv.  Return the information in the options as *cmdlineP.  
+
+   If command line is internally inconsistent (invalid options, etc.),
+   issue error message to stderr and abort program.
+
+   Note that the strings we return are stored in the storage that
+   was passed to us as the argv array.  We also trash *argv.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def = malloc( 100*sizeof( optEntry ) );
+        /* Instructions to optParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
+
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0, "stdpalette",     OPT_FLAG,   NULL,                  
+            &cmdlineP->stdpalette,    0 );
+    OPTENT3(0, "verbose",        OPT_FLAG,   NULL,                  
+            &cmdlineP->verbose,       0 );
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    pm_optParseOptions3( &argc, argv, opt, sizeof(opt), 0 );
+        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+
+    if (argc-1 < 1)
+        cmdlineP->inputFilespec = "-";
+    else if (argc-1 == 1)
+        cmdlineP->inputFilespec = argv[1];
+    else
+        pm_error("Program takes at most one argument "
+                 "(input file specification).  You specified %d",
+                 argc-1);
+}
+
+
+
+struct pcxHeader {
+    int Version;
+    /* Xmin, Ymin, Xmax, and Ymax are positions in some field (in units of
+       pixels) of the edges of the image.  They may be negative.  You can
+       derive the image width and height from these.
+    */
+    short Xmin;            
+    short Ymin;
+    short Xmax;
+    short Ymax;
+    short Encoding;
+    short Planes;
+    short BitsPerPixel;
+    short BytesPerLine;
+        /* Number of decompressed bytes each plane of each row of the image 
+           takes.  Due to padding (this is always an even number), there may
+           be garbage on the right end that isn't part of the image.
+        */
+    short PaletteInfo;
+    short HorizontalResolution;
+    short VerticalResolution;
+    pixel cmap16[16];
+};
+
+
+
+static void
+readInt(FILE * const ifP, short * const retvalP) {
+/*----------------------------------------------------------------------------
+   Read a 2-byte little-endian word from the file.
+-----------------------------------------------------------------------------*/
+    int rc;
+
+    rc = pm_readlittleshort(ifP, retvalP);
+
+    if (rc != 0)
+        pm_error("EOF/error reading integer from input file.");
+}
+
+
+
+static void
+readPcxHeader(FILE *             const ifP, 
+              struct pcxHeader * const pcxHeaderP) {
+/*----------------------------------------------------------------------------
+   Read the PCX header
+-----------------------------------------------------------------------------*/
+    if (GetByte(ifP) != PCX_MAGIC)
+        pm_error("bad magic number - not a PCX file");
+
+    pcxHeaderP->Version = GetByte(ifP);  /* get version # */
+
+    pcxHeaderP->Encoding = GetByte(ifP);
+    if (pcxHeaderP->Encoding != 1)    /* check for PCX run length encoding   */
+        pm_error("unknown encoding scheme: %d", pcxHeaderP->Encoding);
+
+    pcxHeaderP->BitsPerPixel= GetByte(ifP);
+    readInt(ifP, &pcxHeaderP->Xmin);
+    readInt(ifP, &pcxHeaderP->Ymin);
+    readInt(ifP, &pcxHeaderP->Xmax);
+    readInt(ifP, &pcxHeaderP->Ymax);
+
+    if (pcxHeaderP->Xmax < pcxHeaderP->Xmin)
+        pm_error("Invalid PCX input:  minimum X value (%d) is greater than "
+                 "maximum X value (%d).", 
+                 pcxHeaderP->Xmin, pcxHeaderP->Xmax);
+    if (pcxHeaderP->Ymax < pcxHeaderP->Ymin)
+        pm_error("Invalid PCX input:  minimum Y value (%d) is greater than "
+                 "maximum Y value (%d).", 
+                 pcxHeaderP->Ymin, pcxHeaderP->Ymax);
+
+    readInt(ifP, &pcxHeaderP->HorizontalResolution);  
+    readInt(ifP, &pcxHeaderP->VerticalResolution);  
+
+    {
+        int i;
+        /*
+         * get the 16-color color map
+         */
+        for (i = 0; i < 16; i++) {
+            int r, g, b;
+            r = GetByte(ifP);
+            g = GetByte(ifP);
+            b = GetByte(ifP);
+            PPM_ASSIGN(pcxHeaderP->cmap16[i], r, g, b);
+        }
+    }
+
+    GetByte(ifP);                /* skip reserved byte       */
+    pcxHeaderP->Planes      = GetByte(ifP);     /* # of color planes        */
+    readInt(ifP, &pcxHeaderP->BytesPerLine);
+    readInt(ifP, &pcxHeaderP->PaletteInfo);
+
+    /* Read past a bunch of reserved space in the header.  We have read
+       70 bytes of the header so far.  We would just seek here, except that
+       we want to work with unseekable (e.g. pipe input).
+    */
+    {
+        unsigned int pos;
+
+        for (pos = 70; pos < PCX_HDR_SIZE; ++pos)
+            GetByte(ifP);
+    }
+}
+
+
+
+static void 
+reportPcxHeader(struct pcxHeader const pcxHeader) {
+
+    pm_message("Version: %d", pcxHeader.Version);
+    pm_message("BitsPerPixel: %d", pcxHeader.BitsPerPixel);
+    pm_message("Xmin: %d   Ymin: %d   Xmax: %d   Ymax: %d", 
+               pcxHeader.Xmin, pcxHeader.Ymin, pcxHeader.Xmax, pcxHeader.Ymax);
+    pm_message("Planes: %d    BytesPerLine: %d    PaletteInfo: %d", 
+               pcxHeader.Planes, pcxHeader.BytesPerLine, 
+               pcxHeader.PaletteInfo);
+}
+
 
 
 int
-main(argc, argv)
-    int         argc;
-    char        *argv[];
-{
-    register int  i;
-    FILE *ifp;
-    int Version, Xmin, Ymin, Xmax, Ymax, Width, Height, Encoding;
-    int Planes, BitsPerPixel, BytesPerLine, PaletteInfo;
-    pixel cmap16[16];
-    int argn;
-    short use_std_palette = 0;
-    char *usage = "[-stdpalette] [pcxfile]";
+main(int argc, char *argv[]) {
+
+    FILE *ifP;
+    struct cmdlineInfo cmdline;
+    struct pcxHeader pcxHeader;
+    int Width, Height;
+    pixel *cmap16;
 
     ppm_init( &argc, argv );
 
-    argn = 1;
-    while( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' ) {
-        if( pm_keymatch(argv[argn], "-stdpalette", 2) ) {
-            use_std_palette = 1;
-        }
-        else
-            pm_usage(usage);
-        ++argn;
-    }
-    if( argn < argc ) {
-        ifp    = pm_openr(argv[argn]);
-        ++argn;
-    }
+    generateStdPalette();
+
+    parseCommandLine(argc, argv, &cmdline);
+
+    ifP = pm_openr(cmdline.inputFilespec);
+
+    readPcxHeader(ifP, &pcxHeader);
+
+    if (cmdline.verbose)
+        reportPcxHeader(pcxHeader);
+
+    Width  = (pcxHeader.Xmax - pcxHeader.Xmin) + 1;
+    Height = (pcxHeader.Ymax - pcxHeader.Ymin) + 1;
+
+    if (cmdline.stdpalette) 
+        cmap16 = stdPalette;
     else
-        ifp    = stdin;
-    if( argn != argc )
-        pm_usage(usage);
-
-    /*
-     * read the PCX header
-     */
-    if (GetByte(ifp) != PCX_MAGIC)
-         pm_error("bad magic number - not a PCX file");
-
-    Version = GetByte(ifp);  /* get version # */
-
-    Encoding = GetByte(ifp);
-    if( Encoding != 1 )       /* check for PCX run length encoding   */
-         pm_error("unknown encoding scheme: %d", Encoding);
-
-    BitsPerPixel= GetByte(ifp);
-    Xmin        = GetWord(ifp);
-    Ymin        = GetWord(ifp);
-    Xmax        = GetWord(ifp);
-    Ymax        = GetWord(ifp);
-
-    Width       = (Xmax - Xmin) + 1;
-    Height      = (Ymax - Ymin) + 1;
-
-    (void) GetWord(ifp);                /* ignore horizontal resolution */
-    (void) GetWord(ifp);                /* ignore vertical resolution   */
-
-    /*
-     * get the 16-color color map
-     */
-    for (i = 0; i < 16; i++) {
-        int r, g, b;
-        r = GetByte(ifp);
-        g = GetByte(ifp);
-        b = GetByte(ifp);
-        PPM_ASSIGN(cmap16[i], r, g, b);
-    }
-
-    (void) GetByte(ifp);                /* skip reserved byte       */
-    Planes      = GetByte(ifp);         /* # of color planes        */
-    BytesPerLine= GetWord(ifp);         /* # of bytes per line      */
-    PaletteInfo = GetWord(ifp);         /* palette info (ignored)   */
-
-#ifdef DEBUG
-    pm_message("Version: %d", Version);
-    pm_message("BitsPerPixel: %d", BitsPerPixel);
-    pm_message("Xmin: %d   Ymin: %d   Xmax: %d   Ymax: %d", Xmin, Ymin, Xmax, Ymax);
-    pm_message("Planes: %d    BytesPerLine: %d    PaletteInfo: %d", Planes, BytesPerLine, PaletteInfo);
-#endif
-
-    if( fseek(ifp, (long)PCX_HDR_SIZE, 0) != 0 )
-        pm_error("error seeking past header");
-
-    if( use_std_palette ) {
-        for( i = 0; i < 16; i++ )
-            PPM_ASSIGN(cmap16[i], StdRed[i], StdGreen[i], StdBlue[i]);
-    }
+        cmap16 = pcxHeader.cmap16;
 
     ppm_writeppminit(stdout, Width, Height, PCX_MAXVAL, 0);
-    switch (BitsPerPixel) {
+    switch (pcxHeader.BitsPerPixel) {
+    case 1:
+        if(pcxHeader.Planes >= 1 && pcxHeader.Planes <= 4)
+            pcx_16col_to_ppm(ifP, Width, Height, pcxHeader.BytesPerLine, 
+                             pcxHeader.BitsPerPixel, pcxHeader.Planes, cmap16);
+        else
+            goto fail;
+        break;
+    case 2:
+    case 4:
+        if (pcxHeader.Planes == 1)
+            pcx_16col_to_ppm(ifP, Width, Height, pcxHeader.BytesPerLine, 
+                             pcxHeader.BitsPerPixel, pcxHeader.Planes, cmap16);
+        else
+            goto fail;
+        break;
+    case 8:
+        switch(pcxHeader.Planes) {
         case 1:
-            if( Planes >= 1 && Planes <= 4 )
-                pcx_16col_to_ppm(ifp, Width, Height, BytesPerLine, BitsPerPixel, Planes, cmap16);
-            else
-                goto fail;
+            pcx_256col_to_ppm(ifP, Width, Height, pcxHeader.BytesPerLine);
             break;
-        case 2:
+        case 3:
         case 4:
-            if( Planes == 1 )
-                pcx_16col_to_ppm(ifp, Width, Height, BytesPerLine, BitsPerPixel, Planes, cmap16);
-            else
-                goto fail;
-            break;
-        case 8:
-            switch( Planes ) {
-                case 1:
-                    pcx_256col_to_ppm(ifp, Width, Height, BytesPerLine);
-                    break;
-                case 3:
-                case 4:
-                    pcx_truecol_to_ppm(ifp, Width, Height, BytesPerLine, Planes);
-                    break;
-                default:
-                    goto fail;
-            }
+            pcx_truecol_to_ppm(ifP, Width, Height, 
+                               pcxHeader.BytesPerLine, pcxHeader.Planes);
             break;
         default:
-fail:
-            pm_error("can't handle %d bits per pixel image with %d planes",
-                        BitsPerPixel,Planes);
+            goto fail;
+        }
+        break;
+    default:
+    fail:
+        pm_error("can't handle %d bits per pixel image with %d planes",
+                 pcxHeader.BitsPerPixel, pcxHeader.Planes);
     }
-    pm_close(ifp);
+    pm_close(ifP);
     exit(0);
 }
 
@@ -210,7 +339,8 @@ pcx_16col_to_ppm(ifp, cols, rows, BytesPerLine, BitsPerPixel, Planes, cmap)
         }
     }
     if( !palette_ok ) {
-        pm_message("warning - useless header palette, using builtin standard palette");
+        pm_message("warning - useless header palette, "
+                   "using builtin standard palette");
         for( col = 0; col < colors; col++ )
             PPM_ASSIGN(cmap[col], StdRed[col], StdGreen[col], StdBlue[col]);
     }
@@ -218,11 +348,13 @@ pcx_16col_to_ppm(ifp, cols, rows, BytesPerLine, BitsPerPixel, Planes, cmap)
     /*  BytesPerLine should be >= BitsPerPixel * cols / 8  */
     rawcols = BytesPerLine * 8 / BitsPerPixel;
     if( cols > rawcols ) {
-        pm_message("warning - BytesPerLine = %d, truncating image to %d pixels",
-                    BytesPerLine, rawcols);
+        pm_message("warning - BytesPerLine = %d, "
+                   "truncating image to %d pixels",
+                   BytesPerLine, rawcols);
         cols = rawcols;
     }
-    pcxrow = (unsigned char *)pm_allocrow(Planes * BytesPerLine, sizeof(unsigned char));
+    pcxrow = (unsigned char *)
+        pm_allocrow(Planes * BytesPerLine, sizeof(unsigned char));
     rawrow = (unsigned char *)pm_allocrow(rawcols, sizeof(unsigned char));
     ppmrow = ppm_allocrow(cols);
 
@@ -230,9 +362,11 @@ pcx_16col_to_ppm(ifp, cols, rows, BytesPerLine, BitsPerPixel, Planes, cmap)
         GetPCXRow(ifp, pcxrow, Planes * BytesPerLine);
 
         if (Planes == 1)
-            pcx_unpack_pixels(rawrow, pcxrow, BytesPerLine, Planes, BitsPerPixel);
+            pcx_unpack_pixels(rawrow, pcxrow, BytesPerLine, 
+                              Planes, BitsPerPixel);
         else
-            pcx_planes_to_pixels(rawrow, pcxrow, BytesPerLine, Planes, BitsPerPixel);
+            pcx_planes_to_pixels(rawrow, pcxrow, BytesPerLine, 
+                                 Planes, BitsPerPixel);
 
         for( col = 0; col < cols; col++ )
             ppmrow[col] = cmap[rawrow[col]];
@@ -248,6 +382,7 @@ pcx_16col_to_ppm(ifp, cols, rows, BytesPerLine, BitsPerPixel, Planes, cmap)
 }
 
 
+
 static void
 pcx_256col_to_ppm(ifp, cols, rows, BytesPerLine)
     FILE *ifp;
@@ -257,6 +392,7 @@ pcx_256col_to_ppm(ifp, cols, rows, BytesPerLine)
     pixel colormap[256];
     pixel *ppmrow;
     unsigned char **image;
+    unsigned char colormapSignature;
     int row, col;
 
 #ifdef DEBUG
@@ -264,12 +400,14 @@ pcx_256col_to_ppm(ifp, cols, rows, BytesPerLine)
 #endif
 
     if( cols > BytesPerLine ) {
-        pm_message("warning - BytesPerLine = %d, truncating image to %d pixels",
-                    BytesPerLine,  BytesPerLine);
+        pm_message("warning - BytesPerLine = %d, "
+                   "truncating image to %d pixels",
+                   BytesPerLine,  BytesPerLine);
         cols = BytesPerLine;
     }
 
-    image = (unsigned char **)pm_allocarray(BytesPerLine, rows, sizeof(unsigned char));
+    image = (unsigned char **)pm_allocarray(BytesPerLine, rows, 
+                                            sizeof(unsigned char));
     for( row = 0; row < rows; row++ )
         GetPCXRow(ifp, image[row], BytesPerLine);
 
@@ -281,16 +419,24 @@ pcx_256col_to_ppm(ifp, cols, rows, BytesPerLine)
      * 256 color images have their color map at the end of the file
      * preceeded by a magic byte
      */
-    if (GetByte(ifp) != PCX_256_COLORS)
-        pm_error("bad color map signature" );
-    for( col = 0; col < 256; col++ ) {
-        int r, g, b;
-        r = GetByte(ifp);
-        g = GetByte(ifp);
-        b = GetByte(ifp);
-        PPM_ASSIGN(colormap[col], r, g, b);
-    }
+    colormapSignature = GetByte(ifp);
+    if (colormapSignature != PCX_256_COLORS)
+        pm_error("bad color map signature.  In a 1-plane PCX image "
+                 "such as this, we expect a magic number of %u in the byte "
+                 "following the raster, to introduce the color map.  "
+                 "Instead, this image has %u.", 
+                 PCX_256_COLORS, colormapSignature);
+    else {
+        unsigned int colorIndex;
 
+        for(colorIndex = 0; colorIndex < 256; ++colorIndex) {
+            int r, g, b;
+            r = GetByte(ifp);
+            g = GetByte(ifp);
+            b = GetByte(ifp);
+            PPM_ASSIGN(colormap[colorIndex], r, g, b);
+        }
+    }
 #ifdef DEBUG
     pm_message("ok, converting...");
 #endif
@@ -310,6 +456,7 @@ pcx_256col_to_ppm(ifp, cols, rows, BytesPerLine)
 }
 
 
+
 static void
 pcx_truecol_to_ppm(ifp, cols, rows, BytesPerLine, Planes)
     FILE *ifp;
@@ -326,16 +473,21 @@ pcx_truecol_to_ppm(ifp, cols, rows, BytesPerLine, Planes)
 #endif
 
     if( cols > BytesPerLine ) {
-        pm_message("warning - BytesPerLine = %d, truncating image to %d pixels",
-                    BytesPerLine,  BytesPerLine);
+        pm_message("warning - BytesPerLine = %d, "
+                   "truncating image to %d pixels",
+                   BytesPerLine,  BytesPerLine);
         cols = BytesPerLine;
     }
 
-    redrow       = (unsigned char *)pm_allocrow(BytesPerLine, sizeof(unsigned char*));
-    greenrow     = (unsigned char *)pm_allocrow(BytesPerLine, sizeof(unsigned char*));
-    bluerow      = (unsigned char *)pm_allocrow(BytesPerLine, sizeof(unsigned char*));
+    redrow   = (unsigned char *)
+        pm_allocrow(BytesPerLine, sizeof(unsigned char*));
+    greenrow = (unsigned char *)
+        pm_allocrow(BytesPerLine, sizeof(unsigned char*));
+    bluerow  = (unsigned char *)
+        pm_allocrow(BytesPerLine, sizeof(unsigned char*));
     if( Planes == 4 )
-        intensityrow = (unsigned char *)pm_allocrow(BytesPerLine, sizeof(unsigned char*));
+        intensityrow = (unsigned char *)
+            pm_allocrow(BytesPerLine, sizeof(unsigned char*));
     else
         intensityrow = (unsigned char *)NULL;
 
@@ -378,20 +530,20 @@ pcx_truecol_to_ppm(ifp, cols, rows, BytesPerLine, Planes)
  */
 static void
 pcx_planes_to_pixels(pixels, bitplanes, bytesperline, planes, bitsperpixel)
-unsigned char   *pixels;
-unsigned char   *bitplanes;
-int             bytesperline;
-int             planes;
-int             bitsperpixel;
+    unsigned char   *pixels;
+    unsigned char   *bitplanes;
+    int             bytesperline;
+    int             planes;
+    int             bitsperpixel;
 {
     int  i, j;
     int  npixels;
     unsigned char    *p;
 
     if (planes > 4)
-         pm_error("can't handle more than 4 planes" );
+        pm_error("can't handle more than 4 planes" );
     if (bitsperpixel != 1)
-         pm_error("can't handle more than 1 bit per pixel" );
+        pm_error("can't handle more than 1 bit per pixel" );
 
     /*
      * clear the pixel buffer
@@ -399,25 +551,25 @@ int             bitsperpixel;
     npixels = (bytesperline * 8) / bitsperpixel;
     p    = pixels;
     while (--npixels >= 0)
-         *p++ = 0;
+        *p++ = 0;
 
     /*
      * do the format conversion
      */
     for (i = 0; i < planes; i++)
     {
-         int pixbit, bits, mask;
+        int pixbit, bits, mask;
 
-         p    = pixels;
-         pixbit    = (1 << i);
-         for (j = 0; j < bytesperline; j++)
-         {
-             bits = *bitplanes++;
-             for (mask = 0x80; mask != 0; mask >>= 1, p++)
-                 if (bits & mask)
-                     *p |= pixbit;
-         }
-     }
+        p    = pixels;
+        pixbit    = (1 << i);
+        for (j = 0; j < bytesperline; j++)
+        {
+            bits = *bitplanes++;
+            for (mask = 0x80; mask != 0; mask >>= 1, p++)
+                if (bits & mask)
+                    *p |= pixbit;
+        }
+    }
 }
 
 /*
@@ -425,16 +577,16 @@ int             bitsperpixel;
  */
 static void
 pcx_unpack_pixels(pixels, bitplanes, bytesperline, planes, bitsperpixel)
-unsigned char   *pixels;
-unsigned char   *bitplanes;
-int             bytesperline;
-int             planes;
-int             bitsperpixel;
+    unsigned char   *pixels;
+    unsigned char   *bitplanes;
+    int             bytesperline;
+    int             planes;
+    int             bitsperpixel;
 {
     register int        bits;
 
     if (planes != 1)
-         pm_error("can't handle packed pixels with more than 1 plane" );
+        pm_error("can't handle packed pixels with more than 1 plane" );
 #if 0
     if (bitsperpixel == 8)
     {
@@ -443,96 +595,105 @@ int             bitsperpixel;
     }
     else
 #endif
-    if (bitsperpixel == 4)
-    {
-        while (--bytesperline >= 0)
+        if (bitsperpixel == 4)
         {
-            bits        = *bitplanes++;
-            *pixels++   = (bits >> 4) & 0x0f;
-            *pixels++   = (bits     ) & 0x0f;
+            while (--bytesperline >= 0)
+            {
+                bits        = *bitplanes++;
+                *pixels++   = (bits >> 4) & 0x0f;
+                *pixels++   = (bits     ) & 0x0f;
+            }
         }
-    }
-    else if (bitsperpixel == 2)
-    {
-        while (--bytesperline >= 0)
+        else if (bitsperpixel == 2)
         {
-            bits        = *bitplanes++;
-            *pixels++   = (bits >> 6) & 0x03;
-            *pixels++   = (bits >> 4) & 0x03;
-            *pixels++   = (bits >> 2) & 0x03;
-            *pixels++   = (bits     ) & 0x03;
+            while (--bytesperline >= 0)
+            {
+                bits        = *bitplanes++;
+                *pixels++   = (bits >> 6) & 0x03;
+                *pixels++   = (bits >> 4) & 0x03;
+                *pixels++   = (bits >> 2) & 0x03;
+                *pixels++   = (bits     ) & 0x03;
+            }
         }
-    }
-    else if (bitsperpixel == 1)
-    {
-        while (--bytesperline >= 0)
+        else if (bitsperpixel == 1)
         {
-            bits        = *bitplanes++;
-            *pixels++   = ((bits & 0x80) != 0);
-            *pixels++   = ((bits & 0x40) != 0);
-            *pixels++   = ((bits & 0x20) != 0);
-            *pixels++   = ((bits & 0x10) != 0);
-            *pixels++   = ((bits & 0x08) != 0);
-            *pixels++   = ((bits & 0x04) != 0);
-            *pixels++   = ((bits & 0x02) != 0);
-            *pixels++   = ((bits & 0x01) != 0);
+            while (--bytesperline >= 0)
+            {
+                bits        = *bitplanes++;
+                *pixels++   = ((bits & 0x80) != 0);
+                *pixels++   = ((bits & 0x40) != 0);
+                *pixels++   = ((bits & 0x20) != 0);
+                *pixels++   = ((bits & 0x10) != 0);
+                *pixels++   = ((bits & 0x08) != 0);
+                *pixels++   = ((bits & 0x04) != 0);
+                *pixels++   = ((bits & 0x02) != 0);
+                *pixels++   = ((bits & 0x01) != 0);
+            }
         }
-    }
-    else
-        pm_error("pcx_unpack_pixels - can't handle %d bits per pixel", bitsperpixel);
+        else
+            pm_error("pcx_unpack_pixels - can't handle %d bits per pixel", 
+                     bitsperpixel);
 }
 
+
+static int rowsRead=0;
+
 static int
-GetByte(fp)
-FILE    *fp;
-{
+GetByte(FILE * const fp) {
+
     int    c;
 
     if ((c = fgetc(fp)) == EOF)
-         pm_error("unexpected end of file" );
+        pm_error("unexpected end of file" );
 
     return c;
 }
 
-static int
-GetWord(fp)
-FILE    *fp;
-{
-    int c;
-    c  = GetByte(fp);
-    c |= (GetByte(fp) << 8);
-    return c;
-}
 
 
 /*
  *  read a single row encoded row, handles encoding across rows
  */
 static void
-GetPCXRow(ifp, pcxrow, bytesperline)
-    FILE *ifp;
-    unsigned char *pcxrow;
-    int bytesperline;
-{
-    static int count = 0;
-    static int c;
-    int i;
+GetPCXRow(FILE * const ifP, unsigned char * const pcxrow, 
+          int const bytesperline) {
+/*----------------------------------------------------------------------------
+   Read one row from the PCX raster.
+   
+   The PCX raster is run length encoded as follows:  If the upper two
+   bits of a byte are 11, the lower 6 bits are a repetition count for the
+   raster byte that follows.  If the upper two bits are not 11, the byte 
+   _is_ a raster byte, with repetition count 1.
 
-    i = 0;
-    while( i < bytesperline ) {
-        if( count ) {
-            pcxrow[i++] = c;
-            --count;
-        }
-        else {
-            c = GetByte(ifp);
-            if( (c & 0xc0) != 0xc0 )
-                pcxrow[i++] = c;
+   A run can't span rows, but it can span planes within a row.  That's
+   why 'repetitionsLeft' and 'c' are static variables in this
+   subroutine.
+-----------------------------------------------------------------------------*/
+    static int repetitionsLeft = 0;
+    static int c;
+    int bytesGenerated;
+
+    bytesGenerated = 0;
+    while( bytesGenerated < bytesperline ) {
+        if(repetitionsLeft > 0) {
+            pcxrow[bytesGenerated++] = c;
+            --repetitionsLeft;
+        } else {
+ if (rowsRead==241)
+     pm_message("Reading Byte %ld", ftell(ifP));
+            c = GetByte(ifP);
+            if ((c & 0xc0) != 0xc0)
+                /* This is a 1-shot byte, not a repetition count */
+                pcxrow[bytesGenerated++] = c;
             else {
-                count = c & 0x3f;
-                c = GetByte(ifp);
+                /* This is a repetition count for the following byte */
+                repetitionsLeft = c & 0x3f;
+if (rowsRead == 241)
+pm_message("doing run of %d of Byte %ld in Row 241", repetitionsLeft, ftell(ifP));
+                c = GetByte(ifP);
             }
         }
     }
+rowsRead++;
 }
 

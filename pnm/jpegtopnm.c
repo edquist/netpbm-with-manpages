@@ -262,7 +262,8 @@ jpeg_getc (j_decompress_ptr cinfo)
 }
 
 
-boolean
+#if 0
+static boolean
 print_text_marker (j_decompress_ptr cinfo) {
 /*----------------------------------------------------------------------------
    This is a routine that you can register with the Jpeg decompressor
@@ -335,6 +336,8 @@ print_text_marker (j_decompress_ptr cinfo) {
     
     return TRUE;
 }
+#endif
+
 
 
 static void

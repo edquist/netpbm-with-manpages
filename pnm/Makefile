@@ -5,7 +5,7 @@ include $(BUILDDIR)/Makefile.config
 LIBROOT = pnm
 LIBPNM = $(NETPBMSHLIBPREFIX)$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 23
+MIN = 25
 
 ifeq ($(STATICLIB_TOO),y)
 EXTRA_STATICLIB = lib$(LIBROOT).$(STATICLIBSUFFIX)
@@ -99,18 +99,18 @@ endif
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES =  fitstopnm gemtopnm giftopnm pamchannel pamcut \
-		pamdeinterlace pamfile pamoil pamstretch pamtopnm \
+PORTBINARIES =  bmptopnm fitstopnm gemtopnm giftopnm pamchannel pamcut \
+		pamdeinterlace pamdice pamfile pamoil pamstretch pamtopnm \
 		pnmalias pnmarith pnmcat pnmcomp pnmconvol pnmcrop \
 		pnmcut pnmdepth pnmenlarge pnmfile pnmflip pnmhisteq \
-		pnmhistmap pnminvert pnmmontage pnmpad pnmpaste \
+		pnmhistmap pnminvert pnmmontage pnmnorm pnmpad pnmpaste \
 		pnmremap pnmsmooth pnmsplit \
 		pnmtile pnmtoddif pnmtofits \
 		pnmtoplainpnm pnmtops pnmtorast \
 		pnmtosgi pnmtosir pnmtoxwd pstopnm \
 		rasttopnm sgitopnm sirtopnm xwdtopnm zeisstopnm
 MATHBINARIES =	pnmcolormap pnmgamma pnmnlfilt pnmpsnr pnmrotate \
-	pnmscale pnmscalefixed pnmshear
+		pnmscale pnmscalefixed pnmshear
 
 # We don't include programs that have special library dependencies in the
 # merge scheme, because we don't want those dependencies to prevent us
@@ -218,7 +218,8 @@ $(PPMDIR)/$(LIBPPM): FORCE
 $(URTDIR)/$(LIBURT): FORCE
 	$(MAKE) -C $(URTDIR) $(LIBURT)
 
-HEADERLINKS = pm_config.h pm.h pbm.h libpbm.h pgm.h libpgm.h ppm.h libppm.h ppmcmap.h
+HEADERLINKS = pm_config.h pm.h bmp.h pbm.h libpbm.h bitio.h \
+	pgm.h libpgm.h ppm.h libppm.h ppmcmap.h
 
 include $(SRCDIR)/Makefile.common
 
@@ -241,6 +242,17 @@ install.bin: install.bin.common
 	cd $(INSTALLBINARIES) ; \
 	rm -f ppmtojpeg ; \
 	$(SYMLINK) pnmtojpeg$(EXE) ppmtojpeg
+# In March 2002, bmptopnm replaced bmptoppm
+	cd $(INSTALLBINARIES) ; \
+	rm -f bmptoppm ; \
+	$(SYMLINK) bmptopnm$(EXE) bmptoppm
+# In March 2002, pnmnorm replaced ppmnorm and pgmnorm
+	cd $(INSTALLBINARIES) ; \
+	rm -f ppmnorm ; \
+	$(SYMLINK) pnmnorm$(EXE) ppmnorm 
+	cd $(INSTALLBINARIES) ; \
+	rm -f pgmnorm ; \
+	$(SYMLINK) pnmnorm$(EXE) pgmnorm
 ifneq ($(BUILD_FIASCO), N) 
 	$(MAKE) -C fiasco install.bin
 endif

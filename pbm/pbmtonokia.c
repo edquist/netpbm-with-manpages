@@ -41,20 +41,25 @@ Todo:
 #define FMT_NOL       4
 #define FMT_NGG       5
 
-void usage(char *myname)
+static void 
+usage(char *myname)
 {
     pm_message("Copyright (C)2001 OMS GmbH");
     pm_message("Contact: Tim Ruehsen <tim.ruehsen@openmediasystem.de>\n");
     pm_usage("[options] [pbmfile]\n"
              "  Options:\n"
-             "    -fmt <HEX_NOL|HEX_NGG|HEX_NPM|NOL|NGG>  Output format (default=HEX_NOL)\n"
-             "    -net <network code>                     Network code for NOL operator logos\n"
-             "    -txt <text message>                     Text for NMP picture messages\n");
+             "    -fmt <HEX_NOL|HEX_NGG|HEX_NPM|NOL|NGG>  "
+             "Output format (default=HEX_NOL)\n"
+             "    -net <network code>                     "
+             "Network code for NOL operator logos\n"
+             "    -txt <text message>                     "
+             "Text for NMP picture messages\n");
 
     exit(1);
 }
 
-int main(int argc, char *argv[])
+int 
+main(int argc, char *argv[])
 {
     FILE    *fp;
     bit    **image;
@@ -76,23 +81,22 @@ int main(int argc, char *argv[])
             } else if (!strcmp(argv[argpos],"-fmt") && argc>argpos+1) {
                 ++argpos;
                 if (!strcasecmp(argv[argpos],"HEX_NOL")) output=FMT_HEX_NOL;
-                else if (!strcasecmp(argv[argpos],"HEX_NGG")) output=FMT_HEX_NGG;
-                else if (!strcasecmp(argv[argpos],"HEX_NPM")) output=FMT_HEX_NPM;
+                else if (!strcasecmp(argv[argpos],"HEX_NGG")) 
+                    output=FMT_HEX_NGG;
+                else if (!strcasecmp(argv[argpos],"HEX_NPM")) 
+                    output=FMT_HEX_NPM;
                 else if (!strcasecmp(argv[argpos],"NOL")) output=FMT_NOL;
                 else if (!strcasecmp(argv[argpos],"NGG")) output=FMT_NGG;
                 else usage(myname);
             } else if (!strcmp(argv[argpos],"-net") && argc>argpos+1) {
                 network_code=argv[++argpos];
-                if ((len=strlen(network_code))!=6) {
-                    fprintf(stderr,"Network code must be 6 hex-digits long\n");
-                    exit(1);
-                }
+                if ((len=strlen(network_code))!=6) 
+                    pm_error("Network code must be 6 hex-digits long");
                 for (it=0;it<6;it++) {
-                    if (!isxdigit(network_code[it])) {
-                        fprintf(stderr,"Network code must contain hex-digits only\n");
-                        exit(1);
-                    }
-                    if (islower(network_code[it])) network_code[it]=toupper(network_code[it]);
+                    if (!isxdigit(network_code[it])) 
+                        pm_error("Network code must contain hex-digits only");
+                    if (islower(network_code[it])) 
+                        network_code[it]=toupper(network_code[it]);
                 }
             } else if (!strcmp(argv[argpos],"-txt") && argc>argpos+1) {
                 text=argv[++argpos];
@@ -206,9 +210,6 @@ int main(int argc, char *argv[])
                  output);
         return 1;
     }
-
-    if (isatty(STDOUT_FILENO)) printf("\n");
-
     return 0;
 }
 

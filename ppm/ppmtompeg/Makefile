@@ -20,6 +20,9 @@ ifeq ($(JPEGLIB_DIR),NONE)
   JPEG_MODULE = nojpeg
 else
   JPEGLD = -L$(JPEGLIB_DIR) -ljpeg
+  ifeq ($(NEED_RUNTIME_PATH),Y)
+    JPEGLD += -R$(JPEGLIB_DIR)
+  endif
   # 'jpeg' is a module that accesses J-movies via the JPEG library.
   JPEG_MODULE = jpeg
 endif
@@ -77,7 +80,7 @@ profile: $(MP_ALL_OBJS) $(NETPBMLIBS) $(LIBOPT)
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h
 
 $(MP_ALL_OBJS) headers.o:%.o:%.c $(HEADERLINKS)
-	$(CC) -c $< -o $@ $(CFLAGS) $(INCLUDE)
+	$(CC) -c $< -o $@ $(CFLAGS) $(INCLUDE) $(CDEBUG)
 
 # And libraries.
 $(PBMDIR)/$(LIBPBM): FORCE

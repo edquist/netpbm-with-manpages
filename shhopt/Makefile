@@ -44,17 +44,12 @@ LIBOBJS		= shhopt.o
 
 all: $(TARGETS)
 
-# don't worry if you get ranlib not found errors.  This probably means
-# that your ar does an implicit ranlib and you do not need to run ranlib
-# separately.  This error is harmless.
 $(LIBTARGET): $(LIBOBJS)
 ifeq ($(SHARED),1)
 	$(CC) -shared -Wl,-soname,$(LIBTARGETSOMAJ) -o $(LIBTARGET) $(LIBOBJS)
 else
 	ar rc $(LIBTARGET) $(LIBOBJS)
-ifneq ($(RANLIB)x,x)
 	$(RANLIB) $(LIBTARGET) || true
-endif
 endif
 
 # Note that you may need GNU's -liberty if your libc lacks strtoul

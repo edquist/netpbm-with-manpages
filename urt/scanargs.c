@@ -40,7 +40,7 @@
  *  to have all "void" functions so declared.
  */
 
-#include "rle_config.h"
+#include "rle.h"
 #include <stdio.h>
 #include <ctype.h>
 #ifndef USE_STDARG

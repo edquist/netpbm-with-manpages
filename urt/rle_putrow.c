@@ -458,10 +458,8 @@ register rle_hdr * the_hdr;
     Setup();
 }
 
-/*ARGSUSED*/
 void
-DefaultBlockHook(the_hdr)
-rle_hdr * the_hdr;
+DefaultBlockHook(rle_hdr * the_hdr)
 {
     					/* Do nothing */
 }

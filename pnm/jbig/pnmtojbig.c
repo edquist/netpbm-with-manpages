@@ -38,8 +38,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include <jbig.h>
 #include "pnm.h"
-#include "jbig.h"
 
 char *progname;                  /* global pointer to argv[0] */
 static unsigned long total_length = 0;  

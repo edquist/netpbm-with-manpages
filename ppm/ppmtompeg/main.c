@@ -197,10 +197,7 @@ void init_fdct _ANSI_ARGS_((void));
  *
  *===========================================================================*/
 int
-main(argc, argv)
-    int argc;
-    char **argv;
-{
+main(int argc, char **argv) {
     FILE *ofp = NULL;
     register int idx;
     int	    function = ENCODE_FRAMES;
@@ -221,7 +218,7 @@ main(argc, argv)
     time(&initTimeStart);
 
     if ( argc == 1 ) {
-	Usage();
+        Usage();
     }
 
     SetStatFileName("");
@@ -229,189 +226,189 @@ main(argc, argv)
     /* parse the arguments */
     idx = 1;
     while ( idx < argc-1 ) {
-	if ( argv[idx][0] != '-' ) {
-	    Usage();
-	}
+        if ( argv[idx][0] != '-' ) {
+            Usage();
+        }
 
-	if ( strcmp(argv[idx], "-stat") == 0 ) {
-	    if ( idx+1 < argc-1 ) {
-		SetStatFileName(argv[idx+1]);
-		idx += 2;
-	    } else {
-		Usage();
-	    }
-	} else if ( strcmp(argv[idx], "-gop") == 0 ) {
-	    if ( (function != ENCODE_FRAMES) || (frameStart != -1) ) {
-		Usage();
-	    }
+        if ( strcmp(argv[idx], "-stat") == 0 ) {
+            if ( idx+1 < argc-1 ) {
+                SetStatFileName(argv[idx+1]);
+                idx += 2;
+            } else {
+                Usage();
+            }
+        } else if ( strcmp(argv[idx], "-gop") == 0 ) {
+            if ( (function != ENCODE_FRAMES) || (frameStart != -1) ) {
+                Usage();
+            }
 
-	    if ( idx+1 < argc-1 ) {
-		whichGOP = atoi(argv[idx+1]);
-		idx += 2;
-	    } else {
-		Usage();
-	    }
-	} else if ( strcmp(argv[idx], "-frames") == 0 ) {
-	    if ( (function != ENCODE_FRAMES) || (whichGOP != -1) ) {
-		Usage();
-	    }
+            if ( idx+1 < argc-1 ) {
+                whichGOP = atoi(argv[idx+1]);
+                idx += 2;
+            } else {
+                Usage();
+            }
+        } else if ( strcmp(argv[idx], "-frames") == 0 ) {
+            if ( (function != ENCODE_FRAMES) || (whichGOP != -1) ) {
+                Usage();
+            }
 
-	    if ( idx+2 < argc-1 ) {
-		frameStart = atoi(argv[idx+1]);
-		frameEnd = atoi(argv[idx+2]);
+            if ( idx+2 < argc-1 ) {
+                frameStart = atoi(argv[idx+1]);
+                frameEnd = atoi(argv[idx+2]);
 
-		if ( (frameStart > frameEnd) || (frameStart < 0) ) {
-		    fprintf(stderr, "ERROR:  bad frame numbers!\n");
-		    Usage();
-		}
+                if ( (frameStart > frameEnd) || (frameStart < 0) ) {
+                    fprintf(stderr, "ERROR:  bad frame numbers!\n");
+                    Usage();
+                }
 
-		idx += 3;
-	    } else {
-		Usage();
-	    }
-	} else if ( strcmp(argv[idx], "-combine_gops") == 0 ) {
-	    if ( (function != ENCODE_FRAMES) || (whichGOP != -1) || 
-		 (frameStart != -1) ) {
-		Usage();
-	    }
+                idx += 3;
+            } else {
+                Usage();
+            }
+        } else if ( strcmp(argv[idx], "-combine_gops") == 0 ) {
+            if ( (function != ENCODE_FRAMES) || (whichGOP != -1) || 
+                 (frameStart != -1) ) {
+                Usage();
+            }
 
-	    function = COMBINE_GOPS;
-	    idx++;
-	} else if ( strcmp(argv[idx], "-combine_frames") == 0 ) {
-	    if ( (function != ENCODE_FRAMES) || (whichGOP != -1) ||
-		 (frameStart != -1) ) {
-		Usage();
-	    }
+            function = COMBINE_GOPS;
+            idx++;
+        } else if ( strcmp(argv[idx], "-combine_frames") == 0 ) {
+            if ( (function != ENCODE_FRAMES) || (whichGOP != -1) ||
+                 (frameStart != -1) ) {
+                Usage();
+            }
 
-	    function = COMBINE_FRAMES;
-	    idx++;
-	} else if ( strcmp(argv[idx], "-child") == 0 ) {
-	    if ( idx+7 < argc-1 ) {
-		hostName = argv[idx+1];
-		portNumber = atoi(argv[idx+2]);
-		ioPortNumber = atoi(argv[idx+3]);
-		combinePortNumber = atoi(argv[idx+4]);
-		decodePortNumber = atoi(argv[idx+5]);
-		machineNumber = atoi(argv[idx+6]);
-		remoteIO = atoi(argv[idx+7]);
+            function = COMBINE_FRAMES;
+            idx++;
+        } else if ( strcmp(argv[idx], "-child") == 0 ) {
+            if ( idx+7 < argc-1 ) {
+                hostName = argv[idx+1];
+                portNumber = atoi(argv[idx+2]);
+                ioPortNumber = atoi(argv[idx+3]);
+                combinePortNumber = atoi(argv[idx+4]);
+                decodePortNumber = atoi(argv[idx+5]);
+                machineNumber = atoi(argv[idx+6]);
+                remoteIO = atoi(argv[idx+7]);
 
-		IOhostName = hostName;
-	    } else {
-		Usage();
-	    }
+                IOhostName = hostName;
+            } else {
+                Usage();
+            }
 
-	    childProcess = TRUE;
-	    idx += 8;
-	} else if ( strcmp(argv[idx], "-io_server") == 0 ) {
-	    if ( idx+2 < argc-1 ) {
-		hostName = argv[idx+1];
-		portNumber = atoi(argv[idx+2]);
-	    } else {
-		Usage();
-	    }
+            childProcess = TRUE;
+            idx += 8;
+        } else if ( strcmp(argv[idx], "-io_server") == 0 ) {
+            if ( idx+2 < argc-1 ) {
+                hostName = argv[idx+1];
+                portNumber = atoi(argv[idx+2]);
+            } else {
+                Usage();
+            }
 
-	    ioServer = TRUE;
-	    idx += 3;
-	} else if ( strcmp(argv[idx], "-output_server") == 0 ) {
-	    if ( idx+3 < argc-1 ) {
-		hostName = argv[idx+1];
-		portNumber = atoi(argv[idx+2]);
-		outputFrames = atoi(argv[idx+3]);
-	    } else {
-		Usage();
-	    }
+            ioServer = TRUE;
+            idx += 3;
+        } else if ( strcmp(argv[idx], "-output_server") == 0 ) {
+            if ( idx+3 < argc-1 ) {
+                hostName = argv[idx+1];
+                portNumber = atoi(argv[idx+2]);
+                outputFrames = atoi(argv[idx+3]);
+            } else {
+                Usage();
+            }
 
-	    function = COMBINE_FRAMES;
-	    outputServer = TRUE;
-	    idx += 4;
-	} else if ( strcmp(argv[idx], "-decode_server") == 0 ) {
-	    if ( idx+3 < argc-1 ) {
-		hostName = argv[idx+1];
-		portNumber = atoi(argv[idx+2]);
-		outputFrames = atoi(argv[idx+3]);
-	    } else {
-		Usage();
-	    }
+            function = COMBINE_FRAMES;
+            outputServer = TRUE;
+            idx += 4;
+        } else if ( strcmp(argv[idx], "-decode_server") == 0 ) {
+            if ( idx+3 < argc-1 ) {
+                hostName = argv[idx+1];
+                portNumber = atoi(argv[idx+2]);
+                outputFrames = atoi(argv[idx+3]);
+            } else {
+                Usage();
+            }
 
-	    function = COMBINE_FRAMES;
-	    decodeServer = TRUE;
-	    idx += 4;
-	} else if ( strcmp(argv[idx], "-nice") == 0 ) {
-	    niceProcesses = TRUE;
-	    idx++;
-	} else if ( strcmp(argv[idx], "-max_machines") == 0 ) {
-	    if ( idx+1 < argc-1 ) {
-		maxMachines = atoi(argv[idx+1]);
-	    } else {
-		Usage();
-	    }
+            function = COMBINE_FRAMES;
+            decodeServer = TRUE;
+            idx += 4;
+        } else if ( strcmp(argv[idx], "-nice") == 0 ) {
+            niceProcesses = TRUE;
+            idx++;
+        } else if ( strcmp(argv[idx], "-max_machines") == 0 ) {
+            if ( idx+1 < argc-1 ) {
+                maxMachines = atoi(argv[idx+1]);
+            } else {
+                Usage();
+            }
 
-	    idx += 2;
-	} else if ( strcmp(argv[idx], "-quiet") == 0 ) {
-	    if ( idx+1 < argc-1 ) {
-		quietTime = atoi(argv[idx+1]);
-	    } else {
-		Usage();
-	    }
+            idx += 2;
+        } else if ( strcmp(argv[idx], "-quiet") == 0 ) {
+            if ( idx+1 < argc-1 ) {
+                quietTime = atoi(argv[idx+1]);
+            } else {
+                Usage();
+            }
 
-	    idx += 2;
-	} else if ( strcmp(argv[idx], "-realquiet") == 0 ) {
+            idx += 2;
+        } else if ( strcmp(argv[idx], "-realquiet") == 0 ) {
             realQuiet = TRUE;
-	    idx++;
-	} else if (( strcmp(argv[idx], "-float_dct") == 0 ) ||
-		   ( strcmp(argv[idx], "-float-dct") == 0 )) {
-	    pureDCT = TRUE;
-  	    init_idctref();
-	    init_fdct();
-	    idx++;
-	} else if ( strcmp(argv[idx], "-no_frame_summary") == 0 ) {
-	    if ( idx < argc-1 ) {
-		frameSummary = FALSE;
-	    } else {
-		Usage();
-	    }
+            idx++;
+        } else if (( strcmp(argv[idx], "-float_dct") == 0 ) ||
+                   ( strcmp(argv[idx], "-float-dct") == 0 )) {
+            pureDCT = TRUE;
+            init_idctref();
+            init_fdct();
+            idx++;
+        } else if ( strcmp(argv[idx], "-no_frame_summary") == 0 ) {
+            if ( idx < argc-1 ) {
+                frameSummary = FALSE;
+            } else {
+                Usage();
+            }
 
-	    idx++;
-	} else if ( strcmp(argv[idx], "-snr") == 0 ) {
-	    printSNR = TRUE;
-	    idx++;
-	} else if ( strcmp(argv[idx], "-mse") == 0 ) {
-	    printSNR =  printMSE = TRUE;
-	    idx++;
-	} else if ( strcmp(argv[idx], "-debug_sockets") == 0 ) {
-	    debugSockets = TRUE;
-	    idx++;
-	} else if ( strcmp(argv[idx], "-debug_machines") == 0 ) {
-	    debugMachines = TRUE;
-	    idx++;
-	} else if ( strcmp(argv[idx], "-bit_rate_info") == 0 ) {
-	    if ( idx+1 < argc-1 ) {
-		showBitRatePerFrame = TRUE;
-		SetBitRateFileName(argv[idx+1]);
-		idx += 2;
-	    } else {
-		Usage();
-	    }
-	} else if ( strcmp(argv[idx], "-mv_histogram") == 0 ) {
-	    computeMVHist = TRUE;
-	    idx++;
-	} else {
-	    Usage();
-	}
+            idx++;
+        } else if ( strcmp(argv[idx], "-snr") == 0 ) {
+            printSNR = TRUE;
+            idx++;
+        } else if ( strcmp(argv[idx], "-mse") == 0 ) {
+            printSNR =  printMSE = TRUE;
+            idx++;
+        } else if ( strcmp(argv[idx], "-debug_sockets") == 0 ) {
+            debugSockets = TRUE;
+            idx++;
+        } else if ( strcmp(argv[idx], "-debug_machines") == 0 ) {
+            debugMachines = TRUE;
+            idx++;
+        } else if ( strcmp(argv[idx], "-bit_rate_info") == 0 ) {
+            if ( idx+1 < argc-1 ) {
+                showBitRatePerFrame = TRUE;
+                SetBitRateFileName(argv[idx+1]);
+                idx += 2;
+            } else {
+                Usage();
+            }
+        } else if ( strcmp(argv[idx], "-mv_histogram") == 0 ) {
+            computeMVHist = TRUE;
+            idx++;
+        } else {
+            Usage();
+        }
     }
 
     if ( ! ReadParamFile(argv[argc-1], function) ) {
-	Usage();
+        Usage();
     }
 
     /* Jim Boucher's stuff:
-	if we are using a movie format then break up into frames*/
+       if we are using a movie format then break up into frames*/
     if ( (!childProcess) && (baseFormat == JMOVIE_FILE_TYPE) ) {
-         JM2JPEG();
+        JM2JPEG();
     }
 
     if ( printSNR || (referenceFrame == DECODED_FRAME) ) {
-	decodeRefFrames = TRUE;
+        decodeRefFrames = TRUE;
     }
 
     numMachines = min(numMachines, maxMachines);
@@ -419,99 +416,79 @@ main(argc, argv)
     Tune_Init();
     Frame_Init();
 
-#ifdef BLEAH
-    time_t  initTimeEnd;
-
-    time(&initTimeEnd);
-    fprintf(stdout, "INIT TIME:  %d seconds\n",
-	    initTimeEnd-initTimeStart);
-    fflush(stdout);
-#endif
-
     if (specificsOn) Specifics_Init();
 
     ComputeFrameTable();
 
     if ( ioServer ) {
-	StartIOServer(numInputFiles, hostName, portNumber);
-	return 0;
+        StartIOServer(numInputFiles, hostName, portNumber);
+        return 0;
     } else if ( outputServer ) {
-	StartCombineServer(outputFrames, outputFileName, hostName, portNumber);
-	return 0;
+        StartCombineServer(outputFrames, outputFileName, hostName, portNumber);
+        return 0;
     } else if ( decodeServer ) {
-	StartDecodeServer(outputFrames, outputFileName, hostName, portNumber);
-	return 0;
+        StartDecodeServer(outputFrames, outputFileName, hostName, portNumber);
+        return 0;
     }
 
     if ( (frameStart == -1) &&
-	 ((numMachines == 0) || (function != ENCODE_FRAMES)) ) {
-	if ( (ofp = fopen(outputFileName, "wb")) == NULL ) {
-	    fprintf(stderr, "ERROR:  Could not open output file!\n");
-	    exit(1);
-	}
+         ((numMachines == 0) || (function != ENCODE_FRAMES)) ) {
+        if ( (ofp = fopen(outputFileName, "wb")) == NULL ) {
+            fprintf(stderr, "ERROR:  Could not open output file!\n");
+            exit(1);
+        }
     }
 
     if ( function == ENCODE_FRAMES ) {
-	if ( (numMachines == 0) || (frameStart != -1) ) {
-	    time(&framesTimeStart);
-	    totalTime = GenMPEGStream(whichGOP, frameStart, frameEnd,
-				      customQtable, customNIQtable,
-				      numInputFiles, ofp,
-				      outputFileName);
-	    time(&framesTimeEnd);
-	    if ( childProcess && (! realQuiet) ) {
-#ifdef BLEAH
-		fprintf(stdout, "SCHEDULE:  MACHINE %d FRAMES %d-%d TIME %d-%d IOTIME %d\n",
-			machineNumber, frameStart, frameEnd,
-			framesTimeStart, framesTimeEnd,
-			IOtime);
-#endif
-		fprintf(stdout, "%s:  FRAMES %d-%d (%d seconds)\n",
-			getenv("HOST"), frameStart, frameEnd,
-			(int) (framesTimeEnd-framesTimeStart));
-		fflush(stdout);
-	    }
-	} else {
-	    /* check if parameter file has absolute path */
-	    if ( (argv[argc-1][0] != '/') && (argv[argc-1][0] != '~') ) {
-		fprintf(stderr, "ERROR:  For parallel execution, please use absolute path for parameter file!\n");
-		exit(1);
-	    } else {
-		StartMasterServer(numInputFiles, argv[argc-1], outputFileName);
-	    }
-	}
+        if ( (numMachines == 0) || (frameStart != -1) ) {
+            time(&framesTimeStart);
+            totalTime = GenMPEGStream(whichGOP, frameStart, frameEnd,
+                                      customQtable, customNIQtable,
+                                      numInputFiles, ofp,
+                                      outputFileName);
+            time(&framesTimeEnd);
+            if ( childProcess && (! realQuiet) ) {
+                fprintf(stdout, "%s:  FRAMES %d-%d (%d seconds)\n",
+                        getenv("HOST"), frameStart, frameEnd,
+                        (int) (framesTimeEnd-framesTimeStart));
+                fflush(stdout);
+            }
+        } else {
+            /* check if parameter file has absolute path */
+            if ( (argv[argc-1][0] != '/') && (argv[argc-1][0] != '~') ) {
+                fprintf(stderr, "ERROR:  For parallel execution, "
+                        "please use absolute path for parameter file!\n");
+                exit(1);
+            } else {
+                StartMasterServer(numInputFiles, argv[argc-1], outputFileName);
+            }
+        }
     } else if ( function == COMBINE_GOPS ) {
-	GOPStoMPEG(numInputFiles, outputFileName, ofp);
+        GOPStoMPEG(numInputFiles, outputFileName, ofp);
     } else if ( function == COMBINE_FRAMES ) {
-	FramesToMPEG(numInputFiles, outputFileName, ofp, FALSE);
+        FramesToMPEG(numInputFiles, outputFileName, ofp, FALSE);
     }
 
     if ( childProcess ) {
-	while ( NotifyMasterDone(hostName, portNumber, machineNumber,
-				 totalTime,
-				 &frameStart, &frameEnd) ) {
-	    /* do more frames */
-	    time(&framesTimeStart);
-	    totalTime = GenMPEGStream(-1, frameStart, frameEnd,
-				      customQtable, customNIQtable,
-				      numInputFiles, NULL,
-				      outputFileName);
-	    time(&framesTimeEnd);
+        while ( NotifyMasterDone(hostName, portNumber, machineNumber,
+                                 totalTime,
+                                 &frameStart, &frameEnd) ) {
+            /* do more frames */
+            time(&framesTimeStart);
+            totalTime = GenMPEGStream(-1, frameStart, frameEnd,
+                                      customQtable, customNIQtable,
+                                      numInputFiles, NULL,
+                                      outputFileName);
+            time(&framesTimeEnd);
 
-	    if (! realQuiet) {
-#ifdef BLEAH
-		fprintf(stdout, "SCHEDULE:  MACHINE %d FRAMES %d-%d TIME %d-%d IOTIME %d\n",
-			machineNumber, frameStart, frameEnd,
-			framesTimeStart, framesTimeEnd,
-			IOtime);
-#endif
-		fprintf(stdout, "%s:  FRAMES %d-%d (%d seconds)\n",
-			getenv("HOST"), frameStart, frameEnd,
-			(int) (framesTimeEnd-framesTimeStart));
-	    fflush(stdout);
-	    }
+            if (! realQuiet) {
+                fprintf(stdout, "%s:  FRAMES %d-%d (%d seconds)\n",
+                        getenv("HOST"), frameStart, frameEnd,
+                        (int) (framesTimeEnd-framesTimeStart));
+                fflush(stdout);
+            }
 
-	}
+        }
     }
 
     Frame_Exit();

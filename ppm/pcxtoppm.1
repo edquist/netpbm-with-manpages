@@ -2,10 +2,13 @@
 .IX pcxtoppm
 .SH NAME
 pcxtoppm - convert a PCX file into a portable pixmap
+
 .SH SYNOPSIS
 .B pcxtoppm
 .RB [ -stdpalette ]
+.RB [ -verbose ]
 .RI [ pcxfile ]
+
 .SH DESCRIPTION
 Reads a PCX file as input.
 .IX PCX
@@ -25,12 +28,16 @@ Colormapped files with 256 colors
 .TP
 32bit truecolor files
 24bit RGB + 8bit intensity: 8 bits/pixel, 4 planes.
+
 .SH OPTIONS
 .TP
 .B -stdpalette
 Enforce the use of the internal colormap for files with 16 colors or less.
+
 .SH "SEE ALSO"
-ppmtopcx(1), ppm(5)
+.BR ppmtopcx (1), 
+.BR ppm (5)
+
 .SH AUTHORS
 Copyright (C) 1990 by Michael Davidson.
 .br

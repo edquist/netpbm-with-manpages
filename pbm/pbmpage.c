@@ -34,8 +34,10 @@ int Height;
 int Pwidth;     /* width in bytes */
 char *bitmap;
 
-static
-void setpixel(int x,int y,int c)
+
+
+static void
+setpixel(int x,int y,int c)
 {
   int charidx=y*Pwidth+x/8;
   char bitmask=128>>(x%8);
@@ -49,8 +51,10 @@ void setpixel(int x,int y,int c)
     bitmap[charidx] &= ~bitmask;
 }
 
-static
-void setplus(int x,int y,int s)
+
+
+static void 
+setplus(int x,int y,int s)
 {
   int i;
 
@@ -63,8 +67,10 @@ void setplus(int x,int y,int s)
   }
 }
 
-static
-void setblock(int x,int y,int s)
+
+
+static void 
+setblock(int x,int y,int s)
 {
   int i,j;
 
@@ -73,8 +79,10 @@ void setblock(int x,int y,int s)
       setpixel(x+i,y+j,1);
 }
 
-static
-void setchar(int x,int y,char c)
+
+
+static void 
+setchar(int x,int y,char c)
 {
   int xo,yo;
   static char charmap[10][5]= { { 0x3e, 0x41, 0x41, 0x41, 0x3e },
@@ -95,8 +103,10 @@ void setchar(int x,int y,char c)
 	  setblock(x+xo*3,y+yo*3,3);
 }
 
-static
-void setstring(int x,int y,char* s)
+
+
+static void 
+setstring(int x,int y,char* s)
 {
   char* p;
   int xo;
@@ -105,7 +115,10 @@ void setstring(int x,int y,char* s)
     setchar(x+xo,y,*p);
 }
 
-void setCG(int x,int y)
+
+
+static void 
+setCG(int x,int y)
 {
   int xo,yo,zo;
 
@@ -125,6 +138,7 @@ void setCG(int x,int y)
     }
   }
 }
+
 
 
 static void
@@ -168,7 +182,8 @@ output_pbm(FILE *file, const int Width, const int Height,
 }
 
 
-int main(int argc,char** argv)
+int 
+main(int argc,char** argv)
 {
   int TP=1;
   int x,y;

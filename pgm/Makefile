@@ -23,7 +23,7 @@ LIBLIBS = $(PBMDIR)/$(LIBPBM)
 
 PORTBINARIES =	asciitopgm bioradtopgm fstopgm hipstopgm \
 		lispmtopgm pbmtopgm pgmbentley pgmenhance pgmhist \
-		pgmnoise pgmnorm pgmramp pgmslice pgmtofs pgmtolispm \
+		pgmnoise pgmramp pgmslice pgmtofs pgmtolispm \
 		pgmtopbm psidtopgm spottopgm sbigtopgm
 MATHBINARIES =	pgmcrater pgmedge pgmtexture rawtopgm pgmkernel
 BINARIES =	$(PORTBINARIES) $(MATHBINARIES)
@@ -67,6 +67,12 @@ install.lib: install.lib.common
 
 .PHONY: install.man
 install.man: install.man.common
+# pamoil replaced pgmoil in June 2001.
+	cd $(INSTALLMANUALS1) ; 
+	rm -f pgmoil.*
+# pnmnorm replace pgmnorm in March 2002.
+	cd $(INSTALLMANUALS1) ; 
+	rm -f pgmnorm.*
 
 HEADERLINKS = pm_config.h pm.h pbm.h libpbm.h
 

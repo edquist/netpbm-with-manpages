@@ -15,20 +15,52 @@ LIBPGM = $(NETPBMSHLIBPREFIX)pgm.$(NETPBMLIBSUFFIX)
 PBMDIR = $(BUILDDIR)/pbm
 LIBPBM = $(NETPBMSHLIBPREFIX)pbm.$(NETPBMLIBSUFFIX)
 
+JBIGDIR = $(BUILDDIR)/pnm/jbig
+LIBJBIG = jbig.o jbig_tab.o
+
 INCLUDE = -I$(SRCDIR)/shhopt
+ifneq ($(JBIGHDR_DIR),NONE)
+  INCLUDE += -I$(JBIGHDR_DIR)
+endif
 
 NETPBMLIBS = $(PNMDIR)/$(LIBPNM) \
            $(PPMDIR)/$(LIBPPM) $(PGMDIR)/$(LIBPGM) $(PBMDIR)/$(LIBPBM) 
 
-BINARIES = jbigtopnm pnmtojbig
-OBJECTS = $(patsubst %, %.o, $(BINARIES)) jbig.o jbig_tab.o
+ifeq ($(JBIGLIB_DIR),NONE)
+  JBIGLD =
+else
+  ifeq ($(JBIGLIB_DIR),$(JBIGDIR))
+    JBIGLD = $(JBIGDIR)/$(LIBJBIG)
+  else
+    JBIGLD = -L$(JBIGLIB_DIR) -ljbig
+    ifeq ($(NEED_RUNTIME_PATH),Y)
+      JBIGLD += -R$(JBIGLIB_DIR)
+    endif
+  endif
+endif
+
+ifneq ($(JBIGHDR_DIR),NONE)
+  ifneq ($(JBIGLIB_DIR),NONE)
+    BINARIES = jbigtopnm pnmtojbig
+  endif
+endif
+
+OBJECTS = $(patsubst %, %.o, $(BINARIES)) $(LIBJBIG)
 
 MANUALS1 = $(BINARIES)
 
 all: $(BINARIES)
 
-$(BINARIES): %: %.o jbig.o jbig_tab.o $(NETPBMLIBS) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o $@ $< jbig.o jbig_tab.o `$(LIBOPT) $(NETPBMLIBS)` \
+ifeq ($(JBIGLIB_DIR),$(JBIGDIR))
+# We're using the internal JBIG library, so make sure it's built
+JBIGLIB_DEP = $(LIBJBIG)
+else
+# It's user's own JBIG library, so if it doesn't exist now -- too bad.
+JBIGLIB_DEP =
+endif
+
+$(BINARIES): %: %.o $(JBIGLIB_DEP) $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $< $(JBIGLD) `$(LIBOPT) $(NETPBMLIBS)` \
 	  $(CDEBUG)
 
 

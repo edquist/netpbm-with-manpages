@@ -98,3 +98,19 @@
 	 6728,  6757,  6786,  6815,  6844,  6873,  6902,  6931,
 	 6960,  6989,  7018,  7047,  7076,  7105,  7134,  7163,
 	 7192,  7221,  7250,  7279,  7308,  7337,  7366,  7395 };
+
+/* The ppm_fastlumin() macro is a way to compute luminosity without
+   floating point arithmetic.  On modern computers, floating point often isn't
+   any slower, so you may prefer ppm_lumin() in ppm.h.
+
+   ppm_fastlumin() works only with maxval <= 255, because the multiplication
+   tables only go up that high.
+
+   In the following arithmetic, note that shifting right 8 bits is the same
+   as dividing by (77+150+29), but some compilers may generate faster code
+   for >>8 than for /(77+150+29).
+*/
+#define ppm_fastlumin(p) ((times77[PPM_GETR(p)] + \
+                           times150[PPM_GETG(p)] + \
+                           times29[PPM_GETB(p)]) \
+                          >>8)

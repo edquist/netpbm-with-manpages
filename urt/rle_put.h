@@ -49,17 +49,19 @@ extern "C" {
 typedef int rle_fn( ARB_ARGS );
 
 struct rle_dispatch_tab {
-    CONST_DECL char   *magic;	/* magic type flags */
-    rle_fn *setup,			/* startup function */
-	   *skipBlankLines,
-	   *setColor,
-	   *skipPixels,
-	   *newScanLine,
-	   *putdat,			/* put a set of differing pixels */
-	   *putrn,			/* put a run all the same */
-	   *blockHook,			/* hook called at start of new */
-					/* output block */
-	   *putEof;		/* write EOF marker (if possible) */
+    CONST_DECL char   *magic;   /* magic type flags */
+    void (*setup)(rle_hdr * the_hdr);          /* startup function */
+    void (*skipBlankLines)(int nblank, rle_hdr * the_hdr);
+    void(*setColor)(int c, rle_hdr * the_hdr);
+    void(*skipPixels)(int nskip, int last, int wasrun, rle_hdr * the_hdr);
+    void(*newScanLine)(int flag, rle_hdr * the_hdr);
+    void(*putdat)(rle_pixel * buf, int n, rle_hdr * the_hdr);
+        /* put a set of differing pixels */
+    void(*putrn)(int color, int n, int last, rle_hdr * the_hdr);
+        /* put a run all the same */
+    void (*blockHook)(rle_hdr * the_hdr);
+        /* hook called at start of new output block */
+    void(*putEof)(rle_hdr * the_hdr);     /* write EOF marker (if possible) */
 };
 
 extern struct rle_dispatch_tab rle_DTable[];
@@ -82,6 +84,8 @@ extern struct rle_dispatch_tab rle_DTable[];
 #define	    BlockHook()		(*rle_DTable[(int)the_hdr->dispatch].blockHook)(the_hdr)
 #define	    PutEof()		(*rle_DTable[(int)the_hdr->dispatch].putEof)(the_hdr)
 
+void
+DefaultBlockHook(rle_hdr * the_hdr);
 /* 
  * States for run detection
  */
