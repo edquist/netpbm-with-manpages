@@ -10,10 +10,12 @@
  * implied warranty.
  */
 
-#include "pam.h"
 #include <limits.h>
 #include <string.h>
+
+#include "pam.h"
 #include "shhopt.h"
+#include "nstring.h"
 
 typedef struct { int f[sizeof(int) * 8 + 1]; } factorset;
 typedef struct { int x; int y; } coord;
@@ -372,8 +374,8 @@ main(int argc, char **argv)
       *strchr(names[i], '.') = 0;
       for (j = 0; names[i][j]; ++j)
       {
-        if (islower(names[i][j]))
-          names[i][j] = toupper(names[i][j]);
+        if (ISLOWER(names[i][j]))
+          names[i][j] = TOUPPER(names[i][j]);
       }
       fprintf(header, "#define %s%sX %u\n"
                       "#define %s%sY %u\n"

@@ -22,6 +22,7 @@
  * HEADER FILES *
  *==============*/
 
+#include "nstring.h"
 #include "all.h"
 #include "mtypes.h"
 #include "mpeg.h"
@@ -129,7 +130,17 @@ boolean GammaCorrection=FALSE;
 float   GammaValue;
 char userDataFileName[256]={0};
 boolean specificsOn = FALSE;
-boolean optionSeen[NUM_OPTIONS+1];
+
+static const char * const optionText[LAST_OPTION+1] = { 
+    "GOP_SIZE", "PATTERN", "PIXEL", "PQSCALE",
+    "OUTPUT", "RANGE", "PSEARCH_ALG", "IQSCALE", "INPUT_DIR",
+    "INPUT_CONVERT", "INPUT", "BQSCALE", "BASE_FILE_FORMAT",
+    "SLICES_PER_FRAME", "BSEARCH_ALG", "REFERENCE_FRAME"};
+static boolean optionSeen[NUM_OPTIONS+1];
+    /* optionSeen[x] means we have seen option x in the parameter file we've
+       been reading OR we've determined we don't need to see it.
+    */
+
 int numMachines;
 char	machineName[MAX_MACHINES][256];
 char	userName[MAX_MACHINES][256];
@@ -402,7 +413,7 @@ processGlob(const char *           const input,
     globPtr++;
     charPtr = leftNumText;
     /* copy left number */
-    while ( isdigit(*globPtr) ) {
+    while ( ISDIGIT(*globPtr) ) {
         *charPtr = *globPtr;
         charPtr++;
         globPtr++;
@@ -419,7 +430,7 @@ processGlob(const char *           const input,
     globPtr++;
     charPtr = rightNumText;
     /* copy right number */
-    while ( isdigit(*globPtr) ) {
+    while ( ISDIGIT(*globPtr) ) {
         *charPtr = *globPtr;
         charPtr++;
         globPtr++;
@@ -445,7 +456,7 @@ processGlob(const char *           const input,
         globPtr++;
         charPtr = skipNumText;
         /* copy skip number */
-        while ( isdigit(*globPtr) ) {
+        while ( ISDIGIT(*globPtr) ) {
             *charPtr = *globPtr;
             charPtr++;
             globPtr++;
@@ -585,7 +596,7 @@ ReadInputFileNames(FILE * const fpointer, const char * const endInput) {
             expandBackTickLine(input);
         } else {
             /* get rid of trailing whitespace including newline */
-            while (isspace(input[strlen(input)-1])) {
+            while (ISSPACE(input[strlen(input)-1])) {
                 input[strlen(input)-1] = '\0';
             }
 
@@ -619,6 +630,69 @@ ReadInputFileNames(FILE * const fpointer, const char * const endInput) {
 }
 
 
+static void
+initOptionSeen(int const function) {
+
+    unsigned int index;
+
+    switch(function) {
+    case ENCODE_FRAMES:
+        for (index = FIRST_OPTION; index <= LAST_OPTION; ++index) {
+            optionSeen[index] = FALSE;
+        }
+        optionSeen[OPTION_IO_CONVERT] = FALSE;
+        optionSeen[OPTION_SLAVE_CONVERT] = FALSE;
+        break;
+    case COMBINE_GOPS:
+        for (index = FIRST_OPTION; index <= LAST_OPTION; ++index) {
+            optionSeen[index] = TRUE;
+        }
+
+        optionSeen[OPTION_YUV_SIZE] = FALSE;
+        optionSeen[OPTION_OUTPUT] = FALSE;
+        break;
+    case COMBINE_FRAMES:
+        for (index = FIRST_OPTION; index <= LAST_OPTION; ++index) {
+            optionSeen[index] = TRUE;
+        }
+
+        optionSeen[OPTION_GOP] = FALSE;
+        optionSeen[OPTION_YUV_SIZE] = FALSE;
+        optionSeen[OPTION_OUTPUT] = FALSE;
+        break;
+    }
+
+    for (index=LAST_OPTION+1; index <= NUM_OPTIONS; ++index) {
+        optionSeen[index] = FALSE;
+    }
+}
+
+
+
+static void
+verifyNoMissingOption(boolean const stdinUsed) {
+/*----------------------------------------------------------------------------
+  Verify that the parameter file contains every option it is supposed to. 
+  Abort program if not.
+-----------------------------------------------------------------------------*/
+    unsigned int index;
+
+    for (index = FIRST_OPTION; index <= LAST_OPTION; ++index) {
+        if (!optionSeen[index]) {
+            /* INPUT unnecessary when stdin is used */
+            if ((index == OPTION_INPUT) && stdinUsed) {
+                continue;
+            }
+            
+            fprintf(stderr, 
+                    "ERROR:  Missing option '%s'\n", optionText[index]);
+            exit(1);
+        }
+    }
+}
+
+
+
 /*=====================*
  * EXPORTED PROCEDURES *
  *=====================*/
@@ -648,12 +722,6 @@ int function;
   char    input[256];
   const char *charPtr;
   boolean yuvUsed = FALSE;
-  static const char * const optionText[LAST_OPTION+1] = { 
-      "GOP_SIZE", "PATTERN", "PIXEL", "PQSCALE",
-      "OUTPUT", "RANGE", "PSEARCH_ALG", "IQSCALE", "INPUT_DIR",
-      "INPUT_CONVERT", "INPUT", "BQSCALE", "BASE_FILE_FORMAT",
-      "SLICES_PER_FRAME", "BSEARCH_ALG", "REFERENCE_FRAME"};
-  register int index;
   register int row, col;
 
   if ( (fpointer = fopen(fileName, "r")) == NULL ) {
@@ -673,34 +741,7 @@ int function;
   SetRemoteShell("remsh");
 #endif
 
-  switch(function) {
-  case ENCODE_FRAMES:
-    for ( index = FIRST_OPTION; index <= LAST_OPTION; index++ ) {
-      optionSeen[index] = FALSE;
-    }
-    optionSeen[OPTION_IO_CONVERT] = FALSE;
-    optionSeen[OPTION_SLAVE_CONVERT] = FALSE;
-    break;
-  case COMBINE_GOPS:
-    for ( index = FIRST_OPTION; index <= LAST_OPTION; index++ ) {
-      optionSeen[index] = TRUE;
-    }
-
-    optionSeen[OPTION_OUTPUT] = FALSE;
-    break;
-  case COMBINE_FRAMES:
-    for ( index = FIRST_OPTION; index <= LAST_OPTION; index++ ) {
-      optionSeen[index] = TRUE;
-    }
-
-    optionSeen[OPTION_GOP] = FALSE;
-    optionSeen[OPTION_OUTPUT] = FALSE;
-    break;
-  }
-
-  for( index=LAST_OPTION+1; index<= NUM_OPTIONS; index++ ) {
-    optionSeen[index]=FALSE;
-  }
+  initOptionSeen(function);
 
   while ( fgets(input, 256, fpointer) != NULL ) {
     /* skip comments */
@@ -1071,18 +1112,7 @@ int function;
 
   fclose(fpointer);
 
-  for ( index = FIRST_OPTION; index <= LAST_OPTION; index++ ) {
-    if ( ! optionSeen[index] ) {
-
-      /* INPUT unnecessary when stdin is used */
-      if ((index == OPTION_INPUT) && stdinUsed) {
-        continue;
-      }
-
-      fprintf(stderr, "ERROR:  Missing option '%s'\n", optionText[index]);
-      exit(1);
-    }
-  }
+  verifyNoMissingOption(stdinUsed);
 
   /* error checking */
   if ( yuvUsed ) {

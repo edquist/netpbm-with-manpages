@@ -114,6 +114,12 @@ typedef sample *tuple;
 
 #define PAM_FORMAT_TYPE(f) ((f) == PAM_FORMAT ? PAM_TYPE : PPM_FORMAT_TYPE(f))
 
+struct pamtuples {
+    struct pam * pamP;
+    tuple ***    tuplesP;
+};
+
+
 /* Declarations of library functions. */
 
 /* We don't have a specific PAM function for init and nextimage, because
@@ -168,15 +174,15 @@ createBlackTuple(const struct pam * const pamP, tuple * const blackTupleP);
 #define pnm_freepamtuple(tuple) pm_freerow((char*) tuple)
 
 tuple *
-pnm_allocpamrow(struct pam * const pamP);
+pnm_allocpamrow(const struct pam * const pamP);
 
 #define pnm_freepamrow(tuplerow) pm_freerow((char*) tuplerow)
 
 tuple **
-pnm_allocpamarray(struct pam * const pamP);
+pnm_allocpamarray(const struct pam * const pamP);
 
 void
-pnm_freepamarray(tuple ** const tuplearray, struct pam * const pamP);
+pnm_freepamarray(tuple ** const tuplearray, const struct pam * const pamP);
 
 void
 pnm_setpamrow(struct pam const pam, 
@@ -187,7 +193,7 @@ void
 pnm_readpaminit(FILE *file, struct pam * const pamP, const int size);
 
 void 
-pnm_readpamrow(struct pam * const pamP, tuple* const tuplerow);
+pnm_readpamrow(const struct pam * const pamP, tuple* const tuplerow);
 
 tuple** 
 pnm_readpam(FILE *file, struct pam * const pamP, const int size);
@@ -196,13 +202,14 @@ void
 pnm_writepaminit(struct pam * const pamP);
 
 void 
-pnm_writepamrow(struct pam * const pamP, const tuple * const tuplerow);
+pnm_writepamrow(const struct pam * const pamP, const tuple * const tuplerow);
 
 void 
 pnm_writepam(struct pam * const pamP, tuple ** const tuplearray);
 
 void
-pnm_checkpam(struct pam * const pamP, const enum pm_check_type check_type, 
+pnm_checkpam(const struct pam *   const pamP, 
+             const enum pm_check_type   check_type, 
              enum pm_check_code * const retvalP);
 
 extern double 
@@ -213,9 +220,25 @@ pnm_YCbCrtuple(const tuple tuple,
                double * const YP, double * const CbP, double * const CrP);
 
 void 
-pnm_YCbCr_to_rgbtuple(tuple  const tuple,
-                      double const Y,
-                      double const Cb, 
-                      double const Cr);
+pnm_YCbCr_to_rgbtuple(const struct pam * const pamP,
+                      tuple              const tuple,
+                      double             const Y,
+                      double             const Cb, 
+                      double             const Cr,
+                      int *              const overflowP);
+
+
+/* The following are meant for passing to pm_system() as Standard Input
+   feeder and Standard Output accepter
+*/
+void
+pm_feed_from_pamtuples(int    const pipeToFeedFd,
+                       void * const feederParm);
+
+void
+pm_accept_to_pamtuples(int    const pipeToSuckFd,
+                       void * const accepterParm );
 
 #endif
+
+

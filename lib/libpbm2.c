@@ -12,13 +12,14 @@
 
 #include "pbm.h"
 #include "libpbm.h"
+#include "fileio.h"
 
 static bit 
 getbit (FILE * const file) {
     char ch;
 
     do {
-        ch = pbm_getc( file );
+        ch = pm_getc( file );
     } while ( ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' );
 
     if ( ch != '0' && ch != '1' )
@@ -36,8 +37,21 @@ pbm_readpbminitrest( file, colsP, rowsP )
     int* rowsP;
     {
     /* Read size. */
-    *colsP = pbm_getint( file );
-    *rowsP = pbm_getint( file );
+    *colsP = (int)pm_getuint( file );
+    *rowsP = (int)pm_getuint( file );
+
+    /* *colsP and *rowsP really should be unsigned int, but they come
+       from the time before unsigned ints (or at least from a person
+       trained in that tradition), so they are int.  We could simply
+       consider negative numbers to mean values > INT_MAX/2 and much
+       code would just automatically work.  But some code would fail
+       miserably.  So we consider values that won't fit in an int to
+       be unprocessable.
+    */
+    if (*colsP < 0)
+        pm_error("Number of columns in header is too large.");
+    if (*rowsP < 0)
+        pm_error("Number of columns in header is too large.");
     }
 
 void
@@ -83,7 +97,7 @@ pbm_readpbmrow( file, bitrow, cols, format )
           {
               if ( bitshift == -1 )
                 {
-                    item = pbm_getrawbyte( file );
+                    item = pm_getrawbyte( file );
                     bitshift = 7;
                 }
               *bP = ( item >> bitshift ) & 1;

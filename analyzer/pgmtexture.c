@@ -74,8 +74,8 @@ vector (int nl, int nh)
   float *v;
 
   v = (float *) malloc ((unsigned) (nh - nl + 1) * sizeof (float));
-  if (!v)
-    fprintf (stderr, "memory allocation failure"), exit (1);
+  if (v == NULL)
+    pm_error("Unable to allocate memory for a vector.");
   return v - nl;
 }
 
@@ -90,16 +90,17 @@ matrix (int nrl, int nrh, int ncl, int nch)
 
   /* allocate pointers to rows */
   m = (float **) malloc ((unsigned) (nrh - nrl + 1) * sizeof (float *));
-  if (!m)
-    fprintf (stderr, "memory allocation failure"), exit (1);
+  if (m == NULL)
+    pm_error("Unable to allocate memory for a matrix.");
+
   m -= ncl;
 
   /* allocate rows and set pointers to them */
   for (i = nrl; i <= nrh; i++)
   {
     m[i] = (float *) malloc ((unsigned) (nch - ncl + 1) * sizeof (float));
-    if (!m[i])
-      fprintf (stderr, "memory allocation failure"), exit (2);
+    if (m[i] == NULL)
+      pm_error("Unable to allocate memory for a matrix row.");
     m[i] -= ncl;
   }
   /* return pointer to array of pointers to rows */

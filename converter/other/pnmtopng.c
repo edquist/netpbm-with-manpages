@@ -215,7 +215,7 @@ alloccoloralphahash(void)  {
     int i;
 
     caht = (coloralphahash_table) malloc(HASH_SIZE * sizeof(cahitem *));
-    if (caht == 0)
+    if (caht == NULL)
         pm_error( "out of memory allocating hash table" );
 
     for (i = 0; i < HASH_SIZE; ++i)
@@ -300,7 +300,7 @@ FILE *tfp;
   const char * const texterr = 
       "pnmtopng:  unable to allocate memory for text chunks\n";
 
-  info_ptr->text = (png_text *)malloc (MAXCOMMENTS * sizeof (png_text));
+  info_ptr->text = (png_text *)malloc(MAXCOMMENTS * sizeof (png_text));
   if (!info_ptr->text) {
     fprintf(stderr, texterr);
     fflush(stderr);

@@ -908,7 +908,7 @@ int main(argc, argv)
                 pm_error("already specified a random seed");
             }
             i++;
-            if ((i == argc) || (sscanf(argv[i], "%d", &rseed) != 1))
+            if ((i == argc) || (sscanf(argv[i], "%u", &rseed) != 1))
                 pm_usage(usage);
             seedspec = TRUE;
         } else if (pm_keymatch(argv[i], "-xsize", 2) ||

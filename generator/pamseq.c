@@ -121,7 +121,6 @@ permuteHigherPlanes(struct pam const pam, int const nextplane,
 
    We modify 'lowerPlanes' in the higher planes to undefined values.
 -----------------------------------------------------------------------------*/
-    pm_message("permuteHigherPlanes() called for nextplane=%u", nextplane);
     if (nextplane == pam.depth - 1) {
         sample value;
         for (value = 0; value <= pam.maxval; ++value) {
@@ -155,10 +154,11 @@ main(int argc, char **argv) {
     struct pam pam;
     int col;
     tuple lowerPlanes;
-        /* This value is always undefined; it's necessary to satisfy
-           calling sequence of permuteHigherPlanes(), but that subroutine
-           does not use it when its "plane" argument is zero.  (It does,
-           however, modify it as a side effect).
+        /* This is working storage passed to permuteHigherPlanes(),
+           which we call.  Note that because we always pass zero as the
+           "planes" argument to permuteHigherPlanes(), none of the 
+           "lower planes" value is defined as an input to 
+           permuteHigherPlanes().
         */
     tuple * tuplerow;
     
@@ -181,6 +181,8 @@ main(int argc, char **argv) {
     pnm_writepaminit(&pam);
    
     tuplerow = pnm_allocpamrow(&pam);
+
+    lowerPlanes = pnm_allocpamtuple(&pam);
 
     col = 0;
 

@@ -66,7 +66,7 @@ for i in ${files[@]}; do
 done
 
 #all=`tempfile -p pqa.all -m 600`
-all=/tmp/pqa.all.$$
+all=${TMPDIR-/tmp}/pqa.all.$$
 rm -f $all
 
 pnmcat -topbottom -jleft -white ${files[@]} | ppmquant $newcolors > $all

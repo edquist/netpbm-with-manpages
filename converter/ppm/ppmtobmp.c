@@ -55,7 +55,7 @@
 
 #define MAXCOLORS 256
 
-enum colortype {TRUECOLOR, PALLETTE};
+enum colortype {TRUECOLOR, PALETTE};
 /*
  * Utilities
  */
@@ -316,9 +316,9 @@ BMPwritecolormap(FILE *fp, const int class, const int bpp,
  * returns the number of bytes written, or -1 on error.
  */
 static int
-BMPwriterow_pallette(FILE *fp, const pixel * const row, 
-                     const unsigned long cx, 
-                     const unsigned short bpp, const colorhash_table cht)
+BMPwriterow_palette(FILE *fp, const pixel * const row, 
+                    const unsigned long cx, 
+                    const unsigned short bpp, const colorhash_table cht)
 {
         BITSTREAM       b;
         unsigned        nbyte = 0;
@@ -377,7 +377,7 @@ BMPwriterow_truecolor(FILE *        const fp,
        general case (which is only hypothetical -- this program doesn't
        write any truecolor images except 24 bit and apparently no one
        else does either), you would move this function into 
-       BMPwriterow_pallette, which writes arbitrary bit strings.  But
+       BMPwriterow_palette, which writes arbitrary bit strings.  But
        that would be a lot slower and less robust.
     */
 
@@ -428,9 +428,9 @@ BMPwritebits(FILE *fp, const unsigned long cx, const unsigned long cy,
         for (y = cy - 1; y >= 0; y--)
         {
                 int rc;
-                if (colortype == PALLETTE)
-                    rc = BMPwriterow_pallette(fp, pixels[y], cx, 
-                                              cBitCount, cht);
+                if (colortype == PALETTE)
+                    rc = BMPwriterow_palette(fp, pixels[y], cx, 
+                                             cBitCount, cht);
                 else 
                     rc = BMPwriterow_truecolor(fp, pixels[y], cx);
 
@@ -467,15 +467,15 @@ BMPEncode(FILE *fp, const int class, const enum colortype colortype,
 {
         unsigned long   nbyte = 0;
 
-        if (colortype == PALLETTE)
-            pm_message("Writing %d bits per pixel with a color pallette", bpp);
+        if (colortype == PALETTE)
+            pm_message("Writing %d bits per pixel with a color palette", bpp);
         else
-            pm_message("Writing %d bits per pixel truecolor (no pallette)", 
+            pm_message("Writing %d bits per pixel truecolor (no palette)", 
                        bpp);
 
         nbyte += BMPwritefileheader(fp, class, bpp, x, y);
         nbyte += BMPwriteinfoheader(fp, class, bpp, x, y);
-        if (colortype == PALLETTE)
+        if (colortype == PALETTE)
             nbyte += BMPwritecolormap(fp, class, bpp, colors, R, G, B);
 
         if(nbyte !=     ( BMPlenfileheader(class)
@@ -511,13 +511,13 @@ analyze_colors(const pixel ** const pixels,
   the minimum number of bits per pixel it will take to represent all
   the colors in BMP format.
 
-  If there are few enough colors to represent with a pallette, also
-  return the number of colors as *colors_p and a suitable pallette
+  If there are few enough colors to represent with a palette, also
+  return the number of colors as *colors_p and a suitable palette
   (colormap) and a hash table in which to look up indexes into that
-  pallette as Red[], Green[], Blue[], and *cht_p.  Use only the first
+  palette as Red[], Green[], Blue[], and *cht_p.  Use only the first
   *colors_p entries of the Red[], etc. array.
 
-  If there are too many colors for a pallette, return *cht_p == NULL.
+  If there are too many colors for a palette, return *cht_p == NULL.
 
   Issue informational messages.
 
@@ -578,7 +578,7 @@ choose_colortype_bpp(const struct cmdline_info cmdline,
     if (*bits_per_pixel_p > 8) 
         *colortype_p = TRUECOLOR;
     else
-        *colortype_p = PALLETTE;
+        *colortype_p = PALETTE;
 }
 
 

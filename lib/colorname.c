@@ -16,6 +16,8 @@
 #include <ctype.h>
 #include <string.h>
 #include <stdlib.h>
+
+#include "nstring.h"
 #include "colorname.h"
 
 static int lineNo;
@@ -25,10 +27,10 @@ pm_canonstr(char * const str) {
 
     char * p;
     for (p = str; *p; ) {
-        if (isspace(*p)) {
+        if (ISSPACE(*p)) {
             strcpy(p, &(p[1]));
         } else {
-            if (isupper(*p))
+            if (ISUPPER(*p))
                 *p = tolower(*p);
             ++p;
         }

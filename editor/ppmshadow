@@ -26,7 +26,8 @@ use strict;
 
 my $true=1; my $false=0;
 
-my $fname = "/tmp/_PPMshadow$$";          # Temporary filepath prefix
+my $tmpdir = $ENV{TMPDIR} || "/tmp";
+my $fname = "$(tmpdir)/_PPMshadow$$";          # Temporary filepath prefix
 
 #   Process command line options
 

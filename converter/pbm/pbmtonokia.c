@@ -38,6 +38,7 @@ Todo:
 #define _BSD_SOURCE    /* Make sure strcasecmp() is in string.h */
 #include <string.h>
 
+#include "nstring.h"
 #include "pbm.h"
 
 #define FMT_HEX_NOL   1
@@ -83,7 +84,7 @@ main(int argc, char *argv[])
     for(argpos=1;argpos<argc;argpos++) {
         if (argv[argpos][0]=='-') {
             if (argv[argpos][1]=='-') {
-                if (argc>argpos+1 && isdigit(argv[argpos+1][0]))
+                if (argc>argpos+1 && ISDIGIT(argv[argpos+1][0]))
                     {argpos++;break;}
             } else if (!strcmp(argv[argpos],"-fmt") && argc>argpos+1) {
                 ++argpos;
@@ -102,9 +103,9 @@ main(int argc, char *argv[])
                 if (len!=6) 
                     pm_error("Network code must be 6 hex-digits long");
                 for (it=0;it<strlen(network_code_arg);it++) {
-                    if (!isxdigit(network_code_arg[it])) 
+                    if (!ISXDIGIT(network_code_arg[it])) 
                         pm_error("Network code must contain hex-digits only");
-                    network_code[it]=toupper(network_code_arg[it]);
+                    network_code[it]=TOUPPER(network_code_arg[it]);
                 }
                 network_code[it] = '\0';
             } else if (!strcmp(argv[argpos],"-txt") && argc>argpos+1) {

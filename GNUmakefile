@@ -123,14 +123,7 @@ init_package:
 	echo "Netpbm install package made by 'make package'" \
 	    >$(PKGDIR)/pkginfo
 	date >>$(PKGDIR)/pkginfo
-	@echo "Manual installation instructions are under construction." \
-	    >>$(PKGDIR)/README
-	@echo "However, it should be pretty obvious how to install from " \
-	    >>$(PKGDIR)/README
-	@echo "this directory if you know how your system is put together. " \
-	    >>$(PKGDIR)/README
-	@echo "There's nothing fancy about it." \
-	    >>$(PKGDIR)/README
+	$(INSTALL) -c -m 664 $(SRCDIR)/buildtools/README.pkg $(PKGDIR)/README
 
 advise_installnetpbm:
 	@echo
@@ -193,10 +186,11 @@ endif
 # option).  So instead, we make the subdirectory builds just generate a load
 # list of .o files (.o2, actually) and then do one huge link of them now.
 
-netpbm:%:%.o mergelist $(NETPBMLIB) $(NETWORKLD) $(URTLIBDEP) $(LIBOPT)
+netpbm:%:%.o mergelist $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
 	$(LD) -o $@ $< `cat mergelist` \
-          $(LDFLAGS) `$(LIBOPT) $(NETPBMLIB) $(MERGELIBS)` $(MATHLIB) $(LADD)
+          $(LDFLAGS) `$(LIBOPT) $(NETPBMLIB) $(MERGELIBS)` \
+	  $(MATHLIB) $(NETWORKLD) $(LADD)
 
 netpbm.o: mergetrylist
 

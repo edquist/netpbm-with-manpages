@@ -17,7 +17,7 @@
 #include "shhopt.h"
 
 enum function {FN_ADD, FN_SUBTRACT, FN_MULTIPLY, FN_DIFFERENCE,
-               FN_MINIMUM, FN_MAXIMUM, FN_MEAN};
+               FN_MINIMUM, FN_MAXIMUM, FN_MEAN, FN_COMPARE};
 
 struct cmdlineInfo {
     /* All the information the user supplied in the command line,
@@ -45,7 +45,7 @@ parseCommandLine(int argc, char ** const argv,
     unsigned int option_def_index;
     
     unsigned int addSpec, subtractSpec, multiplySpec, differenceSpec,
-        minimumSpec, maximumSpec, meanSpec;
+        minimumSpec, maximumSpec, meanSpec, compareSpec;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
     OPTENT3(0, "add",         OPT_FLAG,   NULL, &addSpec,        0);
@@ -55,6 +55,7 @@ parseCommandLine(int argc, char ** const argv,
     OPTENT3(0, "minimum",     OPT_FLAG,   NULL, &minimumSpec,    0);
     OPTENT3(0, "maximum",     OPT_FLAG,   NULL, &maximumSpec,    0);
     OPTENT3(0, "mean",        OPT_FLAG,   NULL, &meanSpec,       0);
+    OPTENT3(0, "compare",     OPT_FLAG,   NULL, &compareSpec,    0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -64,7 +65,7 @@ parseCommandLine(int argc, char ** const argv,
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
     if (addSpec + subtractSpec + multiplySpec + differenceSpec +
-        minimumSpec + maximumSpec + meanSpec > 1)
+        minimumSpec + maximumSpec + meanSpec + compareSpec > 1)
         pm_error("You may specify only one function");
 
     if (argc-1 != 2)
@@ -90,6 +91,8 @@ parseCommandLine(int argc, char ** const argv,
         cmdlineP->function = FN_MAXIMUM;
     else if (meanSpec)
         cmdlineP->function = FN_MEAN;
+    else if (compareSpec)
+        cmdlineP->function = FN_COMPARE;
     else
         pm_error("You must specify a function (e.g. '-add')");
 }        
@@ -209,6 +212,12 @@ main(int argc, char *argv[]) {
                     result = 
                         (tuplerow1[col][plane1] + tuplerow2[col][plane2])/2.0;
                     break;
+                case FN_COMPARE:
+                    result = 
+                        tuplerow1[col][plane1] > tuplerow2[col][plane2] ? 
+                        2 : tuplerow1[col][plane1] < tuplerow2[col][plane2] ?
+                        0 : 1;
+                    break;
                 }
                 result = MAX(0, result);
                 result = MIN(outpam.maxval, result);
@@ -220,6 +229,10 @@ main(int argc, char *argv[]) {
 
     pm_close(if1P);
     pm_close(if2P);
+
+    pnm_freepamrow(tuplerow1);
+    pnm_freepamrow(tuplerow2);
+    pnm_freepamrow(tuplerowOut);
     
     exit(0);
 }

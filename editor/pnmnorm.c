@@ -261,20 +261,27 @@ computeEndValues(FILE *   const ifp,
    'ifp', which is positioned just past the header (at the raster).
    Leave it positioned arbitrarily.
 -----------------------------------------------------------------------------*/
-    unsigned int hist[PNM_OVERALLMAXVAL+1];
+    unsigned int * hist;  /* malloc'ed */
 
-    buildHistogram(ifp, cols, rows, maxval, format, hist, BRIGHT_LUMIN);
-    
-    if (cmdline.bvalueSpec)
-        *bvalueP = cmdline.bvalue;
-    else 
-        computeBottomPercentile(hist, maxval, cols*rows, cmdline.bpercent, 
+    hist = malloc((PNM_OVERALLMAXVAL+1)*sizeof(hist[0]));
+
+    if (hist == NULL)
+        pm_error("Unable to allocate storage for intensity histogram.");
+    else {
+        buildHistogram(ifp, cols, rows, maxval, format, hist, BRIGHT_LUMIN);
+        
+        if (cmdline.bvalueSpec)
+            *bvalueP = cmdline.bvalue;
+        else 
+            computeBottomPercentile(hist, maxval, cols*rows, cmdline.bpercent, 
                                 bvalueP);
-    if (cmdline.wvalueSpec) 
-        *wvalueP = cmdline.wvalue;
-    else
-        computeTopPercentile(hist, maxval, cols*rows, cmdline.wpercent, 
-                             wvalueP);
+        if (cmdline.wvalueSpec) 
+            *wvalueP = cmdline.wvalue;
+        else
+            computeTopPercentile(hist, maxval, cols*rows, cmdline.wpercent, 
+                                 wvalueP);
+        free(hist);
+    }
 }
 
 

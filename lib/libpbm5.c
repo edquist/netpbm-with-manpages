@@ -15,6 +15,8 @@
 */
 
 #include <string.h>
+
+#include "nstring.h"
 #include "pbm.h"
 #include "pbmfont.h"
 
@@ -1086,14 +1088,14 @@ int mk_max;
 
 	n = 0;
 	while (*s) {
-		if (isspace(*s)) {
+		if (ISSPACE(*s)) {
 			*s++ = '\0';
 			continue;
 		}
 		vec[n++] = s;
 		if (n >= mk_max)
 			break;
-		while (*s && !isspace(*s))
+		while (*s && !ISSPACE(*s))
 			s++;
 	}
 	vec[n] = 0;

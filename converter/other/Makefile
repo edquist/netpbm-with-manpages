@@ -12,28 +12,28 @@ ifneq ($(BUILD_FIASCO), N)
   SUBDIRS += fiasco
 endif
 
-INCLUDE = -I$(SRCDIR)/util 
+INCLUDES = -I$(SRCDIR)/util 
 ifneq ($(TIFFLIB),NONE)
   ifneq ($(TIFFHDR_DIR)x,x)
-    INCLUDE += -I$(TIFFHDR_DIR)
+    INCLUDES += -I$(TIFFHDR_DIR)
   endif
 endif
 ifneq ($(PNGLIB),NONE)
   ifneq ($(PNGHDR_DIR)x,x)
-    INCLUDE += -I$(PNGHDR_DIR)
+    INCLUDES += -I$(PNGHDR_DIR)
   endif
   ifneq ($(ZHDR_DIR)x,x)
-    INCLUDE += -I$(ZHDR_DIR)
+    INCLUDES += -I$(ZHDR_DIR)
   endif
 endif
 ifneq ($(JPEGLIB),NONE)
   ifneq ($(JPEGHDR_DIR)x,x)
-    INCLUDE += -I$(JPEGHDR_DIR)
+    INCLUDES += -I$(JPEGHDR_DIR)
   endif
 endif
 ifneq ($(URTLIB),NONE)
   ifneq ($(URTHDR_DIR)x,x)
-    INCLUDE += -I$(URTHDR_DIR)
+    INCLUDES += -I$(URTHDR_DIR)
   endif
 endif
 
@@ -63,8 +63,13 @@ endif
 
 MERGEBINARIES = $(BINARIES)
 
-OBJECTS = $(BINARIES:%=%.o) jpegdatasource.o exif.o rast.o
-MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2) jpegdatasource.o exif.o rast.o
+OBJECTS = $(BINARIES:%=%.o) exif.o rast.o
+MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2) exif.o rast.o
+ifneq ($(JPEGLIB),NONE)
+  OBJECTS += jpegdatasource.o
+  MERGE_OBJECTS += jpegdatasource.o
+endif
+
 
 SCRIPTS = anytopnm
 

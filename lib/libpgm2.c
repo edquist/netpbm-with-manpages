@@ -27,7 +27,7 @@ pgm_writepgminit(FILE * const fileP,
     bool const plainFormat = forceplain || pm_plain_output;
 
     if (maxval > PGM_OVERALLMAXVAL && !plainFormat) 
-        pm_error("too-large maxval passed to ppm_writeppminit(): %d.\n"
+        pm_error("too-large maxval passed to ppm_writepgminit(): %d.\n"
                  "Maximum allowed by the PGM format is %d.",
                  maxval, PGM_OVERALLMAXVAL);
 

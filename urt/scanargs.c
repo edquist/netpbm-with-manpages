@@ -49,6 +49,8 @@
 #include <stdarg.h>
 #endif
 
+#include "nstring.h"
+
 typedef char bool;
 /* 
  * An explicit assumption is made in this code that all pointers look
@@ -294,7 +296,7 @@ reswitch:				/* after finding '*' or ',' */
 			    {
 			    /* flags all start with - */
 				if (*argv[cnt] == '-' && !arg_used[cnt] &&
-					!isdigit(argv[cnt][1]))
+					!ISDIGIT(argv[cnt][1]))
 				    if (*(argv[cnt] + 1) == *cp)
 				    {
 					if (*(argv[cnt] + 2) != 0)
@@ -321,7 +323,7 @@ reswitch:				/* after finding '*' or ',' */
 			if (!exflag)
 			{
 			    (void)va_arg( argl, int * );/* skip the arg, too */
-			    while (*++cp && ! isspace(*cp))
+			    while (*++cp && ! ISSPACE(*cp))
 				if (*cp == '!' || *cp == '%')
 				{
 				    if ( *++cp == '*' || *cp == ',' )
@@ -826,7 +828,7 @@ reswitch:
 			if (cp - format > 1 + list_of)
 			    putc ('}', stderr);
 			cp += 2;	/* skip !- or %- */
-			if (*cp && !isspace(*cp))
+			if (*cp && !ISSPACE(*cp))
 			    cp = prformat (cp, YES);
 					/* this is a recursive call */
 
@@ -869,10 +871,10 @@ reswitch:
 		comma_list = NO;
 		if (*cp)		/* check for end of string */
 		    format = ++cp;
-		if (*cp && !isspace(*cp))
+		if (*cp && !ISSPACE(*cp))
 		    putc (' ', stderr);
 	}
-	if (recurse && isspace(*cp))
+	if (recurse && ISSPACE(*cp))
 	    break;
     }
     if (!recurse)

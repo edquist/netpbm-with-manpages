@@ -14,11 +14,12 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamcut pamdeinterlace pamdice pamfunc pamoil pamstretch \
+PORTBINARIES = pamcut pamdeinterlace pamdice \
+	       pamflip pamfunc pamoil pamstretch \
 	       pbmclean pbmlife pbmmask pbmpscale pbmreduce \
 	       pgmbentley pgmenhance pgmmorphconv \
 	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut pnmenlarge \
-	       pnmflip pnmhisteq pnminvert pnmmontage pnmnorm pnmpad pnmpaste \
+	       pnmhisteq pnminvert pnmmontage pnmnorm pnmpad pnmpaste \
 	       pnmremap pnmsmooth pnmtile \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
 	       ppmdim ppmdist ppmdither ppmflash  ppmmix \
@@ -36,7 +37,7 @@ MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
 
 
 BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES)
-SCRIPTS = ppmfade ppmquantall ppmshadow \
+SCRIPTS = pnmflip ppmfade ppmquantall ppmshadow \
 	  pamstretch-gen pnmindex pnmmargin pnmquant 
 
 OBJECTS = $(BINARIES:%=%.o)

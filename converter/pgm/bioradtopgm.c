@@ -14,7 +14,9 @@
 */
 
 #include <ctype.h>
+
 #include "pgm.h"
+#include "nstring.h"
 
 #define BYTE unsigned char
 #define BIORAD_HEADER_LENGTH 76
@@ -42,7 +44,7 @@ main( argc, argv )
 
     while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
     {
-	if ( isdigit( argv[argn][1] ))
+	if ( ISDIGIT( argv[argn][1] ))
 	{
 	    image_num = atoi( (argv[argn]+1) );
 	}

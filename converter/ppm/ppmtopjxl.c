@@ -1,5 +1,5 @@
 /* ppmtopcl.c - convert portable pixmap into PCL language for HP PaintJet and
- *              PaintJet XL colour printers
+ *              PaintJet XL color printers
  * AJCD 12/3/91
  * 
  * usage:
@@ -18,6 +18,7 @@
 
 #include "ppm.h"
 #include "ppmcmap.h"
+#include "nstring.h"
 
 #define MAXCOLORS 1024
 
@@ -202,7 +203,7 @@ main(argc, argv)
    pixval maxval;
    int bpr, bpg, bpb;
    int render;
-   int colours, pclindex;
+   int colors, pclindex;
    colorhist_vector chv;
    colorhash_table cht;
    
@@ -217,7 +218,7 @@ main(argc, argv)
 	    case DIM:
 	       if (++argv, --argc == 1)
 		  pm_usage(usage);
-	       for (c = argv[1]; isdigit(*c); c++);
+	       for (c = argv[1]; ISDIGIT(*c); c++);
 	       if (c[0] == 'p' && c[1] == 't') /* points */
 		  *(int *)(options[i].value) = atoi(argv[1])*10;
 	       else if (c[0] == 'd' && c[1] == 'p') /* decipoints */
@@ -272,20 +273,20 @@ main(argc, argv)
    if (cols > PCL_MAXWIDTH || rows > PCL_MAXHEIGHT)
       pm_error("image too large; reduce with ppmscale");
    if (maxval > PCL_MAXVAL)
-      pm_error("colour range too large; reduce with ppmcscale");
+      pm_error("color range too large; reduce with ppmcscale");
 
    /* Figure out the colormap. */
    fprintf( stderr, "(Computing colormap..." ); fflush( stderr );
-   chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colours );
+   chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colors );
    if ( chv == (colorhist_vector) 0 )
-      pm_error("too many colours; reduce with pnmquant");
-   fprintf( stderr, "  Done.  %d colors found.)\n", colours );
+      pm_error("too many colors; reduce with pnmquant");
+   fprintf( stderr, "  Done.  %d colors found.)\n", colors );
 
    /* And make a hash table for fast lookup. */
-   cht = ppm_colorhisttocolorhash( chv, colours );
+   cht = ppm_colorhisttocolorhash( chv, colors );
 
-   /* work out colour downloading mode */
-   pclindex = bitsperpixel(colours);
+   /* work out color downloading mode */
+   pclindex = bitsperpixel(colors);
    if (pclindex > 8) /* can't use indexed mode */
       pclindex = 0;
    else
@@ -357,7 +358,7 @@ main(argc, argv)
       printf("%dk", dark);              /* scaling algorithms */
    printf("%dJ", render);               /* rendering algorithm */
    printf("\033*v18W");                           /* configure image data */
-      putchar(0); /* relative colours */
+      putchar(0); /* relative colors */
       putchar(pclindex ? 1 : 3); /* index/direct pixel mode */
       putchar(pclindex); /* ignored in direct pixel mode */
       if (pclindex) {
@@ -376,7 +377,7 @@ main(argc, argv)
       putword(0); /* min green reference */
       putword(0); /* min blue reference */
    if (pclindex) {                        /* set palette */
-      for (i = 0; i < colours; i++) {
+      for (i = 0; i < colors; i++) {
 	 int r, g, b;
 	 r = PPM_GETR( chv[i].color );
 	 g = PPM_GETG( chv[i].color );
@@ -389,10 +390,10 @@ main(argc, argv)
 	    printf("%db", g);
 	 if (b)
 	    printf("%dc", b);
-	 if (i == colours-1)
-	    printf("%dI", i);    /* assign colour index */
+	 if (i == colors-1)
+	    printf("%dI", i);    /* assign color index */
 	 else
-	    printf("%di", i);    /* assign colour index */
+	    printf("%di", i);    /* assign color index */
       }
    }
    ppm_freecolorhist( chv );
@@ -401,14 +402,14 @@ main(argc, argv)
    printf("\033*r%dA", (xsize != 0 || ysize != 0) ? 3 : 1);
 
    for (row = 0; row < rows; row++) {
-      if (pclindex) { /* indexed colour mode */
+      if (pclindex) { /* indexed color mode */
 	 int out, cnt;
 	 out = cnt = 0;
 	 for (col = 0, pixrow=pixels[row]; col < cols; col++, pixrow++) {
 	    putbits(ppm_lookupcolor( cht, pixrow ), pclindex);
 	 }
 	 putbits(0, 0); /* flush row */
-      } else { /* direct colour mode */
+      } else { /* direct color mode */
 	 for (col = 0, pixrow=pixels[row]; col < cols; col++, pixrow++) {
 	    putbits(PPM_GETR( *pixrow ), bpr);
 	    putbits(PPM_GETG( *pixrow ), bpg);

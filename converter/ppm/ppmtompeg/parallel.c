@@ -21,6 +21,8 @@
  * HEADER FILES *
  *==============*/
 
+#include "pm_config.h" /* For POSIX_IS_IMPLIED */
+
 #define _XOPEN_SOURCE  /* Make sure stdio.h contains pclose() */
 #define __EXTENSIONS__
   /* __EXTENSIONS__ is for a broken Sun C library (uname SunOS kosh 5.8 
@@ -30,6 +32,17 @@
      needed types anyway.  Our #include <sys/socket.h> causes the broken
      header files to get included.
   */
+#ifdef POSIX_IS_IMPLIED
+/* The OpenBSD C library, at least, is broken in that when _XOPEN_SOURCE
+   is defined, its sys/socket.h refers to types "u_char", etc. but does
+   not define them.  But it is also one of the C libraries where
+   POSIX is implied so that we don't need to define _XOPEN_SOURCE in order
+   to get the POSIX routines such as pclose() defined.  So we circumvent
+   the problem by undefining _XOPEN_SOURCE:
+*/
+#undef _XOPEN_SOURCE
+#endif
+
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/times.h>
@@ -64,7 +77,7 @@
 */
 typedef unsigned int socklenx_t;
 
-#define MAX_IO_SERVERS	10
+#define MAX_IO_SERVERS  10
 #ifndef SOMAXCONN
 #define SOMAXCONN 5
 #endif
@@ -73,9 +86,9 @@ typedef unsigned int socklenx_t;
  * CONSTANTS        *
  *==================*/
 
-#define	TERMINATE_PID_SIGNAL	SIGTERM	 /* signal used to terminate forked childs */
+#define TERMINATE_PID_SIGNAL    SIGTERM  /* signal used to terminate forked childs */
 #ifndef MAXARGS
-#define	MAXARGS		1024   /* Max Number of arguments in safe_fork command */
+#define MAXARGS     1024   /* Max Number of arguments in safe_fork command */
 #endif
 
 /*==================*
@@ -83,13 +96,13 @@ typedef unsigned int socklenx_t;
  *==================*/
 
 static int32   diffTime;
-static char	rsh[256];
+static char rsh[256];
 static struct hostent *hostEntry = NULL;
-static boolean	*frameDone;
-static int	outputServerSocket;
-static int	decodeServerSocket;
-static boolean	parallelPerfect = FALSE;
-static	int	current_max_forked_pid=0;
+static boolean  *frameDone;
+static int  outputServerSocket;
+static int  decodeServerSocket;
+static boolean  parallelPerfect = FALSE;
+static  int current_max_forked_pid=0;
 
 
 /*==================*
@@ -97,8 +110,8 @@ static	int	current_max_forked_pid=0;
  *==================*/
 
 extern int yuvHeight, yuvWidth;
-extern	time_t  timeStart, timeEnd;
-extern char	statFileName[256];
+extern  time_t  timeStart, timeEnd;
+extern char statFileName[256];
 extern FILE *statFile;
 extern boolean  debugMachines;
 extern boolean debugSockets;
@@ -108,12 +121,12 @@ const char *IOhostName;
 int ioPortNumber;
 int combinePortNumber;
 int decodePortNumber;
-boolean	niceProcesses = FALSE;
-boolean	forceIalign = FALSE;
-int	    machineNumber = -1;
-boolean	remoteIO = FALSE;
-boolean	separateConversion;
-time_t	IOtime = 0;
+boolean niceProcesses = FALSE;
+boolean forceIalign = FALSE;
+int     machineNumber = -1;
+boolean remoteIO = FALSE;
+boolean separateConversion;
+time_t  IOtime = 0;
 extern char encoder_name[];
 int     ClientPid[MAX_MACHINES+4];
 
@@ -121,14 +134,14 @@ int     ClientPid[MAX_MACHINES+4];
  * INTERNAL PROCEDURE prototypes *
  *===============================*/
 
-static void	TransmitPortNum _ANSI_ARGS_((char *hostName, int portNum,
-					       int ioPortNum));
-static void	EndIOServer _ANSI_ARGS_((void));
+static void TransmitPortNum _ANSI_ARGS_((char *hostName, int portNum,
+                           int ioPortNum));
+static void EndIOServer _ANSI_ARGS_((void));
 static void SafeRead _ANSI_ARGS_((int fd, char *buf, int nbyte));
 static void SafeWrite _ANSI_ARGS_((int fd, char *buf, int nbyte));
 static int  CreateListeningSocket _ANSI_ARGS_((int *portNumber));
 static int  ConnectToSocket _ANSI_ARGS_((const char *machineName, int portNum,
-					 struct hostent **hostEnt));
+                     struct hostent **hostEnt));
 static int safe_fork _ANSI_ARGS_((char *command));
 void cleanup_fork _ANSI_ARGS_ ((int dummy));
 
@@ -137,19 +150,19 @@ void cleanup_fork _ANSI_ARGS_ ((int dummy));
  * EXPORTED PROCEDURES *
  *=====================*/
 
-			/*=================*
-			 * IO SERVER STUFF *
-			 *=================*/
+            /*=================*
+             * IO SERVER STUFF *
+             *=================*/
 
 
 /*===========================================================================*
  *
  * SetIOConvert
  *
- *	sets the IO conversion to be separate or not.  If separate, then
- *	some post-processing is done at slave end
+ *  sets the IO conversion to be separate or not.  If separate, then
+ *  some post-processing is done at slave end
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -166,10 +179,10 @@ SetIOConvert(separate)
  *
  * SetParallelPerfect
  *
- *	If this is called, then frames will be divided up completely, and
- *	evenly (modulo rounding) between all the processors
+ *  If this is called, then frames will be divided up completely, and
+ *  evenly (modulo rounding) between all the processors
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    Sets parallelPerfect ....
  *
@@ -186,10 +199,10 @@ boolean val;
  *
  * SetRemoteShell
  *
- *	sets the remote shell program (usually rsh, but different on some
- *	machines)
+ *  sets the remote shell program (usually rsh, but different on some
+ *  machines)
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -204,10 +217,10 @@ SetRemoteShell(const char * const shell) {
  *
  * StartIOServer
  *
- *	start-up the IOServer with this process
- *	handles slave requests for frames, and exits when master tells it to
+ *  start-up the IOServer with this process
+ *  handles slave requests for frames, and exits when master tells it to
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -218,20 +231,20 @@ int numInputFiles;
 char *parallelHostName;
 int portNum;
 {
-  int	    ioPortNum;
-  int	    serverSocket;
+  int       ioPortNum;
+  int       serverSocket;
   socklenx_t otherSize;
-  int	    otherSock;
+  int       otherSock;
   struct sockaddr otherSocket;
   int32   buffer[8];
-  boolean	done = FALSE;
-  int	    frameNumber;
+  boolean   done = FALSE;
+  int       frameNumber;
   MpegFrame *frame;
   register int y;
-  int	    numBytes;
+  int       numBytes;
   unsigned char   *bigBuffer;
   unsigned char   smallBuffer[1000];
-  int	    bigBufferSize;
+  int       bigBufferSize;
   FILE    *filePtr;
   uint32  data;
   char    inputFileName[1024];
@@ -253,7 +266,7 @@ int portNum;
   otherSize = sizeof(otherSocket);
 
   if ( separateConversion ) {
-    SetFileType(ioConversion);	/* for reading */
+    SetFileType(ioConversion);  /* for reading */
   } else {
     SetFileType(inputConversion);
   }
@@ -274,11 +287,11 @@ int portNum;
     } else if ( frameNumber == -2 ) {
       /* decoded frame to be output to disk */
       SafeRead(otherSock, (char *)buffer, 4);
-      frameNumber = ntohl(buffer[0]);	    
+      frameNumber = ntohl(buffer[0]);       
 
       if ( debugSockets ) {
-	fprintf(stdout, "INPUT SERVER:  GETTING DECODED FRAME %d\n", frameNumber);
-	fflush(stdout);
+    fprintf(stdout, "INPUT SERVER:  GETTING DECODED FRAME %d\n", frameNumber);
+    fflush(stdout);
       }
 
       /* should read frame from socket, then write to disk */
@@ -287,15 +300,15 @@ int portNum;
       Frame_AllocDecoded(frame, TRUE);
 
       for ( y = 0; y < Fsize_y; y++ ) {
-	SafeRead(otherSock, (char *)frame->decoded_y[y], Fsize_x);
+    SafeRead(otherSock, (char *)frame->decoded_y[y], Fsize_x);
       }
 
       for (y = 0; y < (Fsize_y >> 1); y++) { /* U */
-	SafeRead(otherSock, (char *)frame->decoded_cb[y], (Fsize_x >> 1));
+    SafeRead(otherSock, (char *)frame->decoded_cb[y], (Fsize_x >> 1));
       }
 
       for (y = 0; y < (Fsize_y >> 1); y++) { /* V */
-	SafeRead(otherSock, (char *)frame->decoded_cr[y], (Fsize_x >> 1));
+    SafeRead(otherSock, (char *)frame->decoded_cr[y], (Fsize_x >> 1));
       }
 
       /* now output to disk */
@@ -305,11 +318,11 @@ int portNum;
     } else if ( frameNumber == -3 ) {
       /* request for decoded frame from disk */
       SafeRead(otherSock, (char *)buffer, 4);
-      frameNumber = ntohl(buffer[0]);	    
+      frameNumber = ntohl(buffer[0]);       
 
       if ( debugSockets ) {
-	fprintf(stdout, "INPUT SERVER:  READING DECODED FRAME %d from DISK\n", frameNumber);
-	fflush(stdout);
+    fprintf(stdout, "INPUT SERVER:  READING DECODED FRAME %d from DISK\n", frameNumber);
+    fflush(stdout);
       }
 
       /* should read frame from disk, then write to socket */
@@ -321,15 +334,15 @@ int portNum;
 
       /* now write to socket */
       for ( y = 0; y < Fsize_y; y++ ) {
-	SafeWrite(otherSock, (char *)frame->decoded_y[y], Fsize_x);
+    SafeWrite(otherSock, (char *)frame->decoded_y[y], Fsize_x);
       }
 
       for (y = 0; y < (Fsize_y >> 1); y++) { /* U */
-	SafeWrite(otherSock, (char *)frame->decoded_cb[y], (Fsize_x >> 1));
+    SafeWrite(otherSock, (char *)frame->decoded_cb[y], (Fsize_x >> 1));
       }
 
       for (y = 0; y < (Fsize_y >> 1); y++) { /* V */
-	SafeWrite(otherSock, (char *)frame->decoded_cr[y], (Fsize_x >> 1));
+    SafeWrite(otherSock, (char *)frame->decoded_cr[y], (Fsize_x >> 1));
       }
 
       Frame_Free(frame);
@@ -345,13 +358,13 @@ int portNum;
 
       /* make sure buffer is big enough for data */
       if ( numBytes > bigBufferSize ) {
-	bigBufferSize = numBytes;
-	if ( bigBuffer != NULL ) {
-	  free(bigBuffer);
-	}
+    bigBufferSize = numBytes;
+    if ( bigBuffer != NULL ) {
+      free(bigBuffer);
+    }
 
-	bigBuffer = (unsigned char *) malloc(bigBufferSize*
-					     sizeof(unsigned char));
+    bigBuffer = (unsigned char *) malloc(bigBufferSize*
+                         sizeof(unsigned char));
       }
 
       /* now read in the bytes */
@@ -360,9 +373,9 @@ int portNum;
       /* open file to output this stuff to */
       sprintf(fileName, "%s.frame.%d", outputFileName, frameNumber);
       if ( (filePtr = fopen(fileName, "wb")) == NULL ) {
-	fprintf(stderr, "ERROR:  Could not open output file(3):  %s\n",
-		fileName);
-	exit(1);
+    fprintf(stderr, "ERROR:  Could not open output file(3):  %s\n",
+        fileName);
+    exit(1);
       }
 
       /* now write the bytes here */
@@ -371,67 +384,67 @@ int portNum;
       fclose(filePtr);
 
       if ( debugSockets ) {
-	fprintf(stdout, "====I/O SERVER:  WROTE FRAME %d to disk\n",
-		frameNumber);
-	fflush(stdout);
+    fprintf(stdout, "====I/O SERVER:  WROTE FRAME %d to disk\n",
+        frameNumber);
+    fflush(stdout);
       }
     } else {
       if ( debugSockets ) {
-	fprintf(stdout, "I/O SERVER GETTING FRAME %d\n", frameNumber);
-	fflush(stdout);
+    fprintf(stdout, "I/O SERVER GETTING FRAME %d\n", frameNumber);
+    fflush(stdout);
       }
 
       /* should read in frame, then write to socket */
       frame = Frame_New(frameNumber, 'i');
 
       if ( separateConversion ) {
-	GetNthInputFileName(inputFileName, frameNumber);
+    GetNthInputFileName(inputFileName, frameNumber);
 
-	/* do conversion and send right to the socket */
-	filePtr = ReadIOConvert(inputFileName);
-	do {
-	  numBytes = fread(smallBuffer, 1, 1000, filePtr);
+    /* do conversion and send right to the socket */
+    filePtr = ReadIOConvert(inputFileName);
+    do {
+      numBytes = fread(smallBuffer, 1, 1000, filePtr);
 
-	  if ( numBytes > 0 ) {
-	    data = numBytes;
-	    data = htonl(data);
-	    SafeWrite(otherSock, (char *)&data, 4);
-	    SafeWrite(otherSock, (char *)smallBuffer, numBytes);
-	  }
-	}
-	while ( numBytes == 1000 );
+      if ( numBytes > 0 ) {
+        data = numBytes;
+        data = htonl(data);
+        SafeWrite(otherSock, (char *)&data, 4);
+        SafeWrite(otherSock, (char *)smallBuffer, numBytes);
+      }
+    }
+    while ( numBytes == 1000 );
 
-	if ( strcmp(ioConversion, "*") == 0 ) {
-	  fclose(filePtr);
-	} else {
-	  pclose(filePtr);
-	}
+    if ( strcmp(ioConversion, "*") == 0 ) {
+      fclose(filePtr);
+    } else {
+      pclose(filePtr);
+    }
       } else {
-	GetNthInputFileName(inputFileName, frameNumber);
-	ReadFrame(frame, inputFileName, inputConversion, TRUE);
+    GetNthInputFileName(inputFileName, frameNumber);
+    ReadFrame(frame, inputFileName, inputConversion, TRUE);
 
-	/* should now transmit yuv values */
-	for (y = 0; y < yuvHeight; y++) { /* Y */
-	  SafeWrite(otherSock, (char *)frame->orig_y[y], yuvWidth);
-	}
+    /* should now transmit yuv values */
+    for (y = 0; y < yuvHeight; y++) { /* Y */
+      SafeWrite(otherSock, (char *)frame->orig_y[y], yuvWidth);
+    }
 
-	for (y = 0; y < (yuvHeight >> 1); y++) { /* U */
-	  SafeWrite(otherSock, (char *)frame->orig_cb[y], yuvWidth >> 1);
-	}
+    for (y = 0; y < (yuvHeight >> 1); y++) { /* U */
+      SafeWrite(otherSock, (char *)frame->orig_cb[y], yuvWidth >> 1);
+    }
 
-	for (y = 0; y < (yuvHeight >> 1); y++) { /* V */
-	  SafeWrite(otherSock, (char *)frame->orig_cr[y], yuvWidth >> 1);
-	}
+    for (y = 0; y < (yuvHeight >> 1); y++) { /* V */
+      SafeWrite(otherSock, (char *)frame->orig_cr[y], yuvWidth >> 1);
+    }
 
-	/* now, make sure we don't leave until other processor read everything */
+    /* now, make sure we don't leave until other processor read everything */
 
-	SafeRead(otherSock, (char *)buffer, 4);
-	/* should = 0 */
+    SafeRead(otherSock, (char *)buffer, 4);
+    /* should = 0 */
       }
 
       if ( debugSockets ) {
-	fprintf(stdout, "====I/O SERVER:  READ FRAME %d\n",
-		frameNumber);
+    fprintf(stdout, "====I/O SERVER:  READ FRAME %d\n",
+        frameNumber);
       }
 
       Frame_Free(frame);
@@ -452,10 +465,10 @@ int portNum;
  *
  * SendRemoteFrame
  *
- *	called by a slave to the I/O server; sends an encoded frame
- *	to the server to be sent to disk
+ *  called by a slave to the I/O server; sends an encoded frame
+ *  to the server to be sent to disk
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -465,9 +478,9 @@ SendRemoteFrame(frameNumber, bb)
     int frameNumber;
     BitBucket *bb;
 {
-    int	clientSocket;
+    int clientSocket;
     unsigned long data;
-    int	    negativeFour = -4;
+    int     negativeFour = -4;
     time_t  tempTimeStart, tempTimeEnd;
 
     time(&tempTimeStart);
@@ -481,13 +494,13 @@ SendRemoteFrame(frameNumber, bb)
     SafeWrite(clientSocket, (char *)&data, 4);
 
     if ( frameNumber != -1 ) {
-	/* send number of bytes */
-	data = (bb->totalbits+7)>>3;
-	data = htonl(data);
-	SafeWrite(clientSocket, (char *)&data, 4);
+    /* send number of bytes */
+    data = (bb->totalbits+7)>>3;
+    data = htonl(data);
+    SafeWrite(clientSocket, (char *)&data, 4);
 
-	/* now send the bytes themselves */
-	Bitio_WriteToSocket(bb, clientSocket);
+    /* now send the bytes themselves */
+    Bitio_WriteToSocket(bb, clientSocket);
     }
 
     close(clientSocket);
@@ -503,10 +516,10 @@ SendRemoteFrame(frameNumber, bb)
  *
  * NoteFrameDone
  *
- *	called by slave to the Combine server; tells it these frames are
- *	done
+ *  called by slave to the Combine server; tells it these frames are
+ *  done
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -516,9 +529,9 @@ NoteFrameDone(frameStart, frameEnd)
     int frameStart;
     int frameEnd;
 {
-    int	clientSocket;
+    int clientSocket;
     unsigned long data;
-    int	    negativeTwo = -2;
+    int     negativeTwo = -2;
     time_t  tempTimeStart, tempTimeEnd;
 
     time(&tempTimeStart);
@@ -546,94 +559,103 @@ NoteFrameDone(frameStart, frameEnd)
  *
  * GetRemoteFrame
  *
- *	called by a slave; gets a remote frame from the I/O server
+ *  called by a slave; gets a remote frame from the I/O server
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
  *===========================================================================*/
 void
-  GetRemoteFrame(frame, frameNumber)
-MpegFrame *frame;
-int frameNumber;
-{
-  FILE    *filePtr;
-  int	clientSocket;
-  unsigned char   smallBuffer[1000];
-  register int y;
-  int	    numBytes;
-  unsigned long data;
-  char    fileName[256];
+GetRemoteFrame(MpegFrame * const frame, int const frameNumber) {
 
-  Fsize_Note(frameNumber, yuvWidth, yuvHeight);
+    int           clientSocket;
+    int           y;
+    unsigned long data;
 
-  if ( debugSockets ) {
-    fprintf(stdout, "MACHINE %s REQUESTING connection for FRAME %d\n",
-	    getenv("HOST"), frameNumber);
-    fflush(stdout);
-  }
+    Fsize_Note(frameNumber, yuvWidth, yuvHeight);
 
-  clientSocket = ConnectToSocket(IOhostName, ioPortNumber, &hostEntry);
-
-  data = frameNumber;
-  data = htonl(data);
-  SafeWrite(clientSocket, (char *)&data, 4);
-
-  if ( frameNumber != -1 ) {
-    if ( separateConversion ) {
-      sprintf(fileName, "/tmp/foobar%d", machineNumber);
-      filePtr = fopen(fileName, "wb");
-
-      /* read in stuff, SafeWrite to file, perform local conversion */
-      do {
-	SafeRead(clientSocket, (char *)&numBytes, 4);
-	numBytes = ntohl(numBytes);
-
-	SafeRead(clientSocket, (char *)smallBuffer, numBytes);
-
-	fwrite(smallBuffer, 1, numBytes, filePtr);
-      } while ( numBytes == 1000 );
-      fflush(filePtr);
-      fclose(filePtr);
-
-      /* now do slave conversion */
-      ReadFrame(frame, fileName, slaveConversion, FALSE);
-    } else {
-      Frame_AllocYCC(frame);
-
-      if ( debugSockets ) {
-	fprintf(stdout, "MACHINE %s allocated YCC FRAME %d\n",
-		getenv("HOST"), frameNumber);
-	fflush(stdout);
-      }
-
-      /* should now read yuv values */
-      for (y = 0; y < yuvHeight; y++) {	/* Y */
-	SafeRead(clientSocket, (char *)frame->orig_y[y], yuvWidth);
-      }
-
-      for (y = 0; y < (yuvHeight >> 1); y++) { /* U */
-	SafeRead(clientSocket, (char *)frame->orig_cb[y], yuvWidth>>1);
-      }
-
-      for (y = 0; y < (yuvHeight >> 1); y++) { /* V */
-	SafeRead(clientSocket, (char *)frame->orig_cr[y], yuvWidth>>1);
-      }
+    if ( debugSockets ) {
+        fprintf(stdout, "MACHINE %s REQUESTING connection for FRAME %d\n",
+                getenv("HOST"), frameNumber);
+        fflush(stdout);
     }
-  }
 
-  data = 0;
-  data = htonl(data);
-  SafeWrite(clientSocket, (char *)&data, 4);
+    clientSocket = ConnectToSocket(IOhostName, ioPortNumber, &hostEntry);
 
-  close(clientSocket);
+    data = frameNumber;
+    data = htonl(data);
+    SafeWrite(clientSocket, (char *)&data, 4);
 
-  if ( debugSockets ) {
-    fprintf(stdout, "MACHINE %s READ COMPLETELY FRAME %d\n",
-	    getenv("HOST"), frameNumber);
-    fflush(stdout);
-  }
+    if ( frameNumber != -1 ) {
+        if ( separateConversion ) {
+            unsigned char smallBuffer[1000];
+            /* This is by design the exact size of the data per message (except
+               the last message for a frame) the I/O server sends.
+            */
+            int numBytes;  /* Number of data bytes in message */
+            FILE * filePtr;
+            char fileName[256];
+
+            sprintf(fileName, "/tmp/foobar%d", machineNumber);
+            filePtr = fopen(fileName, "wb");
+
+            /* read in stuff, SafeWrite to file, perform local conversion */
+            do {
+                SafeRead(clientSocket, (char *)&numBytes, 4);
+                numBytes = ntohl(numBytes);
+
+                if (numBytes > sizeof(smallBuffer)) {
+                    fprintf(stderr, "ERROR:  "
+                            "Invalid message received: numBytes = %d, "
+                            "which is greater than %d\n", 
+                            numBytes, sizeof(numBytes));
+                    exit(1);
+                }
+                SafeRead(clientSocket, (char *)smallBuffer, numBytes);
+
+                fwrite(smallBuffer, 1, numBytes, filePtr);
+            } while ( numBytes == sizeof(smallBuffer) );
+            fflush(filePtr);
+            fclose(filePtr);
+
+            /* now do slave conversion */
+            ReadFrame(frame, fileName, slaveConversion, FALSE);
+        } else {
+            Frame_AllocYCC(frame);
+
+            if ( debugSockets ) {
+                fprintf(stdout, "MACHINE %s allocated YCC FRAME %d\n",
+                        getenv("HOST"), frameNumber);
+                fflush(stdout);
+            }
+
+            /* should now read yuv values */
+            for (y = 0; y < yuvHeight; y++) { /* Y */
+                SafeRead(clientSocket, (char *)frame->orig_y[y], yuvWidth);
+            }
+
+            for (y = 0; y < (yuvHeight >> 1); y++) { /* U */
+                SafeRead(clientSocket, (char *)frame->orig_cb[y], yuvWidth>>1);
+            }
+
+            for (y = 0; y < (yuvHeight >> 1); y++) { /* V */
+                SafeRead(clientSocket, (char *)frame->orig_cr[y], yuvWidth>>1);
+            }
+        }
+    }
+
+    data = 0;
+    data = htonl(data);
+    SafeWrite(clientSocket, (char *)&data, 4);
+
+    close(clientSocket);
+
+    if ( debugSockets ) {
+        fprintf(stdout, "MACHINE %s READ COMPLETELY FRAME %d\n",
+                getenv("HOST"), frameNumber);
+        fflush(stdout);
+    }
 }
 
 
@@ -641,11 +663,11 @@ int frameNumber;
  *
  * StartCombineServer
  *
- *	start-up the CombineServer with this process
- *	handles combination of frames, and tells the
- *	master when it's done
+ *  start-up the CombineServer with this process
+ *  handles combination of frames, and tells the
+ *  master when it's done
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -657,7 +679,7 @@ char *outputFileName;
 char *parallelHostName;
 int portNum;
 {
-  int	    combinePortNum;
+  int       combinePortNum;
   FILE    *ofp;
   
   /* once we get Combine port num, should transmit it to parallel server */
@@ -696,10 +718,10 @@ int portNum;
  *
  * WaitForOutputFile
  *
- *	keep handling output events until we get the specified frame
- *	number
+ *  keep handling output events until we get the specified frame
+ *  number
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -708,10 +730,10 @@ void
   WaitForOutputFile(number)
 int number;
 {
-  int	    otherSock;
+  int       otherSock;
   static socklenx_t otherSize = sizeof(struct sockaddr);
   struct sockaddr otherSocket;
-  int	    frameNumber;
+  int       frameNumber;
   int32   buffer[8];
   int frameStart, frameEnd;
 
@@ -735,8 +757,8 @@ int number;
       frameEnd = ntohl(frameEnd);
 
       for ( frameNumber = frameStart; frameNumber <= frameEnd;
-	   frameNumber++ ) {
-	frameDone[frameNumber] = TRUE;
+       frameNumber++ ) {
+    frameDone[frameNumber] = TRUE;
       }
     }
 
@@ -759,9 +781,9 @@ int number;
  *
  * StartMasterServer
  *
- *	start the master server with this process
+ *  start the master server with this process
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -774,35 +796,35 @@ char *outputFileName;
 {
   FILE    *filePtr;
   register int ind, ind2;
-  int	    framesPerMachine;
+  int       framesPerMachine;
   char    command[1024];
   const char *hostName;
-  int	    portNum;
-  int	    serverSocket;
+  int       portNum;
+  int       serverSocket;
   boolean finished[MAX_MACHINES];
-  int	    numFinished;
-  int	    otherSock;
+  int       numFinished;
+  int       otherSock;
   socklenx_t otherSize;
   struct sockaddr otherSocket;
-  int	    seconds;
+  int       seconds;
   int32   buffer[8];
   int ioPortNum[MAX_IO_SERVERS];
-  int	    combinePortNum, decodePortNum;
-  int	    nextFrame;
-  int	    startFrames[MAX_MACHINES];
-  int	    numFrames[MAX_MACHINES];
-  int	    lastNumFrames[MAX_MACHINES];
-  int	    numSeconds[MAX_MACHINES];
+  int       combinePortNum, decodePortNum;
+  int       nextFrame;
+  int       startFrames[MAX_MACHINES];
+  int       numFrames[MAX_MACHINES];
+  int       lastNumFrames[MAX_MACHINES];
+  int       numSeconds[MAX_MACHINES];
   float   fps[MAX_MACHINES];
-  int	    numMachinesToEstimate;
+  int       numMachinesToEstimate;
   float   framesPerSecond;
   float   totalFPS, localFPS;
-  int	    framesDone;
+  int       framesDone;
   float   avgFPS;
   char    niceNess[256];
   int32   startFrame, endFrame;
   int numInputPorts = 0;
-  int	numRemote = SOMAXCONN;
+  int   numRemote = SOMAXCONN;
   int totalRemote = 0;
   time_t  startUpBegin, startUpEnd;
   time_t  shutDownBegin, shutDownEnd;
@@ -831,7 +853,7 @@ char *outputFileName;
   hostEntry = gethostbyname(hostName);
   if ( hostEntry == NULL ) {
     fprintf(stderr, "ERROR:  Could not find host %s in database\n",
-	    hostName);
+        hostName);
     exit(1);
   }
 
@@ -844,7 +866,7 @@ char *outputFileName;
 
   /* START COMBINE SERVER */
   sprintf(command, "%s -max_machines %d -output_server %s %d %d %s",
-	  encoder_name, numMachines, hostName, portNum, numInputFiles, paramFile);
+      encoder_name, numMachines, hostName, portNum, numInputFiles, paramFile);
   safe_fork(command);
 
   /* should now listen for connection from Combine server */
@@ -862,13 +884,13 @@ char *outputFileName;
 
   if ( debugSockets ) {
     fprintf(stdout, "---MASTER SERVER:  Combine port number = %d\n",
-	    combinePortNum);
+        combinePortNum);
   }
 
   /* START DECODE SERVER if necessary */
   if ( referenceFrame == DECODED_FRAME ) {
     sprintf(command, "%s -max_machines %d -decode_server %s %d %d %s",
-	    encoder_name, numMachines, hostName, portNum, numInputFiles, paramFile);
+        encoder_name, numMachines, hostName, portNum, numInputFiles, paramFile);
     safe_fork(command);
 
     /* should now listen for connection from Decode server */
@@ -885,7 +907,7 @@ char *outputFileName;
 
     if ( debugSockets ) {
       fprintf(stdout, "---MASTER SERVER:  Decode port number = %d\n",
-	      decodePortNum);
+          decodePortNum);
     }
   }
 
@@ -897,7 +919,7 @@ char *outputFileName;
 
   /* count number of remote machines */
   for ( ind = 0; ind < numMachines; ind++ ) {
-    fps[ind] = -1.0;		/* illegal value as flag */
+    fps[ind] = -1.0;        /* illegal value as flag */
     if ( remote[ind] ) {
       totalRemote++;
     }
@@ -909,15 +931,15 @@ char *outputFileName;
     if ( (totalRemote != 0) && (numRemote == SOMAXCONN) ) {
       /* Create an I/O server */
       sprintf(command, "%s -max_machines %d -io_server %s %d %s",
-	      encoder_name, numMachines, hostName, portNum, paramFile);
+          encoder_name, numMachines, hostName, portNum, paramFile);
       safe_fork(command);
 
       /* should now listen for connection from I/O server */
       otherSize = sizeof(otherSocket);
       otherSock = accept(serverSocket, &otherSocket, &otherSize);
       if ( otherSock == -1 ) {
-	fprintf(stderr, "ERROR:  MASTER SERVER accept returned error %d\n", errno);
-	exit(1);
+    fprintf(stderr, "ERROR:  MASTER SERVER accept returned error %d\n", errno);
+    exit(1);
       }
 
       SafeRead(otherSock, (char *)(&ioPortNum[numInputPorts]), 4);
@@ -925,8 +947,8 @@ char *outputFileName;
       close(otherSock);
 
       if ( debugSockets ) {
-	fprintf(stdout, "---MASTER SERVER:  I/O port number = %d\n",
-		ioPortNum[numInputPorts]);
+    fprintf(stdout, "---MASTER SERVER:  I/O port number = %d\n",
+        ioPortNum[numInputPorts]);
       }
 
       numInputPorts++;
@@ -939,20 +961,20 @@ char *outputFileName;
     startFrame = nextFrame;
     if ( parallelPerfect ) {
       endFrame = startFrame+((numInputFiles-startFrame)/
-			     (numMachines-ind))  -1;
+                 (numMachines-ind))  -1;
 
       if ( forceIalign ) {
-	while (FType_Type(endFrame) != 'i') {endFrame++;}
+    while (FType_Type(endFrame) != 'i') {endFrame++;}
       }
 
       /* always give at least 1 frame */
       if ( endFrame < startFrame ) {
-	endFrame = startFrame;
+    endFrame = startFrame;
       }
 
       /* make sure not out of bounds */
       if ( endFrame >= numInputFiles ) {
-	endFrame = numInputFiles-1;
+    endFrame = numInputFiles-1;
       }
     } else if ( forceIalign ) {
       endFrame = startFrame+framePatternLen-1;
@@ -960,37 +982,37 @@ char *outputFileName;
     } else {
       endFrame = startFrame+parallelTestFrames-1;
     }
-	    
+        
     if ( remote[ind] ) {
       sprintf(command, "%s %s -l %s %s %s -child %s %d %d %d %d %d %d -frames %d %d %s",
-	      rsh,
-	      machineName[ind], userName[ind], niceNess,
-	      executable[ind],
-	      hostName, portNum, ioPortNum[numInputPorts-1],
-	      combinePortNum, decodePortNum, ind,
-	      remote[ind],
-	      startFrame, endFrame,
-	      remoteParamFile[ind]);
+          rsh,
+          machineName[ind], userName[ind], niceNess,
+          executable[ind],
+          hostName, portNum, ioPortNum[numInputPorts-1],
+          combinePortNum, decodePortNum, ind,
+          remote[ind],
+          startFrame, endFrame,
+          remoteParamFile[ind]);
       numRemote++;
       totalRemote--;
     } else {
       sprintf(command, "%s %s -l %s %s %s -child %s %d %d %d %d %d %d -frames %d %d %s",
-	      rsh,
-	      machineName[ind], userName[ind], niceNess,
-	      executable[ind],
-	      hostName, portNum, ioPortNum[numInputPorts-1],
-	      combinePortNum, decodePortNum, ind,
-	      remote[ind],
-	      startFrame, endFrame,
-	      paramFile);
+          rsh,
+          machineName[ind], userName[ind], niceNess,
+          executable[ind],
+          hostName, portNum, ioPortNum[numInputPorts-1],
+          combinePortNum, decodePortNum, ind,
+          remote[ind],
+          startFrame, endFrame,
+          paramFile);
     }
 
     if ( debugMachines ) {
       fprintf(stdout, "---%s:  frames %d to %d\n",
-	      machineName[ind],
-	      startFrame, endFrame);
+          machineName[ind],
+          startFrame, endFrame);
     }
-	
+    
 
     safe_fork(command);
 
@@ -1019,7 +1041,7 @@ char *outputFileName;
     seconds = ntohl(buffer[1]);
 
     NoteFrameDone(startFrames[ind],
-		  startFrames[ind]+lastNumFrames[ind]-1);
+          startFrames[ind]+lastNumFrames[ind]-1);
 
     numSeconds[ind] += seconds;
     fps[ind] = (float)numFrames[ind]/(float)numSeconds[ind];
@@ -1038,56 +1060,56 @@ char *outputFileName;
       numFinished++;
 
       if ( debugMachines ) {
-	fprintf(stdout, "---%s FINISHED job (%f fps) (%d/%d done):  DONE\n",
-		machineName[ind], framesPerSecond, numFinished,
-		numMachines);
+    fprintf(stdout, "---%s FINISHED job (%f fps) (%d/%d done):  DONE\n",
+        machineName[ind], framesPerSecond, numFinished,
+        numMachines);
       }
     } else {
       if (numSeconds[ind] != 0) {
-	avgFPS = (float)numFrames[ind]/(float)numSeconds[ind];
+    avgFPS = (float)numFrames[ind]/(float)numSeconds[ind];
       } else {
-	avgFPS = 0.1;		/* arbitrary small value */
+    avgFPS = 0.1;       /* arbitrary small value */
       }
 
       startFrame = nextFrame;
 
-      if ( parallelTimeChunks == -1 ) {	/* TAPER STUFF */
-	/* estimate time left */
-	/* frames left = numInputFiles-nextFrame */
-	totalFPS = 0.0;
-	numMachinesToEstimate = 0;
-	for ( ind2 = 0; ind2 < numMachines; ind2++ ) {
-	  if ( fps[ind2] < 0.0 ) {
-	    numMachinesToEstimate++;
-	  } else {
-	    totalFPS += fps[ind2];
-	  }
-	}
-
-	totalFPS = (float)numMachines*
-	  (totalFPS/(float)(numMachines-numMachinesToEstimate));
-
-	timeChunk = (float)(numInputFiles-nextFrame)/totalFPS;
-
-	fprintf(stdout, "ASSIGNING %s %.2f seconds of work\n",
-		machineName[ind], timeChunk);
-	fflush(stdout);
-	endFrame = nextFrame +
-	  (int)((float)timeChunk*avgFPS) - 1;
+      if ( parallelTimeChunks == -1 ) { /* TAPER STUFF */
+    /* estimate time left */
+    /* frames left = numInputFiles-nextFrame */
+    totalFPS = 0.0;
+    numMachinesToEstimate = 0;
+    for ( ind2 = 0; ind2 < numMachines; ind2++ ) {
+      if ( fps[ind2] < 0.0 ) {
+        numMachinesToEstimate++;
       } else {
-	endFrame = nextFrame +
-	  (int)((float)parallelTimeChunks*avgFPS) - 1;
+        totalFPS += fps[ind2];
+      }
+    }
+
+    totalFPS = (float)numMachines*
+      (totalFPS/(float)(numMachines-numMachinesToEstimate));
+
+    timeChunk = (float)(numInputFiles-nextFrame)/totalFPS;
+
+    fprintf(stdout, "ASSIGNING %s %.2f seconds of work\n",
+        machineName[ind], timeChunk);
+    fflush(stdout);
+    endFrame = nextFrame +
+      (int)((float)timeChunk*avgFPS) - 1;
+      } else {
+    endFrame = nextFrame +
+      (int)((float)parallelTimeChunks*avgFPS) - 1;
       }
 
       if ( forceIalign ) {
-	while (FType_Type(endFrame) != 'i') {endFrame++;}
+    while (FType_Type(endFrame) != 'i') {endFrame++;}
       }
 
       if ( endFrame < startFrame ) { /* always give at least 1 frame */
-	endFrame = startFrame;
+    endFrame = startFrame;
       }
       if ( endFrame >= numInputFiles ) {
-	endFrame = numInputFiles-1;
+    endFrame = numInputFiles-1;
       }
 
       nextFrame = endFrame+1;
@@ -1097,9 +1119,9 @@ char *outputFileName;
       lastNumFrames[ind] = (endFrame-startFrame+1);
 
       if ( debugMachines ) {
-	fprintf(stdout, "---%s FINISHED job (%f fps) (%d/%d done):  next:  %d to %d\n",
-		machineName[ind], framesPerSecond, numFinished,
-		numMachines, startFrame, endFrame);
+    fprintf(stdout, "---%s FINISHED job (%f fps) (%d/%d done):  next:  %d to %d\n",
+        machineName[ind], framesPerSecond, numFinished,
+        numMachines, startFrame, endFrame);
       }
 
       buffer[0] = htonl(startFrame);
@@ -1112,7 +1134,7 @@ char *outputFileName;
 
     if ( debugMachines ) {
       fprintf(stdout, "---FRAMES DONE:  %d\tFARMED OUT:  %d\tLEFT:  %d\n",
-	      framesDone, nextFrame-framesDone, numInputFiles-nextFrame);
+          framesDone, nextFrame-framesDone, numInputFiles-nextFrame);
     }
   }
 
@@ -1157,29 +1179,29 @@ char *outputFileName;
     fprintf(filePtr, "----------------\n");
     fprintf(filePtr, "\n");
     fprintf(filePtr, "START UP TIME:  %d seconds\n",
-	    (int)startUpEnd-(int)startUpBegin);
+        (int)startUpEnd-(int)startUpBegin);
     fprintf(filePtr, "SHUT DOWN TIME:  %d seconds\n",
-	    (int)shutDownEnd-(int)shutDownBegin);
+        (int)shutDownEnd-(int)shutDownBegin);
 
     fprintf(filePtr, "%14s\tFrames\tSeconds\tFrames Per Second\tSelf Time\n",
-	    "MACHINE");
+        "MACHINE");
     fprintf(filePtr, "--------------\t------\t-------\t-----------------\t---------\n");
     totalFPS = 0.0;
     for ( ind = 0; ind < numMachines; ind++ ) {
       localFPS = (float)numFrames[ind]/(float)numSeconds[ind];
       fprintf(filePtr, "%14s\t%d\t%d\t%f\t\t%d\n",
-	      machineName[ind], numFrames[ind], numSeconds[ind],
-	      localFPS, (int)((float)numInputFiles/localFPS));
+          machineName[ind], numFrames[ind], numSeconds[ind],
+          localFPS, (int)((float)numInputFiles/localFPS));
       totalFPS += localFPS;
     }
 
     fprintf(filePtr, "--------------\t------\t-------\t-----------------\t---------\n");
 
     fprintf(filePtr, "%14s\t\t%d\t%f\n", "OPTIMAL", 
-	    (int)((float)numInputFiles/totalFPS),
-	    totalFPS);
+        (int)((float)numInputFiles/totalFPS),
+        totalFPS);
     fprintf(filePtr, "%14s\t\t%d\t%f\n", "ACTUAL", diffTime, 
-	    (float)numInputFiles/(float)diffTime);
+        (float)numInputFiles/(float)diffTime);
 
     fprintf(filePtr, "\n\n");
   }
@@ -1194,16 +1216,16 @@ char *outputFileName;
  *
  * NotifyMasterDone
  *
- *	called by a slave process; tells the master process it is done
+ *  called by a slave process; tells the master process it is done
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
  *===========================================================================*/
 boolean
   NotifyMasterDone(hostName, portNum, machineNumber, seconds, frameStart,
-		   frameEnd)
+           frameEnd)
 char *hostName;
 int portNum;
 int machineNumber;
@@ -1211,7 +1233,7 @@ int seconds;
 int *frameStart;
 int *frameEnd;
 {
-  int	clientSocket;
+  int   clientSocket;
   int32   buffer[8];
   time_t  tempTimeStart, tempTimeEnd;
 
@@ -1241,12 +1263,12 @@ int *frameEnd;
  *
  * StartDecodeServer
  *
- *	start-up the DecodeServer with this process
- *	handles transfer of decoded frames to/from processes, and exits
- *	when master tells it to
- *	this is necessary only if referenceFrame == DECODED_FRAME
+ *  start-up the DecodeServer with this process
+ *  handles transfer of decoded frames to/from processes, and exits
+ *  when master tells it to
+ *  this is necessary only if referenceFrame == DECODED_FRAME
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -1258,21 +1280,21 @@ StartDecodeServer(numInputFiles, decodeFileName, parallelHostName, portNum)
     char *parallelHostName;
     int portNum;
 {
-    int	    otherSock;
+    int     otherSock;
     socklenx_t otherSize;
     struct sockaddr otherSocket;
-    int	    decodePortNum;
+    int     decodePortNum;
     int32   buffer[8];
-    int	    frameReady;
+    int     frameReady;
     boolean *ready;
-    int	    *waitMachine;
-    int	    *waitPort;
-    int	    *waitList;
-    int	    slaveNumber;
-    int	    slavePort;
-    int	    waitPtr;
+    int     *waitMachine;
+    int     *waitPort;
+    int     *waitList;
+    int     slaveNumber;
+    int     slavePort;
+    int     waitPtr;
     struct hostent *nullHost = NULL;
-    int	    clientSocket;
+    int     clientSocket;
 
     /* should keep list of port numbers to notify when frames become ready */
 
@@ -1316,7 +1338,7 @@ StartDecodeServer(numInputFiles, decodeFileName, parallelHostName, portNum)
             if ( debugSockets ) {
                 fprintf(stdout, 
                         "====DECODE SERVER:  REQUEST FOR %d\n", frameReady);
-                fflush(stdout);	    
+                fflush(stdout);     
             }
 
             /* now respond if it's ready yet */
@@ -1398,10 +1420,10 @@ StartDecodeServer(numInputFiles, decodeFileName, parallelHostName, portNum)
  *
  * TransmitPortNum
  *
- *	called by the I/O or Combine server; transmits the appropriate
- *	port number to the master
+ *  called by the I/O or Combine server; transmits the appropriate
+ *  port number to the master
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -1412,7 +1434,7 @@ char *hostName;
 int portNum;
 int newPortNum;
 {
-  int	clientSocket;
+  int   clientSocket;
   unsigned long data;
 
   clientSocket = ConnectToSocket(hostName, portNum, &hostEntry);
@@ -1428,10 +1450,10 @@ int newPortNum;
  *
  * SafeRead
  *
- *	safely read from the given socket; the procedure keeps reading until
- *	it gets the number of bytes specified
+ *  safely read from the given socket; the procedure keeps reading until
+ *  it gets the number of bytes specified
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -1452,7 +1474,7 @@ int nbyte;
 
     if ( result == -1 ) {
       fprintf(stderr, "ERROR:  read (of %d bytes (total %d) ) returned error %d\n",
-	      nbyte-numRead, nbyte, errno);
+          nbyte-numRead, nbyte, errno);
       exit(1);
     }
     numRead += result;
@@ -1464,10 +1486,10 @@ int nbyte;
  *
  * SafeWrite
  *
- *	safely write to the given socket; the procedure keeps writing until
- *	it sends the number of bytes specified
+ *  safely write to the given socket; the procedure keeps writing until
+ *  it sends the number of bytes specified
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -1488,7 +1510,7 @@ int nbyte;
 
     if ( result == -1 ) {
       fprintf(stderr, "ERROR:  read (of %d bytes (total %d) ) returned error %d\n",
-	      nbyte-numWritten, nbyte, errno);
+          nbyte-numWritten, nbyte, errno);
       exit(1);
     }
     numWritten += result;
@@ -1500,10 +1522,10 @@ int nbyte;
  *
  * EndIOServer
  *
- *	called by the master process -- tells the I/O server to commit
- *	suicide
+ *  called by the master process -- tells the I/O server to commit
+ *  suicide
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -1520,10 +1542,10 @@ static void
  *
  * NotifyDecodeServerReady
  *
- *	called by a slave to the Decode Server to tell it a decoded frame
- *	is ready and waiting
+ *  called by a slave to the Decode Server to tell it a decoded frame
+ *  is ready and waiting
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -1532,7 +1554,7 @@ void
   NotifyDecodeServerReady(id)
 int id;
 {
-  int	clientSocket;
+  int   clientSocket;
   unsigned long data;
   time_t  tempTimeStart, tempTimeEnd;
 
@@ -1554,9 +1576,9 @@ int id;
  *
  * WaitForDecodedFrame
  *
- *	blah blah blah
+ *  blah blah blah
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -1565,9 +1587,9 @@ void
   WaitForDecodedFrame(id)
 int id;
 {
-  int	clientSocket;
+  int   clientSocket;
   unsigned long data;
-  int	    negativeTwo = -2;
+  int       negativeTwo = -2;
   int     ready;
 
   /* wait for a decoded frame */
@@ -1590,9 +1612,9 @@ int id;
   ready = ntohl(ready);
 
   if ( ! ready ) {
-    int	    waitSocket;
-    int	    waitPort;
-    int	    otherSock;
+    int     waitSocket;
+    int     waitPort;
+    int     otherSock;
     socklenx_t otherSize;
     struct sockaddr otherSocket;
 
@@ -1642,9 +1664,9 @@ int id;
  *
  * CreateListeningSocket
  *
- *	create a socket, using the first unused port number we can find
+ *  create a socket, using the first unused port number we can find
  *
- * RETURNS:	the socket; portNumber is modified appropriately
+ * RETURNS: the socket; portNumber is modified appropriately
  *
  * SIDE EFFECTS:    none
  *
@@ -1653,10 +1675,10 @@ static int
   CreateListeningSocket(portNumber)
 int *portNumber;
 {
-  int	    resultSocket;
+  int       resultSocket;
   unsigned short tempShort;
-  int	    result;
-  struct sockaddr_in	nameEntry;
+  int       result;
+  struct sockaddr_in    nameEntry;
 
   resultSocket = socket(AF_INET, SOCK_STREAM, 0);
   if ( resultSocket == -1 ) {
@@ -1674,7 +1696,7 @@ int *portNumber;
     tempShort = (*portNumber);
     nameEntry.sin_port = htons(tempShort);
     result = bind(resultSocket, (struct sockaddr *) &nameEntry,
-		  sizeof(struct sockaddr));
+          sizeof(struct sockaddr));
   }
   while ( result == -1 );
 
@@ -1695,11 +1717,11 @@ int *portNumber;
  *
  * ConnectToSocket
  *
- *	creates a socket and connects it to the specified socket
- *	hostEnt either is the host entry, or is NULL and needs to be
- *	found by using machineName
+ *  creates a socket and connects it to the specified socket
+ *  hostEnt either is the host entry, or is NULL and needs to be
+ *  found by using machineName
  *
- * RETURNS:	the socket
+ * RETURNS: the socket
  *
  * SIDE EFFECTS:    none
  *
@@ -1707,11 +1729,11 @@ int *portNumber;
 static int
   ConnectToSocket(machineName, portNum, hostEnt)
 const char *machineName;
-int	portNum;
+int portNum;
 struct hostent **hostEnt;
 {
-  int	resultSocket;
-  int	    result;
+  int   resultSocket;
+  int       result;
   unsigned short tempShort;
   struct sockaddr_in  nameEntry;
 
@@ -1719,7 +1741,7 @@ struct hostent **hostEnt;
     (*hostEnt) = gethostbyname(machineName);
     if ( (*hostEnt) == NULL ) {
       fprintf(stderr, "ERROR:  Couldn't get host by name (%s)\n",
-	      machineName);
+          machineName);
       exit(1);
     }
   }
@@ -1733,16 +1755,16 @@ struct hostent **hostEnt;
   nameEntry.sin_family = AF_INET;
   memset((void *) nameEntry.sin_zero, 0, 8);
   memcpy((void *) &(nameEntry.sin_addr.s_addr),
-	 (void *) (*hostEnt)->h_addr_list[0],
-	 (size_t) (*hostEnt)->h_length);
+     (void *) (*hostEnt)->h_addr_list[0],
+     (size_t) (*hostEnt)->h_length);
   tempShort = portNum;
   nameEntry.sin_port = htons(tempShort);
 
   result = connect(resultSocket, (struct sockaddr *) &nameEntry,
-		   sizeof(struct sockaddr));
+           sizeof(struct sockaddr));
   if ( result == -1 ) {
     fprintf(stderr, "ERROR:  connect (ConnectToSocket, port %d) from machine %s returned error %d\n",
-	    portNum, getenv("HOST"), errno);
+        portNum, getenv("HOST"), errno);
     exit(1);
   }
 
@@ -1756,7 +1778,7 @@ struct hostent **hostEnt;
  *
  *  Send the frame to the decode server.
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -1765,9 +1787,9 @@ void
   SendDecodedFrame(frame)
 MpegFrame *frame;
 {
-  int	clientSocket;
+  int   clientSocket;
   register int y;
-  int	    negativeTwo = -2;
+  int       negativeTwo = -2;
   uint32  data;
 
   /* send to IOServer */
@@ -1803,7 +1825,7 @@ MpegFrame *frame;
  *
  *  get the decoded frame from the decode server.
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:   
  *
@@ -1813,9 +1835,9 @@ void
 MpegFrame *frame;
 int frameNumber;
 {
-  int	clientSocket;
+  int   clientSocket;
   register int y;
-  int	    negativeThree = -3;
+  int       negativeThree = -3;
   uint32  data;
 
   /* send to IOServer */
@@ -1860,12 +1882,12 @@ int frameNumber;
  *
  *  Kill all the children, to be used when we get killed
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:   kills other processes
  *
  *===========================================================================*/
-void cleanup_fork( dummy )			/* try to kill all child processes */
+void cleanup_fork( dummy )          /* try to kill all child processes */
      int dummy;
 {
   register int i;
@@ -1877,7 +1899,7 @@ void cleanup_fork( dummy )			/* try to kill all child processes */
 
     if (kill(ClientPid[i], TERMINATE_PID_SIGNAL)) {
       fprintf(stderr, "cleanup_fork: killed PID=%d failed (errno %d)\n", 
-	      ClientPid[i], errno);
+          ClientPid[i], errno);
     }
   }
 }
@@ -1893,7 +1915,7 @@ void cleanup_fork( dummy )			/* try to kill all child processes */
  * SIDE EFFECTS:   Fork the command, and save to PID so you can kil it later!
  *
  *===========================================================================*/
-static int safe_fork(command)		/* fork child process and remember its PID */
+static int safe_fork(command)       /* fork child process and remember its PID */
      char *command;
 {
   static int init=0;
@@ -1910,7 +1932,7 @@ static int safe_fork(command)		/* fork child process and remember its PID */
    while(argis[i]) {fprintf(stderr, "--%s--\n", argis[i]); ++i;} }
 #endif
   
-  if (!init) {			/* register clean-up routine */
+  if (!init) {          /* register clean-up routine */
     signal (SIGQUIT, cleanup_fork);
     signal (SIGTERM, cleanup_fork);
     signal (SIGINT , cleanup_fork);

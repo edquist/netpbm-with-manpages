@@ -8,8 +8,8 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-INCLUDE = -I$(SRCDIR)/$(FIASCOSUBDIR) -I$(SRCDIR)/$(FIASCOSUBDIR)/lib \
-	-I$(SRCDIR)/$(FIASCOSUBDIR)/input -I$(SRCDIR)/$(FIASCOSUBDIR)/output 
+INCLUDES = -I$(SRCDIR)/$(FIASCOSUBDIR) -I$(SRCDIR)/$(FIASCOSUBDIR)/lib \
+	 -I$(SRCDIR)/$(FIASCOSUBDIR)/input -I$(SRCDIR)/$(FIASCOSUBDIR)/output 
 
 OBJECTS =  approx.o bintree.o coder.o coeff.o \
            control.o decoder.o dfiasco.o domain-pool.o ip.o motion.o mwfa.o \
@@ -17,7 +17,7 @@ OBJECTS =  approx.o bintree.o coder.o coeff.o \
 
 all: libfiasco_codec.a
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h nstring.h
 
 include $(SRCDIR)/Makefile.common
 

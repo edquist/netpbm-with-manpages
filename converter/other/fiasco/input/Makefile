@@ -11,8 +11,8 @@ include $(BUILDDIR)/Makefile.config
 
 OBJECTS =  basis.o matrices.o mc.o nd.o read.o tree.o weights.o
 
-INCLUDE = -I$(SRCDIR)/$(FIASCOSUBDIR) -I$(SRCDIR)/$(FIASCOSUBDIR)/lib \
-	-I$(SRCDIR)/$(FIASCOSUBDIR)/codec
+INCLUDES = -I$(SRCDIR)/$(FIASCOSUBDIR) -I$(SRCDIR)/$(FIASCOSUBDIR)/lib \
+	   -I$(SRCDIR)/$(FIASCOSUBDIR)/codec
 
 all: libfiasco_input.a
 

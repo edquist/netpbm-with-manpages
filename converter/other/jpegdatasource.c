@@ -1,7 +1,7 @@
 /*****************************************************************************
                            jpegdatasource.c
 ******************************************************************************
-   This is the data source manager that this program supplies to the Jpeg
+   This is the data source manager that Jpegtopnm supplies to the JPEG
    library.  The Jpeg library uses this object to get JPEG input.
 
    This data source manager is the same as the Jpeg library's built in

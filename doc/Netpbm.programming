@@ -146,6 +146,17 @@ before you read these.
 
 * Don't forget to write a proper html documentation page.
 
+* No Netpbm source code may contain tab characters.  If you
+  generate such a file, the Netpbm maintainer will convert it to spaces
+  and possibly change all your indenting at the same time.  Tabs are not
+  appropriate for code that multiple people must edit because they don't
+  necessarily look the same in every editing environment, and in most
+  editing environments, you can't even tell which spaces are actually in
+  the file and which came from the editor, expanding tabs.  Spaces, on
+  the other hand, look the same for everyone.  Modern editors let you
+  compose code just as easily with spaces as with tabs.
+
+
 
 
 DISCONTINUED CODING GUIDELINES
@@ -197,16 +208,6 @@ it.  However, people working with your code might just recode it into
 another style if it makes it easier for them to read the code and
 have confidence in their changes.
 
-However, no Netpbm source code may contain tab characters.  If you
-generate such a file, the Netpbm maintainer will convert it to spaces
-and possibly change all your indenting at the same time.  Tabs are not
-appropriate for code that multiple people must edit because they don't
-necessarily look the same in every editing environment, and in most
-editing environments, you can't even tell which spaces are actually in
-the file and which came from the editor, expanding tabs.  Spaces, on
-the other hand, look the same for everyone.  Modern editors let you
-compose code just as easily with spaces as with tabs.
-
 But if you have no preference, the following is what the Netpbm
 maintainer currently prefers.  Essentially, it is clean, elegant
 computer science-type code rather than brute force engineering-type
@@ -238,7 +239,7 @@ code.  Modular and structured above all.
     if (rc ...)
 
 * No reuse of variables.  Most variables should be set at most once.
-  But don't say "A is 5" and then later on, "no, A is 6."  A reader
+  Don't say "A is 5" and then later on, "no, A is 6."  A reader
   should be able to take that first "A is 5" as a statement of fact
   and not hunt for all the places it might be contradicted.  A
   variable that represents the state of execution of a program is an
@@ -286,3 +287,5 @@ code.  Modular and structured above all.
 
 * Free something in the same subroutine that allocates it.  Have exactly 
   one free per allocate (this comes naturally if you eliminate gotos).
+
+

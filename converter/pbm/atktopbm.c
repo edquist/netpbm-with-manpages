@@ -238,9 +238,9 @@ static void
 ReadATKRaster(FILE * const file, 
               int * const rwidth, 
               int * const rheight, 
-              unsigned char ** const destaddr) {
+              unsigned char ** const destaddrP) {
 
-    register long row, rowlen;  /* count rows;  byte length of row */
+    int row, rowlen;  /* count rows;  byte length of row */
     int version;
     char keyword[6];
     int discardid;
@@ -281,13 +281,16 @@ ReadATKRaster(FILE * const file,
     *rwidth = width;
     *rheight = height;
     rowlen = (width + 7) / 8;
-    *destaddr = (unsigned char *) 
+    *destaddrP = (unsigned char *) 
         malloc (sizeof(unsigned char) * height * rowlen);
+    if (destaddrP == NULL)
+        pm_error("Unable to allocate %u bytes for the input image.",
+                 height * rowlen);
     for (row = 0;   row < height;   row++)
       {
         long c;
 
-        c = ReadRow(file, *destaddr + (row * rowlen), rowlen);
+        c = ReadRow(file, *destaddrP + (row * rowlen), rowlen);
         if (c != '|')
           {
         if (c == EOF)

@@ -8,7 +8,7 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 include $(BUILDDIR)/Makefile.config
 
 ifneq ($(LINUXSVGALIB),NONE)
-  INCLUDE += -I$(LINUXSVGAHDR_DIR)
+  INCLUDES += -I$(LINUXSVGAHDR_DIR)
 endif
 
 # We tend to separate out the build targets so that we don't have
@@ -18,7 +18,8 @@ endif
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamarith pamchannel pamendian  pamstack pnmdepth pnmsplit
+PORTBINARIES = pamarith pamchannel pamendian pamlookup \
+	pamstack pnmdepth pnmsplit
 
 MATHBINARIES = pnmcolormap 
 
@@ -43,7 +44,7 @@ MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2)
 all: $(BINARIES)
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h pam.h pammap.h \
-	colorname.h shhopt.h
+	colorname.h shhopt.h nstring.h pm_system.h
 
 include $(SRCDIR)/Makefile.common
 

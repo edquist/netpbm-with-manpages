@@ -76,8 +76,18 @@
 #include <stdio.h>
 
 typedef unsigned char bool;
+#ifndef TRUE
 #define TRUE (1)
+#endif
+#ifndef FALSE
 #define FALSE (0)
+#endif
+
+#ifdef DLLVERSTR
+static const char * dllverstr = DLLVERSTR;
+#else
+static const char * dllverstr = "";
+#endif
 
 static void
 parse_prefixlist(const char * const prefixlist, 
@@ -241,16 +251,16 @@ parse_filename(const char * const filename,
    
    E.g. for "libxyz.so", return "xyz".
 
-   return *valid_library == TRUE iff 'filename' validly names a library
+   return *valid_library_p == TRUE iff 'filename' validly names a library
    that can be expressed in a -l linker option.
 
-   return *valid_library == TRUE iff 'filename' indicates a static library.
-   (but undefined if *valid_library != TRUE).
+   return *static_p == TRUE iff 'filename' indicates a static library.
+   (but undefined if *valid_library_p != TRUE).
 
    return *error_p == TRUE iff some error such as out of memory prevents
    parsing.
 
-   Do not allocate any memory if *error_p == TRUE or *valid_library == FALSE.
+   Do not allocate any memory if *error_p == TRUE or *valid_library_p == FALSE.
 -----------------------------------------------------------------------------*/
     char *lastdot;  
     /* Pointer to last period in 'filename'.  Null if none */
@@ -291,14 +301,15 @@ parse_filename(const char * const filename,
                     *error_p = TRUE;
                 else {
                     (*libname_p)[lastdot - filename - prefix_length] = '\0';
-                
-#ifdef DLLVERSTR
-                    if (p = strstr(*libname_p,DLLVERSTR)) {
-                        if (*libname_p + strlen(*libname_p) - strlen(DLLVERSTR) == p) {
-                            *p = '\0';
+                    if (strlen(dllverstr) > 0) {
+                        p = strstr(*libname_p, dllverstr);
+                        if (p) {
+                            if (*libname_p + strlen(*libname_p) 
+                                - strlen(dllverstr) == p) {
+                                *p = '\0';
+                            }
                         }
                     }
-#endif
                     if (strlen(*libname_p) == 0) {
                         *valid_library_p = FALSE;
                         free(*libname_p);

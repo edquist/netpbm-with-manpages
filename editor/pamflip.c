@@ -1,4 +1,4 @@
-/* pnmflip.c - perform one or more flip operations on a portable anymap
+/* pamflip.c - perform one or more flip operations on a Netpbm image
 **
 ** Copyright (C) 1989 by Jef Poskanzer.
 **
@@ -52,29 +52,87 @@
    So the optimal procedure is to do N output rows in each pass, where
    N is the largest number of rows we can fit in real memory.  In each
    pass, we read certain columns of every row of the input and output
-   every column of certain rows of the output.  The output rows get
-   paged in once per pass and stay in real memory throughout the pass.
-   Note that every page of the input gets paged in in each pass too.
-
+   every column of certain rows of the output.  The output area for
+   the rows in the pass gets paged in once during the pass and then
+   never again.  Note that some pages of every row of the input get
+   paged in once in each pass too.  As each input page is referenced
+   only in one burst, input pages do not compete with output pages for
+   real memory -- the working set is the output pages, which get referenced
+   cyclically.
 */
 
 #include <limits.h>
-#include "pnm.h"
+#include <string.h>
+
+#include "pam.h"
 #include "shhopt.h"
 
-enum flipType {LEFTRIGHT, TOPBOTTOM, TRANSPOSE, ROT90, ROT180, ROT270};
+enum xformType {LEFTRIGHT, TOPBOTTOM, TRANSPOSE};
 
 struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
     const char *inputFilespec;  /* Filespec of input file */
-    enum flipType flipType;
+    unsigned int xformCount;
+        /* Number of transforms in the 'xformType' array */
+    enum xformType xformList[10];
+        /* Array of transforms to be applied, in order */
     unsigned int availableMemory;
     unsigned int pageSize;
     unsigned int verbose;
 };
 
+
+
+static void
+parseXformOpt(const char *     const xformOpt,
+              unsigned int  *  const xformCountP,
+              enum xformType * const xformList) {
+/*----------------------------------------------------------------------------
+   Translate the -xform option string into an array of transform types.
+
+   Return the array as xformList[], which is preallocated for at least
+   10 elements.
+-----------------------------------------------------------------------------*/
+    unsigned int xformCount;
+
+    if (strlen(xformOpt) == 0) {
+        /* strsep() treats this as a special case of one token consisting
+           of the null string.  So we must treat it as a special case here
+           to compensate.
+        */
+        xformCount = 0;
+    } else {
+        char * xformOptWork;
+        char * cursor;
+        bool eol;
+        
+        xformOptWork = strdup(xformOpt);
+        cursor = &xformOptWork[0];
+        
+        eol = FALSE;    /* initial value */
+        xformCount = 0; /* initial value */
+        while (!eol && xformCount < 10) {
+            const char * token;
+            token = strsep(&cursor, ",");
+            if (token) {
+                if (strcmp(token,"leftright") == 0)
+                    xformList[xformCount++] = LEFTRIGHT;
+                else if (strcmp(token,"topbottom") == 0)
+                    xformList[xformCount++] = TOPBOTTOM;
+                else if (strcmp(token,"transpose") == 0)
+                    xformList[xformCount++] = TRANSPOSE;
+                else
+                    pm_error("Invalid transform type in -xform option: '%s'",
+                             token );
+            } else
+                eol = TRUE;
+        }
+        free(xformOptWork);
+    }
+    *xformCountP = xformCount;
+}
 
 
 static void
@@ -91,9 +149,10 @@ parseCommandLine(int argc, char ** const argv,
 
     unsigned int option_def_index;
 
-    unsigned int lr, tb, xy, r90, r270, r180;
-    unsigned int memsizeSpec, pagesizeSpec;
+    unsigned int lr, tb, xy, r90, r270, r180, null;
+    unsigned int memsizeSpec, pagesizeSpec, xformSpec;
     unsigned int memsizeOpt;
+    const char *xformOpt;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
     OPTENT3(0, "lr",        OPT_FLAG,    NULL, &lr,      0);
@@ -110,11 +169,14 @@ parseCommandLine(int argc, char ** const argv,
     OPTENT3(0, "r270",      OPT_FLAG,    NULL, &r270,    0);
     OPTENT3(0, "rotate270", OPT_FLAG,    NULL, &r270,    0);
     OPTENT3(0, "cw",        OPT_FLAG,    NULL, &r270,    0);
+    OPTENT3(0, "null",      OPT_FLAG,    NULL, &null,    0);
     OPTENT3(0, "verbose",   OPT_FLAG,    NULL, &cmdlineP->verbose,       0);
     OPTENT3(0, "memsize",   OPT_UINT,    &memsizeOpt, 
             &memsizeSpec,       0);
     OPTENT3(0, "pagesize",  OPT_UINT,    &cmdlineP->pageSize,
             &pagesizeSpec,      0);
+    OPTENT3(0, "xform",     OPT_STRING,  &xformOpt, 
+            &xformSpec, 0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -123,21 +185,35 @@ parseCommandLine(int argc, char ** const argv,
     optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
-    if (lr + tb + xy + r90 + r180 + r270 > 1)
+    if (lr + tb + xy + r90 + r180 + r270 + null > 1)
         pm_error("You may specify only one type of flip.");
-
-    if (lr)
-        cmdlineP->flipType = LEFTRIGHT;
-    else if (tb)
-        cmdlineP->flipType = TOPBOTTOM;
-    else if (xy)
-        cmdlineP->flipType = TRANSPOSE;
-    else if (r90)
-        cmdlineP->flipType = ROT90;
-    else if (r180)
-        cmdlineP->flipType = ROT180;
-    else if (r270)
-        cmdlineP->flipType = ROT270;
+    if (lr + tb + xy + r90 + r180 + r270 + null == 1) {
+        if (lr) {
+            cmdlineP->xformCount = 1;
+            cmdlineP->xformList[0] = LEFTRIGHT;
+        } else if (tb) {
+            cmdlineP->xformCount = 1;
+            cmdlineP->xformList[0] = TOPBOTTOM;
+        } else if (xy) {
+            cmdlineP->xformCount = 1;
+            cmdlineP->xformList[0] = TRANSPOSE;
+        } else if (r90) {
+            cmdlineP->xformCount = 2;
+            cmdlineP->xformList[0] = TRANSPOSE;
+            cmdlineP->xformList[1] = TOPBOTTOM;
+        } else if (r180) {
+            cmdlineP->xformCount = 2;
+            cmdlineP->xformList[0] = LEFTRIGHT;
+            cmdlineP->xformList[1] = TOPBOTTOM;
+        } else if (r270) {
+            cmdlineP->xformCount = 2;
+            cmdlineP->xformList[0] = TRANSPOSE;
+            cmdlineP->xformList[1] = LEFTRIGHT;
+        } else if (null) {
+            cmdlineP->xformCount = 0;
+        }
+    } else if (xformSpec) 
+        parseXformOpt(xformOpt, &cmdlineP->xformCount, cmdlineP->xformList);
     else
         pm_error("You must specify an option such as -topbottom to indicate "
                  "what kind of flip you want.");
@@ -216,55 +292,48 @@ transpose(struct xformMatrix * const xformP) {
 
 static void
 computeXformMatrix(struct xformMatrix * const xformP, 
-                   enum flipType        const flipType) {
+                   unsigned int         const xformCount,
+                   enum xformType             xformType[]) {
 
     struct xformMatrix const nullTransform = {1, 0, 0, 1, 0, 0};
 
+    unsigned int i;
+
     *xformP = nullTransform;   /* initial value */
 
-    switch (flipType) {
-    case LEFTRIGHT: 
-        leftright(xformP);
-        break;
-    case TOPBOTTOM:
-        topbottom(xformP);
-        break;
-    case TRANSPOSE:
-        transpose(xformP);
-        break;
-    case ROT90:
-        transpose(xformP);
-        topbottom(xformP);
-        break;
-    case ROT180:
-        leftright(xformP);
-        topbottom(xformP);
-        break;
-    case ROT270:
-        transpose(xformP);
-        leftright(xformP);
-        break;
+    for (i = 0; i < xformCount; ++i) {
+        switch (xformType[i]) {
+        case LEFTRIGHT: 
+            leftright(xformP);
+            break;
+        case TOPBOTTOM:
+            topbottom(xformP);
+            break;
+        case TRANSPOSE:
+            transpose(xformP);
+            break;
+        }
     }
 }
 
 
 
 static void
-transformRowByRow( FILE * const ifP, int const rows, int const cols, 
-                   int const newrows, int const newcols, xelval const maxval,
-                   int const format, struct xformMatrix const xform ) {
-    xel* xelrow;
-    xel* newxelrow;
+transformRowByRow(struct pam *       const inpamP, 
+                  struct pam *       const outpamP,
+                  struct xformMatrix const xform) {
+    tuple* tuplerow;
+    tuple* newtuplerow;
     int row;
     
-    xelrow = pnm_allocrow( cols );
-    newxelrow = pnm_allocrow( newcols );
-    pnm_writepnminit( stdout, newcols, newrows, maxval, format, 0 );
+    tuplerow = pnm_allocpamrow(inpamP);
+    newtuplerow = pnm_allocpamrow(outpamP);
+    pnm_writepaminit(outpamP);
     
-    for ( row = 0; row < rows; ++row ) {
+    for (row = 0; row < inpamP->height; ++row) {
         int col;
-        pnm_readpnmrow( ifP, xelrow, cols, maxval, format );
-        for ( col = 0; col < cols; ++col ) {
+        pnm_readpamrow(inpamP, tuplerow);
+        for (col = 0; col < inpamP->width; ++col) {
             /* Transform a point:
             **
             **            [ a b 0 ]
@@ -272,13 +341,13 @@ transformRowByRow( FILE * const ifP, int const rows, int const cols,
             **            [ e f 1 ]
             */
             int const newcol = xform.a * col + xform.c * row + 
-                xform.e * ( newcols - 1 );
-            newxelrow[newcol] = xelrow[col];
+                xform.e * (outpamP->width - 1);
+            pnm_assigntuple(inpamP, newtuplerow[newcol], tuplerow[col]);
         }
-        pnm_writepnmrow( stdout, newxelrow, newcols, maxval, format, 0 );
+        pnm_writepamrow(outpamP, newtuplerow);
     }
-    pnm_freerow( xelrow );
-    pnm_freerow( newxelrow );
+    pnm_freepamrow(tuplerow);
+    pnm_freepamrow(newtuplerow);
 }
 
 
@@ -361,15 +430,13 @@ optimalSegmentSize(struct xformMatrix  const xform,
 
 
 static void
-transformNonPbm( FILE * const ifP, 
-                 int const rows, int const cols,
-                 int const newrows, int const newcols, 
-                 xelval const maxval, int const format, 
-                 struct xformMatrix const xform,
-                 unsigned int const segmentSize,
-                 bool const verbose) {
+transformNonPbm(struct pam *       const inpamP,
+                struct pam *       const outpamP,
+                struct xformMatrix const xform,
+                unsigned int       const segmentSize,
+                bool               const verbose) {
 /*----------------------------------------------------------------------------
-  Do the transform using "pnm" library functions, as oppose to "pbm"
+  Do the transform using "pam" library functions, as opposed to "pbm"
   ones.
 
   Assume input file is positioned to the raster (just after the
@@ -389,21 +456,21 @@ transformNonPbm( FILE * const ifP,
         /* The input file position of the raster.  But defined only if
            segment size is less than whole image.
         */
-    xel* xelrow;
-    xel** newxels;
+    tuple* tuplerow;
+    tuple** newtuples;
     unsigned int startCol;
 
-    xelrow = pnm_allocrow( cols );
-    newxels = pnm_allocarray( newcols, newrows );
+    tuplerow = pnm_allocpamrow(inpamP);
+    newtuples = pnm_allocpamarray(outpamP);
     
-    if (segmentSize < cols)
-        imagepos = pm_tell(ifP);
+    if (segmentSize < inpamP->width)
+        imagepos = pm_tell(inpamP->file);
 
-    for (startCol = 0; startCol < cols; startCol += segmentSize) {
+    for (startCol = 0; startCol < inpamP->width; startCol += segmentSize) {
         /* Do one set of columns which is small enough not to cause
            page thrashing.
         */
-        unsigned int const endCol = MIN(cols, startCol + segmentSize);
+        unsigned int const endCol = MIN(inpamP->width, startCol + segmentSize);
         unsigned int row;
 
         if (verbose)
@@ -412,32 +479,34 @@ transformNonPbm( FILE * const ifP,
 
         if (startCol > 0)
             /* Go back to read from Row 0 again */
-            pm_seek(ifP, imagepos);
+            pm_seek(inpamP->file, imagepos);
 
-        for (row = 0; row < rows; ++row) {
+        for (row = 0; row < inpamP->height; ++row) {
             unsigned int col;
-            pnm_readpnmrow(ifP, xelrow, cols, maxval, format);
+            pnm_readpamrow(inpamP, tuplerow);
 
             for (col = startCol; col < endCol; ++col) {
                 int newcol, newrow;
-                transformPoint(col, newcols, row, newrows, xform,
+                transformPoint(col, outpamP->width, row, outpamP->height, 
+                               xform,
                                &newcol, &newrow);
-                newxels[newrow][newcol] = xelrow[col];
+                pnm_assigntuple(inpamP, newtuples[newrow][newcol],
+                                tuplerow[col]);
             }
         }
     }
     
-    pnm_writepnm(stdout, newxels, newcols, newrows, maxval, format, 0);
+    pnm_writepam(outpamP, newtuples);
     
-    pnm_freearray(newxels, newrows);
-    pnm_freerow(xelrow);
+    pnm_freepamarray(newtuples, outpamP);
+    pnm_freepamrow(tuplerow);
 }
 
 
 
 static void
-transformPbm(FILE * const ifP, int const rows, int const cols, 
-             int const newrows, int const newcols, int const format,
+transformPbm(struct pam *       const inpamP,
+             struct pam *       const outpamP,
              struct xformMatrix const xform) { 
 /*----------------------------------------------------------------------------
    This is the same as transformNonPbm, except that it uses less 
@@ -448,33 +517,36 @@ transformPbm(FILE * const ifP, int const rows, int const cols,
     bit** newbits;
     int row;
             
-    bitrow = pbm_allocrow(cols);
-    newbits = pbm_allocarray(pbm_packed_bytes(newcols), newrows);
+    bitrow = pbm_allocrow(inpamP->width);
+    newbits = pbm_allocarray(pbm_packed_bytes(outpamP->width), 
+                             outpamP->height);
             
     /* Initialize entire array to zeroes.  One bits will be or'ed in later */
-    for (row = 0; row < newrows; ++row) {
+    for (row = 0; row < outpamP->height; ++row) {
         int col;
-        for (col = 0; col < pbm_packed_bytes(newcols); ++col) 
+        for (col = 0; col < pbm_packed_bytes(outpamP->width); ++col) 
              newbits[row][col] = 0; 
     }
-     
-    for (row = 0; row < rows; ++row) {
+    
+    for (row = 0; row < inpamP->height; ++row) {
         int col;
-        pbm_readpbmrow( ifP, bitrow, cols, format );
-        for (col = 0; col < cols; ++col) {
+        pbm_readpbmrow(inpamP->file, bitrow, inpamP->width, inpamP->format);
+        for (col = 0; col < inpamP->width; ++col) {
             int newcol, newrow;
-            transformPoint(col, newcols, row, newrows, xform,
+            transformPoint(col, outpamP->width, row, outpamP->height, xform,
                            &newcol, &newrow);
             newbits[newrow][newcol/8] |= bitrow[col] << (7 - newcol % 8);
                 /* Use of "|=" patterned after pbm_readpbmrow_packed. */
          }
     }
     
-    pbm_writepbminit(stdout, newcols, newrows, 0);
-    for (row = 0; row < newrows; ++row)
-        pbm_writepbmrow_packed(stdout, newbits[row], newcols, 0);
+    pbm_writepbminit(outpamP->file, outpamP->width, outpamP->height, 
+                     outpamP->plainformat);
+    for (row = 0; row < outpamP->height; ++row)
+        pbm_writepbmrow_packed(outpamP->file, newbits[row], outpamP->width, 
+                               outpamP->plainformat);
     
-    pbm_freearray(newbits, newrows);
+    pbm_freearray(newbits, outpamP->height);
     pbm_freerow(bitrow);
 }
 
@@ -483,9 +555,9 @@ transformPbm(FILE * const ifP, int const rows, int const cols,
 int
 main(int argc, char * argv[]) {
     struct cmdlineInfo cmdline;
+    struct pam inpam;
+    struct pam outpam;
     FILE* ifP;
-    int cols, rows, format, newrows, newcols;
-    xelval maxval;
     struct xformMatrix xform;
 
     pnm_init(&argc, argv);
@@ -497,50 +569,52 @@ main(int argc, char * argv[]) {
     else
         ifP = pm_openr(cmdline.inputFilespec);
     
-    pnm_readpnminit(ifP, &cols, &rows, &maxval, &format);
+    pnm_readpaminit(ifP, &inpam, sizeof(inpam));
 
-    computeXformMatrix(&xform, cmdline.flipType);
+    computeXformMatrix(&xform, cmdline.xformCount, cmdline.xformList);
 
-    newcols = abs(xform.a) * cols + abs(xform.c) * rows;
-    newrows = abs(xform.b) * cols + abs(xform.d) * rows;
+    outpam = inpam;  /* initial value */
+
+    outpam.file = stdout;
+    outpam.width  = abs(xform.a) * inpam.width + abs(xform.c) * inpam.height;
+    outpam.height = abs(xform.b) * inpam.width + abs(xform.d) * inpam.height;
     
     if (xform.b == 0 && xform.d == 1 && xform.f == 0) {
         /* In this case newrow is always equal to row, so we can do the
-        ** transform line by line and avoid in-memory buffering altogether.
+           transform line by line and avoid in-memory buffering altogether.
         */
         if (cmdline.verbose)
             pm_message("Transforming row by row");
-        transformRowByRow(ifP, rows, cols, newrows, newcols, maxval, 
-                          format, xform);
+        transformRowByRow(&inpam, &outpam, xform);
 	} else {
         unsigned int const segmentSize = 
-            optimalSegmentSize(xform, newcols, format, 
+            optimalSegmentSize(xform, outpam.width, outpam.format, 
                                cmdline.availableMemory, cmdline.pageSize);
     
         if (cmdline.verbose) {
-            if (segmentSize < newcols)
+            if (segmentSize < outpam.width)
                 pm_message("Transforming %u columns of %u total at a time", 
-                           segmentSize, newcols);
+                           segmentSize, outpam.width);
             else
                 pm_message("Transforming entire image at once");
         }
 
         /* Generic case.  Read in the anymap a line at a time and transform
-        ** it into an in-memory array.
+           it into an in-memory array.
         */
-        switch (PNM_FORMAT_TYPE(format)) {
+        switch (PNM_FORMAT_TYPE(inpam.format)) {
         case PBM_TYPE: 
-            transformPbm(ifP, rows, cols, newrows, newcols, format, xform);
+            transformPbm(&inpam, &outpam, xform);
             break;
         default:
-            transformNonPbm(ifP, rows, cols, newrows, newcols, maxval,
-                            format, xform, segmentSize, cmdline.verbose);
+            transformNonPbm(&inpam, &outpam, xform, segmentSize, 
+                            cmdline.verbose);
             break;
         }
 	}
     
-    pm_close(ifP);
-    pm_close(stdout);
+    pm_close(inpam.file);
+    pm_close(outpam.file);
     
     exit(0);
 }

@@ -24,5 +24,9 @@ librle.a: $(LIBOBJECTS)
 $(LIBOBJECTS): %.o: %.c
 	$(CC) -c $(CFLAGS) -o $@ $<
 
+HEADERLINKS = nstring.h
+
+scanargs.o: nstring.h
+
 OMIT_URT_RULE = 1
 include $(SRCDIR)/Makefile.common

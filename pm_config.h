@@ -38,7 +38,7 @@ typedef signed int int32n;
 #if defined(USG) || defined(SVR4) || defined(VMS) || defined(__SVR4)
 #define SYSV
 #endif
-#if ! ( defined(BSD) || defined(SYSV) || defined(MSDOS) || defined(AMIGA) )
+#if !( defined(BSD) || defined(SYSV) || defined(MSDOS) || defined(__amigaos__))
 /* CONFIGURE: If your system is >= 4.2BSD, set the BSD option; if you're a
 ** System V site, set the SYSV option; if you're IBM-compatible, set MSDOS;
 ** and if you run on an Amiga, set AMIGA. If your compiler is ANSI C, you're
@@ -47,7 +47,6 @@ typedef signed int int32n;
 #define BSD
 /* #define SYSV */
 /* #define MSDOS */
-/* #define AMIGA */
 #endif
 
 /* Switch macros like _POSIX_SOURCE are supposed to add features from
@@ -67,6 +66,8 @@ typedef signed int int32n;
    _POSIX_SOURCE, and on others, it must not.  Netpbm's POSIX_IS_IMPLIED 
    macro indicates that we're on a platform where we need not define
    _POSIX_SOURCE (and probably must not).
+
+   The problematic C libraries treat _XOPEN_SOURCE the same way.
 */
 #if defined(__OpenBSD__) || defined (__NetBSD__) || defined(__bsdi__) || defined(__APPLE__)
 #define POSIX_IS_IMPLIED
@@ -147,7 +148,7 @@ typedef int bool;
 /* CONFIGURE: uncomment this to enable debugging checks. */
 /* #define DEBUG */
 
-#if ( defined(SYSV) || defined(AMIGA) )
+#if (defined(SYSV) || defined(__amigaos__))
 
 #include <string.h>
 /* Before Netpbm 9.1, rand and srand were macros for random and
@@ -178,7 +179,7 @@ extern int rand();
 #endif /* _DCC */
 #endif /* __SASC */
 
-#endif /*SYSV or AMIGA*/
+#endif /*SYSV or Amiga*/
 
 #include <fcntl.h>
 #include <time.h>
@@ -186,10 +187,10 @@ extern int rand();
 #include <unistd.h>
 /* 
    Before Netpbm 9.0, atoi() and exit() were declared for everybody
-   except MSDOS and AMIGA, and time() and write() were declared for
-   everybody except MSDOS, AMIGA, and __osf__.  fcntl.h, time.h, and
-   stlib.h were included for MSDOS and AMIGA, and unistd.h was included
-   for everyone except VMS, MSDOS, and AMIGA.  With the netbsd patches,
+   except MSDOS and Amiga, and time() and write() were declared for
+   everybody except MSDOS, Amiga, and __osf__.  fcntl.h, time.h, and
+   stlib.h were included for MSDOS and Amiga, and unistd.h was included
+   for everyone except VMS, MSDOS, and Amiga.  With the netbsd patches,
    atoi(), exit(), time(), and write() were not declared for __NetBSD__.
 
    We're hoping that all current systems have the standard header
@@ -265,10 +266,10 @@ extern int write();
 
 /* #define HAVE_SETMODE */
 
-#ifdef AMIGA
+#ifdef __amigaos__
 #include <clib/exec_protos.h>
-#define getpid(x)   ((long)FindTask(NULL))
-#endif /* AMIGA */
+#define getpid() ((pid_t)FindTask(NULL))
+#endif
 
 #ifdef DJGPP
 #define HAVE_SETMODE

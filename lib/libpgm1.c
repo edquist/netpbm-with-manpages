@@ -17,6 +17,7 @@
 #include "libpgm.h"
 #include "pbm.h"
 #include "libpbm.h"
+#include "fileio.h"
 
 void 
 pgm_init(int * const argcP, char ** const argv) {
@@ -36,17 +37,18 @@ pgm_readpgminitrest(FILE * const file,
                     int * const colsP, int * const rowsP, 
                     gray * const maxvalP) {
 
-    int maxval;
-
+    gray maxval;
+    
     /* Read size. */
-    *colsP = pbm_getint( file );
-    *rowsP = pbm_getint( file );
+    *colsP = (int)pm_getuint(file);
+    *rowsP = (int)pm_getuint(file);
 
     /* Read maxval. */
-    maxval = pbm_getint( file );
-    if ( maxval > PGM_OVERALLMAXVAL )
-    pm_error( "maxval is too large.  The largest we can handle is %d.", 
-              PGM_OVERALLMAXVAL );
+    maxval = pm_getuint(file);
+    if (maxval > PGM_OVERALLMAXVAL)
+        pm_error( "maxval is too large.  The largest we can handle is %u.", 
+                  PGM_OVERALLMAXVAL );
+
     *maxvalP = maxval;
 }
 
@@ -97,7 +99,7 @@ pgm_getrawsample(FILE * const file, gray const maxval) {
 
     if (maxval < 256) {
         /* The sample is just one byte.  Read it. */
-        return(pbm_getrawbyte(file));
+        return(pm_getrawbyte(file));
     } else {
         /* The sample is two bytes.  Read both. */
         unsigned char byte_pair[2];
@@ -124,7 +126,7 @@ pgm_readpgmrow(FILE* const file, gray* const grayrow,
     case PGM_FORMAT: {
         int col;
         for (col = 0; col < cols; ++col) {
-            grayrow[col] = pbm_getint(file);
+            grayrow[col] = pm_getuint(file);
 #ifdef DEBUG
             if (grayrow[col] > maxval)
                 pm_error( "value out of bounds (%u > %u)", 
@@ -193,6 +195,11 @@ pgm_check(FILE * file, const enum pm_check_type check_type,
           const int format, const int cols, const int rows, const int maxval,
           enum pm_check_code * const retval_p) {
 
+    if (rows < 0)
+        pm_error("Invalid number of rows passed to pgm_check(): %d", rows);
+    if (cols < 0)
+        pm_error("Invalid number of columns passed to pgm_check(): %d", cols);
+    
     if (check_type != PM_CHECK_BASIC) {
         if (retval_p) *retval_p = PM_CHECK_UNKNOWN_TYPE;
     } else if (PGM_FORMAT_TYPE(format) == PBM_TYPE) {

@@ -11,7 +11,9 @@
 */
 
 #include <string.h>
+
 #include "pbm.h"
+#include "nstring.h"
 
 
 static void
@@ -46,7 +48,7 @@ generate_name(char filename_arg[], char * const name) {
       while (filename_arg[arg_index] != '\0' 
              && filename_arg[arg_index] != '.') {
         const char filename_char = filename_arg[arg_index++];
-        name[name_index++] = isalnum(filename_char) ? filename_char : '_';
+        name[name_index++] = ISALNUM(filename_char) ? filename_char : '_';
       }
       name[name_index] = '\0';
     }

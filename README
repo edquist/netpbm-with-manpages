@@ -70,31 +70,8 @@ The user manual is not in the source code package.  It is available online
 at <http://netpbm.sourceforge.net/doc> and you can download it from there.
 See the file doc/USERDOC for details.
 
-A prebuilt version for Cygwin (Windows) is at 
-
-  <ftp://ftp.uni-erlangen.de/pub/pc/gnuwin32/cygwin/porters/Humblet_Pierre_A/V1.1>
-Contact Pierre A. Humblet <Pierre.Humblet@ieee.org>.
-
-A prebuilt version for DJGPP/GNU (DOS/Windows) is maintained by Mariano 
-Alvarez Fernandez <malfer@teleline.es>.  See 
-  <http://www.terra.es/personal/malfer/netpbm/netpbm.htm>.
-
-A prebuilt version for Windows using Mingw32 and GNU Bash is
-distributed by the GnuWin32 Project.  See
-<http://gnuwin32.sourceforge.net/packages/netpbm.htm>.
-
-You can find prebuilt versions for various Linux systems, in RPM
-format, via Rpmfind:
-<http://www.rpmfind.net/linux/rpm2html/search.php?query=netpbm>.
-
-A prebuilt version for Solaris is at
-<http://www.ibiblio.org/pub/packages/solaris/sparc/>.  Contact
-mark@ibiblio.org.
-
-A prebuilt version for Irix is available at <http://freeware.sgi.com>.
-
-Check out <http://freshmeat.net> to see if the distribution has changed
-since this file was written.
+A list of prebuilt Netpbm distributions is on the <a
+href=http://netpbm.sourceforge.net>Netpbm website</a>.
 
 
 PREREQUISITES
@@ -123,7 +100,7 @@ library.  You can get it from http://www.libtiff.org.
 To build ppmtojpeg or jpegtopnm, you need the JPEG/JFIF library from
 the Independent JPEG Group (IJG).  You can get it at
 ftp://ftp.uu.net/graphics/jpeg.  See http://www.ijg.org for more
-information.  You need Release 6 or better.  With Release 5, Netpbm
+information.  You need Release 6b or better.  With earlier releases, Netpbm
 build fails with undefined jpeg symbols.  The basic JPEG library installation
 procedure installs only the runtime part of the package -- you nee the
 development part as well, so run 'make install-lib'.  The JPEG library 

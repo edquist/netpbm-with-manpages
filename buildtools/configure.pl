@@ -80,6 +80,7 @@ sub getPlatform() {
     print("openbsd  OpenBSD\n");
     print("freebsd  FreeBSD\n");
     print("osx      Darwin or Mac OS X\n");
+    print("amiga    Amiga\n");
     print("unixware Unixware\n");
     print("sco      SCO OpenServer\n");
     print("beos     BeOS\n");
@@ -95,6 +96,8 @@ sub getPlatform() {
         $default = "win";
     } elsif ($OSNAME eq "freebsd") {
         $default = "freebsd";
+    } elsif ($OSNAME eq "amigaos") {
+        $default = "amiga";
     }
     # OK - if you know what $OSNAME is on any other platform, send me a patch!
 
@@ -139,6 +142,7 @@ sub getPlatform() {
                     "unixware" => "UNIXWARE",
                     "sco"      => "SCO",
                     "osx"      => "DARWIN",
+                    "amiga"    => "AMIGA",
                     "none"     => "NONE"
                     );
 
@@ -323,9 +327,6 @@ sub getJpegLibrary(@) {
         if ($response ne "none") {
             $jpeglib = $response;
         }
-        if (defined($jpeglib) and $jpeglib =~ m{/} and !-f($jpeglib)) {
-            printf("WARNING: No regular file named '$jpeglib' exists.\n");
-        }
     }
     my $jpeghdr_dir;
     if (defined($jpeglib)) {
@@ -365,9 +366,6 @@ sub getPngLibrary(@) {
         if ($response ne "none") {
             $pnglib = $response;
         }
-        if (defined($pnglib) and $pnglib =~ m{/} and !-f($pnglib)) {
-            printf("WARNING: No regular file named '$pnglib' exists.\n");
-        }
     }
     my $pnghdr_dir;
     if (defined($pnglib)) {
@@ -381,9 +379,6 @@ sub getPngLibrary(@) {
 
         if ($response ne "default") {
             $pnghdr_dir = $response;
-        }
-        if (defined($pnghdr_dir) and !-d($pnghdr_dir)) {
-            printf("WARNING: No directory named '$pnghdr_dir' exists.\n");
         }
     }
     return($pnglib, $pnghdr_dir);
@@ -404,9 +399,6 @@ sub getZLibrary(@) {
         if ($response ne "none") {
             $zlib = $response;
         }
-        if (defined($zlib) and $zlib =~ m{/} and !-f($zlib)) {
-            printf("WARNING: No regular file named '$zlib' exists.\n");
-        }
     }
     my $zhdr_dir;
     if (defined($zlib)) {
@@ -420,9 +412,6 @@ sub getZLibrary(@) {
         
         if ($response ne "default") {
             $zhdr_dir = $response;
-        }
-        if (defined($zhdr_dir) and !-d($zhdr_dir)) {
-            printf("WARNING: No directory named '$zhdr_dir' exists.\n");
         }
     }
     return($zlib, $zhdr_dir);
@@ -589,6 +578,67 @@ sub gnuOptimizeOpt() {
 }
 
 
+
+sub needLocal($) {
+#-----------------------------------------------------------------------------
+#  Return wether or not /usr/local paths must be added to compiles and
+#  links.  In a properly configured system, those paths should be in
+#  the compiler and linker default search paths, e.g. the compiler
+#  should search /usr/local/include and then /usr/include without any
+#  -I options needed.  But we've seen some systems where it isn't.
+#-----------------------------------------------------------------------------
+    my ($platform) = @_;
+
+    my $needLocal;
+    
+    if ($platform eq "netbsd" || $platform eq "openbsd") {
+        $needLocal = $TRUE;
+    } else {
+        $needLocal = $FALSE;
+    }
+    return $needLocal;
+}
+
+
+
+sub validateLibraries(@) {
+    my @libList = @_;
+#-----------------------------------------------------------------------------
+#  Check each library name in the list @libList for viability.
+#-----------------------------------------------------------------------------
+    foreach my $libname (@libList) {
+        if (defined($libname)) {
+            if ($libname =~ m{/} and !-f($libname)) {
+                print("WARNING: No regular file named '$libname' exists.\n");
+            } elsif (!($libname =~ m{ .* \. (so|a|sa|sl|dll|dylib) $ }x)) {
+                print("WARNING: The library name '$libname' does not have " .
+                      "a conventional suffix (.so, .a, .dll, etc.)\n");
+            }
+        }
+    }
+}
+
+
+
+sub warnJpegTiffDependency($$) {
+    my ($jpeglib, $tifflib) = @_;
+
+    if (defined($tifflib) && !defined($jpeglib)) {
+        print("WARNING: You say you have a Tiff library, " .
+              "but no Jpeg library.\n");
+        print("Sometimes the Tiff library prerequires the " .
+              "Jpeg library.  If \n");
+        print("that is the case on your system, you will " .
+              "have some links fail with\n");
+        print("missing 'jpeg...' symbols.  If so, rerun " .
+              "Configure and say you\n");
+        print("have no Tiff library either.\n");
+        print("\n");
+    }
+}
+
+
+
 sub tmpdir() {
 # This is our approximation of File::Spec->tmpdir(), which became part of
 # basic Perl some time after Perl 5.005_03.
@@ -652,18 +702,86 @@ sub chooseTestCompiler($) {
 
 
 
-sub printJpegIncludeWarning() {
+sub testCompileJpeglibH($$) {
+    my ($cc, $cflags) = @_;
+#-----------------------------------------------------------------------------
+#  Do a test compile to see if we can see jpeglib.h.
+#-----------------------------------------------------------------------------
+    my ($cFile, $cFileName) = tempFile(".c");
+
+    print $cFile ("#include <ctype.h>\n");
+    print $cFile ("#include <stdio.h>\n");
+    print $cFile ("#include <jpeglib.h>\n");
+    
+    my ($oFile, $oFileName) = tempFile(".o");
+    # Note: we tried using /dev/null for the output file and got complaints
+    # from the Sun compiler that it has the wrong suffix.  2002.08.09.
+    
+    my $compileCommand = "$cc -c -o$oFileName $cflags $cFileName";
+    print ("Doing test compile: $compileCommand\n");
+    my $rc = system($compileCommand);
+    
+    unlink($oFileName);
+    close($oFile);
+    unlink($cFileName);
+    close($cFile);
+
+    return ($rc == 0);
+}
+
+
+
+sub testCompileJpegMarkerStruct($$) {
+    my ($cc, $cflags) = @_;
+#-----------------------------------------------------------------------------
+#  Do a test compile to see if struct jpeg_marker_struct is defined in 
+#  jpeglib.h.  Assume it is already established that the compiler works
+#  and can find jpeglib.h.
+#-----------------------------------------------------------------------------
+    my ($cFile, $cFileName) = tempFile(".c");
+
+    print $cFile ("#include <ctype.h>\n");
+    print $cFile ("#include <stdio.h>\n");
+    print $cFile ("#include <jpeglib.h>\n");
+    print $cFile ("struct jpeg_marker_struct test;");
+    
+    my ($oFile, $oFileName) = tempFile(".o");
+    # Note: we tried using /dev/null for the output file and got complaints
+    # from the Sun compiler that it has the wrong suffix.  2002.08.09.
+    
+    my $compileCommand = "$cc -c -o$oFileName $cflags $cFileName";
+    print ("Doing test compile: $compileCommand\n");
+    my $rc = system($compileCommand);
+    
+    unlink($oFileName);
+    close($oFile);
+    unlink($cFileName);
+    close($cFile);
+
+    return ($rc == 0);
+}
+
+
+
+sub printJpegIncludeWarning($) {
+
+    my ($jpeg_hdr_dir) = @_;
 
     print("WARNING: You said the compile-time part of the JPEG library " .
           "(the header\n");
-    print("files) is in the compiler's default search path, but a test " .
-          "compile failed\n");
+    print("files) is in ");
+
+    if (defined($jpeg_hdr_dir)) {
+        print("directory '$jpeg_hdr_dir', ");
+    } else {
+        print("the compiler's default search path, ");
+    }
+    print("but a test compile failed\n");
     print("to confirm that.  If your configuration is exotic, the test " .
           "compile might\n");
     print("just be wrong, but otherwise the Netpbm build will fail.\n");
     print("\n");
-    print("To fix this, either install the JPEG library in the default " .
-          "search path\n");
+    print("To fix this, either install the JPEG library there \n");
     print("or re-run Configure and answer the question about the JPEG " .
           "library\n");
     print("differently.\n");
@@ -672,9 +790,25 @@ sub printJpegIncludeWarning() {
 
 
 
-sub testJpegHdrDefaultPath($) {
+sub printOldJpegWarning() {
+    print("WARNING: Your JPEG library appears to be too old for Netpbm.\n");
+    print("We base this conclusion on the fact that jpeglib.h apparently\n");
+    print("does not define struct jpeg_marker_struct.\n");
+    print("If the JPEG library is not Independent Jpeg Group's Version 6b\n");
+    print("or better, the Netpbm build will fail when it attempts to build\n");
+    print("the parts that use the JPEG library.\n");
+    print("\n");
+    print("If your configuration is exotic, this test may just be wrong.\n");
+    print("Otherwise, either upgrade your JPEG library or re-run Configure\n");
+    print("and say you don't have a JPEG library.\n");
+    print("\n");
+}
 
-    my ($compiler) = @_;
+
+
+sub testJpegHdr($$$) {
+
+    my ($compiler, $needLocal, $jpeg_hdr_dir) = @_;
 
     my $cc = chooseTestCompiler($compiler);
 
@@ -687,42 +821,40 @@ sub testJpegHdrDefaultPath($) {
         } else {
             $cflags = "";
         }
-        my ($cFile, $cFileName) = tempFile(".c");
 
-        print $cFile ("#include <ctype.h>\n");
-        print $cFile ("#include <stdio.h>\n");
-        print $cFile ("#include <jpeglib.h>\n");
+        if (defined($jpeg_hdr_dir)) {
+            $cflags .= "-I$jpeg_hdr_dir";
+        }
 
-        my ($oFile, $oFileName) = tempFile(".o");
-        # Note: we tried using /dev/null for the output file and got complaints
-        # from the Sun compiler that it has the wrong suffix.  2002.08.09.
+        if ($needLocal) {
+            $cflags .= "-I/usr/local/include";
+        }
         
-        my $compileCommand = "$cc -c -o$oFileName $cflags $cFileName";
-        print ("Doing test compile: $compileCommand\n");
-        my $rc = system($compileCommand);
+        my $success = testCompileJpeglibH($cc, $cflags);
 
-        unlink($oFileName);
-        close($oFile);
-        unlink($cFileName);
-        close($cFile);
-
-        if ($rc != 0) {
+        if (!$success) {
             print("\n");
-            printJpegIncludeWarning();
+            printJpegIncludeWarning($jpeg_hdr_dir);
+        } else {
+            # We can get to something named jpeglib.h, but maybe it's an old
+            # version we can't use.  Check it out.
+            my $success = testCompileJpegMarkerStruct($cc, $cflags);
+            if (!$success) {
+                print("\n");
+                printOldJpegWarning();
+            }
         }
     }
 }
 
 
 
-sub testConfiguration($$$) {
+sub testConfiguration($$$$) {
 
-    my ($compiler, $jpeglib, $jpeg_hdr_dir) = @_;
+    my ($compiler, $needLocal, $jpeglib, $jpeg_hdr_dir) = @_;
     
     if (defined($jpeglib)) {
-        if (!defined($jpeg_hdr_dir)) {
-            testJpegHdrDefaultPath($compiler);
-        }
+        testJpegHdr($compiler, $needLocal, $jpeg_hdr_dir);
     }
 }
 
@@ -791,7 +923,8 @@ my $netpbmlib_runtime_path;
     # Undefined if the default from Makefile.config.in is acceptable.
 
 if ($platform eq "SOLARIS" or $platform eq "IRIX" or
-    $platform eq "DARWIN" or $platform eq "NETBSD") {
+    $platform eq "DARWIN" or $platform eq "NETBSD" or
+    $platform eq "AMIGA") {
     print("Where will the Netpbm shared library reside once installed?\n");
     print("Enter 'default' if it will reside somewhere that the shared\n");
     print("library loader will find them automatically.  Otherwise, \n");
@@ -961,7 +1094,11 @@ print("\n");
 # We should add the JBIG and URT libraries here too.  They're a little
 # more complicated because there are versions shipped with Netpbm.
 
-testConfiguration($compiler, $jpeglib, $jpeghdr_dir);
+validateLibraries($jpeglib, $tifflib, $pnglib, $zlib);
+
+warnJpegTiffDependency($jpeglib, $tifflib);
+
+testConfiguration($compiler, needLocal($platform), $jpeglib, $jpeghdr_dir);
 
 #******************************************************************************
 #
@@ -1144,18 +1281,20 @@ if ($platform eq "GNU") {
 } elsif ($platform eq "NETBSD") {
     push(@Makefile_config, "LINKERISGCC = Y\n");
     push(@Makefile_config, 'CFLAGS_SHLIB = -fpic', "\n");
-    push(@Makefile_config, "\n");
 } elsif ($platform eq "OPENBSD") {
     # vedge@vedge.com.ar says on 2001.04.29 that there are a ton of 
     # undefined symbols in the Fiasco stuff on OpenBSD.  So we'll just
     # cut it out of the build until someone feels like fixing it.
-    push(@Makefile_config, 'BUILD_FIASCO = N', "\n");
+    push(@Makefile_config, "BUILD_FIASCO = N\n");
 } elsif ($platform eq "FREEBSD") {
     # Information from "alexus" <alexus@alexus.org> on 02.10.14 that
     # /usr/local/lib is not in FreeBSD's linker's default search path,
     # but that's where e.g. the JPEG library normally resides.  This is
     # probably a FreeBSD bug.
     push(@Makefile_config, "LDFLAGS = -L/usr/local/lib\n");
+} elsif ($platform eq "AMIGA") {
+    push(@Makefile_config, "LINKERISGCC = Y\n");
+    push(@Makefile_config, "CFLAGS = -m68020-60 -ffast-math -mstackextend\n");
 } elsif ($platform eq "UNIXWARE") {
     # Nothing to do.
 } elsif ($platform eq "SCO") {
@@ -1185,17 +1324,16 @@ if ($platform eq "GNU") {
     die ("Internal error: invalid value for \$platform: '$platform'\n");
 }
 
+if (needLocal($platform)) {
+    push(@Makefile_config, "CFLAGS += /usr/local/include");
+    push(@Makefile_config, "LDFLAGS += /usr/local/lib");
+}
 
 my $flex_result = `flex --version`;
 if (!$flex_result) {
-    # System doesn't have 'flex'.  Maybe 'lex' will work; we don't really
-    # know yet.  2001.05.16.
-
-    # lex may work; we don't really know yet.  Schwarb Manfred reports
-    # that it compiles OK, but with warnings, on Solaris.  Solaris Lex
-    # has a -e option that eliminates the lex warnings, but causes
-    # compiler warnings.  AIX and Flex don't have a -e option.
-    # -Bryan 2001.05.16.
+    # System doesn't have 'flex'.  Maybe 'lex' will work.  See the
+    # make rules for Thinkjettopbm for information on our experiences
+    # with Lexes besides Flex.
 
     print("\n");
     print("Using 'lex' as the pattern matcher generator, since we cannot\n");

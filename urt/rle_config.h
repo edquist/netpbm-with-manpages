@@ -90,21 +90,6 @@ extern char *getenv();
 
 #endif /* USE_STDLIB_H */
 
-#ifdef USE_STRING_H
-    /* SYS V string routines. */
-#   include <string.h>
-#   define index strchr
-#   define rindex strrchr
-#else
-    /* BSD string routines. */
-#   include <strings.h>
-/* Really, should define USE_STRING_H if __STDC__, but be safe. */
-#ifdef __STDC__
-#   define index strchr
-#   define rindex strrchr
-#endif /* __STDC__ */
-#endif /* USE_STRING_H */
-
 #ifdef NEED_BSTRING
     /* From bstring.c. */
     /*****************************************************************

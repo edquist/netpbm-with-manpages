@@ -19,7 +19,8 @@ tools to Pbmplus.
 In 1991, Jef added a variety of programs and code contributed by the
 user community, and then stopped maintaining Pbmplus.  Jef never
 formally renounced support for it, but simply didn't get around to
-distributing any updates for over a year.
+distributing any updates for over a year following his final December
+10, 1991 release.
 
 In 1993, Netpbm was developed to replace Pbmplus.  Netpbm was nothing
 more than a new release of Pbmplus, and named for the fact that people
@@ -80,22 +81,66 @@ of Netpbm it related to.  All documentation was converted to HTML.
 CHANGE HISTORY 
 --------------
 
+03.01.08 BJH  Release 10.13
+
+              Ppmrainbow:  Add -norepeat option.
+
+              Configure: Add -I/usr/local/include and -I/usr/local/lib to
+              OpenBSD and NetBSD compiles and links.
+
+              Add some protection against Netpbm images that indicate
+              dimensions too big to process without arithmetic overflow.
+
+              Add PKGDIR_DEFAULT Makefile.config variable.
+
+              Configure: Test for old JPEG library without jpeg_marker_struct.
+
+              Add pm_system().
+
+              thinkjettopbm: works with Solaris Lex.
+              
+              Replace isdigit() with ISDIGIT(), etc.
+
+              ppmtompeg: Check for missing YUV_SIZE option with 
+              -combine_frames and -combine_gops.
+
+              ppmtompeg: fix buffer overrun with invalid message received
+              by slave processor.
+
+              pnmnorm: malloc histogram array instead of using stack
+              variable to avoid stack overflow.
+
+              tifftopnm: handle 32 bits per sample -- Use upper 16 bits.
+
+              tifftopnm: add -byrow.
+
+              Change make variable from INCLUDE to INCLUDES to avoid collision
+              with Cygwin environment variable.
+
+              Add pamflip: replacement of pnmflip.  Does PAM images and has
+              -xform option.
+
+              pamseq: Fix crash/memory corruption.
+
+              pamseq: Remove debugging statement.
+
+              Add pamlookup.
+              
+              pamarith:  Add -compare operator.
+
 02.11.09 BJH  Release 10.12
               
-              Fix ppmtompeg build error due to broken C library header files
-              on SunOS.
+              Add pamtojp2k, jp2ktopam.
+
+              pnmtotiff: add test for seekable output.
 
               pnmflip: use packed PBM format to save memory.  Thanks
               Ivan Karski <karski@nym.alias.net>.
 
-              add pamtojp2k, jp2ktopam.
-
-              fix multiple definition problem with pm_plain_output.
-
               thinkjettopbm: replace getopt with shhopt to avoid header file
               problem (getopt.h) on some systems.
 
-              ppmtompeg: fix build failure with NETWORKLD=NONE.
+              fix multiple definition problem with pm_plain_output.
 
               pgmminkowski, pgmmorphconv: fix bug: programs missing.  These
               were formally added in 10.0, but the code never actually went in.
@@ -105,11 +150,14 @@ CHANGE HISTORY
               tgatoppm: fix segfault in option processing from recent
               option processor change.
 
-              pnmtotiff: add test for seekable output.
-
               Slight correction to coefficients in pnm_YCbCrtuple.
 
               Add pnm_YCbCr_to_rgbtuple() to libnetpbm.
+
+              ppmtompeg: fix build failure with NETWORKLD=NONE.
+
+              ppmtompeg: fix build error due to broken C library header files
+              on SunOS.
 
               Fix missing alias symlinks in merge build.
 

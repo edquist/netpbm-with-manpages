@@ -18,11 +18,11 @@ else
   JPEGLIBX = $(JPEGLIB)
 endif
 
-INCLUDE = -I$(SRCDIR)/$(SUBDIR)/headers 
+INCLUDES = -I$(SRCDIR)/$(SUBDIR)/headers 
 
 ifneq ($(JPEGHDR_DIR),NONE)
   ifneq ($(JPEGHDR_DIR)x,x)
-    INCLUDE += -I$(JPEGHDR_DIR)
+    INCLUDES += -I$(JPEGHDR_DIR)
   endif
 endif
 
@@ -56,7 +56,7 @@ MERGE_OBJECTS = ppmtompeg.o2 $(NONMAIN_OBJS)
 MP_INCLUDE = mproto.h mtypes.h huff.h bitio.h
 MP_MISC = Makefile huff.table parse_huff.pl
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h nstring.h
 
 BINARIES = ppmtompeg
 MERGEBINARIES = $(BINARIES)

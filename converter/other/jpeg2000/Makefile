@@ -7,9 +7,9 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-INCLUDE =
+INCLUDES =
 ifneq ($(JASPERHDR_DIR),NONE)
-  INCLUDE += -I$(JASPERHDR_DIR)
+  INCLUDES += -I$(JASPERHDR_DIR)
 endif
 
 ifneq ($(JASPERHDR_DIR),NONE)

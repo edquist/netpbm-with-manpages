@@ -19,12 +19,12 @@ else
 EXTRA_STATICLIB =
 endif
 
-LIBOBJECTS = libpm.o bitio.o colorname.o \
-	libpbm1.o libpbm2.o libpbm3.o libpbm4.o libpbm5.o \
+LIBOBJECTS = libpm.o fileio.o bitio.o colorname.o \
+	libpbm1.o libpbm2.o libpbm3.o libpbm5.o \
 	libpgm1.o libpgm2.o \
 	libppm1.o libppm2.o libppmcmap.o libppmcolor.o libppmd.o \
 	libppmfloyd.o \
-	libpnm1.o libpnm2.o libpnm3.o libpam.o libpammap.o
+	libpnm1.o libpnm2.o libpnm3.o libpam.o libpammap.o libsystem.o
 
 ifneq (${VMS}x,x)
 LIBOBJECTS += libpbmvms.o
@@ -41,12 +41,12 @@ INTERFACE_HEADERS =  pm.h pbm.h bitio.h pbmfont.h \
 
 DATAFILES = rgb.txt
 
-HEADERLINKS = pm_config.h version.h compile.h shhopt.h
+HEADERLINKS = pm_config.h version.h compile.h shhopt.h nstring.h
 
 .PHONY: all
 all: libnetpbm extra_staticlib
 
-INCLUDE = -I$(SRCDIR)/$(SUBDIR) -I.
+INCLUDES = -I$(SRCDIR)/$(SUBDIR) -I.
 
 SUBDIRS = util
 
@@ -69,7 +69,7 @@ extra_staticlib: $(EXTRA_STATICLIB)
 
 $(LIBOBJECTS): %.o: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c $(INCLUDE) $(CFLAGS) $(CFLAGS_SHLIB) $(CADD) -o $@ $<
+	$(CC) -c $(INCLUDES) $(CFLAGS) $(CFLAGS_SHLIB) $(CADD) -o $@ $<
 
 MAJ = $(NETPBM_MAJOR_RELEASE)
 MIN = $(NETPBM_MINOR_RELEASE)

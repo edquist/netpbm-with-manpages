@@ -23,6 +23,8 @@
 
 #include <string.h>
 
+#include "nstring.h"
+
 #include "types.h"
 #include "macros.h"
 #include "error.h"
@@ -436,7 +438,7 @@ get_input_image_name (char const * const *templptr, unsigned ith_image)
 	 strcpy (prefix, template);
 	 prefix [s - template] = '\0';
    
-	 for (s2 = ++s, n_digits = 0; isdigit (*s2); s2++, n_digits++)
+	 for (s2 = ++s, n_digits = 0; ISDIGIT (*s2); s2++, n_digits++)
 	    ;
 	 if (sscanf (s, "%d", &dummy) == 0 || dummy < 0)
 	    error ("Input name template conversion failure.\n"
@@ -447,7 +449,7 @@ get_input_image_name (char const * const *templptr, unsigned ith_image)
 	    error ("Input name template conversion failure.\n"
 		   "Check spelling of template.");
    
-	 for (s = s2; isdigit (*s2); s2++)
+	 for (s = s2; ISDIGIT (*s2); s2++)
 	    ;
 	 if (sscanf (s, "%d", &dummy) == 0 || dummy < 0)
 	    error ("Input name template conversion failure.\n"
@@ -456,7 +458,7 @@ get_input_image_name (char const * const *templptr, unsigned ith_image)
 	 
 	 if (*s2 == '+' || *s2 == '-') 
 	 {
-	    for (s = s2++; isdigit (*s2); s2++)
+	    for (s = s2++; ISDIGIT (*s2); s2++)
 	       ;
 	    if (sscanf (s, "%d", &increment) == 0)
 	       error ("Input name template conversion failure.\n"
@@ -676,7 +678,7 @@ video_coder (char const * const *image_template, bitfile_t *output,
 static frame_type_e
 pattern2type (unsigned frame, const char *pattern)
 {
-    int tmp = toupper (pattern [frame % strlen (pattern)]);
+    int tmp = TOUPPER (pattern [frame % strlen (pattern)]);
     frame_type_e retval;
 
     switch (tmp)

@@ -83,7 +83,10 @@ res_60x72()
 	bit		*bitrows[LOW_RES_ROWS], *bP[LOW_RES_ROWS];
 	char		*stripe, *sP;
 
-	stripe = malloc(cols);
+	stripe = malloc(cols * sizeof(stripe[0]));
+    if (stripe == NULL)
+        pm_error("Unable to allocate %u bytes for a stripe buffer.",
+                 cols * sizeof(stripe[0]));
 	for (i = 0; i < LOW_RES_ROWS; ++i)
 		bitrows[i] = pbm_allocrow(cols);
 	printf("\033A\010");		/* '\n' = 8/72 */
@@ -116,7 +119,10 @@ res_120x144()
 	bit		*bitrows[HIGH_RES_ROWS], *bP[HIGH_RES_ROWS];
 	char		*stripe, *sP;
 
-	stripe = malloc(cols);
+	stripe = malloc(cols * sizeof(stripe[0]));
+    if (stripe == NULL)
+        pm_error("Unable to allocate %u bytes for a stripe buffer.",
+                 cols * sizeof(stripe[0]));
 	for (i = 0; i < HIGH_RES_ROWS; ++i)
 		bitrows[i] = pbm_allocrow(cols);
 	printf("\0333\001");			/* \n = 1/144" */

@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include "version.h"
 #include "compile.h"
+#include "nstring.h"
 #include "shhopt.h"
 #include "pm.h"
 #include <stdarg.h>
@@ -180,9 +181,9 @@ pm_keymatch(char *       const strarg,
         c2 = *keyword++;
         if ( c2 == '\0' )
             return 0;
-        if ( isupper( c1 ) )
+        if ( ISUPPER( c1 ) )
             c1 = tolower( c1 );
-        if ( isupper( c2 ) )
+        if ( ISUPPER( c2 ) )
             c2 = tolower( c2 );
         if ( c1 != c2 )
             return 0;

@@ -9,6 +9,8 @@
 
 ******************************************************************************/
 
+#include <string.h>
+
 #include "pam.h"
 #include "shhopt.h"
 #include "nstring.h"

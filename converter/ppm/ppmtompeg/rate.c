@@ -48,6 +48,7 @@
  * HEADER FILES *
  *==============*/
 
+#include <sys/types.h>
 #include <sys/times.h>
 #include "all.h"
 #include "mtypes.h"

@@ -26,6 +26,7 @@
  */
 
 #include "rle.h"
+#include <string.h>
 #include <stdio.h>
 
 #ifdef	USE_TIME_H

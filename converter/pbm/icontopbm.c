@@ -18,17 +18,17 @@
 #define BitmapSize(width, height) (((((width) + 15) >> 3) &~ 1) * (height))
 
 static void
-ReadIconFile(FILE * const file, 
-             int * const width, 
-             int * const height, 
-             short unsigned int ** const data) {
+ReadIconFile(FILE *                const file, 
+             int *                 const widthP, 
+             int *                 const heightP, 
+             short unsigned int ** const dataP) {
 
     char variable[80+1];
     int ch;
     int status, value, i, data_length, gotsome;
 
     gotsome = 0;
-    *width = *height = -1;
+    *widthP = *heightP = -1;
     for ( ; ; )
     {
         while ( ( ch = getc( file ) ) == ',' || ch == '\n' || ch == '\t' ||
@@ -53,12 +53,12 @@ ReadIconFile(FILE * const file,
 
         if ( strcmp( variable, "Width" ) == 0 )
         {
-            *width = value;
+            *widthP = value;
             gotsome = 1;
         }
         else if ( strcmp( variable, "Height" ) == 0 )
         {
-            *height = value;
+            *heightP = value;
             gotsome = 1;
         }
         else if ( strcmp( variable, "Depth" ) == 0 )
@@ -81,23 +81,23 @@ ReadIconFile(FILE * const file,
         }
     }
 
-    if ( *width <= 0 )
-        pm_error( "invalid width: %d", *width );
-    if ( *height <= 0 )
-        pm_error( "invalid height: %d", *height );
+    if ( *widthP <= 0 )
+        pm_error( "invalid width (must be positive): %d", *widthP );
+    if ( *heightP <= 0 )
+        pm_error( "invalid height (must be positive): %d", *heightP );
 
-    data_length = BitmapSize( *width, *height );
-    *data = (short unsigned int *) malloc( data_length );
-    if ( *data == NULL )
+    data_length = BitmapSize( *widthP, *heightP );
+    *dataP = (short unsigned int *) malloc( data_length );
+    if ( *dataP == NULL )
         pm_error( "out of memory" );
     data_length /= sizeof( short );
     
     for ( i = 0 ; i < data_length; i++ )
     {
         if ( i == 0 )
-            status = fscanf( file, " 0x%4hx", *data );
+            status = fscanf( file, " 0x%4hx", *dataP );
         else
-            status = fscanf( file, ", 0x%4hx", *data + i );
+            status = fscanf( file, ", 0x%4hx", *dataP + i );
         if ( status != 1 )
             pm_error( "error 4 scanning bits item" );
     }

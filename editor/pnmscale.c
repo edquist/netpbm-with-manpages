@@ -14,6 +14,8 @@
 */
  
 #include <math.h>
+#include <string.h>
+
 #include "pnm.h"
 #include "shhopt.h"
 

@@ -23,7 +23,9 @@
 */
 
 #include <string.h>
+
 #include "pgm.h"
+#include "nstring.h"
 
 #define SBIG_HEADER_LENGTH  2048      /* File header length */
 
@@ -38,8 +40,8 @@ static void looseCanon(cp)
     char c;
     
     while ((c = *cp++) != 0) {
-	if (!isspace(c)) {
-	    if (isupper(c)) {
+	if (!ISSPACE(c)) {
+	    if (ISUPPER(c)) {
 		c = tolower(c);
 	    }
 	    *op++ = c;

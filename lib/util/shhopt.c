@@ -27,6 +27,7 @@
 #include <limits.h>
 #include <errno.h>
 
+#include "nstring.h"
 #include "shhopt.h"
 
 /*-----------------------------------------------------------------------+
@@ -447,7 +448,7 @@ optParseOptions(int *argc, char *argv[], optStruct opt[], int allowNegNum)
 	    break;
 	}
 
-	if (allowNegNum && argv[ai][0] == '-' && isdigit(argv[ai][1])) {
+	if (allowNegNum && argv[ai][0] == '-' && ISDIGIT(argv[ai][1])) {
 	    ++ai;
 	    continue;
 	} else if (strncmp(argv[ai], "--", 2) == 0) {
@@ -775,7 +776,7 @@ optParseOptions3(int * const argc_p, char *argv[], const optStruct3 opt,
                 /* A dash by itself is not considered an option. */
                 ++ai;
                 tokens_consumed = 0;
-            } else if (opt.allowNegNum && isdigit(argv[ai][1])) {
+            } else if (opt.allowNegNum && ISDIGIT(argv[ai][1])) {
                 /* It's a negative number parameter, not an option */
                 ++ai;
                 tokens_consumed = 0;

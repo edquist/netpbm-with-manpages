@@ -10,9 +10,9 @@ include $(BUILDDIR)/Makefile.config
 
 OBJECTS =  matrices.o mc.o nd.o tree.o weights.o write.o
 
-INCLUDE = -I$(SRCDIR)/$(FIASCOSUBDIR) \
-	  -I$(SRCDIR)/$(FIASCOSUBDIR)/lib \
-	  -I$(SRCDIR)/$(FIASCOSUBDIR)/codec 
+INCLUDES = -I$(SRCDIR)/$(FIASCOSUBDIR) \
+	   -I$(SRCDIR)/$(FIASCOSUBDIR)/lib \
+	   -I$(SRCDIR)/$(FIASCOSUBDIR)/codec 
 
 all: libfiasco_output.a
 

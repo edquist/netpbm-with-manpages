@@ -107,7 +107,17 @@ LEX = flex
 #CFLAGS= -O3 -D_ALL_SOURCE
 #HP-UX:
 #CFLAGS= -O3 -fPIC
-
+#Amiga with GNU compiler:
+#CFLAGS= -m68020-60 -ffast-math -mstackextend 
+# You can add -noixemul for Amiga and successfully compile most of the 
+# programs.  (Of the remaining ones, if you can supply your own strtod() 
+# function, most of them will build with -noixemul).  So try building 
+# with 'make --keep-going CADD=-noixemul' first, then just 'make' to build
+# everything that failed for lack of the ixemul library in the first step.
+# That way, the parts that don't required the ixemul library won't indicate
+# a dependency on it.
+#OpenBSD:
+#CFLAGS = -I/usr/local/include
 
 # EXE is a suffix that the linker puts on any executable it generates.
 # In cygwin, this is .exe and most programs deal with its existence without
@@ -118,18 +128,6 @@ EXE =
 #EXE = .exe
   
 # linker options.  
-
-# On some systems you have to build into an executable the list of
-# directories where its dynamically linked libraries can be found at
-# run time.  This is typically done with a -R or --rpath linker
-# option.  Even on systems that don't require it, you might prefer to do
-# that rather than set up environment variables or configuration files
-# to tell the system where the libraries are.  A "Y" here means to put
-# the directory information in the executable at link time.
-
-NEED_RUNTIME_PATH = N
-# Solaris, SunOS, NetBSD:
-#NEED_RUNTIME_PATH = Y
 
 LDFLAGS =
 # Eunice users may want to use -noshare so that the executables can
@@ -147,7 +145,7 @@ LDFLAGS =
 #LDFLAGS=-L /usr/pubsw/lib
 #HP-UX:
 #LDFLAGS = -Wl,+b,/usr/pubsw/lib
-#FreeBSD:
+#FreeBSD, OpenBSD:
 #LDFLAGS = -L/usr/local/lib
 
 # Linker options for created Netpbm shared libraries.
@@ -169,7 +167,10 @@ LDSHLIB = -shared -Wl,-soname,$(SONAME)
 #Tru64:
 #LDSHLIB = -shared -expect_unresolved "*"
 #AIX:
-#LDSHLIB = ???
+# We have a report of success using LDSHLIB=-shared, but that is apparently
+# for GNU compiler/linker.  Don't know how to do a shared library with IBM
+# compiler/linker.
+#LDSHLIB = -shared
 
 # On older systems, you have to make shared libraries out of position
 # independent code, so you need -fpic or fPIC here.  (The rule is: if
@@ -208,6 +209,18 @@ CFLAGS_SHLIB =
 SHLIB_CLIB = -lc
 # SCO:
 SHLIB_CLIB =
+
+# On some systems you have to build into an executable the list of
+# directories where its dynamically linked libraries can be found at
+# run time.  This is typically done with a -R or --rpath linker
+# option.  Even on systems that don't require it, you might prefer to do
+# that rather than set up environment variables or configuration files
+# to tell the system where the libraries are.  A "Y" here means to put
+# the directory information in the executable at link time.
+
+NEED_RUNTIME_PATH = N
+# Solaris, SunOS, NetBSD:
+#NEED_RUNTIME_PATH = Y
 
 # The following variables tell where your various libraries on which
 # Netpbm depends live.  The LIBxxx variable is a full file
@@ -293,6 +306,7 @@ JPEGHDR_DIR =
 # files in /usr/include/libpng10.
 # option.
 PNGLIB = NONE
+PNGHDR_DIR =
 PNGVER = 
 #PNGLIB = libpng$(PNGVER).so
 #PNGHDR_DIR = /usr/include/libpng$(PNGVER)
@@ -359,6 +373,10 @@ VMS =
 # The following variables are used only by 'make install' (and the
 # variants of it).  Paths here don't, for example, get built into any
 # programs.
+
+# This is where everything goes when you do 'make package', unless you
+# override it by setting 'pkgdir' on the Make command line.
+PKGDIR_DEFAULT = /tmp/netpbm
 
 # File permissions for installed files.
 # Note that on some systems (e.g. Solaris), 'install' can't use the 
@@ -452,6 +470,3 @@ DLLVER =
 NETPBM_DOCURL = http://netpbm.sourceforge.net/doc/
 #For a system with no web access, but a local copy of the doc:
 #NETPBM_DOCURL = file:/usr/doc/netpbm/
-
-# This is where everything goes when you do 'make package':
-PKGDIR = /tmp/netpbm

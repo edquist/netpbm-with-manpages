@@ -18,6 +18,8 @@
 #   current directory, using files from the source directory.
 # SUBDIRS: list of subdirectories in which certain targets (e.g. 'clean')
 #   should be made recursively.
+# PKGDIR_DEFAULT: The place to put the packaged stuff for 'make package'
+#   if the user doesn't put "pkgdir=" on the Make command line.
 # OBJECTS: .o files to be built from .c files with the standard rule.
 # PORTBINARIES: list of conventional executables to be built with the standard
 #   rule
@@ -43,7 +45,7 @@
 # CFLAGS: C compiler general options
 # LD: linker command
 # LDFLAGS: linker options 
-# INCLUDE: Compiler option string to establish the search path for include
+# INCLUDES: Compiler option string to establish the search path for include
 #   files when compiling things or computing dependencies (make dep).
 # HEADERLINKS: list of Netpbm header files that compiles may use.  These
 #   files may be in any Netpbm source tree subdirectory, but only the 
@@ -51,7 +53,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 12
+NETPBM_MINOR_RELEASE = 13
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -69,7 +71,7 @@ BUNDLED_URTLIB = $(BUILDDIR)/urt/librle.a
 ifneq ($(pkgdir)x,x)
   PKGDIR = $(patsubst //%, /%, /$(pkgdir))
 else
-  PKGDIR = /tmp/netpbm
+  PKGDIR = $(PKGDIR_DEFAULT)
 endif
 
 # We build the symbolic links to header files in the current directory
@@ -78,7 +80,7 @@ version.h pm_config.h:%:$(SRCDIR)/%
 	$(SYMLINK) $< $@
 
 pm.h pbm.h pgm.h ppm.h pnm.h pam.h bitio.h pbmfont.h ppmcmap.h \
-     pammap.h colorname.h ppmfloyd.h ppmdraw.h:%:$(SRCDIR)/lib/%
+     pammap.h colorname.h ppmfloyd.h ppmdraw.h pm_system.h:%:$(SRCDIR)/lib/%
 	$(SYMLINK) $< $@
 
 nstring.h shhopt.h:%:$(SRCDIR)/lib/util/%
@@ -112,7 +114,7 @@ config:
 # Rule for objects.
 $(OBJECTS): %.o: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDE) \
+	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDES) \
 	    $(CFLAGS) $(CADD) -o $@ $<
 
 # libopt is a utility program used in the make file below.
@@ -167,7 +169,7 @@ $(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 
 %.o2: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDE) $(CFLAGS) \
+	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDES) $(CFLAGS) \
 	  "-Dmain=main_$*" \
           $(CFLAGS_MERGE) $(CADD) -o $@ $<
 
@@ -295,7 +297,7 @@ dep: $(SUBDIRS:%=%/dep) $(HEADERLINKS)
 
 # If there are no C files in the directory, this fails -- ignore it.
 # I don't know an easy way to avoid this.	
-	-$(CC) -MM -MG -I$(BUILDDIR)/$(SUBDIR) -I. $(INCLUDE) \
+	-$(CC) -MM -MG -I$(BUILDDIR)/$(SUBDIR) -I. $(INCLUDES) \
 	    *.c >Makefile.depend
 
 # Note: if I stack all these subdirectory targets into one rule, I get

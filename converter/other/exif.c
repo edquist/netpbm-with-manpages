@@ -37,6 +37,7 @@
 #endif
 
 #include "pm.h"
+#include "nstring.h"
 #include "exif.h"
 
 static double FocalplaneXRes;
@@ -397,7 +398,7 @@ static void ProcessExifDir(unsigned char * DirStart,
                     */
                     fprintf(stderr, "\"");
                     for (a=0;a<ByteCount;a++){
-                        if (isprint(((char*)ValuePtr)[a])){
+                        if (ISPRINT(((char*)ValuePtr)[a])){
                             putc(((char*)ValuePtr)[a], stderr);
                         }
                     }

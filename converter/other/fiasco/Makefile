@@ -7,7 +7,7 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-INCLUDE = \
+INCLUDES = \
 	-I$(SRCDIR)/$(SUBDIR)/codec -I$(SRCDIR)/$(SUBDIR)/input \
 	-I$(SRCDIR)/$(SUBDIR)/output -I$(SRCDIR)/$(SUBDIR)/lib \
 
@@ -28,7 +28,7 @@ OBJECTS = $(BINARIES:%=%.o) $(COMMON_OBJECTS)
 
 MERGE_OBJECTS = $(BINARIES:%=%.o2) $(COMMON_OBJECTS)  $(FIASCOLIBS)
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h nstring.h
 
 SUBDIRS = codec input output lib
 

@@ -1,50 +1,4 @@
 /* static char SCCSid[] = "@(#)mitsu.h\t\t1.3\t(SPZ)\t3/11/92\n"; */
-#include <stdio.h>
-#define FALSE 0
-#define TRUE  1
-#define mytoupper(x) (islower(x) ? toupper(x) : (x))
-
-#define HASHSIZE 2048
-#define myhash(x) ((PPM_GETR(x)*3 + PPM_GETG(x)*5 + PPM_GETB(x)*7) % HASHSIZE)
-
-typedef struct hashinfo {
-        pixel     color;
-        long      flag;
-        struct hashinfo *next;
-} hashinfo;
-
-struct mediasize {
-        char size;
-        int  maxcols, maxrows;
-};
-
-#ifdef __STDC__
-static void lineputinit(int cols, int rows, int sharpness, int enlarge, int
-                        copy, struct mediasize medias);
-static void frametransferinit(int cols, int rows, int sharpness, int enlarge,
-                              int copy, struct mediasize medias);
-static void lookuptableinit(int sharpness, int enlarge, int copy,
-                            struct mediasize medias);
-static void lookuptabledata(int cols, int rows, int enlarge,
-                            struct mediasize medias);
-static void check_and_rotate(int cols, int rows, int enlarge,
-                             struct mediasize medias);
-static void * mymalloc(long bytes);
-#define CONST const
-#else /*__STDC__*/
-static int lineputinit();
-static int lookuptableinit();
-static int lookuptabledata();
-static int frametransferinit();
-static int check_and_rotate();
-static char *mymalloc();
-#define CONST
-#endif
-
-#define cmd(arg)           fputc((arg), stdout)
-#define datum(arg)         fputc((char)(arg), stdout)
-#define data(arg,num)      fwrite((arg), sizeof(char), (num), stdout)
-
 #define MAXLUTCOL   255
 
 #define A4_MAXCOLS  1184
@@ -57,11 +11,16 @@ static char *mymalloc();
 #define ONLINE         cmd('\021')
 #define CLRMEM         cmd('\033'), cmd('Z')
 
-CONST struct mediasize MSize_User={' ',1184,1350};
-CONST struct mediasize MSize_A4  ={'0',1184,1452};
-CONST struct mediasize MSize_A   ={'1',1216,1350};
-CONST struct mediasize MSize_A4S ={'2',1184,1754};
-CONST struct mediasize MSize_AS  ={'3',1216,1650};
+struct mediasize {
+        char size;
+        int  maxcols, maxrows;
+};
+
+const struct mediasize MSize_User={' ',1184,1350};
+const struct mediasize MSize_A4  ={'0',1184,1452};
+const struct mediasize MSize_A   ={'1',1216,1350};
+const struct mediasize MSize_A4S ={'2',1184,1754};
+const struct mediasize MSize_AS  ={'3',1216,1650};
 #define MEDIASIZE(chr) cmd('\033'), cmd('#'), cmd('P'), cmd((chr).size)
 
 #define HENLARGE(enl)  cmd('\033'), cmd('&'), cmd('P'), cmd(enl), cmd('\001')

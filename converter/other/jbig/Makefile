@@ -9,9 +9,9 @@ include $(BUILDDIR)/Makefile.config
 
 LIBJBIG_OBJECTS = jbig.o jbig_tab.o
 
-INCLUDE =
+INCLUDES =
 ifneq ($(JBIGHDR_DIR),NONE)
-  INCLUDE += -I$(JBIGHDR_DIR)
+  INCLUDES += -I$(JBIGHDR_DIR)
 endif
 
 ifneq ($(JBIGHDR_DIR),NONE)

@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# ppmmargin - add a margin to a portable anymap
+# ppmmargin - add a margin to a PNM image
 #
 # Copyright (C) 1991 by Jef Poskanzer.
 #
@@ -11,10 +11,10 @@
 # documentation.  This software is provided "as is" without express or
 # implied warranty.
 
-tmp1=/tmp/pnmm1$$
-tmp2=/tmp/pnmm2$$
-tmp3=/tmp/pnmm3$$
-tmp4=/tmp/pnmm4$$
+tmp1=${TMPDIR-/tmp}/pnmm1$$
+tmp2=${TMPDIR-/tmp}/pnmm2$$
+tmp3=${TMPDIR-/tmp}/pnmm3$$
+tmp4=${TMPDIR-/tmp}/pnmm4$$
 rm -f $tmp1 $tmp2 $tmp3 $tmp4
 
 color="-gofigure"
@@ -76,7 +76,7 @@ case "$color" in
     ppmmake $color $size 1 > $tmp2
     ;;
 esac
-pnmflip -rotate90 $tmp2 > $tmp3
+pamflip -rotate90 $tmp2 > $tmp3
 
 # Cat things together.
 pnmcat -lr $tmp2 $tmp1 $tmp2 > $tmp4
