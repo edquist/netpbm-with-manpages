@@ -8,9 +8,9 @@
  */
 
 /*
- *  $Date: 2000/06/18 21:47:58 $
+ *  $Date: 2000/07/18 15:57:28 $
  *  $Author: hafner $
- *  $Revision: 5.3 $
+ *  $Revision: 5.5 $
  *  $State: Exp $
  */
 
@@ -65,7 +65,6 @@ alloc_wfa (bool_t coding)
    /*
     *  Allocate memory
     */
-
    wfa->final_distribution = Calloc (MAXSTATES, sizeof (real_t));
    wfa->level_of_state     = Calloc (MAXSTATES, sizeof (byte_t));
    wfa->domain_type        = Calloc (MAXSTATES, sizeof (byte_t));
@@ -83,6 +82,11 @@ alloc_wfa (bool_t coding)
 				     sizeof (word_t));
    wfa->wfainfo            = Calloc (1, sizeof (wfa_info_t));;
    wfa->prediction         = Calloc (MAXSTATES * MAXLABELS, sizeof (byte_t));
+
+   wfa->wfainfo->wfa_name   = NULL;
+   wfa->wfainfo->basis_name = NULL;
+   wfa->wfainfo->title 	    = strdup ("");
+   wfa->wfainfo->comment    = strdup ("");
 
    /*
     *  Initialize structure
@@ -126,6 +130,15 @@ free_wfa (wfa_t *wfa)
  *	'wfa' struct is discarded.
  */
 {
+   if (wfa->wfainfo->wfa_name)
+      Free (wfa->wfainfo->wfa_name);
+   if (wfa->wfainfo->basis_name)
+      Free (wfa->wfainfo->basis_name);
+   if (wfa->wfainfo->title)
+      Free (wfa->wfainfo->title);
+   if (wfa->wfainfo->comment)
+      Free (wfa->wfainfo->comment);
+
    Free (wfa->final_distribution);
    Free (wfa->level_of_state);
    Free (wfa->domain_type);
@@ -142,7 +155,6 @@ free_wfa (wfa_t *wfa)
    Free (wfa->delta_state);
    if (wfa->y_column)
       Free (wfa->y_column);
-
    Free (wfa);
 }
 

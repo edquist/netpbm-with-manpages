@@ -1,11 +1,12 @@
 SRCDIR = ..
+SRCSUBDIR = $(SRCDIR)/pbm
 BUILDDIR = ..
 TIFFDEF =       -DLIBTIFF
 
 include $(BUILDDIR)/Makefile.config
 
 
-INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/shhopt
+INCLUDE = -I$(SRCDIR)/shhopt
 
 # Shared library naming
 LIBROOT = pbm
@@ -75,11 +76,17 @@ install.lib: install.lib.common
 install.man: install.man.common
 	$(MAKE) -C pbmtoppa install.man
 
+HEADERLINKS = pbmplus.h version.h compile.h
+
 include $(SRCDIR)/Makefile.common
 
-# Don't use $(SRCDIR) in the target below because Makefile.dep doesn't !
-../compile.h: 
-	$(MAKE) -C $(SRCDIR) compile.h
+# Note that we create a new compile.h only for the first make after a
+# make clean.  This is good enough.  We used to do stamp-date for
+# every build of "all" from the Netpbm top directory, but nowhere
+# else, so it was really sloppy.
+
+compile.h:
+	$(SRCDIR)/stamp-date
 
 $(BUILDDIR)/shhopt/shhopt.o:
 	cd ../shhopt; $(MAKE) shhopt.o

@@ -8,9 +8,9 @@
  */
 
 /*
- *  $Date: 2000/06/14 20:50:51 $
+ *  $Date: 2000/10/22 10:44:48 $
  *  $Author: hafner $
- *  $Revision: 5.1 $
+ *  $Revision: 5.3 $
  *  $State: Exp $
  */
 
@@ -26,7 +26,9 @@ typedef struct video
    unsigned  future_display;		/* number of a future frame */
    unsigned  display;			/* current display number */
    image_t  *frame;			/* current frame */
+   image_t  *sframe;			/* current smoothed frame */
    image_t  *future;			/* future reference */
+   image_t  *sfuture;			/* future (smmothed) reference */
    image_t  *past ;			/* past reference */
    wfa_t    *wfa;			/* current wfa */
    wfa_t    *wfa_future;		/* future wfa */
@@ -47,7 +49,7 @@ typedef struct dectimer
 
 image_t *
 get_next_frame (bool_t store_wfa, int enlarge_factor,
-		unsigned smoothing, const char *reference_frame,
+		int smoothing, const char *reference_frame,
 		format_e format, video_t *video, dectimer_t *timer,
 		wfa_t *orig_wfa, bitfile_t *input);
 image_t *

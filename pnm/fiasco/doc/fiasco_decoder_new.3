@@ -1,4 +1,4 @@
-.\" $Id: fiasco_decoder_new.3,v 1.3 2000/06/14 19:26:10 hafner Exp $
+.\" $Id: fiasco_decoder_new.3,v 1.5 2000/10/28 17:39:32 hafner Exp $
 .TH fiasco 3 "April, 2000" "FIASCO" "Fractal Image And Sequence COdec"
 
 .SH NAME
@@ -6,6 +6,7 @@
 .B fiasco_decoder_write_frame, fiasco_decoder_get_frame,
 .B fiasco_decoder_get_length, fiasco_decoder_get_rate,
 .B fiasco_decoder_get_width, fiasco_decoder_get_height
+.B fiasco_decoder_get_title, fiasco_decoder_get_comment
 .B fiasco_decoder_is_color
 \- decompress a FIASCO file
 
@@ -16,7 +17,7 @@
 .fi
 .BI "fiasco_decoder_new (const char * "fiasco_name ,
 .fi
-.BI "                    const fiasco_options_t * "options );
+.BI "                    const fiasco_d_options_t * "options );
 .sp
 .BI "void"
 .fi
@@ -48,6 +49,14 @@
 .fi
 .BI "fiasco_decoder_get_height (fiasco_decoder_t * "decoder );
 .sp
+.BI "const char *"
+.fi
+.BI "fiasco_decoder_get_title (fiasco_decoder_t * "decoder );
+.sp
+.BI "const char *"
+.fi
+.BI "fiasco_decoder_get_comment (fiasco_decoder_t * "decoder );
+.sp
 .BI "int"
 .fi
 .BI "fiasco_decoder_is_color (fiasco_decoder_t * "decoder );
@@ -57,7 +66,7 @@
 The \fBfiasco_decoder_new()\fP function initializes the decompression
 of FIASCO file \fIfiasco_name\fP. Several decompression parameters
 can be adjusted by the class \fIoptions\fP (see
-fiasco_options_new(3)).
+fiasco_d_options_new(3)).
 
 The individual frames of a FIASCO video can be decompressed by calling
 successively either function \fBfiasco_decoder_write_frame()\fP or
@@ -81,13 +90,15 @@ After all frames have been decompressed, the function
 \fBfiasco_decoder_delete()\fP should be called to close the input file
 and to free temporarily allocated memory.
 
-Number of available frames, frame rate and frames geometry and type of the
+Number of available frames, frame rate and frames geometry, type of the
 FIASCO file are accessible through member functions
 \fBfiasco_decoder_get_length()\fP,
 \fBfiasco_decoder_get_rate()\fP,  
 \fBfiasco_decoder_get_width()\fP,
 \fBfiasco_decoder_get_height()\fP,
-and \fBfiasco_decoder_is_color()\fP. 
+and \fBfiasco_decoder_is_color()\fP. Use \fBfiasco_decoder_get_title()\fP,
+\fBfiasco_decoder_get_comment()\fP to read title and comment strings of the
+FIASCO file. 
 
 .SH ARGUMENTS
 
@@ -102,9 +113,9 @@ input file is searched for in these directories, too.
 .TP
 options
 This "class" encapsulates the various coding and decoding
-parameters. Use the functions fiasco_options_new(3) and
-fiasco_options_delete(3) to create and delete an object of this
-class. Several member functions (see fiasco_options(3)) are
+parameters. Use the functions fiasco_d_options_new(3) and
+fiasco_d_options_delete(3) to create and delete an object of this
+class. Several member functions (see fiasco_d_options(3)) are
 available to change the default values.
 
 .TP
@@ -140,6 +151,12 @@ The function \fBfiasco_decoder_get_height()\fP returns the height of the
 decoded frames of the FIASCO file. If an error has been catched, 0 is
 returned.
 
+The function \fBfiasco_decoder_get_title()\fP returns an optional
+title of the FIASCO file. If an error has been catched, 0 is returned.
+
+The function \fBfiasco_decoder_get_comment()\fP returns an optional
+comment of the FIASCO file. If an error has been catched, 0 is returned.
+
 The function \fBfiasco_decoder_is_color()\fP returns 0 if the decoded
 frames are grayscale images, otherwise a non-zero value is
 returned.
@@ -160,9 +177,9 @@ Search and save path for FIASCO files. Default is "./".
 
 .SH "SEE ALSO"
 .br
-.BR fiasco_options_new "(3), " fiasco_options_delete (3), 
+.BR fiasco_d_options_new "(3), " fiasco_d_options_delete (3), 
 .br
-.BR fiasco_options "(3), " fiasco_get_error_message (3)
+.BR fiasco_d_options "(3), " fiasco_get_error_message (3)
 .br
 
 Ullrich Hafner, Juergen Albert, Stefan Frank, and Michael Unger.

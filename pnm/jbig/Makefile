@@ -17,8 +17,7 @@ LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 PBMDIR = $(BUILDDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
-INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/pnm -I$(SRCDIR)/ppm -I$(SRCDIR)/pgm \
-	  -I$(SRCDIR)/pbm -I$(SRCDIR)/shhopt
+INCLUDE = -I$(SRCDIR)/shhopt
 
 NETPBMLIBS = $(PNMDIR)/$(LIBPNM) \
            $(PPMDIR)/$(LIBPPM) $(PGMDIR)/$(LIBPGM) $(PBMDIR)/$(LIBPBM) 
@@ -51,11 +50,12 @@ $(PPMDIR)/$(LIBPPM): FORCE
 $(PNMDIR)/$(LIBPNM): FORCE
 	$(MAKE) -C $(PNMDIR) $(LIBPNM)
 
+HEADERLINKS = pbmplus.h pbm.h pgm.h ppm.h pnm.h
 
 include $(SRCDIR)/Makefile.common
 
 .PHONY: clean
-clean: 
-	rm -f *.o *.s *.i $(BINARIES)
+clean: clean.common
+
 FORCE:
 

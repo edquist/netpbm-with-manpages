@@ -1,6 +1,7 @@
 The 'fiasco' subdirectory of the Netpbm source tree is primarily a copy
 of the source distribution of the Fiasco package by Ullrich Hafner.
-Bryan Henderson adapted fiasco-1.0 on July 6, 2000 to netpbm.
+Bryan Henderson adapted fiasco-1.0 on July 6, 2000 to netpbm, and then
+merged in all the updates from fiasco-1.3 on February 9, 2001.
 
 The changes are:
 

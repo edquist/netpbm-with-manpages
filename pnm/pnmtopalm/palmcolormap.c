@@ -34,6 +34,7 @@ int palmcolor_compare_colors (const void *p1, const void *p2)
  ***********************************************************************/
 
 #if 0
+
 /*
  * The 1bit-2 color system palette for Palm Computing Devices.
  */
@@ -71,7 +72,8 @@ static int PalmPalette4bppColor[16][3] =
   { 255,   0, 255}, { 192, 192, 192 }, { 255,   0,   0 }, { 255, 255,   0 },
   {   0, 255,   0}, {   0, 255, 255 }, {   0,   0, 255 }, {   0,   0,   0 }
 };
-#endif
+
+#endif  /* 0 */
 
 /*
  * The 8bit-256 color system palette for Palm Computing Devices.

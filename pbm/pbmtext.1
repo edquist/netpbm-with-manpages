@@ -1,4 +1,4 @@
-.TH pbmtext 1 "23 June 2000"
+.TH pbmtext 1 "28 January 2001"
 .IX pbmtext
 .SH NAME
 pbmtext - render text into a bitmap
@@ -8,7 +8,10 @@ pbmtext - render text into a bitmap
 .IR fontfile ]
 .RB [ \-builtin
 .IR fontname ]
+.RB [ \-space
+.IR pixels ]
 .RI [ text ]
+
 .SH DESCRIPTION
 .PP
 Takes the specified text, either a single line from the command line
@@ -27,18 +30,19 @@ all the margins are half of this.
 
 .IX text
 .SH OPTIONS
-.PP
+.TP
+.BR -font , -builtin
 By default, pbmtext uses a built-in font called bdf (about a 10 point
 Times-Roman font).  You can use a fixed width font by specifying
 .BR "-builtin fixed" .
-.PP
+
 You can also specify your own font with the
 .B -font
 flag.
 The
 .I fontfile
 is either a BDF file from the X window system or a PBM file.
-.PP
+
 If the
 .I fontfile
 is a PBM file, it is created in a very specific way.  In your window
@@ -73,6 +77,19 @@ to remove everything except the text.  Finally, run it through
 to make sure the edges are right up against the text.
 .B pbmtext
 can figure out the sizes and spacings from that.
+
+.TP
+.B -space \fIpixels
+Add 
+.I pixels
+pixels of space between characters.  This is in addition to whatever 
+space surrounding characters is built into the font, which is usually
+enough to produce a reasonable string of text.
+
+.I pixels
+may be negative to crowd text together, but the author has not put much
+thought or testing into how this works in every possible case, so it might
+cause disastrous results.
 
 .SH USAGE
 

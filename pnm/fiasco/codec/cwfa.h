@@ -8,9 +8,9 @@
  */
 
 /*
- *  $Date: 2000/06/19 18:53:35 $
+ *  $Date: 2000/10/28 17:39:30 $
  *  $Author: hafner $
- *  $Revision: 5.2 $
+ *  $Revision: 5.3 $
  *  $State: Exp $
  */
 
@@ -100,7 +100,7 @@ typedef struct coding
    coeff_t   	  *d_coeff;
    domain_pool_t  *domain_pool;
    domain_pool_t  *d_domain_pool;
-   options_t       options;		/* global options */
+   c_options_t     options;		/* global options */
 } coding_t;
 
 #endif /* not _CWFA_H */

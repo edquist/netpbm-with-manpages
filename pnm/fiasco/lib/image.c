@@ -212,6 +212,35 @@ alloc_image (unsigned width, unsigned height, bool_t color, format_e format)
    return image;
 }
 
+image_t *
+clone_image (image_t *image)
+/*
+ *  Copy constructor:
+ *  Construct new image by copying the given `image'.
+ *
+ *  Return value:
+ *	pointer to the new image structure.
+ */
+{
+   image_t *new = alloc_image (image->width, image->height, image->color,
+			       image->format);
+   color_e band;
+   
+   for (band = first_band (new->color); band <= last_band (new->color); band++)
+      if (new->format == FORMAT_4_2_0 && band != Y)
+      {
+	 memcpy (new->pixels [band], image->pixels [band],
+		 ((new->width * new->height) >> 2) * sizeof (word_t));
+      }
+      else
+      {
+	 memcpy (new->pixels [band], image->pixels [band],
+		 new->width * new->height * sizeof (word_t));
+      }
+
+   return new;
+}
+
 void
 free_image (image_t *image)
 /*
@@ -288,7 +317,7 @@ read_image_data(image_t * const image, FILE *input, const bool_t color,
                i++;
            } else 
                image->pixels[GRAY][i++] =
-                   PNM_GET1(xelrow[col]) / maxval * 4095 - 2048;
+                   PNM_GET1(xelrow[col]) * 4095 / maxval - 2048;
        }
    }
 

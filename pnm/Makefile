@@ -22,8 +22,7 @@ LIBTIFF = libtiff.$(LIBTIFFSUFFIX)
 URTDIR = $(BUILDDIR)/urt
 LIBURT = librle.a
 
-INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/ppm -I$(SRCDIR)/pgm -I$(SRCDIR)/pbm \
-          -I$(SRCDIR)/shhopt
+INCLUDE = -I$(SRCDIR)/shhopt
 ifneq ($(TIFFHDR_DIR),NONE)
   INCLUDE += -I$(TIFFHDR_DIR)
 endif
@@ -172,6 +171,8 @@ $(TIFFDIR)/$(LIBTIFF): FORCE
 	$(MAKE) -C $(TIFFDIR) $(LIBTIFF)
 $(URTDIR)/$(LIBURT): FORCE
 	$(MAKE) -C $(URTDIR) $(LIBURT)
+
+HEADERLINKS = pbmplus.h pbm.h libpbm.h pgm.h libpgm.h ppm.h libppm.h ppmcmap.h
 
 include $(SRCDIR)/Makefile.common
 

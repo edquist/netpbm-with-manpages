@@ -9,14 +9,13 @@
  */
  
 /*
- *  $Date: 2000/06/14 20:51:17 $
+ *  $Date: 2000/10/28 17:39:29 $
  *  $Author: hafner $
- *  $Revision: 5.1 $
+ *  $Revision: 5.7 $
  *  $State: Exp $
  */
 
 #include "config.h"
-#include <math.h>
 #include "pnm.h"
 
 #if STDC_HEADERS
@@ -29,6 +28,7 @@
 #		include <strings.h>
 #	endif /* not HAVE_STRING_H */
 #endif /* not STDC_HEADERS */
+#include <math.h>
 
 #include "types.h"
 #include "macros.h"
@@ -57,11 +57,10 @@ static x11_info_t *xinfo = NULL;
 
 static int 
 checkargs (int argc, char **argv, bool_t *double_resolution, bool_t *panel,
-	   unsigned *fps, char **image_name, fiasco_options_t **options);
+	   int *fps, char **image_name, fiasco_d_options_t **options);
 static void
 video_decoder (const char *wfa_name, const char *image_name, bool_t panel,
-	       bool_t double_resolution, unsigned fps,
-	       fiasco_options_t *options);
+	       bool_t double_resolution, int fps, fiasco_d_options_t *options);
 static void
 get_output_template (const char *image_name, const char *wfa_name,
 		     bool_t color, char **basename, char **suffix);
@@ -84,14 +83,12 @@ show_stored_frames (unsigned char * const *frame_buffer, int last_frame,
 int 
 main (int argc, char **argv)
 {
-   char	    	    *image_name        = NULL; /* output filename */
-   bool_t    	     double_resolution = NO; /* double resolution of image */
-   bool_t    	     panel             = NO; /* control panel */
-   unsigned  	     fps               = 0; /* frame display rate */
-   fiasco_options_t *options 	       = NULL; /* additional coder options */
-   int	     	     last_arg;		/* last processed cmdline parameter */
-
-   pnm_init(&argc, argv);
+   char	    	      *image_name        = NULL; /* output filename */
+   bool_t    	       double_resolution = NO; /* double resolution of image */
+   bool_t    	       panel             = NO; /* control panel */
+   int  	       fps               = -1; /* frame display rate */
+   fiasco_d_options_t *options 	       	 = NULL; /* additional coder options */
+   int	     	       last_arg;	/* last processed cmdline parameter */
 
    init_error_handling (argv[0]);
 
@@ -131,16 +128,16 @@ param_t params [] =
    "Display control panel."},
   {"magnify", "NUM", 'm', PINT, {0}, "0",
    "Magnify/reduce image size by a factor of 4^`%s'."},
-  {"fps", "NUM", 'F', PINT, {0}, "0",
+  {"framerate", "NUM", 'F', PINT, {0}, "-1",
    "Set display rate to `%s' frames per second."},
-  {"smooth", "NUM", 's', PINT, {0}, "0",
+  {"smoothing", "NUM", 's', PINT, {0}, "-1",
    "Smooth image(s) by factor `%s' (0-100)"},
   {NULL, NULL, 0, 0, {0}, NULL, NULL }
 };
 
 static int 
 checkargs (int argc, char **argv, bool_t *double_resolution, bool_t *panel,
-	   unsigned *fps, char **image_name, fiasco_options_t **options)
+	   int *fps, char **image_name, fiasco_d_options_t **options)
 /*
  *  Check validness of command line parameters and of the parameter files.
  *
@@ -171,36 +168,36 @@ checkargs (int argc, char **argv, bool_t *double_resolution, bool_t *panel,
 		       "Default: ./\n"
 		       "FIASCO_IMAGES Save path for image files. "
 		       "Default: ./", " [FIASCO-FILE]...",
-		       "/etc", "system.fiascorc", ".fiascorc");
+		       FIASCO_SHARE, "system.fiascorc", ".fiascorc");
 
    *image_name        =   (char *)   parameter_value (params, "output");
    *double_resolution = *((bool_t *) parameter_value (params, "double"));
    *panel             = *((bool_t *) parameter_value (params, "panel"));
-   *fps		      = *((int *)    parameter_value (params, "fps"));
+   *fps		      = *((int *)    parameter_value (params, "framerate"));
 
    /*
     *  Additional options ... (have to be set with the fiasco_set_... methods)
     */
-   *options = fiasco_options_new ();
+   *options = fiasco_d_options_new ();
 
    {
-      int n = *((int *) parameter_value (params, "smooth"));
+      int n = *((int *) parameter_value (params, "smoothing"));
       
-      if (!fiasco_options_set_smoothing (*options, max (0, n)))
+      if (!fiasco_d_options_set_smoothing (*options, max (-1, n)))
 	 error (fiasco_get_error_message ());
    }
 
    {
       int n = *((int *) parameter_value (params, "magnify"));
       
-      if (!fiasco_options_set_magnification (*options, n))
+      if (!fiasco_d_options_set_magnification (*options, n))
 	 error (fiasco_get_error_message ());
    }
    
    {
       bool_t n = *((bool_t *) parameter_value (params, "fast"));
       
-      if (!fiasco_options_set_4_2_0_format (*options, n > 0 ? YES : NO))
+      if (!fiasco_d_options_set_4_2_0_format (*options, n > 0 ? YES : NO))
 	 error (fiasco_get_error_message ());
    }
 
@@ -209,8 +206,7 @@ checkargs (int argc, char **argv, bool_t *double_resolution, bool_t *panel,
 
 static void
 video_decoder (const char *wfa_name, const char *image_name, bool_t panel,
-	       bool_t double_resolution, unsigned fps,
-	       fiasco_options_t *options)
+	       bool_t double_resolution, int fps, fiasco_d_options_t *options)
 {
 #ifndef X_DISPLAY_MISSING
    fiasco_renderer_t  *renderer     = NULL;
@@ -230,10 +226,10 @@ video_decoder (const char *wfa_name, const char *image_name, bool_t panel,
       if (!(decoder_state = fiasco_decoder_new (wfa_name, options)))
 	 error (fiasco_get_error_message ());
    
-      if (!fps)				/* then use value of FIASCO file */ 
+      if (fps <= 0)			/* then use value of FIASCO file */ 
 	 fps = fiasco_decoder_get_rate (decoder_state);
       frame_time = fps ? (1000 / fps) : (1000 / 25);
-      
+
       if (!(width = fiasco_decoder_get_width (decoder_state)))
 	  error (fiasco_get_error_message ());
       
@@ -247,8 +243,8 @@ video_decoder (const char *wfa_name, const char *image_name, bool_t panel,
 			   fiasco_decoder_is_color (decoder_state),
 			   &basename, &suffix);
 
-      filename = calloc (strlen (basename) + strlen (suffix) + 10,
-			 sizeof (char));
+      filename = calloc (strlen (basename) + strlen (suffix) + 2
+			 + 10 + (int) (log10 (frames) + 1), sizeof (char));
       if (!filename)
 	 error ("Out of memory.");
 
@@ -269,10 +265,11 @@ video_decoder (const char *wfa_name, const char *image_name, bool_t panel,
 	    }
 	    else
 	    {
-	       fprintf (stderr, "Decoding frame %d to file `%s.%03d.%s'\n",
-			n, basename, n, suffix);
-	       sprintf (filename, "%s.%0*d.%s", basename, 
-                    (int) (log (frames) + 1), n, suffix);
+	       fprintf (stderr, "Decoding frame %d to file `%s.%0*d.%s\n",
+			n, basename, (int) (log10 (frames - 1) + 1),
+			n, suffix);
+	       sprintf (filename, "%s.%0*d.%s", basename,
+			(int) (log10 (frames - 1) + 1), n, suffix);
 	    }
 
 	    if (!fiasco_decoder_write_frame (decoder_state, filename))
@@ -291,9 +288,12 @@ video_decoder (const char *wfa_name, const char *image_name, bool_t panel,
 
 	    if (xinfo == NULL)		/* initialize X11 window */
 	    {
-	       char titlename [MAXSTRLEN];
+	       const char *title = fiasco_decoder_get_title (decoder_state);
+	       char 	   titlename [MAXSTRLEN];
 
-	       sprintf (titlename, "dfiasco " VERSION ": %s", wfa_name);
+	       
+	       sprintf (titlename, "dfiasco " VERSION ": %s",
+			strlen (title) > 0 ? title : wfa_name);
 	       xinfo = open_window (titlename, "dfiasco",
 				    (width  << (double_resolution ? 1 : 0)),
 				    (height << (double_resolution ? 1 : 0))

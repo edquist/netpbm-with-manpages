@@ -88,7 +88,7 @@ RANLIB = ranlib
 CFLAGS = -pedantic -O3 -Wall -Wno-uninitialized $(CDEBUG)
 # On DEC Tru64 4.0F (at least), you need -DLONG_32 for ppmtompeg.
 #Tru64:
-#CFLAGS = -O2 -std1 DLONG_32 $(CDEBUG)
+#CFLAGS = -O2 -std1 -DLONG_32 $(CDEBUG)
 
 # EXE is a suffix that the linker puts on any executable it generates.
 # In cygwin, this is .exe and most programs deal with its existence without
@@ -283,11 +283,6 @@ INSTALL_PERM_DATA = 644       # u=rw,go=r
 #INSTALL_PREFIX = /usr/local/
 INSTALL_PREFIX = /usr/local/netpbm
 
-# Some people specify PREFIX= on the command line, because that's conventional
-ifneq ($(PREFIX)x,x)
-  INSTALL_PREFIX = $(PREFIX)
-endif
-
 # Specify the directory where you want the executables.
 # If you need scripts and binaries to be in different directories, you
 # can set that up too.
@@ -318,7 +313,7 @@ SUFFIXMANUALS5 =	5
 
 INSTALLHDRS = $(INSTALL_PREFIX)/include
 
-# Specify the directory where you want data files that the Neptbm programs
+# Specify the directory where you want data files that the Netpbm programs
 # access to be installed
 
 INSTALLDATA = $(INSTALL_PREFIX)/lib
@@ -326,17 +321,11 @@ INSTALLDATA = $(INSTALL_PREFIX)/lib
 
 #NETPBMLIBSUFFIX is the suffix on the filename of the generated and installed
 #Netpbm libraries.  But you can't make it just anything, because there has to
-#be a rule in the makefiles to make whatever the fliename turns out to be.
+#be a rule in the makefiles to make whatever the filename turns out to be.
 #Only .a and .so work.
-ifeq ($(STATICLIB),Y)
-  NETPBMLIBSUFFIX = a
-  LIBTIFFSUFFIX = a
-else
-  NETPBMLIBSUFFIX = so
-  LIBTIFFSUFFIX = so
-endif
-
-
-
-
-
+# For static libraries:
+#NETPBMLIBSUFFIX = a
+#LIBTIFFSUFFIX = a
+# For shared libraries:
+NETPBMLIBSUFFIX = so
+LIBTIFFSUFFIX = so

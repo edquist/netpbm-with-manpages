@@ -3,15 +3,12 @@ BUILDDIR = $(SRCDIR)
 include $(BUILDDIR)/Makefile.config
 
 PPMDIR = $(BUILDDIR)/ppm
-INCLUDEPPM = -I$(SRCDIR)/ppm
 LIBPPM = libppm.$(NETPBMLIBSUFFIX)
 
 PGMDIR = $(BUILDDIR)/pgm
-INCLUDEPGM = -I$(SRCDIR)/pgm
 LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 
 PBMDIR = $(BUILDDIR)/pbm
-INCLUDEPBM = -I$(SRCDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
 NETPBMLIBS = $(PPMDIR)/$(LIBPPM) $(PGMDIR)/$(LIBPGM) $(PBMDIR)/$(LIBPBM) 
@@ -28,9 +25,7 @@ else
 endif
 
 # shhopt is in the following for the benefit of make dep
-INCLUDE = -Iheaders \
-	-I$(SRCDIR) $(INCLUDEPPM) $(INCLUDEPGM) $(INCLUDEPBM) \
-	-I$(SRCDIR)/shhopt
+INCLUDE = -I. -Iheaders -I$(SRCDIR)/shhopt
 ifneq ($(JPEGHDR_DIR),NONE)
   INCLUDE += -I$(JPEGHDR_DIR)
 endif
@@ -79,7 +74,9 @@ profile: $(MP_ALL_OBJS) $(NETPBMLIBS) $(LIBOPT)
 	  $(CDEBUG)
 
 
-$(MP_ALL_OBJS) headers.o:%.o:%.c
+HEADERLINKS = pbmplus.h pbm.h pgm.h ppm.h pnm.h
+
+$(MP_ALL_OBJS) headers.o:%.o:%.c $(HEADERLINKS)
 	$(CC) -c $< -o $@ $(CFLAGS) $(INCLUDE)
 
 # And libraries.
@@ -136,8 +133,7 @@ new:    clean
 	$(MAKE) depend
 	$(MAKE) tags
 
-clean:
-	-rm -f ppmtompeg *.o *.s *.i core *~ gmon.out 
+clean: clean.common
 
 #
 # WARNING: this assumes you're using GNU indent...

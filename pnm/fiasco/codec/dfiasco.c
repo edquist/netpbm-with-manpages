@@ -8,9 +8,9 @@
  */
  
 /*
- *  $Date: 2000/06/25 16:32:33 $
+ *  $Date: 2000/10/28 17:39:30 $
  *  $Author: hafner $
- *  $Revision: 5.4 $
+ *  $Revision: 5.7 $
  *  $State: Exp $
  */
 
@@ -37,9 +37,11 @@
 
 static dfiasco_t *
 cast_dfiasco (fiasco_decoder_t *dfiasco);
+static void
+free_dfiasco (dfiasco_t *dfiasco);
 static dfiasco_t *
 alloc_dfiasco (wfa_t *wfa, video_t *video, bitfile_t *input,
-	       int enlarge_factor, unsigned smoothing, format_e image_format);
+	       int enlarge_factor, int smoothing, format_e image_format);
 
 /*****************************************************************************
 
@@ -48,28 +50,28 @@ alloc_dfiasco (wfa_t *wfa, video_t *video, bitfile_t *input,
 *****************************************************************************/
 
 fiasco_decoder_t *
-fiasco_decoder_new (const char *filename, const fiasco_options_t *options)
+fiasco_decoder_new (const char *filename, const fiasco_d_options_t *options)
 {
    try
    {
-      bitfile_t        *input;		/* pointer to WFA FIASCO stream */
-      wfa_t            *wfa;		/* wfa structure */
-      video_t          *video;		/* information about decoder state */
-      const options_t  *dop;		/* decoder additional options */
-      dfiasco_t	       *dfiasco;	/* decoder internal state */
-      fiasco_decoder_t *decoder;	/* public interface to decoder */
-      fiasco_options_t *default_options = NULL;
+      bitfile_t        	 *input;	/* pointer to WFA FIASCO stream */
+      wfa_t            	 *wfa;		/* wfa structure */
+      video_t          	 *video;	/* information about decoder state */
+      const d_options_t  *dop;		/* decoder additional options */
+      dfiasco_t	       	 *dfiasco;	/* decoder internal state */
+      fiasco_decoder_t 	 *decoder;	/* public interface to decoder */
+      fiasco_d_options_t *default_options = NULL;
 
       if (options)
       {
-	 dop = cast_options ((fiasco_options_t *) options);
+	 dop = cast_d_options ((fiasco_d_options_t *) options);
 	 if (!dop)
 	    return NULL;
       }
       else
       {
-	 default_options = fiasco_options_new ();
-	 dop 		 = cast_options (default_options);
+	 default_options = fiasco_d_options_new ();
+	 dop 		 = cast_d_options (default_options);
       }
       
       wfa   = alloc_wfa (NO);
@@ -85,6 +87,8 @@ fiasco_decoder_new (const char *filename, const fiasco_options_t *options)
       decoder->get_rate    = fiasco_decoder_get_rate;
       decoder->get_width   = fiasco_decoder_get_width;
       decoder->get_height  = fiasco_decoder_get_height;
+      decoder->get_title   = fiasco_decoder_get_title;
+      decoder->get_comment = fiasco_decoder_get_comment;
       decoder->is_color    = fiasco_decoder_is_color;
 
       decoder->private = dfiasco
@@ -94,7 +98,7 @@ fiasco_decoder_new (const char *filename, const fiasco_options_t *options)
 					dop->image_format);
    
       if (default_options)
-	 fiasco_options_delete (default_options);
+	 fiasco_d_options_delete (default_options);
       if (dfiasco->enlarge_factor >= 0)
       {
 	 int 	       n;
@@ -259,6 +263,28 @@ fiasco_decoder_get_height (fiasco_decoder_t *decoder)
    }
 }
 
+const char *
+fiasco_decoder_get_title (fiasco_decoder_t *decoder)
+{
+   dfiasco_t *dfiasco = cast_dfiasco (decoder);
+
+   if (!dfiasco)
+      return NULL;
+   else
+      return dfiasco->wfa->wfainfo->title;
+}
+
+const char *
+fiasco_decoder_get_comment (fiasco_decoder_t *decoder)
+{
+   dfiasco_t *dfiasco = cast_dfiasco (decoder);
+
+   if (!dfiasco)
+      return NULL;
+   else
+      return dfiasco->wfa->wfainfo->comment;
+}
+
 int
 fiasco_decoder_is_color (fiasco_decoder_t *decoder)
 {
@@ -302,7 +328,7 @@ fiasco_decoder_delete (fiasco_decoder_t *decoder)
 
 static dfiasco_t *
 alloc_dfiasco (wfa_t *wfa, video_t *video, bitfile_t *input,
-	       int enlarge_factor, unsigned smoothing, format_e image_format)
+	       int enlarge_factor, int smoothing, format_e image_format)
 /*
  *  FIASCO decoder constructor:
  *  Initialize decoder structure.
@@ -323,6 +349,21 @@ alloc_dfiasco (wfa_t *wfa, video_t *video, bitfile_t *input,
    dfiasco->image_format   = image_format;
    
    return dfiasco;
+}
+
+static void
+free_dfiasco (dfiasco_t *dfiasco)
+/*
+ *  FIASCO decoder destructor:
+ *  Free memory of given 'decoder' struct.
+ *
+ *  No return value.
+ *
+ *  Side effects:
+ *	'video' struct is discarded.
+ */
+{
+   Free (dfiasco);
 }
 
 static dfiasco_t *

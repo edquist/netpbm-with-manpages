@@ -8,9 +8,9 @@
  */
 
 /*
- *  $Date: 2000/06/25 16:38:02 $
+ *  $Date: 2000/10/28 17:39:31 $
  *  $Author: hafner $
- *  $Revision: 5.2 $
+ *  $Revision: 5.5 $
  *  $State: Exp $
  */
 
@@ -37,8 +37,8 @@
 #include "fiasco.h"
 #include "options.h"
 
-fiasco_options_t *
-fiasco_options_new (void)
+fiasco_c_options_t *
+fiasco_c_options_new (void)
 /*
  *  FIASCO options constructor.
  *  Allocate memory for the FIASCO coder options structure and
@@ -48,8 +48,8 @@ fiasco_options_new (void)
  *	pointer to the new option structure
  */
 {
-   options_t 	    *options = calloc (1, sizeof (options_t));
-   fiasco_options_t *public  = calloc (1, sizeof (fiasco_options_t));
+   c_options_t 	      *options = calloc (1, sizeof (c_options_t));
+   fiasco_c_options_t *public  = calloc (1, sizeof (fiasco_c_options_t));
 
    if (!options || !public)
    {
@@ -57,20 +57,20 @@ fiasco_options_new (void)
       return NULL;
    }
    public->private 	      = options;
-   public->delete 	      = fiasco_options_delete;
-   public->set_tiling 	      = fiasco_options_set_tiling;
-   public->set_frame_pattern  = fiasco_options_set_frame_pattern;
-   public->set_basisfile      = fiasco_options_set_basisfile;
-   public->set_chroma_quality = fiasco_options_set_chroma_quality;
-   public->set_optimizations  = fiasco_options_set_optimizations;
-   public->set_video_param    = fiasco_options_set_video_param;
-   public->set_quantization   = fiasco_options_set_quantization;
-   public->set_progress_meter = fiasco_options_set_progress_meter;
-   public->set_smoothing      = fiasco_options_set_smoothing;
-   public->set_magnification  = fiasco_options_set_magnification;
-   public->set_4_2_0_format   = fiasco_options_set_4_2_0_format;
+   public->delete 	      = fiasco_c_options_delete;
+   public->set_tiling 	      = fiasco_c_options_set_tiling;
+   public->set_frame_pattern  = fiasco_c_options_set_frame_pattern;
+   public->set_basisfile      = fiasco_c_options_set_basisfile;
+   public->set_chroma_quality = fiasco_c_options_set_chroma_quality;
+   public->set_optimizations  = fiasco_c_options_set_optimizations;
+   public->set_video_param    = fiasco_c_options_set_video_param;
+   public->set_quantization   = fiasco_c_options_set_quantization;
+   public->set_progress_meter = fiasco_c_options_set_progress_meter;
+   public->set_smoothing      = fiasco_c_options_set_smoothing;
+   public->set_title   	      = fiasco_c_options_set_title;
+   public->set_comment        = fiasco_c_options_set_comment;
    
-   strcpy (options->id, "OFIASCO");
+   strcpy (options->id, "COFIASCO");
 
    /*
     *  Set default value of fiasco options
@@ -115,14 +115,14 @@ fiasco_options_new (void)
    options->full_search 	  = NO;
    options->progress_meter 	  = FIASCO_PROGRESS_NONE;
    options->smoothing 	 	  = 70;
-   options->magnification	  = 0;
-   options->image_format 	  = FORMAT_4_4_4;
+   options->comment 		  = strdup ("");
+   options->title 		  = strdup ("");
    
    return public;
 }
 
 void
-fiasco_options_delete (fiasco_options_t *options)
+fiasco_c_options_delete (fiasco_c_options_t *options)
 /*
  *  FIASCO options destructor.
  *  Free memory of FIASCO options struct.
@@ -133,30 +133,27 @@ fiasco_options_delete (fiasco_options_t *options)
  *	structure 'options' is discarded.
  */
 {
-   options_t *this = cast_options (options);
+   c_options_t *this = cast_c_options (options);
 
    if (!this)
       return;
    
-   try
-   {
-      Free (this->id_domain_pool);
-      Free (this->id_d_domain_pool);
-      Free (this->id_rpf_model);
-      Free (this->id_d_rpf_model);
-      Free (this->pattern);
+   Free (this->id_domain_pool);
+   Free (this->id_d_domain_pool);
+   Free (this->id_rpf_model);
+   Free (this->id_d_rpf_model);
+   Free (this->pattern);
+   Free (this->comment);
+   Free (this->title);
+   
+   Free (this);
 
-      Free (this);
-   }
-   catch
-   {
-      return;
-   }
+   return;
 }
 
 int
-fiasco_options_set_tiling (fiasco_options_t *options,
-			   fiasco_tiling_e method, unsigned exponent)
+fiasco_c_options_set_tiling (fiasco_c_options_t *options,
+			     fiasco_tiling_e method, unsigned exponent)
 /*
  *  Set tiling `method' and `exponent'.
  *  See type `fiasco_tiling_e' for a list of valid  tiling `methods'.
@@ -167,7 +164,7 @@ fiasco_options_set_tiling (fiasco_options_t *options,
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   c_options_t *this = (c_options_t *) cast_c_options (options);
 
    if (!this)
    {
@@ -192,8 +189,8 @@ fiasco_options_set_tiling (fiasco_options_t *options,
 }
 
 int
-fiasco_options_set_frame_pattern (fiasco_options_t *options,
-				  const char *pattern)
+fiasco_c_options_set_frame_pattern (fiasco_c_options_t *options,
+				    const char *pattern)
 /*
  *  Set `pattern' of input frames.
  *  `pattern' has to be a sequence of the following
@@ -211,7 +208,7 @@ fiasco_options_set_frame_pattern (fiasco_options_t *options,
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   c_options_t *this = (c_options_t *) cast_c_options (options);
 
    if (!this)
    {
@@ -265,7 +262,8 @@ fiasco_options_set_frame_pattern (fiasco_options_t *options,
 }
 
 int
-fiasco_options_set_basisfile (fiasco_options_t *options, const char *filename)
+fiasco_c_options_set_basisfile (fiasco_c_options_t *options,
+				const char *filename)
 /*
  *  Set `filename' of FIASCO initial basis.
  *  
@@ -274,7 +272,7 @@ fiasco_options_set_basisfile (fiasco_options_t *options, const char *filename)
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   c_options_t *this = (c_options_t *) cast_c_options (options);
 
    if (!this)
    {
@@ -288,7 +286,7 @@ fiasco_options_set_basisfile (fiasco_options_t *options, const char *filename)
    else
    {
        /* Skip this because basis file may be linked with program, not
-          in a separate file.  See get_linked_basis().
+          in a separate file.  See get_linked_basis().  NETPBM
       FILE *file = open_file (filename, "FIASCO_DATA", READ_ACCESS);
       if (file)
       {
@@ -301,14 +299,14 @@ fiasco_options_set_basisfile (fiasco_options_t *options, const char *filename)
 		    get_system_error ());
 	 return 0;
       }
-     */ return 1;
+      */ return 1;
    }
 }
 
 int
-fiasco_options_set_chroma_quality (fiasco_options_t *options,
-				   float quality_factor,
-				   unsigned dictionary_size)
+fiasco_c_options_set_chroma_quality (fiasco_c_options_t *options,
+				     float quality_factor,
+				     unsigned dictionary_size)
 /*
  *  Set color compression parameters.
  *  When coding chroma channels (Cb and Cr)
@@ -323,7 +321,7 @@ fiasco_options_set_chroma_quality (fiasco_options_t *options,
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   c_options_t *this = (c_options_t *) cast_c_options (options);
 
    if (!this)
    {
@@ -351,12 +349,12 @@ fiasco_options_set_chroma_quality (fiasco_options_t *options,
 }
 
 int
-fiasco_options_set_optimizations (fiasco_options_t *options,
-				  unsigned min_block_level,
-				  unsigned max_block_level,
-				  unsigned max_elements,
-				  unsigned dictionary_size,
-				  unsigned optimization_level)
+fiasco_c_options_set_optimizations (fiasco_c_options_t *options,
+				    unsigned min_block_level,
+				    unsigned max_block_level,
+				    unsigned max_elements,
+				    unsigned dictionary_size,
+				    unsigned optimization_level)
 /*
  *  Set various optimization parameters.
  *  - During compression only image blocks of size
@@ -380,7 +378,7 @@ fiasco_options_set_optimizations (fiasco_options_t *options,
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   c_options_t *this = (c_options_t *) cast_c_options (options);
 
    if (!this)
    {
@@ -429,10 +427,10 @@ fiasco_options_set_optimizations (fiasco_options_t *options,
 }
 
 int
-fiasco_options_set_prediction (fiasco_options_t *options,
-			       int intra_prediction,
-			       unsigned min_block_level,
-			       unsigned max_block_level)
+fiasco_c_options_set_prediction (fiasco_c_options_t *options,
+				 int intra_prediction,
+				 unsigned min_block_level,
+				 unsigned max_block_level)
 /*
  *  Set minimum and maximum size of image block prediction to
  *  `min_block_level' and `max_block_level'.
@@ -445,7 +443,7 @@ fiasco_options_set_prediction (fiasco_options_t *options,
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   c_options_t *this = (c_options_t *) cast_c_options (options);
 
    if (!this)
    {
@@ -480,11 +478,11 @@ fiasco_options_set_prediction (fiasco_options_t *options,
 }
 
 int
-fiasco_options_set_video_param (fiasco_options_t *options,
-				unsigned frames_per_second,
-				int half_pixel_prediction,
-				int cross_B_search,
-				int B_as_past_ref)
+fiasco_c_options_set_video_param (fiasco_c_options_t *options,
+				  unsigned frames_per_second,
+				  int half_pixel_prediction,
+				  int cross_B_search,
+				  int B_as_past_ref)
 /*
  *  Set various parameters used for video compensation.
  *  'frames_per_second' defines the frame rate which should be
@@ -503,7 +501,7 @@ fiasco_options_set_video_param (fiasco_options_t *options,
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   c_options_t *this = (c_options_t *) cast_c_options (options);
 
    if (!this)
    {
@@ -521,11 +519,11 @@ fiasco_options_set_video_param (fiasco_options_t *options,
 }
 
 int
-fiasco_options_set_quantization (fiasco_options_t *options,
-				 unsigned mantissa,
-				 fiasco_rpf_range_e range,
-				 unsigned dc_mantissa,
-				 fiasco_rpf_range_e dc_range)
+fiasco_c_options_set_quantization (fiasco_c_options_t *options,
+				   unsigned mantissa,
+				   fiasco_rpf_range_e range,
+				   unsigned dc_mantissa,
+				   fiasco_rpf_range_e dc_range)
 /*
  *  Set accuracy of coefficients quantization.
  *  DC coefficients (of the constant dictionary vector f(x,y) = 1)
@@ -538,7 +536,7 @@ fiasco_options_set_quantization (fiasco_options_t *options,
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   c_options_t *this = (c_options_t *) cast_c_options (options);
 
    if (!this)
    {
@@ -579,8 +577,8 @@ fiasco_options_set_quantization (fiasco_options_t *options,
 }
 
 int
-fiasco_options_set_progress_meter (fiasco_options_t *options,
-				   fiasco_progress_e type)
+fiasco_c_options_set_progress_meter (fiasco_c_options_t *options,
+				     fiasco_progress_e type)
 /*
  *  Set type of progress meter.
  *
@@ -589,7 +587,7 @@ fiasco_options_set_progress_meter (fiasco_options_t *options,
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   c_options_t *this = (c_options_t *) cast_c_options (options);
 
    if (!this)
    {
@@ -611,7 +609,7 @@ fiasco_options_set_progress_meter (fiasco_options_t *options,
 }
 
 int
-fiasco_options_set_smoothing (fiasco_options_t *options, unsigned smoothing)
+fiasco_c_options_set_smoothing (fiasco_c_options_t *options, int smoothing)
 /*
  *  Define `smoothing'-percentage along partitioning borders.
  *  
@@ -620,15 +618,15 @@ fiasco_options_set_smoothing (fiasco_options_t *options, unsigned smoothing)
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   c_options_t *this = (c_options_t *) cast_c_options (options);
 
    if (!this)
    {
       return 0;
    }
-   else if (smoothing > 100)
+   else if (smoothing < -1 || smoothing > 100)
    {
-      set_error (_("Smoothing percentage must be in the range [0, 100]."));
+      set_error (_("Smoothing percentage must be in the range [-1, 100]."));
       return 0;
    }
    else
@@ -639,7 +637,184 @@ fiasco_options_set_smoothing (fiasco_options_t *options, unsigned smoothing)
 }
 
 int
-fiasco_options_set_magnification (fiasco_options_t *options, int level)
+fiasco_c_options_set_comment (fiasco_c_options_t *options, const char *comment)
+/*
+ *  Define `comment' of FIASCO stream.
+ *  
+ *  Return value:
+ *	1 on success
+ *	0 otherwise
+ */
+{
+   c_options_t *this = (c_options_t *) cast_c_options (options);
+
+   if (!this)
+   {
+      return 0;
+   }
+   else if (!comment)
+   {
+      set_error (_("Parameter `%s' not defined (NULL)."), "title");
+      return 0;
+   }
+   else
+   {
+      this->comment = strdup (comment);
+      return 1;
+   }
+}
+
+int
+fiasco_c_options_set_title (fiasco_c_options_t *options, const char *title)
+/*
+ *  Define `title' of FIASCO stream.
+ *  
+ *  Return value:
+ *	1 on success
+ *	0 otherwise
+ */
+{
+   c_options_t *this = (c_options_t *) cast_c_options (options);
+
+   if (!this)
+   {
+      return 0;
+   }
+   else if (!title)
+   {
+      set_error (_("Parameter `%s' not defined (NULL)."), "title");
+      return 0;
+   }
+   else
+   {
+      this->title = strdup (title);
+      return 1;
+   }
+}
+
+c_options_t *
+cast_c_options (fiasco_c_options_t *options)
+/*
+ *  Cast generic pointer `options' to type c_options_t.
+ *  Check whether `options' is a valid object of type c_options_t.
+ *
+ *  Return value:
+ *	pointer to options struct on success
+ *      NULL otherwise
+ */
+{
+   c_options_t *this = (c_options_t *) options->private;
+   if (this)
+   {
+      if (!streq (this->id, "COFIASCO"))
+      {
+	 set_error (_("Parameter `options' doesn't match required type."));
+	 return NULL;
+      }
+   }
+   else
+   {
+      set_error (_("Parameter `%s' not defined (NULL)."), "options");
+   }
+
+   return this;
+}
+
+/**************************************************************************
+***************************************************************************
+			       DECODER
+***************************************************************************
+**************************************************************************/
+
+fiasco_d_options_t *
+fiasco_d_options_new (void)
+/*
+ *  FIASCO options constructor.
+ *  Allocate memory for the FIASCO coder options structure and
+ *  fill in default values.
+ *
+ *  Return value:
+ *	pointer to the new option structure
+ */
+{
+   d_options_t 	      *options = calloc (1, sizeof (d_options_t));
+   fiasco_d_options_t *public  = calloc (1, sizeof (fiasco_d_options_t));
+
+   if (!options || !public)
+   {
+      set_error (_("Out of memory."));
+      return NULL;
+   }
+   public->private 	      = options;
+   public->delete 	      = fiasco_d_options_delete;
+   public->set_smoothing      = fiasco_d_options_set_smoothing;
+   public->set_magnification  = fiasco_d_options_set_magnification;
+   public->set_4_2_0_format   = fiasco_d_options_set_4_2_0_format;
+   
+   strcpy (options->id, "DOFIASCO");
+
+   /*
+    *  Set default value of fiasco decoder options
+    */
+   options->smoothing 	  = 70;
+   options->magnification = 0;
+   options->image_format  = FORMAT_4_4_4;
+   
+   return public;
+}
+
+void
+fiasco_d_options_delete (fiasco_d_options_t *options)
+/*
+ *  FIASCO options destructor.
+ *  Free memory of FIASCO options struct.
+ *
+ *  No return value.
+ *
+ *  Side effects:
+ *	structure 'options' is discarded.
+ */
+{
+   d_options_t *this = cast_d_options (options);
+
+   if (!this)
+      return;
+   
+   Free (this);
+
+   return;
+}
+
+int
+fiasco_d_options_set_smoothing (fiasco_d_options_t *options, int smoothing)
+/*
+ *  Define `smoothing'-percentage along partitioning borders.
+ *  
+ *  Return value:
+ *	1 on success
+ *	0 otherwise
+ */
+{
+   d_options_t *this = (d_options_t *) cast_d_options (options);
+
+   if (!this)
+   {
+      return 0;
+   }
+   else if (smoothing < -1 || smoothing > 100)
+   {
+      set_error (_("Smoothing percentage must be in the range [-1, 100]."));
+      return 0;
+   }
+   else
+   {
+      this->smoothing = smoothing;
+      return 1;
+   }
+}
+
+int
+fiasco_d_options_set_magnification (fiasco_d_options_t *options, int level)
 /*
  *  Set magnification-'level' of decoded image.
  *  0: width x height of original image
@@ -652,7 +827,7 @@ fiasco_options_set_magnification (fiasco_options_t *options, int level)
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   d_options_t *this = (d_options_t *) cast_d_options (options);
 
    if (!this)
    {
@@ -666,7 +841,7 @@ fiasco_options_set_magnification (fiasco_options_t *options, int level)
 }
 
 int
-fiasco_options_set_4_2_0_format (fiasco_options_t *options, int format)
+fiasco_d_options_set_4_2_0_format (fiasco_d_options_t *options, int format)
 /*
  *  Set image format to 4:2:0 or 4:4:4.
  *  
@@ -675,7 +850,7 @@ fiasco_options_set_4_2_0_format (fiasco_options_t *options, int format)
  *	0 otherwise
  */
 {
-   options_t *this = (options_t *) cast_options (options);
+   d_options_t *this = (d_options_t *) cast_d_options (options);
 
    if (!this)
    {
@@ -688,21 +863,22 @@ fiasco_options_set_4_2_0_format (fiasco_options_t *options, int format)
    }
 }
 
-options_t *
-cast_options (fiasco_options_t *options)
+d_options_t *
+cast_d_options (fiasco_d_options_t *options)
 /*
- *  Cast generic pointer `options' to type options_t.
- *  Check whether `options' is a valid object of type options_t.
+ *  Cast generic pointer `options' to type d_options_t.
+ *  Check whether `options' is a valid object of type d_options_t.
  *
  *  Return value:
  *	pointer to options struct on success
  *      NULL otherwise
  */
 {
-   options_t *this = (options_t *) options->private;
+   d_options_t *this = (d_options_t *) options->private;
+   
    if (this)
    {
-      if (!streq (this->id, "OFIASCO"))
+      if (!streq (this->id, "DOFIASCO"))
       {
 	 set_error (_("Parameter `options' doesn't match required type."));
 	 return NULL;
@@ -715,3 +891,5 @@ cast_options (fiasco_options_t *options)
 
    return this;
 }
+
+

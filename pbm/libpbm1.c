@@ -16,7 +16,7 @@
 #include <stdio.h>
 #include "pbm.h"
 #include "version.h"
-#include "../compile.h"
+#include "compile.h"
 #include "libpbm.h"
 #include "shhopt.h"
 
@@ -27,6 +27,17 @@
 #endif /*__STDC__*/
 #include <string.h>
 #include <errno.h>
+
+int pm_show_version;
+  /* Programs should show version information (per the user's --version option) */
+
+
+/* The following are set by pm_init(), then used by subsequent calls to other
+   pm_xxx() functions.
+   */
+static char* progname;
+static int showmessages;
+
 
 /* Variable-sized arrays. */
 
@@ -252,14 +263,10 @@ pm_lcm(const unsigned int x,
 
 /* Initialization. */
 
-static char* progname;
-static int showmessages;
 
 void
-pm_init( argcP, argv )
-    int* argcP;
-    char* argv[];
-    {
+pm_init(int *argcP, char *argv[]) {
+
     int argn, i;
     char *rgbdef;
 
@@ -289,30 +296,54 @@ pm_init( argcP, argv )
         ++progname;
 
     /* Check for any global args. */
-    showmessages = 1;
-    for ( argn = 1; argn < *argcP; ++argn )
-        {
+    showmessages = TRUE;
+    pm_show_version = FALSE;;
+    for ( argn = 1; argn < *argcP; ++argn ) {
         if ( pm_keymatch( argv[argn], "-quiet", 6 ) ||
-             pm_keymatch( argv[argn], "--quiet", 7 ) )
-            {
-            showmessages = 0;
-            }
-        else if ( pm_keymatch( argv[argn], "-version", 8 ) ||
-            pm_keymatch( argv[argn], "--version", 9 ) )
-            {
-            pm_message( "Version: %s", PBMPLUS_VERSION );
+             pm_keymatch( argv[argn], "--quiet", 7 ) ) {
+            showmessages = FALSE;
+        } else if ( pm_keymatch( argv[argn], "-version", 8 ) ||
+                    pm_keymatch( argv[argn], "--version", 9 ) ) 
+            pm_show_version = TRUE;
+        else
+            continue;
+        for ( i = argn + 1; i <= *argcP; ++i )
+            argv[i - 1] = argv[i];
+        --(*argcP);
+        }
+/* Set the stdin and stdout mode to binary.  This means nothing on Unix,
+   but matters on cygwin.
+
+   Note that stdin and stdout aren't necessarily image files.  In
+   particular, stdout is sometimes text for human consumption,
+   typically printed on the terminal.  Binary mode isn't really
+   appropriate for that case.  We do this setting here without
+   any knowledge of how stdin and stdout are being used because it is
+   easy.  But we do make an exception for the case that we know the
+   file is a terminal, to get a little closer to doing the right
+   thing.  
+*/
+#ifdef O_BINARY
+#ifdef HAVE_SETMODE
+    if (!isatty(0)) setmode(0,O_BINARY);  /* Standard Input */
+    if (!isatty(1)) setmode(1,O_BINARY);  /* Standard Output */
+#endif /* HAVE_SETMODE */
+#endif /* O_BINARY */
+
+    if (pm_show_version) {
+            pm_message( "Using libpbm from Netpbm Version: %s", PBMPLUS_VERSION );
 #if defined(COMPILE_TIME) && defined(COMPILED_BY)
-	    pm_message( "Compiled %s by user \"%s\"",
-		       COMPILE_TIME, COMPILED_BY );
+            pm_message( "Compiled %s by user \"%s\"",
+                        COMPILE_TIME, COMPILED_BY );
 #endif
 #ifdef BSD
             pm_message( "BSD defined" );
 #endif /*BSD*/
 #ifdef SYSV
 #ifdef VMS
-	    pm_message( "VMS & SYSV defined" );
+            pm_message( "VMS & SYSV defined" );
 #else
-  	    pm_message( "SYSV defined" );
+            pm_message( "SYSV defined" );
 #endif
 #endif /*SYSV*/
 #ifdef MSDOS
@@ -347,31 +378,7 @@ pm_init( argcP, argv )
             else
                 pm_message( "RGBENV= '%s' (env vbl is unset)", RGBENV);
             exit( 0 );
-            }
-        else
-            continue;
-        for ( i = argn + 1; i <= *argcP; ++i )
-            argv[i - 1] = argv[i];
-        --(*argcP);
-        }
-/* Set the stdin and stdout mode to binary.  This means nothing on Unix,
-   but matters on cygwin.
-
-   Note that stdin and stdout aren't necessarily image files.  In
-   particular, stdout is sometimes text for human consumption,
-   typically printed on the terminal.  Binary mode isn't really
-   appropriate for that case.  We do this setting here without
-   any knowledge of how stdin and stdout are being used because it is
-   easy.  But we do make an exception for the case that we know the
-   file is a terminal, to get a little closer to doing the right
-   thing.  
-*/
-#ifdef O_BINARY
-#ifdef HAVE_SETMODE
-    if (!isatty(0)) setmode(0,O_BINARY);  /* Standard Input */
-    if (!isatty(1)) setmode(1,O_BINARY);  /* Standard Output */
-#endif /* HAVE_SETMODE */
-#endif /* O_BINARY */
+    }
     }
 
 /* Error handling. */

@@ -52,13 +52,27 @@
    some time ago that had a color map whose number of entries was not
    as specified and was in fact the value of ColorsImportant.
 
+   And Bill Janssen actually produced some BMPs in January 2001 that
+   appear to have the size of the colormap determined by ColorsUsed.
+   They have 8 bits per pixel in the raster, but ColorsUsed is 4 and
+   there are in fact 4 entries in the color map.  He got these from
+   the Palm emulator for Windows, using the "Save Screen" menu 
+   option.
+
    Bmptoppm had, for a few releases in 2000, code by Marc to use
    ColorsImportant as the color map size unless it was zero, in which
    case it determined color map size as specified.  The current
    thinking is that there are probably more BMPs that need to be
    interpreted per the spec than that need to be interpreted Marc's
-   way.  But considering the nonauthoritative state of the BMP spec,
-   we must keep our eyes open for reality.
+   way.  
+
+   But in light of Janssen's discovery, we have made the assumption
+   since February 2001 that when ColorsUsed is zero, the colormap size
+   is as specified, and when it is nonzero, the colormap size is given
+   by ColorsUsed.  
+
+   Now we just have to wait for reports of BMPs for which this
+   assumption is not true.
 
 */
 

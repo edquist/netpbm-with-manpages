@@ -8,10 +8,9 @@ MAJ = 9
 MIN = 7
 
 PBMDIR = $(BUILDDIR)/pbm
-INCLUDEPBM = -I$(SRCDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
-INCLUDE = -I$(SRCDIR) $(INCLUDEPBM) -I$(SRCDIR)/shhopt
+INCLUDE = -I$(SRCDIR)/shhopt
 
 NETPBMLIBS = $(LIBPGM) $(PBMDIR)/$(LIBPBM)
 LIBLIBS = $(PBMDIR)/$(LIBPBM)
@@ -58,6 +57,8 @@ install.lib: install.lib.common
 
 .PHONY: install.man
 install.man: install.man.common
+
+HEADERLINKS = pbmplus.h pbm.h libpbm.h
 
 include $(SRCDIR)/Makefile.common
 

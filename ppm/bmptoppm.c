@@ -62,6 +62,14 @@
 */
 #define BMPCOLORDEPTH   256
 
+struct cmdline_info {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *input_filespec;  /* Filespecs of input files */
+    int verbose;    /* -verbose option */
+};
+
 static char    *ifname;
 
 /*
@@ -88,6 +96,47 @@ BMPreadrow(FILE *fp,
 static pixel ** BMPreadbits ARGS((FILE *fp, unsigned long *ppos,
     unsigned long offBits, unsigned long cx, unsigned long cy,
     unsigned short cBitCount, int class, pixval *R, pixval *G, pixval *B));
+
+
+
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optStruct *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions2 on how to parse our options.
+         */
+    optStruct2 opt;
+
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENTRY(0,   "verbose",     OPT_FLAG,   &cmdline_p->verbose,         0);
+
+    /* Set the defaults */
+    cmdline_p->verbose = FALSE;
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    pm_optParseOptions2(&argc, argv, opt, 0);
+        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+
+    if (argc-1 == 0) 
+        cmdline_p->input_filespec = "-";
+    else if (argc-1 != 1)
+        pm_error("Program takes zero or one argument (filename).  You "
+                 "specified %d", argc-1);
+    else
+        cmdline_p->input_filespec = argv[1];
+
+}
+
+
 
 static char     er_read[] = "%s: read error";
 
@@ -133,17 +182,13 @@ GetLong(fp)
 	return v;
 }
 
-/*
- * readto - read as many bytes as necessary to position the
- * file at the desired offset.
- */
 
 static void
-readto(fp, ppos, dst)
-	FILE           *fp;
-	unsigned long  *ppos;	/* pointer to number of bytes read from fp */
-	unsigned long   dst;
-{
+readto(FILE *fp, unsigned long * const ppos, const unsigned long dst) {
+/*----------------------------------------------------------------------------
+   Read as many bytes as necessary to position the file 'fp' at offset 
+   'dst', assuming we have already ready *ppos bytes from it.
+-----------------------------------------------------------------------------*/
 	unsigned long   pos;
 
 	if(!fp || !ppos)
@@ -247,23 +292,16 @@ BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass, pcmapsize)
                      cBitCount);
 
 		break;
-	case 40:
+	case 40: {
+        int colorsimportant;   /* ColorsImportant value from header */
+        int colorsused;        /* ColorsUsed value from header */
+
 		class = C_WIN;
 
 		cx = GetLong(fp);
 		cy = GetLong(fp);
 		cPlanes = GetShort(fp);
 		cBitCount = GetShort(fp);
-        if (cBitCount <= 8)
-            *pcmapsize = 1 << cBitCount;
-        else if (cBitCount == 24)
-            *pcmapsize = 0;
-        /* There is a 16 bit truecolor format, but we don't know how the
-           bits are divided among red, green, and blue, so we can't handle it.
-           */
-        else
-            pm_error("Unrecognized bits per pixel in BMP file header: %d",
-                     cBitCount);
  
 		compression = GetLong(fp);
         if (compression != 0) 
@@ -275,12 +313,27 @@ BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass, pcmapsize)
 		GetLong(fp);   /* ImageSize */
 		GetLong(fp);   /* XpixelsPerM */
 		GetLong(fp);   /* YpixelsPerM */
-		GetLong(fp);   /* ColorsUsed */
+		colorsused = GetLong(fp);   /* ColorsUsed */
         /* See comments in bmp.h for info about the definition of the following
            word and its relationship to the color map size (*pcmapsize).
            */
-		GetLong(fp);   /* ColorsImportant */
+		colorsimportant = GetLong(fp);  /* ColorsImportant */
 
+        if (colorsused != 0)
+            *pcmapsize = colorsused;
+        else {
+            if (cBitCount <= 8)
+                *pcmapsize = 1 << cBitCount;
+            else if (cBitCount == 24)
+                *pcmapsize = 0;
+            /* There is a 16 bit truecolor format, but we don't know
+               how the bits are divided among red, green, and blue, so
+               we can't handle it.  */
+            else
+                pm_error("Unrecognized bits per pixel in BMP file header: %d",
+                         cBitCount);
+        }
+    }
 		break;
 	default:
 		pm_error("%s: unknown cbFix: %d", ifname, cbFix);
@@ -423,8 +476,9 @@ BMPreadrow(FILE *fp,
 
 static pixel **
 BMPreadbits(FILE *fp, 
-            unsigned long *ppos, /* number of bytes read from fp */
-            unsigned long offBits, unsigned long cx, unsigned long cy, 
+            unsigned long *ppos, /* number of bytes read from fp already */
+            unsigned long offBits, /* Offset into file where raster begins */
+            unsigned long cx, unsigned long cy, 
             unsigned short cBitCount, int class, 
             pixval *R, pixval *G, pixval *B)
 {
@@ -466,63 +520,56 @@ main(argc, argv)
 	int             argc;
 	char          **argv;
 {
-	FILE           *ifp = stdin;
-	char           *usage = "[bmpfile]";
-	int             argn;
+    struct cmdline_info cmdline;
+    FILE* ifp;
 
 	int             rc;
 	unsigned long	pos = 0;
 
+    /* The following are all information from the BMP headers */
 	unsigned long   offBits;
-
+      /* Byte offset into file of raster */
 	unsigned long   cx;
 	unsigned long   cy;
 	unsigned short  cBitCount;
 	int             class;
-	int		cmapsize;
 
+	int		cmapsize;
+      /* Number of colors in the colormap in the BMP image */
+
+    /* The colormap */
 	pixval          R[MAXCOLORS];	/* reds */
 	pixval          G[MAXCOLORS];	/* greens */
 	pixval          B[MAXCOLORS];	/* blues */
 
+    /* The image */
 	pixel         **pixels;
 
 
 	ppm_init(&argc, argv);
 
-	/*
-	 * Since this command takes no flags, produce an error message
-	 * if the user tries to give any.
-	 * This is friendlier than if the command were to say
-	 * 'no such file: -help'.
-	 */
+    parse_command_line(argc, argv, &cmdline);
 
-	argn = 1;
-	while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0')
-	{
-		pm_usage(usage);
-		++argn;
-	}
-
-	if (argn < argc)
-	{
-		ifname = argv[argn];
-		ifp = pm_openr(ifname);
-		++argn;
-	}
-	else
-	{
-		ifname = "standard input";
-		ifp = stdin;
-	}
-
-	if (argn != argc)
-	{
-		pm_usage(usage);
-	}
+    ifp = pm_openr(cmdline.input_filespec);
+    if (strcmp(cmdline.input_filespec, "-"))
+        ifname = "Standard Input";
+    else 
+        ifname = cmdline.input_filespec;
 
 	BMPreadfileheader(ifp, &pos, &offBits);
 	BMPreadinfoheader(ifp, &pos, &cx, &cy, &cBitCount, &class, &cmapsize);
+
+    if (cmdline.verbose) {
+        pm_message("BMP image header says:");
+        pm_message("  Class of BMP: %s", 
+                   class == C_WIN ? "Windows" : class == C_OS2 ? "OS/2" :
+                   "???");
+        pm_message("  Width: %d pixels", cx);
+        pm_message("  Height: %d pixels", cy);
+        pm_message("  Byte offset of raster within file: %d", offBits);
+        pm_message("  Bits per pixel in raster: %d", cBitCount);
+        pm_message("  Colors in color map: %d", cmapsize);
+    }        
 
 	if(offBits != BMPoffbits(class, cBitCount, cmapsize))
 	{

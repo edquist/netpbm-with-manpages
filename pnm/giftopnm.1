@@ -1,9 +1,10 @@
-.TH giftopnm 1 "20 May 2000"
+.TH giftopnm 1 "13 January 2001"
 .IX giftopnm
 .SH NAME
 giftopnm - convert a GIF file into a portable anymap
 .SH SYNOPSIS
 .B giftopnm
+\fR[\fB--alphaout=\fR{\fIalpha-filename\fR,\fB-\fR}]
 .RB [ -verbose ]
 .RB [ -comments ]
 .RB [ -image
@@ -34,6 +35,29 @@ file with other Netpbm programs to effect transparency.
 
 .SH OPTIONS
 .TP
+.BI --alphaout= alpha-filename
+.B giftopnm 
+creates a PGM (portable graymap) file containing the alpha channel
+values in the input image.  If the input image doesn't contain an alpha
+channel, the 
+.I alpha-filename
+file contains all zero (transparent) alpha values.  If you don't specify
+.BR --alphaout ,
+.B giftopnm
+does not generate an alpha file, and if the input image has an alpha channel,
+.B giftopnm
+simply discards it.
+
+If you specify
+.B -
+as the filename, 
+.B giftopnm
+writes the alpha output to Standard Output and discards the image.
+
+See 
+.BR pnmcomp (1)
+for one way to use the alpha output file.
+.TP
 .B -verbose
 Produce verbose output about the GIF file input.
 .TP
@@ -56,6 +80,7 @@ standard, since I did not have any example input files containing them.
 .SH "SEE ALSO"
 .BR ppmtogif (1), 
 .BR ppmcolormask (1),
+.BR pnmcomp (1),
 .BR gifsicle (1)
 <http://www.lcdf.org/gifsicle>,
 .BR ppm (5).

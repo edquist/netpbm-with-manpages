@@ -1,4 +1,6 @@
 /* config.h.  Generated automatically by configure.  */
+/* But then manually maintained as part of Netpbm! */
+
 /* config.h.in.  Generated automatically from configure.in by autoheader.  */
 
 /* Define to empty if the keyword does not work.  */
@@ -88,3 +90,4 @@
 /* Version number of package */
 #define VERSION "1.0"
 
+#define FIASCO_SHARE "/etc/"

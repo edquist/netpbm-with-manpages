@@ -3,7 +3,7 @@
 .SH NAME
 palmtopnm - convert a Palm pixmap into a portable anymap
 .SH SYNOPSIS
-\fBpalmtopnm\fR [-verbose] [-showhist] [-forceplain] [ \fIpnmfile\fR ]
+\fBpalmtopnm\fR [-verbose] [-rendition N] [-showhist] [-forceplain] [ \fIpnmfile\fR ]
 .br
 \fIor\fR
 .br
@@ -19,6 +19,9 @@ Display various interesting information about the input file and process.
 .B -transparent
 If the Palm pixmap has a transparent color set, the RGB value for that color will be written to stdout as in the form \fC#RRGGBB\fR, where \fCRR\fR, \fCGG\fR, and \fCBB\fR are two-digit hexadecimal numbers indicating a value between 0 and 255.  If no transparent color is set in the bitmap, nothing will be output.  No additional output will be generated; no anymap will be output.
 .TP
+.B -rendition N
+Palm pixmaps may contain several different renditions of the same pixmap, with different depths.  By default, \fBpalmtopnm\fR operates on the first rendition (rendition number 1) in the pixmap.  This switch allows you to operate on a different rendition.  The value must be between 1 and the number of renditions in the pixmap, inclusive.
+.TP
 .B -showhist
 Writes a histogram of colors in the input file to stderr.
 .TP
@@ -28,6 +31,10 @@ Force the output anymap to be in ASCII 'plain' netpbm format.
 pnmtopalm(1), pnm(5)
 .SH BUGS
 There is currently no support for 16-bit colors used in the Handspring Visor series.  This should be added after Palm OS 4.0 is released.
+
+There is currently no support for direct generation of an alpha-mask if the Palm pixmap has a transparent color.  However, this can still be achieved with \fBppmcolormask\fR by a netpbm pipe similar to:
+
+  palmtopnm pixmap.palm | ppmcolormask `palmtopnm -transparent pixmap.palm`
 .SH AUTHORS
 This program was originally written as Tbmptopnm.c, by Ian Goldberg.
 It was heavily modified by Bill Janssen to

@@ -14,7 +14,6 @@
 #include "ppm.h"
 
 static void canonstr ARGS((char* str));
-static long rgbnorm ARGS((long rgb, long lmaxval, int n, char* colorname));
 static void
 canonstr( str )
     char* str;
@@ -31,38 +30,6 @@ canonstr( str )
         ++str;
         }
     }
-
-static long
-rgbnorm( rgb, lmaxval, n, colorname )
-    long rgb, lmaxval;
-    int n;
-    char* colorname;
-    {
-    switch ( n )
-        {
-        case 1:
-        if ( lmaxval != 15 )
-            rgb = rgb * lmaxval / 15;
-        break;
-        case 2:
-        if ( lmaxval != 255 )
-            rgb = rgb * lmaxval / 255;
-        break;
-        case 3:
-        if ( lmaxval != 4095 )
-            rgb = rgb * lmaxval / 4095;
-        break;
-        case 4:
-        if ( lmaxval != 65535L )
-            rgb = rgb * lmaxval / 65535L;
-        break;
-        default:
-        pm_error( "invalid color specifier - \"%s\"", colorname );
-        }
-    return rgb;
-    }
-
-
 
 static FILE *
 open_colorname_file(const int must_open) {
@@ -132,6 +99,43 @@ colorget(long * const r_p, long * const g_p, long * const b_p,
     *colorname_p = colorname;
     return (got_one);
 }
+
+
+static long
+rgbnorm(const long rgb, const long lmaxval, const int n, 
+        const char * const colorname) {
+/*----------------------------------------------------------------------------
+   Normalize the color (r, g, or b) value 'rgb', which was specified with
+   'n' digits, to a maxval of 'lmaxval'.  If the number of digits isn't
+   valid, issue an error message and identify the complete color 
+   color specification in error as 'colorname'.
+
+   For example, if the user says 0ff/000/000 and the maxval is 100,
+   then rgb is 0xff, n is 3, and our result is 
+   0xff / (16**3-1) * 100 = 6.
+
+-----------------------------------------------------------------------------*/
+    long retval;
+
+    switch (n) {
+    case 1:
+        retval = (long)((double) rgb * lmaxval / 15 + 0.5);
+        break;
+    case 2:
+        retval = (long) ((double) rgb * lmaxval / 255 + 0.5);
+        break;
+    case 3:
+        retval = (long) ((double) rgb * lmaxval / 4095 + 0.5);
+        break;
+    case 4:
+        retval = (long) ((double) rgb * lmaxval / 65535L + 0.5);
+        break;
+    default:
+        pm_error( "invalid color specifier - \"%s\"", colorname );
+    }
+    return retval;
+}
+
 
 
 #if __STDC__

@@ -64,6 +64,10 @@ static real_t *matrix_1 = NULL;
   
 *****************************************************************************/
 
+static domain_pool_t *
+alloc_empty_domain_pool (unsigned max_domains, unsigned max_edges,
+			 const wfa_t *wfa);
+
 /*****************************************************************************
 			  non-adaptive domain pool
 *****************************************************************************/
@@ -177,6 +181,8 @@ default_free (domain_pool_t *pool);
 static void
 default_model_free (void *model);
 static void *
+default_model_alloc (unsigned max_domains);
+static void *
 default_model_duplicate (const void *src);
 static domain_pool_t *
 default_alloc (void);
@@ -242,6 +248,16 @@ alloc_domain_pool (const char *domain_pool_name, unsigned max_domains,
 				private code
   
 *****************************************************************************/
+
+static domain_pool_t *
+alloc_empty_domain_pool (unsigned max_domains, unsigned max_edges,
+			 const wfa_t *wfa)
+/*
+ *  Domain pool with no state images available.
+ */
+{
+   return default_alloc ();
+}
 
 
 /*****************************************************************************
@@ -915,6 +931,12 @@ default_alloc (void)
 
 static void *
 default_model_duplicate (const void *src)
+{
+   return NULL;
+}
+
+static void *
+default_model_alloc (unsigned max_domains)
 {
    return NULL;
 }

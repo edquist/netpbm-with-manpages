@@ -1,6 +1,0 @@
-jbig.o: jbig.c jbig.h
-jbig_tab.o: jbig_tab.c
-jbigtopnm.o: jbigtopnm.c ../../pnm/pnm.h ../../ppm/ppm.h \
- ../../pgm/pgm.h ../../pbm/pbm.h ../../pbmplus.h jbig.h
-pnmtojbig.o: pnmtojbig.c ../../pnm/pnm.h ../../ppm/ppm.h \
- ../../pgm/pgm.h ../../pbm/pbm.h ../../pbmplus.h jbig.h

@@ -13,9 +13,9 @@
  */
 
 /*
- *  $Date: 2000/06/14 20:51:17 $
+ *  $Date: 2000/07/03 19:35:59 $
  *  $Author: hafner $
- *  $Revision: 5.1 $
+ *  $Revision: 5.2 $
  *  $State: Exp $
  */
 
@@ -197,7 +197,7 @@ open_window (const char *titlename, const char *iconname,
  */
 {
    XVisualInfo		visual_template; /* template for XGetVisualInfo() */
-   XVisualInfo		*visual_info;	/* return value of XGetVisualInfo() */
+   XVisualInfo		visual_info;	/* return value of XGetVisualInfo() */
    int			visual_n;	/* # of matches of XGetVisualInfo */
    XEvent		xev;		
    XSizeHints		hint;		
@@ -205,7 +205,8 @@ open_window (const char *titlename, const char *iconname,
    unsigned int		fg, bg;		/* foreground and background color */
    unsigned int		mask;		/* event mask */
    x11_info_t		*xinfo = calloc (1, sizeof (x11_info_t));
-
+   long                 visual_mask;
+   
    if (!xinfo)
       error ("Out of memory");
    /*
@@ -220,36 +221,26 @@ open_window (const char *titlename, const char *iconname,
    xinfo->screen = DefaultScreen (xinfo->display);
    xinfo->gc     = DefaultGC (xinfo->display, xinfo->screen);
 
-   visual_template.screen = xinfo->screen;
-   visual_info = XGetVisualInfo (xinfo->display, VisualScreenMask,
-				 &visual_template, &visual_n);
-   if (visual_info == NULL)
-      error ("XGetVisualInfo () didn't find a match.");
-
-   if (!((visual_info->class == TrueColor && visual_info->depth == 32)
-	 || (visual_info->class == TrueColor && visual_info->depth == 24)
-	 || (visual_info->class == TrueColor && visual_info->depth == 16)
-	 || (visual_info->class == DirectColor && visual_info->depth == 32)
-	 || (visual_info->class == DirectColor && visual_info->depth == 24)
-	 || (visual_info->class == DirectColor && visual_info->depth == 16)))
-      error ("Can't find a 16/24/32 bit TrueColor/DirectColor display");
-
-   if (fiasco_get_verbosity ())
    {
-      if (visual_info->class == TrueColor && visual_info->depth == 32)
-	 fprintf (stderr, "TrueColor : 32 bit colordepth.\n");
-      if (visual_info->class == TrueColor && visual_info->depth == 24)
-	 fprintf (stderr, "TrueColor : 24 bit colordepth.\n");
-      if (visual_info->class == TrueColor && visual_info->depth == 16)
-	 fprintf (stderr, "TrueColor : 16 bit colordepth.\n");
-      if (visual_info->class == DirectColor && visual_info->depth == 32)
-	 fprintf (stderr, "DirectColor : 32 bit colordepth.\n");
-      if (visual_info->class == DirectColor && visual_info->depth == 24)
-	 fprintf (stderr, "DirectColor : 24 bit colordepth.\n");
-      if (visual_info->class == DirectColor && visual_info->depth == 16)
-	 fprintf (stderr, "DirectColor : 16 bit colordepth.\n");
-   }
+      unsigned   depth [] 	= {32, 24, 16};
+      int        class [] 	= {TrueColor, PseudoColor};
+      const char *class_text [] = {"TrueColor", "PseudoColor"};
+      Status     found 		= 0;
+      unsigned   d, c;
 
+      for (d = 0; !found && d < sizeof (depth) / sizeof (unsigned); d++)
+	 for (c = 0; !found && c < sizeof (class) / sizeof (int); c++)
+	 {
+	    found = XMatchVisualInfo (xinfo->display, xinfo->screen,
+				      depth [d], class [c], &visual_info);
+	    if (found)
+	       fprintf (stderr, "%s : %d bit colordepth.\n",
+			class_text [c], depth [d]);
+	 }
+      if (!found && fiasco_get_verbosity ())
+	 error ("Can't find a 16/24/32 bit TrueColor/DirectColor display");
+   }
+   
    /* Width and height of the display window */
    hint.x = hint.y = 0;
    hint.min_width  = hint.max_width  = hint.width  = width;
@@ -262,19 +253,19 @@ open_window (const char *titlename, const char *iconname,
 
    /* Make the window */
    mask = CWBackPixel | CWBorderPixel;
-   if (visual_info->depth >= 16)
+   if (visual_info.depth >= 16)
    {
       mask |= CWColormap;
       xswa.colormap = XCreateColormap (xinfo->display,
 				       DefaultRootWindow (xinfo->display),
-				       visual_info->visual, AllocNone);
+				       visual_info.visual, AllocNone);
    }
    xswa.background_pixel = bg;
    xswa.border_pixel     = fg;
    xinfo->window = XCreateWindow (xinfo->display,
 				  DefaultRootWindow (xinfo->display), 0, 0,
-				  width, height, 1, visual_info->depth,
-				  InputOutput, visual_info->visual,
+				  width, height, 1, visual_info.depth,
+				  InputOutput, visual_info.visual,
 				  mask, &xswa);
 
    XSelectInput (xinfo->display, xinfo->window, StructureNotifyMask);

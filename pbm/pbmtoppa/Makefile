@@ -9,7 +9,7 @@ LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
 NETPBMLIBS = $(PBMDIR)/$(LIBPBM)
 
-INCLUDE = -I$(SRCDIR)/pbm -I$(SRCDIR) -I$(SRCDIR)/shhopt
+INCLUDE = -I$(SRCDIR)/shhopt
 
 all: pbmtoppa
 
@@ -19,7 +19,9 @@ pbmtoppa: pbmtoppa.o ppa.o pbm.o cutswath.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o pbmtoppa pbmtoppa.o ppa.o pbm.o cutswath.o \
 	  `$(LIBOPT) $(NETPBMLIBS)`
 
-%.o: %.c
+HEADERLINKS = pbmplus.h pbm.h
+
+%.o: %.c $(HEADERLINKS)
 	$(CC) $(CFLAGS) $(INCLUDE) -c $< -o $@
 
 .PHONY: install.bin

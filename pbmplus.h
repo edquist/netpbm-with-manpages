@@ -242,6 +242,9 @@ extern int write();
 #endif
 #endif
 
+/* The following is allocated in and set by libpbm1.c */
+extern int pm_show_version;
+  /* Programs should show version information (per the user's --version option) */
 
 /* Initialization. */
 

@@ -15,8 +15,7 @@ LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
 NETPBMLIBS = $(PPMDIR)/$(LIBPPM) $(PGMDIR)/$(LIBPGM) $(PBMDIR)/$(LIBPBM) 
 
-INCLUDE = -I$(SRCDIR)/ppm -I$(SRCDIR)/pgm -I$(SRCDIR)/pbm -I$(SRCDIR) \
-	-I$(SRCDIR)/shhopt
+INCLUDE = -I$(SRCDIR)/shhopt
 
 all: hpcdtoppm
 
@@ -28,7 +27,9 @@ OBJ=	main.o output.o color.o format.o tools.o error.o \
 hpcdtoppm: $(OBJ) $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o hpcdtoppm $(OBJ) `$(LIBOPT) $(NETPBMLIBS)`
 
-%.o: %.c
+HEADERLINKS = pbmplus.h pbm.h pgm.h ppm.h
+
+%.o: %.c $(HEADERLINKS)
 	$(CC) $(CFLAGS) $(INCLUDE) -c $< -o $@
 
 .PHONY: install.bin

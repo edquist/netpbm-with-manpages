@@ -8,9 +8,9 @@
  */
 
 /*
- *  $Date: 2000/06/19 18:46:24 $
+ *  $Date: 2000/07/18 15:44:58 $
  *  $Author: hafner $
- *  $Revision: 5.2 $
+ *  $Revision: 5.4 $
  *  $State: Exp $
  */
 
@@ -112,13 +112,41 @@ open_wfa (const char *filename, wfa_info_t *wi)
 	 error ("Input file %s is not a valid FIASCO file!", filename);
       
       {
-	 unsigned release = read_rice_code (rice_k, input);
+	 wi->release = read_rice_code (rice_k, input);
 
-	 if (release != FIASCO_BINFILE_RELEASE)
-	    error ("Can't decode FIASCO files of old file format release `%d'."
-		   "\nCurrent file format release is `%d'.", release);
+	 if (wi->release > FIASCO_BINFILE_RELEASE)
+	    error ("Can't decode FIASCO files of file format release `%d'."
+		   "\nCurrent file format release is `%d'.", wi->release,
+		   FIASCO_BINFILE_RELEASE);
       }
-      
+
+      if (wi->release > 1)
+      {
+	 header_type_e type;
+	 
+	 while ((type = read_rice_code (rice_k, input)) != HEADER_END)
+	 {
+	    char     buffer [MAXSTRLEN];
+	    unsigned n = 0;
+	    
+	    switch (type)
+	    {
+	       case HEADER_TITLE:
+		  while ((buffer [n++] = get_bits (input, 8)))
+		     ;
+		  wi->title = strdup (buffer);
+		  break;
+	       case HEADER_COMMENT:
+		  while ((buffer [n++] = get_bits (input, 8)))
+		     ;
+		  wi->comment = strdup (buffer);
+		  break;
+	       default:			/* should not happen */
+		  break;
+	    }
+	 }
+      }
+
       wi->basis_name = strdup (basis_name);
       wi->max_states = read_rice_code (rice_k, input);
       wi->color      = get_bit (input) ? YES : NO;
@@ -350,6 +378,11 @@ read_next_wfa (wfa_t *wfa, bitfile_t *input)
       wfa->states     = read_rice_code (rice_k, input);
       wfa->frame_type = read_rice_code (rice_k, input);
       frame_number    = read_rice_code (rice_k, input);
+   }
+
+   if (wfa->wfainfo->release > 1)	/* no alignment in version 1 */
+   {
+      INPUT_BYTE_ALIGN (input);
    }
    
    /*

@@ -1,6 +1,6 @@
 
                            N E T P B M
-                           Release 9.10
+                           Release 9.11
 
 Netpbm is a toolkit for conversion of images between a variety of
 different formats, as well as to allow a few basic image operations.
@@ -84,7 +84,7 @@ automatic configuration tool that comes with the regular distribution
 of the library has bugs.  The official source for the Tiff library is
 http://www.libtiff.org.
 
-To build ppmtojpeg or jpegtoppm, you need the JPEG/JFIF library from
+To build ppmtojpeg or jpegtopnm, you need the JPEG/JFIF library from
 the Independent JPEG Group (IJG).  You can get it at
 ftp://ftp.uu.net/graphics/jpeg.  See http://www.ijg.org for more
 information.  You need Release 6 or better.  With Release 5, Netpbm
@@ -127,9 +127,11 @@ patch at ftp://ptolemy.berkeley.edu/pub/misc/urt/urt-3.1b-3.1b1.patch
 INSTALLATION
 ------------
 
-If you are building Netpbm on and for a typical system running GNU
-tools and libc (as virtually any system that uses the Linux kernel
-is), you can just do:
+For most typical platforms, you can just do
+
+    configure
+
+followed by
 
     make
 
@@ -137,7 +139,13 @@ To build all the programs.  Then
 
     make install
 
-to install them all.  If you have Red Hat Linux, see below.
+to install them all.
+
+The 'configure' program is not GNU Autoconf -- it is a simple program 
+specific to Netpbm that prompts you for information about your system.
+If your system is not typical, you'll have to do a little more work,
+as described below under "custom installation."
+
 
 The only tricky part about installing is setting up the shared libraries
 that are part of Netpbm.  'make install' copies them into place, but that
@@ -163,39 +171,35 @@ INSTALLATION - MAKING ONLY THE PARTS YOU NEED
 
 If you don't need the whole package, but just want one tool in it that you
 heard about, you can make just that one.  For example, to make ppmtojpeg,
-just cd to the ppm directory and run
-   
-  make ppmtojpeg  STATICLIB=Y   .
+just do
+
+  configure
+  cd ppm
+  make ppmtojpeg    
 
 It will build ppmtojpeg and any of its dependencies, but nothing else.
-You have to install it manually.  We set the STATICLIB variable
-because if you're building just one program, the shared libraries
-would be pure masochism.
+You have to install it manually.  
+
+When you build just one program, you should request static libraries
+in the configure step, because for just one program, the shared
+libraries would be pure masochism.
 
 
-INSTALLATION - RED HAT LINUX
-----------------------------
+CUSTOM INSTALLATION
+-------------------
 
-The most popular GNU system is Red Hat Linux, but 'make install' fails
-on a pure Red Hat system because it does not have the GNU Install
-program installed under the name 'ginstall'.  'ginstall' and 'install'
-are both common names for GNU Install, with 'ginstall' being necessary
-on some systems that have a different program named 'install'.
-'ginstall' is the only unambiguous name for GNU Install.  On Red Hat,
-GNU Install is named 'install' and there is no 'ginstall'.
+This section explains how to customize the installation in the case that
+your platform is, or your requirements are, not among the simple cases that
+'configure' understands.  'configure' is really just a convenient way to 
+build the Makefile.config file, and in the most general case, you build
+that file manually.
 
-To make your system work trouble-free with Netpbm and other packages,
-you should make 'ginstall' an alternate name for your GNU Install
-program with the following command:
-
-  ln --symbolic /usr/bin/install /usr/bin/ginstall
-
-If for some reason you don't want to modify your system in this way,
-just edit Netpbm's Makefile.config (search for the string "Red Hat").
-
-
-INSTALLATION - NOT GNU - SOLARIS, SUNOS, NETBSD, CYGWIN, BEOS, TRU64
---------------------------------------------------------------------
+Makefile.config contains settings for various things that vary from
+one system to the next, like file paths.  Start with the distributed
+file Makefile.config.in.  Copy it as Makefile.config, then edit it.
+Search for your platform name (Solaris, SunOS, NetBSD, Cygwin, BeOS,
+and Tru64 are mentioned) to see recommended settings for your
+platform.
 
 Unless you want to do some make file rewriting, you will need to use
 GNU Make even if nothing else on your system is GNU, because the
@@ -204,25 +208,16 @@ systems have both GNU Make and a native Make.  In this case, GNU Make
 is named 'gmake'.  If you don't have it yet, see www.gnu.org/software.
 GNU Make is free, easy to install, and works just about anywhere.
 
-If the standard make files don't work on your platform, then update
-Makefile.config.  This file contains settings for various things that
-vary from one system to the next, like file paths.  Search for your
-platform name (Solaris, SunOS, NetBSD, Cygwin, BeOS, and Tru64 are
-mentioned) to see recommended settings for your platform.
-
-If you've messed up Makefile.config and need to start over,
-Makefile.config.in is a copy of the distributed version of
-Makefile.config.
-
-If your system is even too exotic for that, you may need to modify
-things in the main make files or pbmplus.h.
+If your system is even too exotic to accomodate with settings in
+Makefile.config, you may need to modify things in the main make files
+or pbmplus.h.
 
 On Windows, you at least have to uncomment the #define HAVE_SETMODE
 line in pbmplus.h.  From Netpbm's perspective, Windows is pretty exotic.
 
 If you figure out how to install on other platforms, contact the
-Netpbm maintainer to have these instructions improved for the next
-person.
+Netpbm maintainer to have the 'configure' program or these
+instructions improved for the next person.
 
 
 
@@ -275,9 +270,11 @@ peace of mind.
 INSTALLATION WITHOUT SHARED LIBRARIES
 -------------------------------------
 
-Since shared libraries can be such a pain, and in fact some systems 
-don't even have them, you can build Netpbm with static libraries 
-instead.  Just set STATICLIB = Y in Makefile.config.
+Since shared libraries can be such a pain, and in fact some systems
+don't even have them, you can build Netpbm with static libraries
+instead.  Just answer "static" to the static/shared question when you
+run 'configure' (if you don't use 'configure', set STATICLIB = Y in
+Makefile.config).
 
 If you do this, you probably want to do a merge build instead of the
 normal build:
@@ -718,6 +715,9 @@ handle (yet).
   array formats dx, general, netcdf, CDF, hdf, cm
 
   CGM+
+
+  Windows Meta File (.WMF).  Libwmf converts from WMF to things like 
+  Latex, PDF, PNG.  Some of these can be input to Netpbm.
 
 
 

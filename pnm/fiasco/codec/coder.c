@@ -65,7 +65,7 @@ const real_t MAXCOSTS =	1e20;
 *****************************************************************************/
 
 static coding_t *
-alloc_coder (char const * const *inputname, const options_t *options,
+alloc_coder (char const * const *inputname, const c_options_t *options,
 	     wfa_info_t *wi);
 static void
 free_coder (coding_t *c);
@@ -90,7 +90,7 @@ pattern2type (unsigned frame, const char *pattern);
 
 int
 fiasco_coder (char const * const *inputname, const char *outputname,
-	      float quality, const fiasco_options_t *options)
+	      float quality, const fiasco_c_options_t *options)
 /*
  *  FIASCO coder.
  *  Encode image or video frames given by the array of filenames `inputname'
@@ -109,8 +109,8 @@ fiasco_coder (char const * const *inputname, const char *outputname,
    try
    {
       char const * const default_input [] = {"-", NULL};
-      fiasco_options_t   *default_options = NULL;
-      const options_t    *cop;
+      fiasco_c_options_t *default_options = NULL;
+      const c_options_t  *cop;
       char const * const *template;
       
       /*
@@ -134,14 +134,14 @@ fiasco_coder (char const * const *inputname, const char *outputname,
 
       if (options)
       {
-	 cop = cast_options ((fiasco_options_t *) options);
+	 cop = cast_c_options ((fiasco_c_options_t *) options);
 	 if (!cop)
 	    return 0;
       }
       else
       {
-	 default_options = fiasco_options_new ();
-	 cop 		 = cast_options (default_options);
+	 default_options = fiasco_c_options_new ();
+	 cop 		 = cast_c_options (default_options);
       }
 
    /*
@@ -156,7 +156,7 @@ fiasco_coder (char const * const *inputname, const char *outputname,
 		       outputname ? outputname : "<stdout>",
 		       get_system_error ());
 	    if (default_options)
-	       fiasco_options_delete (default_options);
+	       fiasco_c_options_delete (default_options);
 	    return 0;
 	 }
 	 else
@@ -167,7 +167,7 @@ fiasco_coder (char const * const *inputname, const char *outputname,
 	    read_basis (cop->basis_name, wfa);
 	    append_basis_states (wfa->basis_states, wfa, c);
 	 
-	    c->price = 128 * 128 / quality;
+	    c->price = 128 * 64 / quality;
 	 
 	    video_coder (template, output, wfa, c);
 	 
@@ -176,7 +176,7 @@ fiasco_coder (char const * const *inputname, const char *outputname,
 	    free_coder (c);
 	 
 	    if (default_options)
-	       fiasco_options_delete (default_options);
+	       fiasco_c_options_delete (default_options);
 	 }
       }
       return 1;
@@ -194,7 +194,7 @@ fiasco_coder (char const * const *inputname, const char *outputname,
 *****************************************************************************/
 
 static coding_t *
-alloc_coder (char const * const *inputname, const options_t *options,
+alloc_coder (char const * const *inputname, const c_options_t *options,
 	     wfa_info_t *wi)
 /*
  *  Coder structure constructor.
@@ -332,9 +332,15 @@ alloc_coder (char const * const *inputname, const options_t *options,
    /*
     *  Max. number of states and edges
     */
-   wi->max_states   = max (min (options->max_states, MAXSTATES), 1);
-   wi->max_edges    = max (min (options->max_elements, MAXEDGES), 1);
+   wi->max_states   	   = max (min (options->max_states, MAXSTATES), 1);
+   c->options.max_elements = max (min (options->max_elements, MAXEDGES), 1);
 
+   /*
+    *  Title and comment strings
+    */
+   wi->title   = strdup (options->title);
+   wi->comment = strdup (options->comment);
+   
    /*
     *  Reduced precision format
     */
@@ -527,7 +533,8 @@ video_coder (char const * const *image_template, bitfile_t *output,
       else
 	 type = pattern2type (display, c->options.pattern);
       
-      if (type != I_FRAME && c->options.reference_filename) /* Load reference from disk */
+      if (type != I_FRAME && c->options.reference_filename)
+	 /* Load reference from disk */
       {
 	 debug_message ("Reading reference frame `%s'.",
 			c->options.reference_filename);
@@ -652,8 +659,6 @@ video_coder (char const * const *image_template, bitfile_t *output,
       if (type != I_FRAME)
 	 restore_mc (0, reconst, c->mt->past, c->mt->future, wfa);
 
-      smooth_image (wfa->wfainfo->smoothing, wfa, reconst);
-
       if (c->mt->original)
 	 free_image (c->mt->original);
       c->mt->original = NULL;
@@ -720,13 +725,13 @@ frame_coder (wfa_t *wfa, coding_t *c, bitfile_t *output)
    c->domain_pool
       = alloc_domain_pool (c->options.id_domain_pool,
 			   wfa->wfainfo->max_states,
-			   wfa->wfainfo->max_edges, wfa);
+			   c->options.max_elements, wfa);
    c->d_domain_pool
       = alloc_domain_pool ((c->options.prediction
 			    || c->mt->frame_type != I_FRAME)
 			   ? c->options.id_d_domain_pool : "constant",
 			   wfa->wfainfo->max_states,
-			   wfa->wfainfo->max_edges, wfa);
+			   c->options.max_elements, wfa);
 
    c->coeff   = alloc_coeff_model (c->options.id_rpf_model,
 				   wfa->wfainfo->rpf,

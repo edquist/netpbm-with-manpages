@@ -8,9 +8,9 @@
  */
 
 /*
- *  $Date: 2000/06/14 20:50:31 $
+ *  $Date: 2000/07/15 17:27:30 $
  *  $Author: hafner $
- *  $Revision: 5.1 $
+ *  $Revision: 5.2 $
  *  $State: Exp $
  */
 
@@ -22,5 +22,7 @@
 
 void
 write_next_wfa (const wfa_t *wfa, const coding_t *c, bitfile_t *output);
+void
+write_header (const wfa_info_t *wi, bitfile_t *output);
 
 #endif /* not _WRITE_H */

@@ -7,6 +7,10 @@
  *  Copyright (C) 1994-2000 Ullrich Hafner <hafner@bigfoot.de>
  */
 
+/* NETPBM: When you call delta_encoding() with last_domain < 4, it
+   crashes.  And we have seen it happen.
+*/
+
 /*
  *  $Date: 2000/06/14 20:50:31 $
  *  $Author: hafner $
@@ -144,11 +148,16 @@ delta_encoding (bool_t use_normal_domains, bool_t use_delta_domains,
 	    }
       write_rice_code (M, 3, output);
       for (n = 0; n <= M; n++)
+/* NETPBM: The following causes a crash when last_domain < 4, because
+   it requests writing of a negative number of bits.  And we have seen
+   last_domain = 3.  But we have no clue what last_domain means, or 
+   even what a rice code is, so we don't know where the error lies.
+   -Bryan 2001.02.09 
+*/
 	 write_rice_code (count [n], (int) log2 (last_domain) - 2, output);
 
       /*
-       *  Arithmetic coding of values
-       */
+       * Arithmetic coding of values */
       {
 	 unsigned  range;
 	 model_t  *elements = alloc_model (M + 1, 0, 0, count);

@@ -8,9 +8,9 @@
  */
 
 /*
- *  $Date: 2000/06/14 20:50:51 $
+ *  $Date: 2000/07/18 15:44:57 $
  *  $Author: hafner $
- *  $Revision: 5.1 $
+ *  $Revision: 5.3 $
  *  $State: Exp $
  */
 
@@ -22,7 +22,7 @@
 #define MAXLABELS 2			/* only bintree supported anymore */
 #define MAXLEVEL  22 
 
-#define FIASCO_BINFILE_RELEASE   1
+#define FIASCO_BINFILE_RELEASE   2
 #define FIASCO_MAGIC	         "FIASCO" /* FIASCO magic number */
 #define FIASCO_BASIS_MAGIC       "Fiasco" /* FIASCO initial basis */
 
@@ -57,6 +57,7 @@ enum state_types {AUXILIARY_MASK = 1 << 0, USE_DOMAIN_MASK = 1 << 1};
 
 typedef enum mc_type {NONE, FORWARD, BACKWARD, INTERPOLATED} mc_type_e;
 typedef enum frame_type {I_FRAME, P_FRAME, B_FRAME} frame_type_e;
+typedef enum header {HEADER_END, HEADER_TITLE, HEADER_COMMENT} header_type_e;
 
 typedef struct mv
 /*
@@ -82,10 +83,12 @@ typedef struct wfa_info
 {
    char	    *wfa_name;			/* filename of the WFA */
    char	    *basis_name;		/* filename of the initial basis */
+   char     *title;			/* title of FIASCO stream */
+   char     *comment;			/* comment for FIASCO stream */
+   
    unsigned  max_states;		/* max. cardinality of domain pool */
    unsigned  chroma_max_states;		/* max. cardinality of domain pool for
 					   chroma band coding */
-   unsigned  max_edges;			/* max. number of factors in lc */
    bool_t    color;			/* color image */
    unsigned  width;			/* image width */
    unsigned  height;			/* image height */
@@ -103,6 +106,7 @@ typedef struct wfa_info
    bool_t    cross_B_search;		/* usage of Cross-B-Search */
    bool_t    B_as_past_ref;		/* usage of B frames as ref's */
    unsigned  smoothing;			/* smoothing of image along borders */
+   unsigned  release;			/* FIASCO file format release */
 } wfa_info_t;
 
 typedef struct wfa

@@ -20,11 +20,26 @@ static xelval *figure_graymap (unsigned int ncolors, unsigned int minval, unsign
   return map;
 }
 
+static void skipbytes (FILE *f, unsigned int nbytes)
+{
+  unsigned char buf[256];
+  unsigned int n = nbytes;
+  while (n > 0) {
+    if (n > sizeof(buf)) {
+      fread(buf, sizeof(buf), 1, f);
+      n -= sizeof(buf);
+    } else {
+      fread(buf, n, 1, f);
+      n = 0;
+    }
+  }    
+}
+
 int
 main( int argc, char **argv )
 {
     FILE* ifp;
-    unsigned short rows, cols, color, bytes_per_row, flags, nextDepthOffset, pad;
+    short rows, cols, color, bytes_per_row, flags, nextDepthOffset, pad;
     int i,j;
     unsigned char *inbyte;
     unsigned char inbit;
@@ -38,6 +53,7 @@ main( int argc, char **argv )
     int cc;
     unsigned int mask, ncolors, maxval, incount, inval;
     unsigned int *seen = 0;
+    unsigned int rendition = 1, rendition_counter, unread_header;
     Colormap colormap = 0;
     Color_s temp_color;
     Color actual_color;
@@ -52,6 +68,11 @@ main( int argc, char **argv )
 	forceplain = 1;
       } else if (strcmp(argv[cc], "-showhist") == 0) {
 	showhist = 1;
+      } else if ((strcmp(argv[cc], "-rendition") == 0) && ((cc + 1) < argc)) {
+	cc++;
+	rendition = atoi(argv[cc]);
+	if (rendition < 1)
+	  pm_error("version specifier must be greater than 0");
       } else if (strcmp(argv[cc], "-transparent") == 0) {
 	transparent = 1;
       } else {
@@ -59,7 +80,7 @@ main( int argc, char **argv )
       }
     }
     if (!argsGood) {
-	pm_usage( " [-verbose] ( [-showhist] [-forceplain] | -transparent ) [Tbmpfile]" );
+	pm_usage( " [-verbose] [-rendition N] ( [-showhist] [-forceplain] | -transparent ) [Tbmpfile]" );
     }
 
     if ( cc < argc )
@@ -67,17 +88,30 @@ main( int argc, char **argv )
     else
 	ifp = stdin;
 
-    /* Read the bitmap header */
-    pm_readbigshort( ifp, (short *) &cols );
-    pm_readbigshort( ifp, (short *) &rows );
-    pm_readbigshort( ifp, (short *) &bytes_per_row );
-    pm_readbigshort( ifp, (short *) &flags );
-    pixelSize = fgetc(ifp);
-    version = fgetc(ifp);
-    pm_readbigshort( ifp, (short *) &nextDepthOffset );
-    transparentIndex = fgetc(ifp);
-    compressionType = fgetc(ifp);
-    pm_readbigshort(ifp, (short *) &pad);	/* reserved by Palm as of 8/9/00 */
+    unread_header = 1;
+    rendition_counter = 1;
+    while (unread_header) {
+      /* Read the bitmap header */
+      pm_readbigshort( ifp, &cols );
+      pm_readbigshort( ifp, &rows );
+      pm_readbigshort( ifp, &bytes_per_row );
+      pm_readbigshort( ifp, &flags );
+      pixelSize = fgetc(ifp);
+      version = fgetc(ifp);
+      pm_readbigshort( ifp, &nextDepthOffset );
+      if (rendition_counter < rendition) {
+	if (nextDepthOffset == 0)
+	  pm_error("Not enough renditions in the input pixmap to extract the %dth", rendition);
+	rendition_counter += 1;
+	skipbytes(ifp, nextDepthOffset);
+	continue;
+      } else {
+	unread_header = 0;
+      }
+      transparentIndex = fgetc(ifp);
+      compressionType = fgetc(ifp);
+      pm_readbigshort(ifp, &pad);	/* reserved by Palm as of 8/9/00 */
+    }
 
     if (verbose) {
       char *ctype;
@@ -89,7 +123,7 @@ main( int argc, char **argv )
 	ctype = "none";
       else
 	ctype = "unknown compression type";
-      pm_message("cols %u, rows %u, bytes-per-row %u, flags 0x%04x, pixelSize %d, version %d,"
+      pm_message("cols %u, rows %u, bytes-per-row %u, flags 0x%04x, %d bits-per-pixel, version %d,"
 		 " nextDepthOffset 0x%x, transparentIndex %d, compressionType %d (%s)",
 		 (unsigned) cols, (unsigned) rows, (unsigned) bytes_per_row, (unsigned) flags,
 		 (int) pixelSize, (int) version, (unsigned) nextDepthOffset, (int) transparentIndex,
@@ -122,11 +156,11 @@ main( int argc, char **argv )
       colormap = palmcolor_build_default_8bit_colormap();
       qsort (colormap->color_entries, colormap->ncolors, sizeof(Color_s), palmcolor_compare_indices);
       format = PPM_TYPE;
-      maxval = (1 << pixelSize);
+      maxval = (1 << pixelSize) - 1;
     } else {
       colormap = 0;
       format = PGM_TYPE;
-      maxval = (1 << pixelSize);
+      maxval = (1 << pixelSize) - 1;
     }
 
     if (transparent) {
@@ -160,7 +194,7 @@ main( int argc, char **argv )
     ncolors = (1 << pixelSize);
     mask = (1 << pixelSize) - 1;
     if (colormap == 0)
-      graymap = figure_graymap(ncolors, 0, 255);
+      graymap = figure_graymap(ncolors, 0, maxval);
     if (showhist)
       {
 	seen = (unsigned int *) malloc(sizeof(unsigned int) * ncolors);

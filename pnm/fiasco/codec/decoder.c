@@ -9,9 +9,9 @@
  */
  
 /*
- *  $Date: 2000/06/14 20:50:51 $
+ *  $Date: 2000/10/22 10:44:48 $
  *  $Author: hafner $
- *  $Revision: 5.1 $
+ *  $Revision: 5.3 $
  *  $State: Exp $
  */
 
@@ -83,7 +83,8 @@ alloc_video (bool_t store_wfa)
    video->future_display = -1;
    video->display        = 0;
 
-   video->future = video->past = video->frame = NULL;
+   video->future = video->sfuture = video->past
+		 = video->frame   = video->sframe = NULL;
 
    if (store_wfa)
    {
@@ -113,8 +114,12 @@ free_video (video_t *video)
       free_image (video->past);
    if (video->future)
       free_image (video->future);
+   if (video->sfuture)
+      free_image (video->sfuture);
    if (video->frame)
       free_image (video->frame);
+   if (video->sframe)
+      free_image (video->sframe);
    if (video->wfa)
       free_wfa (video->wfa);
    if (video->wfa_past)
@@ -127,13 +132,13 @@ free_video (video_t *video)
 
 image_t *
 get_next_frame (bool_t store_wfa, int enlarge_factor,
-		unsigned smoothing, const char *reference_frame,
+		int smoothing, const char *reference_frame,
 		format_e format, video_t *video, dectimer_t *timer,
 		wfa_t *orig_wfa, bitfile_t *input)
 /*
  *  Get next frame of the WFA 'video' from stream 'input'.
  *  'orig_wfa' is the constant part of the WFA used by all frames.
- *  Depending on values of 'enlarge_factor' and 'smooth_factor' enlarge and
+ *  Depending on values of 'enlarge_factor' and 'smoothing' enlarge and
  *  smooth image, respectively. 
  *  If 'store_wfa' is TRUE, then store WFA structure of reference frames
  *  (used by analysis tool xwfa).
@@ -150,6 +155,7 @@ get_next_frame (bool_t store_wfa, int enlarge_factor,
  */
 {
    image_t *frame 			  = NULL; /* current frame */
+   image_t *sframe 			  = NULL; /* current smoothed frame */
    bool_t   current_frame_is_future_frame = NO;
 
    if (video->future_display == video->display)	 
@@ -163,12 +169,21 @@ get_next_frame (bool_t store_wfa, int enlarge_factor,
       video->frame  = video->future;
       video->future = NULL;
 
+      if (video->sframe) /* discard current (smoothed) frame */
+	 free_image (video->sframe);
+      video->sframe  = video->sfuture;
+      video->sfuture = NULL;
+
       if (store_wfa)
 	 copy_wfa (video->wfa, video->wfa_future);
 
       video->display++;
+
+      if (!store_wfa)
+	 video->wfa = NULL;
    }
    else
+   {
       do				/* compute next frame(s) */
       {
 	 unsigned      frame_number;	/* current frame number */
@@ -207,7 +222,9 @@ get_next_frame (bool_t store_wfa, int enlarge_factor,
 	       error ("First frame is %c-frame but no "
 		      "reference frame is given.",
 		      video->wfa->frame_type == B_FRAME ? 'B' : 'P');
-	    video->frame = read_image (reference_frame);
+
+	    video->frame  = read_image (reference_frame);
+	    video->sframe = NULL;
 	 }
    
 	 /*
@@ -221,9 +238,15 @@ get_next_frame (bool_t store_wfa, int enlarge_factor,
 	    if (video->future)		/* discard future frame */
 	       free_image (video->future);
 	    video->future = NULL;
+	    if (video->sfuture)		/* discard (smoothed) future frame */
+	       free_image (video->sfuture);
+	    video->sfuture = NULL;
 	    if (video->frame)		/* discard current frame */
 	       free_image (video->frame);
 	    video->frame = NULL;
+	    if (video->sframe)		/* discard current (smoothed) frame */
+	       free_image (video->sframe);
+	    video->sframe = NULL;
 	 }
 	 else if (video->wfa->frame_type == P_FRAME)
 	 {
@@ -231,11 +254,17 @@ get_next_frame (bool_t store_wfa, int enlarge_factor,
 	       free_image (video->past);
 	    video->past = video->frame;	/* past <- current frame */
 	    video->frame = NULL;
+	    if (video->sframe)		/* discard current (smoothed) frame */
+	       free_image (video->sframe);
+	    video->sframe = NULL;
 	    if (store_wfa)
 	       copy_wfa (video->wfa_past, tmp_wfa);
 	    if (video->future)		/* discard future frame */
 	       free_image (video->future);
 	    video->future = NULL;
+	    if (video->sfuture)		/* discard (smoothed) future frame */
+	       free_image (video->sfuture);
+	    video->sfuture = NULL;
 	 }
 	 else				/* B_FRAME */
 	 {
@@ -244,10 +273,19 @@ get_next_frame (bool_t store_wfa, int enlarge_factor,
 	       if (video->future)	/* discard future frame */
 		  free_image (video->future);
 	       video->future = frame;	/* future <- current frame */
+	       if (video->sfuture)	/* discard (smoothed) future frame */
+		  free_image (video->sfuture);
+	       video->sfuture = sframe;	/* future <- current (smoothed) */
 	       if (store_wfa)
 		  copy_wfa (video->wfa_future, tmp_wfa);
-	       frame	     = NULL;
-	       video->frame  = NULL;
+	       if (video->frame)	/* discard current frame */
+		  free_image (video->frame);
+	       video->frame = NULL;
+	       if (video->sframe)	/* discard current (smoothed) frame */
+		  free_image (video->sframe);
+	       video->sframe = NULL;
+	       frame  = NULL;
+	       sframe = NULL;
 	    }
 	    else
 	    {
@@ -257,6 +295,9 @@ get_next_frame (bool_t store_wfa, int enlarge_factor,
 		     free_image (video->past);
 		  video->past  = video->frame; /* past <- current frame */
 		  video->frame = NULL;
+		  if (video->sframe)	/* discard current (smoothed) frame */
+		     free_image (video->sframe);
+		  video->sframe = NULL;
 		  if (store_wfa)
 		     copy_wfa (video->wfa_past, tmp_wfa);
 	       }
@@ -265,6 +306,9 @@ get_next_frame (bool_t store_wfa, int enlarge_factor,
 		  if (video->frame)	/* discard current */
 		     free_image (video->frame);
 		  video->frame = NULL;
+		  if (video->sframe)	/* discard current (smoothed) frame */
+		     free_image (video->sframe);
+		  video->sframe = NULL;
 	       }
 	    }
 	 }
@@ -329,9 +373,16 @@ get_next_frame (bool_t store_wfa, int enlarge_factor,
 	  *  Fourth step: smooth image along partitioning borders
 	  */
 	 prg_timer (&ptimer, START);
-	 if (smoothing == 0)	/* smoothing not changed by user */
+	 if (smoothing < 0)	/* smoothing not changed by user */
 	    smoothing = video->wfa->wfainfo->smoothing;
-	 smooth_image (smoothing, video->wfa, frame);
+	 if (smoothing > 0 && smoothing <= 100)
+	 {
+	    sframe = clone_image (frame);
+	    smooth_image (smoothing, video->wfa, sframe);
+	 }
+	 else
+	    sframe = NULL;
+	 
 	 stop_timer [0] = prg_timer (&ptimer, STOP);
 	 if (timer)
 	    timer->smooth [video->wfa->frame_type] += stop_timer [0];
@@ -339,8 +390,10 @@ get_next_frame (bool_t store_wfa, int enlarge_factor,
 	 if (frame_number == video->display)
 	 {
 	    video->display++;
-	    video->frame = frame;
-	    frame        = NULL;
+	    video->frame  = frame;
+	    video->sframe = sframe;
+	    frame         = NULL;
+	    sframe        = NULL;
 	 }
 	 else if (frame_number > video->display)
 	 {
@@ -352,10 +405,11 @@ get_next_frame (bool_t store_wfa, int enlarge_factor,
 	    remove_states (video->wfa->basis_states, video->wfa);
       } while (!video->frame);
 
-   if (!store_wfa)
-      video->wfa = NULL;
+      if (!store_wfa)
+	 video->wfa = NULL;
+   }
    
-   return video->frame;
+   return video->sframe ? video->sframe : video->frame;
 }
 
 image_t *

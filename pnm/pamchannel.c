@@ -4,6 +4,11 @@
   Part of the Netpbm package.
 
   Extract specified channels (planes) from a PAM image
+
+
+  By Bryan Henderson, San Jose CA 2000.08.05
+
+  Contributed to the public domain by its author 2000.08.05.
 -----------------------------------------------------------------------------*/
 
 #include "pam.h"

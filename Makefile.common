@@ -62,6 +62,10 @@
 # LDFLAGS: linker options 
 # INCLUDE: Compiler option string to establish the search path for include
 #   files when compiling things or computing dependencies (make dep).
+# HEADERLINKS: list of Netpbm header files that compiles may use.  These
+#   files may be in any Netpbm source tree subdirectory, but only the 
+#   filename (no directory path) goes in this variable.  Each of these 
+#   files must be the target of a rule in Makefile.common.
 
 # libopt is a utility program used in the make file below.
 $(BUILDDIR)/libopt:
@@ -77,8 +81,42 @@ ifeq ($(SRCSUBDIR)x,x)
   SRCSUBDIR := $(CURDIR)
 endif
 
+# We build the symbolic links to header files in the current directory
+# just so the compile commands don't have to be littered with -I's.
+pbmplus.h: $(SRCDIR)/pbmplus.h
+	ln -s $< $@
+version.h: $(SRCDIR)/version.h
+	ln -s $< $@
+pbm.h: $(SRCDIR)/pbm/pbm.h
+	ln -s $< $@
+libpbm.h: $(SRCDIR)/pbm/libpbm.h
+	ln -s $< $@
+pbmfont.h: $(SRCDIR)/pbm/pbmfont.h
+	ln -s $< $@
+pgm.h: $(SRCDIR)/pgm/pgm.h
+	ln -s $< $@
+libpgm.h: $(SRCDIR)/pgm/libpgm.h
+	ln -s $< $@
+ppm.h: $(SRCDIR)/ppm/ppm.h
+	ln -s $< $@
+libppm.h: $(SRCDIR)/ppm/libppm.h
+	ln -s $< $@
+ppmcmap.h: $(SRCDIR)/ppm/ppmcmap.h
+	ln -s $< $@
+pnm.h: $(SRCDIR)/pnm/pnm.h
+	ln -s $< $@
+libpnm.h: $(SRCDIR)/pnm/libpnm.h
+	ln -s $< $@
+
+# The user should make his own Makefile.config, but in case he didn't,
+# we do a hail mary and make one for him.  Ordinarily, we would make
+# Makefile.config.in a dependency, but we don't want to risk wiping out
+# the user's Makefile.config under any circumstance.
+$(BUILDDIR)/Makefile.config:
+	cp $(SRCDIR)/Makefile.config.in $@
+
 # Rule for objects.
-$(OBJECTS): %.o: $(SRCSUBDIR)/%.c
+$(OBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
 	$(CC) -c $(INCLUDE) $(CFLAGS) -o $@ $<
 
@@ -115,7 +153,7 @@ $(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS) $(LIBOPT)
 
 # BUILDING NETPBM LIBRARIES
 
-$(LIBOBJECTS): %.o: $(SRCSUBDIR)/%.c
+$(LIBOBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
 	$(CC) -c $(INCLUDE) $(CFLAGS) $(CFLAGS_SHLIB) -o $@ $<
 
@@ -237,12 +275,6 @@ install.hdr:
 
 # Install a static library 
 #
-# Note that this installs static libraries even if STATICLIB=N.
-# STATICLIB=N does prevent shared libraries from being installed
-# as part of the runtime install, though.
-# Also, building with STATICLIB=N causes static libraries not to be
-# built.  So if you later do a make install.staticlib, the dependency
-# here causes the static library to be built at that time.
 .PHONY: install.staticlib
 install.staticlib: lib$(LIBROOT).a
 	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
@@ -258,12 +290,20 @@ install.lib.common: lib$(LIBROOT).so.$(MAJ).$(MIN)
 .PHONY: clean.common
 clean.common:
 	-rm -f *.o *.o2 *.a *.so* *.cat *~ core *.core *.i *.s merge.h \
-          $(BINARIES) $(MERGENAME)
+          compile.h \
+          $(BINARIES) $(MERGENAME) $(HEADERLINKS)
 
 .PHONY: dep
-dep Makefile.depend:
+dep: $(HEADERLINKS)
 # We use -MG here because of ../compile.h.  It need not exist
 # before the first make after a clean.
-	$(CC) -MM -MG $(INCLUDE) *.c >Makefile.depend
+	$(CC) -MM -MG $(INCLUDE) $(SRCSUBDIR)/*.c >Makefile.depend
 
+# The automatic dependency generation is a pain in the butt and
+# totally unnecessary for people just installing the distributed code,
+# so to avoid needless failures in the field and a complex build, the
+# 'distclean' program simply makes Makefile.depend an empty file.  A
+# developer may do 'make dep' to create a Makefile.depend full of real
+# dependencies.
 include Makefile.depend
+

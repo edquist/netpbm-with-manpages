@@ -15,16 +15,95 @@
 #include "pbm.h"
 #include "pbmfont.h"
 
+struct cmdline_info {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *text;    /* text from command line or NULL if none */
+    char *font;    /* -font option value or NULL if none */
+    char *builtin; /* -builtin option value or NULL if none */
+    int dump;   /* undocumented dump flag for installing a new built-in font */
+    float space;   /* -space option value or zero if none */
+    int width;     /* future -width option value or zero */
+};
+
+
+
 static void fix_control_chars ARGS(( char* buf, struct font* fn ));
 static void fill_rect ARGS(( bit** bits, int row0, int col0, int height, int width, bit color ));
 
 
 
 static void
-get_line_dimensions(const char line[], struct font *font_p, 
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optStruct *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions2 on how to parse our options.
+         */
+    optStruct2 opt;
+
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENTRY(0,   "font",     OPT_STRING,   &cmdline_p->font,         0);
+    OPTENTRY(0,   "builtin",  OPT_STRING,   &cmdline_p->builtin,      0);
+    OPTENTRY(0,   "dump",     OPT_INT,      &cmdline_p->dump,         0);
+    OPTENTRY(0,   "space",    OPT_FLOAT,    &cmdline_p->space,        0);
+    OPTENTRY(0,   "width",    OPT_INT,      &cmdline_p->width,        0);
+
+    /* Set the defaults */
+    cmdline_p->font = NULL;
+    cmdline_p->builtin = NULL;
+    cmdline_p->dump = FALSE;
+    cmdline_p->space = 0.0;
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    pm_optParseOptions2(&argc, argv, opt, 0);
+        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+
+    if (argc-1 == 0)
+        cmdline_p->text = NULL;
+    else {
+        int i;
+        int totaltextsize;
+
+        totaltextsize = 1;  /* initial value */
+        
+        cmdline_p->text = malloc(totaltextsize);
+        cmdline_p->text[0] = '\0';
+        
+        for (i = 1; i < argc; i++) {
+            if (i > 1) {
+                totaltextsize += 1;
+                cmdline_p->text = realloc(cmdline_p->text, totaltextsize);
+                if (cmdline_p->text == NULL)
+                    pm_error("out of memory");
+                strcat(cmdline_p->text, " ");
+            } 
+            totaltextsize += strlen(argv[i]);
+            cmdline_p->text = realloc(cmdline_p->text, totaltextsize);
+            if (cmdline_p->text == NULL)
+                pm_error("out of memory");
+            strcat(cmdline_p->text, argv[i]);
+        }
+    }
+}
+
+
+
+static void
+get_line_dimensions(const char line[], const struct font * const font_p, 
+                    const float intercharacter_space,
                     int * const bwid_p, int * const backup_space_needed_p) {
 /*----------------------------------------------------------------------------
-   Determine the widith in pixels of the line of text line[] in the font
+   Determine the width in pixels of the line of text line[] in the font
    *font_p, and return it as *bwid_p.  Also determine how much of this
    width goes to the left of the nominal starting point of the line because
    the first character in the line has a "backup" distance.  Return that
@@ -32,6 +111,12 @@ get_line_dimensions(const char line[], struct font *font_p,
 -----------------------------------------------------------------------------*/
     int cursor;  /* cursor into the line of text */
     unsigned char lastch;  /* line[cursor] */
+    float accumulated_ics;
+        /* accumulated intercharacter space so far in the line we are 
+           stepping through.  Because the intercharacter space might not be
+           an integer, we accumulate it here and realize full pixels whenever
+           we have more than one pixel.
+           */
 
     int no_chars_yet; 
         /* logical: we haven't seen any renderable characters yet in 
@@ -39,6 +124,7 @@ get_line_dimensions(const char line[], struct font *font_p,
         */
     no_chars_yet = TRUE;   /* initial value */
     *bwid_p = 0;  /* initial value */
+    accumulated_ics = 0.0;  /* initial value */
 
     for (cursor = 0; line[cursor] != '\0'; cursor++) {
         lastch = line[cursor];
@@ -50,6 +136,15 @@ get_line_dimensions(const char line[], struct font *font_p,
                 else {
                     *backup_space_needed_p = 0;
                     *bwid_p += font_p->glyph[lastch]->x;
+                }
+            } else {
+                /* handle extra intercharacter space (-space option) */
+                int full_pixels;  /* integer part of accumulated_ics */
+                accumulated_ics += intercharacter_space;
+                full_pixels = (int) intercharacter_space;
+                if (full_pixels > 0) {
+                    *bwid_p += full_pixels;
+                    accumulated_ics -= full_pixels;
                 }
             }
             *bwid_p += font_p->glyph[lastch]->xadd;
@@ -72,12 +167,36 @@ get_line_dimensions(const char line[], struct font *font_p,
 
 
 static void
+insert_character(const struct glyph * const glyph, 
+                 const int toprow, const int leftcol,
+                 bit ** const bits) {
+/*----------------------------------------------------------------------------
+   Insert one character (whose glyph is 'glyph') into the image bits[].
+   Its top left corner shall be row 'toprow', column 'leftcol'.
+-----------------------------------------------------------------------------*/
+
+    int glyph_y, glyph_x;  /* position within the glyph */
+
+    for (glyph_y = 0; glyph_y < glyph->height; glyph_y++) {
+        for (glyph_x = 0; glyph_x < glyph->width; glyph_x++) {
+            if (glyph->bmap[glyph_y * glyph->width + glyph_x])
+                bits[toprow+glyph_y][leftcol+glyph->x+glyph_x] = 
+                    PBM_BLACK;
+        }
+    }
+}    
+
+
+
+static void
 insert_characters(bit ** const bits, const char ** const lp, const int lines,
-                  const struct font *font_p, 
-                  const int topmargin, const int leftmargin) {
+                  struct font *font_p, 
+                  const int topmargin, const int leftmargin,
+                  const float intercharacter_space) {
 /*----------------------------------------------------------------------------
    Put the lines of text 'lp' (array of 'lines' strings) into the image 'bits'
-   using font *font_p.
+   using font *font_p and putting 'intercharacter_space' pixels between
+   characters.
 -----------------------------------------------------------------------------*/
     int line;  /* Line number in input text */
 
@@ -85,28 +204,39 @@ insert_characters(bit ** const bits, const char ** const lp, const int lines,
         int row;  /* row in image of top of current typeline */
         int leftcol;  /* Column in image of left edge of current glyph */
         int cursor;  /* cursor into a line of input text */
+        float accumulated_ics;
+            /* accumulated intercharacter space so far in the line we
+               are building.  Because the intercharacter space might
+               not be an integer, we accumulate it here and realize
+               full pixels whenever we have more than one pixel. 
+            */
 
         row = topmargin + line * font_p->maxheight;
         leftcol = leftmargin;
+        accumulated_ics = 0.0;  /* initial value */
     
         for ( cursor = 0; lp[line][cursor] != '\0'; ++cursor ) {
             struct glyph* glyph;   /* the glyph for this character */
-            int glyph_y, glyph_x;  /* position within the glyph */
 
             glyph = font_p->glyph[(unsigned char)lp[line][cursor]];
             if (glyph != NULL) {
-                int toprow;  /* row number in image of top row in glyph */
-                toprow = row + font_p->maxheight + font_p->y 
+                const int toprow = row + font_p->maxheight + font_p->y 
                     - glyph->height - glyph->y;
+                    /* row number in image of top row in glyph */
+                
+                insert_character(glyph, toprow, leftcol, bits);
 
-                for (glyph_y = 0; glyph_y < glyph->height; glyph_y++) {
-                    for (glyph_x = 0; glyph_x < glyph->width; glyph_x++) {
-                        if (glyph->bmap[glyph_y * glyph->width + glyph_x])
-                            bits[toprow+glyph_y][leftcol+glyph->x+glyph_x] = 
-                                PBM_BLACK;
+                leftcol += glyph->xadd;
+                {
+                    /* handle extra intercharacter space (-space option) */
+                    int full_pixels;  /* integer part of accumulated_ics */
+                    accumulated_ics += intercharacter_space;
+                    full_pixels = (int) intercharacter_space;
+                    if (full_pixels > 0) {
+                        leftcol += full_pixels;
+                        accumulated_ics -= full_pixels;
                     }
                 }
-                leftcol += glyph->xadd;
             }
         }
     }
@@ -114,179 +244,222 @@ insert_characters(bit ** const bits, const char ** const lp, const int lines,
 
 
 static void
-flow_text(char *lp[], const char input_text[]) {
+flow_text(char **lp[], const char input_text[], int *linesP,
+          const int width, 
+          struct font * const font_p, const float intercharacter_space) {
 /* under construction */
+    *lp[0] = "not implemented";
+    *linesP = 1;
 }
 
 
 static void
-truncate_text(char *lp[], const char *input_text[]) {
+truncate_text(char **lp[], const char *input_text[], const int lines,
+              const int width, 
+              struct font * const font_p, const float intercharacter_space) {
 /* under construction */
+
+    int line;  /* Line number on which we are currently working */
+
+    *lp[0] = "not implemented";
+
+    for (line = 0; line < lines; line++){
+            
+        int cursor;  /* cursor into the line of text */
+        unsigned char lastch;  /* line[cursor] */
+        int width_so_far;
+            /* How long the line we've built, in pixels, is so far */
+        float accumulated_ics;
+        /* accumulated intercharacter space so far in the line we are 
+           stepping through.  Because the intercharacter space might not be
+           an integer, we accumulate it here and realize full pixels whenever
+           we have more than one pixel.
+           */
+
+        int no_chars_yet; 
+        /* logical: we haven't seen any renderable characters yet in 
+           the line.
+        */
+        no_chars_yet = TRUE;   /* initial value */
+        width_so_far = 0;  /* initial value */
+        accumulated_ics = 0.0;  /* initial value */
+
+        for (cursor = 0; 
+             input_text[line][cursor] != '\0' && width_so_far < width; 
+             cursor++) {
+            lastch = input_text[line][cursor];
+            if (font_p->glyph[(unsigned char)lastch]) {
+                if (no_chars_yet) {
+                    no_chars_yet = FALSE;
+                    if (font_p->glyph[lastch]->x > 0) 
+                        width_so_far += font_p->glyph[lastch]->x;
+                } else {
+                    /* handle extra intercharacter space (-space option) */
+                    int full_pixels;  /* integer part of accumulated_ics */
+                    accumulated_ics += intercharacter_space;
+                    full_pixels = (int) intercharacter_space;
+                    if (full_pixels > 0) {
+                        width_so_far += full_pixels;
+                        accumulated_ics -= full_pixels;
+                    }
+                }
+                width_so_far += font_p->glyph[lastch]->xadd;
+            }
+            if (width_so_far < width) {
+/* not implemented yet
+                lp[line][cursor] = input_text[line][cursor];
+                lp[line][cursor+1] = '\0';
+*/
+            }
+        }
+    }
+}
+
+
+
+static void
+get_text(const char cmdline_text[], struct font * const fn, 
+         char *** const input_textP, int * linesP) {
+
+    int maxlines;  
+        /* Maximum number of lines for which we presently have space
+           in the text array 
+           */
+
+    maxlines = 50;  /* initial value */
+    *input_textP = (char**) malloc(maxlines * sizeof(char*));
+    if (*input_textP == NULL)
+        pm_error("out of memory");
+
+    if (cmdline_text) {
+        (*input_textP)[0] = malloc(strlen(cmdline_text)+1);
+        if ((*input_textP)[0] == NULL)
+            pm_error("Out of memory.");
+        strcpy((*input_textP)[0], cmdline_text);
+        fix_control_chars((*input_textP)[0], fn);
+        *linesP = 1;
+    } else {
+        /* Read text from stdin. */
+        char buf[5000];
+
+        *linesP = 0;  /* initial value */
+        while (fgets(buf, sizeof(buf), stdin) != NULL) {
+            fix_control_chars(buf, fn);
+            if (*linesP >= maxlines) {
+                maxlines *= 2;
+                *input_textP = (char**) realloc((char*) *input_textP, 
+                                                maxlines * sizeof(char*));
+                if(*input_textP == NULL)
+                    pm_error( "out of memory" );
+            }
+            (*input_textP)[*linesP] = (char*) malloc(strlen(buf) + 1);
+            if ((*input_textP)[*linesP] == NULL)
+                pm_error( "out of memory" );
+            strcpy((*input_textP)[*linesP], buf);
+            ++(*linesP);
+	    }
+	}
+}
+
+
+
+static void
+compute_image_width(char ** const lp, const int lines,
+                    const struct font * const fn,
+                    const float intercharacter_space,
+                    int * const maxwidthP, int * maxleftbP) {
+    int line;
+    
+    *maxwidthP = 0;  /* initial value */
+    *maxleftbP = 0;  /* initial value */
+    for (line = 0; line < lines; ++line) {
+        int bwid, backup_space_needed;
+        
+        get_line_dimensions(lp[line], fn, intercharacter_space,
+                            &bwid, &backup_space_needed);
+        
+        *maxwidthP = max(*maxwidthP, bwid);
+        *maxleftbP = max(*maxleftbP, backup_space_needed);
+    }
 }
 
 
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
+main(int argc, char *argv[]) {
+
+    struct cmdline_info cmdline;
     bit** bits;
-    int argn, rows, cols;
+    int rows, cols;
     struct font* fn;
-    char* fontname;
-    int fitwidth;
-        /* value of -width option, or zero if none */
-    int dump;
     int vmargin, hmargin;
-    char buf[5000];
     char** input_text;
     char** lp;
-    int lines, maxlines, line;
-    int maxwidth, maxleftb;
-    char* usage = "[-font <fontfile>] [-builtin <fontname>] [text]";
+    int lines;
+    int maxwidth;
+        /* width in pixels of the longest line of text in the image */
+    int maxleftb;
 
     pbm_init( &argc, argv );
 
-    /* Set up default parameters. */
-    argn = 1;
-    fn = 0;
-    fontname = "bdf";
-    dump = 0;
-
-    /* Check for flags. */
-    while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
-	{
-	if ( pm_keymatch( argv[argn], "-font", 2 ) )
-	    {
-	    ++argn;
-	    if ( argn == argc )
-		pm_usage( usage );
-	    
-	    fn = pbm_loadfont( argv[argn] );
-	    }
-	else if ( pm_keymatch( argv[argn], "-builtin", 2 ) )
-	    {
-	    ++argn;
-	    if ( argn == argc )
-		pm_usage( usage );
-	    fontname = argv[argn];
-	    }
-	else if ( pm_keymatch( argv[argn], "-dump", 2 ) )
-	    /* Undocumented dump flag for installing a new built-in font. */
-	    dump = 1;
-	else
-	    pm_usage( usage );
-	++argn;
-	}
-
-    if (fn == 0)
-	fn = pbm_defaultfont( fontname );
-
-    if ( dump )
-	{
-	pbm_dumpfont( fn );
-	exit( 0 );
-	}
+    parse_command_line(argc, argv, &cmdline);
     
-    maxlines = 50;
-    input_text = (char**) malloc( maxlines * sizeof(char*) );
-    if ( input_text == (char**) 0 )
-	pm_error( "out of memory" );
+    if (cmdline.font)
+	    fn = pbm_loadfont(cmdline.font);
+    else {
+        if (cmdline.builtin)
+            fn = pbm_defaultfont(cmdline.builtin);
+        else
+            fn = pbm_defaultfont("bdf");
+    }
 
-    if ( argn < argc )
-	{ /* Get text from the command line. */
-	(void) strcpy( buf, argv[argn] );
-	++argn;
-	while ( argn < argc )
-	    {
-	    (void) strcat( buf, " " );
-	    (void) strcat( buf, argv[argn] );
-	    ++argn;
-	    }
-	fix_control_chars( buf, fn );
-	input_text[0] = buf;
-	lines = 1;
-	}
-    else
-	{ /* Read text from stdin. */
-	lines = 0;
-	while ( fgets( buf, sizeof(buf), stdin ) != NULL )
-	    {
-	    int l;
-        
-	    fix_control_chars( buf, fn );
-	    l = strlen( buf );
-	    if ( lines >= maxlines )
-		{
-		maxlines *= 2;
-		input_text = (char**) realloc( (char*) input_text, 
-                                       maxlines * sizeof(char*) );
-		if ( input_text == (char**) 0 )
-		    pm_error( "out of memory" );
-		}
-	    input_text[lines] = (char*) malloc( l + 1 );
-	    if ( input_text[lines] == 0 )
-		pm_error( "out of memory" );
-	    (void) strcpy( input_text[lines], buf );
-	    ++lines;
-	    }
+    if (cmdline.dump) {
+        pbm_dumpfont(fn);
+        exit(0);
 	}
 
-    if ( lines == 1 )
-	{
-	vmargin = fn->maxheight / 2;
-	hmargin = fn->maxwidth;
+    get_text(cmdline.text, fn, &input_text, &lines);
+    
+    if (lines == 1) {
+        vmargin = fn->maxheight / 2;
+        hmargin = fn->maxwidth;
+	} else {
+        vmargin = fn->maxheight;
+        hmargin = 2 * fn->maxwidth;
 	}
-    else
-	{
-	vmargin = fn->maxheight;
-	hmargin = 2 * fn->maxwidth;
-	}
 
-    /* The total height is easy to figure out */
-    rows = 2 * vmargin + lines * fn->maxheight;
-
-    /* The total width is not so easy */
-
-    fitwidth = 0;  /* For future expansion */
-
-    if (fitwidth > 0) {
-        maxwidth = fitwidth;
-        if (lines == 1)
-            flow_text(lp, input_text[0]);
+    if (cmdline.width > 0) {
+        /* Flow or truncate lines to meet user's width request */
+        /* Not actually implemented yet. */
+        if (lines == 1) 
+            flow_text(&lp, input_text[0], &lines, cmdline.width, 
+                      fn, cmdline.space);
         else 
-            truncate_text(lp, (const char **) input_text);
-    } else {
+            truncate_text(&lp, (const char **) input_text, lines, 
+                          cmdline.width, fn, cmdline.space);
+    } else
         lp = input_text;
     
-        maxwidth = 0;  /* initial value */
-        maxleftb = 0;  /* initial value */
-        for ( line = 0; line < lines; ++line ) {
-            int bwid, backup_space_needed;
-            
-            get_line_dimensions(lp[line], fn, &bwid, &backup_space_needed);
-            
-            maxwidth = max(maxwidth, bwid);
-            maxleftb = max(maxleftb, backup_space_needed);
-        }
-    }
+    rows = 2 * vmargin + lines * fn->maxheight;
+
+    compute_image_width(lp, lines, fn, cmdline.space, &maxwidth, &maxleftb);
+
     cols = 2 * hmargin + maxwidth;
-    bits = pbm_allocarray( cols, rows );
+    bits = pbm_allocarray(cols, rows);
 
     /* Fill background with white */
-    fill_rect( bits, 0, 0, rows, cols, PBM_WHITE );
+    fill_rect(bits, 0, 0, rows, cols, PBM_WHITE);
 
     /* Put the text in  */
     insert_characters(bits, (const char **) lp, lines, fn, 
-                      vmargin, hmargin + maxleftb);
+                      vmargin, hmargin + maxleftb, cmdline.space);
 
     /* All done. */
-    pbm_writepbm( stdout, bits, cols, rows, 0 );
-    pm_close( stdout );
+    pbm_writepbm(stdout, bits, cols, rows, 0);
+    pm_close(stdout);
 
-    exit( 0 );
-    }
+    exit(0);
+}
 
 
 

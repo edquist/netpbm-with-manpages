@@ -4,9 +4,9 @@ or may not do with the code. All authors have granted you the right to
 use and distribute their code without having to pay them, as long as
 you meet some simple requirements.
 
-Most of the components require you to include a copy their copyright
-notices and warranty disclaimers in any copies or derivations you
-distribute.
+Most of the components require you to include a copy of their
+copyright notices and warranty disclaimers in any copies or
+derivations you distribute.
 
 Another restriction that some of the software has is that in order to
 have permission to copy it (which includes writing anything derived
@@ -60,6 +60,9 @@ Neither company has ever enforced the patent against trivial users of
 it.  <http://news.cnet.com/news/0-1005-200-1713278.html> is an 
 article dated April 18, 2000 on the issue.  
 <http://www.unisys.com/unisys/lzw/> is Unisys' view of the matter.
+
+The following Netpbm components may be restricted by this patent:
+ppmtogif, giftopnm.
 
 A good substitute for GIF if the patents are a problem is PNG (see
 pngtopnm, pnmtopng), which was developed with a primary purpose of not

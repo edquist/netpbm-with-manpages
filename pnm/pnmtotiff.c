@@ -34,6 +34,136 @@
 #include "ppmcmap.h"
 #define MAXCOLORS 256
 
+struct cmdline_info {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *input_filespec;  /* Filespecs of input files */
+    int compression;   /* COMPRESSION Tiff tag value */
+    int fillorder;     /* FILLORDER Tiff tag value */
+    int g3options;     /* G3OPTIONS Tiff tag value or 0 for none */
+    int predictor;     /* PREDICTOR Tiff tag value or -1 for none */
+    int rowsperstrip;  /* -1 = unspecified */
+    int minisblack;    /* logical: User wants MINISBLACK photometric */
+    float xresolution; /* XRESOLUTION Tiff tag value or -1 for none */
+    float yresolution; /* YRESOLUTION Tiff tag value or -1 for none */
+};
+
+
+
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optStruct *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions2 on how to parse our options.
+         */
+    optStruct2 opt;
+
+    int none, packbits, lzw, g3, g4, msb2lsb, lsb2msb, opt_2d, fill;
+
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENTRY(0, "none",         OPT_FLAG,   &none,                    0);
+    OPTENTRY(0, "packbits",     OPT_FLAG,   &packbits,                0);
+    OPTENTRY(0, "lzw",          OPT_FLAG,   &lzw,                     0);
+    OPTENTRY(0, "g3",           OPT_FLAG,   &g3,                      0);
+    OPTENTRY(0, "g4",           OPT_FLAG,   &g4,                      0);
+    OPTENTRY(0, "msb2lsb",      OPT_FLAG,   &msb2lsb,                 0);
+    OPTENTRY(0, "lsb2msb",      OPT_FLAG,   &lsb2msb,                 0);
+    OPTENTRY(0, "2d",           OPT_FLAG,   &opt_2d,                  0);
+    OPTENTRY(0, "fill",         OPT_FLAG,   &fill,                    0);
+    OPTENTRY(0, "minisblack",   OPT_FLAG,   &cmdline_p->minisblack,   0);
+    OPTENTRY(0, "mb",           OPT_FLAG,   &cmdline_p->minisblack,   0);
+    OPTENTRY(0, "predictor",    OPT_UINT,   &cmdline_p->predictor,    0);
+    OPTENTRY(0, "rowsperstrip", OPT_UINT,   &cmdline_p->rowsperstrip, 0);
+    OPTENTRY(0, "xresolution",  OPT_FLOAT,  &cmdline_p->xresolution,  0);
+    OPTENTRY(0, "yresolution",  OPT_FLOAT,  &cmdline_p->yresolution,  0);
+
+    /* Set the defaults */
+    none = packbits = lzw = g3 = g4 = msb2lsb = lsb2msb = opt_2d = FALSE;
+    fill = FALSE;
+    cmdline_p->predictor = -1;
+    cmdline_p->rowsperstrip = -1;
+    cmdline_p->minisblack = FALSE;
+    cmdline_p->xresolution = -1;
+    cmdline_p->yresolution = -1;
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    pm_optParseOptions2(&argc, argv, opt, 0);
+        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+
+    if (none + packbits + lzw + g3 + g4 > 1)
+        pm_error("You specified more than one compression option.  "
+                 "Only one of -none, -packbits, -lze, -g3, and -g4 "
+                 "is allowed.");
+    
+    if (none)
+        cmdline_p->compression = COMPRESSION_NONE;
+    else if (packbits)
+        cmdline_p->compression = COMPRESSION_PACKBITS;
+    else if (lzw)
+        cmdline_p->compression = COMPRESSION_LZW;
+    else if (g3)
+        cmdline_p->compression = COMPRESSION_CCITTFAX3;
+    else if (g4)
+        cmdline_p->compression = COMPRESSION_CCITTFAX4;
+    else
+        cmdline_p->compression = COMPRESSION_NONE;
+    
+    if (msb2lsb + lsb2msb > 1)
+        pm_error("You specified both -msb2lsb and -lsb2msb.  "
+                 "These are conflicting options.");
+
+    if (msb2lsb)
+        cmdline_p->fillorder = FILLORDER_MSB2LSB;
+    else if (lsb2msb)
+        cmdline_p->fillorder = FILLORDER_LSB2MSB;
+    else 
+        cmdline_p->fillorder = FILLORDER_MSB2LSB;
+    
+    cmdline_p->g3options = 0;  /* initial value */
+    if (opt_2d)
+        cmdline_p->g3options |= GROUP3OPT_2DENCODING;
+    if (fill)
+        cmdline_p->g3options |= GROUP3OPT_FILLBITS;
+
+    if (cmdline_p->predictor != -1 && 
+        cmdline_p->predictor != 1 && cmdline_p->predictor != 2)
+        pm_error("-predictor may be only 1 or 2.  You specified %d.", 
+                 cmdline_p->predictor);
+
+    if (cmdline_p->rowsperstrip != -1 && cmdline_p->rowsperstrip < 1)
+        pm_error("-rowsperstrip must be positive.  You specified %d.",
+                 cmdline_p->rowsperstrip);
+
+    if (cmdline_p->xresolution != -1 && cmdline_p->xresolution < 1)
+        pm_error("-xresolution must be positive.  You specified %d.",
+                 cmdline_p->xresolution);
+
+    if (cmdline_p->yresolution != -1 && cmdline_p->yresolution < 1)
+        pm_error("-yresolution must be positive.  You specified %d.",
+                 cmdline_p->yresolution);
+
+    if (argc-1 == 0) 
+        cmdline_p->input_filespec = "-";
+    else if (argc-1 != 1)
+        pm_error("Program takes zero or one argument (filename).  You "
+                 "specified %d", argc-1);
+    else
+        cmdline_p->input_filespec = argv[1];
+
+}
+
+
+
 /* Note: PUTSAMPLE doesn't work if bitspersample is 1-4. */
 #define PUTSAMPLE { \
     if ( maxval != tiff_maxval ) \
@@ -44,12 +174,9 @@
     }
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
-    int argn;
-    char* inf = NULL;
+main(int argc, char *argv[]) {
+    struct cmdline_info cmdline;
+    char* inf;
     FILE* ifp;
     const xel** xels;
     colorhist_vector chv;
@@ -60,12 +187,8 @@ main( argc, argv )
     xelval maxval;  /* maxval of PNM input */
     int grayscale;
     TIFF* tif;
-    long g3options;
-    long rowsperstrip;
-    unsigned short compression;
-    unsigned short fillorder;
-    unsigned short predictor;
     unsigned short photometric;
+    unsigned short rowsperstrip;
     unsigned short samplesperpixel;
     unsigned short bitspersample;
     unsigned short tiff_maxval;
@@ -75,74 +198,17 @@ main( argc, argv )
     int bytesperrow;
     unsigned char* buf;
     unsigned char* tP;
-    char* usage = "[-none|-packbits|-lzw|-g3|-g4] [-msb2lsb|-lsb2msb] [-2d] [-fill] [-predictor n] [-rowsperstrip n] [pnmfile]";
-
 
     pnm_init( &argc, argv );
 
-    argn = 1;
-    compression = COMPRESSION_NONE;
-    g3options = 0;
-    fillorder = FILLORDER_MSB2LSB;
-    predictor = 0;
-    rowsperstrip = 0;
+    parse_command_line(argc, argv, &cmdline);
+    
+    ifp = pm_openr(cmdline.input_filespec);
 
-    while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
-	{
-	if ( pm_keymatch( argv[argn], "-none", 2 ) )
-	    compression = COMPRESSION_NONE;
-	else if ( pm_keymatch( argv[argn], "-packbits", 3 ) ) 
-	    compression = COMPRESSION_PACKBITS;
-	else if ( pm_keymatch( argv[argn], "-lzw", 3 ) ) 
-	    compression = COMPRESSION_LZW;
-	else if ( pm_keymatch( argv[argn], "-g3", 3 ) ) 
-	    compression = COMPRESSION_CCITTFAX3;
-	else if ( pm_keymatch( argv[argn], "-g4", 3 ) ) 
-	    compression = COMPRESSION_CCITTFAX4;
-	else if ( pm_keymatch( argv[argn], "-msb2lsb", 3 ) )
-	    fillorder = FILLORDER_MSB2LSB;
-	else if ( pm_keymatch( argv[argn], "-lsb2msb", 3 ) )
-	    fillorder = FILLORDER_LSB2MSB;
-	else if ( pm_keymatch( argv[argn], "-2d", 2 ) )
-	    g3options |= GROUP3OPT_2DENCODING;
-	else if ( pm_keymatch( argv[argn], "-fill", 2 ) )
-	    g3options |= GROUP3OPT_FILLBITS;
-	else if ( pm_keymatch( argv[argn], "-predictor", 3) )
-	    {
-	    ++argn;
-	    if ( argn == argc || sscanf( argv[argn], "%hd", &predictor ) != 1 )
-		pm_usage( usage );
-	    if ( predictor != 1 && predictor != 2 )
-		pm_usage( usage );
-	    }
-	else if ( pm_keymatch( argv[argn], "-rowsperstrip", 2 ) )
-	    {
-	    ++argn;
-	    if ( argn == argc ||
-		 sscanf( argv[argn], "%ld", &rowsperstrip ) != 1 )
-		pm_usage( usage );
-	    if ( rowsperstrip < 1 )
-		pm_usage( usage );
-	    }
-	else
-	    pm_usage( usage );
-	++argn;
-	}
-
-    if ( argn != argc )
-	{
-	inf = argv[argn];
-	ifp = pm_openr( inf );
-	++argn;
-	}
-    else
-	{
-	inf = "Standard Input";
-	ifp = stdin;
-	}
-
-    if ( argn != argc )
-	pm_usage( usage );
+    if (strcmp(cmdline.input_filespec, "-") == 0)
+        inf = "Standard Input";
+    else 
+        inf = cmdline.input_filespec;
 
     xels = (const xel **) pnm_readpnm( ifp, &cols, &rows, &maxval, &format );
     pm_close( ifp );
@@ -239,9 +305,14 @@ main( argc, argv )
 
 	default:
 	samplesperpixel = 1;
-	bitspersample = 1;
-	photometric = PHOTOMETRIC_MINISBLACK;
-	break;
+    bitspersample = 1;
+    if (((cmdline.compression == COMPRESSION_CCITTFAX3) ||
+         (cmdline.compression == COMPRESSION_CCITTFAX4)) &&
+        ! cmdline.minisblack)
+        photometric = PHOTOMETRIC_MINISWHITE;
+    else
+        photometric = PHOTOMETRIC_MINISBLACK;
+    break;
 	}
     if (bitspersample < 8) {
         int samplesperbyte;
@@ -252,8 +323,10 @@ main( argc, argv )
         bytesperrow = (cols * samplesperpixel * bitspersample) / 8;
     tiff_maxval = pm_bitstomaxval( bitspersample );
 
-    if ( rowsperstrip == 0 )
-	rowsperstrip = ( 8 * 1024 ) / bytesperrow;
+    if ( cmdline.rowsperstrip == -1 )
+        rowsperstrip = ( 8 * 1024 ) / bytesperrow;
+    else 
+        rowsperstrip = cmdline.rowsperstrip;
     buf = (unsigned char*) malloc( bytesperrow );
     if ( buf == (unsigned char*) 0 )
 	pm_error( "can't allocate memory for row buffer" );
@@ -263,17 +336,22 @@ main( argc, argv )
     TIFFSetField( tif, TIFFTAG_IMAGELENGTH, rows );
     TIFFSetField( tif, TIFFTAG_BITSPERSAMPLE, bitspersample );
     TIFFSetField( tif, TIFFTAG_ORIENTATION, ORIENTATION_TOPLEFT );
-    TIFFSetField( tif, TIFFTAG_COMPRESSION, compression );
-    if ( compression == COMPRESSION_CCITTFAX3 && g3options != 0 )
-	TIFFSetField( tif, TIFFTAG_GROUP3OPTIONS, g3options );
-    if ( compression == COMPRESSION_LZW && predictor != 0 )
-	TIFFSetField( tif, TIFFTAG_PREDICTOR, predictor );
+    TIFFSetField( tif, TIFFTAG_COMPRESSION, cmdline.compression );
+    if (cmdline.compression == COMPRESSION_CCITTFAX3 && cmdline.g3options != 0)
+        TIFFSetField( tif, TIFFTAG_GROUP3OPTIONS, cmdline.g3options );
+    if ( cmdline.compression == COMPRESSION_LZW && cmdline.predictor != -1 )
+        TIFFSetField( tif, TIFFTAG_PREDICTOR, cmdline.predictor );
     TIFFSetField( tif, TIFFTAG_PHOTOMETRIC, photometric );
-    TIFFSetField( tif, TIFFTAG_FILLORDER, fillorder );
+    TIFFSetField( tif, TIFFTAG_FILLORDER, cmdline.fillorder );
     TIFFSetField( tif, TIFFTAG_DOCUMENTNAME, inf );
     TIFFSetField( tif, TIFFTAG_IMAGEDESCRIPTION, "converted PNM file" );
     TIFFSetField( tif, TIFFTAG_SAMPLESPERPIXEL, samplesperpixel );
     TIFFSetField( tif, TIFFTAG_ROWSPERSTRIP, rowsperstrip );
+    if ( cmdline.xresolution != -1 )
+		TIFFSetField( tif, TIFFTAG_XRESOLUTION, cmdline.xresolution );
+    if ( cmdline.yresolution != -1 )
+		TIFFSetField( tif, TIFFTAG_YRESOLUTION, cmdline.yresolution );
+    TIFFSetField( tif, TIFFTAG_RESOLUTIONUNIT, RESUNIT_INCH);
     /* TIFFSetField( tif, TIFFTAG_STRIPBYTECOUNTS, rows / rowsperstrip ); */
     TIFFSetField( tif, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG );
 
@@ -356,6 +434,9 @@ main( argc, argv )
                     s = PNM_GET1( xels[row][col] );
                     if ( maxval != tiff_maxval )
                         s = (long) s * tiff_maxval / maxval;
+ 
+                    if (photometric == PHOTOMETRIC_MINISWHITE)
+                        s = tiff_maxval - s;
                     byte |= s << bitshift;
                     bitshift -= bitspersample;
                     if ( bitshift < 0 )

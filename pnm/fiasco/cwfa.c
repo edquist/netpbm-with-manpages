@@ -8,9 +8,9 @@
  */
  
 /*
- *  $Date: 2000/06/25 16:38:02 $
+ *  $Date: 2000/10/28 17:39:29 $
  *  $Author: hafner $
- *  $Revision: 5.2 $
+ *  $Revision: 5.4 $
  *  $State: Exp $
  */
 
@@ -53,23 +53,27 @@ param_t params [] =
    "Write automaton to `%s' (`-' means stdout)."},
   {"quality", "REAL", 'q', PFLOAT, {0}, "20.0",
    "Set quality of compression to `%s'."},
-  {"chroma-qfactor", "REAL", 'Q', PFLOAT, {0}, "2",
+  {"title", "NAME", 't', PSTR, {0}, "",
+   "Set title of FIASCO stream to `%s'."},
+  {"comment", "NAME", 'c', PSTR, {0}, "",
+   "Set comment of FIASCO stream to `%s'."},
+  {"chroma-qfactor", "REAL", '\0', PFLOAT, {0}, "2",
    "Decrease chroma band quality `%s' times."},
-  {"basis-name", "FILE", 'b', PSTR, {0}, "small.fco",
+  {"basis-name", "FILE", '\0', PSTR, {0}, "small.fco",
    "Preload basis `%s' into FIASCO."},
   {"optimize", "NUM", 'z', PINT, {0}, "0",
    "Set optimization level to `%s'."},
-  {"dictionary-size", "NUM", 'D', PINT, {0}, "10000",
+  {"dictionary-size", "NUM", '\0', PINT, {0}, "10000",
    "Set max# size of dictionary to `%s'."},
-  {"chroma-dictionary", "NUM", 'C', PINT, {0}, "40",
+  {"chroma-dictionary", "NUM", '\0', PINT, {0}, "40",
    "Set max# size of chroma dictionary to `%s'.."},
-  {"min-level", "NUM", 'm', PINT, {0}, "6",
+  {"min-level", "NUM", '\0', PINT, {0}, "6",
    "Start prediction on block level `%s'."},
-  {"max-level", "NUM", 'M', PINT, {0}, "10",
+  {"max-level", "NUM", '\0', PINT, {0}, "10",
    "Stop prediction on block level `%s'."},
-  {"tiling-exponent", "NUM", 't', PINT, {0}, "4",
+  {"tiling-exponent", "NUM", '\0', PINT, {0}, "4",
    "Set exponent of image permutation to `%s'."},
-  {"tiling-method", "NAME", 'T', PSTR, {0}, "desc-variance",
+  {"tiling-method", "NAME", '\0', PSTR, {0}, "desc-variance",
    "Set type of permutation to `%s'."},
   {"rpf-range", "REAL", '\0', PFLOAT, {0}, "1.5",
    "Set quantization range to `%s'."},
@@ -79,21 +83,21 @@ param_t params [] =
    "Set quant. range (DC part) to `%s'."},
   {"dc-rpf-mantissa", "NUM", '\0', PINT, {0}, "5",
    "Set quant. mantissa (DC part) to `%s' bits."},
-  {"pattern", "NAME", 'p', PSTR, {0}, "ippppppppp",
+  {"pattern", "NAME", '\0', PSTR, {0}, "ippppppppp",
    "Set frame type sequence to `%s'."},
-  {"fps", "NUM", 'F', PINT, {0}, "25",
+  {"fps", "NUM", '\0', PINT, {0}, "25",
    "Set display rate to `%s' frames per second."},
-  {"half-pixel", NULL, '2', PFLAG, {0}, "FALSE",
+  {"half-pixel", NULL, '\0', PFLAG, {0}, "FALSE",
    "Use half-pixel precision for mc."},
   {"cross-B-search", NULL, '\0', PFLAG, {0}, "FALSE",
    "Use cross-B-search for interpolated mc."},
   {"B-as-past-ref", NULL, '\0', PFLAG, {0}, "FALSE",
    "Use B-frames as reference images." },
-  {"prediction", NULL, 'P', PFLAG, {0}, "FALSE",
+  {"prediction", NULL, '\0', PFLAG, {0}, "FALSE",
    "Use additional predictive coding."},
-  {"progress-meter", "NUM", 'B', PINT, {0}, "2",
+  {"progress-meter", "NUM", '\0', PINT, {0}, "2",
    "Set type of progress meter to `%s'."},
-  {"smooth", "NUM", 's', PINT, {0}, "70",
+  {"smooth", "NUM", '\0', PINT, {0}, "70",
    "Smooth image(s) by factor `%s' (0-100)"},
 #if 0
   /*
@@ -146,7 +150,7 @@ param_t params [] =
 
 static void 
 checkargs (int argc, char **argv, char const ***image_template,
-	   char **wfa_name, float *quality, fiasco_options_t **options);
+	   char **wfa_name, float *quality, fiasco_c_options_t **options);
 
 /*****************************************************************************
 
@@ -157,13 +161,13 @@ checkargs (int argc, char **argv, char const ***image_template,
 int 
 main (int argc, char **argv)
 {
-   char const 	    **image_template;	/* template for input image files */
-   char	       	     *wfa_name;		/* filename of output WFA */
-   float	      quality;		/* approximation quality */
-   fiasco_options_t  *options;		/* additional coder options */
+   char const 	      **image_template;	/* template for input image files */
+   char	       	       *wfa_name;	/* filename of output WFA */
+   float	      	quality;	/* approximation quality */
+   fiasco_c_options_t  *options;	/* additional coder options */
    
    pnm_init(&argc, argv);
-
+   
    init_error_handling (argv [0]);
 
    checkargs (argc, argv, &image_template, &wfa_name, &quality, &options);
@@ -186,7 +190,7 @@ main (int argc, char **argv)
 
 static void 
 checkargs (int argc, char **argv, char const ***image_template,
-	   char **wfa_name, float *quality, fiasco_options_t **options)
+	   char **wfa_name, float *quality, fiasco_c_options_t **options)
 /*
  *  Check validness of command line parameters and of the parameter files.
  *
@@ -202,7 +206,7 @@ checkargs (int argc, char **argv, char const ***image_template,
    int	 optind;			/* last processed commandline param */
    char	*image_name;			/* filename given by option '-i' */
    int	 i;				/* counter */
-
+   
    optind = parseargs (params, argc, argv,
 		       "Compress raw PPM/PGM image FILEs to a FIASCO file.",
 		       "With no image FILE, or if FILE is -, "
@@ -217,7 +221,7 @@ checkargs (int argc, char **argv, char const ***image_template,
 		       "Default: ./\n"
 		       "FIASCO_IMAGES Search path for image files. "
 		       "Default: ./", " [FILE]...",
-               "/etc", "system.fiascorc", ".fiascorc");
+		       FIASCO_SHARE, "system.fiascorc", ".fiascorc");
 
    /*
     *  Default options ...
@@ -261,19 +265,19 @@ checkargs (int argc, char **argv, char const ***image_template,
     *  Additional options ... (have to be set with the fiasco_set_... methods)
     */
    {
-      *options = fiasco_options_new ();
+      *options = fiasco_c_options_new ();
       
       {
 	 char *pattern = (char *) parameter_value (params, "pattern");
 
-	 if (!fiasco_options_set_frame_pattern (*options, pattern))
+	 if (!fiasco_c_options_set_frame_pattern (*options, pattern))
 	    error (fiasco_get_error_message ());
       }
 
       {
 	 char *basis = (char *) parameter_value (params, "basis-name");
 	 
-	 if (!fiasco_options_set_basisfile (*options, basis))
+	 if (!fiasco_c_options_set_basisfile (*options, basis))
 	    error (fiasco_get_error_message ());
       }
 
@@ -281,21 +285,35 @@ checkargs (int argc, char **argv, char const ***image_template,
 	 int   n = * (int *) parameter_value (params, "chroma-dictionary");
 	 float q = * (float *) parameter_value (params, "chroma-qfactor");
       
-	 if (!fiasco_options_set_chroma_quality (*options, q, max (0, n)))
+	 if (!fiasco_c_options_set_chroma_quality (*options, q, max (0, n)))
 	    error (fiasco_get_error_message ());
       }
       
       {
 	 int n = *((int *) parameter_value (params, "smooth"));
 	 
-	 if (!fiasco_options_set_smoothing (*options, max (0, n)))
+	 if (!fiasco_c_options_set_smoothing (*options, max (0, n)))
 	    error (fiasco_get_error_message ());
       }
       
       {
 	 int n = * (int *) parameter_value (params, "progress-meter");
       
-	 if (!fiasco_options_set_progress_meter (*options, max (0, n)))
+	 if (!fiasco_c_options_set_progress_meter (*options, max (0, n)))
+	    error (fiasco_get_error_message ());
+      }
+      
+      {
+	 char *t = (char *) parameter_value (params, "title");
+	 
+	 if (strlen (t) > 0 && !fiasco_c_options_set_title (*options, t))
+	    error (fiasco_get_error_message ());
+      }
+      
+      {
+	 char *c = (char *) parameter_value (params, "comment");
+
+	 if (strlen (c) > 0 && !fiasco_c_options_set_comment (*options, c))
 	    error (fiasco_get_error_message ());
       }
       
@@ -315,7 +333,7 @@ checkargs (int argc, char **argv, char const ***image_template,
 	 else
 	    error (_("Invalid tiling method `%s' specified."), m);
 
-	 if (!fiasco_options_set_tiling (*options, method, max (0, e)))
+	 if (!fiasco_c_options_set_tiling (*options, method, max (0, e)))
 	    error (fiasco_get_error_message ());
       }
       
@@ -341,8 +359,8 @@ checkargs (int argc, char **argv, char const ***image_template,
 	    N = 5;
 	 }
 	 
-	 if (!fiasco_options_set_optimizations (*options, m, M, N,
-						max (0, D), o))
+	 if (!fiasco_c_options_set_optimizations (*options, m, M, N,
+						  max (0, D), o))
 	    error (fiasco_get_error_message ());
       }
       {
@@ -350,8 +368,8 @@ checkargs (int argc, char **argv, char const ***image_template,
 	 int m = * (int *) parameter_value (params, "min-level");
 	 int p = * (int *) parameter_value (params, "prediction");
 	 
-	 if (!fiasco_options_set_prediction (*options,
-					     p, max (0, m), max (0, M)))
+	 if (!fiasco_c_options_set_prediction (*options,
+					       p, max (0, m), max (0, M)))
 	    error (fiasco_get_error_message ());
       }
       {
@@ -379,9 +397,9 @@ checkargs (int argc, char **argv, char const ***image_template,
 	 else
 	    dc_range = FIASCO_RPF_RANGE_2_00;
 	    
-	 if (!fiasco_options_set_quantization (*options,
-					       max (0, m), range,
-					       max (0, dc_m), dc_range))
+	 if (!fiasco_c_options_set_quantization (*options,
+						 max (0, m), range,
+						 max (0, dc_m), dc_range))
 	    error (fiasco_get_error_message ());
       }
 

@@ -1,4 +1,4 @@
-/* ppmtopalm.c - read a portable pixmap and write a pilot Tbmp file
+/* pnmtopalm.c - read a portable pixmap and write a Palm Tbmp file
  *
  * Program originally ppmtoTbmp.c by Ian Goldberg <iang@cs.berkeley.edu>
  *
@@ -122,6 +122,8 @@ int main( int argc, char **argv ) {
 	if (((specified_bpp != 0) && (specified_bpp != 8)) ||
 	    ((max_bpp != 0) && (max_bpp < 8)))
 	  pm_error("Must use depth of 8 for color pixmap without custom color table.");
+	if (verbose)
+	  pm_message("input is color %dx%d, using default colormap at 8 bpp", cols, rows);
       } else {
 	colormap = palmcolor_build_custom_8bit_colormap (rows, cols, pixels);
 	for (bpp = 1;  (1 << bpp) < colormap->ncolors;  bpp *= 2)
@@ -134,6 +136,8 @@ int main( int argc, char **argv ) {
 	} else if ((max_bpp != 0) && (max_bpp < bpp)) {
 	  pm_error("Too many colors for specified max depth.  Use ppmquant to reduce.");
 	}
+	if (verbose)
+	  pm_message("input is color %dx%d, using custom colormap with %d colors at %d bpp", cols, rows, colormap->ncolors, bpp);
       }
       maxmaxval = PPM_OVERALLMAXVAL;
     } else {

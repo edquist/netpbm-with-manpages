@@ -17,9 +17,7 @@ LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 PBMDIR = $(BUILDDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
-INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/pnm -I$(SRCDIR)/ppm -I$(SRCDIR)/pgm \
-	  -I$(SRCDIR)/pbm \
-          -I$(SRCDIR)/shhopt -I. -Icodec -Iinput -Ioutput -Ilib
+INCLUDE = -I$(SRCDIR)/shhopt -I. -Icodec -Iinput -Ioutput -Ilib
 
 NETPBMLIBS = $(PNMDIR)/$(LIBPNM) \
            $(PPMDIR)/$(LIBPPM) $(PGMDIR)/$(LIBPGM) $(PBMDIR)/$(LIBPBM) 
@@ -39,7 +37,7 @@ OBJECTS = binerror.o cwfa.o getopt.o getopt1.o params.o dwfa.o pnmpsnr.o
 FIASCOLIBS = codec/libfiasco_codec.a input/libfiasco_input.a \
 	    output/libfiasco_output.a lib/libfiasco_lib.a 
 
-pnmtofiasco: $(pnmtofiasco_OBJECTS) $(FIASCOLIBS) $(LIBOPT)
+pnmtofiasco: $(pnmtofiasco_OBJECTS) $(FIASCOLIBS) $(LIBOPT) $(NETPBMLIBS)
 	$(LD) $(LDFLAGS) -o $@ $(pnmtofiasco_OBJECTS) \
 	`$(LIBOPT) $(FIASCOLIBS)` \
 	 `$(LIBOPT) $(NETPBMLIBS)` -lm $(CDEBUG)
@@ -85,6 +83,7 @@ $(PPMDIR)/$(LIBPPM): FORCE
 $(PNMDIR)/$(LIBPNM): FORCE
 	$(MAKE) -C $(PNMDIR) $(LIBPNM)
 
+HEADERLINKS = pbmplus.h pbm.h pgm.h ppm.h pnm.h
 
 include $(SRCDIR)/Makefile.common
 

@@ -9,6 +9,7 @@ pnmtopalm - convert a portable anymap into a Palm pixmap
 [-maxdepth N]
 [-colormap]
 [-transparent color]
+[-offset]
 [ ( -rle-compression | -scanline-compression ) ]
 .RI [ pnmfile ]
 .SH DESCRIPTION
@@ -33,6 +34,9 @@ Produce a file of depth N, where N must be either 1, 2, 4, or 8.  Any depth grea
 .B -maxdepth N
 Produce a file of minimal depth, but in any case less than N bits wide.
 .TP
+.B -offset
+Fill in the \fInextDepthOffset\fR field in the file header, to provide for multiple renditions of the pixmap in the same file.
+.TP
 .B -colormap
 Build a custom colormap and include it in the output file.  This is not recommended by Palm, for efficiency reasons.  Otherwise, the default Palm colormap is used for color output.
 .TP
@@ -51,8 +55,10 @@ Specifies that the output Palm bitmap will use the Palm RLE compression scheme, 
 Specifies that the output Palm bitmap will use the Palm scanline compression scheme, and will be a version 2 bitmap.  Scanline compression is only supported for Palm OS 2.0 and higher.
 .SH "SEE ALSO"
 palmtopnm(1), ppmquant(1), pnm(5)
-.SH BUGS
+.SH NOTES
 There is currently no support for 16-bit colors used in the Handspring Visor series.  This should be added after Palm OS 4.0 is released.
+
+Palm pixmaps may contains multiple renditions of the same pixmap, in different depths.  To construct an N-multiple-rendition Palm pixmap with pnmtopalm, first construct renditions 1 through N-1 using the \fI-offset\fR switch, then construct the Nth pixmap without the -offset switch.  Then concatenate the individual renditions together in a single file using \fBcat\fR command.
 .SH AUTHORS
 This program was originally written as ppmtoTbmp.c, by Ian Goldberg
 and George Caswell.  It was completely re-written by Bill Janssen to

@@ -8,9 +8,9 @@
  */
 
 /*
- *  $Date: 2000/06/19 18:45:25 $
+ *  $Date: 2000/07/15 17:59:31 $
  *  $Author: hafner $
- *  $Revision: 5.3 $
+ *  $Revision: 5.4 $
  *  $State: Exp $
  */
 
@@ -215,7 +215,7 @@ subdivide (real_t max_costs, unsigned band, int y_state, range_t *range,
       lrange.prediction	     = NO;
       
       lincomb_costs
-	 = approximate_range (max_costs, price, wfa->wfainfo->max_edges,
+	 = approximate_range (max_costs, price, c->options.max_elements,
 			      y_state, &lrange,
 			      (delta ? c->d_domain_pool : c->domain_pool),
 			      (delta ? c->d_coeff : c->coeff), wfa, c);

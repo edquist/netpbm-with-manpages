@@ -31,12 +31,32 @@
 # shared libraries, so you might want to avoid the headache and add
 # a STATICLIB=Y to both those Make commands.
 
+# The CURDIR variable presents a problem because it was introduced in
+# GNU Make 3.77.  We need the CURDIR variable in order for our 'make
+# -C xxx -f xxx' commands to work.  If we used the obvious alternative
+# ".", that wouldn't work because it would refer to the directory
+# named in -C, not the directory the make file you are reading is
+# running in.  The -f option is necessary in order to have separate
+# source and object directories in the future.
+
+ifeq ($(CURDIR)x,x)
+all install install.bin install.lib install.man install-dev \
+merge install-merge:
+	@echo "YOU NEED AT LEAST VERSION 3.77 OF GNU MAKE TO BUILD NETPBM."
+	@echo "Netpbm's makefiles need the CURDIR variable that was "
+	@echo "introduced in 3.77.  Your version does not have CURDIR."
+	@echo
+	@echo "You can get a current GNU Make via http://www.gnu.org/software"
+else
+
+
 ifeq ($(SRCDIR)x,x)
   SRCDIR := $(CURDIR)
 endif
 BUILDDIR = .
 # Some day, we'll figure out how to make BUILDDIR != SRCDIR
-include $(SRCDIR)/Makefile.config
+
+include Makefile.config
 
 SUBDIRS = pbm pgm ppm pnm
 
@@ -46,19 +66,11 @@ SUBDIRS = pbm pgm ppm pnm
 # libtiff subdirectory and do a "make all" there.
 
 .PHONY: all
-all: compile.h $(SUBDIRS)
+all: $(SUBDIRS)
 
 .PHONY: $(SUBDIRS) libtiff
 $(SUBDIRS) libtiff:
 	$(MAKE) -C $@ -f $(SRCDIR)/$@/Makefile all
-
-# Note that we create a new compile.h only for the first make after a 
-# make clean.  This is good enough.  We used to do stamp-date for every
-# build of "all" from this make file, but nowhere else, so it was really
-# sloppy.
-
-compile.h:
-	$(SRCDIR)/stamp-date
 
 #libopt is a utility program used by the make files
 libopt: libopt.o
@@ -66,6 +78,13 @@ libopt: libopt.o
 libopt.o: $(SRCDIR)/libopt.c
 	$(CC) -c $(CFLAGS) -o $@ $<
 
+.PHONY: config
+config: Makefile.config
+
+Makefile.config: $(SRCDIR)/Makefile.config.in
+	$(SRCDIR)/configure $<
+	@echo
+	@echo
 
 ifeq ($(STATICLIB),Y)
     SHAREDLIB_INSTALL_DEP = 
@@ -81,7 +100,7 @@ install-merge: install.merge $(SHAREDLIB_INSTALL_DEP) install.man
 MERGELIST = $(patsubst %,%.merge,$(SUBDIRS))
 
 .PHONY: $(MERGELIST)
-$(MERGELIST): compile.h
+$(MERGELIST):
 	$(MAKE) -C $(patsubst %.merge,%,$@) \
 	  -f $(SRCDIR)/$(patsubst %.merge,%,$@)/Makefile   merge
 # e.g.  make -C pbm -f /usr/src/netpbm/pbm/Makefile merge
@@ -153,13 +172,21 @@ endif
 
 .PHONY: clean
 clean:
-	rm -f compile.h libopt libopt.o
+	rm -f libopt libopt.o
 	for i in $(SUBDIRS) libtiff urt shhopt ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile clean ; \
 	done
+
+.PHONY: distclean
+distclean: clean
+	rm -f Makefile.config
+	$(SRCDIR)/empty_depend
 
 .PHONY: dep
 dep:
 	for i in $(SUBDIRS) libtiff ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile dep ; \
 	done
+# The following endif is for the else block that contains virtually the
+# whole file, for the test of the existence of CURDIR.
+endif

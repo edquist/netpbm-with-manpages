@@ -5,7 +5,7 @@ include $(BUILDDIR)/Makefile.config
 LIBROOT = ppm
 LIBPPM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 9
+MIN = 11
 
 PGMDIR = $(BUILDDIR)/pgm
 LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
@@ -13,7 +13,7 @@ LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 PBMDIR = $(BUILDDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
-INCLUDE= -I$(SRCDIR) -I$(SRCDIR)/pgm -I$(SRCDIR)/pbm -I$(SRCDIR)/shhopt
+INCLUDE= -I$(SRCDIR)/shhopt
 
 ifneq ($(JPEGHDR_DIR), NONE)
   INCLUDE+= -I$(JPEGHDR_DIR)
@@ -104,6 +104,8 @@ install.lib: install.lib.common
 install.man: install.man.common
 	$(MAKE) -C ppmtompeg install.man
 	$(MAKE) -C hpcdtoppm install.man
+
+HEADERLINKS = pbmplus.h pbm.h libpbm.h pbmfont.h pgm.h libpgm.h
 
 include $(SRCDIR)/Makefile.common
 

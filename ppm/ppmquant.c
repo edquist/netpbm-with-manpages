@@ -10,6 +10,8 @@
 ** implied warranty.
 */
 
+#include <limits.h>
+
 #include "ppm.h"
 #include "ppmcmap.h"
 
@@ -61,7 +63,7 @@ main( argc, argv )
     long* thisberr;
     long* nextberr;
     long* temperr;
-    register long sr, sg, sb, err;
+    register long sr, sg, sb;
 #define FS_SCALE 1024
     int fs_direction;
     char* usage = "[-floyd|-fs] <ncolors> [ppmfile]\n                 [-floyd|-fs] -map mapfile [ppmfile]";
@@ -167,12 +169,10 @@ main( argc, argv )
 	*/
 	if ( mapmaxval != maxval )
 	    {
-	    if ( mapmaxval > maxval )
 		pm_message( "rescaling colormap colors" );
 	    for ( row = 0; row < maprows; ++row )
-		for ( col = 0, pP = mappixels[row]; col < mapcols; ++col, ++pP )
-		    PPM_DEPTH( *pP, *pP, mapmaxval, maxval );
-	    mapmaxval = maxval;
+            for ( col = 0, pP = mappixels[row]; col < mapcols; ++col, ++pP )
+                PPM_DEPTH( *pP, *pP, mapmaxval, maxval );
 	    }
 	colormap = ppm_computecolorhist(
 	    mappixels, mapcols, maprows, MAXCOLORS, &newcolors );
@@ -247,20 +247,34 @@ main( argc, argv )
 	    ind = ppm_lookupcolor( cht, pP );
 	    if ( ind == -1 )
 		{ /* No; search colormap for closest match. */
-		register int i, r1, g1, b1, r2, g2, b2;
-		register long dist, newdist;
+		register int i, r1, g1, b1;
+		unsigned long dist;
+            /* The closest distance we've found so far between the color of
+               pixel *pP and a color in the colormap.  This is measured as
+               the square of the cartesian distance between the colors,
+               except that if maxval > 255, it's divided by 16 so that it
+               will fit in a 32 bit word.  Note that each sample can be up
+               to 65535 (PPM_OVERALLMAXVAL).
+               */
 		r1 = PPM_GETR( *pP );
 		g1 = PPM_GETG( *pP );
 		b1 = PPM_GETB( *pP );
-		dist = 2000000000;
+		dist = ULONG_MAX;  /* initial value */
 		for ( i = 0; i < newcolors; ++i )
 		    {
+            unsigned long newdist;  /* candidate for new 'dist' value */
+            int r2, g2, b2;
 		    r2 = PPM_GETR( colormap[i].color );
 		    g2 = PPM_GETG( colormap[i].color );
 		    b2 = PPM_GETB( colormap[i].color );
-		    newdist = ( r1 - r2 ) * ( r1 - r2 ) +
-			      ( g1 - g2 ) * ( g1 - g2 ) +
-			      ( b1 - b2 ) * ( b1 - b2 );
+            if (maxval < 256)
+                newdist = ( r1 - r2 ) * ( r1 - r2 ) +
+                    ( g1 - g2 ) * ( g1 - g2 ) +
+                    ( b1 - b2 ) * ( b1 - b2 );
+            else
+                newdist = ( r1 - r2 ) * ( r1 - r2 ) / 16 +
+                    ( g1 - g2 ) * ( g1 - g2 ) / 16 +
+                    ( b1 - b2 ) * ( b1 - b2 ) / 16;
 		    if ( newdist < dist )
 			{
 			ind = i;
@@ -283,6 +297,7 @@ main( argc, argv )
 		/* Propagate Floyd-Steinberg error terms. */
 		if ( fs_direction )
 		    {
+            long err;
 		    err = ( sr - (long) PPM_GETR( colormap[ind].color ) ) * FS_SCALE;
 		    thisrerr[col + 2] += ( err * 7 ) / 16;
 		    nextrerr[col    ] += ( err * 3 ) / 16;
@@ -301,6 +316,7 @@ main( argc, argv )
 		    }
 		else
 		    {
+            long err;
 		    err = ( sr - (long) PPM_GETR( colormap[ind].color ) ) * FS_SCALE;
 		    thisrerr[col    ] += ( err * 7 ) / 16;
 		    nextrerr[col + 2] += ( err * 3 ) / 16;

@@ -19,20 +19,20 @@
  * characters, since the 14-char names can be nested.
  */
 
-#include atrdef
-#include ctype
-#include descrip
-#include devdef
-#include dvidef
-#include errno
-#include fibdef
-#include file
-#include iodef
-#include math
-#include setjmp
-#include signal
-#include ssdef
-#include stat
+#include <atrdef>
+#include <ctype>
+#include <descrip>
+#include <devdef>
+#include <dvidef>
+#include <errno>
+#include <fibdef>
+#include <file>
+#include <iodef>
+#include <math>
+#include <setjmp>
+#include <signal>
+#include <ssdef>
+#include <stat>
 /*
  *  because I have consolidated ARGPROC.C into LIBPBM1.C for netPBM
  *  these calls are reduntant and cause a compiler warning.
@@ -40,8 +40,8 @@
 #include stdlib 
 #include time
 */
-#include stdio
-#include string
+#include <stdio>
+#include <string>
 
 #define NAMESIZE 255
 #define UUXQT_DOORBELL "UUCP_UUXQT_DOORBELL"

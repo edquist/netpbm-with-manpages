@@ -8,9 +8,9 @@
  */
 
 /*
- *  $Date: 2000/06/14 20:50:51 $
+ *  $Date: 2000/07/15 18:00:53 $
  *  $Author: hafner $
- *  $Revision: 5.1 $
+ *  $Revision: 5.2 $
  *  $State: Exp $
  */
 
@@ -30,7 +30,7 @@ typedef struct dfiasco
    video_t   *video;
    bitfile_t *input;
    int	      enlarge_factor;
-   unsigned   smoothing;
+   int        smoothing;
    format_e   image_format;
 } dfiasco_t;
 

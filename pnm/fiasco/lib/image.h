@@ -8,9 +8,9 @@
  */
 
 /*
- *  $Date: 2000/06/15 17:23:32 $
+ *  $Date: 2000/10/22 10:43:56 $
  *  $Author: hafner $
- *  $Revision: 5.2 $
+ *  $Revision: 5.3 $
  *  $State: Exp $
  */
 
@@ -41,6 +41,8 @@ image_t *
 cast_image (fiasco_image_t *image);
 image_t *
 alloc_image (unsigned width, unsigned height, bool_t color, format_e format);
+image_t *
+clone_image (image_t *image);
 void
 free_image (image_t *image);
 FILE *

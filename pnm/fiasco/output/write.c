@@ -8,9 +8,9 @@
  */
 
 /*
- *  $Date: 2000/06/14 20:50:31 $
+ *  $Date: 2000/07/18 15:44:59 $
  *  $Author: hafner $
- *  $Revision: 5.1 $
+ *  $Revision: 5.3 $
  *  $State: Exp $
  */
 
@@ -39,8 +39,6 @@
   
 *****************************************************************************/
 
-static void
-write_header (const wfa_info_t *wi, bitfile_t *output);
 static void
 write_tiling (const tiling_t *tiling, bitfile_t *output);
 
@@ -83,6 +81,8 @@ write_next_wfa (const wfa_t *wfa, const coding_t *c, bitfile_t *output)
       write_rice_code (c->mt->number, rice_k, output);     
    }
    
+   OUTPUT_BYTE_ALIGN (output);
+
    debug_message ("frame-header: %5d bits.", bits_processed (output) - bits);
 
    if (c->tiling->exponent)		/* write tiling permutation */
@@ -93,7 +93,7 @@ write_next_wfa (const wfa_t *wfa, const coding_t *c, bitfile_t *output)
    else
       put_bit (output, 0);
 
-   OUTPUT_BYTE_ALIGN (output);		/* write bintree partitioning */
+   OUTPUT_BYTE_ALIGN (output);
 
    write_tree (wfa, output);
 
@@ -118,13 +118,7 @@ write_next_wfa (const wfa_t *wfa, const coding_t *c, bitfile_t *output)
 		  "--------------------------------------");
 }
 
-/*****************************************************************************
-
-				private code
-  
-*****************************************************************************/
-
-static void
+void
 write_header (const wfa_info_t *wi, bitfile_t *output)
 /*
  *  Write the header information describing the type of 'wfa'
@@ -135,22 +129,36 @@ write_header (const wfa_info_t *wi, bitfile_t *output)
 {
    const unsigned rice_k = 8;		/* parameter of Rice Code */
    unsigned	  bits 	 = bits_processed (output);
+   char *text;			/* next character to write */
 
    /*
     *  Write magic number and name of initial basis
     */
-   {
-      char *text;			/* next character to write */
-
-      for (text = FIASCO_MAGIC; *text; text++)
-	 put_bits (output, *text, 8);
-      put_bits (output, '\n', 8);
-      for (text = wi->basis_name; *text; text++)
-	 put_bits (output, *text, 8);
+   for (text = FIASCO_MAGIC; *text; text++)
       put_bits (output, *text, 8);
-   }
+   put_bits (output, '\n', 8);
+   for (text = wi->basis_name; *text; text++)
+      put_bits (output, *text, 8);
+   put_bits (output, *text, 8);
    
    write_rice_code (FIASCO_BINFILE_RELEASE, rice_k, output);
+
+   write_rice_code (HEADER_TITLE, rice_k, output);
+   for (text = wi->title;
+	text && *text && text - wi->title < MAXSTRLEN - 2;
+	text++)
+      put_bits (output, *text, 8);
+   put_bits (output, 0, 8);
+   
+   write_rice_code (HEADER_COMMENT, rice_k, output);
+   for (text = wi->comment;
+	text && *text && text - wi->comment < MAXSTRLEN - 2;
+	text++)
+      put_bits (output, *text, 8);
+   put_bits (output, 0, 8);
+   
+   write_rice_code (HEADER_END, rice_k, output);
+   
    write_rice_code (wi->max_states, rice_k, output); 
    put_bit (output, wi->color ? 1 : 0); 
    write_rice_code (wi->width, rice_k, output);
@@ -203,6 +211,12 @@ write_header (const wfa_info_t *wi, bitfile_t *output)
    OUTPUT_BYTE_ALIGN (output);
    debug_message ("header:         %d bits.", bits_processed (output) - bits);
 }
+
+/*****************************************************************************
+
+				private code
+  
+*****************************************************************************/
 
 static void
 write_tiling (const tiling_t *tiling, bitfile_t *output)
