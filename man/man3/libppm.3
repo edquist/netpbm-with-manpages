@@ -312,8 +312,15 @@ X11-style color names file (e.g.
 .BR rgb.txt ).  
 2) an X11-style
 hexadecimal triple: #rgb, #rrggbb, #rrrgggbbb, or #rrrrggggbbbb.
-3) A triplet of decimal floating point numbers separated by
-commas: r.r,g.g,b.b.
+3) A triplet of decimal floating point numbers from 0.0 to 1.0,
+representing red, green, and blue intensities respectively, separated by
+commas.  E.g. "1.0, 0.5, .25".
+
+If the color specification does not conform to any of these formats, 
+including the case that it is a name, but is not in the rgb.txt database,
+.B ppm_parsecolor()
+exits the program via
+.BR pm_error() .
 
 .B ppm_colorname()
 Returns a string that describes the color of the given pixel.
