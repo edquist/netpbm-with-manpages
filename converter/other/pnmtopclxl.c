@@ -1111,15 +1111,15 @@ pnm_to_pclimg_packbits(struct pam * pamP,XL_pcl_img * img) {
 
             pnm_readpamrow(pamP, tuplerow);
 
-            bitmask=0x80; accum=0;
+            bitmask=0x80; accum=0xff;
             for (col=0;col<pamP->width;++col) {
-                if (tuplerow[col][0]==PAM_PBM_WHITE)
-                    accum |= bitmask;
+                if (tuplerow[col][0]==PAM_PBM_BLACK)
+                    accum &= ~bitmask;
                 bitmask>>=1;
-                if (bitmask==0) {
+                if ((bitmask==0)||(col==(pamP->width-1))) {
                     img->data[pcl_cursor++]=accum;
-                    bitmask=0x80; accum=0;
-                } 
+                    bitmask=0x80; accum=0xff;
+                }
             }
         }
     }

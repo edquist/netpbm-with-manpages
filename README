@@ -69,8 +69,8 @@ format, via Rpmfind:
 <http://www.rpmfind.net/linux/rpm2html/search.php?query=netpbm>.
 
 A prebuilt version for Solaris is at
-<http://www.ibiblio.org/pub/packages/solaris/sparc/>.  Contact Mark
-Ashley <Mark.Ashley@Sun.COM>.
+<http://www.ibiblio.org/pub/packages/solaris/sparc/>.  Contact
+mark@ibiblio.org.
 
 A prebuilt version for Irix is available at <http://freeware.sgi.com>.
 
@@ -166,9 +166,13 @@ SUPPORT
 -------
 
 The maintainer of Netpbm, since September 1999, is Bryan Henderson:
-bryanh@giraffe-data.com.  Or as a backup, giraffedata@yahoo.com.
-Bryan actively maintains the package and wants to know about any bugs
-or problems people have with Netpbm or suggestions for improvement.
+
+  bryanh@giraffe-data.com.  
+
+If for some reason that email address doesn't work, you can reach
+Bryan at giraffedata@yahoo.com as a backup.  Bryan actively maintains
+the package and wants to know about any bugs or problems people have
+with Netpbm or suggestions for improvement.
 
 There is no bug reporting database or mailing list.  These would not
 be very useful with Netpbm because Bryan personally responds to all

@@ -402,7 +402,7 @@ sub tempFile($) {
 #                                       SUFFIX=>".c", 
 #                                       DIR=>File::Spec->tmpdir(),
 #                                       UNLINK=>1);
-    my ($suffix) = $@;
+    my ($suffix) = @_;
     my $fileName;
     local *file;  # For some inexplicable reason, must be local, not my
     my $i;
@@ -442,17 +442,18 @@ sub testJpegHdrDefaultPath($) {
         $cflags = "";
     }
 
-    my ($cFile, $cFileName) = tempfile(".c");
+    my ($cFile, $cFileName) = tempFile(".c");
 
     print $cFile ("#include <ctype.h>\n");
     print $cFile ("#include <stdio.h>\n");
     print $cFile ("#include <jpeglib.h>\n");
 
-    my ($oFile, $oFileName) = tempfile(".o");
+    my ($oFile, $oFileName) = tempFile(".o");
     # Note: we tried using /dev/null for the output file and got complaints
     # from the Sun compiler that it has the wrong suffix.  2002.08.09.
-
+    
     my $compileCommand = "$cc -c -o$oFileName $cflags $cFileName";
+    print ("Doing test compile: $compileCommand\n");
     my $rc = system($compileCommand);
 
     unlink($oFileName);
@@ -462,7 +463,7 @@ sub testJpegHdrDefaultPath($) {
 
     if ($rc != 0) {
         print("\n");
-        print("WARNING: You said the compile-time part of the JPEG library" .
+        print("WARNING: You said the compile-time part of the JPEG library " .
               "(the header\n");
         print("files) is in the compiler's default search path, but a test " .
               "compile failed\n");
@@ -689,7 +690,7 @@ if ($platform eq "SOLARIS" or $platform eq "IRIX" or
 
 my $default_target;
 
-print("Do you want a regular build or a merge build (see README)?\n");
+print("Do you want a regular build or a merge build (see doc/INSTALL)?\n");
 print("\n");
 
 {

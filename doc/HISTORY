@@ -80,6 +80,12 @@ of Netpbm it related to.  All documentation was converted to HTML.
 CHANGE HISTORY 
 --------------
 
+02.08.16 BJH  Release 10.8
+  
+              Build: Fix Configure bug with JPEG headers in default path.
+
+              Pnmtopclxl: fix bug with PBM input not multiple of 8 across.
+
 02.08.15 BJH  Release 10.7
 
               Pnmtopclxl: remove padBytesMultiple attribute, which doesn't
