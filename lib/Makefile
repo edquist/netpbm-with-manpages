@@ -76,7 +76,7 @@ $(LIBOBJECTS): %.o: %.c $(HEADERLINKS)
 MAJ = $(NETPBM_MAJOR_RELEASE)
 MIN = $(NETPBM_MINOR_RELEASE)
 
-SONAME = libnetpbm.so.$(MAJ)
+SONAME = libnetpbm.$(NETPBMLIBSUFFIX).$(MAJ)
 
 ifeq ($(NETPBMLIBTYPE),irixshared)
 # The libxxx.so link is needed to link the executables.

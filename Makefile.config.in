@@ -14,7 +14,7 @@
 #
 #  SRCDIR: The directory at the top of the Netpbm source tree.  Note that
 #  this is typically a relative directory, and it must be relative to the
-#  make file that includes this file.  So it's normally "..".
+#  make file that includes this file.
 
 DEFAULT_TARGET = nonmerge
 #DEFAULT_TARGET = merge
@@ -54,10 +54,12 @@ LINKERISCOMPILER=Y
 #take a library as just another link object argument, as in 'ld
 #pnmtojpeg.o /usr/local/lib/libjpeg.so ...'  as opposed to requiring a
 #-l option as in 'ld pnmtojpeg.o -L/usr/local/lib -l jpeg'.
-#This variable controls how 'libopt' gets built.
+#This variable controls how 'libopt' gets built.  Note that with some
+#linkers, you can specify a shared library explicitly, but then it has
+#to live in that exact place at run time.  That's not good enough for us.
 
 LINKER_CAN_DO_EXPLICIT_LIBRARY=N
-#GNU:
+#GNU
 #LINKER_CAN_DO_EXPLICIT_LIBRARY=Y
 
 # CC and LD are for building the Netpbm programs, which are not necessarily
@@ -188,11 +190,10 @@ LDSHLIB = -shared -Wl,-soname,$(SONAME)
 #LDSHLIB = -Wl,-Bdynamic,-G,-h,$(SONAME) 
 #Tru64:
 #LDSHLIB = -shared -expect_unresolved "*"
-#AIX:
-# We have a report of success using LDSHLIB=-shared, but that is apparently
-# for GNU compiler/linker.  Don't know how to do a shared library with IBM
-# compiler/linker.
+#AIX GNU compiler/linker:
 #LDSHLIB = -shared
+#AIX Visual Age C:
+#LDSHLIB = -qmkshrobj
 
 # LDRELOC is the command to combine two .o files (relocateable object files)
 # into a single .o file that can later be linked into something else.  NONE
@@ -251,8 +252,13 @@ SHLIB_CLIB =
 # the directory information in the executable at link time.
 
 NEED_RUNTIME_PATH = N
-# Solaris, SunOS, NetBSD:
+# Solaris, SunOS, NetBSD, AIX:
 #NEED_RUNTIME_PATH = Y
+
+# RPATHOPTNAME is the option you use on the link command to specify
+# a runtime search path for a shared library.  It is meaningless unless
+# NEED_RUNTIME_PATH is Y.
+RPATHOPTNAME = -rpath
 
 # The following variables tell where your various libraries on which
 # Netpbm depends live.  The LIBxxx variable is a full file
@@ -453,8 +459,16 @@ NETPBMLIBTYPE = unixshared
 #selected above.  All this is used for is to construct library names.
 #The make files never examine the actual value.
 NETPBMLIBSUFFIX = so
-# "a" is the suffix for unix-style static libraries.  Also for AIX shared
-# libraries.
+
+# "a" is the suffix for unix-style static libraries.  It is also
+# traditionally used for shared libraries on AIX.  The Visual Age C
+# manual says sometimes .so works on AIX, and GNU software for AIX
+# 5.1.0 does indeed use it.  In our experiments, it works fine if you
+# name the library file explicitly on the link, but isn't in the -l
+# search order.  If you name the library explicitly on the link, the
+# library must live in exactly the same position at run time, so we
+# can't use that.  Therefore, you cannot build both static and shared
+# libraries with AIX.  You have to choose.
 #NETPBMLIBSUFFIX = a
 # For HP-UX shared libraries:
 #NETPBMLIBSUFFIX = sl

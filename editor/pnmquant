@@ -100,14 +100,14 @@ sub openSeekableAsStdin($) {
             }
             seek($inFh, 0, SEEK_SET) 
                 or die("Seek of temporary input file failed!  " .
-                       "Errno = $ERRNO\n");
+                       "Errno = $ERRNO");
             *INFH = *$inFh;  # Because open() rejects '<&$inFh' 
             open(STDIN, "<&INFH");
             tell(INFH);  # Avoids bogus "INFH is not referenced" warning
         }
     } else {
         open(STDIN, "<", $infile) 
-            or die("Unable to open input file '$infile'.  Errno=$ERRNO\n");
+            or die("Unable to open input file '$infile'.  Errno=$ERRNO");
     }
 }
 

@@ -10,20 +10,23 @@
 ** implied warranty.
 */
 
+#include <assert.h>
+
 #include "ppm.h"
 #include "shhopt.h"
 #include "nstring.h"
 
 enum sort {SORT_BY_FREQUENCY, SORT_BY_RGB};
 
+enum colorFmt {FMT_DECIMAL, FMT_HEX, FMT_FLOAT, FMT_PPMPLAIN};
+
 struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
     const char *input_filespec;  /* Filespecs of input files */
-    unsigned int map;         /* -map option */
     unsigned int noheader;    /* -noheader option */
-    unsigned int hexcolor;    /* -hexcolor option */
+    enum colorFmt colorFmt;
     unsigned int colorname;   /* -colorname option */
     enum sort sort;           /* -sort option */
 };
@@ -41,14 +44,15 @@ parse_command_line(int argc, char ** argv,
     optEntry *option_def = malloc(100*sizeof(optEntry));
     unsigned int option_def_index;
     
-    unsigned int nomap;  /* dummy option for backward compatibility */
+    unsigned int hexcolorOpt, floatOpt, mapOpt, nomapOpt;
     const char * sort_type;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENT3(0,   "map",       OPT_FLAG, NULL,  &cmdlineP->map,         0);
-    OPTENT3(0,   "nomap",     OPT_FLAG, NULL,  &nomap,                 0);
+    OPTENT3(0,   "map",       OPT_FLAG, NULL,  &mapOpt,                0);
+    OPTENT3(0,   "nomap",     OPT_FLAG, NULL,  &nomapOpt,              0);
     OPTENT3(0,   "noheader",  OPT_FLAG, NULL,  &cmdlineP->noheader,    0);
-    OPTENT3(0,   "hexcolor",  OPT_FLAG, NULL,  &cmdlineP->hexcolor,    0);
+    OPTENT3(0,   "hexcolor",  OPT_FLAG, NULL,  &hexcolorOpt,           0);
+    OPTENT3(0,   "float",     OPT_FLAG, NULL,  &floatOpt,              0);
     OPTENT3(0,   "colorname", OPT_FLAG, NULL,  &cmdlineP->colorname,   0);
     OPTENT3(0,   "sort",      OPT_STRING, &sort_type, NULL,            0);
 
@@ -70,8 +74,16 @@ parse_command_line(int argc, char ** argv,
     else
         cmdlineP->input_filespec = argv[1];
 
-    if (cmdlineP->hexcolor && cmdlineP->map)
-        pm_error("You cannot specify both -hexcolor and -map");
+    if (hexcolorOpt + floatOpt + mapOpt > 1)
+        pm_error("You can specify only one of -hexcolor, -float, and -map");
+    if (hexcolorOpt)
+        cmdlineP->colorFmt = FMT_HEX;
+    else if (floatOpt)
+        cmdlineP->colorFmt = FMT_FLOAT;
+    else if (mapOpt)
+        cmdlineP->colorFmt = FMT_PPMPLAIN;
+    else 
+        cmdlineP->colorFmt = FMT_DECIMAL;
 
     if (strcmp(sort_type, "frequency") == 0)
         cmdlineP->sort = SORT_BY_FREQUENCY;
@@ -110,25 +122,41 @@ rgbcompare(const void * arg1, const void * arg2) {
 
 
 static const char *
-colornameLabel(pixel const color, pixval const maxval) {
+colornameLabel(pixel        const color, 
+               pixval       const maxval,
+               unsigned int const nDictColor,
+               pixel        const dictColors[],
+               const char * const dictColornames[]) {
 /*----------------------------------------------------------------------------
    Return the name of the color 'color' or the closest color in the
    dictionary to it.  If the name returned is not the exact color,
    prefix it with "*".  Otherwise, prefix it with " ".
 
+   'nDictColor', dictColors[], and dictColorNames[] are the color 
+   dictionary.
+
    Return the name in static storage within this subroutine.
 -----------------------------------------------------------------------------*/
     static char retval[32];
-    char * colorname;
+    int colorIndex;
     
-    colorname = ppm_colorname(&color, maxval, FALSE);
+    pixel color255;  
+        /* The color, normalized to a maxval of 255: the maxval of a color
+           dictionary.
+        */
 
-    if (PPM_EQUAL(ppm_parsecolor(colorname, maxval), color))
+    PPM_DEPTH(color255, color, maxval, 255);
+
+    colorIndex = ppm_findclosestcolor(dictColors, nDictColor, &color);
+
+    assert(colorIndex >= 0 && colorIndex < nDictColor);
+    
+    if (PPM_EQUAL(dictColors[colorIndex], color))
         STRSCPY(retval, " ");
     else
         STRSCPY(retval, "*");
-
-    STRSCAT(retval, colorname);
+    
+    STRSCAT(retval, dictColornames[colorIndex]);
     
     return retval;
 }
@@ -139,24 +167,51 @@ static void
 printColors(colorhist_vector const chv, 
             int              const nColors,
             pixval           const maxval,
-            bool             const hexcolor,
-            bool             const colorname,
-            bool             const map) {
+            enum colorFmt    const colorFmt,
+            unsigned int     const nKnown,
+            pixel            const knownColors[],
+            const char *     const colornames[]) {
+
     int i;
 
     for (i = 0; i < nColors; i++) {
-        printf(hexcolor ? 
-               "  %04x  %04x  %04x%s\t%5d\t%7d %s\n" :
-               " %5d %5d %5d%s\t%5d\t%7d %s\n",
-                   
-               PPM_GETR(chv[i].color),
-               PPM_GETG(chv[i].color), 
-               PPM_GETB(chv[i].color),
-               (map ? " #" : ""),
-               (int) (PPM_LUMIN(chv[i].color) + 0.5),
-               chv[i].value,
-               (colorname ? colornameLabel(chv[i].color, maxval) : "")
-            );
+        pixval       const r          = PPM_GETR(chv[i].color);
+        pixval       const g          = PPM_GETG(chv[i].color);
+        pixval       const b          = PPM_GETB(chv[i].color);
+        double       const lum        = PPM_LUMIN(chv[i].color);
+        unsigned int const intLum     = lum + 0.5;
+        double       const floatLum   = lum / maxval;
+        unsigned int const count      = chv[i].value;
+
+        const char * colornameValue;
+
+        if (colornames)
+            colornameValue = colornameLabel(chv[i].color, maxval, 
+                                            nKnown, knownColors, colornames);
+        else
+            colornameValue = "";
+
+        switch(colorFmt) {
+        case FMT_FLOAT:
+            printf(" %1.3f %1.3f %1.3f\t%1.3f\t%7d %s\n",
+                   (double)r / maxval,
+                   (double)g / maxval,
+                   (double)b / maxval,
+                   floatLum, count, colornameValue);
+            break;
+        case FMT_HEX:
+            printf("  %04x  %04x  %04x\t%5d\t%7d %s\n",
+                   r, g, b, intLum, count, colornameValue);
+            break;
+        case FMT_DECIMAL:
+            printf(" %5d %5d %5d\t%5d\t%7d %s\n",
+                   r, g, b, intLum, count, colornameValue);
+            break;
+        case FMT_PPMPLAIN:
+            printf(" %5d %5d %5d#\t%5d\t%7d %s\n",
+                   r, g, b, intLum, count, colornameValue);
+            break;
+        }
     }
 }
 
@@ -175,6 +230,9 @@ main(int argc, char *argv[] ) {
         /* The compare function to be used with qsort() to sort the
            histogram for output
         */
+    unsigned int nDictColor;
+    const char ** dictColornames;
+    pixel * dictColors;
 
     ppm_init( &argc, argv );
 
@@ -199,26 +257,34 @@ main(int argc, char *argv[] ) {
           compare_function);
 
     /* And print the histogram. */
-    if (cmdline.map) 
+    if (cmdline.colorFmt == FMT_PPMPLAIN) 
         printf("P3\n# color map\n%d 1\n%d\n", nColors, maxval);
 
     if (!cmdline.noheader) {
+        const char commentDelim = cmdline.colorFmt == FMT_PPMPLAIN ? '#' : ' ';
         printf("%c  r     g     b   \t lum \t count  %s\n",
-               cmdline.map ? '#' : ' ', cmdline.colorname ? "name" : "");
+               commentDelim, cmdline.colorname ? "name" : "");
         printf("%c----- ----- ----- \t-----\t------- %s\n",
-               cmdline.map ? '#' : ' ', cmdline.colorname ? "----" : "");
+               commentDelim, cmdline.colorname ? "----" : "");
     }
+    if (cmdline.colorname) {
+        bool mustOpenTrue = TRUE;
+        ppm_readcolordict(NULL, mustOpenTrue, 
+                          &nDictColor, &dictColornames, &dictColors, NULL);
+    } else {
+        dictColors = NULL;
+        dictColornames = NULL;
+    }
+        
     printColors( chv, nColors, maxval,
-                 cmdline.hexcolor, cmdline.colorname, cmdline.map );
+                 cmdline.colorFmt, nDictColor, dictColors, dictColornames);
+
+    if (dictColors)
+        free(dictColors);
+    if (dictColornames)
+        free(dictColornames);
 
     ppm_freecolorhist(chv);
     exit(0);
 }
-
-
-
-
-
-
-
 

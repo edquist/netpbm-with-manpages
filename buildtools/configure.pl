@@ -295,10 +295,15 @@ sub getCompiler($) {
 # GNU compiler or undefined to express no preference.
 #-----------------------------------------------------------------------------
     my ($platform) = @_;
+    
+    my %gccCapablePlatform = ("SOLARIS" => 1,
+                              "TRU64"   => 1,
+                              "SCO"     => 1,
+                              "AIX"     => 1);
 
     my $compiler;
 
-    if ($platform eq "SOLARIS" || $platform eq "TRU64" || $platform eq "SCO") {
+    if ($gccCapablePlatform{$platform}) {
         print("GNU compiler or native operating system compiler (cc)?\n");
         print("\n");
 
@@ -330,7 +335,9 @@ sub getCompiler($) {
                   "set the CC environment variable or CC " .
                   "makefile variable or install 'gcc'\n");
         }
+        print("\n");
     }
+
     return($compiler);
 }
 
@@ -496,7 +503,11 @@ sub getPngLibrary($@) {
     if (defined($pnglib)) {
         my $default;
 
-        $default = "default";
+        if (-d("/usr/include/png")) {
+            $default = "/usr/include/libpng";
+        } else {
+            $default = "default";
+        }
         
         print("Where are the interface headers for it?\n");
         
@@ -531,7 +542,11 @@ sub getZLibrary($@) {
     if (defined($zlib)) {
         my $default;
 
-        $default = "default";
+        if (-d("/usr/include/zlib")) {
+            $default = "/usr/include/zlib";
+        } else {
+            $default = "default";
+        }
         
         print("Where are the interface headers for it?\n");
         
@@ -1056,6 +1071,8 @@ displayIntroduction();
 
 my ($platform, $subplatform) = getPlatform();
 
+print("\n");
+
 if ($platform eq "NONE") {
     print("You will have to construct Makefile.config manually.  To do \n");
     print("this, copy Makefile.config.in as Makefile.config, and then \n");
@@ -1146,9 +1163,6 @@ print("\n");
 	    }
             if ($platform eq "AIX") {
                 $netpbmlibsuffix = "a";
-                print("I don't know how to make a shared library on AIX.  " .
-                      "If you do, please clue in the Netpbm maintainer.\n");
-                exit(1)
             } elsif ($platform eq "HP-UX") {
                 $netpbmlibsuffix = "sl";
             } else {
@@ -1171,13 +1185,16 @@ print("\n");
 
 my $staticlib_too;
 
-if ($netpbmlibtype eq "unixshared" or 
-    $netpbmlibtype eq "irixshared" or 
-    $netpbmlibtype eq "dll") {
+# Note that we can't do both a static and shared library for AIX, because
+# they both have the same name: libnetpbm.a.
+
+if (($netpbmlibtype eq "unixshared" or 
+     $netpbmlibtype eq "irixshared" or 
+     $netpbmlibtype eq "dll") and $netpbmlibsuffix ne "a") {
     print("Do you want to build static libraries too (for linking to \n");
     print("programs not in the Netpbm package?\n");
     print("\n");
-
+    
     my $default = "y";
 
     my $response = prompt("(y)es or (n)o", $default);
@@ -1405,21 +1422,28 @@ if ($platform eq "GNU") {
     if ($compiler eq "cc") {
         push(@Makefile_config, "CFLAGS = -O\n");
         push(@Makefile_config, "CFLAGS_SHLIB = -Kpic\n");
+        push(@Makefile_config, "RPATHOPTNAME = -R\n");
     } else {
         push(@Makefile_config, "CC = gcc\n");
         push(@Makefile_config, gnuCflags());
+        push(@Makefile_config, "RPATHOPTNAME = -rpath\n");
     }
     push(@Makefile_config, "NETWORKLD = -lsocket -lnsl\n");
 } elsif ($platform eq "HP-UX") {
     push(@Makefile_config, 'CFLAGS = -O3 -fPIC $(CADD)', "\n");
     push(@Makefile_config, 'LDFLAGS = -Wl,+b,/usr/pubsw/lib', "\n");
 } elsif ($platform eq "AIX") {
-    # These options seem to be for gcc; I don't know what to use for any
-    # other compiler; I hope someone tells us so we can do like we did 
-    # for SOLARIS above
-    push(@Makefile_config, 'CFLAGS = -O3 $(CADD)', "\n");
     push(@Makefile_config, 'LDFLAGS = -L /usr/pubsw/lib', "\n");
-    push(@Makefile_config, 'LDSHLIB = -shared', "\n");
+    if ($compiler eq "cc") {
+        # Yes, the -L option implies the runtime as well as linktime library
+        # search path.  There's no way to specify runtime path independently.
+        push(@Makefile_config, "RPATHOPTNAME = -L\n");
+        push(@Makefile_config, "LDSHLIB = -qmkshrobj\n");
+    } else {
+        push(@Makefile_config, "CC = gcc\n");
+        push(@Makefile_config, gnuCflags());
+        push(@Makefile_config, "LDSHLIB = -shared\n");
+    }
 } elsif ($platform eq "TRU64") {
 #    push(@Makefile_config, "INSTALL = installbsd\n");
     if ($compiler eq "cc") {
@@ -1520,7 +1544,6 @@ if (needLocal($platform)) {
 
 if (defined($linker) && $linker eq "SUNVIACOMPILER") {
     push(@Makefile_config, "LINKERISCOMPILER = Y\n");
-    push(@Makefile_config, "RPATHOPTNAME = -R\n");
 }
 
 my $flex_result = `flex --version`;

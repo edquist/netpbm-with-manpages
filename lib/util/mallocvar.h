@@ -8,7 +8,7 @@
 #define MALLOCVAR_INCLUDED
 
 #include <limits.h>
-
+#include <stdlib.h>
 
 static __inline__ void
 mallocProduct(void **      const resultP, 

@@ -23,7 +23,7 @@ PORTBINARIES = pamcut pamdeinterlace pamdice \
 	       pnmremap pnmsmooth pnmtile \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
 	       ppmdim ppmdist ppmdither ppmflash ppmmix \
-	       ppmquant ppmrelief ppmshift ppmspread ppmtv
+	       ppmrelief ppmshift ppmspread ppmtv
 MATHBINARIES = pgmabel pamedge \
 	       pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed \
 	       pnmshear pnmstitch ppmglobe ppmlabel ppmntsc 
@@ -37,7 +37,7 @@ MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
 
 
 BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES)
-SCRIPTS = pnmflip ppmfade ppmquantall ppmshadow \
+SCRIPTS = pnmflip ppmfade ppmquant ppmquantall ppmshadow \
 	  pamstretch-gen pnmindex pnmmargin pnmquant 
 
 OBJECTS = $(BINARIES:%=%.o)

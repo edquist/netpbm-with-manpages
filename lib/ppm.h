@@ -99,6 +99,14 @@ ppm_colorname(const pixel* const colorP,
               int          const hexok);
 
 void
+ppm_readcolordict(const char *      const fileName,
+                  int               const mustOpen,
+                  unsigned int *    const nColorsP,
+                  const char ***    const colornamesP,
+                  pixel **          const colorsP,
+                  colorhash_table * const chtP);
+
+void
 ppm_readcolornamefile(const char *      const fileName, 
                       int               const mustOpen,
                       colorhash_table * const chtP, 

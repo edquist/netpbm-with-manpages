@@ -20,6 +20,7 @@
 *****************************************************************************/
 #include <string.h>
 #include <limits.h>
+#include <assert.h>
 
 #include "pnm.h"
 #include "shhopt.h"
@@ -790,23 +791,26 @@ readrow(FILE *           const ifP,
         unsigned char ** const BMPraster,
         unsigned int *   const bytesReadP) {
 
-    unsigned int bytesRead;
+    size_t totalBytesRead;
     
-    bytesRead = 0;
+    totalBytesRead = 0;
+
+    while (totalBytesRead < bytesPerRow) {
+        size_t bytesRead;
+
+        assert(bytesPerRow > 0);
     
-    while (bytesRead < bytesPerRow) {
-        int rc;
-        rc = fread(BMPraster[row], 1, bytesPerRow, ifP);
-        if (rc < 0) {
+        bytesRead = fread(BMPraster[row], 1, bytesPerRow, ifP);
+        if (bytesRead == 0) {
             if (feof(ifP))
                 pm_error("End of file reading row %u of BMP raster.", row);
             else 
                 pm_error("Error reading BMP raster.  Errno=%d (%s)",
                          errno, strerror(errno));
         }
-        bytesRead += rc;
+        totalBytesRead += bytesRead;
     }
-    *bytesReadP += bytesRead;
+    *bytesReadP += totalBytesRead;
 }
 
 
@@ -1100,6 +1104,3 @@ main(int argc, char ** argv) {
 
     exit(0);
 }
-
-
-

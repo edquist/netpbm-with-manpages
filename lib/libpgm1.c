@@ -10,6 +10,12 @@
 ** implied warranty.
 */
 
+/* See libpbm.c for the complicated explanation of this 32/64 bit file
+   offset stuff.
+*/
+#define _FILE_OFFSET_BITS 64
+#define _LARGE_FILES  
+
 #include <string.h>
 #include <stdio.h>
 #include <errno.h>

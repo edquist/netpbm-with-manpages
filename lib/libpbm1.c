@@ -10,6 +10,12 @@
 ** implied warranty.
 */
 
+/* See libpm.c for the complicated explanation of this 32/64 bit file
+   offset stuff.
+*/
+#define _FILE_OFFSET_BITS 64
+#define _LARGE_FILES  
+
 #include <stdio.h>
 #include "pbm.h"
 #include "version.h"
@@ -48,7 +54,11 @@ pbm_check(FILE * file, const enum pm_check_type check_type,
     } else {        
         pm_filepos const bytes_per_row = (cols+7)/8;
         pm_filepos const need_raster_size = rows * bytes_per_row;
-        
+#ifdef LARGEFILEDEBUG
+        pm_message("pm_filepos passed to pm_check() is %u bytes",
+                   sizeof(pm_filepos));
+#endif
         pm_check(file, check_type, need_raster_size, retval_p);
     }
 }
+

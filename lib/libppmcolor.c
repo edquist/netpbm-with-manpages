@@ -227,44 +227,43 @@ ppm_colorname(const pixel* const colorP,
     FILE* f;
     static char colorname[200];
 
-    if ( maxval == 255 ) {
-        r = PPM_GETR( *colorP );
-        g = PPM_GETG( *colorP );
-        b = PPM_GETB( *colorP );
+    if (maxval == 255) {
+        r = PPM_GETR(*colorP);
+        g = PPM_GETG(*colorP);
+        b = PPM_GETB(*colorP);
     } else {
-        r = (int) PPM_GETR( *colorP ) * 255 / (int) maxval;
-        g = (int) PPM_GETG( *colorP ) * 255 / (int) maxval;
-        b = (int) PPM_GETB( *colorP ) * 255 / (int) maxval;
+        r = (int) PPM_GETR(*colorP) * 255 / (int) maxval;
+        g = (int) PPM_GETG(*colorP) * 255 / (int) maxval;
+        b = (int) PPM_GETB(*colorP) * 255 / (int) maxval;
     }
 
     f = pm_openColornameFile(NULL, !hexok);
     if (f != NULL) {
         int best_diff, this_diff;
-        bool done;
+        bool eof;
 
         best_diff = 32767;
-        done = FALSE;
-        while ( !done ) {
-            struct colorfile_entry const ce = pm_colorget( f );
-            if ( ce.colorname )  {
-                this_diff = 
-                    abs( r - ce.r ) + abs( g - ce.g ) + abs( b - ce.b );
-                if ( this_diff < best_diff ) {
+        eof = FALSE;
+        while (!eof && best_diff > 0 ) {
+            struct colorfile_entry const ce = pm_colorget(f);
+            if (ce.colorname)  {
+                this_diff = abs(r - ce.r) + abs(g - ce.g) + abs(b - ce.b);
+                if (this_diff < best_diff) {
                     best_diff = this_diff;
-                    (void) strcpy( colorname, ce.colorname );
+                    strcpy(colorname, ce.colorname);
                 }
             } else
-                done = TRUE;
+                eof = TRUE;
         }
-        fclose( f );
-        if ( best_diff != 32767 && ( best_diff == 0 || ! hexok ) )
+        fclose(f);
+        if (best_diff != 32767 && (best_diff == 0 || ! hexok))
             return colorname;
     }
 
     /* Color lookup failed, but caller is willing to take an X11-style
        hex specifier, so return that.
     */
-    sprintf( colorname, "#%02x%02x%02x", r, g, b );
+    sprintf(colorname, "#%02x%02x%02x", r, g, b);
     return colorname;
 }
 
@@ -276,6 +275,7 @@ static void
 processColorfileEntry(struct colorfile_entry const ce,
                       colorhash_table        const cht,
                       const char **          const colornames,
+                      pixel *                const colors,
                       unsigned int *         const colornameIndexP) {
 
     if (*colornameIndexP >= MAXCOLORNAMES)
@@ -295,6 +295,7 @@ processColorfileEntry(struct colorfile_entry const ce,
         } else {
             ppm_addtocolorhash(cht, &color, *colornameIndexP);
             colornames[*colornameIndexP] = strdup(ce.colorname);
+            colors[*colornameIndexP] = color;
             if (colornames[*colornameIndexP] == NULL)
                 pm_error("Unable to allocate space for color name");
             ++(*colornameIndexP);
@@ -304,22 +305,15 @@ processColorfileEntry(struct colorfile_entry const ce,
 
 
 
-void
-ppm_readcolornamefile(const char *      const fileName, 
-                      int               const mustOpen,
-                      colorhash_table * const chtP, 
-                      const char ***    const colornamesP) {
+static void
+readcolordict(const char *    const fileName,
+              bool            const mustOpen,
+              unsigned int *  const nColorsP,
+              const char **   const colornames,
+              pixel * const   colors,
+              colorhash_table const cht) {
 
-    colorhash_table cht;
-    const char ** colornames;
     FILE * colorFile;
-
-    cht = ppm_alloccolorhash();
-
-    MALLOCARRAY(colornames, MAXCOLORNAMES);
-
-    if (colornames == NULL)
-        pm_error("Unable to allocate space for colorname table.");
 
     colorFile = pm_openColornameFile(fileName, mustOpen);
 
@@ -335,15 +329,70 @@ ppm_readcolornamefile(const char *      const fileName,
             if (!ce.colorname)  
                 done = TRUE;
             else 
-                processColorfileEntry(ce, cht, colornames, &colornameIndex);
+                processColorfileEntry(ce, cht, colornames, colors,
+                                      &colornameIndex);
         }
+
+        *nColorsP = colornameIndex;
+
         while (colornameIndex < MAXCOLORNAMES)
             colornames[colornameIndex++] = NULL;
 
         fclose(colorFile);
     }
-    *chtP = cht;
-    *colornamesP = colornames;
+}
+
+
+
+void
+ppm_readcolordict(const char *      const fileName,
+                  int               const mustOpen,
+                  unsigned int *    const nColorsP,
+                  const char ***    const colornamesP,
+                  pixel **          const colorsP,
+                  colorhash_table * const chtP) {
+
+    colorhash_table cht;
+    const char ** colornames;
+    pixel * colors;
+    unsigned int nColors;
+
+    cht = ppm_alloccolorhash();
+
+    MALLOCARRAY(colornames, MAXCOLORNAMES);
+
+    colors = ppm_allocrow(MAXCOLORNAMES);
+
+    if (colornames == NULL)
+        pm_error("Unable to allocate space for colorname table.");
+
+    readcolordict(fileName, mustOpen, &nColors, colornames, colors, cht);
+
+    if (chtP)
+        *chtP = cht;
+    else
+        ppm_freecolorhash(cht);
+    if (colornamesP)
+        *colornamesP = colornames;
+    else
+        ppm_freecolornames(colornames);
+    if (colorsP)
+        *colorsP = colors;
+    else
+        ppm_freerow(colors);
+    if (nColorsP)
+        *nColorsP = nColors;
+}
+
+
+
+void
+ppm_readcolornamefile(const char *      const fileName, 
+                      int               const mustOpen,
+                      colorhash_table * const chtP, 
+                      const char ***    const colornamesP) {
+
+    ppm_readcolordict(fileName, mustOpen, NULL, colornamesP, NULL, chtP);
 }
 
 

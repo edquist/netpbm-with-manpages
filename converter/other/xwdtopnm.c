@@ -33,14 +33,13 @@ static struct cmdline_info {
        in a form easy for the program to use.
     */
     char *input_filename;
-    int debug;
+    unsigned int verbose;
+    unsigned int debug;
 } cmdline;
 
 
-static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdline_p);
-
+static bool debug;
+static bool verbose;
 
 struct row_control {
     /* This structure contains the state of the getpix() reader as it
@@ -82,8 +81,6 @@ struct row_control {
 static short bs_short ARGS(( short s ));
 static long bs_long ARGS(( long l ));
 
-static int byte_swap;
-
 
 static int
 zero_bits(const unsigned long mask) {
@@ -121,213 +118,321 @@ one_bits(const unsigned long input) {
 
 
 static void
-getinit( FILE *file, int * const colsP, int * const rowsP, 
-         int * const padrightP, xelval * const maxvalP, 
-         enum visualclass * const visualclassP, int * const formatP, 
-         xel ** const colorsP, int * const bits_per_pixelP, 
-         int * const bits_per_itemP, unsigned long * const red_maskP, 
-         unsigned long * const green_maskP, unsigned long * const blue_maskP,
-         enum byteorder * const byte_orderP,
-         enum byteorder * const bit_orderP) {
+parseCommandLine(int argc, char ** argv,
+                 struct cmdline_info *cmdlineP) {
+/*----------------------------------------------------------------------------
+   Note that many of the strings that this function returns in the
+   *cmdline_p structure are actually in the supplied argv array.  And
+   sometimes, one of these strings is actually just a suffix of an entry
+   in argv!
+-----------------------------------------------------------------------------*/
+    optEntry *option_def = malloc(100*sizeof(optEntry));
+        /* Instructions to OptParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
 
-    int grayscale;
-    /* Assume X11 headers are larger than X10 ones. */
-    unsigned char header[sizeof(X11WDFileHeader)];
-    X10WDFileHeader* h10P;
-    X11WDFileHeader* h11P;
+    unsigned int option_def_index;
 
-    byte_swap = 0;       /* Initial assumption */
+    option_def_index = 0;   /* incremented by OPTENTRY */
+
+    OPTENT3(0,   "verbose",    OPT_FLAG,   NULL, &cmdlineP->verbose,       0);
+    OPTENT3(0,   "debug",      OPT_FLAG,   NULL, &cmdlineP->debug,         0);
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We may have parms that are negative numbers */
+
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+    if (argc - 1 == 0)
+        cmdlineP->input_filename = NULL;  /* he wants stdin */
+    else if (argc - 1 == 1) {
+        if (strcmp(argv[1], "-") == 0)
+            cmdlineP->input_filename = NULL;  /* he wants stdin */
+        else 
+            cmdlineP->input_filename = strdup(argv[1]);
+    } else 
+        pm_error("Too many arguments.  The only argument accepted\n"
+                 "is the input file specificaton");
+}
+
+
+
+static void
+processX10Header(X10WDFileHeader *  const h10P, 
+                 FILE *             const file,
+                 int *              const colsP, 
+                 int *              const rowsP, 
+                 int *              const padrightP, 
+                 xelval *           const maxvalP, 
+                 enum visualclass * const visualclassP, 
+                 int *              const formatP, 
+                 xel **             const colorsP, 
+                 int *              const bits_per_pixelP, 
+                 int *              const bits_per_itemP, 
+                 unsigned long *    const red_maskP, 
+                 unsigned long *    const green_maskP, 
+                 unsigned long *    const blue_maskP,
+                 enum byteorder *   const byte_orderP,
+                 enum byteorder *   const bit_orderP) {
+
+    int i;
+    X10Color* x10colors;
+    bool grayscale;
+    bool byte_swap;
+
     *maxvalP = 65535;   /* Initial assumption */
-    h10P = (X10WDFileHeader*) header;
-    h11P = (X11WDFileHeader*) header;
-    if ( sizeof(*h10P) > sizeof(*h11P) )
-    pm_error("ARGH!  On this machine, X10 headers are larger than "
-             "X11 headers!\n    You will have to re-write xwdtopnm." );
 
-    /* Read an X10 header. */
-    if ( fread( &header[0], sizeof(*h10P), 1, file ) != 1 )
-    pm_error( "couldn't read XWD file header" );
+    if ( h10P->file_version != X10WD_FILE_VERSION ) {
+        byte_swap = TRUE;
+        h10P->header_size = bs_long( h10P->header_size );
+        h10P->file_version = bs_long( h10P->file_version );
+        h10P->display_type = bs_long( h10P->display_type );
+        h10P->display_planes = bs_long( h10P->display_planes );
+        h10P->pixmap_format = bs_long( h10P->pixmap_format );
+        h10P->pixmap_width = bs_long( h10P->pixmap_width );
+        h10P->pixmap_height = bs_long( h10P->pixmap_height );
+        h10P->window_width = bs_short( h10P->window_width );
+        h10P->window_height = bs_short( h10P->window_height );
+        h10P->window_x = bs_short( h10P->window_x );
+        h10P->window_y = bs_short( h10P->window_y );
+        h10P->window_bdrwidth = bs_short( h10P->window_bdrwidth );
+        h10P->window_ncolors = bs_short( h10P->window_ncolors );
+    } else
+        byte_swap = FALSE;
 
-    if ( h10P->file_version == X10WD_FILE_VERSION ||
-     bs_long( h10P->file_version ) == X10WD_FILE_VERSION ) {
-        int i;
-        X10Color* x10colors;
-
-        if ( h10P->file_version != X10WD_FILE_VERSION ) {
-            byte_swap = 1;
-            h10P->header_size = bs_long( h10P->header_size );
-            h10P->file_version = bs_long( h10P->file_version );
-            h10P->display_type = bs_long( h10P->display_type );
-            h10P->display_planes = bs_long( h10P->display_planes );
-            h10P->pixmap_format = bs_long( h10P->pixmap_format );
-            h10P->pixmap_width = bs_long( h10P->pixmap_width );
-            h10P->pixmap_height = bs_long( h10P->pixmap_height );
-            h10P->window_width = bs_short( h10P->window_width );
-            h10P->window_height = bs_short( h10P->window_height );
-            h10P->window_x = bs_short( h10P->window_x );
-            h10P->window_y = bs_short( h10P->window_y );
-            h10P->window_bdrwidth = bs_short( h10P->window_bdrwidth );
-            h10P->window_ncolors = bs_short( h10P->window_ncolors );
-        }
-        for ( i = 0; i < h10P->header_size - sizeof(*h10P); ++i )
-            if ( getc( file ) == EOF )
-                pm_error( "couldn't read rest of X10 XWD file header" );
+    for ( i = 0; i < h10P->header_size - sizeof(*h10P); ++i )
+        if ( getc( file ) == EOF )
+            pm_error( "couldn't read rest of X10 XWD file header" );
 
     /* Check whether we can handle this dump. */
-        if ( h10P->window_ncolors > 256 )
-            pm_error( "can't handle X10 window_ncolors > %d", 256 );
-        if ( h10P->pixmap_format != ZFormat && h10P->display_planes != 1 )
-            pm_error(
-                "can't handle X10 pixmap_format %d with planes != 1",
-                h10P->pixmap_format );
+    if ( h10P->window_ncolors > 256 )
+        pm_error( "can't handle X10 window_ncolors > %d", 256 );
+    if ( h10P->pixmap_format != ZFormat && h10P->display_planes != 1 )
+        pm_error(
+            "can't handle X10 pixmap_format %d with planes != 1",
+            h10P->pixmap_format );
 
-        grayscale = 1;
-        if ( h10P->window_ncolors != 0 ) {
-            /* Read X10 colormap. */
-            MALLOCARRAY( x10colors, h10P->window_ncolors );
-            if ( x10colors == NULL )
-                pm_error( "out of memory" );
-            for ( i = 0; i < h10P->window_ncolors; ++i ) {
-                if ( fread( &x10colors[i], sizeof(X10Color), 1, file ) != 1 )
-                    pm_error( "couldn't read X10 XWD colormap" );
-                if ( byte_swap ) {
-                    x10colors[i].red = bs_short( x10colors[i].red );
-                    x10colors[i].green = bs_short( x10colors[i].green );
-                    x10colors[i].blue = bs_short( x10colors[i].blue );
-                }
-                if ( x10colors[i].red != x10colors[i].green ||
-                     x10colors[i].green != x10colors[i].blue )
-                    grayscale = 0;
-            }
-        }
-
-        if ( h10P->display_planes == 1 ) {
-            *formatP = PBM_TYPE;
-            *visualclassP = StaticGray;
-            *maxvalP = 1;
-            *colorsP = pnm_allocrow( 2 );
-            PNM_ASSIGN1( (*colorsP)[0], 0 );
-            PNM_ASSIGN1( (*colorsP)[1], *maxvalP );
-            *padrightP =
-                ( ( h10P->pixmap_width + 15 ) / 16 ) * 16 - h10P->pixmap_width;
-            *bits_per_itemP = 16;
-            *bits_per_pixelP = 1;
-        } else if ( h10P->window_ncolors == 0 ) { 
-            /* Must be grayscale. */
-            *formatP = PGM_TYPE;
-            *visualclassP = StaticGray;
-            *maxvalP = ( 1 << h10P->display_planes ) - 1;
-            *colorsP = pnm_allocrow( *maxvalP + 1 );
-            for ( i = 0; i <= *maxvalP; ++i )
-                PNM_ASSIGN1( (*colorsP)[i], i );
-            *padrightP =
-                ( ( h10P->pixmap_width + 15 ) / 16 ) * 16 - h10P->pixmap_width;
-            *bits_per_itemP = 16;
-            *bits_per_pixelP = 1;
-        } else {
-            *colorsP = pnm_allocrow( h10P->window_ncolors );
-            *visualclassP = PseudoColor;
-            if ( grayscale ) {
-                *formatP = PGM_TYPE;
-                for ( i = 0; i < h10P->window_ncolors; ++i )
-                    PNM_ASSIGN1( (*colorsP)[i], x10colors[i].red );
-            } else {
-                *formatP = PPM_TYPE;
-                for ( i = 0; i < h10P->window_ncolors; ++i )
-                    PPM_ASSIGN(
-                        (*colorsP)[i], x10colors[i].red, x10colors[i].green,
-                        x10colors[i].blue);
-            }
-
-            *padrightP = h10P->pixmap_width & 1;
-            *bits_per_itemP = 8;
-            *bits_per_pixelP = 8;
-        }
-        *colsP = h10P->pixmap_width;
-        *rowsP = h10P->pixmap_height;
-        *byte_orderP = MSBFirst;
-        *bit_orderP = LSBFirst;
-    } else if ( h11P->file_version == X11WD_FILE_VERSION ||
-                bs_long( h11P->file_version ) == X11WD_FILE_VERSION ) {
-        int i;
-        X11XColor* x11colors;
-
-        if ( fread( &header[sizeof(*h10P)], 
-                    sizeof(*h11P) - sizeof(*h10P), 1, file ) != 1 )
-            pm_error( "couldn't read X11 XWD file header" );
-        if ( h11P->file_version != X11WD_FILE_VERSION ) {
-            byte_swap = 1;
-            h11P->header_size = bs_long( h11P->header_size );
-            h11P->file_version = bs_long( h11P->file_version );
-            h11P->pixmap_format = bs_long( h11P->pixmap_format );
-            h11P->pixmap_depth = bs_long( h11P->pixmap_depth );
-            h11P->pixmap_width = bs_long( h11P->pixmap_width );
-            h11P->pixmap_height = bs_long( h11P->pixmap_height );
-            h11P->xoffset = bs_long( h11P->xoffset );
-            h11P->byte_order = bs_long( h11P->byte_order );
-            h11P->bitmap_unit = bs_long( h11P->bitmap_unit );
-            h11P->bitmap_bit_order = bs_long( h11P->bitmap_bit_order );
-            h11P->bitmap_pad = bs_long( h11P->bitmap_pad );
-            h11P->bits_per_pixel = bs_long( h11P->bits_per_pixel );
-            h11P->bytes_per_line = bs_long( h11P->bytes_per_line );
-            h11P->visual_class = bs_long( h11P->visual_class );
-            h11P->red_mask = bs_long( h11P->red_mask );
-            h11P->green_mask = bs_long( h11P->green_mask );
-            h11P->blue_mask = bs_long( h11P->blue_mask );
-            h11P->bits_per_rgb = bs_long( h11P->bits_per_rgb );
-            h11P->colormap_entries = bs_long( h11P->colormap_entries );
-            h11P->ncolors = bs_long( h11P->ncolors );
-            h11P->window_width = bs_long( h11P->window_width );
-            h11P->window_height = bs_long( h11P->window_height );
-            h11P->window_x = bs_long( h11P->window_x );
-            h11P->window_y = bs_long( h11P->window_y );
-            h11P->window_bdrwidth = bs_long( h11P->window_bdrwidth );
-        }
-        for ( i = 0; i < h11P->header_size - sizeof(*h11P); ++i )
-            if ( getc( file ) == EOF )
-                pm_error( "couldn't read rest of X11 XWD file header" );
-
-        if (cmdline.debug) pm_message("ncolors=%d", h11P->ncolors);
-        /* Check whether we can handle this dump. */
-        if ( h11P->pixmap_depth > 24 )
-            pm_error( "can't handle X11 pixmap_depth > 24" );
-        if ( h11P->bits_per_rgb > 24 )
-            pm_error( "can't handle X11 bits_per_rgb > 24" );
-        if ( h11P->pixmap_format != ZPixmap && h11P->pixmap_depth != 1 )
-            pm_error(
-                "can't handle X11 pixmap_format %d with depth != 1",
-                h11P->pixmap_format );
-        if ( h11P->bitmap_unit != 8 && h11P->bitmap_unit != 16 &&
-             h11P->bitmap_unit != 32 )
-            pm_error(
-                "X11 bitmap_unit (%d) is non-standard - can't handle",
-                h11P->bitmap_unit );
-
-        grayscale = 1;
-    if ( h11P->ncolors > 0 ) {
-        /* Read X11 colormap. */
-        MALLOCARRAY( x11colors, h11P->ncolors );
-        if ( x11colors == NULL )
+    grayscale = TRUE;  /* initial assumption */
+    if ( h10P->window_ncolors != 0 ) {
+        /* Read X10 colormap. */
+        MALLOCARRAY( x10colors, h10P->window_ncolors );
+        if ( x10colors == NULL )
             pm_error( "out of memory" );
-        if ( fread( x11colors, sizeof(X11XColor), h11P->ncolors, file ) !=
-             h11P->ncolors )
-            pm_error( "couldn't read X11 XWD colormap" );
-        for ( i = 0; i < h11P->ncolors; ++i ) {
+        for ( i = 0; i < h10P->window_ncolors; ++i ) {
+            if ( fread( &x10colors[i], sizeof(X10Color), 1, file ) != 1 )
+                pm_error( "couldn't read X10 XWD colormap" );
             if ( byte_swap ) {
-                x11colors[i].red = bs_short( x11colors[i].red );
-                x11colors[i].green = bs_short( x11colors[i].green );
-                x11colors[i].blue = bs_short( x11colors[i].blue );
+                x10colors[i].red = bs_short( x10colors[i].red );
+                x10colors[i].green = bs_short( x10colors[i].green );
+                x10colors[i].blue = bs_short( x10colors[i].blue );
             }
-            if ( x11colors[i].red != x11colors[i].green ||
-                 x11colors[i].green != x11colors[i].blue )
-                grayscale = 0;
+            if ( x10colors[i].red != x10colors[i].green ||
+                 x10colors[i].green != x10colors[i].blue )
+                grayscale = FALSE;
         }
-        if (cmdline.debug) 
-            for ( i = 0; i < h11P->ncolors && i < 8; ++i )
-                pm_message("Color %d r/g/b = %d/%d/%d", i, 
-                           x11colors[i].red, x11colors[i].green, 
-                           x11colors[i].blue);
     }
+
+    if ( h10P->display_planes == 1 ) {
+        *formatP = PBM_TYPE;
+        *visualclassP = StaticGray;
+        *maxvalP = 1;
+        *colorsP = pnm_allocrow( 2 );
+        PNM_ASSIGN1( (*colorsP)[0], 0 );
+        PNM_ASSIGN1( (*colorsP)[1], *maxvalP );
+        *padrightP =
+            ( ( h10P->pixmap_width + 15 ) / 16 ) * 16 - h10P->pixmap_width;
+        *bits_per_itemP = 16;
+        *bits_per_pixelP = 1;
+    } else if ( h10P->window_ncolors == 0 ) { 
+        /* Must be grayscale. */
+        *formatP = PGM_TYPE;
+        *visualclassP = StaticGray;
+        *maxvalP = ( 1 << h10P->display_planes ) - 1;
+        *colorsP = pnm_allocrow( *maxvalP + 1 );
+        for ( i = 0; i <= *maxvalP; ++i )
+            PNM_ASSIGN1( (*colorsP)[i], i );
+        *padrightP =
+            ( ( h10P->pixmap_width + 15 ) / 16 ) * 16 - h10P->pixmap_width;
+        *bits_per_itemP = 16;
+        *bits_per_pixelP = 1;
+    } else {
+        *colorsP = pnm_allocrow( h10P->window_ncolors );
+        *visualclassP = PseudoColor;
+        if ( grayscale ) {
+            *formatP = PGM_TYPE;
+            for ( i = 0; i < h10P->window_ncolors; ++i )
+                PNM_ASSIGN1( (*colorsP)[i], x10colors[i].red );
+        } else {
+            *formatP = PPM_TYPE;
+            for ( i = 0; i < h10P->window_ncolors; ++i )
+                PPM_ASSIGN(
+                    (*colorsP)[i], x10colors[i].red, x10colors[i].green,
+                    x10colors[i].blue);
+        }
+
+        *padrightP = h10P->pixmap_width & 1;
+        *bits_per_itemP = 8;
+        *bits_per_pixelP = 8;
+    }
+    *colsP = h10P->pixmap_width;
+    *rowsP = h10P->pixmap_height;
+    *byte_orderP = MSBFirst;
+    *bit_orderP = LSBFirst;
+}
+
+
+
+static void
+fixH11ByteOrder(X11WDFileHeader *  const h11P) {
+    h11P->header_size = bs_long( h11P->header_size );
+    h11P->file_version = bs_long( h11P->file_version );
+    h11P->pixmap_format = bs_long( h11P->pixmap_format );
+    h11P->pixmap_depth = bs_long( h11P->pixmap_depth );
+    h11P->pixmap_width = bs_long( h11P->pixmap_width );
+    h11P->pixmap_height = bs_long( h11P->pixmap_height );
+    h11P->xoffset = bs_long( h11P->xoffset );
+    h11P->byte_order = bs_long( h11P->byte_order );
+    h11P->bitmap_unit = bs_long( h11P->bitmap_unit );
+    h11P->bitmap_bit_order = bs_long( h11P->bitmap_bit_order );
+    h11P->bitmap_pad = bs_long( h11P->bitmap_pad );
+    h11P->bits_per_pixel = bs_long( h11P->bits_per_pixel );
+    h11P->bytes_per_line = bs_long( h11P->bytes_per_line );
+    h11P->visual_class = bs_long( h11P->visual_class );
+    h11P->red_mask = bs_long( h11P->red_mask );
+    h11P->green_mask = bs_long( h11P->green_mask );
+    h11P->blue_mask = bs_long( h11P->blue_mask );
+    h11P->bits_per_rgb = bs_long( h11P->bits_per_rgb );
+    h11P->colormap_entries = bs_long( h11P->colormap_entries );
+    h11P->ncolors = bs_long( h11P->ncolors );
+    h11P->window_width = bs_long( h11P->window_width );
+    h11P->window_height = bs_long( h11P->window_height );
+    h11P->window_x = bs_long( h11P->window_x );
+    h11P->window_y = bs_long( h11P->window_y );
+    h11P->window_bdrwidth = bs_long( h11P->window_bdrwidth );
+}
+
+
+
+static void
+readX11Colormap(FILE *      const file,
+                int         const ncolors, 
+                bool        const byteSwap,
+                X11XColor** const x11colorsP) {
+                
+    X11XColor* x11colors;
+    int rc;
+
+    /* Read X11 colormap. */
+    MALLOCARRAY( x11colors, ncolors );
+    if (x11colors == NULL)
+        pm_error("out of memory");
+    rc = fread(x11colors, sizeof(X11XColor), ncolors, file);
+    if (rc != ncolors)
+        pm_error( "couldn't read X11 XWD colormap" );
+    if (byteSwap) {
+        unsigned int i;
+        for (i = 0; i < ncolors; ++i) {
+            x11colors[i].red   = bs_short(x11colors[i].red);
+            x11colors[i].green = bs_short(x11colors[i].green);
+            x11colors[i].blue  = bs_short(x11colors[i].blue);
+        }
+    }
+    if (debug) {
+        unsigned int i;
+        for (i = 0; i < ncolors && i < 8; ++i)
+            pm_message("Color %d r/g/b = %d/%d/%d", i, 
+                       x11colors[i].red, x11colors[i].green, 
+                       x11colors[i].blue);
+    }
+    *x11colorsP = x11colors;
+}
+
+
+
+static bool
+colormapAllGray(const X11XColor* const x11colors,
+                unsigned int     const ncolors) {
+
+    unsigned int i;
+    bool grayscale;
+
+    grayscale = TRUE;  /* initial assumption */
+    for (i = 0; i < ncolors; ++i) 
+        if (x11colors[i].red != x11colors[i].green ||
+            x11colors[i].green != x11colors[i].blue )
+            grayscale = FALSE;
+
+    return grayscale;
+}
+
+
+
+static void
+processX11Header(X11WDFileHeader *  const h11P, 
+                 FILE *             const file,
+                 int *              const colsP, 
+                 int *              const rowsP, 
+                 int *              const padrightP, 
+                 xelval *           const maxvalP, 
+                 enum visualclass * const visualclassP, 
+                 int *              const formatP, 
+                 xel **             const colorsP, 
+                 int *              const bits_per_pixelP, 
+                 int *              const bits_per_itemP, 
+                 unsigned long *    const red_maskP, 
+                 unsigned long *    const green_maskP, 
+                 unsigned long *    const blue_maskP,
+                 enum byteorder *   const byte_orderP,
+                 enum byteorder *   const bit_orderP) {
+
+    int i;
+    X11XColor* x11colors;
+    bool grayscale;
+    bool byte_swap;
+
+    *maxvalP = 65535;   /* Initial assumption */
+
+    if ( h11P->file_version != X11WD_FILE_VERSION ) {
+        if (verbose)
+            pm_message("Input is byte-swapped");
+        byte_swap = TRUE;
+        fixH11ByteOrder(h11P);
+    } else
+        byte_swap = FALSE;
+
+    for ( i = 0; i < h11P->header_size - sizeof(*h11P); ++i )
+        if ( getc( file ) == EOF )
+            pm_error( "couldn't read rest of X11 XWD file header" );
+
+    /* Check whether we can handle this dump. */
+    if ( h11P->pixmap_depth > 24 )
+        pm_error( "can't handle X11 pixmap_depth > 24" );
+    if ( h11P->bits_per_rgb > 24 )
+        pm_error( "can't handle X11 bits_per_rgb > 24" );
+    if ( h11P->pixmap_format != ZPixmap && h11P->pixmap_depth != 1 )
+        pm_error(
+            "can't handle X11 pixmap_format %d with depth != 1",
+            h11P->pixmap_format );
+    if ( h11P->bitmap_unit != 8 && h11P->bitmap_unit != 16 &&
+         h11P->bitmap_unit != 32 )
+        pm_error(
+            "X11 bitmap_unit (%d) is non-standard - can't handle",
+            h11P->bitmap_unit );
+    /* The following check was added in 10.19 (November 2003) */
+    if ( h11P->bitmap_pad != 8 && h11P->bitmap_pad != 16 &&
+         h11P->bitmap_pad != 32 )
+        pm_error(
+            "X11 bitmap_pad (%d) is non-standard - can't handle",
+            h11P->bitmap_unit );
+
+    if ( h11P->ncolors > 0 ) {
+        readX11Colormap( file, h11P->ncolors, byte_swap, &x11colors );
+        grayscale = colormapAllGray( x11colors, h11P->ncolors );
+    } else
+        grayscale = TRUE;
+
     *visualclassP = (enum visualclass) h11P->visual_class;
     if ( *visualclassP == DirectColor ) {
         *formatP = PPM_TYPE;
@@ -350,7 +455,7 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
                           pm_bitstomaxval(one_bits(h11P->green_mask)),
                           pm_bitstomaxval(one_bits(h11P->blue_mask)),
                           PPM_OVERALLMAXVAL
-                         );
+            );
     }
     else if ( *visualclassP == StaticGray && h11P->bits_per_pixel == 1 ) {
         *formatP = PBM_TYPE;
@@ -363,7 +468,7 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
         *maxvalP = ( 1 << h11P->bits_per_pixel ) - 1;
         *colorsP = pnm_allocrow( *maxvalP + 1 );
         for ( i = 0; i <= *maxvalP; ++i )
-        PNM_ASSIGN1( (*colorsP)[i], i );
+            PNM_ASSIGN1( (*colorsP)[i], i );
     } else {
         *colorsP = pnm_allocrow( h11P->ncolors );
         if ( grayscale ) {
@@ -389,17 +494,102 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
        be some subtlety of their definitions that we're missing.
 
        See comments in getpix() about what an item is.
+
+       Ben Kelley in January 2002 had a 32 bits-per-pixel xwd file
+       from a truecolor 32 bit window on a Hummingbird Exceed X server
+       on Win32, and it had bitmap_unit = 8 and bitmap_pad = 32.
+
+       But Björn Eriksson in October 2003 had an xwd file from a 24
+       bit-per-pixel direct color window that had bitmap_unit = 32 and
+       bitmap_pad = 8.  This was made by Xwd in Red Hat Xfree86 4.3.0-2.
+
+       Before Netpbm 9.23 (January 2002), we used bitmap_unit as the
+       item size always.  Then, until 10.19 (November 2003), we used
+       bitmap_pad when pixmap_depth > 1 and pixmap_format == ZPixmap.
+       We still don't see any logic in these fields at all, but we
+       figure whichever one is greater (assuming both are meaningful)
+       has to be the item size.  
     */
-    if (h11P->pixmap_format == ZPixmap || h11P->pixmap_depth > 1)
-        *bits_per_itemP = h11P->bitmap_pad;
-    else
-        *bits_per_itemP = h11P->bitmap_unit;
+    *bits_per_itemP = MAX(h11P->bitmap_pad, h11P->bitmap_unit);
+    if (h11P->bits_per_pixel > *bits_per_itemP)
+        pm_error("Invalid xwd.  bits per pixel (%u) is greater than the "
+                 "bits per item (%u)", 
+                 h11P->bits_per_pixel, *bits_per_itemP);
+
     *bits_per_pixelP = h11P->bits_per_pixel;
+
     *byte_orderP = (enum byteorder) h11P->byte_order;
     *bit_orderP = (enum byteorder) h11P->bitmap_bit_order;
     *red_maskP = h11P->red_mask;
     *green_maskP = h11P->green_mask;
     *blue_maskP = h11P->blue_mask;
+} 
+
+
+
+static void
+getinit( FILE *file, int * const colsP, int * const rowsP, 
+         int * const padrightP, xelval * const maxvalP, 
+         enum visualclass * const visualclassP, int * const formatP, 
+         xel ** const colorsP, int * const bits_per_pixelP, 
+         int * const bits_per_itemP, unsigned long * const red_maskP, 
+         unsigned long * const green_maskP, unsigned long * const blue_maskP,
+         enum byteorder * const byte_orderP,
+         enum byteorder * const bit_orderP) {
+
+    /* Assume X11 headers are larger than X10 ones. */
+    unsigned char header[sizeof(X11WDFileHeader)];
+    X10WDFileHeader* h10P;
+    X11WDFileHeader* h11P;
+    int rc;
+
+    h10P = (X10WDFileHeader*) header;
+    h11P = (X11WDFileHeader*) header;
+    if ( sizeof(*h10P) > sizeof(*h11P) )
+        pm_error("ARGH!  On this machine, X10 headers are larger than "
+                 "X11 headers!\n    You will have to re-write xwdtopnm." );
+    
+    /* We read an X10 header's worth of data from the file, then look
+       at it to see if it looks like an X10 header.  If so we process
+       the X10 header.  If not, but it looks like the beginning of an
+       X11 header, we read more bytes so we have an X11 header's worth
+       of data, then process the X11 header.  Otherwise, we raise an
+       error.  
+    */
+
+    rc = fread(&header[0], sizeof(*h10P), 1, file);
+    if (rc != 1)
+        pm_error( "couldn't read XWD file header" );
+
+    if (h10P->file_version == X10WD_FILE_VERSION ||
+        bs_long(h10P->file_version) == X10WD_FILE_VERSION) {
+        
+        if (verbose)
+            pm_message("Input is X10");
+        processX10Header(h10P, file, colsP, rowsP, padrightP, maxvalP, 
+                         visualclassP, formatP, 
+                         colorsP, bits_per_pixelP, bits_per_itemP, 
+                         red_maskP, green_maskP, blue_maskP, 
+                         byte_orderP, bit_orderP);
+    } else if (h11P->file_version == X11WD_FILE_VERSION ||
+             bs_long(h11P->file_version) == X11WD_FILE_VERSION) {
+        
+        int rc;
+
+        if (verbose)
+            pm_message("Input is X11");
+
+        /* Read the balance of the X11 header */
+        rc = fread(&header[sizeof(*h10P)], 
+                   sizeof(*h11P) - sizeof(*h10P), 1, file);
+        if (rc != 1)
+            pm_error("couldn't read end of X11 XWD file header");
+
+        processX11Header(h11P, file, colsP, rowsP, padrightP, maxvalP, 
+                         visualclassP, formatP, 
+                         colorsP, bits_per_pixelP, bits_per_itemP, 
+                         red_maskP, green_maskP, blue_maskP, 
+                         byte_orderP, bit_orderP);
     } else
         pm_error( "unknown XWD file version: %d", h11P->file_version );
 }
@@ -625,14 +815,20 @@ getpix(FILE *file, struct row_control * const row_controlP,
 
 
 static void
-print_debug_info(const int cols, const int rows, const int padright, 
-                 const xelval maxval, const enum visualclass visualclass,
-                 const int format, const int bits_per_pixel,
-                 const int bits_per_item, 
-                 const int red_mask, const int green_mask, const int blue_mask,
-                 const enum byteorder byte_order, 
-                 const enum byteorder bit_order) {
-
+reportInfo(int              const cols, 
+           int              const rows, 
+           int              const padright, 
+           xelval           const maxval, 
+           enum visualclass const visualclass,
+           int              const format, 
+           int              const bits_per_pixel,
+           int              const bits_per_item, 
+           int              const red_mask, 
+           int              const green_mask, 
+           int              const blue_mask,
+           enum byteorder   const byte_order, 
+           enum byteorder   const bit_order) {
+    
     const char *visualclass_name;
     const char *byte_order_name;
     const char *bit_order_name;
@@ -670,109 +866,178 @@ print_debug_info(const int cols, const int rows, const int padright,
 
 
 
-static void
-convert_row(FILE* ifp, FILE* outfile,
-            const int bits_per_pixel, const int bits_per_item,
-            const enum byteorder byte_order, const enum byteorder bit_order,
-            const int padright, const int cols, const xelval maxval,
-            const int format, 
-            unsigned long red_mask, unsigned long green_mask, 
-            unsigned long blue_mask, const xel* const colors, 
-            const enum visualclass visualclass
-    ) {
+static void 
+convertSimpleIndex(FILE *               const ifp,
+                   int                  const cols,
+                   struct row_control * const row_controlP,
+                   const xel *          const colors,
+                   int                  const bits_per_pixel,
+                   int                  const bits_per_item,
+                   enum byteorder       const byte_order,
+                   enum byteorder       const bit_order,
+                   xel *                const xelrow) {
+    
+    unsigned int col;
+    for (col = 0; col < cols; ++col)
+        xelrow[col] = colors[getpix( ifp, row_controlP, 
+                                     bits_per_pixel, bits_per_item, 
+                                     byte_order, bit_order)];
+}
 
-    int col;
+
+
+static void
+convertDirect(FILE *               const ifp,
+              int                  const cols,
+              struct row_control * const row_controlP,
+              const xel *          const colors,
+              int                  const bits_per_pixel,
+              int                  const bits_per_item,
+              enum byteorder       const byte_order,
+              enum byteorder       const bit_order,
+              unsigned long        const red_mask,
+              unsigned long        const grn_mask,
+              unsigned long        const blu_mask,
+              xel *                const xelrow) {
+        
+    unsigned int col;
+
+    for (col = 0; col < cols; ++col) {
+        unsigned long pixel;
+        /* This is a triplet of indices into the color map, packed
+           into this bit string according to red_mask, etc.
+        */
+        unsigned int red_index, grn_index, blu_index;
+        /* These are indices into the color map, unpacked from 'pixel'.
+         */
+            
+        pixel = getpix(ifp, row_controlP, 
+                       bits_per_pixel, bits_per_item, 
+                       byte_order, bit_order);
+
+        red_index = (pixel & red_mask) >> zero_bits(red_mask);
+        grn_index = (pixel & grn_mask) >> zero_bits(grn_mask); 
+        blu_index = (pixel & blu_mask) >> zero_bits(blu_mask);
+
+        PPM_ASSIGN(xelrow[col],
+                   PPM_GETR(colors[red_index]),
+                   PPM_GETG(colors[grn_index]),
+                   PPM_GETB(colors[blu_index])
+            );
+    }
+}
+
+
+
+static void
+convertTrueColor(FILE *               const ifp,
+                 int                  const cols,
+                 pixval               const maxval,
+                 struct row_control * const row_controlP,
+                 const xel *          const colors,
+                 int                  const bits_per_pixel,
+                 int                  const bits_per_item,
+                 enum byteorder       const byte_order,
+                 enum byteorder       const bit_order,
+                 unsigned long        const red_mask,
+                 unsigned long        const grn_mask,
+                 unsigned long        const blu_mask,
+                 xel *                const xelrow) {
+
+    unsigned int col;
+    unsigned int red_shift, grn_shift, blu_shift;
+    unsigned int red_maxval, grn_maxval, blu_maxval;
+
+    red_shift = zero_bits(red_mask);
+    grn_shift = zero_bits(grn_mask);
+    blu_shift = zero_bits(blu_mask);
+
+    red_maxval = red_mask >> red_shift;
+    grn_maxval = grn_mask >> grn_shift;
+    blu_maxval = blu_mask >> blu_shift;
+
+    for (col = 0; col < cols; ++col) {
+        unsigned long pixel;
+
+        pixel = getpix(ifp, row_controlP, 
+                       bits_per_pixel, bits_per_item, 
+                       byte_order, bit_order);
+
+        /* The parsing of 'pixel' used to be done with hardcoded layout
+           parameters.  See comments at end of this file.
+        */
+        PPM_ASSIGN(xelrow[col],
+                   ((pixel & red_mask) >> red_shift) * maxval / red_maxval,
+                   ((pixel & grn_mask) >> grn_shift) * maxval / grn_maxval,
+                   ((pixel & blu_mask) >> blu_shift) * maxval / blu_maxval
+            );
+
+    }
+}
+
+
+
+static void
+convertRow(FILE*            const ifp, 
+           FILE*            const outfile,
+           int              const bits_per_pixel, 
+           int              const bits_per_item,
+           enum  byteorder  const byte_order, 
+           enum  byteorder  const bit_order,
+           int              const padright, 
+           int              const cols, 
+           xelval           const maxval,
+           int              const format, 
+           unsigned long    const red_mask, 
+           unsigned long    const green_mask, 
+           unsigned long    const blue_mask, 
+           const xel*       const colors, 
+           enum visualclass const visualclass) {
+
     xel* xelrow;
-    xel* xP;
     struct row_control row_control;
     /* Initialize the state of the getpix() row reader */
     row_control.bits_left = 0;
     row_control.carryover_bits = 0;
     row_control.bits_carried_over = 0;
+    
+    xelrow = pnm_allocrow(cols);
 
-    xelrow = pnm_allocrow( cols );
-
-    switch ( visualclass ) {
+    switch (visualclass) {
     case StaticGray:
     case GrayScale:
     case StaticColor:
     case PseudoColor:
-        for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-            *xP = colors[getpix( ifp, &row_control, 
-                                 bits_per_pixel, bits_per_item, 
-                                 byte_order, bit_order)];
+        convertSimpleIndex(ifp, cols, &row_control, colors, 
+                           bits_per_pixel, bits_per_item,
+                           byte_order, bit_order, xelrow);
         break;
-    case DirectColor: {
-        unsigned int col;
-
-        for (col = 0; col < cols; ++col) {
-            unsigned long pixel;
-              /* This is a triplet of indices into the color map, packed
-                 into this bit string according to red_mask, etc.
-                 */
-            unsigned int red_index, green_index, blue_index;
-              /* These are indices into the color map, unpacked from 'pixel'.
-              */
-            
-            pixel = getpix( ifp, &row_control, 
-                            bits_per_pixel, bits_per_item, 
-                            byte_order, bit_order);
-
-            red_index =   (pixel & red_mask)   >> zero_bits(red_mask);
-            green_index = (pixel & green_mask) >> zero_bits(green_mask); 
-            blue_index =  (pixel & blue_mask)  >> zero_bits(blue_mask);
-
-            PPM_ASSIGN(xelrow[col],
-                        PPM_GETR(colors[red_index]),
-                        PPM_GETG(colors[green_index]),
-                        PPM_GETB(colors[blue_index])
-                );
-        }
-    }
-    break;
-    case TrueColor: {
-        unsigned int col;
-        unsigned int red_shift, green_shift, blue_shift;
-        unsigned int red_maxval, green_maxval, blue_maxval;
-
-        red_shift =   zero_bits(red_mask);
-        green_shift = zero_bits(green_mask);
-        blue_shift =  zero_bits(blue_mask);
-
-        red_maxval =   red_mask >> red_shift;
-        green_maxval = green_mask >> green_shift;
-        blue_maxval =  blue_mask >> blue_shift;
-
-        for ( col = 0, xP = xelrow; col < cols; ++col, ++xP ) {
-            unsigned long pixel;
-
-            pixel = getpix( ifp, &row_control, 
-                            bits_per_pixel, bits_per_item, 
-                            byte_order, bit_order);
-
-            /* The parsing of 'pixel' used to be done with hardcoded layout
-               parameters.  See comments at end of this file.
-            */
-            PPM_ASSIGN( *xP,
-                        ((pixel & red_mask)   >> red_shift  )
-                        *maxval / red_maxval,
-                        ((pixel & green_mask) >> green_shift)
-                        *maxval / green_maxval,
-                        ((pixel & blue_mask)  >> blue_shift ) 
-                        *maxval / blue_maxval
-                );
-
-        }
-    }
-    break;
+    case DirectColor: 
+        convertDirect(ifp, cols, &row_control, colors,
+                      bits_per_pixel, bits_per_item,
+                      byte_order, bit_order, 
+                      red_mask, green_mask, blue_mask,
+                      xelrow);
+        
+        break;
+    case TrueColor: 
+        convertTrueColor(ifp, cols, maxval, &row_control, colors,
+                         bits_per_pixel, bits_per_item,
+                         byte_order, bit_order, 
+                         red_mask, green_mask, blue_mask,
+                         xelrow);
+        break;
             
     default:
-        pm_error( "unknown visual class" );
+        pm_error("unknown visual class");
     }
-    for ( col = 0; col < padright; ++col )
-        (void) getpix( ifp, &row_control, bits_per_pixel, bits_per_item,
-                       byte_order, bit_order);
-    pnm_writepnmrow( outfile, xelrow, cols, maxval, format, 0 );
+    {
+        unsigned int col;
+        for (col = 0; col < padright; ++col)
+            getpix(ifp, &row_control, bits_per_pixel, bits_per_item,
+                   byte_order, bit_order);
+    }
+    pnm_writepnmrow(outfile, xelrow, cols, maxval, format, 0);
     pnm_freerow(xelrow);
 }
 
@@ -792,7 +1057,10 @@ main( int argc, char *argv[] ) {
 
     pnm_init( &argc, argv );
 
-    parse_command_line(argc, argv, &cmdline);
+    parseCommandLine(argc, argv, &cmdline);
+
+    debug = cmdline.debug;
+    verbose = cmdline.verbose;
 
     if ( cmdline.input_filename != NULL ) 
         ifp = pm_openr( cmdline.input_filename );
@@ -803,11 +1071,11 @@ main( int argc, char *argv[] ) {
              &colors, &bits_per_pixel, &bits_per_item, 
              &red_mask, &green_mask, &blue_mask, &byte_order, &bit_order );
 
-    if (cmdline.debug) 
-        print_debug_info(cols, rows, padright, maxval, visualclass,
-                         format, bits_per_pixel, bits_per_item,
-                         red_mask, green_mask, blue_mask, 
-                         byte_order, bit_order);
+    if (verbose) 
+        reportInfo(cols, rows, padright, maxval, visualclass,
+                   format, bits_per_pixel, bits_per_item,
+                   red_mask, green_mask, blue_mask, 
+                   byte_order, bit_order);
 
     pnm_writepnminit( stdout, cols, rows, maxval, format, 0 );
     switch ( PNM_FORMAT_TYPE(format) )
@@ -829,9 +1097,9 @@ main( int argc, char *argv[] ) {
     }
 
     for ( row = 0; row < rows; ++row ) {
-        convert_row(ifp, stdout, bits_per_pixel, bits_per_item,
-                    byte_order, bit_order, padright, cols, maxval, format,
-                    red_mask, green_mask, blue_mask, colors, visualclass);
+        convertRow(ifp, stdout, bits_per_pixel, bits_per_item,
+                   byte_order, bit_order, padright, cols, maxval, format,
+                   red_mask, green_mask, blue_mask, colors, visualclass);
     }
     
     pm_close( ifp );
@@ -877,42 +1145,6 @@ bs_long( long l )
     u.c[2] = t;
     return u.l;
     }
-
-
-static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdline_p) {
-/*----------------------------------------------------------------------------
-   Note that many of the strings that this function returns in the
-   *cmdline_p structure are actually in the supplied argv array.  And
-   sometimes, one of these strings is actually just a suffix of an entry
-   in argv!
------------------------------------------------------------------------------*/
-    optStruct *option_def = malloc(100*sizeof(optStruct));
-        /* Instructions to OptParseOptions on how to parse our options.
-         */
-    unsigned int option_def_index;
-
-    option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0, "debug",        OPT_FLAG,   &cmdline_p->debug,          0);
-
-    /* Set the defaults */
-    cmdline_p->debug = 0;
-
-    optParseOptions(&argc, argv, option_def, 0);
-        /* Uses and sets argc, argv, and all of *cmdline_p. */
-
-    if (argc - 1 == 0)
-        cmdline_p->input_filename = NULL;  /* he wants stdin */
-    else if (argc - 1 == 1) {
-        if (strcmp(argv[1], "-") == 0)
-            cmdline_p->input_filename = NULL;  /* he wants stdin */
-        else 
-            cmdline_p->input_filename = strdup(argv[1]);
-    } else 
-        pm_error("Too many arguments.  The only argument accepted\n"
-                 "is the input file specificaton");
-}
 
 
 /* 

@@ -1,3 +1,5 @@
+#ifndef PPMCMAP_INCLUDED
+#define PPMCMAP_INCLUDED
 /* ppmcmap.h - header file for colormap routines in libppm
 */
 
@@ -81,7 +83,12 @@ void    ppm_colorrowtomapfile ARGS((FILE *ofp, pixel *colormap, int ncolors, pix
 void    ppm_sortcolorrow (pixel * const colorrow, const int ncolors, 
                           int (*cmpfunc)(pixel *, pixel *) );
 int     ppm_addtocolorrow ARGS((pixel *colorrow, int *ncolorsP, int maxcolors, pixel *pixelP));
-int     ppm_findclosestcolor ARGS((pixel *colorrow, int ncolors, pixel *pP));
+
+int
+ppm_findclosestcolor(const pixel * const colormap, 
+                     int           const ncolors, 
+                     const pixel * const pP);
 
 /* standard sort function for ppm_sortcolorrow() */
 #define PPM_STDSORT     (int (*)(pixel *, pixel *))0
+#endif

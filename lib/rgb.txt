@@ -20,9 +20,6 @@
 # Numbered colors (e.g. blue4) are deprecated, but many are here for
 # compatibility with X.
 
-# These were more or less invented for use with Netpbm:
-255 255 255  D65
-
 # These are the 72 colors from Crayola crayons, as determined by
 # John Thomas at Tektronix
 # (taken from http://www.swiss.ai.mit.edu/~jaffer/Color/thomas.txt on
@@ -879,3 +876,6 @@
 139   0   0 DarkRed
 144 238 144 LightGreen
 
+
+# These were more or less invented for use with Netpbm:
+255 255 255  D65

@@ -571,35 +571,33 @@ ppm_addtocolorrow(colorrow, ncolorsP, maxcolors, pixelP)
 
 
 int
-ppm_findclosestcolor(colormap, ncolors, pP)
-    pixel *colormap;
-    int ncolors;
-    pixel *pP;
-{
+ppm_findclosestcolor(const pixel * const colormap, 
+                     int           const ncolors, 
+                     const pixel * const pP) {
+    
     /* Search colormap for closest match.       */
     /* algorithm taken from ppmquant.c   -IUW   */
-    register int i, r1, g1, b1;
+    int const r1 = PPM_GETR(*pP);
+    int const g1 = PPM_GETG(*pP);
+    int const b1 = PPM_GETB(*pP);
+
+    int i;
     int ind;
-    long dist;
+    unsigned int bestDist;
 
-    r1 = PPM_GETR(*pP);
-    g1 = PPM_GETG(*pP);
-    b1 = PPM_GETB(*pP);
-    dist = 2000000000;
-    for( i = 0; i < ncolors; i++ ) {
-        register int r2, g2, b2;
-        long newdist;
+    bestDist = UINT_MAX;
+    ind = -1;
 
-        r2 = PPM_GETR(colormap[i]);
-        g2 = PPM_GETG(colormap[i]);
-        b2 = PPM_GETB(colormap[i]);
-        newdist = ( r1 - r2 ) * ( r1 - r2 ) +
-                  ( g1 - g2 ) * ( g1 - g2 ) +
-                  ( b1 - b2 ) * ( b1 - b2 );
+    for(i = 0; i < ncolors && bestDist > 0; ++i) {
+        int const r2 = PPM_GETR(colormap[i]);
+        int const g2 = PPM_GETG(colormap[i]);
+        int const b2 = PPM_GETB(colormap[i]);
 
-        if( newdist < dist ) {
+        unsigned int const dist = SQR(r1 - r2) + SQR(g1 - g2) + SQR(b1 - b2);
+        
+        if (dist < bestDist ) {
             ind = i;
-            dist = newdist;
+            bestDist = dist;
         }
     }
     return ind;

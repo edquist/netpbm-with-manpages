@@ -15,4 +15,4 @@
 # came with their operating system and can't run configure.pl at
 # /usr/bin/perl, and a good Perl interpreter in /usr/local/bin/perl.
 
-perl `dirname $0`/buildtools/configure.pl
+perl `dirname $0`/buildtools/configure.pl $*

@@ -22,10 +22,13 @@
 
        Likewise for all the other C library file functions.
 
-       And off_t and fpos_t are 64 bit types instead of 32.
+       And off_t and fpos_t are 64 bit types instead of 32.  Consequently,
+       pm_filepos_t might be 64 bits instead of 32.
     */
 #define _LARGE_FILES  
     /* This does for AIX what _FILE_OFFSET_BITS=64 does for GNU */
+#define _LARGE_FILE_API
+    /* This makes the the x64() functions available on AIX */
 
 #include <stdio.h>
 #include "version.h"
@@ -41,18 +44,6 @@
 #endif
 
 #include "mallocvar.h"
-
-/* In GNU, _LFS_LARGEFILE means the "off_t" functions are available.
-   In AIX, _LARGE_FILE_API says that.
-*/
-#if defined(_LFS_LARGEFILE) || defined(_LARGE_FILE_API)
-    /* The C library has ftello() and fseeko() */
-#else
-#define ftello ftell
-#define fseeko fseek
-#endif
-
-
 
 /* The following are set by pm_init(), then used by subsequent calls to other
    pm_xxx() functions.
@@ -1070,6 +1061,10 @@ pm_check(FILE *               const file,
     pm_filepos curpos;  /* Current position of file; -1 if none */
     int rc;
 
+#ifdef LARGEFILEDEBUG
+    pm_message("pm_filepos received by pm_check() is %u bytes",
+               sizeof(pm_filepos));
+#endif
     /* Note: ftello may actually by ftello64 or ftell, depending on the 
        capabilities of the underlying C library.
     */

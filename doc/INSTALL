@@ -133,8 +133,8 @@ in the configure step, because for just one program, the shared
 libraries would be pure masochism.
 
 
-CUSTOM INSTALLATION
--------------------
+CUSTOM BUILDING
+---------------
 
 This section explains how to customize the installation in the case
 that your platform is, or your requirements are, not among the simple
@@ -157,6 +157,16 @@ If you figure out how to install on other platforms, contact the
 Netpbm maintainer to have the 'configure' program or these
 instructions improved for the next person.
 
+
+CUSTOM INSTALLATION
+-------------------
+
+If the Installnetpbm program doesn't install the way you want, it is
+easy to install it manually using the package that 'make package'
+generates.  That package is just a directory full of files, and you
+should be able to tell by inspection what to do with those files (copy
+to /bin, etc).  If not, there will be a README file in the package to
+explain everything.
 
 
 INSTALLATION - SHARED LIBRARIES
