@@ -18,12 +18,38 @@ A Windows icon contains 1 or more images, at different resolutions
 and color depths.  Each image has an 'and' mask, which contains transparancy
 data. 
 
-Default I/O is STDIN/STDOUT.
+By default, the output goes to Standard Output.  If you specify
+.IR ppmdestfile ,
+output goes into one or more files named as follows.  If it's just one
+file (i.e. you specify the 
+.B -multippm 
+option or don't specify 
+.BR -allicons ), 
+the file specification is 
+.IB ppmdestfile .ppm \fR.
+If it's multiple files, their file specifications are
+.IB ppmdestfile "_1.ppm" \fR,
+.IB ppmdestfile "_2.ppm" \fR,
+etc.
+
+When you specify the 
+.B -writeands
+option, the filenames above are modified to include the string
+.B xor
+as in 
+.IB ppmdestfile _xor.ppm
+or
+.IB ppmdestfile _xor_1.ppm \fR.
+
 .IX WINICON
 .SH OPTIONS
 .TP
 .B \-writeands
-For each icon written, also write the 'and' (transparancy) mask as a seperate ppm.
+For each icon written, also write the 'and' (transparancy) mask as a
+seperate PBM file.  It's name is of the form
+.IB ppmdestfile _and.pbm
+or
+.IB ppmdestfile _and_1.pbm \fR.
 .TP
 .B \-allicons
 Extract all images from the .ico file.
@@ -33,9 +59,11 @@ Extract only the best quality (largest, then highest bpp) image from the .ico fi
 .TP
 .B \-multippm
 Write all ppms to a single file.
+
 .SH "SEE ALSO"
-ppmtowinicon(1),
-ppm(5)
+.BR ppmtowinicon (1),
+.BR ppm (5)
+
 .SH AUTHOR
 Copyright (C) 2000 by Lee Benfield.
 .\" Permission to use, copy, modify, and distribute this software and

@@ -9,7 +9,7 @@ ppmtogif - convert a portable pixmap into a GIF file
 .RB [ -map
 .IR mapfile ]
 .RB [ \-transparent
-.IR color ]
+.RB [ = ] \fIcolor ]
 .RB [ \-comment
 .IR text ]
 
@@ -77,6 +77,15 @@ specify.  Closeness is measured as a cartesian distance between colors
 in RGB space.  If multiple colors are equidistant, 
 .B ppmtogif
 chooses one of them arbitrarily.
+
+However, if you prefix your color specification with "=", e.g.
+
+.B -transparent==red
+
+Only the exact color you specify will be transparent.  If that color does
+not appear in the image, there will be no transparency.  
+.B ppmtogif
+issues an information message when this is the case.
 
 .TP
 .B \-comment \fItext\fP
