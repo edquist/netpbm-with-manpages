@@ -215,23 +215,23 @@ install.hdr:
 
 # Install a static library 
 #
-# Note that this installs static libraries even if STATICLIB=N,
-# because STATICLIB just tells how the Netpbm programs are to be
-# built.  If a previous make STATICLIB=N didn't build the static
-# library, the dependency here will do that.
+# Note that this installs static libraries even if STATICLIB=N.
+# STATICLIB=N does prevent shared libraries from being installed
+# as part of the runtime install, though.
+# Also, building with STATICLIB=N causes static libraries not to be
+# built.  So if you later do a make install.staticlib, the dependency
+# here causes the static library to be built at that time.
 .PHONY: install.staticlib
 install.staticlib: lib$(LIBROOT).a
 	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
 
 .PHONY: install.lib.common
-ifeq ($(NETPBMLIBSUFFIX),so)
 # install a shared library
 install.lib.common: lib$(LIBROOT).so.$(MAJ).$(MIN) 
 	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so.$(MAJ).*
 	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
 	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so; ln -s $< lib$(LIBROOT).so
 	cd $(INSTALLLIBS) ; rm -f $(SONAME); ln -s $< $(SONAME)
-endif
 
 .PHONY: clean.common
 clean.common:

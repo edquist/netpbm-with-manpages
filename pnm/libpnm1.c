@@ -147,17 +147,17 @@ pnm_readpnm( file, colsP, rowsP, maxvalP, formatP )
 void
 pnm_check(FILE * file, const enum pm_check_type check_type, 
           const int format, const int cols, const int rows, const int maxval,
-          enum pm_check_code * const retval_p) {
+          enum pm_check_code * const retvalP) {
 
     switch (PNM_FORMAT_TYPE(format)) {
     case PBM_TYPE:
-        pbm_check(file, check_type, format, cols, rows, retval_p);
+        pbm_check(file, check_type, format, cols, rows, retvalP);
         break;
     case PGM_TYPE: 
-        pgm_check(file, check_type, format, cols, rows, maxval, retval_p);
+        pgm_check(file, check_type, format, cols, rows, maxval, retvalP);
         break;
     case PPM_TYPE:
-        ppm_check(file, check_type, format, cols, rows, maxval, retval_p);
+        ppm_check(file, check_type, format, cols, rows, maxval, retvalP);
         break;
     default:
         pm_error("pnm_check() called with invalid format parameter");

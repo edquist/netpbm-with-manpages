@@ -17,6 +17,7 @@ typedef pixval xelval;
 /* Declarations of routines. */
 
 void pnm_init ARGS(( int* argcP, char* argv[] ));
+
 void
 pnm_nextimage(FILE *file, int * const eofP);
 

@@ -267,14 +267,14 @@ BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass, pcmapsize)
                      compression);
 
         /* And read the rest of the junk in the 40 byte header */
-		GetLong(fp);
-		GetLong(fp);
-		GetLong(fp);
-		GetLong(fp);
-        /* The code used to get *pcmapsize from the following word
-           (# of important colors).  This appears to be a bug.  2000.06.08 BJH
+		GetLong(fp);   /* ImageSize */
+		GetLong(fp);   /* XpixelsPerM */
+		GetLong(fp);   /* YpixelsPerM */
+		GetLong(fp);   /* ColorsUsed */
+        /* See comments in bmp.h for info about the definition of the following
+           word and its relationship to the color map size (*pcmapsize).
            */
-		GetLong(fp);
+		GetLong(fp);   /* ColorsImportant */
 
 		break;
 	default:

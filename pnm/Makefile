@@ -54,7 +54,7 @@ endif
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = fitstopnm gemtopnm giftopnm \
+PORTBINARIES =  fitstopnm gemtopnm giftopnm pamcut pamtopnm \
 		pnmalias pnmarith pnmcat pnmcomp pnmconvol pnmcrop \
 		pnmcut pnmdepth pnmenlarge pnmfile pnmflip pnmhisteq \
 		pnmhistmap pnminterp pnminvert pnmpad pnmpaste \
@@ -104,11 +104,11 @@ OBJECTS = $(patsubst %, %.o, $(BINARIES))
 
 MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
-LIBOBJECTS = libpnm1.o libpnm2.o libpnm3.o libpnm4.o
+LIBOBJECTS = libpnm1.o libpnm2.o libpnm3.o libpnm4.o libpam.o
 
 MANUALS1 = $(BINARIES) $(SCRIPTS)
 MANUALS3 = libpnm
-MANUALS5 = pnm
+MANUALS5 = pam pnm
 
 MERGENAME = pnmmerge
 

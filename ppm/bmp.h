@@ -43,6 +43,23 @@
    And the colormap format is also different: Each color entry is in
    the order B, G, R, Z whereas the document says R, G, B, Z.
 
+   The ColorsImportant field is defined in that spec as "Number of
+   important colors.  0 = all"  That is the entire definition.  The
+   spec also says the number of entries in the color map is a function
+   of the BitCount field alone.
+
+   But Marc Moorcroft says (2000.07.23) that he found two BMP files
+   some time ago that had a color map whose number of entries was not
+   as specified and was in fact the value of ColorsImportant.
+
+   Bmptoppm had, for a few releases in 2000, code by Marc to use
+   ColorsImportant as the color map size unless it was zero, in which
+   case it determined color map size as specified.  The current
+   thinking is that there are probably more BMPs that need to be
+   interpreted per the spec than that need to be interpreted Marc's
+   way.  But considering the nonauthoritative state of the BMP spec,
+   we must keep our eyes open for reality.
+
 */
 
 #ifndef _BMP_H_

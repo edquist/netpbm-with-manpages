@@ -24,9 +24,8 @@ fi
 tmpfiles=""
 
 # Take out all spaces
-fileextension="${1// /}"
 # Find the filename extension for last-ditch efforts later
-fileextension="${fileextension/#*./.}"
+fileextension=`echo "$1" | awk '{gsub(" ","");gsub(".*\\\\.",".");print}'`
 
 # Sanitize the filename by making our own temporary files as safely as
 # possible.

@@ -19,10 +19,7 @@ lives only in a pipe between two other programs.
 The format definition is as follows.
 .PP
 A PBM file consists of a sequence of one or more PBM images. There are
-no data, delimiters, or padding before, after, or between images.  A
-common subformat, and the only one defined before July 2000, has
-exactly one image.  Most tools to process PBM files ignore any data
-after the first image.
+no data, delimiters, or padding before, after, or between images. 
 .PP
 Each PBM image consists of the following:
 .IP - 2
@@ -102,6 +99,12 @@ program.
 .PP
 Programs that read this format should be as lenient as possible,
 accepting anything that looks remotely like a bitmap.
+
+.SH COMPATIBILITY
+
+Before July 2000, there could be at most one image in a PBM file.  As
+a result, most tools to process PBM files ignore (and don't read) any
+data after the first image.
 
 .SH "SEE ALSO"
 .BR libpbm (3), pnm (5), pgm (5), ppm (5)

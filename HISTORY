@@ -71,9 +71,35 @@ CHANGE HISTORY BEGINNING WITH BRYAN'S RELEASE 8
 -----------------------------------------------
 
 
+00.08.12 BJH  Release 9.7
+
+              sgitopnm: add -channel option to access more than 3 channels.
+              Thanks Smarasderagd.
+         
+              pnmcut: Add -pad option
+
+              ppmtobmp: change default from -os2 to -windows.
+
+              pnmcut: fix bug: height argument misinterpreted.
+
+              ppmquantall: fix bug: don't crop white borders off images
+
+              yuvtoppm: fix bugs: don't depend on bigendian representation
+              of integers.  reject odd-width images.
+
+              ppmtoyuv: fix bug: reject odd-width images.
+
+              anytopnm: fix bug: required nonstandard shell feature.
+
+              giftopnm: fix bug: when image consists of two gray colors,
+              program converted them to black or white and created PBM
+              file.  Thanks Smarasderagd.  Also fix memory leak.
+
+              Make changes since 9.2 build on Cygwin.
+
 00.07.12 BJH  Release 9.6
 
-              Add pnmtofiasco, fiascotopnm, psnpsnr.  Thank to Ullrich
+              Add pnmtofiasco, fiascotopnm, psnpsnr.  Thanks to Ullrich
               Hafner.
 
               Make Pnmcrop use a temporary file instead of huge amounts
@@ -98,7 +124,8 @@ CHANGE HISTORY BEGINNING WITH BRYAN'S RELEASE 8
 
               Add pbmtowbmp, wbmptopbm.  Thanks Terje Sannum.
 
-              ppmtobmp: Add 24 bit (truecolor) capability.
+              ppmtobmp: Add 24 bit (truecolor) capability.  Remove Release 8.3
+              colormap size update.
 
               pnmcut: easier, more expressive syntax for specifying what
               to cut.
@@ -304,7 +331,7 @@ CHANGE HISTORY BEGINNING WITH BRYAN'S RELEASE 8
 
               Add sbigtopgm by John Walker, dated January 1998.
 
-              handle BMP file color map size parameter in ppmtobmp, bmptoppm.
+              Handle BMP file color map size parameter in ppmtobmp, bmptoppm.
               Thanks Marc Moorcroft.
 
               Rewrite make files, fix lots of make install bugs.

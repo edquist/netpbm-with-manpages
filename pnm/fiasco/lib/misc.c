@@ -417,9 +417,13 @@ strdup (const char *s)
 }
 #endif /* not HAVE_STRDUP */
 
-#ifndef HAVE_LOG2
+/* Note that some systems have a "log2()" in the math library and some
+   have a "log2" macro.  So we name ours Log2.  But to avoid lots of
+   differences from the original fiasco source code, we define a
+   macro log2 in config.h to expand to Log2.
+   */
 double
-log2 (double x)
+Log2 (double x)
 /*
  *  Return value:
  *	base-2 logarithm of 'x'
@@ -427,7 +431,6 @@ log2 (double x)
 {
    return log (x) / 0.69314718;
 }
-#endif /* not HAVE_LOG2 */
 
 #ifndef HAVE_STRCASECMP
 bool_t

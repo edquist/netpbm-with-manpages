@@ -60,7 +60,7 @@ main( argc, argv )
     int prevRowBufferIndex;
     int savedRowBufferIndex;
     register int nzcol, col;
-    char* usage = "[-noreset|-float|-packbits|-delta|-compress -resolution N] [pbmfile]\n\tresolution = [75|100|150|300] (dpi)";
+    char* usage = "[-noreset|-float|-packbits|-delta|-compress -resolution N] [pbmfile]\n\tresolution = [75|100|150|300|600] (dpi)";
 
     pbm_init( &argc, argv );
 

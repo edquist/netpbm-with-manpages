@@ -29,6 +29,12 @@ pgm_init( argcP, argv )
     }
 
 void
+pgm_nextimage(FILE *file, int * const eofP) {
+    pm_nextimage(file, eofP);
+}
+
+
+void
 pgm_readpgminitrest( file, colsP, rowsP, maxvalP )
     FILE* file;
     int* colsP;

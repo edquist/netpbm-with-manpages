@@ -9,8 +9,15 @@ giftopnm - convert a GIF file into a portable anymap
 .RB [ -image
 .IR N ]
 .RI [ GIFfile ]
+
 .SH DESCRIPTION
 Reads a GIF file for input, and outputs portable anymap.
+
+If you have an animated GIF file, you can extract individual frames from it
+with 
+.B gifsicle
+and then convert those using 
+.BR giftopnm .
 .IX GIF
 .SH OPTIONS
 .TP
@@ -28,12 +35,16 @@ Normally there is only one image per file, so this option
 is not needed.
 .PP
 All flags can be abbreviated to their shortest unique prefix.
+
 .SH BUGS
 This does not correctly handle the Plain Text Extension of the GIF89
 standard, since I did not have any example input files containing them.
+
 .SH "SEE ALSO"
 .BR ppmtogif (1), 
-.BR ppm(5) .
+.BR gifsicle (1)
+<http://www.lcdf.org/gifsicle>,
+.BR ppm (5).
 .SH AUTHOR
 Copyright (c) 1993 by David Koblas (koblas@netcom.com)
 .\" Permission to use, copy, modify, and distribute this software and its
@@ -44,7 +55,7 @@ Copyright (c) 1993 by David Koblas (koblas@netcom.com)
 
 .SH LICENSE
 If you use
-.BR ppmtogif ,
+.BR giftopnm ,
 you are using a patent on the LZW compression method which is owned by
 Unisys, and in all probability you do not have a license from Unisys
 to do so.  Unisys typically asks $5000 for a license for trivial use
@@ -52,22 +63,7 @@ of the patent.  Unisys has never enforced the patent against trivial
 users.  The patent expires in 2003.
 
 Rumor has it that IBM also owns a patent covering 
-.BR ppmtogif .
-
-A replacement for the GIF format that does not require any patents to use
-is the PNG format.
-
-.SH LICENSE
-If you use
-.BR giftoppm ,
-you are using a patent on the LZW compression method which is owned by
-Unisys, and in all probability you do not have a license from Unisys
-to do so.  Unisys typically asks $5000 for a license for trivial use
-of the patent.  Unisys has never enforced the patent against trivial
-users.  The patent expires in 2003.
-
-Rumor has it that IBM also owns a patent covering 
-.BR giftoppm .
+.BR giftopnm .
 
 A replacement for the GIF format that does not require any patents to use
 is the PNG format.

@@ -67,9 +67,16 @@ libopt.o: libopt.c
 	$(CC) -c $(CFLAGS) -o $@ $<
 
 
+ifeq ($(STATICLIB),Y)
+    SHAREDLIB_INSTALL_DEP = 
+else
+    SHAREDLIB_INSTALL_DEP = install.lib
+endif
+
 .PHONY: install
-install: install.bin install.lib install.man 
-install-merge: install.merge install.lib install.man
+install: install.bin $(SHAREDLIB_INSTALL_DEP) install.man 
+.PHONY: install-merge
+install-merge: install.merge $(SHAREDLIB_INSTALL_DEP) install.man
 
 MERGELIST = $(patsubst %,%.merge,$(SUBDIRS))
 
@@ -103,7 +110,7 @@ install.lib:
 	done
 ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
 # We built using our own TIFF library, so better install it too.
-	cd libtiff; $(MAKE) install
+	cd libtiff; $(MAKE) install.lib
 endif
 
 .PHONY: install.man

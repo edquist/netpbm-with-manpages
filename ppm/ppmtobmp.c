@@ -120,7 +120,7 @@ parse_command_line(int argc, char ** argv,
     else if (os2)
         cmdline_p->class = C_OS2;
     else 
-        cmdline_p->class = C_OS2;
+        cmdline_p->class = C_WIN;
 
 
     if (bpp != -1 && bpp != 1 && bpp != 4 && bpp != 8 && bpp != 24)

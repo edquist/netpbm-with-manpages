@@ -605,11 +605,27 @@ drawing functions in the Libppm library, but they do not have as fancy
 font capabilities (see Ppmlabel for an example of use of the Netpbm
 character drawing functions).
 
-pnm2ppa converts to HP's "Winprinter" format (for HP 710, 720, 820,
+Pnm2ppa converts to HP's "Winprinter" format (for HP 710, 720, 820,
 1000, etc).  It is a superset of Netpbm's pbmtoppa and handles,
 notably, color.  However, it is more of a printer driver than a
 Netpbm-style primitive graphics building block.  See
 <http://sourceforge.net/project/?group_id=1322>.
+
+The program Morph morphs one image into another.  It uses Targa format
+images, but you can use Tgatoppm and Ppmtotga to deal with that format.
+You have to use the graphical (X/Tk) Xmorph to create the mesh files 
+that you must feed to Morph.  Morph is part of the Xmorph package.  See
+<http://www.colorado-research.com/~gourlay/software/Graphics/Xmorph>.
+
+To create an animated GIF, or extract a frame from one, use Gifsicle.
+Gifsicle converts between animated GIF and still GIF, and you can use
+Ppmtogif and Giftopnm to connect up to all the Netpbm utilities.
+See <http://www.lcdf.org/gifsicle>.
+
+To convert an image of text to text (optical character recongition -
+OCR), use Gocr (think of it as an inverse of Pbmtext).  See
+<http://altmark.nat.uni-magdeburg.de/~jschulen/ocr/>.
+
 
 
 HISTORY

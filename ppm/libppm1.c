@@ -32,6 +32,12 @@ ppm_init( argcP, argv )
     }
 
 void
+ppm_nextimage(FILE *file, int * const eofP) {
+    pm_nextimage(file, eofP);
+}
+
+
+void
 ppm_readppminitrest( file, colsP, rowsP, maxvalP )
     FILE* file;
     int* colsP;
@@ -210,9 +216,9 @@ ppm_check(FILE * file, const enum pm_check_type check_type,
 
     if (check_type != PM_CHECK_BASIC) {
         if (retval_p) *retval_p = PM_CHECK_UNKNOWN_TYPE;
-    } else if (PPM_FORMAT_TYPE(format) == PBM_FORMAT) {
+    } else if (PPM_FORMAT_TYPE(format) == PBM_TYPE) {
         pbm_check(file, check_type, format, cols, rows, retval_p);
-    } else if (PPM_FORMAT_TYPE(format) == PGM_FORMAT) {
+    } else if (PPM_FORMAT_TYPE(format) == PGM_TYPE) {
         pgm_check(file, check_type, format, cols, rows, maxval, retval_p);
     } else if (format != RPPM_FORMAT) {
         if (retval_p) *retval_p = PM_CHECK_UNCHECKABLE;

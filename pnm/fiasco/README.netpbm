@@ -22,6 +22,14 @@ The changes are:
   the basis file as an actual file.  In Netpbm, that check for
   existence is simply removed.
 
+- Remove WINDOWS config.h configuration macro, which determined whether
+  files would be open with "b" flag (binary).  Use "b" flag unconditionally.
+
+- Rename internal "log2" function to "Log2" to avoid conflict with existing
+  "log2" macro or function.  The original package has conditional compilation
+  to allow it to use the existing log2 when configured for a system that has
+  it.  In Netpbm, we always use the private version.
+
 - Compilation warnings fixed.
 
 - 'bin' subdirectory moved to top level directory.

@@ -38,10 +38,14 @@ struct cmdline_info {
     int bottom;
     int width;
     int height;
+    int pad;
 
     int verbose;
 };
 
+
+
+static xel black_xel;  /* A black xel */
 
 
 static void
@@ -65,6 +69,7 @@ parse_command_line(int argc, char ** argv,
     OPTENTRY(0,   "bottom",     OPT_INT,    &cmdline_p->bottom,         0);
     OPTENTRY(0,   "width",      OPT_INT,    &cmdline_p->width,          0);
     OPTENTRY(0,   "height",     OPT_INT,    &cmdline_p->height,         0);
+    OPTENTRY(0,   "pad",        OPT_FLAG,   &cmdline_p->pad,            0);
     OPTENTRY(0,   "verbose",    OPT_FLAG,   &cmdline_p->verbose,        0);
 
     /* Set the defaults */
@@ -74,7 +79,8 @@ parse_command_line(int argc, char ** argv,
     cmdline_p->bottom = UNSPEC;
     cmdline_p->width = UNSPEC;
     cmdline_p->height = UNSPEC;
-
+    cmdline_p->pad = FALSE;
+    cmdline_p->verbose = FALSE;
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -120,11 +126,11 @@ parse_command_line(int argc, char ** argv,
             cmdline_p->right = warg -1;
         }
         if (harg > 0) {
-            cmdline_p->height = harg -1;
+            cmdline_p->height = harg;
             cmdline_p->bottom = UNSPEC;
         } else {
             cmdline_p->height = UNSPEC;
-            cmdline_p->bottom = harg;
+            cmdline_p->bottom = harg - 1;
         }
 
         if (argc-1 == 4)
@@ -156,10 +162,6 @@ compute_cut_bounds(const int cols, const int rows,
 
    Return the location of the rectangle as *leftcol_p, *rightcol_p,
    *toprow_p, and *bottomrow_p.  
-
-   If the selected rectangle is not wholly contained within the image,
-   which has 'cols' columns and 'rows' rows, issue an error message and
-   abort the program.
 -----------------------------------------------------------------------------*/
 
     int leftcol, rightcol, toprow, bottomrow;
@@ -263,42 +265,70 @@ compute_cut_bounds(const int cols, const int rows,
                  "Choose at most two of these.");
     }
 
+}
+
+
+
+static void
+reject_out_of_bounds(const int cols, const int rows, 
+                     const int leftcol, const int rightcol, 
+                     const int toprow, const int bottomrow) {
+
     /* Reject coordinates off the edge */
 
-    if (*leftcol_p < 0)
+    if (leftcol < 0)
         pm_error("You have specified a left edge (%d) that is beyond\n"
-                 "the left edge of the image (0)", *leftcol_p);
-    if (*rightcol_p > cols-1)
+                 "the left edge of the image (0)", leftcol);
+    if (rightcol > cols-1)
         pm_error("You have specified a right edge (%d) that is beyond\n"
-                 "the right edge of the image (%d)", *rightcol_p, cols-1);
-    if (*rightcol_p < 0)
+                 "the right edge of the image (%d)", rightcol, cols-1);
+    if (rightcol < 0)
         pm_error("You have specified a right edge (%d) that is beyond\n"
-                 "the left edge of the image (0)", *rightcol_p);
-    if (*rightcol_p > cols-1)
+                 "the left edge of the image (0)", rightcol);
+    if (rightcol > cols-1)
         pm_error("You have specified a right edge (%d) that is beyond\n"
-                 "the right edge of the image (%d)", *rightcol_p, cols-1);
-    if (*leftcol_p > *rightcol_p) 
+                 "the right edge of the image (%d)", rightcol, cols-1);
+    if (leftcol > rightcol) 
         pm_error("You have specified a left edge (%d) that is to the right\n"
                  "of the right edge you specified (%d)", 
-                 *leftcol_p, *rightcol_p);
+                 leftcol, rightcol);
     
-    if (*toprow_p < 0)
+    if (toprow < 0)
         pm_error("You have specified a top edge (%d) that is above the top "
-                 "edge of the image (0)", *toprow_p);
-    if (*bottomrow_p > rows-1)
+                 "edge of the image (0)", toprow);
+    if (bottomrow > rows-1)
         pm_error("You have specified a bottom edge (%d) that is below the\n"
-                 "bottom edge of the image (%d)", *bottomrow_p, rows-1);
-    if (*bottomrow_p < 0)
+                 "bottom edge of the image (%d)", bottomrow, rows-1);
+    if (bottomrow < 0)
         pm_error("You have specified a bottom edge (%d) that is above the\n"
-                 "top edge of the image (0)", *bottomrow_p);
-    if (*bottomrow_p > rows-1)
+                 "top edge of the image (0)", bottomrow);
+    if (bottomrow > rows-1)
         pm_error("You have specified a bottom edge (%d) that is below the\n"
-                 "bottom edge of the image (%d)", *bottomrow_p, rows-1);
-    if (*toprow_p > *bottomrow_p) 
+                 "bottom edge of the image (%d)", bottomrow, rows-1);
+    if (toprow > bottomrow) 
         pm_error("You have specified a top edge (%d) that is below\n"
                  "the bottom edge you specified (%d)", 
-                 *toprow_p, *bottomrow_p);
+                 toprow, bottomrow);
+}
 
+
+
+static void
+write_black_rows(FILE *outfile, const int rows, const int cols, 
+                 xel * const output_row,
+                 const pixval maxval, const int format) {
+/*----------------------------------------------------------------------------
+   Write out to file 'outfile' 'rows' rows of 'cols' black xels each,
+   part of an image of format 'format' with maxval 'maxval'.  
+
+   Use *output_row as a buffer.  It is at least 'cols' xels wide.
+-----------------------------------------------------------------------------*/
+    int row;
+    for (row = 0; row < rows; row++) {
+        int col;
+        for (col = 0; col < cols; col++) output_row[col] = black_xel;
+        pnm_writepnmrow(outfile, output_row, cols, maxval, format, 0);
+    }
 }
 
 
@@ -307,10 +337,12 @@ int
 main(int argc, char *argv[]) {
 
     FILE* ifp;
-    xel* xelrow;
+    xel* xelrow;  /* Row from input image */
+    xel* output_row;  /* Row of output image */
     xelval maxval;
     int rows, cols, format, row;
     int leftcol, rightcol, toprow, bottomrow;
+    int output_cols;  /* Width of output image */
     struct cmdline_info cmdline;
 
     pnm_init( &argc, argv );
@@ -322,11 +354,16 @@ main(int argc, char *argv[]) {
     pnm_readpnminit(ifp, &cols, &rows, &maxval, &format);
     xelrow = pnm_allocrow(cols);
 
+    black_xel = pnm_blackxel(maxval, format);
+
     compute_cut_bounds(cols, rows, 
                        cmdline.left, cmdline.right, 
                        cmdline.top, cmdline.bottom, 
                        cmdline.width, cmdline.height, 
                        &leftcol, &rightcol, &toprow, &bottomrow);
+
+    if (!cmdline.pad)
+        reject_out_of_bounds(cols, rows, leftcol, rightcol, toprow, bottomrow);
 
     if (cmdline.verbose) {
         pm_message("Image goes from Row 0, Column 0 through Row %d, Column %d",
@@ -334,20 +371,52 @@ main(int argc, char *argv[]) {
         pm_message("Cutting from Row %d, Column %d through Row %d Column %d",
                    toprow, leftcol, bottomrow, rightcol);
     }
-    pnm_writepnminit(stdout, rightcol-leftcol+1, bottomrow-toprow+1, 
-                      maxval, format, 0 );
 
+    output_cols = rightcol-leftcol+1;
+    output_row = pnm_allocrow(output_cols);
+    
+    pnm_writepnminit(stdout, output_cols, bottomrow-toprow+1, 
+                     maxval, format, 0 );
+
+    /* Implementation note:  If speed is ever an issue, we can probably
+       speed up significantly the non-padding case by writing a special
+       case loop here for the case cmdline.pad == FALSE.
+       */
+
+    /* Write out top padding */
+    write_black_rows(stdout, 0 - toprow, output_cols, output_row, 
+                     maxval, format);
+    
+    /* Read input and write out rows extracted from it */
     for (row = 0; row < rows; row++) {
         pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-        if (row >= toprow && row <= bottomrow)
-            pnm_writepnmrow(stdout, &(xelrow[leftcol]), rightcol-leftcol+1, 
+        if (row >= toprow && row <= bottomrow) {
+            int col;
+            /* Put in left padding */
+            for (col = leftcol; col < 0; col++) { 
+                output_row[col-leftcol] = black_xel;
+            }
+            /* Put in extracted columns */
+            for (col = max(leftcol, 0); col < min(rightcol, cols-1); col++) {
+                output_row[col-leftcol] = xelrow[col];
+            }
+            /* Put in right padding */
+            for (col = cols-1; col <= rightcol; col++) {
+                output_row[col-leftcol] = xelrow[col];
+            }
+            pnm_writepnmrow(stdout, output_row, output_cols, 
                             maxval, format, 0);
+        }
     }
     /* Note that we may be tempted just to quit after reaching the bottom
        of the extracted image, but that would cause a broken pipe problem
        for the process that's feeding us the image.
        */
+    /* Write out bottom padding */
+    write_black_rows(stdout, bottomrow - (rows-1), output_cols, output_row, 
+                     maxval, format);
 
+    pnm_freerow(output_row);
     pnm_freerow(xelrow);
     pm_close(ifp);
     pm_close(stdout);

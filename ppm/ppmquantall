@@ -21,25 +21,37 @@ endif
 set newcolors=$argv[1]
 set files=( $argv[2-] )
 
+# Extract the width and height of each of the images.
+# Here, we make the assumption that the width and height are on the
+# second line, even though the PPM format doesn't require that.
+# To be robust, we need to use Pnmfile to get that information, or 
+# Put this program in C and use ppm_readppminit().
+
+set widths=()
 set heights=()
 foreach i ( $files )
+    set widths=( $widths `head -2 $i | tail -1 | sed 's/ .*//'` )
     set heights=( $heights `head -2 $i | tail -1 | sed 's/.* //'` )
 end
 
 set all=/tmp/pqa.all.$$
 rm -f $all
-pnmcat -tb -white $files | ppmquant -quiet $newcolors > $all
+pnmcat -topbottom -jleft -white $files | ppmquant -quiet $newcolors > $all
 if ( $status != 0 ) exit $status
-
-set width=`head -2 $all | tail -1 | sed 's/ .*//'`
 
 @ y = 0
 @ i = 1
 while ( $i <= $#files )
-    pnmcut 0 $y $width $heights[$i] $all | pnmcrop -quiet -white > $files[$i]
+    pnmcut -left 0 -top $y -width $widths[$i] -height $heights[$i] $all \
+       > $files[$i]
     if ( $status != 0 ) exit $status
     @ y = $y + $heights[$i]
     @ i++
 end
 
 rm -f $all
+
+
+
+
+

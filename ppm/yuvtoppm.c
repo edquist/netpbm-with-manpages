@@ -33,8 +33,15 @@ main(argc, argv)
 	pixel          *pixrow;
 	int             argn, rows, cols, row;
 	char           *usage = "<width> <height> [yuvfile]";
-	long  *yuvbuf;
-
+    struct yuv {
+        /* This is an element of a YUV file.  It describes two 
+           side-by-side pixels.
+        */
+        unsigned char u;
+        unsigned char y1;
+        unsigned char v;
+        unsigned char y2;
+    } *yuvbuf;
 
 	ppm_init(&argc, argv);
 
@@ -57,40 +64,47 @@ main(argc, argv)
 	if (argn != argc)
 		pm_usage(usage);
 
+    if (cols % 2 != 0) {
+        pm_error("Number of columns (%d) is odd.  A YUV image must have an "
+                 "even number of columns.", cols);
+    }
+
 	ppm_writeppminit(stdout, cols, rows, (pixval) 255, 0);
 	pixrow = ppm_allocrow(cols);
-	yuvbuf = (long *) pm_allocrow(cols, 2);
+	yuvbuf = malloc(((cols+1)/2)*sizeof(struct yuv));
 
 	for (row = 0; row < rows; ++row) {
-		long   tmp, y, u, v, y1, r, g, b, *yuvptr;
-		register pixel *pP;
-		register int    col;
+		int    col;
 
 		fread(yuvbuf, cols * 2, 1, ifp);
 
-		for (col = 0, pP = pixrow, yuvptr = yuvbuf; col < cols; col += 2) {
-			tmp = *yuvptr++;
-			u = (0xff & (tmp >> 24)) - 128;
-			y = ((0xff & (tmp >> 16)) - 16);
-			if (y < 0) y = 0;
+		for (col = 0; col < cols; col += 2) {
+            /* Produce two pixels in pixrow[] */
+            int y1, u, v, y2, r, g, b;
 
-			v = (0xff & (tmp >> 8)) - 128;
-			y1 = ((0xff & tmp) - 16);
+			u = yuvbuf[col/2].u-128;
+
+            y1 = yuvbuf[col/2].y1 - 16;
 			if (y1 < 0) y1 = 0;
+
+            v = yuvbuf[col/2].v - 128;
+
+            y2 = yuvbuf[col/2].y2 - 16;
+			if (y2 < 0) y2 = 0;
 
 			r = 104635 * v;
 			g = -25690 * u + -53294 * v;
 			b = 132278 * u;
 
-			y*=76310; y1*=76310;
+			y1*=76310; y2*=76310;
 
-			PPM_ASSIGN(*pP, limit(r+y), limit(g+y), limit(b+y));
-			pP++;
-			PPM_ASSIGN(*pP, limit(r+y1), limit(g+y1), limit(b+y1));
-			pP++;
+			PPM_ASSIGN(pixrow[col], limit(r+y1), limit(g+y1), limit(b+y1));
+			PPM_ASSIGN(pixrow[col+1], limit(r+y2), limit(g+y2), limit(b+y2));
 		}
 		ppm_writeppmrow(stdout, pixrow, cols, (pixval) 255, 0);
 	}
+    free(yuvbuf);
+    ppm_freerow(pixrow);
 	pm_close(ifp);
 	pm_close(stdout);
 

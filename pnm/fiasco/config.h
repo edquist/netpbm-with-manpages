@@ -43,6 +43,11 @@
 
 /* Define if you have the log2 function.  */
 /* #undef HAVE_LOG2 */
+/* For Netpbm, we won't use log2() because it might not exist.  In
+   Netpbm, misc.c contains Log2(), so we just define log2 as Log2 here.
+*/
+#undef log2
+#define log2 Log2
 
 /* Define if you have the memmove function.  */
 #define HAVE_MEMMOVE 1

@@ -73,13 +73,8 @@ open_file (const char *filename, const char *env_var, openmode_e mode)
 
    assert (mode == READ_ACCESS || mode == WRITE_ACCESS);
 
-#ifdef WINDOWS
    read_mode  = "rb";
    write_mode = "wb";
-#else /* not WINDOWS  */
-   read_mode  = "r";
-   write_mode = "w";
-#endif /* not  WINDOWS  */
 
    /*
     *  First check for stdin or stdout

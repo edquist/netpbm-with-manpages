@@ -86,7 +86,7 @@ pnm_backgroundxel( xels, cols, rows, maxval, format )
 	    "pnm_backgroundxel: four bits no two of which equal each other??" );
 
 	    default:
-	    pm_error( "can't happen" );
+	    pm_error( "Invalid format passed to pnm_backgroundxel()");
 	    }
 	}
 
@@ -151,7 +151,7 @@ pnm_backgroundxelrow( xelrow, cols, maxval, format )
 	    }
 
 	    default:
-	    pm_error( "can't happen" );
+	    pm_error( "Invalid format passed to pnm_backgroundxelrow()");
 	    }
 	}
 
@@ -185,7 +185,7 @@ pnm_whitexel( maxval, format )
 	break;
 
 	default:
-	pm_error( "can't happen" );
+	pm_error( "Invalid format passed to pnm_whitexel()");
 	}
 
     return x;
@@ -218,7 +218,7 @@ pnm_blackxel( maxval, format )
 	break;
 
 	default:
-	pm_error( "can't happen" );
+	pm_error( "Invalid format passed to pnm_blackxel(): %d", format);
 	}
 
     return x;
@@ -252,7 +252,7 @@ pnm_invertxel( xP, maxval, format )
 	break;
 
 	default:
-	pm_error( "can't happen" );
+	pm_error( "Invalid format passed to pnm_invertxel()" );
 	}
     }
 
@@ -320,7 +320,7 @@ pnm_promoteformatrow( xelrow, cols, maxval, format, newmaxval, newformat )
 	    break;
 
 	    default:
-	    pm_error( "shouldn't happen" );
+	    pm_error( "Invalid old format passed to pnm_promoteformatrow()" );
 	    }
 	return;
 	}
@@ -348,7 +348,7 @@ pnm_promoteformatrow( xelrow, cols, maxval, format, newmaxval, newformat )
 	    break;
 
 	    default:
-	    pm_error( "can't happen" );
+	    pm_error( "Invalid new format passed to pnm_promoteformatrow()" );
 	    }
 	break;
 
@@ -376,11 +376,11 @@ pnm_promoteformatrow( xelrow, cols, maxval, format, newmaxval, newformat )
 	    break;
 
 	    default:
-	    pm_error( "can't happen" );
+	    pm_error( "Invalid new format passed to pnm_promoteformatrow()" );
 	    }
 	break;
 
 	default:
-	pm_error( "can't happen" );
+	    pm_error( "Invalid old format passed to pnm_promoteformatrow()" );
 	}
     }

@@ -41,6 +41,11 @@ char **argv;
 	else ifp = stdin;
 
 	ppm_readppminit(ifp, &cols, &rows, &maxval, &format);
+
+    if (cols % 2 != 0)
+        pm_error("Image must have even number of columns.\n"
+                 "This image is %d columns wide.  Try Pnmcut.", cols);
+
 	pixelrow = ((pixel*) pm_allocrow( cols, sizeof(pixel) ));
 	yuvbuf = (unsigned char *) pm_allocrow( cols, 2 );
 

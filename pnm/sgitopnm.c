@@ -14,6 +14,7 @@
 **
 ** 29Jan94: first version
 ** 08Feb94: minor bugfix
+** 29Jul00: added -channel option (smar@reptiles.org)
 */
 #include "pnm.h"
 #include "sgi.h"
@@ -47,10 +48,10 @@ static void * xmalloc ARGS((int bytes));
 #define MALLOC(n, type)     (type *)xmalloc((n) * sizeof(type))
 static char * compression_name ARGS((char compr));
 static void       read_bytes ARGS((FILE *ifp, int n, char *buf));
-static Header *   read_header ARGS((FILE *ifp));
+static Header *   read_header ARGS((FILE *ifp, int channel));
 static TabEntry * read_table ARGS((FILE *ifp, int tablen));
-static ScanLine * read_channels ARGS((FILE *ifp, Header *head, TabEntry *table, short (*func) ARGS((FILE *)) ));
-static void       image_to_pnm ARGS((Header *head, ScanLine *image, xelval maxval));
+static ScanLine * read_channels ARGS((FILE *ifp, Header *head, TabEntry *table, short (*func) ARGS((FILE *)), int ochan ));
+static void       image_to_pnm ARGS((Header *head, ScanLine *image, xelval maxval, int channel));
 static void       rle_decompress ARGS((ScanElem *src, int srclen, ScanElem *dest, int destlen));
 
 #define WORSTCOMPR(x)   (2*(x) + 2)
@@ -66,11 +67,12 @@ main(argc, argv)
 {
     FILE *ifp;
     int argn;
-    char *usage = "[-verbose] [sgifile]";
+    char *usage = "[-verbose] [-channel n] [sgifile]";
     TabEntry *table = NULL;
     ScanLine *image;
     Header *head;
     long maxval;
+    int channel = -1;
 
     pnm_init(&argc, argv);
 
@@ -81,6 +83,19 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-noverbose", 4) )
             verbose = 0;
+        else
+        if( pm_keymatch(argv[argn], "-channel", 2) ) {
+            char *s;
+
+            ++argn;
+            if( argn >= argc )
+                pm_usage(usage);
+
+            s = argv[argn];
+            channel = strtol(argv[argn], &s, 10);
+            if( s == argv[argn] || channel < 0)
+                pm_usage(usage);
+        }
         else
             pm_usage(usage);
         ++argn;
@@ -96,21 +111,23 @@ main(argc, argv)
     if( argn != argc )
         pm_usage(usage);
 
-    head = read_header(ifp);
+    head = read_header(ifp, channel);
     maxval = head->pixmax - head->pixmin;
     if( maxval > PNM_OVERALLMAXVAL )
         pm_error("Maximum sample value in input image (%d) is too large.\n",
                  "This program's limit is %d.",
                  maxval, PNM_OVERALLMAXVAL);
-
+    if (channel >= head->zsize)
+        pm_error("channel out of range - only %d channels in image",
+            head->zsize);
     if( head->storage != STORAGE_VERBATIM )
         table = read_table(ifp, head->ysize * head->zsize);
     if( head->bpc == 1 )
-        image = read_channels(ifp, head, table, get_byte_as_short);
+        image = read_channels(ifp, head, table, get_byte_as_short, channel);
     else
-        image = read_channels(ifp, head, table, get_big_short);
+        image = read_channels(ifp, head, table, get_big_short, channel);
 
-    image_to_pnm(head, image, (xelval)maxval);
+    image_to_pnm(head, image, (xelval)maxval, channel);
     pm_close(ifp);
 
     exit(0);
@@ -118,8 +135,9 @@ main(argc, argv)
 
 
 static Header *
-read_header(ifp)
+read_header(ifp, channel)
     FILE *ifp;
+    int channel;
 {
     Header *head;
 
@@ -167,7 +185,8 @@ read_header(ifp)
                 case 3:
                     break;
                 default:
-                    pm_message("%d-channel image, using only first 3 channels", head->zsize);
+                    if (channel < 0)
+                        pm_message("%d-channel image, using only first 3 channels", head->zsize);
                     break;
             }
             break;
@@ -215,11 +234,12 @@ read_table(ifp, tablen)
 
 
 static ScanLine *
-read_channels(ifp, head, table, func)
+read_channels(ifp, head, table, func, ochan)
     FILE *ifp;
     Header *head;
     TabEntry *table;
     short (*func) ARGS((FILE *));
+    int ochan;
 {
     ScanLine *image;
     ScanElem *temp;
@@ -230,8 +250,13 @@ read_channels(ifp, head, table, func)
     pm_message("reading channels");
 #endif
 
-    maxchannel = (head->zsize < 3) ? head->zsize : 3;
-    image = MALLOC(head->ysize * maxchannel, ScanLine);
+    if (ochan < 0) {
+        maxchannel = (head->zsize < 3) ? head->zsize : 3;
+        image = MALLOC(head->ysize * maxchannel, ScanLine);
+    } else {
+        maxchannel = ochan + 1;
+        image = MALLOC(head->ysize, ScanLine);
+    }
     if( table ) temp = MALLOC(WORSTCOMPR(head->xsize), ScanElem);
 
     for( channel = 0; channel < maxchannel;  channel++ ) {
@@ -239,9 +264,17 @@ read_channels(ifp, head, table, func)
         pm_message("    channel %d", channel);
 #endif
         for( row = 0; row < head->ysize; row++ ) {
+            int iindex;
+
             sgi_index = channel * head->ysize + row;
-            image[sgi_index] = MALLOC(head->xsize, ScanElem);
+            iindex = (ochan < 0) ? sgi_index : row;
+            if (ochan < 0 || ochan == channel)
+                image[iindex] = MALLOC(head->xsize, ScanElem);
+
             if( table ) {
+                if (channel < ochan)
+                    continue;
+
                 offset = table[sgi_index].start;
                 length = table[sgi_index].length;
                 if( head->bpc == 2 )
@@ -251,11 +284,11 @@ read_channels(ifp, head, table, func)
 
                 for( i = 0; i < length; i++ )
                     temp[i] = (*func)(ifp);
-                rle_decompress(temp, length, image[sgi_index], head->xsize);
+                rle_decompress(temp, length, image[iindex], head->xsize);
             }
             else {
                 for( i = 0; i < head->xsize; i++ )
-                    image[sgi_index][i] = (*func)(ifp);
+                    image[iindex][i] = (*func)(ifp);
             }
         }
     }
@@ -266,13 +299,13 @@ read_channels(ifp, head, table, func)
 
 
 static void
-image_to_pnm(Header *head, ScanLine *image, xelval maxval)
+image_to_pnm(Header *head, ScanLine *image, xelval maxval, int channel)
 {
     int col, row, format;
     xel *pnmrow = pnm_allocrow(head->xsize);
     int sub = head->pixmin;
 
-    if( head->zsize == 1 ) {
+    if( head->zsize == 1 || channel >= 0) {
         pm_message("writing PGM image");
         format = PGM_TYPE;
     }

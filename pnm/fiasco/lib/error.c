@@ -23,6 +23,7 @@
 #include "config.h"
 
 #include <stdio.h>
+#include <errno.h>
 
 #if STDC_HEADERS
 #	include <stdarg.h>
@@ -201,8 +202,6 @@ fiasco_get_error_message (void)
 const char *
 get_system_error (void)
 {
-   extern int errno;
-   
    return strerror (errno);
 }
 

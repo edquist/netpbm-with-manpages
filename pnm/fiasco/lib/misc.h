@@ -71,7 +71,7 @@ memmove(void *dest, const void *src, size_t n);
 #endif /* not HAVE_MEMMOVE */
 
 double
-log2 (double x);
+Log2 (double x);
 #ifndef HAVE_STRDUP
 char *
 strdup (const char *s);

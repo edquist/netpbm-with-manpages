@@ -61,7 +61,10 @@ char *prog_name, *file_name, *mode;
     register char *cp;
     char *combuf;
 
-#ifdef STDIO_NEEDS_BINARY
+/* In the original code, the code to add of the "b" was conditionally included
+   only if the macro STDIO_NEEDS_BINARY was defined.  But for Netpbm, there
+   is no need make a distinction; we always add the "b".  -BJH 2000.07.20.
+*/
     char mode_string[32];	/* Should be enough. */
 
     /* Concatenate a 'b' onto the mode. */
@@ -69,7 +72,6 @@ char *prog_name, *file_name, *mode;
     mode_string[1] = 'b';
     strcpy( mode_string + 2, mode + 1 );
     mode = mode_string;
-#endif
 
     if ( *mode == 'w' || *mode == 'a' )
 	fp = stdout;     /* Set the default value */

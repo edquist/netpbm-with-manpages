@@ -6,6 +6,8 @@ giftopnm.o: giftopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 jpegtopnm.o: jpegtopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
+libpam.o: libpam.c pam.h pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
+ ../pbmplus.h ../pbm/libpbm.h ../pgm/libpgm.h ../ppm/libppm.h
 libpnm1.o: libpnm1.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h ../ppm/libppm.h ../pgm/libpgm.h ../pbm/libpbm.h
 libpnm2.o: libpnm2.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
@@ -44,7 +46,8 @@ pnmhisteq.o: pnmhisteq.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 pnmhistmap.o: pnmhistmap.c pnm.h ../ppm/ppm.h ../pgm/pgm.h \
  ../pbm/pbm.h ../pbmplus.h
-pnminterp.o: pnminterp.c
+pnminterp.o: pnminterp.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
+ ../pbmplus.h
 pnminvert.o: pnminvert.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 pnmmerge.o: pnmmerge.c merge.h
@@ -61,6 +64,8 @@ pnmscale.o: pnmscale.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
 pnmshear.o: pnmshear.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 pnmsmooth.o: pnmsmooth.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
+ ../pbmplus.h
+pnmsplit.o: pnmsplit.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 pnmtile.o: pnmtile.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
@@ -88,6 +93,8 @@ pnmtotiffcmyk.o: pnmtotiffcmyk.c pnm.h ../ppm/ppm.h ../pgm/pgm.h \
  ../pbm/pbm.h ../pbmplus.h
 pnmtoxwd.o: pnmtoxwd.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h x11wd.h ../ppm/ppmcmap.h
+pstopnm.o: pstopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
+ ../pbmplus.h
 rasttopnm.o: rasttopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h rast.h
 rletopnm.o: rletopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
@@ -100,5 +107,7 @@ tifftopnm.o: tifftopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 xwdtopnm.o: xwdtopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h x10wd.h x11wd.h
+xxx.o: xxx.c pam.h pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
+ ../pbmplus.h
 zeisstopnm.o: zeisstopnm.c pnm.h ../ppm/ppm.h ../pgm/pgm.h \
  ../pbm/pbm.h ../pbmplus.h

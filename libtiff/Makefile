@@ -114,7 +114,7 @@ tif_fax3sm.c: mkg3states
 	rm -f tif_fax3sm.c; ./mkg3states -c const $@
 
 .PHONY: install
-install: libtiff.so.3.5.4
+install.lib: libtiff.so.3.5.4
 	${INSTALL} -c -m 655 libtiff.so.3.5.4 $(INSTALLLIBS)/libtiff.so.3.5.4
 	rm -f $(INSTALLLIBS)/libtiff.so.3
 	cd $(INSTALLLIBS) ; ln -s libtiff.so.3.5.4 libtiff.so.3
