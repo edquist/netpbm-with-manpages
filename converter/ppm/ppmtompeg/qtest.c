@@ -51,7 +51,7 @@ main()
 
     for (i = 0; i < 8; i++)
 	for (j = 0; j < 8; j++)
-	    a[i][j] = random() % 100;
+	    a[i][j] = rand() % 100;
     mp_quant_zig_block(a, b, 1, 1);
     for (i = 0; i < 64; i++)
 	printf("%6d ", b[i]);

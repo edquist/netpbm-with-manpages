@@ -159,24 +159,24 @@ pm_parse_dictionary_name(const char       colorname[],
     long r,g,b;
 
     f = pm_openColornameFile(NULL, TRUE);  /* exits if error */
-    canoncolor = strdup( colorname );
-    pm_canonstr( canoncolor );
+    canoncolor = strdup(colorname);
+    pm_canonstr(canoncolor);
     gotit = FALSE;
     colorfileExhausted = FALSE;
-    while ( !gotit && !colorfileExhausted ) {
-        colorfile_entry = pm_colorget( f );
+    while (!gotit && !colorfileExhausted) {
+        colorfile_entry = pm_colorget(f);
         if (colorfile_entry.colorname) {
-            pm_canonstr( colorfile_entry.colorname );
-            if ( strcmp( canoncolor, colorfile_entry.colorname ) == 0 )
+            pm_canonstr(colorfile_entry.colorname);
+            if (strcmp( canoncolor, colorfile_entry.colorname) == 0)
                 gotit = TRUE;
         } else
             colorfileExhausted = TRUE;
     }
-    fclose( f );
+    fclose(f);
     
     if (!gotit)
-        pm_error( "unknown color '%s'", colorname );
-
+        pm_error("unknown color '%s'", colorname);
+    
     /* Rescale from [0..255] if necessary. */
     if (maxval != 255) {
         r = colorfile_entry.r * maxval / 255;

@@ -15,6 +15,7 @@
 #include "pam.h"
 #include "shhopt.h"
 #include "nstring.h"
+#include "mallocvar.h"
 
 #include <jasper/jasper.h>
 #include "libjasper_compat.h"
@@ -227,17 +228,15 @@ computeOutputParm(jas_image_t * const jasperP,
                   int **        const jasperCmptNoP) {
 
     int * jasperCmptNo;
-       /* Malloc'ed array.  jaspercmpt[P] is the component number for use
+       /* Malloc'ed array.  jaspercmptNo[P] is the component number for use
           with the Jasper library that corresponds to Plane P of the PAM.
        */
 
-    jasperCmptNo = malloc(outpamP->depth * sizeof(int));
-    if (jasperCmptNo == NULL)
-        pm_error("Out of memory");
-    
 	switch (jas_clrspc_fam(jas_image_clrspc(jasperP))) {
 	case JAS_CLRSPC_FAM_GRAY:
         outpamP->depth = 1;
+        MALLOCARRAY_NOFAIL(jasperCmptNo, 1);
+        getGrayComponent(&jasperCmptNo[0], jasperP);
         if (jas_image_cmptprec(jasperP, jasperCmptNo[0]) == 1) {
             outpamP->format = RPBM_FORMAT;
             strcpy(outpamP->tuple_type, PAM_PBM_TUPLETYPE);
@@ -245,24 +244,25 @@ computeOutputParm(jas_image_t * const jasperP,
             outpamP->format = RPGM_FORMAT;
             strcpy(outpamP->tuple_type, PAM_PGM_TUPLETYPE);
         }
-        getGrayComponent(&jasperCmptNo[0], jasperP);
         break;
 	case JAS_CLRSPC_FAM_RGB:
         outpamP->depth = 3;
+        MALLOCARRAY_NOFAIL(jasperCmptNo, 3);
+        getRgbComponents(jasperCmptNo, jasperP);
         outpamP->format = RPPM_FORMAT;
         strcpy(outpamP->tuple_type, PAM_PPM_TUPLETYPE);
-        getRgbComponents(jasperCmptNo, jasperP);
         break;
     default:
         outpamP->format = PAM_FORMAT;
         outpamP->depth = jas_image_numcmpts(jasperP);
-        strcpy(outpamP->tuple_type, "");
         {
             unsigned int plane;
 
+            MALLOCARRAY_NOFAIL(jasperCmptNo, outpamP->depth);
             for (plane = 0; plane < outpamP->depth; ++plane)
                 jasperCmptNo[plane] = plane;
         }
+        strcpy(outpamP->tuple_type, "");
         if (jas_image_cmptsgnd(jasperP, 0)) 
             pm_message("Warning: Input image has signed sample values.  "
                        "They will be represented in the PAM output in "

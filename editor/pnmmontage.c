@@ -168,6 +168,75 @@ findpack(struct pam *imgs, int n, coord *coords)
   recursefindpack(current, c, set, coords, minarea, &z, 0, n, cdiv, rdiv);
 }
 
+
+
+static void 
+adjustDepth(tuple *            const tuplerow,
+            const struct pam * const inpamP,
+            const struct pam * const outpamP,
+            coord              const coord) {
+
+    if (inpamP->depth < outpamP->depth) {
+        unsigned int i;
+        for (i = coord.x; i < coord.x + inpamP->width; ++i) {
+            int j;
+            for (j = inpamP->depth; j < outpamP->depth; ++j)
+                tuplerow[i][j] = tuplerow[i][inpamP->depth - 1];
+        }
+    }
+}
+
+
+
+static void 
+adjustMaxval(tuple *            const tuplerow,
+             const struct pam * const inpamP,
+             const struct pam * const outpamP,
+             coord              const coord) {
+
+    if (inpamP->maxval < outpamP->maxval) {
+        int i;
+        for (i = coord.x; i < coord.x + inpamP->width; ++i) {
+            int j;
+            for (j = 0; j < outpamP->depth; ++j)
+                tuplerow[i][j] *= outpamP->maxval / inpamP->maxval;
+        }
+    }
+}
+
+
+
+static void
+writePam(struct pam *       const outpamP,
+         unsigned int       const nfiles,
+         const coord *      const coords,
+         const struct pam * const imgs) {
+
+    tuple *tuplerow;
+    int i;
+  
+    pnm_writepaminit(outpamP);
+
+    tuplerow = pnm_allocpamrow(outpamP);
+
+    for (i = 0; i < outpamP->height; ++i) {
+        int j;
+        for (j = 0; j < nfiles; ++j) {
+            if (coords[j].y <= i && i < coords[j].y + imgs[j].height) {
+                pnm_readpamrow(&imgs[j], &tuplerow[coords[j].x]);
+                adjustDepth(tuplerow, &imgs[j], outpamP, coords[j]);
+
+                adjustMaxval(tuplerow, &imgs[j], outpamP, coords[j]);
+
+            }
+        }
+        pnm_writepamrow(outpamP, tuplerow);
+    }
+    pnm_freepamrow(tuplerow);
+}
+
+
+
 int 
 main(int argc, char **argv)
 {
@@ -175,13 +244,9 @@ main(int argc, char **argv)
   struct pam outimg;
   struct pam p;
   int nfiles;
-  int i, j, k, l;
+  int i, j;
   unsigned int q[10];
   coord *coords;
-  const char* const usage = 
-      "[-0|-1|...|-9] [-header=headerfile] [-data=datafile] [-quality=n]\n"
-      "    [-prefix=defprefix] [KEY:]pnmfile ...";
-  tuple *t;
   const char *headfname = NULL;
   const char *datafname = NULL;
   const char *prefix = "";
@@ -189,7 +254,6 @@ main(int argc, char **argv)
   FILE *data;
   char **names;
   char *c;
-  unsigned int helpflag;
 
   optEntry *option_def = malloc(100*sizeof(optEntry));
       /* Instructions to OptParseOptions3 on how to parse our options.
@@ -199,9 +263,7 @@ main(int argc, char **argv)
   unsigned int option_def_index;
 
   option_def_index = 0;   /* incremented by OPTENTRY */
-  OPTENT3('?', "?",       OPT_FLAG,   NULL, &helpflag,  0);
   OPTENT3( 0,  "data",    OPT_STRING, &datafname, NULL, 0);
-  OPTENT3('h', "help",    OPT_FLAG,   NULL, &helpflag,  0);
   OPTENT3( 0,  "header",  OPT_STRING, &headfname, NULL, 0);
   OPTENT3('q', "quality", OPT_UINT,   &qfactor,   NULL, 0);
   OPTENT3('p', "prefix",  OPT_STRING, &prefix,    NULL, 0);
@@ -224,12 +286,6 @@ main(int argc, char **argv)
 
   /* Check for flags. */
   optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
-
-  if (helpflag)
-  {
-    pm_usage(usage);
-    return (0);
-  }
 
   if (headfname)
     header = pm_openw(headfname);
@@ -328,29 +384,7 @@ main(int argc, char **argv)
   for (i = outimg.maxval; i; i >>= 8)
     ++outimg.bytes_per_sample;
 
-  pnm_writepaminit(&outimg);
-
-  t = pnm_allocpamrow(&outimg);
-
-  for (i = 0; i < outimg.height; ++i)
-  {
-    for (j = 0; j < nfiles; ++j)
-    {
-      if (coords[j].y <= i && i < coords[j].y + imgs[j].height)
-      {
-        pnm_readpamrow(&imgs[j], t + coords[j].x);
-        if (imgs[j].depth < outimg.depth)
-          for (k = coords[j].x; k < coords[j].x + imgs[j].width; ++k)
-            for (l = imgs[j].depth; l < outimg.depth; ++l)
-              t[k][l] = t[k][imgs[j].depth - 1];
-        if (imgs[j].maxval < outimg.maxval)
-          for (k = coords[j].x; k < coords[j].x + imgs[j].width; ++k)
-            for (l = 0; l < outimg.depth; ++l)
-              t[k][l] *= outimg.maxval / imgs[j].maxval;
-      }
-    }
-    pnm_writepamrow(&outimg, t);
-  }
+  writePam(&outimg, nfiles, coords, imgs);
 
   if (datafname)
   {
@@ -401,5 +435,5 @@ main(int argc, char **argv)
   if (datafname)
     pm_close(data);
 
-  exit(0);
+  return 0;
 }

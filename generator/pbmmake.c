@@ -58,8 +58,6 @@ parseCommandLine(int argc, char ** argv,
     optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
-    if (blackOpt + whiteOpt + grayOpt == 0)
-        pm_error("You must specify -black, -white, or -gray");
     if (blackOpt + whiteOpt + grayOpt > 1)
         pm_error("You can specify only one of -black, -white, and -gray");
     
@@ -70,8 +68,7 @@ parseCommandLine(int argc, char ** argv,
     else if (grayOpt)
         cmdlineP->color = COLOR_GRAY;
     else
-        pm_error("INTERNAL ERROR.  No color option");
-
+        cmdlineP->color = COLOR_WHITE;
 
     if (argc-1 != 2)
         pm_error("Wrong number of arguments (%d).  There are two "

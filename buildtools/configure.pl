@@ -100,7 +100,7 @@ sub tempFile($) {
 #    my ($cFile, $cFileName) = tempfile("netpbmXXXX", 
 #                                       SUFFIX=>".c", 
 #                                       DIR=>File::Spec->tmpdir(),
-#                                       UNLINK=>1);
+#                                       UNLINK=>0);
     my ($suffix) = @_;
     my $fileName;
     local *file;  # For some inexplicable reason, must be local, not my
@@ -747,29 +747,52 @@ sub getInttypes($) {
                       "statement.  It must be something in <> or \"\".\n");
             } else {
                 $gotit = $TRUE;
-                if ($response ne '<inttypes.h>') {
-                    $$inttypesHeaderFileR = $response;
-                }
+                $$inttypesHeaderFileR = $response;
             }
         }
     }
 }
 
 
+sub getInt64($$) {
+
+    my ($inttypes_h, $haveInt64R) = @_;
+
+    if (defined($testCc)) {
+
+        print("(Doing test compiles to determine if you have int64 type -- " .
+              "ignore errors)\n");
+
+        my $cflags = testCflags($FALSE);
+
+        my $works;
+
+        my @cSourceCode = (
+                           "#include $inttypes_h\n",
+                           "int64_t testvar;\n"
+                           );
+            
+        testCompile($cflags, \@cSourceCode, \my $success);
+            
+        if ($success) {
+            print("You do.\n");
+            $$haveInt64R = 'Y';
+        } else {
+            print("You do not.  64-bit code won't be built.\n");
+            $$haveInt64R = 'N';
+        }
+        print("\n");
+    } else {
+        $$haveInt64R = "N";
+    }
+}
+
+
+
 # TODO: These should do test compiles to see if the headers are in the
 # default search path, both to create a default to offer and to issue a
 # warning after user has chosen.  Also test links to test the link library.
 
-# Before we had prompts for library locations, we set values based on 
-# the platform type, as follows:
-#
-#    TRU64: /usr/local1/DEC/include, /usr/local1/DEC/lib
-#    IRIX:  default                  /usr/lib32
-#                                        this goes with our -n32 option
-#    NETBSD: $(LOCALBASE)/include    $(LOCALBASE)/lib
-#            where LOCALBASE is a build-time environment variable.
-#    DARWIN: same as NETBSD
-#
 # It looks like these should all be in the default search paths and were there
 # just to override defaults in Makefile.config.in.  Since Configure now
 # creates a default of "standard search path," I'm guessing we don't need
@@ -798,7 +821,9 @@ sub getTiffLibrary($@) {
     if (defined($tifflib)) {
         my $default;
 
-        if (-d("/usr/include/libtiff")) {
+        if (-d("/usr/include/tiff")) {
+            $default = "/usr/include/tiff";
+        } elsif (-d("/usr/include/libtiff")) {
             $default = "/usr/include/libtiff";
         } else {
             $default = "default";
@@ -1469,6 +1494,8 @@ getLibTypes($platform, $subplatform, $default_target,
 
 getInttypes(\my $inttypesHeaderFile);
 
+getInt64($inttypesHeaderFile, \my $haveInt64);
+
 #******************************************************************************
 #
 #  FIND THE PREREQUISITE LIBRARIES
@@ -1890,10 +1917,13 @@ if (defined($netpbm_docurl)) {
     push(@Makefile_config, "NETPBM_DOCURL = $netpbm_docurl\n");
 }
 
-if (defined($inttypesHeaderFile)) {
+if ($inttypesHeaderFile ne '<inttypes.h>') {
     push(@Makefile_config, "INTTYPES_H = $inttypesHeaderFile\n");
 }
 
+if ($haveInt64 ne 'Y') {
+    push(@Makefile_config, "HAVE_INT64 = $haveInt64\n");
+}
 
 #******************************************************************************
 #

@@ -14,11 +14,15 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <math.h>
+
 #include "ppm.h"
 
 
+#ifdef M_PI
 #define PI M_PI
-
+#else
+#define PI 3.1415926535897932384626433832795028841971693993751
+#endif
 
 int main(int argc, char *argv[])
 {

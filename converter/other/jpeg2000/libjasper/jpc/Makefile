@@ -14,6 +14,8 @@ LIB_OBJECTS =  jpc_bs.o jpc_cs.o jpc_dec.o jpc_enc.o \
 	jpc_qmfb.o jpc_tagtree.o jpc_t1cod.o jpc_t1dec.o jpc_t1enc.o \
 	jpc_tsfb.o jpc_t2cod.o jpc_t2dec.o jpc_t2enc.o jpc_util.o
 
+MERGE_OBJECTS = empty.o
+
 all: partlist $(LIB_OBJECTS)
 
 include $(JASPERSRCDIR)/Makefile.common

@@ -12,6 +12,7 @@
 #define _BSD_SOURCE 1      /* Make sure strdup() is in string.h */
 #define _XOPEN_SOURCE 500  /* Make sure strdup() is in string.h */
 
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "ppm.h"
@@ -65,7 +66,8 @@ invRgbnorm(pixval       const rgb,
         retval = (long) ((double) rgb * 65535UL / maxval + 0.5);
         break;
     default:
-        pm_error("Internal error in invRgbnorm()");
+        pm_message("Internal error in invRgbnorm()");
+        abort();
     }
     return retval;
 }

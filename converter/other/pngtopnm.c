@@ -65,7 +65,7 @@ typedef struct _jmpbuf_wrapper {
 #  define NONE 0
 #endif
 
-enum alpha_handling {none, alpha_only, mix};
+enum alpha_handling {ALPHA_NONE, ALPHA_ONLY, ALPHA_MIX};
 
 struct cmdlineInfo {
     /* All the information the user supplied in the command line,
@@ -81,6 +81,18 @@ struct cmdlineInfo {
 };
 
 
+typedef struct pngcolor {
+/*----------------------------------------------------------------------------
+   A color in a format compatible with the PNG library.
+
+   Note that the PNG library declares types png_color and png_color_16
+   which are similar.
+-----------------------------------------------------------------------------*/
+    png_uint_16 r;
+    png_uint_16 g;
+    png_uint_16 b;
+} pngcolor;
+
 /* function prototypes */
 #ifdef __STDC__
 static png_uint_16 _get_png_val (png_byte **pp, int bit_depth);
@@ -92,10 +104,7 @@ int main (int argc, char *argv[]);
 #endif
 
 static png_uint_16 maxval, maxmaxval;
-static png_uint_16 bgr, bgg, bgb; /* background colors */
 static int verbose = FALSE;
-static enum alpha_handling alpha = none;
-const char *background;
 static float displaygamma; /* display gamma */
 static float totalgamma = -1.0;
 static int mtime;
@@ -152,11 +161,14 @@ parseCommandLine(int                 argc,
     if (alphaSpec && mixSpec)
         pm_error("You cannot specify both -alpha and -mix");
     else if (alphaSpec)
-        cmdlineP->alpha = alpha_only;
+        cmdlineP->alpha = ALPHA_ONLY;
     else if (mixSpec)
-        cmdlineP->alpha = mix;
+        cmdlineP->alpha = ALPHA_MIX;
     else
-        cmdlineP->alpha = none;
+        cmdlineP->alpha = ALPHA_NONE;
+
+    if (backgroundSpec && !mixSpec)
+        pm_error("-background is useless without -mix");
 
     if (!backgroundSpec)
         cmdlineP->background = NULL;
@@ -205,25 +217,27 @@ int bit_depth;
 
 
 static void 
-setXel(xel * const xelP, 
-       png_uint_16 const r, 
-       png_uint_16 const g, 
-       png_uint_16 const b, 
-       png_uint_16 const a) {
+setXel(xel *               const xelP, 
+       pngcolor            const foreground,
+       pngcolor            const background,
+       enum alpha_handling const alpha_handling,
+       png_uint_16         const alpha) {
 
-    if (alpha == alpha_only) {
-        PNM_ASSIGN1(*xelP, a);
+    if (alpha_handling == ALPHA_ONLY) {
+        PNM_ASSIGN1(*xelP, alpha);
     } else {
-        if ((alpha == mix) && (a != maxval)) {
-            png_uint_16 const mixR = 
-                r * (double)a / maxval + ((1.0 - (double)a / maxval) * bgr);
-            png_uint_16 const mixG = 
-                g * (double)a / maxval + ((1.0 - (double)a / maxval) * bgg);
-            png_uint_16 const mixB = 
-                b * (double)a / maxval + ((1.0 - (double)a / maxval) * bgb);
-            PPM_ASSIGN(*xelP, mixR, mixG, mixB);
+        if ((alpha_handling == ALPHA_MIX) && (alpha != maxval)) {
+            double const opacity      = (double)alpha / maxval;
+            double const transparency = 1.0 - opacity;
+
+            pngcolor mix;
+
+            mix.r = foreground.r * opacity + background.r * transparency + 0.5;
+            mix.g = foreground.g * opacity + background.g * transparency + 0.5;
+            mix.b = foreground.b * opacity + background.b * transparency + 0.5;
+            PPM_ASSIGN(*xelP, mix.r, mix.g, mix.b);
         } else
-            PPM_ASSIGN(*xelP, r, g, b);
+            PPM_ASSIGN(*xelP, foreground.r, foreground.g, foreground.b);
     }
 }
 
@@ -460,15 +474,49 @@ dump_png_info(png_info *info_ptr) {
 
 
 
-static void
-writePnm(FILE *      const ofP,
-         xelval      const maxval,
-         int         const pnm_type,
-         png_info *  const info_ptr,
-         png_byte ** const png_image) {
+static bool
+isTransparentColor(pngcolor   const color,
+                   png_info * const info_ptr,
+                   double     const totalgamma) {
+/*----------------------------------------------------------------------------
+   Return TRUE iff pixels of color 'color' are supposed to be transparent
+   everywhere they occur.  Assume it's an RGB image.
+-----------------------------------------------------------------------------*/
+    bool retval;
 
-    xel *xelrow;
-    int row;
+    if (info_ptr->valid & PNG_INFO_tRNS) {
+        const png_color_16 * const transColorP = &info_ptr->trans_values;
+    
+
+        /* There seems to be a problem here: you can't compare real
+           numbers for equality.  Also, I'm not sure the gamma
+           corrected/uncorrected color spaces are right here.  
+        */
+
+        retval = 
+            color.r == gamma_correct(transColorP->red,   totalgamma) &&
+            color.g == gamma_correct(transColorP->green, totalgamma) &&
+            color.b == gamma_correct(transColorP->blue,  totalgamma);
+    } else 
+        retval = FALSE;
+
+    return retval;
+}
+
+
+
+static void
+writePnm(FILE *              const ofP,
+         xelval              const maxval,
+         int                 const pnm_type,
+         png_info *          const info_ptr,
+         png_byte **         const png_image,
+         pngcolor            const bgColor,
+         enum alpha_handling const alpha_handling,
+         double              const totalgamma) {
+
+    xel * xelrow;
+    unsigned int row;
 
     if (verbose)
         pm_message ("writing a %s file (maxval=%u)",
@@ -489,51 +537,67 @@ writePnm(FILE *      const ofP,
 
         png_pixelP = &png_image[row][0];  /* initial value */
         for (col = 0; col < info_ptr->width; ++col) {
-            png_uint_16 const c = get_png_val(png_pixelP);
             switch (info_ptr->color_type) {
-            case PNG_COLOR_TYPE_GRAY:
-                setXel(&xelrow[col], c, c, c,
+            case PNG_COLOR_TYPE_GRAY: {
+                pngcolor fgColor;
+                fgColor.r = fgColor.g = fgColor.b = get_png_val(png_pixelP);
+                setXel(&xelrow[col], fgColor, bgColor, alpha_handling,
                        ((info_ptr->valid & PNG_INFO_tRNS) &&
-                        (c == gamma_correct(info_ptr->trans_values.gray,
-                                            totalgamma))) ?
+                        (fgColor.r == 
+                         gamma_correct(info_ptr->trans_values.gray,
+                                       totalgamma))) ?
                        0 : maxval);
-                break;
-
-            case PNG_COLOR_TYPE_GRAY_ALPHA: {
-                png_uint_16 const a = get_png_val(png_pixelP);
-                setXel(&xelrow[col], c, c, c, a);
             }
             break;
 
-            case PNG_COLOR_TYPE_PALETTE:
-                setXel(&xelrow[col], info_ptr->palette[c].red,
-                       info_ptr->palette[c].green, 
-                       info_ptr->palette[c].blue,
-                       (info_ptr->valid & PNG_INFO_tRNS) &&
-                       c < info_ptr->num_trans ?
-                       info_ptr->trans[c] : maxval);
-                break;
+            case PNG_COLOR_TYPE_GRAY_ALPHA: {
+                pngcolor fgColor;
+                png_uint_16 alpha;
 
+                fgColor.r = fgColor.g = fgColor.b = get_png_val(png_pixelP);
+                alpha = get_png_val(png_pixelP);
+                setXel(&xelrow[col], fgColor, bgColor, alpha_handling, alpha);
+            }
+            break;
+
+            case PNG_COLOR_TYPE_PALETTE: {
+                png_uint_16 const index        = get_png_val(png_pixelP);
+                png_color   const paletteColor = info_ptr->palette[index];
+
+                pngcolor fgColor;
+
+                fgColor.r = paletteColor.red;
+                fgColor.g = paletteColor.green;
+                fgColor.b = paletteColor.blue;
+
+                setXel(&xelrow[col], fgColor, bgColor, alpha_handling,
+                       (info_ptr->valid & PNG_INFO_tRNS) &&
+                       index < info_ptr->num_trans ?
+                       info_ptr->trans[index] : maxval);
+            }
+            break;
+                
             case PNG_COLOR_TYPE_RGB: {
-                png_uint_16 const c2 = get_png_val(png_pixelP);
-                png_uint_16 const c3 = get_png_val(png_pixelP);
-                setXel(&xelrow[col], c, c2, c3,
-                       ((info_ptr->valid & PNG_INFO_tRNS) &&
-                        (c == gamma_correct(info_ptr->trans_values.red,
-                                            totalgamma)) &&
-                        (c2 == gamma_correct(info_ptr->trans_values.green,
-                                             totalgamma)) &&
-                        (c3 == gamma_correct(info_ptr->trans_values.blue,
-                                             totalgamma))) ?
+                pngcolor fgColor;
+
+                fgColor.r = get_png_val(png_pixelP);
+                fgColor.g = get_png_val(png_pixelP);
+                fgColor.b = get_png_val(png_pixelP);
+                setXel(&xelrow[col], fgColor, bgColor, alpha_handling,
+                       isTransparentColor(fgColor, info_ptr, totalgamma) ?
                        0 : maxval);
             }
-                break;
+            break;
 
             case PNG_COLOR_TYPE_RGB_ALPHA: {
-                png_uint_16 const c2 = get_png_val(png_pixelP);
-                png_uint_16 const c3 = get_png_val(png_pixelP);
-                png_uint_16 const a = get_png_val(png_pixelP);
-                setXel(&xelrow[col], c, c2, c3, a);
+                pngcolor fgColor;
+                png_uint_16 alpha;
+
+                fgColor.r = get_png_val(png_pixelP);
+                fgColor.g = get_png_val(png_pixelP);
+                fgColor.b = get_png_val(png_pixelP);
+                alpha     = get_png_val(png_pixelP);
+                setXel(&xelrow[col], fgColor, bgColor, alpha_handling, alpha);
             }
             break;
 
@@ -550,9 +614,77 @@ writePnm(FILE *      const ofP,
 
 #define SIG_CHECK_SIZE 4
 
+static void
+getBackgroundColor(png_info *        const info_ptr,
+                   const char *      const requestedColor,
+                   float             const totalgamma,
+                   struct pngcolor * const bgColorP) {
+/*----------------------------------------------------------------------------
+   Figure out what the background color should be.  If the user requested
+   a particular color ('requestedColor' not null), that's the one.
+   Otherwise, if the PNG specifies a background color, that's the one.
+   And otherwise, it's white.
+-----------------------------------------------------------------------------*/
+    if (requestedColor) {
+        /* Background was specified from the command-line; we always
+           use that.  I chose to do no gamma-correction in this case;
+           which is a bit arbitrary.  
+        */
+        pixel const backcolor = ppm_parsecolor(requestedColor, maxval);
+        switch (info_ptr->color_type) {
+        case PNG_COLOR_TYPE_GRAY:
+        case PNG_COLOR_TYPE_GRAY_ALPHA:
+            bgColorP->r = bgColorP->g = bgColorP->b = PNM_GET1(backcolor);
+            break;
+        case PNG_COLOR_TYPE_PALETTE:
+        case PNG_COLOR_TYPE_RGB:
+        case PNG_COLOR_TYPE_RGB_ALPHA:
+            bgColorP->r = PPM_GETR(backcolor);
+            bgColorP->g = PPM_GETG(backcolor);
+            bgColorP->b = PPM_GETB(backcolor);
+            break;
+        }
+    } else if (info_ptr->valid & PNG_INFO_bKGD) {
+        /* didn't manage to get libpng to work (bugs?) concerning background
+           processing, therefore we do our own.
+        */
+        switch (info_ptr->color_type) {
+        case PNG_COLOR_TYPE_GRAY:
+        case PNG_COLOR_TYPE_GRAY_ALPHA:
+            bgColorP->r = bgColorP->g = bgColorP->b = 
+                gamma_correct(info_ptr->background.gray, totalgamma);
+            break;
+        case PNG_COLOR_TYPE_PALETTE: {
+            png_color const rawBgcolor = 
+                info_ptr->palette[info_ptr->background.index];
+            bgColorP->r = gamma_correct(rawBgcolor.red, totalgamma);
+            bgColorP->g = gamma_correct(rawBgcolor.green, totalgamma);
+            bgColorP->b = gamma_correct(rawBgcolor.blue, totalgamma);
+        }
+        break;
+        case PNG_COLOR_TYPE_RGB:
+        case PNG_COLOR_TYPE_RGB_ALPHA: {
+            png_color_16 const rawBgcolor = info_ptr->background;
+            
+            bgColorP->r = gamma_correct(rawBgcolor.red,   totalgamma);
+            bgColorP->g = gamma_correct(rawBgcolor.green, totalgamma);
+            bgColorP->b = gamma_correct(rawBgcolor.blue,  totalgamma);
+        }
+        break;
+        }
+    } else 
+        /* when no background given, we use white [from version 2.37] */
+        bgColorP->r = bgColorP->g = bgColorP->b = maxval;
+}
+
+
+
 static void 
-convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
-{
+convertpng (FILE *             const ifp, 
+            FILE *             const tfp, 
+            struct cmdlineInfo const cmdline,
+            int *              const errorlevelP) {
+
   unsigned char sig_buf [SIG_CHECK_SIZE];
   png_struct *png_ptr;
   png_info *info_ptr;
@@ -562,7 +694,7 @@ convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
   int pnm_type;
   int i;
   int trans_mix;
-  pixel backcolor;
+  pngcolor bgColor;
 
   /* these variables are declared static because gcc wasn't kidding
    * about "variable XXX might be clobbered by `longjmp' or `vfork'"
@@ -652,11 +784,14 @@ convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
       if (displaygamma != info_ptr->gamma) {
         png_set_gamma (png_ptr, displaygamma, info_ptr->gamma);
 	totalgamma = (double) info_ptr->gamma * (double) displaygamma;
-	/* in case of gamma-corrections, sBIT's as in the PNG-file are not valid anymore */
+	/* in case of gamma-corrections, sBIT's as in the PNG-file are not
+       valid anymore 
+    */
 	info_ptr->valid &= ~PNG_INFO_sBIT;
-        if (verbose)
-          pm_message ("image gamma is %4.2f, converted for display gamma of %4.2f",
-                    info_ptr->gamma, displaygamma);
+    if (verbose)
+        pm_message("image gamma is %4.2f, "
+                   "converted for display gamma of %4.2f",
+                   info_ptr->gamma, displaygamma);
       }
     } else {
       if (displaygamma != info_ptr->gamma) {
@@ -664,8 +799,9 @@ convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
 	totalgamma = (double) displaygamma;
 	info_ptr->valid &= ~PNG_INFO_sBIT;
 	if (verbose)
-	  pm_message ("image gamma assumed 1.0, converted for display gamma of %4.2f",
-		      displaygamma);
+	  pm_message("image gamma assumed 1.0, "
+                 "converted for display gamma of %4.2f",
+                 displaygamma);
       }
     }
   }
@@ -679,8 +815,8 @@ convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
      solid and fully transparent is used */
 
   if (info_ptr->valid & PNG_INFO_sBIT) {
-    switch (alpha) {
-      case mix:
+    switch (cmdline.alpha) {
+      case ALPHA_MIX:
         if (info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA ||
             info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA)
           break;
@@ -698,13 +834,13 @@ convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
 
         /* else fall though to normal case */
 
-      case none:
+      case ALPHA_NONE:
         if ((info_ptr->color_type == PNG_COLOR_TYPE_PALETTE ||
              info_ptr->color_type == PNG_COLOR_TYPE_RGB ||
              info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA) &&
             (info_ptr->sig_bit.red != info_ptr->sig_bit.green ||
              info_ptr->sig_bit.red != info_ptr->sig_bit.blue) &&
-            alpha == none) {
+            cmdline.alpha == ALPHA_NONE) {
 	  pm_message ("different bit depths for color channels not supported");
 	  pm_message ("writing file with %d bit resolution", info_ptr->bit_depth);
 	  *errorlevelP = PNMTOPNG_WARNING_LEVEL;
@@ -745,7 +881,7 @@ convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
         }
         break;
 
-      case alpha_only:
+      case ALPHA_ONLY:
         if ((info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA ||
              info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA) && 
 	    (info_ptr->sig_bit.gray < info_ptr->bit_depth)) {
@@ -761,49 +897,7 @@ convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
       }
   }
 
-  /* didn't manage to get libpng to work (bugs?) concerning background */
-  /* processing, therefore we do our own using bgr, bgg and bgb        */
-  if (info_ptr->valid & PNG_INFO_bKGD)
-    switch (info_ptr->color_type) {
-      case PNG_COLOR_TYPE_GRAY:
-      case PNG_COLOR_TYPE_GRAY_ALPHA:
-        bgr = bgg = bgb = gamma_correct (info_ptr->background.gray, totalgamma);
-        break;
-      case PNG_COLOR_TYPE_PALETTE:
-        bgr = gamma_correct (info_ptr->palette[info_ptr->background.index].red, totalgamma);
-        bgg = gamma_correct (info_ptr->palette[info_ptr->background.index].green, totalgamma);
-        bgb = gamma_correct (info_ptr->palette[info_ptr->background.index].blue, totalgamma);
-        break;
-      case PNG_COLOR_TYPE_RGB:
-      case PNG_COLOR_TYPE_RGB_ALPHA:
-        bgr = gamma_correct (info_ptr->background.red, totalgamma);
-        bgg = gamma_correct (info_ptr->background.green, totalgamma);
-        bgb = gamma_correct (info_ptr->background.blue, totalgamma);
-        break;
-    }
-  else
-    /* when no background given, we use white [from version 2.37] */
-    bgr = bgg = bgb = maxval;
-
-  /* but if background was specified from the command-line, we always use that	*/
-  /* I chose to do no gamma-correction in this case; which is a bit arbitrary	*/
-  if (background)
-  {
-    backcolor = ppm_parsecolor (background, maxval);
-    switch (info_ptr->color_type) {
-      case PNG_COLOR_TYPE_GRAY:
-      case PNG_COLOR_TYPE_GRAY_ALPHA:
-        bgr = bgg = bgb = PNM_GET1 (backcolor);
-        break;
-      case PNG_COLOR_TYPE_PALETTE:
-      case PNG_COLOR_TYPE_RGB:
-      case PNG_COLOR_TYPE_RGB_ALPHA:
-        bgr = PPM_GETR (backcolor);
-        bgg = PPM_GETG (backcolor);
-        bgb = PPM_GETB (backcolor);
-        break;
-    }
-  }
+  getBackgroundColor(info_ptr, cmdline.background, totalgamma, &bgColor);
 
   png_read_image (png_ptr, png_image);
   png_read_end (png_ptr, info_ptr);
@@ -832,7 +926,7 @@ convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
     }
   }
 
-  if (alpha == alpha_only) {
+  if (cmdline.alpha == ALPHA_ONLY) {
     if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
         info_ptr->color_type == PNG_COLOR_TYPE_RGB) {
       pnm_type = PBM_TYPE;
@@ -881,7 +975,8 @@ convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
     maxmaxval = PPM_OVERALLMAXVAL;
   else maxmaxval = maxval;
 
-  writePnm(stdout, maxval, pnm_type, info_ptr, png_image);
+  writePnm(stdout, maxval, pnm_type, info_ptr, png_image, bgColor, 
+           cmdline.alpha, totalgamma);
 
   fflush(stdout);
   for (y = 0 ; y < info_ptr->height ; y++)
@@ -892,7 +987,9 @@ convertpng (FILE * const ifp, FILE * const tfp, int * const errorlevelP)
 
 
 
-int main(int argc, char *argv[]) {
+int 
+main(int argc, char *argv[]) {
+
     struct cmdlineInfo cmdline;
     FILE *ifp, *tfp;
     int errorlevel;
@@ -902,8 +999,6 @@ int main(int argc, char *argv[]) {
     parseCommandLine(argc, argv, &cmdline);
 
     verbose = cmdline.verbose;
-    alpha = cmdline.alpha;
-    background = cmdline.background;
     displaygamma = cmdline.gamma;
     mtime = cmdline.time;
 
@@ -914,7 +1009,7 @@ int main(int argc, char *argv[]) {
     else
         tfp = NULL;
 
-    convertpng (ifp, tfp, &errorlevel);
+    convertpng (ifp, tfp, cmdline, &errorlevel);
 
     if (tfp)
         pm_close(tfp);

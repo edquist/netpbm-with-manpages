@@ -16,12 +16,6 @@
   2) For multiply/divide, give option of simply changing the maxval and
   leaving the raster alone.
 
-  3) Add a -map option that specifies another PAM image to define an
-  arbitrary mapping function.  The map PAM would be have depth one and height
-  one and width equal to the maxval of the input image.  The value of 
-  Column C in the map PAM would be the value in the output where the input
-  contains the value C.
-
 ******************************************************************************/
 
 #include "pam.h"
@@ -137,6 +131,16 @@ applyFunction(struct cmdlineInfo const cmdline,
               tuple *            const inputRow,
               tuple *            const outputRow) {
 
+    float const oneOverDivisor = 1/cmdline.u.divisor;
+        /* In my experiments, the compiler couldn't figure out that
+           1/cmdline.u.divisor is a constant and instead recomputed it
+           for each and every pixel.  division is slower than
+           multiplication, so we want to multiply by
+           1/cmdline.u.divisor instead of divide by cmdline.u.divisor,
+           so we compute that here.  Note that if the function isn't
+           divide, both cmdline.u.divisor and oneOverDivisor are
+           meaningless.  
+        */
     int col;
 
     for (col = 0; col < inpam.width; ++col) {
@@ -150,13 +154,13 @@ applyFunction(struct cmdlineInfo const cmdline,
                 outSample = ROUNDU(inSample * cmdline.u.multiplier);
                 break;
             case FN_DIVIDE:
-                outSample = ROUNDU(inSample / cmdline.u.divisor);
+                outSample = ROUNDU(inSample * oneOverDivisor);
                 break;
             case FN_ADD:
-                outSample = MAX(0, inSample + cmdline.u.adder);
+                outSample = MAX(0, (long)inSample + cmdline.u.adder);
                 break;
             case FN_SUBTRACT:
-                outSample = MAX(0, inSample - cmdline.u.subtractor);
+                outSample = MAX(0, (long)inSample - cmdline.u.subtractor);
                 break;
             case FN_MAX:
                 outSample = MAX(inSample, cmdline.u.min);

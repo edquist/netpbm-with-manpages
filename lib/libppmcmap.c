@@ -213,9 +213,9 @@ computecolorhash(pixel ** const pixels,
 
 
 colorhash_table
-ppm_computecolorhash( pixel ** const pixels, 
-                      const int cols, const int rows, 
-                      const int maxcolors, int * const colorsP ) {
+ppm_computecolorhash(pixel ** const pixels, 
+                     const int cols, const int rows, 
+                     const int maxcolors, int * const colorsP) {
 
     return computecolorhash(pixels, cols, rows, maxcolors, colorsP, 
                             NULL, 0, 0);

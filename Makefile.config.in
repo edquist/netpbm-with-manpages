@@ -76,6 +76,12 @@ INTTYPES_H = <inttypes.h>
 # The automatically generated Netpbm version:
 #INTTYPES_H = "inttypes_netpbm.h"
 
+# HAVE_INT64 tells whether, assuming you include the header indicated by
+# INTTYPES_H, you have the int64_t type and related stuff.  (If you don't
+# the build will omit certain code that does 64 bit computations).
+HAVE_INT64 = Y
+#HAVE_INT64 = N
+
 # CC and LD are for building the Netpbm programs, which are not necessarily
 # intended to run on the same system on which Make is running.  But when we 
 # build a build tool such as Libopt, it is meant to run only on the same 
@@ -252,6 +258,10 @@ LDRELOC = NONE
 # copy of Pbmtext used 16K less real memory when built with -fpic than
 # when built without.  2001.06.02.
 
+# We have seen -fPIC required on IA64 and AMD64 machines (GNU
+# compiler/linker).  Build-time linking fails without it.  I don't
+# know why -- history seems to be repeating itself.  2005.02.23.
+
 CFLAGS_SHLIB = 
 # Solaris or SunOS with gcc, and NetBSD:
 #CFLAGS_SHLIB = -fpic
@@ -334,13 +344,15 @@ TIFFHDR_DIR =
 #TIFFLIB = /usr/local1/DEC/lib/libtiff.so
 #TIFFHDR_DIR = /usr/local1/DEC/include
 
-# If your Tiff library depends on libraries other than libc and libm, 
-# put the required linker options here.
-TIFFLIB_LDFLAGS =
-# John Milton <jmilton@fundsxpress.com> in September 2000 and
-# John Bartelt <bartelt@SLAC.Stanford.EDU> in August 2002 reported
-# needing libz with libtiff 3.5.5 (with and without LZW patch):
-#TIFFLIB_LDFLAGS = -lz
+# Some TIFF libraries do Jpeg and/or Z (flate) compression and thus any
+# program linked with the TIFF library needs a Jpeg and/or Z library.
+# Some TIFF libraries have such library statically linked in, but others
+# need it to be dynamically linked at program load time.
+# Make this 'N' if youf TIFF library doesn't need such dynamic linking.
+# As of 2005.01, the most usual build of the TIFF library appears to require
+# both.
+TIFFLIB_NEEDS_JPEG = Y
+TIFFLIB_NEEDS_Z = Y
 
 # The JPEG library.  See above.  If you want to build the jpeg
 # converters you must have the jpeg library already installed.
@@ -405,6 +417,11 @@ JBIGHDR_DIR = $(SRCDIR)/converter/other/jbig
 # The Jasper JPEG-2000 image compression library (aka JasPer):
 JASPERLIB = $(INTERNAL_JASPERLIB)
 JASPERHDR_DIR = $(INTERNAL_JASPERHDR_DIR)
+# JASPERDEPLIBS is the libraries (-l options or file names) on which
+# The Jasper library depends -- i.e. what you have to link into any
+# executable that links in the Jasper library.
+JASPERDEPLIBS =
+#JASPERDEPLIBS = -ljpeg
 
 # And the Utah Raster Toolkit (aka URT aka RLE) library:
 
@@ -429,7 +446,7 @@ OMIT_NETWORK =
 #DJGPP/Windows, Tru64:
 #   (there's some minor header problem that prevents network functions from 
 #   building on Tru64 2000.10.06)
-#OMIT_NETWORK = Y
+#OMIT_NETWORK = y
 
 # These are -l options to link in the network libraries.  Often, these are
 # built into the standard C library, so this can be null.  This is irrelevant

@@ -1,14 +1,19 @@
-/* pnmtopalm.c - read a portable pixmap and write a Palm Tbmp file
+/* pnmtopalm.c - read a PNM image and write a Palm Bitmap file
  *
- * Program originally ppmtoTbmp.c by Ian Goldberg <iang@cs.berkeley.edu>
+ * Inspired by and using methods from ppmtoTbmp.c by Ian Goldberg
+ * <iang@cs.berkeley.edu>, which was based on ppmtopuzz.c by Jef
+ * Poskanzer, from the netpbm-1mar1994 package.
  *
- * Mods for multiple bits per pixel by George Caswell 
- * <tetsujin@sourceforge.net>
- *  and Bill Janssen <bill@janssen.org>
- * 
+ * Mods for multiple bits per pixel were added to ppmtoTbmp.c by
+ * George Caswell <tetsujin@sourceforge.net> and Bill Janssen
+ * <bill@janssen.org>.
+ *
+ * Major fixes and new capability added by Paul Bolle <pebolle@tiscali.nl>
+ * in late 2004 / early 2005.
+ *
  * See LICENSE file for licensing information.
  *
- * Based on ppmtopuzz.c by Jef Poskanzer, from the netpbm-1mar1994 package.
+ *  
  */
 
 #include <stdio.h>
@@ -20,26 +25,28 @@
 #include "shhopt.h"
 #include "mallocvar.h"
 
+enum compressionType {COMP_NONE, COMP_SCANLINE, COMP_RLE, COMP_PACKBITS};
+
 struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
     const char *inputFilespec;  /* Filespecs of input files */
-    char *transparent;    /* -transparent value.  Null if unspec */
-    unsigned int depth;     /* -depth value.  0 if unspec */
-    unsigned int maxdepth;     /* -maxdepth value.  0 if unspec */
-    unsigned int rle_compression;
-    unsigned int scanline_compression;
+    char *transparent;          /* -transparent value.  Null if unspec */
+    unsigned int depth;         /* -depth value.  0 if unspec */
+    unsigned int maxdepth;      /* -maxdepth value.  0 if unspec */
+    enum compressionType compression;
     unsigned int verbose;
     unsigned int colormap;
-    unsigned int offset;
+    unsigned int offset;        /* -offset specified */
+    unsigned int density;       /* screen density */
+    unsigned int withdummy;
 };
 
 
 
 static void
-parseCommandLine(int argc, char ** argv,
-                 struct cmdline_info *cmdlineP) {
+parseCommandLine(int argc, char ** argv, struct cmdline_info *cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
@@ -48,7 +55,8 @@ parseCommandLine(int argc, char ** argv,
     optEntry *option_def;
     unsigned int option_def_index;
 
-    unsigned int transSpec, depthSpec, maxdepthSpec;
+    unsigned int transSpec, depthSpec, maxdepthSpec, densitySpec;
+    unsigned int scanline_compression, rle_compression, packbits_compression;
 
     MALLOCARRAY_NOFAIL(option_def, 100);
 
@@ -59,16 +67,22 @@ parseCommandLine(int argc, char ** argv,
             &cmdlineP->depth,       &depthSpec, 0);
     OPTENT3(0, "maxdepth",         OPT_UINT, 
             &cmdlineP->maxdepth,    &maxdepthSpec, 0);
-    OPTENT3(0, "rle_compression",  OPT_FLAG, 
-            NULL,                   &cmdlineP->rle_compression, 0);
     OPTENT3(0, "scanline_compression", OPT_FLAG, 
-            NULL,                   &cmdlineP->scanline_compression, 0);
+            NULL,                   &scanline_compression, 0);
+    OPTENT3(0, "rle_compression",  OPT_FLAG, 
+            NULL,                   &rle_compression, 0);
+    OPTENT3(0, "packbits_compression", OPT_FLAG, 
+            NULL,                   &packbits_compression, 0);
     OPTENT3(0, "verbose",          OPT_FLAG, 
             NULL,                   &cmdlineP->verbose, 0);
     OPTENT3(0, "colormap",         OPT_FLAG, 
             NULL,                   &cmdlineP->colormap, 0);
     OPTENT3(0, "offset",           OPT_FLAG, 
             NULL,                   &cmdlineP->offset, 0);
+    OPTENT3(0, "density",          OPT_UINT, 
+            &cmdlineP->density,     &densitySpec, 0);
+    OPTENT3(0, "withdummy",        OPT_FLAG, 
+            NULL,                   &cmdlineP->withdummy, 0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE; /* We have some short (old-fashioned) options */
@@ -85,6 +99,7 @@ parseCommandLine(int argc, char ** argv,
                      "1, 2, 4, 8, and 16", cmdlineP->depth);
     } else
         cmdlineP->depth = 0;
+
     if (maxdepthSpec) {
         if (cmdlineP->maxdepth != 1 && cmdlineP->maxdepth != 2 
             && cmdlineP->maxdepth != 4 && cmdlineP->maxdepth != 8
@@ -102,11 +117,42 @@ parseCommandLine(int argc, char ** argv,
     if (!transSpec)
         cmdlineP->transparent = NULL;
 
-    if (cmdlineP->offset &&
-        (cmdlineP->rle_compression || cmdlineP->scanline_compression))
-        pm_error("You can't specify -offset with -rle_compression or "
-                 "-scanline_compression."); 
+    if (densitySpec) {
+        if (cmdlineP->density != PALM_DENSITY_LOW &&
+            cmdlineP->density != PALM_DENSITY_ONEANDAHALF &&
+            cmdlineP->density != PALM_DENSITY_DOUBLE &&
+            cmdlineP->density != PALM_DENSITY_TRIPLE &&
+            cmdlineP->density != PALM_DENSITY_QUADRUPLE)
+            pm_error("Invalid value for -density: %d.  Valid values are "
+                     "%d, %d, %d, %d and %d.", cmdlineP->density, 
+                     PALM_DENSITY_LOW, PALM_DENSITY_ONEANDAHALF,
+                     PALM_DENSITY_DOUBLE, PALM_DENSITY_TRIPLE,
+                     PALM_DENSITY_QUADRUPLE);
+    } else
+        cmdlineP->density = PALM_DENSITY_LOW;
 
+    if (cmdlineP->density != PALM_DENSITY_LOW && cmdlineP->withdummy)
+            pm_error("You can't specify -withdummy with -density value %u.  "
+                     "It is valid only with low density (%u)",
+                     cmdlineP->density, PALM_DENSITY_LOW);
+
+    if (cmdlineP->withdummy && !cmdlineP->offset)
+        pm_error("-withdummy does not make sense without -offset");
+
+    if (scanline_compression + rle_compression + packbits_compression > 1)
+        pm_error("You may specify only one of -scanline_compression, "
+                 "-rle_compression, and -packbits_compression");
+    else {
+        if (scanline_compression)
+            cmdlineP->compression = COMP_SCANLINE;
+        else if (rle_compression)
+            cmdlineP->compression = COMP_RLE;
+        else if (packbits_compression)
+            cmdlineP->compression = COMP_PACKBITS;
+        else
+            cmdlineP->compression = COMP_NONE;
+    }
+        
     if (argc-1 > 1)
         pm_error("This program takes at most 1 argument: the file name.  "
                  "You specified %d", argc-1);
@@ -180,8 +226,8 @@ determinePalmFormat(unsigned int   const cols,
            colormap; otherwise we will assume that the colors have been
            mapped to the default Palm colormap by appropriate use of
            pnmquant.  We try for 8-bit color first, since it works on
-           more PalmOS devices. */
-
+           more PalmOS devices. 
+        */
         if ((specified_bpp == 16) || 
             (specified_bpp == 0 && max_bpp == 16)) {
             /* we do the 16-bit direct color */
@@ -194,7 +240,7 @@ determinePalmFormat(unsigned int   const cols,
             *bppP = 8;
             if (((specified_bpp != 0) && (specified_bpp != 8)) ||
                 ((max_bpp != 0) && (max_bpp < 8)))
-                pm_error("Must use depth of 8 for color pixmap without "
+                pm_error("Must use depth of 8 for color Palm Bitmap without "
                          "custom color table.");
             *directColorP = FALSE;
             if (verbose)
@@ -225,6 +271,7 @@ determinePalmFormat(unsigned int   const cols,
         pm_error("unknown format 0x%x on input file\n", (unsigned) format);
     }
 }
+
 
 
 static const char * 
@@ -272,72 +319,199 @@ findTransparentColor(char *         const colorSpec,
 
 
 
-static void
-writeHeader(unsigned int const cols,
-            unsigned int const rows,
-            unsigned int const rowbytes,
-            unsigned int const bpp,
-            bool         const transparent,
-            unsigned int const transindex,
-            bool         const rleCompression,
-            bool         const scanlineCompression,
-            bool         const colormap,
-            bool         const directColor,
-            unsigned int const nextDepthOffset) {
+static unsigned int
+bitmapVersion(unsigned int         const bpp,
+              bool                 const colormap,
+              bool                 const transparent,
+              enum compressionType const compression,
+              unsigned int         const density) {
 /*----------------------------------------------------------------------------
-   Write the Tbmp header.  This is 16 bytes; it does not include
-   colormap.
+   Return the version number of the oldest version that can represent
+   the specified attributes.
+-----------------------------------------------------------------------------*/
+    unsigned int version;
+    /* we need Version 1 if we use more than 1 bpp,
+       Version 2 if we use compression or transparency,
+       Version 3 if density is 108 or higher
+    */
+    if (density > PALM_DENSITY_LOW)
+        version = 3;
+    else if (transparent || compression != COMP_NONE)
+        version = 2;
+    else if (bpp > 1 || colormap)
+        version = 1;
+    else
+        version = 0;
+
+    return version;
+}
+
+
+
+static void
+writeCommonHeader(unsigned int         const cols,
+                  unsigned int         const rows,
+                  unsigned int         const rowbytes,
+                  enum compressionType const compression,
+                  bool                 const colormap,
+                  bool                 const transparent,
+                  bool                 const directColor,
+                  unsigned int         const bpp,
+                  unsigned int         const version) {
+/*----------------------------------------------------------------------------
+   Write the first 10 bytes of the Palm Bitmap header.
+   These are common to all encodings (versions 0, 1, 2 and 3).
 -----------------------------------------------------------------------------*/
     unsigned short flags;
-    int version;
-
-    flags = 0;  /* initial value */
-    if (transparent)
-        flags |= PALM_HAS_TRANSPARENCY_FLAG;
-    if (colormap)
-        flags |= PALM_HAS_COLORMAP_FLAG;
-    if (rleCompression || scanlineCompression)
-        flags |= PALM_IS_COMPRESSED_FLAG;
-    if (directColor)
-        flags |= PALM_DIRECT_COLOR;
 
     if (cols > USHRT_MAX)
-        pm_error("Too many columns for Palm pixmap: %u", cols);
+        pm_error("Too many columns for Palm Bitmap: %u", cols);
     pm_writebigshort(stdout, cols);    /* width */
     if (rows > USHRT_MAX)
-        pm_error("Too many columns for Palm pixmap: %u", rows);
+        pm_error("Too many columns for Palm Bitmap: %u", rows);
     pm_writebigshort(stdout, rows);    /* height */
-    if (rows > USHRT_MAX)
-        pm_error("Too many bytes per row for Palm pixmap: %u", rowbytes);
+    if (rowbytes > USHRT_MAX)
+        pm_error("Too many bytes per row for Palm Bitmap: %u", rowbytes);
     pm_writebigshort(stdout, rowbytes);
+
+    flags = 0;  /* initial value */
+    if (compression != COMP_NONE)
+        flags |= PALM_IS_COMPRESSED_FLAG;
+    if (colormap)
+        flags |= PALM_HAS_COLORMAP_FLAG;
+    if (transparent)
+        flags |= PALM_HAS_TRANSPARENCY_FLAG;
+    if (directColor)
+        flags |= PALM_DIRECT_COLOR_FLAG;
     pm_writebigshort(stdout, flags);
     assert(bpp <= UCHAR_MAX);
     fputc(bpp, stdout);
 
-    /* we need to mark this as version 1 if we use more than 1 bpp,
-       version 2 if we use compression or transparency 
-    */
-
-    version = (transparent || rleCompression || scanlineCompression) ? 
-        2 : (((bpp > 1) || colormap) ? 1 : 0);
     fputc(version, stdout);
+}
 
+
+
+static unsigned char 
+compressionFieldValue(enum compressionType const compression) {
+
+    unsigned char retval;
+
+    switch (compression) {
+    case COMP_SCANLINE:
+        retval = PALM_COMPRESSION_SCANLINE;
+        break;
+    case COMP_RLE:
+        retval = PALM_COMPRESSION_RLE;
+        break;
+    case COMP_PACKBITS:
+        retval = PALM_COMPRESSION_PACKBITS;
+        break;
+    case COMP_NONE:
+        retval = 0x00;  /* empty */
+        break;
+    }
+    return retval;
+}
+
+
+
+static void
+writeRemainingHeaderLow(unsigned int         const nextDepthOffset,
+                        unsigned int         const transindex,
+                        enum compressionType const compression,
+                        unsigned int         const bpp) {
+/*----------------------------------------------------------------------------
+   Write last 6 bytes of a low density Palm Bitmap header. 
+-----------------------------------------------------------------------------*/
     if (nextDepthOffset > USHRT_MAX)
-        pm_error("Image too large for Palm pixmap");
+        pm_error("Image too large for Palm Bitmap");
 
     pm_writebigshort(stdout, nextDepthOffset);
 
-    assert(transindex <= UCHAR_MAX);
-    fputc(transindex, stdout);  /* transparent index */
+    if (bpp != 16) {
+        assert(transindex <= UCHAR_MAX);
+        fputc(transindex, stdout);    /* transparent index */
+    } else
+        fputc(0, stdout);    /* the DirectInfoType will hold this info */
+    
+    fputc(compressionFieldValue(compression), stdout);
 
-    if (rleCompression)
-        fputc(PALM_COMPRESSION_RLE, stdout);
-    else if (scanlineCompression)
-        fputc(PALM_COMPRESSION_SCANLINE, stdout);
+    pm_writebigshort(stdout, 0);  /* reserved by Palm */
+}
+
+
+
+static void
+writeRemainingHeaderHigh(unsigned int         const bpp,
+                         enum compressionType const compression,
+                         unsigned int         const density,
+                         xelval               const maxval,
+                         bool                 const transparent,
+                         xel                  const transcolor,
+                         unsigned int         const transindex,
+                         unsigned int         const nextBitmapOffset) {
+/*----------------------------------------------------------------------------
+   Write last 16 bytes of a high density Palm Bitmap header. 
+-----------------------------------------------------------------------------*/
+    if ((nextBitmapOffset >> 31) > 1)
+        pm_error("Image too large for Palm Bitmap.  nextBitmapOffset "
+            "value doesn't fit in 4 bytes");
+
+    fputc(0x18, stdout); /* size of this high density header */
+
+    if (bpp != 16)
+        fputc(PALM_FORMAT_INDEXED, stdout);
     else
-        fputc(PALM_COMPRESSION_NONE, stdout);
+        fputc(PALM_FORMAT_565, stdout);
 
-    pm_writebigshort(stdout, 0);   /* reserved by Palm */
+    fputc(0x00, stdout); /* unused */
+
+    fputc(compressionFieldValue(compression), stdout);
+
+    pm_writebigshort(stdout, density);
+
+    if (transparent) {
+        if (bpp == 16) {
+            /* Blind guess here */
+            fputc(0, stdout);
+            fputc((PPM_GETR(transcolor) * 255) / maxval, stdout);
+            fputc((PPM_GETG(transcolor) * 255) / maxval, stdout);
+            fputc((PPM_GETB(transcolor) * 255) / maxval, stdout);
+        } else {
+            assert(transindex <= UCHAR_MAX);
+            fputc(0, stdout);
+            fputc(0, stdout);
+            fputc(0, stdout);
+            fputc(transindex, stdout);   /* transparent index */
+        }
+    } else
+        pm_writebiglong(stdout, 0);
+
+    pm_writebiglong(stdout, nextBitmapOffset);
+}
+
+
+
+static void
+writeDummy() {
+/*----------------------------------------------------------------------------
+   Write a dummy Palm Bitmap header.  This is a 16 byte header, of
+   type version 1 and with (only) pixelSize set to 0xFF.
+
+   An old viewer will see this as invalid due to the pixelSize, and stop
+   reading the stream.  A new viewer will recognize this for what it is
+   (a dummy header designed to stop old viewers from reading further in
+   the stream) and continue reading the stream.  Presumably, what follows
+   in the stream is understandable by a new viewer, but would confuse an
+   old one.
+-----------------------------------------------------------------------------*/
+    pm_writebiglong(stdout, 0x00);
+    pm_writebiglong(stdout, 0x00);
+    fputc(0xFF, stdout);               /* pixelSize */
+    fputc(0x01, stdout);               /* version */
+    pm_writebigshort(stdout, 0x00); 
+    pm_writebiglong(stdout, 0x00);
 }
 
 
@@ -349,7 +523,8 @@ writeColormap(bool         const explicitColormap,
               unsigned int const bpp,
               bool         const transparent,
               xel          const transcolor,
-              xelval       const maxval) {
+              xelval       const maxval,
+              unsigned int const version) {
               
     /* if there's a colormap, write it out */
     if (explicitColormap) {
@@ -366,7 +541,8 @@ writeColormap(bool         const explicitColormap,
                sizeof(Color_s), palmcolor_compare_colors);
     }
 
-    if (directColor) {
+    if (directColor && (version < 3)) {
+        /* write the DirectInfoType (8 bytes) */
         if (bpp == 16) {
             fputc(5, stdout);   /* # of bits of red */
             fputc(6, stdout);   /* # of bits of green */    
@@ -476,147 +652,379 @@ computeRawRowNonDirect(const xel *     const xelrow,
 }
 
 
+struct seqBuffer {
+/*----------------------------------------------------------------------------
+   A buffer to which one can write bytes sequentially.
+-----------------------------------------------------------------------------*/
+    char * buffer;
+    unsigned int allocatedSize;
+    unsigned int occupiedSize;
+};
+
 
 static void
-scanlineCompressAndWriteRow(const unsigned char * const rowdata,
-                            unsigned int          const rowbytes,
-                            const unsigned char * const lastrow) {
+createBuffer(struct seqBuffer ** const bufferPP) {
 
-    unsigned int col;
-    for (col = 0;  col < rowbytes;  col += 8) {
-        unsigned int const limit = MIN(rowbytes - col, 8);
+    struct seqBuffer * bufferP;
 
-        unsigned char outbit;
+    MALLOCVAR_NOFAIL(bufferP);
+
+    bufferP->allocatedSize = 4096;
+    MALLOCARRAY(bufferP->buffer, bufferP->allocatedSize);
+    if (bufferP == NULL)
+        pm_error("Unable to allocate %u bytes of buffer", 
+                 bufferP->allocatedSize);
+    bufferP->occupiedSize = 0;
+
+    *bufferPP = bufferP;
+}
+
+
+
+static void
+destroyBuffer(struct seqBuffer * const bufferP) {
+
+    free(bufferP->buffer);
+    free(bufferP);
+}
+
+
+
+static void
+addByteToBuffer(struct seqBuffer * const bufferP,
+                unsigned char      const newByte) {
+
+    assert(bufferP->allocatedSize >= bufferP->occupiedSize);
+
+    if (bufferP->allocatedSize == bufferP->occupiedSize) {
+        bufferP->allocatedSize *= 2;
+        REALLOCARRAY(bufferP->buffer, bufferP->allocatedSize);
+        if (bufferP->buffer == NULL)
+            pm_error("Couldn't (re)allocate %u bytes of memory "
+                     "for buffer.", bufferP->allocatedSize);
+    }
+    bufferP->buffer[bufferP->occupiedSize++] = newByte;
+}
+
+
+
+static unsigned int
+bufferLength(struct seqBuffer * const bufferP) {
+    return bufferP->occupiedSize;
+}
+
+
+
+static void
+writeOutBuffer(struct seqBuffer * const bufferP,
+               FILE *             const fileP) {
+
+    size_t bytesWritten;
+
+    bytesWritten = fwrite(bufferP->buffer, sizeof(char), 
+                          bufferP->occupiedSize, fileP);
+
+    if (bytesWritten != bufferP->occupiedSize)
+        pm_error("fwrite() failed to write out the buffer.");
+}
+
+
+
+static void
+copyRowToBuffer(const unsigned char * const rowdata,
+                unsigned int          const rowbytes,
+                struct seqBuffer *    const rasterBufferP) {
+
+    unsigned int pos;
+    for (pos = 0; pos < rowbytes; ++pos)
+        addByteToBuffer(rasterBufferP, rowdata[pos]);
+} 
+
+
+
+static void
+scanlineCompressAndBufferRow(const unsigned char * const rowdata,
+                             unsigned int          const rowbytes,
+                             struct seqBuffer *    const rasterBufferP,
+                             const unsigned char * const lastrow) {
+/*----------------------------------------------------------------------------
+   Take the raw Palm Bitmap row 'rowdata', which is 'rowbytes'
+   columns, and add the scanline-compressed representation of it to
+   the buffer with handle 'rasterBufferP'.
+
+   'lastrow' is the raw contents of the row immediately before the one
+   we're compressing -- i.e. we compress with respect to that row.  This
+   function does not work on the first row of an image.
+-----------------------------------------------------------------------------*/
+    unsigned int pos;
+
+    for (pos = 0;  pos < rowbytes;  pos += 8) {
+        unsigned int const limit = MIN(rowbytes - pos, 8);
+
         unsigned char map;
-        /* mask indicating which of the next 8 pixels are different
-           from the previous row, and therefore present in the
-           file immediately following the map byte.
-        */
-        unsigned char *outptr;
+            /* mask indicating which of the next 8 pixels are
+               different from the previous row, and therefore present
+               in the file immediately following the map byte.  
+            */
         unsigned char differentPixels[8];
+        unsigned char *outptr;
+        unsigned char outbit;
             
         for (outbit = 0, map = 0x00, outptr = differentPixels;
              outbit < limit;  
              ++outbit) {
             if (!lastrow 
-                || (lastrow[col + outbit] != rowdata[col + outbit])) {
+                || (lastrow[pos + outbit] != rowdata[pos + outbit])) {
                 map |= (1 << (7 - outbit));
-                *outptr++ = rowdata[col + outbit];
+                *outptr++ = rowdata[pos + outbit];
             }
         }
-        putc(map, stdout);
-        fwrite(differentPixels, (outptr - differentPixels), 1, stdout);
+
+        addByteToBuffer(rasterBufferP, map);
+        {
+            unsigned int j;
+            for (j = 0; j < (outptr - differentPixels); ++j)
+                addByteToBuffer(rasterBufferP, differentPixels[j]);
+        }
     }
 }
 
 
 
 static void
-rleCompressAndWriteRow(const unsigned char * const rowdata,
-                       unsigned int          const rowbytes) {
-        
-    unsigned int col;
+rleCompressAndBufferRow(const unsigned char * const rowdata,
+                        unsigned int          const rowbytes,
+                        struct seqBuffer *    const rasterBufferP) {
+/*----------------------------------------------------------------------------
+   Take the raw Palm Bitmap row 'rowdata', which is 'rowbytes' bytes,
+   and add the rle-compressed representation of it to the buffer with
+   handle 'rasterBufferP'.
+-----------------------------------------------------------------------------*/
+    unsigned int pos;
+
     /* we output a count of the number of bytes a value is
        repeated, followed by that byte value 
     */
-    col = 0;
-    while (col < rowbytes) {
+    pos = 0;
+    while (pos < rowbytes) {
         unsigned int repeatcount;
         for (repeatcount = 1;  
-             repeatcount < (rowbytes - col) && repeatcount < 256;  
+             repeatcount < (rowbytes - pos) && repeatcount  < 255;  
              ++repeatcount)
-            if (rowdata[col+repeatcount] != rowdata[col])
+            if (rowdata[pos + repeatcount] != rowdata[pos])
                 break;
-        putc(repeatcount, stdout);
-        putc(rowdata[col], stdout);
-        col += repeatcount;
+
+        addByteToBuffer(rasterBufferP, repeatcount);
+        addByteToBuffer(rasterBufferP, rowdata[pos]);
+        pos += repeatcount;
     }
 }
 
 
 
 static void
-writeRowFromRawRowdata(const unsigned char *  const rowdata,
-                       unsigned int           const rowbytes,
-                       bool                   const scanlineCompression,
-                       bool                   const rleCompression,
-                       const unsigned char *  const lastrow) {
-/*----------------------------------------------------------------------------
-   Starting with a raw (uncompressed) Palm raster line, do the required
-   compression and write the row to stdout.
------------------------------------------------------------------------------*/
-    if (scanlineCompression)
-        scanlineCompressAndWriteRow(rowdata, rowbytes, lastrow);
-    else if (rleCompression)
-        rleCompressAndWriteRow(rowdata, rowbytes);
-    else 
-        fwrite(rowdata, rowbytes, 1, stdout);
+computeNextPackbitsRun(const unsigned char * const rowdata,
+                       unsigned int          const rowbytes,
+                       unsigned int          const startPos,
+                       unsigned int *        const nextPosP,
+                       unsigned char *       const output,
+                       int *                 const countP) {
+
+    unsigned int pos;
+    int count;
+    
+    pos = startPos;
+    count = 0;
+    
+    if (rowdata[pos] == rowdata[pos + 1]) {
+        ++pos;
+        --count;
+        while ((count > -127) && (pos < (rowbytes - 1)) &&
+               (rowdata[pos] == rowdata[pos + 1])) {
+            ++pos;
+            --count;
+        }
+        ++pos;  /* push pos past end of this run */
+    } else {
+        output[count] = rowdata[pos];
+        ++pos;
+        while ((count < 127) && (pos < (rowbytes - 1)) && 
+               (rowdata[pos] != rowdata[pos + 1])) {
+            ++count;
+            output[count] = rowdata[pos];
+            ++pos;
+        }
+        /* trailing literal */
+        if ((count < 127) && (pos == (rowbytes - 1)) &&
+            (rowdata[pos - 1] != rowdata[pos])) {
+            ++count;
+            output[count] = rowdata[pos];
+            ++pos;
+        }
+    }
+    *nextPosP = pos;
+    *countP = count;
 }
 
 
 
 static void
-writeRow(const xel *     const xelrow,
-         unsigned int    const cols,
-         xelval          const maxval,
-         unsigned int    const rowbytes,
-         unsigned int    const bpp,
-         unsigned int    const newMaxval,
-         bool            const scanlineCompression,
-         bool            const rleCompression,
-         bool            const directColor,
-         Colormap        const colormap,
-         unsigned char * const rowdata,
-         unsigned char * const lastrow) {
+addPackbitsRunToBuffer(const unsigned char * const rowdata,
+                       unsigned int          const rowbytes,
+                       unsigned int          const pos,
+                       unsigned char *       const output,
+                       int                   const count,
+                       struct seqBuffer *    const rasterBufferP) {
+
+    addByteToBuffer(rasterBufferP, (unsigned char)(signed char)count);
+    if (count < 0) {
+        addByteToBuffer(rasterBufferP, rowdata[pos - 1]);
+    } else {
+        unsigned int j;
+        for (j = 0; j <= count; j++)
+            addByteToBuffer(rasterBufferP, output[j]);
+    }
+    
+    if (pos == (rowbytes - 1) && (rowdata[pos - 1] != rowdata[pos])) {
+        /* orphaned byte, treat as literal */
+        addByteToBuffer(rasterBufferP, 0);
+        addByteToBuffer(rasterBufferP, rowdata[pos]);
+    }
+}
+
+
+
+static void
+packbitsCompressAndBufferRow(const unsigned char * const rowdata,
+                             unsigned int          const rowbytes,
+                             struct seqBuffer *    const rasterBufferP) {
 /*----------------------------------------------------------------------------
-   Write one row of the raster to stdout.
+   Take the raw Palm Bitmap row 'rowdata', which is 'rowbytess' bytes, and
+   add the packbits-compressed representation of it to the buffer 
+   with handle 'rasterBufferP'.
+-----------------------------------------------------------------------------*/
+    unsigned int position;
+        /* byte position within the row */
+
+    position = 0;  /* Start at beginning of row */
+
+    while (position < rowbytes - 1) {
+        unsigned char output[128];
+        int count;
+
+        computeNextPackbitsRun(rowdata, rowbytes, position, 
+                               &position, output, &count);
+
+        addPackbitsRunToBuffer(rowdata, rowbytes, position, output, count,
+                               rasterBufferP);
+    }
+}
+
+
+
+static void
+bufferRowFromRawRowdata(const unsigned char *  const rowdata,
+                        unsigned int           const rowbytes,
+                        enum compressionType   const compression,
+                        const unsigned char *  const lastrow,
+                        struct seqBuffer *     const rasterBufferP) {
+/*----------------------------------------------------------------------------
+   Starting with a raw (uncompressed) Palm raster line, do the
+   compression identified by 'compression' and add the compressed row
+   to the buffer with handle 'rasterBufferP'.
+
+   If 'compression' indicates scanline compression, 'lastrow' is the
+   row immediately preceding this one in the image (and this function
+   doesn't work on the first row of an image).  Otherwise, 'lastrow'
+   is meaningless.
+-----------------------------------------------------------------------------*/
+    switch (compression) {
+    case COMP_NONE:
+        copyRowToBuffer(rowdata, rowbytes, rasterBufferP);
+        break;
+    case COMP_SCANLINE:
+        scanlineCompressAndBufferRow(rowdata, rowbytes, rasterBufferP, 
+                                     lastrow);
+        break;
+    case COMP_RLE:
+        rleCompressAndBufferRow(rowdata, rowbytes, rasterBufferP);
+        break;
+    case COMP_PACKBITS:
+        packbitsCompressAndBufferRow(rowdata, rowbytes, rasterBufferP);
+        break;
+    }
+}
+
+
+
+static void
+bufferRow(const xel *          const xelrow,
+          unsigned int         const cols,
+          xelval               const maxval,
+          unsigned int         const rowbytes,
+          unsigned int         const bpp,
+          unsigned int         const newMaxval,
+          enum compressionType const compression,
+          bool                 const directColor,
+          Colormap             const colormap,
+          unsigned char *      const rowdata,
+          unsigned char *      const lastrow,
+          struct seqBuffer *   const rasterBufferP) {
+/*----------------------------------------------------------------------------
+   Add a row of the Palm Bitmap raster to buffer 'rasterBufferP'.
+   
+   'xelrow' is the image contents of row.  It is 'cols' columns wide.
+
+   If 'compression' indicates scanline compression, 'lastrow' is the
+   row immediately preceding this one in the image (and this function
+   doesn't work on the first row of an image).  Otherwise, 'lastrow'
+   is meaningless.
 
    'rowdata' is a work buffer 'rowbytes' in size.
-
-   'lastrow' is the contents of the row most recently written (useful in
-   doing compression), or NULL if there is no previous row.
 -----------------------------------------------------------------------------*/
     if (directColor)
         computeRawRowDirectColor(xelrow, cols, maxval, rowdata);
-    
     else 
         computeRawRowNonDirect(xelrow, cols, maxval, bpp, colormap, newMaxval,
                                rowdata);
 
-    writeRowFromRawRowdata(rowdata, rowbytes, 
-                           scanlineCompression, rleCompression,
-                           lastrow);
+    bufferRowFromRawRowdata(rowdata, rowbytes, compression,
+                            lastrow, rasterBufferP);
 }
 
 
 
 static void 
-writeRaster(xel **       const xels,
-            unsigned int const cols,
-            unsigned int const rows,
-            xelval       const maxval,
-            unsigned int const rowbytes,
-            unsigned int const bpp,
-            unsigned int const newMaxval,
-            bool         const scanlineCompression,
-            bool         const rleCompression,
-            bool         const directColor,
-            Colormap     const colormap) {
+bufferRaster(xel **               const xels,
+             unsigned int         const cols,
+             unsigned int         const rows,
+             xelval               const maxval,
+             unsigned int         const rowbytes,
+             unsigned int         const bpp,
+             unsigned int         const newMaxval,
+             enum compressionType const compression,
+             bool                 const directColor,
+             Colormap             const colormap,
+             struct seqBuffer **  const rasterBufferPP) {
     
     unsigned char * rowdata;
     unsigned char * lastrow;
     unsigned int row;
 
+    createBuffer(rasterBufferPP);
+    
     MALLOCARRAY_NOFAIL(rowdata, rowbytes);
     MALLOCARRAY_NOFAIL(lastrow, rowbytes);
 
     /* And write out the data. */
     for (row = 0; row < rows; ++row) {
-        writeRow(xels[row], cols, maxval, rowbytes, bpp, newMaxval,
-                 scanlineCompression, rleCompression,
-                 directColor, colormap, rowdata, row > 0 ? lastrow : NULL);
+        bufferRow(xels[row], cols, maxval, rowbytes, bpp, newMaxval,
+                  compression,
+                  directColor, colormap, rowdata, row > 0 ? lastrow : NULL,
+                  *rasterBufferPP);
 
-        memcpy(lastrow, rowdata, rowbytes);
+        if (compression == COMP_SCANLINE)
+            memcpy(lastrow, rowdata, rowbytes);
     }
     free(lastrow);
     free(rowdata);
@@ -624,10 +1032,160 @@ writeRaster(xel **       const xels,
 
 
 
+static void
+computeOffsetStuff(bool                 const offsetWanted,
+                   unsigned int         const version,
+                   bool                 const directColor,
+                   enum compressionType const compression,
+                   bool                 const colormap,
+                   unsigned int         const colormapColorCount,
+                   unsigned int         const sizePlusRasterSize,
+                   unsigned int *       const nextDepthOffsetP,
+                   unsigned int *       const nextBitmapOffsetP,
+                   unsigned int *       const padBytesRequiredP) {
+    
+    if (offsetWanted) {
+        /* Offset is measured in 4-byte words (double words in
+           Intel/Microsoft terminology).  Account for header,
+           colormap, and raster size and round up 
+        */
+        unsigned int const headerSize = ((version < 3) ? 16 : 24);
+        unsigned int const colormapSize =
+            (colormap ? (2 + colormapColorCount * 4) : 0);
+        if (version < 3) {
+            unsigned int const directSize = 
+                (directColor && version < 3) ? 8 : 0; 
+            if (compression != COMP_NONE && sizePlusRasterSize > USHRT_MAX)
+                pm_error("Oversized compressed bitmap: %u bytes",
+                         sizePlusRasterSize);
+            *padBytesRequiredP = 4 - (sizePlusRasterSize + headerSize + 
+                                      directSize + colormapSize) % 4;
+            *nextDepthOffsetP = 
+                (sizePlusRasterSize + headerSize + 
+                 directSize + colormapSize + *padBytesRequiredP) / 4;
+        } else {
+            if (compression != COMP_NONE && (sizePlusRasterSize >> 31) > 1)
+                pm_error("Oversized compressed bitmap: %u bytes",
+                         sizePlusRasterSize);
+            /* Does version 3 need padding? Probably won't hurt */
+            *padBytesRequiredP = 4 - (sizePlusRasterSize + headerSize +
+                                      colormapSize) % 4;
+            *nextBitmapOffsetP = sizePlusRasterSize + headerSize + 
+                colormapSize + *padBytesRequiredP;
+        }
+    } else {
+        *padBytesRequiredP = 0;
+        *nextDepthOffsetP = 0;
+        *nextBitmapOffsetP = 0;
+    }
+}
+
+
+
+static void
+writeRasterSize(unsigned int const sizePlusRasterSize,
+                unsigned int const version,
+                FILE *       const fileP) {
+/*----------------------------------------------------------------------------
+   Write to file 'fileP' a raster size field for a Palm Bitmap version
+   'version' header, indicating 'sizePlusRasterSize' bytes.
+-----------------------------------------------------------------------------*/
+    if (version < 3) 
+        pm_writebigshort(fileP, sizePlusRasterSize);
+    else
+        pm_writebiglong(fileP, sizePlusRasterSize);
+}
+
+
+
+static void
+writeBitmap(xel **               const xels,
+            unsigned int         const cols,
+            unsigned int         const rows,
+            xelval               const maxval,
+            unsigned int         const rowbytes,
+            unsigned int         const bpp,
+            unsigned int         const newMaxval,
+            enum compressionType const compression,
+            bool                 const transparent,
+            bool                 const directColor,
+            bool                 const offsetWanted,
+            bool                 const hasColormap,
+            Colormap             const colormap,
+            unsigned int         const transindex,
+            xel                  const transcolor,
+            unsigned int         const version,
+            unsigned int         const density,
+            bool                 const withdummy) {
+    
+    unsigned int sizePlusRasterSize;
+    unsigned int nextDepthOffset;
+    unsigned int nextBitmapOffset;
+        /* Offset from the beginning of the image we write to the beginning
+           of the next one, assuming user writes another one following this
+           one.
+           nextDepthOffset is used in encodings 1, 2 and is in 4 byte words 
+           nextBitmapOffset is used in encoding 3, is in 4 bytes 
+        */
+    unsigned int padBytesRequired;
+        /* Number of bytes of padding we need to put after the image in
+           order to align properly for User to add the next image to the
+           stream.
+        */
+    struct seqBuffer * rasterBufferP;
+
+    writeCommonHeader(cols, rows, rowbytes, compression, hasColormap, 
+                      transparent, directColor, bpp, version);
+    
+    bufferRaster(xels, cols, rows, maxval, rowbytes, bpp, newMaxval,
+                 compression, directColor, colormap, &rasterBufferP);
+
+    /* rasterSize itself takes 2 or 4 bytes */
+    if (version < 3)
+        sizePlusRasterSize = 2 + bufferLength(rasterBufferP);
+    else
+        sizePlusRasterSize = 4 + bufferLength(rasterBufferP);
+    
+    computeOffsetStuff(offsetWanted, version, directColor, compression,
+                       hasColormap, hasColormap ? colormap->ncolors : 0, 
+                       sizePlusRasterSize,
+                       &nextDepthOffset, &nextBitmapOffset,
+                       &padBytesRequired);
+
+    if (version < 3)
+        writeRemainingHeaderLow(nextDepthOffset, transindex, compression, bpp);
+    else
+        writeRemainingHeaderHigh(bpp, compression, density,
+                                 maxval, transparent, transcolor,
+                                 transindex, nextBitmapOffset);
+
+    writeColormap(hasColormap, colormap, directColor, bpp, 
+                  transparent, transcolor, maxval, version);
+
+    if (compression != COMP_NONE)
+        writeRasterSize(sizePlusRasterSize, version, stdout);
+
+    writeOutBuffer(rasterBufferP, stdout);
+
+    destroyBuffer(rasterBufferP);
+
+    {
+        unsigned int i;
+        for (i = 0; i < padBytesRequired; ++i)
+            fputc(0x00, stdout);
+    }
+
+    if (withdummy)
+        writeDummy();
+}        
+
+
+
 int 
 main( int argc, char **argv ) {
-    struct cmdline_info cmdline; 
-    FILE* ifp;
+    struct cmdline_info cmdline;
+    unsigned int version;
+    FILE* ifP;
     xel** xels;
     xel transcolor;
     unsigned int transindex;
@@ -640,25 +1198,23 @@ main( int argc, char **argv ) {
     unsigned int maxmaxval;
     unsigned int newMaxval;
     Colormap colormap;
-    unsigned int nextDepthOffset;
-
+    
     /* Parse default params */
     pnm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
-    ifp = pm_openr(cmdline.inputFilespec);
+    ifP = pm_openr(cmdline.inputFilespec);
 
-    xels = pnm_readpnm (ifp, &cols, &rows, &maxval, &format);
-    pm_close(ifp);
+    xels = pnm_readpnm(ifP, &cols, &rows, &maxval, &format);
+    pm_close(ifP);
 
     if (cmdline.verbose)
         pm_message("Input is %dx%d %s, maxval %d", 
                    cols, rows, formatName(format), maxval);
     
-    determinePalmFormat(cols, rows, maxval, format, xels, 
-                        cmdline.depth, cmdline.maxdepth, cmdline.colormap, 
-                        cmdline.verbose, 
+    determinePalmFormat(cols, rows, maxval, format, xels, cmdline.depth,
+                        cmdline.maxdepth, cmdline.colormap, cmdline.verbose,
                         &bpp, &maxmaxval, &directColor, &colormap);
 
     newMaxval = (1 << bpp) - 1;
@@ -672,38 +1228,14 @@ main( int argc, char **argv ) {
     rowbytes = ((cols + (16 / bpp -1)) / (16 / bpp)) * 2;    
         /* bytes per row - always a word boundary */
 
-    if (cmdline.offset) {
-        /* Offset is measured in 4-byte words (double words in
-           Intel/Microsoft terminology).  Account for header,
-           colormap, and raster size and round up 
-        */
-        unsigned int const rasterSize = rowbytes * rows;
-        unsigned int const headerSize = 16;
-        unsigned int const colormapSize =  (directColor ? 8 : 0) +
-            (cmdline.colormap ? (2 + colormap->ncolors * 4) : 0);
-        nextDepthOffset = (rasterSize + headerSize + colormapSize + 3) / 4;
-    } else 
-        nextDepthOffset = 0;
+    version = bitmapVersion(bpp, cmdline.colormap, !!cmdline.transparent, 
+                            cmdline.compression, cmdline.density);
 
-    writeHeader(cols, rows, rowbytes, bpp, !!cmdline.transparent,
-                transindex,
-                cmdline.rle_compression, cmdline.scanline_compression,
-                cmdline.colormap, directColor, nextDepthOffset);
-
-    writeColormap(cmdline.colormap, colormap, directColor, bpp, 
-                  !!cmdline.transparent, transcolor, maxval);
-
-    writeRaster(xels, cols, rows, maxval, rowbytes, bpp, newMaxval,
-                cmdline.scanline_compression, cmdline.rle_compression,
-                directColor, colormap);
-
-    /* If we've set the offset, pad to the next doubleword */
-    if (cmdline.offset) {
-        int cc;
-
-        for (cc = (rowbytes * rows + 16)%4; cc > 0; cc--)
-            fputc(0, stdout);
-    }
-
+    writeBitmap(xels, cols, rows, maxval,
+                rowbytes, bpp, newMaxval, cmdline.compression,
+                !!cmdline.transparent, directColor, cmdline.offset, 
+                cmdline.colormap, colormap, transindex, transcolor,
+                version, cmdline.density, cmdline.withdummy);
+    
     return 0;
 }

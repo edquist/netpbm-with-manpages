@@ -236,7 +236,7 @@ rle_open_f_noexit(const char * const prog_name,
 #endif /* !NO_OPEN_PIPES */
         {
             /* Ordinary, boring file case. */
-            /* In the original code, the code the add of the "b" was
+            /* In the original code, the code to add the "b" was
                conditionally included only if the macro STDIO_NEEDS_BINARY was
                defined.  But for Netpbm, there is no need make a distinction;
                we always add the "b".  -BJH 2000.07.20.  

@@ -19,10 +19,32 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <errno.h>
+#include <setjmp.h>
 #include <sys/stat.h>
 
 #ifdef VMS
 #include <perror.h>
+#endif
+
+/* GNU_PRINTF_ATTR lets the GNU compiler check pm_message() and pm_error()
+   calls to be sure the arguments match the format string, thus preventing
+   runtime segmentation faults and incorrect messages.
+*/
+#ifdef __GNUC__
+#define GNU_PRINTF_ATTR __attribute__ ((format (printf, 1,2)))
+#else
+#define GNU_PRINTF_ATTR
+#endif
+
+
+/* PURE_FN_ATTR is the attribute you add to a function declaration
+   that indicates it's a true function -- has no side effects and return
+   value is not influenced by anything except its arguments.
+*/
+#ifdef __GNUC__
+#define PURE_FN_ATTR __attribute__ ((const))
+#else
+#define PURE_FN_ATTR
 #endif
 
 #undef MAX
@@ -84,6 +106,10 @@ FILE *
 pm_tmpfile(void);
 
 void
+pm_make_tmpfile(FILE **       const filePP,
+                const char ** const filenameP);
+
+void
 pm_nextimage(FILE * const file, int * const eofP);
 
 /* Variable-sized arrays definitions. */
@@ -112,21 +138,18 @@ pm_maxvaltobits (int const maxval);
 int 
 pm_bitstomaxval (int const bits);
 
-unsigned int 
-pm_lcm (const unsigned int x, 
-        const unsigned int y,
-        const unsigned int z,
-        const unsigned int limit);
+unsigned int PURE_FN_ATTR
+pm_lcm (unsigned int const x, 
+        unsigned int const y,
+        unsigned int const z,
+        unsigned int const limit);
 
-/* GNU_PRINTF_ATTR lets the GNU compiler check pm_message() and pm_error()
-   calls to be sure the arguments match the format string, thus preventing
-   runtime segmentation faults and incorrect messages.
-*/
-#ifdef __GNUC__
-#define GNU_PRINTF_ATTR __attribute__ ((format (printf, 1,2)))
-#else
-#define GNU_PRINTF_ATTR
-#endif
+void
+pm_setjmpbuf(jmp_buf * const jmpbufP);
+
+void
+pm_setjmpbufsave(jmp_buf *  const jmpbufP,
+                 jmp_buf ** const oldJmpbufPP);
 
 void GNU_PRINTF_ATTR
 pm_message (const char format[], ...);     
@@ -162,91 +185,112 @@ pm_closew (FILE* const f);
 
 
 
+void
+pm_readchar(FILE * const ifP,
+            char * const cP);
+
+static __inline__ void
+pm_readcharu(FILE *          const ifP,
+             unsigned char * const cP) {
+    pm_readchar(ifP, (char *) cP);
+}
+
+void
+pm_writechar(FILE * const ofP,
+             char   const c);
+
+static __inline__ void
+pm_writecharu(FILE *        const ofP,
+              unsigned char const c) {
+    pm_writechar(ofP, (char) c);
+}
+
 int
-pm_readbigshort(FILE *  const in, 
+pm_readbigshort(FILE *  const ifP, 
                 short * const sP);
 
 static __inline__ int
-pm_readbigshortu(FILE*            const in, 
+pm_readbigshortu(FILE*            const ifP, 
                  unsigned short * const sP) {
-    return pm_readbigshort(in, (short *) sP);
+    return pm_readbigshort(ifP, (short *) sP);
 }
 
 int
-pm_writebigshort(FILE * const out, 
+pm_writebigshort(FILE * const ofP,
                  short  const s);
 
 static __inline__ int
-pm_writebigshortu(FILE *          const out, 
+pm_writebigshortu(FILE *          const ofP,
                   unsigned short  const s) {
-    return pm_writebigshort(out, (short) s);
+    return pm_writebigshort(ofP, (short) s);
 }
 
 int
-pm_readbiglong(FILE * const in, 
+pm_readbiglong(FILE * const ifP, 
                long * const lP);
 
 static __inline__ int
-pm_readbiglongu(FILE *          const in, 
+pm_readbiglongu(FILE *          const ifP,
                 unsigned long * const lP) {
-    return pm_readbiglong(in, (long *) lP);
+    return pm_readbiglong(ifP, (long *) lP);
 }
 
 int
-pm_writebiglong(FILE * const out, 
+pm_writebiglong(FILE * const ofP,
                 long   const l);
 
 static __inline__ int
-pm_writebiglongu(FILE *        const out, 
+pm_writebiglongu(FILE *        const ofP,
                  unsigned long const l) {
-    return pm_writebiglong(out, (long) l);
+    return pm_writebiglong(ofP, (long) l);
 }
 
 int
-pm_readlittleshort(FILE  * const in, 
+pm_readlittleshort(FILE  * const ifP,
                    short * const sP);
 
 static __inline__ int
-pm_readlittleshortu(FILE  *          const in, 
+pm_readlittleshortu(FILE  *          const ifP,
                     unsigned short * const sP) {
-    return pm_readlittleshort(in, (short *) sP);
+    return pm_readlittleshort(ifP, (short *) sP);
 }
 
 int
-pm_writelittleshort(FILE * const out, 
+pm_writelittleshort(FILE * const ofP,
                     short  const s);
 
 static __inline__ int
-pm_writelittleshortu(FILE *          const out, 
+pm_writelittleshortu(FILE *          const ofP,
                      unsigned short  const s) {
-    return pm_writelittleshort(out, (short) s);
+    return pm_writelittleshort(ofP, (short) s);
 }
 
 int
-pm_readlittlelong(FILE * const in, 
+pm_readlittlelong(FILE * const ifP,
                   long * const lP);
 
 static __inline__ int
-pm_readlittlelongu(FILE *          const in, 
+pm_readlittlelongu(FILE *          const ifP,
                    unsigned long * const lP) {
-    return pm_readlittlelong(in, (long *) lP);
+    return pm_readlittlelong(ifP, (long *) lP);
 }
 
 int
-pm_writelittlelong(FILE * const out, 
+pm_writelittlelong(FILE * const ofP,
                    long   const l);
 
 static __inline__ int
-pm_writelittlelongu(FILE *        const out, 
+pm_writelittlelongu(FILE *        const ofP,
                     unsigned long const l) {
-    return pm_writelittlelong(out, (long) l);
+    return pm_writelittlelong(ofP, (long) l);
 }
 
 int 
 pm_readmagicnumber(FILE * const ifP);
 
 char* 
-pm_read_unknown_size(FILE* const file, long* const buf);
+pm_read_unknown_size(FILE * const ifP, 
+                     long * const buf);
 
 unsigned int
 pm_tell(FILE * const fileP);

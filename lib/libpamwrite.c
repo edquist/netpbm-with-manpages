@@ -27,9 +27,9 @@ samplesPerPlainLine(sample       const maxval,
                     unsigned int const depth, 
                     unsigned int const lineLength) {
 /*----------------------------------------------------------------------------
-   Return the number of minimum number of samples that should go in a
-   line 'lineLength' characters long in a plain format non-PBM PNM
-   image with depth 'depth' and maxval 'maxval'.
+   Return the minimum number of samples that should go in a line
+   'lineLength' characters long in a plain format non-PBM PNM image
+   with depth 'depth' and maxval 'maxval'.
 
    Note that this number is just for aesthetics; the Netpbm formats allow
    any number of samples per line.
@@ -288,9 +288,9 @@ pnm_formatpamrow(const struct pam * const pamP,
     else {
         switch(pamP->bytes_per_sample){
         case 1: format1BpsRow(pamP, tuplerow, outbuf, rowSizeP); break;
-        case 2: format1BpsRow(pamP, tuplerow, outbuf, rowSizeP); break;
-        case 3: format1BpsRow(pamP, tuplerow, outbuf, rowSizeP); break;
-        case 4: format1BpsRow(pamP, tuplerow, outbuf, rowSizeP); break;
+        case 2: format2BpsRow(pamP, tuplerow, outbuf, rowSizeP); break;
+        case 3: format3BpsRow(pamP, tuplerow, outbuf, rowSizeP); break;
+        case 4: format4BpsRow(pamP, tuplerow, outbuf, rowSizeP); break;
         default:
             pm_error("invalid bytes per sample passed to "
                      "pnm_formatpamrow(): %u",  pamP->bytes_per_sample);
@@ -340,12 +340,23 @@ pnm_writepamrow(const struct pam * const pamP,
        pnm_writepaminit().
     */
     
-    if (pm_plain_output) {
-        if (PAM_FORMAT_TYPE(pamP->format) == PBM_TYPE)
+    if (pm_plain_output || pamP->plainformat) {
+        switch (PAM_FORMAT_TYPE(pamP->format)) {
+        case PBM_TYPE:
             writePamPlainPbmRow(pamP, tuplerow);
-        else if (   PAM_FORMAT_TYPE(pamP->format) == PGM_TYPE 
-                    || PAM_FORMAT_TYPE(pamP->format) == PPM_TYPE  )
+            break;
+        case PGM_TYPE:
+        case PPM_TYPE:
             writePamPlainRow(pamP, tuplerow);
+            break;
+        case PAM_TYPE:
+            pm_error("There is no plain version of PAM.  -plain option "
+                     "is not allowed");
+            break;
+        default:
+            pm_error("Invalid 'format' value %u in pam structure", 
+                     pamP->format);
+        }
     } else
         writePamRawRow(pamP, tuplerow, 1);
 }

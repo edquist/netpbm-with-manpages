@@ -163,8 +163,6 @@ pnm_tupleequal(const struct pam * const pamP,
                tuple              const comparand, 
                tuple              const comparator) {
 
-    /* TODO: For speed reasons, we should probably make this an inline */
-
     unsigned int plane;
     bool equal;
 
@@ -183,8 +181,6 @@ void
 pnm_assigntuple(const struct pam * const pamP,
                 tuple              const dest,
                 tuple              const source) {
-
-    /* TODO: For speed reasons, we should probably make this an inline */
 
     unsigned int plane;
     for (plane = 0; plane < pamP->depth; ++plane) {
@@ -258,41 +254,53 @@ createBlackTuple(const struct pam * const pamP,
 }
 
 
-tuple *
-pnm_allocpamrow(const struct pam * const pamP) {
+
+static tuple *
+allocPamRow(const struct pam * const pamP) {
 /*----------------------------------------------------------------------------
    We assume that the dimensions of the image are such that arithmetic
    overflow will not occur in our calculations.  NOTE: pnm_readpaminit()
    ensures this assumption is valid.
 -----------------------------------------------------------------------------*/
-    const int bytes_per_tuple = allocationDepth(pamP) * sizeof(sample);
-    tuple * tuplerow;
-
     /* The tuple row data structure starts with 'width' pointers to
        the tuples, immediately followed by the 'width' tuples
        themselves.  Each tuple consists of 'depth' samples.  
     */
 
-    tuplerow = malloc(pamP->width * (sizeof(tuple *) + bytes_per_tuple));
+    int const bytesPerTuple = allocationDepth(pamP) * sizeof(sample);
+    tuple * tuplerow;
+
+    tuplerow = malloc(pamP->width * (sizeof(tuple *) + bytesPerTuple));
+                      
+    if (tuplerow != NULL) {
+        /* Now we initialize the pointers to the individual tuples
+           to make this a regulation C two dimensional array.  
+        */
+        char * p;
+        unsigned int col;
+        
+        p = (char*) (tuplerow + pamP->width);  /* location of Tuple 0 */
+        for (col = 0; col < pamP->width; ++col) {
+                tuplerow[col] = (tuple) p;
+                p += bytesPerTuple;
+        }
+    }
+    return tuplerow;
+}
+
+
+
+tuple *
+pnm_allocpamrow(const struct pam * const pamP) {
+
+
+    tuple * const tuplerow = allocPamRow(pamP);
+
     if (tuplerow == NULL)
         pm_error("Out of memory allocating space for a tuple row of\n"
                  "%d tuples by %d samples per tuple by %d bytes per sample.",
                  pamP->width, allocationDepth(pamP), sizeof(sample));
 
-    {
-        /* Now we initialize the pointers to the individual tuples to make this
-           a regulation C two dimensional array.
-        */
-        
-        char *p;
-        int i;
-        
-        p = (char*) (tuplerow + pamP->width);  /* location of Tuple 0 */
-        for (i = 0; i < pamP->width; i++) {
-            tuplerow[i] = (tuple) p;
-            p += bytes_per_tuple;
-        }
-    }
     return tuplerow;
 }
 
@@ -350,9 +358,13 @@ pnm_scaletuplerow(const struct pam * const pamP,
                   tuple *            const sourceRow,
                   sample             const newMaxval) {
 
-    unsigned int col;
-    for (col = 0; col < pamP->width; ++col) 
-        scaleTuple(pamP, destRow[col], sourceRow[col], newMaxval);
+    if (pamP->maxval == newMaxval) {
+        /* Fast path for common case:  It's already what it needs to be. */
+    } else {        
+        unsigned int col;
+        for (col = 0; col < pamP->width; ++col) 
+            scaleTuple(pamP, destRow[col], sourceRow[col], newMaxval);
+    }
 }
 
  
@@ -361,7 +373,6 @@ tuple **
 pnm_allocpamarray(const struct pam * const pamP) {
     
     tuple **tuplearray;
-    int row;
 
     /* If the speed of this is ever an issue, it might be sped up a little
        by allocating one large chunk.
@@ -371,9 +382,28 @@ pnm_allocpamarray(const struct pam * const pamP) {
     if (tuplearray == NULL) 
         pm_error("Out of memory allocating the row pointer section of "
                  "a %u row array", pamP->height);
+    else {
+        int row;
+        bool outOfMemory;
 
-    for (row = 0; row < pamP->height; ++row) {
-        tuplearray[row] = pnm_allocpamrow(pamP);
+        outOfMemory = FALSE;
+        for (row = 0; row < pamP->height && !outOfMemory; ++row) {
+            tuplearray[row] = allocPamRow(pamP);
+            if (tuplearray[row] == NULL) {
+                unsigned int freerow;
+                outOfMemory = TRUE;
+                
+                for (freerow = 0; freerow < row; ++freerow)
+                    pnm_freepamrow(tuplearray[row]);
+            }
+        }
+        if (outOfMemory) {
+            free(tuplearray);
+            
+            pm_error("Out of memory allocating the %u rows %u columns wide by "
+                     "%u planes deep", pamP->height, pamP->width,
+                     allocationDepth(pamP));
+        }
     }
     return tuplearray;
 }
@@ -395,6 +425,12 @@ pnm_freepamarray(tuple ** const tuplearray, const struct pam * const pamP) {
 void 
 pnm_setminallocationdepth(struct pam * const pamP,
                           unsigned int const allocationDepth) {
+
+    if (pamP->len < PAM_STRUCT_SIZE(allocation_depth))
+        pm_error("Can't set minimum allocation depth in pam structure, "
+                 "because the structure is only %u bytes long, and to "
+                 "have an allocation_depth field, it must bea at least %u",
+                 pamP->len, PAM_STRUCT_SIZE(allocation_depth));
 
     pamP->allocation_depth = MAX(allocationDepth, pamP->depth);
         
@@ -717,7 +753,7 @@ pnm_writepaminit(struct pam * const pamP) {
                      "which exceeds the maximum allowed for PPM: %d", 
                      pamP->maxval, PPM_OVERALLMAXVAL);
         ppm_writeppminit(pamP->file, pamP->width, pamP->height, 
-                         (pixval) pamP->maxval, 0);
+                         (pixval) pamP->maxval, pamP->plainformat);
         break;
 
     case PGM_TYPE:
@@ -730,7 +766,7 @@ pnm_writepaminit(struct pam * const pamP) {
                      "which exceeds the maximum allowed for PGM: %d", 
                      pamP->maxval, PGM_OVERALLMAXVAL);
         pgm_writepgminit(pamP->file, pamP->width, pamP->height, 
-                         (gray) pamP->maxval, 0);
+                         (gray) pamP->maxval, pamP->plainformat);
         break;
 
     case PBM_TYPE:
@@ -741,7 +777,8 @@ pnm_writepaminit(struct pam * const pamP) {
         if (pamP->maxval != 1) 
             pm_error("pnm_writepaminit() got PBM format, but maxval = %ld "
                      "instead of 1, as required for PBM.", pamP->maxval);
-        pbm_writepbminit(pamP->file, pamP->width, pamP->height, 0);
+        pbm_writepbminit(pamP->file, pamP->width, pamP->height, 
+                         pamP->plainformat);
         break;
 
     default:

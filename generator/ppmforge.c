@@ -22,33 +22,12 @@
 
     Author:
         John Walker
-        Autodesk SA
-        Avenue des Champs-Montants 14b
-        CH-2074 MARIN
-        Switzerland
-        Usenet: kelvin@Autodesk.com
-        Fax:    038/33 88 15
-        Voice:  038/33 76 33
+        http://www.fourmilab.ch/
 
     Permission  to  use, copy, modify, and distribute this software and
     its documentation  for  any  purpose  and  without  fee  is  hereby
     granted,  without any conditions or restrictions.  This software is
     provided "as is" without express or implied warranty.
-
-                PLUGWARE!
-
-    If you like this kind of stuff, you may also enjoy "James  Gleick's
-    Chaos--The  Software"  for  MS-DOS,  available for $59.95 from your
-    local software store or directly from Autodesk, Inc., Attn: Science
-    Series,  2320  Marinship Way, Sausalito, CA 94965, USA.  Telephone:
-    (800) 688-2344 toll-free or, outside the  U.S. (415)  332-2344  Ext
-    4886.   Fax: (415) 289-4718.  "Chaos--The Software" includes a more
-    comprehensive   fractal    forgery    generator    which    creates
-    three-dimensional  landscapes  as  well as clouds and planets, plus
-    five more modules which explore other aspects of Chaos.   The  user
-    guide  of  more  than  200  pages includes an introduction by James
-    Gleick and detailed explanations by Rudy Rucker of the  mathematics
-    and algorithms used by each program.
 
 */
 
@@ -853,6 +832,7 @@ genplanet(bool         const stars,
     if (stars) {
         pm_message("night: -seed %d -stars %d -saturation %d.",
                    rseed, starfraction, starcolour);
+        cp = NULL; 
         u = NULL; u1 = NULL;
         bxf = NULL; bxc = NULL;
     } else {

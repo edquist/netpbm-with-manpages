@@ -75,7 +75,7 @@ struct cmdlineInfo {
     unsigned int crosseyed;
     unsigned int makemask;
     unsigned int dpi;
-    double eyesep;
+    float eyesep;
     unsigned int depth;
     pixval maxval;     /* 0 = unspecified.  Meaningless if patfile non-null */
     int guidesize;     /* 0 = unspecified */
@@ -270,7 +270,7 @@ initRandomColor(const struct pam * const pamP,
     randomState.magnifypat = magnifypat;
     randomState.prevy = -magnifypat;
 
-    srandom(time(NULL));
+    srand(time(NULL));
 }
 
 
@@ -295,9 +295,9 @@ randomColor(int const x,
             for (plane = 0; plane < randomState.pam.depth; ++plane) {
                 unsigned int const modulus = randomState.pam.maxval + 1;
 
-                thisTuple[plane] = random() % modulus;
-                thisTuple[plane] = random() % modulus;
-                thisTuple[plane] = random() % modulus;
+                thisTuple[plane] = rand() % modulus;
+                thisTuple[plane] = rand() % modulus;
+                thisTuple[plane] = rand() % modulus;
             }
         }
     }

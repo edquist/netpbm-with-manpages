@@ -111,7 +111,7 @@ typedef struct _BitBucket {
  *===============================*/
 
 void	    
-Bitio_Free(BitBucket *const bbPtr);
+Bitio_Free(BitBucket * const bbPtr);
 
 void
 Bitio_Write(BitBucket * const bbPtr, 

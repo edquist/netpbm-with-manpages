@@ -40,7 +40,7 @@ struct cmdlineInfo {
     unsigned int cblkwidth;
     unsigned int cblkheight;
     enum compmode compmode;
-    double       compressionRatio;
+    float        compressionRatio;
     char *       ilyrrates;
     enum progression progression;
     unsigned int numrlvls;
@@ -365,7 +365,8 @@ convertToJasperImage(struct pam *   const inpamP,
 
 static void
 writeJpc(jas_image_t *      const jasperP, 
-         struct cmdlineInfo const cmdline) {
+         struct cmdlineInfo const cmdline,
+         FILE *             const ofP) {
 
     jas_stream_t * outStreamP;
     const char * options;
@@ -373,11 +374,11 @@ writeJpc(jas_image_t *      const jasperP,
     const char * prgValue;
     char rateOpt[20+1];
 
-/* Note: ilyrrates is a hack because we're too lazy to properly parse
-   command line options to get the information and then compose
-   a proper input to Jasper.  So the user can screw things up by 
-   specifying garbage for the -ilyrrates option 
-*/
+    /* Note: ilyrrates is a hack because we're too lazy to properly parse
+       command line options to get the information and then compose
+       a proper input to Jasper.  So the user can screw things up by 
+       specifying garbage for the -ilyrrates option 
+    */
     if (strlen(cmdline.ilyrrates) > 0)
         asprintfN(&ilyrratesOpt, "ilyrrates=%s", cmdline.ilyrrates);
     else
@@ -444,11 +445,10 @@ writeJpc(jas_image_t *      const jasperP,
 
 
     /* Open the output image file (Standard Output) */
-    outStreamP = jas_stream_fdopen(fileno(stdout), "w+b");
+    outStreamP = jas_stream_fdopen(fileno(ofP), "w+b");
     if (outStreamP == NULL)
         pm_error("Unable to open output stream.  jas_stream_fdopen() "
-                 "of stdout failed");
-
+                 "failed");
 
     {
         int rc;
@@ -512,7 +512,7 @@ main(int argc, char **argv)
     
     convertToJasperImage(&inpam, &jasperP);
     
-    writeJpc(jasperP, cmdline);
+    writeJpc(jasperP, cmdline, stdout);
     
 	jas_image_destroy(jasperP);
 
@@ -520,5 +520,5 @@ main(int argc, char **argv)
 
     pm_close(stdout);
     
-    exit(0);
+    return 0;
 }

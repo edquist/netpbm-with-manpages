@@ -1,3 +1,4 @@
+# -*-makefile-*-    <-- an Emacs control
 # This is common rules for the pnmtojpc subdirectories.
 #
 # Set the following variables before including this:
@@ -6,6 +7,8 @@
 #               libjasper.
 
 all: $(LIB_OBJECTS) partlist
+
+HEADERLINKS = pm_config.h
 
 include $(SRCDIR)/Makefile.common
 
@@ -18,12 +21,17 @@ $(SUBDIRS:%=%/partlist): %/partlist: $(CURDIR)/%
 	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
 	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
 
-INCLUDES = -I$(JASPERSRCDIR)/include
+INCLUDES = -I$(JASPERSRCDIR)/include -I$(JASPERSRCDIR)
 
 DEFS = -DHAVE_LIBM=1 -DSTDC_HEADERS=1 -DHAVE_FCNTL_H=1 -DHAVE_LIMITS_H=1 -DHAVE_UNISTD_H=1 -DHAVE_SYS_TYPES_H=1 -DHAVE_STDLIB_H=1 -DHAVE_STDDEF_H=1 -DEXCLUDE_BMP_SUPPORT -DEXCLUDE_RAS_SUPPORT -DEXCLUDE_MIF_SUPPORT -DEXCLUDE_JPG_SUPPORT -DEXCLUDE_PGX_SUPPORT -DEXCLUDE_PNM_SUPPORT
 
 $(LIB_OBJECTS):%.o:%.c
 	$(CC) -c $(CFLAGS) $(INCLUDES) $(DEFS) $(CADD) $<
+
+$(LIB_OBJECTS): $(JASPERSRCDIR)/pm_config.h
+
+$(JASPERSRCDIR)/pm_config.h:
+	$(MAKE) -C $(dir $@) $(notdir $@)
 
 clean: localclean
 

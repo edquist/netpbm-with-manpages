@@ -18,8 +18,6 @@
 
 #include <stdio.h>
 #include "pbm.h"
-#include "version.h"
-#include "compile.h"
 #include "libpbm.h"
 #include "shhopt.h"
 

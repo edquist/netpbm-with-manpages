@@ -513,7 +513,7 @@ composite(int          const originleft,
                                    composedPamP);
 
             if (underlayRow < origintop || 
-                underlayRow > origintop + overlayPamP->height) {
+                underlayRow >= origintop + overlayPamP->height) {
             
                 /* Overlay image does not touch this underlay row. */
 

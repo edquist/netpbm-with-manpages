@@ -20,31 +20,62 @@
 */
 
 
-#define _BSD_SOURCE 1
-    /* This makes sure that mkstemp() is in unistd.h */
-
 #include <unistd.h>
+#include <string.h>
+#include <errno.h>
 #include <sys/wait.h>
-#include "pnm.h"
 
-#define TRUE    1
-#define FALSE   0
+#include "pnm.h"
+#include "nstring.h"
+
+
+static void
+writeConvolutionImage(FILE *       const cofp,
+                      unsigned int const cols,
+                      unsigned int const rows,
+                      int          const format) {
+
+    xelval const convmaxval = rows * cols * 2;
+        /* normalizing factor for our convolution matrix */
+    xelval const g = rows * cols + 1;
+        /* weight of all pixels in our convolution matrix */
+    int row;
+    xel *outputrow;
+
+    if (convmaxval > PNM_OVERALLMAXVAL)
+        pm_error("The convolution matrix is too large.  "
+                 "Width x Height x 2\n"
+                 "must not exceed %d and it is %d.",
+                 PNM_OVERALLMAXVAL, convmaxval);
+
+    pnm_writepnminit(cofp, cols, rows, convmaxval, format, 0);
+    outputrow = pnm_allocrow(cols);
+
+    for (row = 0; row < rows; ++row) {
+        unsigned int col;
+        for (col = 0; col < cols; ++col)
+            PNM_ASSIGN1(outputrow[col], g);
+        pnm_writepnmrow(cofp, outputrow, cols, convmaxval, format, 0);
+    }
+    pm_close(cofp);
+    pnm_freerow(outputrow);
+}
+
+
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
+main(int argc, char ** argv) {
+
     FILE *cofp;
-#define TMPFILE_TEMPLATE "/tmp/pnmsmooth.XXXXXX"    
-    char tempfn[sizeof(TMPFILE_TEMPLATE)];
+    const char * tempfileName;
     char *pnmfn;
     int argn;
-    int format, forceplain;
+    int format;
     int cols, rows;
-    int pid, status;
-    int DUMPFLAG = FALSE;
-    const char * const usage = "[-size width height] [-dump dumpfile] [pnmfile]";
+    int status;
+    bool DUMPFLAG = FALSE;
+    const char * const usage = 
+        "[-size width height] [-dump dumpfile] [pnmfile]";
 
     pnm_init( &argc, argv );
 
@@ -52,131 +83,104 @@ main( argc, argv )
     cols = 3;
     rows = 3;
     format = PGM_FORMAT;
-    forceplain = 1;
-    pnmfn = (char *) 0;		/* initialize to NULL just in case */
+    pnmfn = (char *) 0;     /* initialize to NULL just in case */
 
     argn = 1;
     while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
-	{
-	if ( pm_keymatch( argv[argn], "-size", 2 ) )
-	    {
-	    ++argn;
-	    if ( argn+1 >= argc )
-		{
-		pm_message( "incorrect number of arguments for -size option" );
-		pm_usage( usage );
-		}
-	    else if ( argv[argn][0] == '-' || argv[argn+1][0] == '-' )
-		{
-		pm_message( "invalid arguments to -size option: %s %s", 
-		    argv[argn], argv[argn+1] );
-		pm_usage( usage );
-		}
-	    if ( (cols = atoi(argv[argn])) == 0 )
-		pm_error( "invalid width size specification: %s", argv[argn] );
-	    ++argn;
-	    if ( (rows = atoi(argv[argn])) == 0 )
-		pm_error( "invalid height size specification: %s",argv[argn] );
-	    if ( cols % 2 != 1 || rows % 2 != 1 )
-		pm_error( "the convolution matrix must have an odd number of rows and columns" );
-	    }
-	else if ( pm_keymatch( argv[argn], "-dump", 2 ) )
-	    {
-	    ++argn;
-	    if ( argn >= argc )
-		{
-		pm_message( "missing argument to -dump option" );
-		pm_usage( usage );
-		}
-	    else if ( argv[argn][0] == '-' )
-		{
-		pm_message( "invalid argument to -dump option: %s", 
-		    argv[argn] );
-		pm_usage( usage );
-		}
-	    cofp = pm_openw( argv[argn] );
-	    DUMPFLAG = TRUE;
-	    }
-	else
-	    pm_usage( usage );
-	++argn;
-	}
+    {
+        if ( pm_keymatch( argv[argn], "-size", 2 ) )
+        {
+            ++argn;
+            if ( argn+1 >= argc )
+            {
+                pm_message( "incorrect number of arguments for -size option" );
+                pm_usage( usage );
+            }
+            else if ( argv[argn][0] == '-' || argv[argn+1][0] == '-' )
+            {
+                pm_message( "invalid arguments to -size option: %s %s", 
+                            argv[argn], argv[argn+1] );
+                pm_usage( usage );
+            }
+            if ( (cols = atoi(argv[argn])) == 0 )
+                pm_error( "invalid width size specification: %s", argv[argn] );
+            ++argn;
+            if ( (rows = atoi(argv[argn])) == 0 )
+                pm_error( "invalid height size specification: %s",argv[argn] );
+            if ( cols % 2 != 1 || rows % 2 != 1 )
+                pm_error( "the convolution matrix must have an odd number of rows and columns" );
+        }
+        else if ( pm_keymatch( argv[argn], "-dump", 2 ) )
+        {
+            ++argn;
+            if ( argn >= argc )
+            {
+                pm_message( "missing argument to -dump option" );
+                pm_usage( usage );
+            }
+            else if ( argv[argn][0] == '-' )
+            {
+                pm_message( "invalid argument to -dump option: %s", 
+                            argv[argn] );
+                pm_usage( usage );
+            }
+            cofp = pm_openw( argv[argn] );
+            DUMPFLAG = TRUE;
+        }
+        else
+            pm_usage( usage );
+        ++argn;
+    }
 
     /* Only get file name if given on command line to pass through to 
     ** pnmconvol.  If filename is coming from stdin, pnmconvol will read it.
     */
     if ( argn < argc )
-	{
-	pnmfn = argv[argn];
-	++argn;
-	}
+    {
+        pnmfn = argv[argn];
+        ++argn;
+    }
 
     if ( argn != argc )
-	pm_usage( usage );
+        pm_usage( usage );
 
 
-    if ( !DUMPFLAG )
-	{
-        int fd;
-        strcpy(tempfn, TMPFILE_TEMPLATE);
-        fd = mkstemp(tempfn);
-        if (fd == -1)
-            pm_error( "could not create temporary convolution file" );
-        if ( (cofp = pm_openw(tempfn)) == NULL )
-            pm_error( "could not create temporary convolution file" );
-	}
+    if (!DUMPFLAG)
+        pm_make_tmpfile(&cofp, &tempfileName);
+        
+    writeConvolutionImage(cofp, cols, rows, format);
 
+    if (!DUMPFLAG) {
+        /* fork a Pnmconvol process */
+        pid_t rc;
 
-    {
-        const xelval convmaxval = rows * cols * 2;
-          /* normalizing factor for our convolution matrix */
-        const xelval g = rows * cols + 1;
-          /* weight of all pixels in our convolution matrix */
-        int col, row;
-        xel *outputrow;
+        rc = fork();
+        if (rc < 0)
+            pm_error("fork() failed.  errno=%d (%s)", errno, strerror(errno));
+        else if (rc == 0) {
+            /* child process executes following code */
 
-        if ( convmaxval > PNM_OVERALLMAXVAL )
-            pm_error("The convolution matrix is too large.  "
-                     "Width x Height x 2\n"
-                     "must not exceed %d and it is %d.",
-                     PNM_OVERALLMAXVAL, convmaxval);
+            /* If pnmfile name is not given on command line, then pnmfn will be
+            ** (char *) 0 and the arglist will terminate there.
+            */
+            execlp("pnmconvol", "pnmconvol", tempfileName, pnmfn, NULL);
+            pm_error("error executing pnmconvol command");
+        } else {
+            /* This is the parent */
+            pid_t const childPid = rc;
 
-        pnm_writepnminit( cofp, cols, rows, convmaxval, format, forceplain );
-        outputrow = pnm_allocrow( cols );
-
-        for ( row = 0; row < rows; ++ row ) 
-        {
-            for ( col = 0; col < cols; ++col )
-                PNM_ASSIGN1( outputrow[col], g );
-            pnm_writepnmrow( cofp, outputrow, cols, convmaxval, 
-                            format, forceplain );
+            /* wait for child to finish */
+            while (wait(&status) != childPid);
         }
-        pm_close( cofp );
-        pnm_freerow( outputrow );
     }
+    unlink(tempfileName);
+    strfree(tempfileName);
 
-    /* If we're only going to dump the file, now is the time to stop. */
-    if ( DUMPFLAG )
-	exit( 0 );
+    return 0;
+}
 
-    /* fork a child process */
-    if ( (pid = fork()) < 0 )
-	pm_error( "fork" );
 
-    /* child process executes following code */
-    if ( pid == 0 )
-	{
-	/* If pnmfile name is not given on command line, then pnmfn will be
-	** (char *) 0 and the arglist will terminate there.
-	*/
-	execlp( "pnmconvol", "pnmconvol", tempfn, pnmfn, (char *) 0 );
-	pm_error( "error executing pnmconvol command" );
-	}
 
-    /* wait for child to finish */
-    while ( wait(&status) != pid )
-	;
 
-    unlink( tempfn );
-    exit( 0 );
-    }
+
+

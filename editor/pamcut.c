@@ -428,7 +428,7 @@ createRowCutter(struct pam *        const inpamP,
     }
 
     /* Put in right padding */
-    for (col = MIN(rightcol, inpamP->width-1); col <= rightcol; ++col)
+    for (col = MIN(rightcol, inpamP->width-1) + 1; col <= rightcol; ++col)
         outputPointers[col-leftcol] = blackTuple;
     
     /* Direct input pixels that are getting cut off to the discard tuple */

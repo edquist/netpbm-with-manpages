@@ -43,6 +43,8 @@
 #include "mallocvar.h"
 #include "nstring.h"
 
+#include "pm.h"
+
 #include "all.h"
 #include "param.h"
 #include "mpeg.h"

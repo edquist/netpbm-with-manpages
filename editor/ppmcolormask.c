@@ -9,20 +9,18 @@
   Contributed to the public domain by its author.
 =========================================================================*/
 
-#define _BSD_SOURCE 1      /* Make sure strdup() is in string.h */
-#define _XOPEN_SOURCE 500  /* Make sure strdup() is in string.h */
-
 #include <string.h>
 #include "ppm.h"
 #include "pbm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *inputFilename;
-    pixel maskColor;
+    const char * inputFilename;
+    pixel        maskColor;
     unsigned int verbose;
 };
 
@@ -37,14 +35,15 @@ parseCommandLine(int argc, char ** argv,
    sometimes, one of these strings is actually just a suffix of an entry
    in argv!
 -----------------------------------------------------------------------------*/
-    optEntry *option_def = malloc(100*sizeof(optEntry));
+    optEntry * option_def;
         /* Instructions to OptParseOptions3 on how to parse our options. */
-
     optStruct3 opt;
 
     unsigned int option_def_index;
 
-    option_def_index = 0;   /* incremented by OPTENTRY */
+    MALLOCARRAY_NOFAIL(option_def, 100);
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "verbose",    OPT_FLAG,   NULL, &cmdlineP->verbose,        0);
 
     opt.opt_table = option_def;
@@ -59,14 +58,11 @@ parseCommandLine(int argc, char ** argv,
     cmdlineP->maskColor = ppm_parsecolor(argv[1], PPM_MAXMAXVAL);
 
     if (argc - 1 == 1)
-        cmdlineP->inputFilename = NULL;  /* he wants stdin */
-    else if (argc - 1 == 2) {
-        if (strcmp(argv[2], "-") == 0)
-            cmdlineP->inputFilename = NULL;  /* he wants stdin */
-        else 
-            cmdlineP->inputFilename = strdup(argv[2]);
-    } else 
-        pm_error("Too many arguments.  The only arguments accepted\n"
+        cmdlineP->inputFilename = "-";  /* he wants stdin */
+    else if (argc - 1 == 2)
+        cmdlineP->inputFilename = argv[2];
+    else 
+        pm_error("Too many arguments.  The only arguments accepted "
                  "are the mask color and optional input file specificaton");
 }
 
@@ -77,7 +73,7 @@ main(int argc, char *argv[]) {
 
     struct cmdlineInfo cmdline;
 
-    FILE* ifP;
+    FILE * ifP;
 
     /* Parameters of input image: */
     int rows, cols;
@@ -112,10 +108,9 @@ main(int argc, char *argv[]) {
         pbm_freerow(maskRow);
         ppm_freerow(inputRow);
     }
-
     pm_close(ifP);
 
-    exit(0);
+    return 0;
 }
 
 

@@ -6,6 +6,9 @@
   Inspired by and using methods from Tbmptopnm by Ian Goldberg
   <iang@cs.berkeley.edu>, and Bill Janssen <bill@janssen.org>.
 
+  Major fixes and new capability added by Paul Bolle <pebolle@tiscali.nl>
+  in late 2004 / early 2005.
+
   Bryan's work is contributed to the public domain by its author.
 ******************************************************************************/
 
@@ -31,17 +34,37 @@ struct palmHeader {
     unsigned short rows;
     unsigned short bytesPerRow;
     unsigned short flags;
-    unsigned char  pixelSize;
+    bool           directColor;
+        /* The header indicates a direct color raster, either by flag
+           (the old way) or by pixel format (the new way)
+        */
+    bool           hasColormap;
+    bool           hasTransparency;
+    unsigned char  pixelSizeCode;
+    unsigned int   pixelSize;
     unsigned char  version;
-    unsigned char  transparentIndex;
+    unsigned int   transparentIndex;
     enum palmCompressionType compressionType;
+    /* version 3 encoding specific */
+    unsigned char  size;
+    unsigned char  pixelFormat;
+    unsigned short density;
+    unsigned long  transparentValue;
 };
 
-struct directColorInfo {
+
+
+struct directPixelFormat {
     unsigned int redbits;
     unsigned int greenbits;
     unsigned int bluebits;
-    Color_s      transparentColor;
+};
+
+
+
+struct directColorInfo {
+    struct directPixelFormat pixelFormat;
+    Color_s                  transparentColor;
 };
 
 
@@ -99,12 +122,8 @@ parseCommandLine(int argc, char ** argv,
     } else 
         cmdlineP->rendition = 1;
     
-    if (cmdlineP->transparent) {
-        if (cmdlineP->rendition)
-            pm_error("You can't specify -rendition with -transparent");
-        if (cmdlineP->showhist)
-            pm_error("You can't specify -showhist with -transparent");
-    }
+    if (cmdlineP->transparent && cmdlineP->showhist)
+        pm_error("You can't specify -showhist with -transparent");
 
     if (argc-1 < 1)
         cmdlineP->inputFilespec = "-";
@@ -140,15 +159,20 @@ skipbytes(FILE *       const ifP,
 
     unsigned char buf[256];
     unsigned int n;
+    size_t bytesRead;
 
     n = nbytes;  /* initial value */
 
     while (n > 0) {
         if (n > sizeof(buf)) {
-            fread(buf, sizeof(buf), 1, ifP);
+            bytesRead = fread(buf, sizeof(char), sizeof(buf), ifP);
+            if (bytesRead != sizeof(buf))
+               pm_error("Error reading Palm file.  Short read.");
             n -= sizeof(buf);
         } else {
-            fread(buf, n, 1, ifP);
+            bytesRead = fread(buf, sizeof(char), n, ifP);
+            if (bytesRead != n)
+               pm_error("Error reading Palm file.  Short read.");
             n = 0;
         }
     }    
@@ -157,8 +181,7 @@ skipbytes(FILE *       const ifP,
 
 
 static void
-interpretCompression(unsigned short             const flags,
-                     unsigned char              const compressionValue,
+interpretCompression(unsigned char              const compressionValue,
                      enum palmCompressionType * const compressionTypeP) {
     
     switch (compressionValue) {
@@ -172,24 +195,145 @@ interpretCompression(unsigned short             const flags,
         *compressionTypeP = COMPRESSION_PACKBITS;
         break;
     case PALM_COMPRESSION_NONE:
+        /* according to the spec this is not possible */
         *compressionTypeP = COMPRESSION_NONE;
         break;
     default:
         pm_error("The Palm image header has an unrecognized value for "
                  "compression type: 0x%02x", (unsigned)compressionValue);
     }
+}
 
-    if ((flags & PALM_IS_COMPRESSED_FLAG) && 
-        *compressionTypeP == COMPRESSION_NONE)
 
-        pm_error("The Palm image header has the compressed flag set, "
-                 "but the compression type field says NONE");
 
-    if (!(flags & PALM_IS_COMPRESSED_FLAG) && 
-        *compressionTypeP != COMPRESSION_NONE)
-            pm_error("The Palm image header does not have the compressed "
-                     "flag set, but the compression type field does not "
-                     "say NONE.  It says 0x%02x", (unsigned)compressionValue);
+static void
+readRestOfHeaderVersion3(FILE *           const ifP,
+                         unsigned int     const pixelSize,
+                         unsigned char *  const sizeP,
+                         unsigned char *  const pixelFormatP,
+                         unsigned char *  const compressionTypeP,
+                         short *          const densityP,
+                         unsigned int *   const transparentIndexP,
+                         long *           const transparentValueP,
+                         long *           const nextBitmapOffsetP,
+                         short *          const nextDepthOffsetP) {
+
+    unsigned char unused;
+    
+    pm_readcharu(ifP, sizeP);
+    /* should be 0x18, but I can't see why we should really care */
+    if (*sizeP != 0x18)
+        pm_message("Strange value for Palm bitmap header size: %hu", *sizeP);
+
+    pm_readcharu(ifP, pixelFormatP);
+    if (*pixelFormatP != PALM_FORMAT_INDEXED &&
+        *pixelFormatP != PALM_FORMAT_565)
+        pm_error("Unrecognized pixelformat type: %u", *pixelFormatP);
+    
+    pm_readcharu(ifP, &unused);
+
+
+    pm_readcharu(ifP, compressionTypeP);
+
+    pm_readbigshort(ifP, densityP);
+    /* the specs imply that 0x00 is not valid */
+    if (*densityP != PALM_DENSITY_LOW &&
+        *densityP != PALM_DENSITY_ONEANDAHALF &&
+        *densityP != PALM_DENSITY_DOUBLE &&
+        *densityP != PALM_DENSITY_TRIPLE &&
+        *densityP != PALM_DENSITY_QUADRUPLE)
+        pm_error("Invalid value for -density: %d.", *densityP);
+ 
+    pm_readbiglong(ifP, transparentValueP);
+    if (pixelSize < 16)
+        *transparentIndexP = *transparentValueP;
+    else
+        *transparentIndexP = 0;
+ 
+    pm_readbiglong(ifP, nextBitmapOffsetP);
+    
+    /* version < 3 specific */
+    *nextDepthOffsetP = 0;
+}
+
+
+
+static void
+readRestOfHeaderOld(FILE *           const ifP,
+                    unsigned char *  const sizeP,
+                    unsigned char *  const pixelFormatP,
+                    unsigned char *  const compressionTypeP,
+                    short *          const densityP,
+                    unsigned int *   const transparentIndexP,
+                    long *           const transparentValueP,
+                    long *           const nextBitmapOffsetP,
+                    short *          const nextDepthOffsetP) {
+    
+    short pad;
+    unsigned char transparentIndex;
+    
+    pm_readbigshort(ifP, nextDepthOffsetP);
+    pm_readcharu(ifP, &transparentIndex);
+    *transparentIndexP = transparentIndex;
+ 
+    pm_readcharu(ifP,compressionTypeP);
+    
+    pm_readbigshort(ifP, &pad); /* reserved by Palm as of 8/9/00 */
+    
+    /* version 3 specific */
+    *sizeP = 0;
+    *pixelFormatP = 0;
+    *densityP = 0;
+    *transparentValueP = 0;
+    *nextBitmapOffsetP = 0;
+}
+
+
+
+static void
+interpretHeader(struct palmHeader * const palmHeaderP,
+                short               const cols,
+                short               const rows,
+                short               const bytesPerRow,
+                short               const flags,
+                unsigned char       const pixelSizeCode,
+                unsigned int        const pixelSize,
+                unsigned char       const version,
+                unsigned char       const size,
+                unsigned char       const pixelFormat,
+                short               const density,
+                long                const transparentValue,
+                unsigned int        const transparentIndex,
+                unsigned char       const compressionType) {
+    
+    palmHeaderP->cols = cols;
+    palmHeaderP->rows = rows;
+    palmHeaderP->bytesPerRow = bytesPerRow;
+    palmHeaderP->flags = flags;  /* Just for diagnostics */
+    palmHeaderP->hasColormap = !!(flags & PALM_HAS_COLORMAP_FLAG);
+    palmHeaderP->hasTransparency = !!(flags & PALM_HAS_TRANSPARENCY_FLAG);
+    palmHeaderP->pixelSizeCode = pixelSizeCode;
+    palmHeaderP->pixelSize = pixelSize;
+    palmHeaderP->version = version;
+    palmHeaderP->size = size;
+    palmHeaderP->pixelFormat = pixelFormat;
+    palmHeaderP->density = density;
+    palmHeaderP->transparentValue = transparentValue;
+    palmHeaderP->transparentIndex = transparentIndex;
+
+    if (palmHeaderP->version == 3 && (flags & PALM_DIRECT_COLOR_FLAG))
+        /* There's no directColorInfoType section in a version 3 Palm Bitmap */
+        pm_error("PALM_DIRECT_COLOR_FLAG is not valid for version 3 "
+                 "encoding type.");
+        
+    palmHeaderP->directColor = ((flags & PALM_DIRECT_COLOR_FLAG) || 
+                                palmHeaderP->pixelFormat == PALM_FORMAT_565);
+    
+    if (flags & PALM_IS_COMPRESSED_FLAG) 
+        interpretCompression(compressionType,
+                             &palmHeaderP->compressionType);
+    else
+        palmHeaderP->compressionType = COMPRESSION_NONE;
 }
 
 
@@ -198,58 +342,103 @@ static void
 readHeader(FILE *              const ifP,
            unsigned int        const requestedRendition,
            struct palmHeader * const palmHeaderP) {
-    
+/*----------------------------------------------------------------------------
+   Read the Palm Bitmap header from the file 'ifP'.  Read past all
+   renditions up to 'requestedRendition' and read the header of that
+   rendition.  Return the information contained in the header as *palmHeaderP.
+-----------------------------------------------------------------------------*/
     bool gotHeader;
     unsigned int currentRendition;
 
     gotHeader = FALSE;
     currentRendition = 1;
     while (!gotHeader) {
-        short cols, rows, bytesPerRow, flags, nextDepthOffset;
-        unsigned char pixelSize, version;
+        short cols, rows, bytesPerRow, flags, nextDepthOffset, density;
+        unsigned char pixelSizeCode, version, compressionType, 
+            size, pixelFormat;
+        long transparentValue, nextBitmapOffset;
+        unsigned int pixelSize, transparentIndex;
 
         pm_readbigshort(ifP, &cols);
         pm_readbigshort(ifP, &rows);
         pm_readbigshort(ifP, &bytesPerRow);
         pm_readbigshort(ifP, &flags);
-        pixelSize = fgetc(ifP);
-        version = fgetc(ifP);
-        pm_readbigshort(ifP, &nextDepthOffset);
+ 
+        pm_readcharu(ifP, &pixelSizeCode);
+        pixelSize = pixelSizeCode == 0 ? 1 : pixelSizeCode;
+        if (pixelSizeCode != 0x00 &&
+            pixelSizeCode != 0x01 &&
+            pixelSizeCode != 0x02 &&
+            pixelSizeCode != 0x04 &&
+            pixelSizeCode != 0x08 &&
+            pixelSizeCode != 0x10 &&
+            pixelSizeCode != 0xFF)
+            pm_error("Invalid value for bits per pixel: %u.", pixelSizeCode);
+
+        if ((bytesPerRow * 8) < (cols * pixelSize))
+            pm_error("%u bytes per row is not valid with %u columns and %u "
+                     "bits per pixel.", bytesPerRow, cols, pixelSize);
+
+        pm_readcharu(ifP, &version);
+        if (version > 3) 
+            pm_error("Unknown encoding version type: %d", version);
+        else if (version == 3)
+            readRestOfHeaderVersion3(ifP, pixelSize,
+                                     &size, &pixelFormat, &compressionType,
+                                     &density, &transparentIndex, 
+                                     &transparentValue, &nextBitmapOffset,
+                                     &nextDepthOffset);
+        else
+            readRestOfHeaderOld(ifP,
+                                &size, &pixelFormat, &compressionType,
+                                &density, &transparentIndex,
+                                &transparentValue, &nextBitmapOffset,
+                                &nextDepthOffset);
+
         if (currentRendition < requestedRendition) {
-            if (nextDepthOffset == 0)
-                pm_error("Not enough renditions in the input pixmap "
-                         "to extract the %dth", requestedRendition);
-            /* nextDepthOffset is calculated in 4 byte words
-             * from the beginning of this bitmap (so it equals it's size) */
-            skipbytes(ifP, (nextDepthOffset*4)-12);
-            ++currentRendition;
-        } else {
-            short pad;
-            unsigned char compressionType;
-
-            palmHeaderP->transparentIndex = fgetc(ifP);
-            compressionType = fgetc(ifP);
-            
-            pm_readbigshort(ifP, &pad);	/* reserved by Palm as of 8/9/00 */
-
+             if (version < 3 && nextDepthOffset == 0 && pixelSizeCode != 0xFF) 
+                 pm_error("Not enough renditions in the input Palm Bitmap "
+                          "to extract the %dth", requestedRendition);
+             if (version == 3 && nextBitmapOffset == 0) 
+                 pm_error("Not enough renditions in the input Palm Bitmap "
+                          "to extract the %dth", requestedRendition);
+             /* nextDepthOffset is calculated in 4 byte words
+                from the beginning of this bitmap (so it equals its size) 
+             */
+             if (version < 3 && pixelSizeCode != 0xFF )
+                 skipbytes(ifP, (nextDepthOffset*4)-16);
+             else if (version == 3)
+                 /* FIXME rewrite skipbytes to accept longs? */
+                 skipbytes(ifP, (short) nextBitmapOffset-24); 
+             if (pixelSizeCode != 0xFF)
+                 ++currentRendition;
+        } else if (pixelSizeCode != 0xFF) {
             gotHeader = TRUE;
-            palmHeaderP->cols = cols;
-            palmHeaderP->rows = rows;
-            palmHeaderP->bytesPerRow = bytesPerRow;
-            palmHeaderP->flags = flags;
-            palmHeaderP->pixelSize = pixelSize;
-            palmHeaderP->version = version;
-
-            interpretCompression(palmHeaderP->flags, compressionType,
-                                 &palmHeaderP->compressionType);
+            
+            interpretHeader(palmHeaderP,
+                            cols, rows, bytesPerRow, flags, pixelSizeCode,
+                            pixelSize, version, size, pixelFormat, density,
+                            transparentValue, transparentIndex, 
+                            compressionType);
         }
     }
 }
 
 
 
+static const char *
+yesno(bool const arg) {
+
+    if (arg)
+        return "YES";
+    else
+        return "NO";
+}
+
+
 static void
-reportPalmHeader(struct palmHeader const palmHeader) {
+reportPalmHeader(struct palmHeader      const palmHeader,
+                 struct directColorInfo const directColorInfo) {
 
     const char *ctype;
 
@@ -271,12 +460,27 @@ reportPalmHeader(struct palmHeader const palmHeader) {
                palmHeader.cols, palmHeader.rows);
     pm_message("Row layout: %hu bytes per row, %hu bits per pixel",
                palmHeader.bytesPerRow, palmHeader.pixelSize);
+    pm_message("Pixel Size code: %hu", palmHeader.pixelSizeCode);
     pm_message("Flags: 0x%04hx", palmHeader.flags);
+    pm_message("  Direct Color: %s", yesno(palmHeader.directColor));
+    pm_message("  Colormap:     %s", yesno(palmHeader.hasColormap));
+    pm_message("  Transparency: %s", yesno(palmHeader.hasTransparency));
     pm_message("Version %d", palmHeader.version);
-    pm_message("Transparent index: %d", palmHeader.transparentIndex);
+    if (palmHeader.hasTransparency) {
+        if (palmHeader.directColor) {
+            /* Copied from doTransparent(...) */
+            Color_s const color = directColorInfo.transparentColor;
+            pm_message("Transparent value: #%02x%02x%02x", 
+                       (unsigned int)((color >> 16) & 0xFF), 
+                       (unsigned int)((color >>  8) & 0xFF), 
+                       (unsigned int)((color >>  0) & 0xFF));
+        } else
+            pm_message("Transparent index: %u", palmHeader.transparentIndex);
+    }
     pm_message("Compression type: %s", ctype);
+    if (palmHeader.version == 3)
+        pm_message("Density: %d", palmHeader.density);
 }
-
 
 
 
@@ -285,10 +489,10 @@ determineOutputFormat(struct palmHeader const palmHeader,
                       int *             const formatP,
                       xelval *          const maxvalP) {
 
-    if (palmHeader.flags & PALM_DIRECT_COLOR) {
+    if (palmHeader.directColor) {
         *formatP = PPM_TYPE;
         *maxvalP = 255;
-    } else if (palmHeader.flags & PALM_HAS_COLORMAP_FLAG) {
+    } else if (palmHeader.hasColormap) {
         *formatP = PPM_TYPE;
         *maxvalP = 255;
     } else if (palmHeader.pixelSize == 1) {
@@ -306,24 +510,135 @@ determineOutputFormat(struct palmHeader const palmHeader,
 
 
 static void
+readRgbFormat(FILE *                     const ifP,
+              struct directPixelFormat * const pixelFormatP) {
+
+    unsigned char r, g, b;
+
+    pm_readcharu(ifP, &r);
+    pm_readcharu(ifP, &g);
+    pm_readcharu(ifP, &b);
+    
+    if (r != 5 || g != 6 || b != 5)
+        pm_error("This image has a direct color pixel format of "
+                 "%u red, %u green, %u blue bits.  This program "
+                 "can handle only 5, 6, 5.", r, g, b);
+    else {
+        pixelFormatP->redbits   = r;
+        pixelFormatP->greenbits = g;
+        pixelFormatP->bluebits  = b;
+    }
+}
+
+
+
+static void
+readDirectTransparentColor(FILE *    const ifP,
+                           Color_s * const colorP) {
+
+    unsigned char r, g, b;
+
+    pm_readcharu(ifP, &r);
+    pm_readcharu(ifP, &g);
+    pm_readcharu(ifP, &b);
+
+    *colorP = (r << 16) | (g << 8) | (b << 0);
+}
+
+
+
+static void
+readDirectInfoType(FILE *                   const ifP,
+                   struct palmHeader        const palmHeader,
+                   struct directColorInfo * const directInfoTypeP) {
+/*----------------------------------------------------------------------------
+   Read the Palm Bitmap Direct Info Type section, if any.
+
+   The Direct Info Type section is a section of a pre-Version 3 direct
+   color Palm Bitmap that tells how to interpret the direct color
+   raster.
+
+   Return an undefined value as *directInfoTypeP if there is no such
+   section in this Palm Bitmap.
+-----------------------------------------------------------------------------*/
+    if ((palmHeader.directColor) && palmHeader.pixelSize != 16)
+        pm_error("The image is of the direct color type, but has %u "
+                 "bits per pixel.  The only kind of direct color images "
+                 "this program understands are 16 bit ones.", 
+                 palmHeader.pixelSize);
+
+    if (palmHeader.version == 3) {
+        /* All direct color info is in the header, because it'sversion
+           3 encoding.  No Direct Info Type section.  
+        */
+    } else {
+        if (palmHeader.directColor) {
+            unsigned char padding;
+
+            readRgbFormat(ifP, &directInfoTypeP->pixelFormat);
+
+            pm_readcharu(ifP, &padding);
+            pm_readcharu(ifP, &padding);
+
+            readDirectTransparentColor(ifP, 
+                                       &directInfoTypeP->transparentColor);
+        } else {
+            /* Not a direct color image; no Direct Info Type section. */
+        }
+    }
+}
+
+
+
+static void
+readColormap(FILE *            const ifP,
+             struct palmHeader const palmHeader,
+             Colormap *        const colormapP) {
+/*----------------------------------------------------------------------------
+   Read the colormap, if any from the Palm Bitmap.
+
+   If the image described by 'palmHeader' doesn't have a colormap,
+   return an undefined value as *colormapP.
+-----------------------------------------------------------------------------*/
+    if (palmHeader.hasColormap)
+        *colormapP = palmcolor_read_colormap(ifP);
+}
+
+
+
+static void
 getColorInfo(struct palmHeader        const palmHeader,
-             FILE *                   const ifP,
+             struct directColorInfo   const directInfoType,
+             Colormap                 const colormapFromImage,
              Colormap *               const colormapP,
              unsigned int *           const ncolorsP,
              struct directColorInfo * const directColorInfoP) {
-             
-    if (palmHeader.flags & PALM_DIRECT_COLOR) {
+/*----------------------------------------------------------------------------
+   Gather color encoding information from the various sources.
+
+   Note that 'directInfoType' and 'colormapFromImage' are meaningful only
+   with certain values of 'palmHeader'.
+
+   If it's a version 3 direct color, the pixel format must be "565".
+-----------------------------------------------------------------------------*/
+    if (palmHeader.version == 3 && palmHeader.directColor) {
         *colormapP = NULL;
 
-        directColorInfoP->redbits   = fgetc(ifP);
-        directColorInfoP->greenbits = fgetc(ifP);
-        directColorInfoP->bluebits  = fgetc(ifP);
-        fgetc(ifP);  /* padding */
-        fgetc(ifP);  /* padding */
+        assert(palmHeader.pixelFormat == PALM_FORMAT_565);
+
+        directColorInfoP->pixelFormat.redbits   = 5;
+        directColorInfoP->pixelFormat.greenbits = 6;
+        directColorInfoP->pixelFormat.bluebits  = 5;
+        /* FIXME Just guessing here ... */
         directColorInfoP->transparentColor = 
-            (fgetc(ifP) << 16) | (fgetc(ifP) << 8) | fgetc(ifP);
-    } else if (palmHeader.flags & PALM_HAS_COLORMAP_FLAG)
-        *colormapP = palmcolor_read_colormap (ifP);
+            (((palmHeader.transparentValue >> 11) & 0x1F) << 16) |
+            (((palmHeader.transparentValue >>  5) & 0x3F) <<  8) |
+            (((palmHeader.transparentValue >>  0) & 0x1F) <<  0);
+    } else if (palmHeader.directColor) {
+        *colormapP = NULL;
+        *directColorInfoP = directInfoType;
+    } else if (palmHeader.hasColormap)
+        *colormapP = colormapFromImage;
     else if (palmHeader.pixelSize >= 8) {
         Colormap colormap;
         colormap = palmcolor_build_default_8bit_colormap();
@@ -339,13 +654,22 @@ getColorInfo(struct palmHeader        const palmHeader,
 
 
 static void
-doTransparent(unsigned short         const flags,
+doTransparent(FILE *                 const ofP,
+              bool                   const hasTransparency,
+              bool                   const directColor,
               unsigned char          const transparentIndex,
               unsigned char          const pixelSize,
               Colormap               const colormap,
               struct directColorInfo const directColorInfo) {
+/*----------------------------------------------------------------------------
+   Generate a PNM comment on *ofP telling what color in the raster is
+   supposed to be transparent.
 
-    if (flags & PALM_HAS_TRANSPARENCY_FLAG) {
+   Note that PNM itself doesn't have any way to represent transparency.
+   (But this program could be converted to a PAM program and use the
+   RGB_ALPHA and GRAYSCALE_ALPHA tuple types).
+-----------------------------------------------------------------------------*/
+    if (hasTransparency) {
         if (colormap) {
             Color_s const color = transparentIndex << 24;
             Color const actualColor = (bsearch(&color,
@@ -353,25 +677,24 @@ doTransparent(unsigned short         const flags,
                                                colormap->ncolors,
                                                sizeof(color), 
                                                palmcolor_compare_indices));
-            printf("#%02x%02x%02x\n", 
+            fprintf(ofP, "#%02x%02x%02x\n", 
                    (unsigned int) ((*actualColor >> 16) & 0xFF),
                    (unsigned int) ((*actualColor >>  8) & 0xFF), 
-                   (unsigned int) ((*actualColor >>  0 )& 0xFF));
-        } else if (flags & PALM_DIRECT_COLOR) {
+                   (unsigned int) ((*actualColor >>  0) & 0xFF));
+        } else if (directColor) {
             Color_s const color = directColorInfo.transparentColor;
-            printf("#%02x%02x%02x\n", 
+            fprintf(ofP, "#%02x%02x%02x\n", 
                    (unsigned int)((color >> 16) & 0xFF), 
                    (unsigned int)((color >>  8) & 0xFF), 
-                   (unsigned int)((color >>  0 )& 0xFF));
+                   (unsigned int)((color >>  0) & 0xFF));
         } else {
             unsigned int const maxval = pm_bitstomaxval(pixelSize);
             unsigned int const grayval = 
                 ((maxval - transparentIndex) * 256) / maxval;
-            printf("#%02x%02x%02x\n", grayval, grayval, grayval);
+            fprintf(ofP, "#%02x%02x%02x\n", grayval, grayval, grayval);
         }
     }
 }
-
 
 
 
@@ -399,14 +722,65 @@ createHistogram(unsigned int    const ncolors,
 
 
 static void
+readScanlineRow(FILE *          const ifP,
+                unsigned char * const palmrow,
+                unsigned char * const lastrow,
+                unsigned int    const bytesPerRow,
+                bool            const firstRow) {
+
+    unsigned int j;
+
+    for (j = 0; j < bytesPerRow; j += 8) {
+        unsigned char diffmask;
+            /* A mask telling whether each of the 8 raster bytes indexed
+               j through j+7 is the same as in the previous row ('lastrow')
+               or is to be read from the file.  Bit 0 of the mask refers
+               to byte j, Bit 1 to byte j + 1, etc.
+            */
+        unsigned int byteCount;
+            /* How many bytes are covered by 'diffmask'.  Normally 8, but
+               at the end of the row, could be less.
+            */
+        unsigned int k;
+
+        pm_readcharu(ifP, &diffmask);
+        byteCount = MIN(bytesPerRow - j, 8);
+        
+        for (k = 0; k < byteCount; ++k) {
+            /* the first row cannot be compressed */
+            if (firstRow || ((diffmask & (1 << (7 - k))) != 0)) {
+                unsigned char inval;
+                pm_readcharu(ifP, &inval);
+                palmrow[j + k] = inval;
+            } else
+                palmrow[j + k] = lastrow[j + k];
+        }
+    }
+    memcpy(lastrow, palmrow, bytesPerRow);
+}
+
+
+
+static void
 readRleRow(FILE *          const ifP,
            unsigned char * const palmrow,
            unsigned int    const bytesPerRow) {
 
     unsigned int j;
+
     for (j = 0;  j < bytesPerRow; ) {
-        unsigned int const incount = fgetc(ifP);
-        unsigned int const inval   = fgetc(ifP);
+        unsigned char incount;
+        unsigned char inval;
+
+        pm_readcharu(ifP, &incount);
+        if (incount == 0)
+            pm_error("Invalid (zero) count in RLE compression.");
+        if (j + incount > bytesPerRow)
+            pm_error("Bytes in RLE compressed row exceed bytes per row.  "
+                     "Bytes per row is %u.  A run length of %u bytes "
+                     "pushes the bytes in this row up to %u bytes (and then"
+                     "we gave up.", bytesPerRow, incount, j + incount);
+        pm_readcharu(ifP, &inval);
         memset(palmrow + j, inval, incount);
         j += incount;
     }
@@ -415,28 +789,36 @@ readRleRow(FILE *          const ifP,
 
 
 static void
-readScanlineRow(FILE *          const ifP,
+readPackBitsRow(FILE *          const ifP,
                 unsigned char * const palmrow,
-                unsigned char * const lastrow,
                 unsigned int    const bytesPerRow) {
 
     unsigned int j;
 
-    for (j = 0;  j < bytesPerRow;  j += 8) {
-        unsigned int const incount = fgetc(ifP);
-        unsigned int const inval   = MIN(bytesPerRow - j, 8);
-        
-        unsigned char inbit;
-        
-        for (inbit = 0;  inbit < inval;  inbit += 1) {
-            if ((incount & (1 << (7 - inbit))) != 0)
-                palmrow[j + inbit] = fgetc(ifP);
-            else
-                palmrow[j + inbit] = lastrow[j + inbit];
+    for (j = 0;  j < bytesPerRow; ) {
+        char incount;
+        pm_readchar(ifP, &incount);
+        if (incount < 0) { 
+            /* How do we handle incount == -128 ? */
+            unsigned int const runlength = -incount + 1;
+            unsigned char inval;
+            pm_readcharu(ifP, &inval);
+            memset(palmrow + j, inval, runlength);
+            j += runlength;
+        } else {
+            unsigned int const nonrunlength = incount + 1;
+            unsigned int k;
+            for (k = 0; k < nonrunlength; ++k) {
+                unsigned char inval;
+                pm_readcharu(ifP, &inval);
+                palmrow[j + k] = inval;
+            }
+            j += nonrunlength;
         }
+        if (j > bytesPerRow) 
+            pm_error("Bytes in PackBits compressed row exceed bytes per row.");
     }
-    memcpy(lastrow, palmrow, bytesPerRow);
-}
+} 
 
 
 
@@ -460,17 +842,36 @@ readDecompressedRow(FILE *                   const ifP,
                     unsigned char *          const lastrow,
                     enum palmCompressionType const compressionType,
                     unsigned int             const bytesPerRow,
+                    bool                     const firstRow,
                     bool                     const verbose) {
+/*----------------------------------------------------------------------------
+   Read a row from Palm file 'ifP', in uncompressed form (i.e. decompress if
+   necessary).  Assume the row contains 'bytesPerRow' uncompressed bytes,
+   compressed according to 'compressionType'.  Return the data at 'palmrow'.
 
+   'firstRow' means decompress it as if it is the first row of the image
+   (some compression schemes transform the first row differently from the
+   rest, because each row depends on the row before it).
+
+   If 'compressionType' is COMPRESSION_SCANLINE, (which means
+   transformation of a row depends on the contents of the row before
+   it), then 'lastRow' is as input the uncompressed contents of the
+   previous row (undefined if 'firstRow' is true).  In that case, we
+   modify 'lastrow' to contain a copy of 'palmrow' (so Caller can
+   conveniently use it to read the next row).
+
+   If 'compressionType' is not COMPRESSION_SCANLINE, 'lastrow' is
+   undefined both as input and output.
+-----------------------------------------------------------------------------*/
     switch (compressionType) {
     case COMPRESSION_RLE:
         readRleRow(ifP, palmrow, bytesPerRow);
         break;
     case COMPRESSION_SCANLINE:
-        readScanlineRow(ifP, palmrow, lastrow, bytesPerRow);
+        readScanlineRow(ifP, palmrow, lastrow, bytesPerRow, firstRow);
         break;
     case COMPRESSION_PACKBITS:
-        pm_error("INTERNAL ERROR: impossible value of compressionType");
+        readPackBitsRow(ifP, palmrow, bytesPerRow);
         break;
     case COMPRESSION_NONE:
         readUncompressedRow(ifP, palmrow, bytesPerRow);
@@ -572,7 +973,8 @@ convertRowToPnmNotDirect(const unsigned char * const palmrow,
 
 
 static void
-writePnm(struct palmHeader const palmHeader,
+writePnm(FILE *            const ofP,
+         struct palmHeader const palmHeader,
          FILE *            const ifP,
          Colormap          const colormap,
          xelval *          const graymap,
@@ -591,7 +993,7 @@ writePnm(struct palmHeader const palmHeader,
     unsigned int *  seen;
     unsigned int    row;
     
-    pnm_writepnminit(stdout, cols, rows, maxval, format, 0);
+    pnm_writepnminit(ofP, cols, rows, maxval, format, 0);
     xelrow = pnm_allocrow(cols);
 
     /* Read the picture data, one row at a time */
@@ -604,20 +1006,33 @@ writePnm(struct palmHeader const palmHeader,
     } else
         seen = NULL;
 
+    /* We should actually use compressedDataSizeNN for checking the sanity 
+       of the data we're reading ... 
+    */
+    if (palmHeader.compressionType != COMPRESSION_NONE) {
+        if (palmHeader.version < 3) {
+            short compressedDataSize16;
+            pm_readbigshort(ifP, &compressedDataSize16);
+        } else {
+            long compressedDataSize32;
+            pm_readbiglong(ifP, &compressedDataSize32);
+        }
+    }
+
     for (row = 0; row < rows; ++row) {
         readDecompressedRow(ifP, palmrow, lastrow, 
                             palmHeader.compressionType, 
                             palmHeader.bytesPerRow,
-                            verbose);
+                            row == 0, verbose);
 
-        if (palmHeader.flags & PALM_DIRECT_COLOR) {
+        if (palmHeader.directColor) {
             assert(palmHeader.pixelSize == 16);
             convertRowToPnmDirect(palmrow, xelrow, cols, maxval, seen);
         } else
             convertRowToPnmNotDirect(palmrow, xelrow, cols, colormap, graymap,
                                      seen, palmHeader.pixelSize);
 
-        pnm_writepnmrow(stdout, xelrow, cols, maxval, format, 0);
+        pnm_writepnmrow(ofP, xelrow, cols, maxval, format, 0);
     }
     free(lastrow);
     free(palmrow);
@@ -663,6 +1078,8 @@ main(int argc, char **argv) {
 
     FILE* ifP;
     struct palmHeader palmHeader;
+    struct directColorInfo directInfoType;
+    Colormap colormapFromImage;
     Colormap colormap;
     struct directColorInfo directColorInfo;
     int format;
@@ -677,26 +1094,23 @@ main(int argc, char **argv) {
     ifP = pm_openr(cmdline.inputFilespec);
 
     readHeader(ifP, cmdline.rendition, &palmHeader);
+
+    readDirectInfoType(ifP, palmHeader, &directInfoType);
+   
+    readColormap(ifP, palmHeader, &colormapFromImage);
     
-    if (cmdline.verbose)
-        reportPalmHeader(palmHeader);
-
-    if (palmHeader.compressionType == COMPRESSION_PACKBITS)
-        pm_error("The image is compression with the packbits method.  "
-                 "This program does not know how to read that.");
-    if ((palmHeader.flags & PALM_DIRECT_COLOR) &&
-        palmHeader.pixelSize != 16)
-        pm_error("The image is of the direct color type, but has %u "
-                 "bits per pixel.  The only kind of direct color images "
-                 "this program understands are 16 bit ones.", 
-                 palmHeader.pixelSize);
-
     determineOutputFormat(palmHeader, &format, &maxval);
     
-    getColorInfo(palmHeader, ifP, &colormap, &nColors, &directColorInfo);
+    getColorInfo(palmHeader, directInfoType, colormapFromImage,
+                 &colormap, &nColors, &directColorInfo);
+
+    if (cmdline.verbose)
+        reportPalmHeader(palmHeader, directColorInfo);
 
     if (cmdline.transparent)
-        doTransparent(palmHeader.flags, palmHeader.transparentIndex, 
+        doTransparent(stdout, 
+                      palmHeader.hasTransparency, palmHeader.directColor,
+                      palmHeader.transparentIndex, 
                       palmHeader.pixelSize, colormap, directColorInfo);
     else {
         unsigned int * seen;
@@ -704,7 +1118,8 @@ main(int argc, char **argv) {
 
         graymap = createGraymap(nColors, 0, maxval);
 
-        writePnm(palmHeader, ifP, colormap, graymap, nColors, format, maxval, 
+        writePnm(stdout,
+                 palmHeader, ifP, colormap, graymap, nColors, format, maxval, 
                  cmdline.showhist ? &seen : NULL,
                  cmdline.verbose);
         
@@ -717,4 +1132,3 @@ main(int argc, char **argv) {
 
     return 0;
 }
-

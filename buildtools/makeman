@@ -166,7 +166,7 @@ def makeman(name, file, indoc):
     indoc = re.sub('(?i)<H4><A (?:ID|NAME)="([a-zA-Z]+)">([^><]*)</A></H4>',
                    ".UN \\1\n.B \\2", indoc)
     indoc = re.sub('(?i)<H2 (?:ID|NAME)="([a-zA-Z]+)">([^><]*)</H2>',
-                   ".UN \\1.SH \\2", indoc)
+                   ".UN \\1\n.SH \\2", indoc)
     indoc = re.sub('(?i)<H3 (?:ID|NAME)="([a-zA-Z]+)">([^><]*)</H3>',
                    ".UN \\1\n.SS \\2", indoc)
     indoc = re.sub('(?i)<H4 (?:ID|NAME)="([a-zA-Z]+)">([^><]*)</H4>',

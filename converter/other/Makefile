@@ -37,12 +37,33 @@ ifneq ($(URTLIB),NONE)
   endif
 endif
 
-PORTBINARIES =  bmptopnm fitstopnm gemtopnm giftopnm hdifftopam infotopam \
+ifeq ($(TIFFLIB),NONE)
+  TIFF_PREREQ_MISSING = Y
+endif
+
+TIFFLIB_EXTRALIBS =
+ifeq ($(TIFFLIB_NEEDS_JPEG),Y)
+  ifeq ($(JPEGLIB),NONE)
+    TIFF_PREREQ_MISSING = Y
+  else
+    TIFFLIB_EXTRALIBS += $(JPEGLIB)
+  endif
+endif
+ifeq ($(TIFFLIB_NEEDS_Z),Y)
+  ifeq ($(ZLIB),NONE)
+    TIFF_PREREQ_MISSING = Y
+  else
+    TIFFLIB_EXTRALIBS += $(ZLIB)
+  endif
+endif
+
+PORTBINARIES =  bmptopnm fitstopnm \
+		gemtopnm giftopnm hdifftopam infotopam \
 		pamtodjvurle \
 		pamtohdiff pamtohtmltbl pamtopfm pamtopnm pamtouil \
 		pbmtopgm pfmtopam \
 	        pgmtopbm pgmtoppm ppmtopgm pnmtoddif pnmtofits \
-		pnmtopclxl pnmtopnm pnmtops \
+		pnmtopclxl \
 		pnmtosgi pnmtosir pamtotga pnmtoxwd pstopnm \
 		sgitopnm sirtopnm xwdtopnm zeisstopnm
 
@@ -56,41 +77,31 @@ endif
 ifneq ($(JPEGLIB),NONE)
   BINARIES += jpegtopnm pnmtojpeg
 endif
-ifneq ($(TIFFLIB),NONE)
+ifneq ($(TIFF_PREREQ_MISSING),Y)
   BINARIES += tifftopnm pnmtotiff pnmtotiffcmyk
 endif
 ifneq ($(URTLIB),NONE)
   BINARIES +=  rletopnm pnmtorle
 endif
+ifneq ($(ZLIB),NONE)
+  BINARIES +=  pnmtops
+endif
 
 MERGEBINARIES = $(BINARIES)
 
-OBJECTS = $(BINARIES:%=%.o) exif.o rast.o pngtxt.o
-MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2) exif.o rast.o pngtxt.o
+EXTRA_OBJECTS = exif.o rast.o pngtxt.o bmepsoe.o
 ifneq ($(JPEGLIB),NONE)
-  OBJECTS += jpegdatasource.o
-  MERGE_OBJECTS += jpegdatasource.o
+  EXTRA_OBJECTS += jpegdatasource.o
 endif
+
+OBJECTS = $(BINARIES:%=%.o) $(EXTRA_OBJECTS)
+MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2) $(EXTRA_OBJECTS)
 
 
 SCRIPTS = anytopnm pnmtoplainpnm
 
 .PHONY: all
 all:	$(BINARIES) $(SUBDIRS:%=%/all)
-
-# The Tiff library references math functions.
-# Some Tiff libraries need the Z compression library.  See the TIFFLIB_LDFLAGS
-# variable in Makefile.config.
-# Some Tiff libraries need the JPEG library.  Others either don't do JPEG
-# compression or have the JPEG routines statically bound in.  We should fix
-# the following so that it doesn't include a -ljpeg option when the jpeg 
-# library isn't needed, because that can cause an unnecessary runtime
-# dependency.
-ifeq ($(JPEGLIB),NONE)
-  TIFFJPEGLIB = 
-else
-  TIFFJPEGLIB = $(JPEGLIB)
-endif
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h pam.h \
 	shhopt.h nstring.h bmp.h tga.h bitio.h ppmcmap.h pammap.h colorname.h \
@@ -106,8 +117,8 @@ endif
 
 tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
-	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(TIFFLIB) $(TIFFJPEGLIB)` \
-	   $(MATHLIB) $(TIFFLIB_LDFLAGS) $(LDLIBS) $(RPATH) $(LADD)
+	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(TIFFLIB) $(TIFFLIB_EXTRALIBS)` \
+	   $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD)
 
 pngtopnm: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
@@ -140,6 +151,11 @@ rletopnm pnmtorle: %: %.o $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
 	  `$(LIBOPT) $(NETPBMLIB) $(URTLIB)` $(MATHLIB) $(LDLIBS) \
 	   $(RPATH) $(LADD)
 
+pnmtops: %: %.o bmepsoe.o $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o bmepsoe.o \
+	  `$(LIBOPT) $(NETPBMLIB) $(ZLIB)` $(MATHLIB) $(LDLIBS) \
+	   $(RPATH) $(LADD)
+
 pnmtorast rasttopnm: %: %.o rast.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o rast.o \
 	  `$(LIBOPT) $(NETPBMLIB)` $(MATHLIB) $(LDLIBS) \
@@ -164,3 +180,6 @@ install.bin.local: $(PKGDIR)/bin
 # In May 2002, pamtouil replaced ppmtouil
 	cd $(PKGDIR)/bin ; \
 	$(SYMLINK) pamtouil$(EXE) ppmtouil
+# In March 2005, we realized that pamtopnm obviates pnmtopnm
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) pnmtopnm$(EXE) pamtopnm

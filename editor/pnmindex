@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# pnmindex - build a visual index of a bunch of anymaps
+# pnmindex - build a visual index of a bunch of PNM images
 #
 # Copyright (C) 1991 by Jef Poskanzer.
 #
@@ -131,11 +131,11 @@ for i in "$@"; do
         case $format in
 
         PBM) 
-            pnmscale -quiet -xysize $size $size $i | pgmtopbm > $tmpfile
+            pamscale -quiet -xysize $size $size $i | pgmtopbm > $tmpfile
         ;;
 
         PGM)
-            pnmscale -quiet -xysize $size $size $i > $tmpfile
+            pamscale -quiet -xysize $size $size $i > $tmpfile
             if [ $maxformat = PBM ]; then
                 maxformat=PGM
             fi
@@ -143,10 +143,10 @@ for i in "$@"; do
 
         *) 
             if [ "$doquant" = "true" ] ; then
-                pnmscale -quiet -xysize $size $size $i | \
-                ppmquant -quiet $colors > $tmpfile
+                pamscale -quiet -xysize $size $size $i | \
+                pnmquant -quiet $colors > $tmpfile
             else
-                pnmscale -quiet -xysize $size $size $i > $tmpfile
+                pamscale -quiet -xysize $size $size $i > $tmpfile
             fi
             maxformat=PPM
         ;;
@@ -170,7 +170,7 @@ for i in "$@"; do
             pnmcat $back -lr -jbottom ${imagefiles[*]} > $rowfile
         else
             pnmcat $back -lr -jbottom ${imagefiles[*]} | \
-            ppmquant -quiet $colors > $rowfile
+            pnmquant -quiet $colors > $rowfile
         fi
 
         rm -f ${imagefiles[*]}
@@ -194,7 +194,7 @@ if [ ${#imagefiles[*]} -gt 0 ]; then
         pnmcat $back -lr -jbottom ${imagefiles[*]} > $rowfile
     else
         pnmcat $back -lr -jbottom ${imagefiles[*]} | \
-        ppmquant -quiet $colors > $rowfile
+        pnmquant -quiet $colors > $rowfile
     fi
     rm -f ${imagefiles[*]}
     rowfiles=( ${rowfiles[*]} $rowfile )
@@ -206,7 +206,7 @@ else
     if [ $maxformat != PPM -o "$doquant" = "false" ]; then
         pnmcat $back -tb ${rowfiles[*]}
     else
-        pnmcat $back -tb ${rowfiles[*]} | ppmquant -quiet $colors
+        pnmcat $back -tb ${rowfiles[*]} | pnmquant -quiet $colors
     fi
 fi
 rm -f ${rowfiles[*]}

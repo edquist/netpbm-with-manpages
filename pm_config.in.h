@@ -71,20 +71,27 @@
    other library define/respect HAVE_BOOL or just define HAVE_BOOL in
    the file that includes pm_config.h or with a compiler option.  Note
    that C++ always has bool.  
+
+   A preferred way of getting booleans is <stdbool.h>.  But it's not
+   available on all platforms, and it's easy to reproduce what it does
+   here.
 */
 #ifndef TRUE
-#define TRUE 1
-#endif
+  #define TRUE 1
+  #endif
 #ifndef FALSE
-#define FALSE 0
-#endif
-/* C++ has a "bool" type built in. */
+  #define FALSE 0
+  #endif
+/* C++ has a bool type and false and true constants built in. */
 #ifndef __cplusplus
-#ifndef HAVE_BOOL
-#define HAVE_BOOL 1
-typedef int bool;
-#endif
-#endif
+  #ifndef HAVE_BOOL
+    #define HAVE_BOOL 1
+    typedef int bool;
+    #endif
+  #ifndef true
+    enum boolvalue {false=0, true=1};
+    #endif
+  #endif
 
 /* CONFIGURE: If you have an X11-style rgb color names file, define its
 ** path here.  This is used by PPM to parse color names into rgb values.
@@ -307,3 +314,9 @@ typedef long int pm_filepos;
 #define FSEEKO fseek
 #endif
 
+#if defined(_PLAN9)
+#define TMPDIR "/tmp"
+#else
+/* Use POSIX value P_tmpdir from libc */
+#define TMPDIR P_tmpdir
+#endif

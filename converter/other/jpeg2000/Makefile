@@ -5,6 +5,8 @@ endif
 SUBDIR = converter/other/jpeg2000
 VPATH=.:$(SRCDIR)/$(SUBDIR)
 
+SUBDIRS = libjasper
+
 include $(BUILDDIR)/Makefile.config
 
 INCLUDES =
@@ -39,19 +41,21 @@ MERGEBINARIES = $(BINARIES)
 all: $(BINARIES)
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h \
-  pnm.h pam.h shhopt.h nstring.h
+  pnm.h pam.h shhopt.h nstring.h mallocvar.h
 
 include $(SRCDIR)/Makefile.common
 
 $(BINARIES): %: %.o $(JASPERLIB_DEP) $(NETPBMLIB) $(LIBOPT)
 	echo deps: $^
 	$(LD) $(LDFLAGS) $(MATHLIB) $(LDLIBS) -o $@ $< \
-	 `$(LIBOPT) $(NETPBMLIB) $(JASPERLIB)` -lm \
+	 `$(LIBOPT) $(NETPBMLIB) $(JASPERLIB)` $(JASPERDEPLIBS) -lm \
 	  $(RPATH) $(LADD)
 
 $(INTERNAL_JASPERLIB): FORCE
 	$(MAKE) -f $(SRCDIR)/$(SUBDIR)/libjasper/Makefile \
 	   -C $(dir $@) $(notdir $@)
+
+distclean: clean
 
 clean: localclean
 

@@ -125,7 +125,7 @@ my ($xsize, $ysize);
 
 my $backgroundfile = "$ourtmp/background.ppm";
 system("pamcut -left=0 -top=0 -width=1 -height=1 $infile | " .
-       "pnmscale -xsize=$xsize -ysize=$ysize >$backgroundfile");
+       "pamscale -xsize=$xsize -ysize=$ysize >$backgroundfile");
 
 #   Create mask file for background.  It is white wherever there is background
 #   image in the input.

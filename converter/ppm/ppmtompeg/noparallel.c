@@ -1,18 +1,10 @@
 /*===========================================================================*
- * noparallel.c								     *
- *									     *
- *	would be procedures to make encoder to run in parallel -- except     *
- *	this machine doesn't have sockets, so we can only run sequentially   *
- *	so this file has dummy procedures which lets it compile		     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	StartIOServer							     *
- *	StartCombineServer						     *
- *	SendRemoteFrame							     *
- *	GetRemoteFrame							     *
- *	StartMasterServer						     *
- *	NotifyMasterDone						     *
- *									     *
+ * noparallel.c
+ *
+ *  would be procedures to make encoder to run in parallel -- except
+ *  this machine doesn't have sockets, so we can only run sequentially
+ *  so this file has dummy procedures which lets it compile
+ *
  *===========================================================================*/
 
 /*
@@ -36,51 +28,18 @@
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
 
-/*  
- *  $Header: /n/picasso/project/mm/mpeg/mpeg_dist/mpeg_encode/RCS/noparallel.c,v 1.6 1995/05/12 00:00:06 smoot Exp $
- *  $Log: noparallel.c,v $
- * Revision 1.6  1995/05/12  00:00:06  smoot
- * sco defined check
- *
- * Revision 1.5  1995/01/19  23:08:58  eyhung
- * Changed copyrights
- *
- * Revision 1.4  1994/11/14  22:33:31  smoot
- * added ifdef for Linux
- *
- * Revision 1.3  1994/11/12  02:11:55  keving
- * nothing
- *
- * Revision 1.2  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.2  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.1  1993/07/22  22:23:43  keving
- * nothing
- *
- * Revision 1.1  1993/06/30  20:06:09  keving
- * nothing
- *
- */
-
-
 /*==============*
  * HEADER FILES *
  *==============*/
+
+#include <time.h>
+
+#include <pm.h>
 
 #include "all.h"
 #include "mtypes.h"
 #include "parallel.h"
 #include "frame.h"
-#ifdef LINUX
-#include <time.h>
-#endif
-#if defined(sco)
-#include <time.h>
-#endif
-
 
 /*==================*
  * GLOBAL VARIABLES *
@@ -92,21 +51,31 @@ const char *IOhostName;
 int ioPortNumber;
 int combinePortNumber;
 int decodePortNumber;
-boolean	niceProcesses = FALSE;
-boolean	forceIalign = FALSE;
-int	    machineNumber = -1;
-boolean	remoteIO = FALSE;
-boolean	separateConversion;
-time_t	IOtime = 0;
+boolean niceProcesses = FALSE;
+boolean forceIalign = FALSE;
+int     machineNumber = -1;
+boolean remoteIO = FALSE;
+boolean separateConversion;
+time_t  IOtime = 0;
 
 
 /*=====================*
  * EXPORTED PROCEDURES *
  *=====================*/
 
-			/*=================*
-			 * IO SERVER STUFF *
-			 *=================*/
+/*=================*
+ * IO SERVER STUFF *
+ *=================*/
+
+
+void
+IoServer(struct inputSource * const inputSourceP,
+         const char *         const parallelHostName, 
+         int                  const portNum) {
+
+    pm_error("This version of Ppmtompeg cannot run an I/O server because "
+             "it does not have socket capability.");
+}
 
 
 void
@@ -128,31 +97,6 @@ void
 SetRemoteShell(const char * const shell)
 {
     /* do nothing -- this may be called during non-parallel execution */
-}
-
-
-/* StartIOServer
- */ 
-void
-StartIOServer(numInputFiles, parallelHostName, portNum)
-    int numInputFiles;
-    char *parallelHostName;
-    int portNum;
-{
-    fprintf(stdout, "ERROR:  (StartIOServer) This machine can NOT run parallel version\n");
-    exit(1);
-}
-
-
-void
-StartCombineServer(numInputFiles, outputFileName, parallelHostName, portNum)
-    int numInputFiles;
-    char *outputFileName;
-    char *parallelHostName;
-    int portNum;
-{
-    fprintf(stdout, "ERROR:  (StartCombineServer) This machine can NOT run parallel version\n");
-    exit(1);
 }
 
 
@@ -198,23 +142,40 @@ WaitForOutputFile(number)
 }
 
 
-			/*=======================*
-			 * PARALLEL SERVER STUFF *
-			 *=======================*/
+/*=======================*
+ * PARALLEL SERVER STUFF *
+ *=======================*/
 
 
-/* StartMasterServer
- */
 void
-StartMasterServer(numInputFiles, paramFile, outputFileName)
-    int numInputFiles;
-    char *paramFile;
-    char *outputFileName;
-{
-    fprintf(stdout, "ERROR:  (StartMasterServer) This machine can NOT run parallel version\n");
-    exit(1);
+MasterServer(struct inputSource * const inputSourceP,
+             const char *         const paramFileName, 
+             const char *         const outputFileName) {
+
+    pm_error("This version of Ppmtompeg cannot run a master server because "
+             "it does not have socket capability.");
 }
 
+void
+CombineServer(int          const numFrames, 
+              const char * const masterHostName, 
+              int          const masterPortNum) {
+
+    pm_error("This version of Ppmtompeg cannot run combine server because "
+             "it does not have socket capability.");
+
+}
+
+void
+DecodeServer(int          const numInputFiles, 
+             const char * const decodeFileName, 
+             const char * const masterHostName, 
+             int          const masterPortNum) {
+
+    pm_error("This version of Ppmtompeg cannot run a decode server because "
+             "it does not have socket capability.");
+
+}
 
 /* NotifyMasterDone
  */
@@ -222,25 +183,14 @@ void
 NotifyMasterDone(const char * const hostName, 
                  int          const portNum, 
                  int          const machineNumber, 
-                 int          const seconds, 
+                 unsigned int const seconds,
+                 boolean *    const moreWorkToDoP,
                  int *        const frameStartP,
                  int *        const frameEndP)
 {
-    fprintf(stdout, "ERROR:  (NotifyMasterDone) "
-            "This machine can NOT run parallel version\n");
-    exit(1);
-}
+    pm_error("This version of Ppmtompeg cannot run parallel mode because "
+             "it does not have socket capability.");
 
-
-void
-StartDecodeServer(numInputFiles, decodeFileName, parallelHostName, portNum)
-    int numInputFiles;
-    char *decodeFileName;
-    char *parallelHostName;
-    int portNum;
-{
-    fprintf(stdout, "ERROR:  (StartDecodeServer) This machine can NOT run parallel version\n");
-    exit(1);
 }
 
 
@@ -248,8 +198,8 @@ void
 NotifyDecodeServerReady(id)
     int id;
 {
-    fprintf(stdout, "ERROR:  (NotifyDecodeServerReady) This machine can NOT run parallel version\n");
-    exit(1);
+    pm_error("This version of Ppmtompeg cannot run parallel mode because "
+             "it does not have socket capability.");
 }
 
 
@@ -257,16 +207,16 @@ void
 WaitForDecodedFrame(id)
     int id;
 {
-    fprintf(stdout, "ERROR:  (WaitForDecodedFrame) This machine can NOT run parallel version\n");
-    exit(1);
+    pm_error("This version of Ppmtompeg cannot run parallel mode because "
+             "it does not have socket capability.");
 }
 
 void
 SendDecodedFrame(frame)
     MpegFrame *frame;
 {
-    fprintf(stdout, "ERROR:  (SendDecodedFrame) This machine can NOT run parallel version\n");
-    exit(1);
+    pm_error("This version of Ppmtompeg cannot run parallel mode because "
+             "it does not have socket capability.");
 }
 
 void
@@ -274,6 +224,6 @@ GetRemoteDecodedRefFrame(frame, frameNumber)
     MpegFrame *frame;
     int frameNumber;
 {
-    fprintf(stdout, "ERROR:  (GetRemoteDecodedRefFrame) This machine can NOT run parallel version\n");
-    exit(1);
+    pm_error("This version of Ppmtompeg cannot run parallel mode because "
+             "it does not have socket capability.");
 }

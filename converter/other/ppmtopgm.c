@@ -192,5 +192,5 @@ main(int argc, char *argv[]) {
     pm_close(ifP);
     pm_close(stdout);
 
-    exit(0);
+    return 0;
 }

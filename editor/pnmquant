@@ -11,29 +11,51 @@
 use strict;
 use English;
 use Getopt::Long;
-use File::Temp "tempfile";
+#use File::Temp "tempfile";  # not available before Perl 5.8.1
 use File::Spec;
 use Fcntl ":seek";
+use Fcntl;  # gets open flags
 
 my ($TRUE, $FALSE) = (1,0);
+
+
+sub tempFile($) {
+
+# Here's what we'd do if we could expect Perl 5.6.1 or later, instead
+# of calling this subroutine:
+#    my ($file, $filename) = tempfile("pnmquant_XXXX", 
+#                                     SUFFIX=>".pnm", 
+#                                     DIR=>File::Spec->tmpdir())
+#                                     UNLINK=>$TRUE);
+    my ($suffix) = @_;
+    my $fileName;
+    local *file;  # For some inexplicable reason, must be local, not my
+    my $i;
+    $i = 0;
+    do {
+        $fileName = File::Spec->tmpdir() . "/pnmquant_" . $i++ . $suffix;
+    } until sysopen(*file, $fileName, O_RDWR|O_CREAT|O_EXCL);
+
+    return(*file, $fileName);
+}
+
 
 
 sub parseCommandLine(@) {
 
     local @ARGV = @_;  # GetOptions takes input from @ARGV only
 
-    my ($opt_center, $opt_meancolor, $opt_meanpixel, $opt_floyd,
-        $opt_spreadbrightness, $opt_spreadluminosity, $opt_mapfile);
+    my %cmdline;
 
-    my $validOptions = GetOptions
-        (
-         "center" => \$opt_center,
-         "meancolor" => \$opt_meancolor,
-         "meanpixel" => \$opt_meanpixel,
-         "spreadbrightness" => \$opt_spreadbrightness,
-         "spreadluminosity" => \$opt_spreadluminosity,
-         "floyd|fs!" => \$opt_floyd,
-         );
+    my $validOptions = GetOptions(\%cmdline,
+                                  "center",
+                                  "meancolor",
+                                  "meanpixel",
+                                  "spreadbrightness",
+                                  "spreadluminosity",
+                                  "floyd|fs!",
+                                  "quiet",
+                                  "plain");
 
     if (!$validOptions) {
         print(STDERR "Invalid option syntax.\n");
@@ -50,23 +72,23 @@ sub parseCommandLine(@) {
         exit(1);
     }
     my $infile;
-    my $ncolors = $ARGV[0];
+    $cmdline{ncolors} = $ARGV[0];
     
-    if (!($ncolors =~ m{ ^[[:digit:]]+$ }x ) || $ncolors == 0) {
+    if (!($cmdline{ncolors} =~ m{ ^[[:digit:]]+$ }x ) || 
+        $cmdline{ncolors} == 0) {
         print(STDERR 
-              "Number of colors argument '$ncolors' is not a positive " .
-              "integer.\n");
+              "Number of colors argument '$cmdline{ncolors}' " .
+              "is not a positive integer.\n");
         exit(1);
     }
 
     if (@ARGV > 1) {
-        $infile = $ARGV[1];
+        $cmdline{infile} = $ARGV[1];
     } else {
-        $infile = "-";
+        $cmdline{infile} = "-";
     }
 
-    return($opt_meanpixel, $opt_meancolor, $opt_spreadluminosity, $opt_floyd,
-           $ncolors, $infile);
+    return(\%cmdline);
 }
 
 
@@ -93,13 +115,13 @@ sub openSeekableAsStdin($) {
             # It isn't seekable, so we must copy it to a temporary regular file
             # and return that as the input file.
             
-            my ($inFh) = tempfile("pnmquantSeekableInputXXXX", 
-                                  SUFFIX => ".pnm",
-                                  UNLINK => $TRUE,
-                                  DIR => File::Spec->tmpdir());
+            my ($inFh, $inFilename) = tempFile(".pnm");
             if (!defined($inFh)) {
                 die("Unable to create temporary file.  Errno=$ERRNO\n");
             }
+            unlink($inFilename) or
+                die("Unable to unlink temporary file.  Errno=$ERRNO\n");
+
             while (<STDIN>) {
                 print($inFh $_);
             }
@@ -125,10 +147,7 @@ sub makeColormap($$$$) {
     # Make a colormap of $ncolors colors from the image on Standard Input.
     # Put it in a temporary file and return its name.
 
-    my ($mapfileFh, $mapfileSpec) = tempfile("pnmquantMapXXXX", 
-                                             SUFFIX => ".pnm",
-                                             UNLINK => $TRUE,
-                                             DIR => File::Spec->tmpdir());
+    my ($mapfileFh, $mapfileSpec) = tempFile(".pnm");
 
     if (!defined($mapfileFh)) {
         print(STDERR "Unable to create temporary file for colormap.  " .
@@ -165,16 +184,23 @@ sub makeColormap($$$$) {
 
 
 
-sub remap($$) {
+sub remap($$$) {
 
-    my ($mapfileSpec, $opt_floyd) = @_;
+    my ($mapfileSpec, $opt_floyd, $opt_plain) = @_;
 
     # Remap the image on Standard Input to Standard Output, using the colors
     # from the colormap file named $mapfileSpec.
 
-    my $floydOpt = $opt_floyd ? "-floyd" : "-nofloyd";
+    my @options;
+    @options = ();  # initial value
 
-    my $remaprc = system("pnmremap", "-mapfile=$mapfileSpec", $floydOpt);
+    if ($opt_floyd) {
+        push(@options, "-floyd");
+    }
+    if ($opt_plain) {
+        push(@options, "-plain");
+    }
+    my $remaprc = system("pnmremap", "-mapfile=$mapfileSpec", @options);
     
     if ($remaprc != 0) {
         print(STDERR "pnmremap failed, rc=$remaprc\n");
@@ -188,21 +214,19 @@ sub remap($$) {
 #                              MAIN PROGRAM
 ##############################################################################
 
-my ($opt_meanpixel, $opt_meancolor, $opt_spreadluminosity, $opt_floyd,
-    $ncolors, $infile) = 
-    parseCommandLine(@ARGV);
+my $cmdlineR = parseCommandLine(@ARGV);
 
-openSeekableAsStdin($infile); 
+openSeekableAsStdin($cmdlineR->{infile}); 
 
 # Save Standard Output for our eventual output
 open(OLDOUT, ">&STDOUT");
 select(OLDOUT);  # avoids Perl bug where it says we never use STDOUT 
 
 
-my $mapfileSpec = makeColormap($ncolors, 
-                               $opt_meanpixel, 
-                               $opt_meancolor, 
-                               $opt_spreadluminosity);
+my $mapfileSpec = makeColormap($cmdlineR->{ncolors}, 
+                               $cmdlineR->{meanpixel}, 
+                               $cmdlineR->{meancolor}, 
+                               $cmdlineR->{spreadluminosity});
 
 seek(STDIN, 0, SEEK_SET) 
     or die("seek back to zero on input file failed.\n");
@@ -210,8 +234,8 @@ seek(STDIN, 0, SEEK_SET)
 
 open(STDOUT, ">&OLDOUT");
 
-remap($mapfileSpec, $opt_floyd);
+remap($mapfileSpec, $cmdlineR->{floyd}, $cmdlineR->{plain});
 
-
-
+unlink($mapfileSpec) or
+    die("Unable to unlink map file.  Errno=$ERRNO");
 

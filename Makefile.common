@@ -66,7 +66,8 @@
 # specific to Netpbm.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 26
+NETPBM_MINOR_RELEASE = 27
+NETPBM_POINT_RELEASE = 0
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -95,9 +96,6 @@ endif
 
 # We build the symbolic links to header files in the current directory
 # just so the compile commands don't have to be littered with -I's.
-version.h:%:$(SRCDIR)/%
-	rm -f $@
-	$(SYMLINK) $< $@
 
 pm.h pbm.h pgm.h ppm.h pnm.h pam.h bitio.h pbmfont.h ppmcmap.h \
      pammap.h colorname.h ppmfloyd.h ppmdraw.h pm_system.h \
@@ -402,15 +400,17 @@ clean: $(SUBDIRS:%=%/clean)
 distclean: $(SUBDIRS:%=%/distclean)
 	cat /dev/null >Makefile.depend
 
+DEP_SOURCES = $(wildcard *.c *.cpp *.cc)
+
 .PHONY: dep
 dep: $(SUBDIRS:%=%/dep) $(HEADERLINKS)
-# We use -MG here because of ../compile.h.  It need not exist
+# We use -MG here because of compile.h and version.h.  They need not exist
 # before the first make after a clean.
 
-# If there are no C files in the directory, this fails -- ignore it.
-# I don't know an easy way to avoid this.	
-	-$(CC) -MM -MG -I$(BUILDDIR)/$(SUBDIR) -I. $(INCLUDES) \
-	    *.c >Makefile.depend
+ifneq ($(DEP_SOURCES)x,x)
+	$(CC) -MM -MG -I$(BUILDDIR)/$(SUBDIR) -I. $(INCLUDES) \
+	    $(DEP_SOURCES) >Makefile.depend
+endif
 
 # Note: if I stack all these subdirectory targets into one rule, I get
 # weird behavior where e.g. make install-nonmerge causes all the

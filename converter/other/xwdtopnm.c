@@ -42,6 +42,10 @@ static struct cmdline_info {
 static bool debug;
 static bool verbose;
 
+#ifdef DEBUG_PIXEL
+static unsigned int pixel_count = 0;
+#endif
+
 struct row_control {
     /* This structure contains the state of the getpix() reader as it
        reads across a row in the input image.
@@ -418,6 +422,7 @@ dumpX11Header(X11WDFileHeader * const h11P) {
     case GrayScale:   visualClassDesc = "GrayScale";   break;
     case StaticColor: visualClassDesc = "StaticColor"; break;
     case PseudoColor: visualClassDesc = "PseudoColor"; break;
+    case TrueColor:   visualClassDesc = "TrueColor"; break;
     case DirectColor: visualClassDesc = "DirectColor"; break;
     default:          visualClassDesc = "???";
     }
@@ -695,6 +700,44 @@ getinit(FILE *             const file,
 
 
 
+#ifdef DEBUG_PIXEL
+#define DEBUG_PIXEL_1 \
+   if (pixel_count < 4) \
+       pm_message("getting pixel %d", pixel_count);
+
+#define DEBUG_PIXEL_2 \
+    if (pixel_count < 4) \
+        pm_message("item: %.8lx", row_controlP->item.l); 
+
+
+#define DEBUG_PIXEL_3 \
+    if (pixel_count < 4) \
+        pm_message("  bits_taken: %lx(%d), carryover_bits: %lx(%d), " \
+                     "pixel: %lx", \
+                     bits_taken, bits_to_take, row_controlP->carryover_bits, \
+                     row_controlP->bits_carried_over, pixel);
+
+#define DEBUG_PIXEL_4 \
+    if (pixel_count < 4) { \
+        pm_message("  row_control.bits_carried_over = %d" \
+                   "  carryover_bits= %.8lx", \
+                   row_controlP->bits_carried_over, \
+                   row_controlP->carryover_bits); \
+        pm_message("  row_control.bits_used = %d", \
+                   row_controlP->bits_used); \
+        pm_message("  row_control.bits_left = %d", \
+                   row_controlP->bits_left); \
+                   } \
+    \
+    pixel_count++;
+#else
+#define DEBUG_PIXEL_1 do {} while(0)
+#define DEBUG_PIXEL_2 do {} while(0)
+#define DEBUG_PIXEL_3 do {} while(0)
+#define DEBUG_PIXEL_4 do {} while(0)
+#endif
+
+
 static unsigned long
 getpix(FILE *file, struct row_control * const row_controlP,
        const int bits_per_pixel, const int bits_per_item, 
@@ -742,10 +785,7 @@ getpix(FILE *file, struct row_control * const row_controlP,
       /* This is the number of bits we need to take from the current
          item to combine with carryover bits to form a pixel.
          */
-    /*
-      if (pixel_count < 4)
-      pm_message("getting pixel %d", pixel_count);
-    */
+    DEBUG_PIXEL_1;
 
     if ( row_controlP->bits_left <= 0) {
         /* We've used up the most recently read item.  Get the next one
@@ -786,10 +826,7 @@ getpix(FILE *file, struct row_control * const row_controlP,
         default:
             pm_error( "can't happen" );
         }
-        /* 
-        if (pixel_count < 4) 
-            pm_message("item: %.8lx", row_controlP->item.l); 
-        */
+        DEBUG_PIXEL_2;
 
         row_controlP->bits_used = 0;  
           /* Fresh item from file; none of it used yet. */
@@ -841,13 +878,7 @@ getpix(FILE *file, struct row_control * const row_controlP,
             pixel = bits_taken << row_controlP->bits_carried_over |
                 row_controlP->carryover_bits;
 
-        /*
-        if (pixel_count < 4)
-        pm_message("  bits_taken: %lx(%d), carryover_bits: %lx(%d), "
-                     "pixel: %lx",
-                     bits_taken, bits_to_take, row_controlP->carryover_bits, 
-                     row_controlP->bits_carried_over, pixel);
-        */
+        DEBUG_PIXEL_3;
     }
 
     row_controlP->bits_used += bits_to_take;
@@ -894,20 +925,7 @@ getpix(FILE *file, struct row_control * const row_controlP,
         row_controlP->carryover_bits = 0;
         row_controlP->bits_carried_over = 0;
     }
-    /*
-    if (pixel_count < 4) {
-        pm_message("  row_control.bits_carried_over = %d"
-                   "  carryover_bits= %.8lx", 
-                   row_controlP->bits_carried_over,
-                   row_controlP->carryover_bits);
-        pm_message("  row_control.bits_used = %d", 
-                   row_controlP->bits_used);
-        pm_message("  row_control.bits_left = %d",
-                   row_controlP->bits_left);
-                   }
- 
-    pixel_count++;
-    */
+    DEBUG_PIXEL_4;
     return pixel;
 }
 

@@ -85,7 +85,7 @@ fitLookup(tuple **     const inputLookup,
 /*----------------------------------------------------------------------------
   Scale the lookup table image so that it has dimensions 'cols' x 'rows'.
 -----------------------------------------------------------------------------*/
-    const char * pnmscaleCommand;
+    const char * pamscaleCommand;
     struct pamtuples inPamtuples;
     struct pamtuples outPamtuples;
 
@@ -93,7 +93,7 @@ fitLookup(tuple **     const inputLookup,
     fitLookuppamP->width = cols;
     fitLookuppamP->height = rows;
 
-    asprintfN(&pnmscaleCommand, "pnmscale -width=%u -height=%u", cols, rows);
+    asprintfN(&pamscaleCommand, "pamscale -width=%u -height=%u", cols, rows);
 
     inPamtuples.pamP = (struct pam *) &inputLookuppam;
     inPamtuples.tuplesP = (tuple ***) &inputLookup;
@@ -102,9 +102,9 @@ fitLookup(tuple **     const inputLookup,
     
     pm_system(&pm_feed_from_pamtuples, &inPamtuples,
               &pm_accept_to_pamtuples, &outPamtuples,
-              pnmscaleCommand);
+              pamscaleCommand);
 
-    strfree(pnmscaleCommand);
+    strfree(pamscaleCommand);
 }
 
 

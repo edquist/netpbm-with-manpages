@@ -53,14 +53,14 @@ parseCommandLine(int argc, char ** argv,
     unsigned int option_def_index;
 
     unsigned int black, white;
-    unsigned int minneighborSpec;
+    unsigned int minneighborsSpec;
 
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0,   "verbose", OPT_FLAG, NULL, &cmdlineP->verbose, 0);
     OPTENT3(0,   "black", OPT_FLAG, NULL, &black, 0);
     OPTENT3(0,   "white", OPT_FLAG, NULL, &white, 0);
-    OPTENT3(0,   "minneighbor", OPT_UINT, &cmdlineP->connect, 
-            &minneighborSpec, 0);
+    OPTENT3(0,   "minneighbors", OPT_UINT, &cmdlineP->connect, 
+            &minneighborsSpec, 0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -78,15 +78,15 @@ parseCommandLine(int argc, char ** argv,
     }    
 
 
-    if (!minneighborSpec) {
+    if (!minneighborsSpec) {
         /* Now we do a sleazy tour through the parameters to see if
            one is -N where N is a positive integer.  That's for
            backward compatibility, since Pbmclean used to have
            unconventional syntax where a -N option was used instead of
-           the current -minneighbor option.  The only reason -N didn't
+           the current -minneighbors option.  The only reason -N didn't
            get processed by pm_optParseOptions3() is that it looked
            like a negative number parameter instead of an option.  
-           If we find a -N, we make like it was a -minneighbor=N option.
+           If we find a -N, we make like it was a -minneighbors=N option.
         */
         int i;
         bool foundNegative;
