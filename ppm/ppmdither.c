@@ -64,30 +64,6 @@ dith_setup(const unsigned int dith_power,
 
 
 
-static unsigned int 
-least_common_multiple(unsigned int x, unsigned int y, unsigned int z) {
-/*----------------------------------------------------------------------------
-  Compute the least common multiple of x, y, and z.  If it's bigger than
-  PPM_MAXMAXVAL, though, just return PPM_MAXMAXVAL.
------------------------------------------------------------------------------*/
-    unsigned int biggest;
-    unsigned int candidate;
-
-    biggest = max(x, max(y,z));
-    candidate = biggest;
-    while (((candidate/x)*x != candidate  ||      /* not a multiple of x */
-            (candidate/y)*y != candidate ||       /* not a multiple of y */
-            (candidate/z)*z != candidate) &&     /* not a multiple of z */
-           candidate <= PPM_MAXMAXVAL)
-        candidate += biggest;
-
-    if (candidate > PPM_MAXMAXVAL) 
-        candidate = PPM_MAXMAXVAL;
-
-    return candidate;
-}
-
-
 /* 
  *	Return the value of a dither matrix which is 2**dith_power elements
  *  square at Row x, Column y.
@@ -305,7 +281,7 @@ main( argc, argv )
     ipixels = ppm_readppm( ifp, &cols, &rows, &maxval );
     pm_close( ifp );
     opixels = ppm_allocarray(cols, rows);
-    output_maxval = least_common_multiple(dith_nr, dith_ng, dith_nb);
+    output_maxval = pm_lcm(dith_nr, dith_ng, dith_nb, PPM_MAXMAXVAL);
     dith_setup(dith_power, dith_nr, dith_ng, dith_nb, output_maxval, &ptab);
     dith_dither(cols, rows, maxval, ptab, ipixels, opixels,
                 dith_nr, dith_ng, dith_nb, output_maxval);

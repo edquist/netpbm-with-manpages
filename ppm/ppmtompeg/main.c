@@ -129,6 +129,9 @@
 #include "jpeg.h"
 #include "specifics.h"
 #include "opts.h"
+
+#include "ppm.h"
+
 #include <time.h>
 
 int	main _ANSI_ARGS_((int argc, char **argv));
@@ -208,6 +211,8 @@ main(argc, argv)
     int	    outputFrames = 0;
     time_t  initTimeStart;
     time_t  framesTimeStart, framesTimeEnd;
+
+    ppm_init(&argc, argv);
 
     strcpy(encoder_name, argv[0]);
 

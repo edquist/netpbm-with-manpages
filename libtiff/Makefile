@@ -119,7 +119,7 @@ install: libtiff.so.3.5.4
 
 .PHONY: install.staticlib
 install.staticlib: libtiff.a
-	$(INSTALL) -m$(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
+	$(INSTALL) -m $(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
 
 .PHONY: install.hdr
 install.hdr: $(INTERFACE_HEADERS)

@@ -9,7 +9,7 @@
 #   install.bin:  Install executables into the live system
 #   install.lib:  Install Netpbm (and maybe tiff) shared libraries
 #   install.man:  Install man pages
-#   install.dev:  Install development stuff: headers and static libraries
+#   install-dev:  Install development stuff: headers and static libraries
 #   merge:  Build everything, but in the "merge" style.  See below.
 #   install-merge: Install everything, built in the "merge" style.
 
@@ -79,21 +79,21 @@ merge:  compile.h
 
 .PHONY: install.bin
 install.bin:
-	$(INSTALL) -d -mu=rwx,go=rx $(INSTALLBINARIES)
+	mkinstalldirs $(INSTALLBINARIES)
 	for i in $(SUBDIRS) ; do \
 	    ( echo install.bin.$$i ; cd $$i ; $(MAKE) install.bin ); \
 	done
 
 .PHONY: install-merge
 install.merge:
-	$(INSTALL) -d -mu=rwx,go=rx $(INSTALLBINARIES)
+	mkinstalldirs $(INSTALLBINARIES)
 	for i in $(SUBDIRS) ; do \
 	    ( echo install.merge.$$i ; cd $$i ; $(MAKE) install.merge ); \
 	done
 
 .PHONY: install.lib
 install.lib:
-	$(INSTALL) -d -mu=rwx,go=rx $(INSTALLLIBS)
+	mkinstalldirs $(INSTALLLIBS)
 	for i in $(SUBDIRS) ; do \
 	    ( echo install.lib.$$i ; cd $$i ; $(MAKE) install.lib ); \
 	done
@@ -104,19 +104,20 @@ endif
 
 .PHONY: install.man
 install.man:
-	$(INSTALL) -d -mu=rwx,go=rx \
+	mkinstalldirs \
 	    $(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5)
 	for i in $(SUBDIRS) ; do \
 	    ( echo install.man.$$i ; cd $$i ; $(MAKE) install.man ); \
 	done
 
-.PHONY: install.dev
-install.dev: install.hdr install.staticlib
+.PHONY: install-dev
+install-dev: install.hdr install.staticlib
 
 .PHONY: install.hdr
 install.hdr:
-	$(INSTALL) -d -mu=rwx,go=rx $(INSTALLHDRS)
-	$(INSTALL) -m$(INSTALL_PERM_HDR) pbmplus.h $(INSTALLHDRS)
+	mkinstalldirs $(INSTALLHDRS)
+	$(INSTALL) -c -m$(INSTALL_PERM_HDR) pbmplus.h $(INSTALLHDRS)
+	$(INSTALL) -c -m$(INSTALL_PERM_HDR) shhopt/shhopt.h $(INSTALLHDRS)
 	for i in $(SUBDIRS) ; do \
 	    ( echo install.hdr.$$i ; cd $$i ; $(MAKE) install.hdr ); \
 	done
@@ -127,7 +128,7 @@ endif
 
 .PHONY: install.staticlib
 install.staticlib:
-	$(INSTALL) -d -mu=rwx,go=rx $(INSTALLLIBS)
+	mkinstalldirs $(INSTALLLIBS)
 	for i in $(SUBDIRS) ; do \
 	    (echo install.staticlib.$$i; cd $$i; $(MAKE) install.staticlib ); \
 	done
@@ -139,7 +140,7 @@ endif
 .PHONY: clean
 clean:
 	rm -f compile.h libopt libopt.o
-	for i in $(SUBDIRS) libtiff shhopt ; do \
+	for i in $(SUBDIRS) libtiff urt shhopt ; do \
 	    ( echo clean.$$i ; cd $$i ; $(MAKE) clean ); \
 	done
 

@@ -8,10 +8,9 @@ regular maintainer in March 1994.  In September of 1995 Anthony
 Thyssen released an unofficial update of it called Netpbm-1mar1994.p1,
 while disclaiming any responsibity for ongoing upkeep.
 
-At one time, the documentation advised that the mailing list 
-pbmplus@netcom.com was responsible for the package, but that mailing list
-doesn't exist anymore.  Other documentation referred to a Netpbm mailing
-list which also doesn't exist anymore (both findings as of April 1999).
+The documentation in that 1995 release mentioned two different official
+mailing lists concerning the package, but by April 1999, neither
+existed anymore.
 
 In September 1999, Bryan Henderson needed some minor bugs fixed, and
 wanted to clean up the mess of unsupported versions and outdated
@@ -47,6 +46,35 @@ package's home to Sourceforge.
 
 CHANGE HISTORY BEGINNING WITH BRYAN'S RELEASE 8
 -----------------------------------------------
+
+00.06.01 BJH  Release 9.3
+
+              pnmfile: check for file size error.
+
+              ppmhist: handle larger maxvals, image sizes
+
+              xwdtopnm: Use color map with DirectColor to fix wrong color
+              bug on some DirectColor xwds.
+
+              xwdtopnm: Correct bug with 24/32 DirectColor LSBfirst xwds.
+
+              Add pXmcheck() library function.
+
+              Add leaftoppm and ppmtoleaf.  Thanks Bill O'Donnell.
+
+              Add winicontoppm and ppmtowinicon.  Thanks Lee Benfield.
+
+              Add pgmslice.  Thanks to Jos Dingjan.
+              
+              Include subset of RLE library in the package.
+
+              stamp-date doesn't rely on whoami.
+
+              Make file fixes to accomodate more install programs.
+         
+              Replace tmpnam() with mkstemp().
+
+              Add pXm_init() into all programs that didn't have it.
 
 00.05.15 BJH  Release 9.2
 

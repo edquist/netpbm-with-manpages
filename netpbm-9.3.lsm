@@ -1,8 +1,8 @@
 Begin4
 Title:          netpbm: collection of primitive graphics tools 
                 (converters, etc)
-Version:        9.2
-Entered-date:   2000-05-15
+Version:        9.3
+Entered-date:   2000-06.01
 Description:    A whole bunch of utilities for primitive manipulation of
                 graphic images.  Includes a wide array of converters
                 from one graphics format to another.  For example,
@@ -15,6 +15,7 @@ Keywords:       pbm, pbmplus, netpbm, graphics, converter, conversion, bitmap,
 Author:         various
 Maintained-by:  bryanh@giraffe-data.com (Bryan Henderson)
 Primary-site:   http://download.sourceforge.net/netpbm/
+Alternate-site: metalab.unc.edu /pub/Linux/apps/graphics/convert
 Platforms:      Any unix-like system
 Copying-policy: GPL
 End

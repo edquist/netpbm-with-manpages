@@ -53,5 +53,10 @@ void pbm_writepbmrow_packed(
     FILE* const file, const unsigned char * const packed_bits, 
     const int cols, const int format);
 
+void
+pbm_check(FILE * file, const enum pm_check_type check_type, 
+          const int format, const int cols, const int rows,
+          enum pm_check_code * const retval_p);
+
 #endif /*_PBM_H_*/
 

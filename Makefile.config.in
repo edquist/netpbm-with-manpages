@@ -29,57 +29,69 @@
 #
 # For cygwin, only static libraries work, so set STATICLIB = Y  .
 
-#STATICLIB = Y
 STATICLIB = N
+#STATICLIB = Y
 
 # The following are commands for the build process to use.  These values
 # do not get built into anything.
 
 # The C compiler (including macro preprocessor)
+#Tru64:
 #CC =		cc
 #CC =		gcc
-CC =		gcc -fpcc-struct-return
+CC =		gcc
 
 # The linker.
+LD = $(CC)
 #LD = ld
+#Tru64:
 #LD = cc
-LD = gcc 
+#LD = gcc 
 
 # Normally the man pages are installed using "install".  But via this
 # variable, you can use something else, for example a script that
 # calls compress or pack.  Mantocat, included with Netpbm, is used on
 # systems which use man pages in the "cat" format.
 
+MANCP =	$(INSTALL) -m $(INSTALL_PERM_MAN)
 #MANCP = $(SRCDIR)/mantocat
-MANCP =	$(INSTALL) -m$(INSTALL_PERM_MAN)
 
 # MAKE is set automatically by Make to what was used to invoke Make.
 SHELL =	/bin/sh
+
+INSTALL = install
 # Solaris:
 #INSTALL = /usr/ucb/install
-INSTALL = install
+#Tru64:
+#INSTALL = installbsd
+# ?
+#INSTALL = ginstall
+
 AR= ar
 RANLIB=	ranlib
 
 
 # C compiler options
 
-# On DEC Tru64 4.0F (at least), you need -DLONG_32 for ppmtompeg.
-#CFLAGS = -O2 -std1 DLONG_32 $(CDEBUG)
 CFLAGS = -pedantic -O2 -Wall -Wno-uninitialized $(CDEBUG)
+# On DEC Tru64 4.0F (at least), you need -DLONG_32 for ppmtompeg.
+#Tru64:
+#CFLAGS = -O2 -std1 DLONG_32 $(CDEBUG)
 
 # EXE is a suffix that the linker puts on any executable it generates.
 # In cygwin, this is .exe and most program deal with its existence without
 # us having to know about it.  Some don't though, so set this:
 
-#EXE = .exe
 EXE =
+#EXE = .exe
   
 # linker options.  
 
+LDFLAGS =
 # Eunice users may want to use -noshare so that the executables can
 # run standalone:
 #LDFLAGS = -noshare
+#Tru64:
 #LDFLAGS = -call-shared
 # Many systems, including SunOS and Solaris, and NetBSD, need options to 
 # tell where Netpbm libraries will be at runtime.  Even if you don't need
@@ -89,10 +101,12 @@ EXE =
 #LDFLAGS = -R$(INSTALLLIBS)
 #If the linker is gcc (e.g. NetBSD):
 #LDFLAGS = -Wl,--rpath,$(INSTALLLIBS)
-LDFLAGS =
 
 # Linker options for created Netpbm shared libraries.
 
+# Here, $(SONAME) resolves to the soname for the shared library being created.
+# The following are gcc options.  This works on GNU libc systems.
+LDSHLIB = -shared -Wl,-soname,$(SONAME)
 # You need -nostart instead of -shared on BeOS.  Though the BeOS compiler is
 # ostensibly gcc, it has the -nostart option, which is not mentioned in gcc
 # documentation and doesn't exist in at least one non-BeOS installation.
@@ -102,18 +116,17 @@ LDFLAGS =
 # For SunOS and Solaris, you need -R here, as above, because the Netpbm
 # libraries depend on each other.  These systems have no soname option.
 #LDSHLIB = -shared -R$(INSTALLLIBS)
-# Here, $(SONAME) resolves to the soname for the shared library being created.
-# The following are gcc options.  This works on GNU libc systems.
-LDSHLIB = -shared -Wl,-soname,$(SONAME)
+#Tru64:
+#LDSHLIB = -shared -expect_unresolved "*"
 
 # On older systems, you have to make shared libraries out of position 
 # independent code, so you need -fpic or fPIC here.  (The rule is: if 
 # -fpic works, use it.  If it bombs, go to fPIC).
 # SunOS and NetBSD require this.
 
+CFLAGS_SHLIB = 
 #CFLAGS_SHLIB = -fpic
 #CFLAGS_SHLIB = -fPIC
-CFLAGS_SHLIB = 
 
 # The netpbm package contains a version of the Tiff library,
 # libtiff.  If you want to use your own, fill in the appropriate paths
@@ -125,14 +138,15 @@ CFLAGS_SHLIB =
 # specify the included TIFF library, 'make install' will also install it,
 # but otherwise will not.
 
+# Use the Tiff library included with Netpbm:
+TIFFHDR_DIR = $(SRCDIR)/libtiff
+TIFFLIB_DIR = $(SRCDIR)/libtiff
 #NetBSD:
 #TIFFHDR_DIR = $(LOCALBASE)/include
 #TIFFLIB_DIR = $(LOCALBASE)/lib
 # OSF, Tru64:
 #TIFFHDR_DIR = /usr/local1/DEC/include
 #TIFFLIB_DIR = /usr/local1/DEC/lib
-TIFFHDR_DIR = $(SRCDIR)/libtiff
-TIFFLIB_DIR = $(SRCDIR)/libtiff
 
 # Put the location of your JPEG library here.
 # If you want to build the jpeg converters or tiff
@@ -150,18 +164,20 @@ TIFFLIB_DIR = $(SRCDIR)/libtiff
 # at least JPEGLIB_DIR here, or the tiff converters will not build at
 # all.
 
+JPEGLIB_DIR = /usr/lib/jpeg
+JPEGHDR_DIR = /usr/include/jpeg
 # Netbsd:
 #JPEGLIB_DIR = ${LOCALBASE}/lib
 #JPEGHDR_DIR = ${LOCALBASE}/include
 # OSF, Tru64:
 #JPEGLIB_DIR = /usr/local1/DEC/lib
 #JPEGHDR_DIR = /usr/local1/DEC/include
+# Typical:
 #JPEGLIB_DIR = /usr/local/lib
 #JPEGHDR_DIR = /usr/local/include
+# Don't build JPEG stuff:
 #JPEGLIB_DIR = NONE
 #JPEGHDR_DIR = NONE
-JPEGLIB_DIR = /usr/lib/jpeg
-JPEGHDR_DIR = /usr/include/jpeg
 
 
 # Put the location of your PNG library here.  If you want to build the
@@ -170,6 +186,8 @@ JPEGHDR_DIR = /usr/include/jpeg
 # here.  If you do not have the PNG library, and still want to
 # successully build everything else, put NONE for these.
 
+PNGLIB_DIR = /lib
+PNGHDR_DIR = /usr/include/png
 # NetBSD:
 #PNGLIB_DIR = $(LOCALBASE)/lib
 #PNGHDR_DIR = $(LOCALBASE)/include
@@ -182,14 +200,12 @@ JPEGHDR_DIR = /usr/include/jpeg
 # No PNG:
 #PNGLIB_DIR = NONE
 #PNGHDR_DIR = NONE
-PNGLIB_DIR = /lib
-PNGHDR_DIR = /usr/include/png
 
 
 # And the Utah Raster Toolkit (aka URT aka RLE) library:
 
-URTHDR_DIR = NONE
-URTLIB_DIR = NONE
+URTHDR_DIR = $(SRCDIR)/urt
+URTLIB_DIR = $(SRCDIR)/urt
 
 # These are -l options to link in the network libraries.  Often, these are
 # built into the standard C library, so this can be null.  If you don't 
@@ -197,10 +213,15 @@ URTLIB_DIR = NONE
 # network functions is the option in ppmtompeg to run it on multiple
 # computers simultaneously.
 
+NETWORKLD = 
 # Solaris, SunOS:
 #NETWORKLD = -lsocket -lnsl
+# Don't build network functions:
 #NETWORKLD = NONE
-NETWORKLD = 
+
+VMS = 
+#VMS:
+#VMS = yes
 
 # The following variables are used only by 'make install' (and the
 # variants of it).  Paths here don't, for example, get built into any
@@ -242,16 +263,16 @@ endif
 # If you need scripts and binaries to be in different directories, you
 # can set that up too.
 
-#INSTALLBINARIES = /usr/local/bin/netpbm
 INSTALLBINARIES = $(INSTALL_PREFIX)/bin
+#INSTALLBINARIES = /usr/local/bin/netpbm
 INSTALLSCRIPTS = $(INSTALLBINARIES)
 
 # Specify the directory where you want the shared libraries
 # installed.  For this to be effective, you must have set up this location
 # to be searched by your system's program executor for runtime libraries.
 
-#INSTALLLIBS = /usr/local/lib/netpbm 
 INSTALLLIBS = $(INSTALL_PREFIX)/lib
+#INSTALLLIBS = /usr/local/lib/netpbm 
 
 # Specify the directories that you want the man page sources,
 # plus the suffix you want them to have.

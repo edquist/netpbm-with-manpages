@@ -43,6 +43,8 @@
 #include <stdlib.h>
 #include <malloc.h>
 
+#include "ppm.h"
+
 typedef unsigned char uint8;
 
 #define CHOP(x)	    ((x < 0) ? 0 : ((x > 255) ? 255 : x))
@@ -65,6 +67,8 @@ main(int argc, char **argv)
 {
     FILE *fpointer;
     char src[256], dest[256];
+
+    ppm_init(&argc, argv);
 
     switch (argc) {
     case 1:

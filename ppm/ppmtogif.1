@@ -1,4 +1,4 @@
-.TH ppmtogif 1 "30 June 1993"
+.TH ppmtogif 1 "20 May 2000"
 .IX ppmtogif
 .SH NAME
 ppmtogif - convert a portable pixmap into a GIF file
@@ -18,7 +18,7 @@ Produces a GIF file as output.
 .SH OPTIONS
 .TP
 .B -interlace
-Tells the program to produce an interlaced GIF file.
+Produce an interlaced GIF file.
 .TP
 .B -sort
 Produces a GIF file with a sorted color map.
@@ -38,7 +38,7 @@ file; all that matters is the colors in it. If the colors in
 .I ppmfile
 do not match those in
 .I mapfile
-, they are matched to a "best match". A (much) better result can be obtained by
+, they are matched to a "best match." A (much) better result can be obtained by
 using the following filter in advance:
 
 .I ppmquant
@@ -56,7 +56,8 @@ All flags can be abbreviated to their shortest unique prefix.
 .SH "SEE ALSO"
 .BR giftopnm (1), 
 .BR ppmquant (1), 
-.BR ppm(5)
+.BR pngtopnm (1),
+.BR ppm (5).
 .SH AUTHOR
 Based on GIFENCOD by David Rowley <mgardi@watdcsu.waterloo.edu>.
 Lempel-Ziv compression based on "compress".
@@ -72,3 +73,19 @@ Copyright (C) 1989 by Jef Poskanzer.
 .\" The Graphics Interchange Format(c) is the Copyright property of
 .\" CompuServe Incorporated.  GIF(sm) is a Service Mark property of
 .\" CompuServe Incorporated.
+
+.SH LICENSE
+If you use
+.BR ppmtogif ,
+you are using a patent on the LZW compression method which is owned by
+Unisys, and in all probability you do not have a license from Unisys
+to do so.  Unisys typically asks $5000 for a license for trivial use
+of the patent.  Unisys has never enforced the patent against trivial
+users.  The patent expires in 2003.
+
+Rumor has it that IBM also owns a patent covering 
+.BR ppmtogif .
+
+A replacement for the GIF format that does not require any patents to use
+is the PNG format.
+

@@ -17,6 +17,15 @@ libpbm - functions to read and write PBM image files
 .B int pm_bitstomaxval(int
 .IB bits );
 
+.B unsigned int pm_lcm(unsigned int
+.IB x ,
+.B unsigned int
+.IB y ,
+.B unsigned int
+.IB z ,
+.B unsigned int
+.IB limit );
+
 .B void pm_message(char * 
 .IB fmt , 
 .B ... );
@@ -84,6 +93,14 @@ libpbm - functions to read and write PBM image files
 
 .BI "#define pbm_packed_bytes(" cols ") ..."
 
+.B void pbm_check(
+.BI "FILE * " file ,
+.BI "const enum pm_check_type " check_type , 
+.BI "const int " format , 
+.BI "const int " cols , 
+.BI "const int " rows ,
+.BI "enum pm_check_code * const " retval );
+
 .BI "int pm_readbigshort(FILE *" in ", short *" sP );
 
 .BI "int pm_writebigshort(FILE *" out ", short " s );
@@ -116,12 +133,19 @@ but at least
 .BR minchars
 must be present.
 
-.SS LOG BASE TWO
+.SS MAXVAL ARITHMETIC
 .B pm_maxvaltobits()
 and 
 .B pm_bitstomaxval()
 convert between a maxval and the minimum number of bits required
 to hold it.
+
+.B pm_lcm()
+computes the least common multiple of 3 integers.  You also specify a
+limit and if the LCM would be higher than that limit,
+.B pm_lcm()
+just returns that limit.
+
 
 .SS MESSAGES AND ERRORS
 .B pm_message
@@ -276,6 +300,61 @@ combines
 .BR pbm_writepbminit()
 and
 .BR pbm_writepbmrow() .
+
+.SS MISCELLANEOUS
+
+.B pbm_check()
+checks for the common file integrity error where the file is the wrong
+size to contain all the image data.
+.B pbm_check() 
+assumes the file is positioned after the header (as if
+.B pbm_readpbminit() 
+was the last operation on the file).  It checks the file size to see if
+the number of bytes left in the file are the number required to contain
+the image raster.  If the file is too short, 
+.B pbm_check()
+causes the program to exit with an error message and error completion
+code.  Otherwise, it returns one of the following values (enumerations
+of the
+.B enum pm_check_code
+type) as 
+.BI * retval\fR:
+.TP
+.B PM_CHECK_OK
+The file's size is exactly what is required to hold the image raster.
+.TP
+.B PM_CHECK_UNKNOWN_TYPE
+.I format
+is not a format whose size 
+.B pbm_check()
+can anticipate.  The only format with which 
+.B pbm_check()
+can deal is raw PBM format.
+.TP
+.B PM_CHECK_TOO_LONG
+The file is longer than it needs to be to contain the image raster.  The
+extra data might be another image.
+.TP
+.B PM_CHECK_UNCHECKABLE
+The file is not a kind that has a predictable size, so there is no simple
+way for 
+.B pbm_check()
+to know if it is the right size.  Only a regular file has predictable
+size.  A pipe is a common example of a file that does not.
+
+.PP
+.I check_type
+must have the value
+.B PM_CHECK_BASIC 
+(an enumerated value of the 
+.B pm_check_type
+enumerated type).  Otherwise, the effect of
+.B pbm_check()
+is unpredictable.  This argument exists for future backward compatible
+expansion of the function of
+.BR pbm_check() .
+
+
 .SH "SEE ALSO"
 .BR libpgm (3), 
 .BR libppm (3), 

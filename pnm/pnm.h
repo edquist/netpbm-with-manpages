@@ -31,6 +31,12 @@ void pnm_writepnm ARGS(( FILE* file, xel** xels, int cols, int rows, xelval maxv
 void pnm_writepnminit ARGS(( FILE* file, int cols, int rows, xelval maxval, int format, int forceplain ));
 void pnm_writepnmrow ARGS(( FILE* file, xel* xelrow, int cols, xelval maxval, int format, int forceplain ));
 
+void
+pnm_check(FILE * file, const enum pm_check_type check_type, 
+          const int format, const int cols, const int rows, const int maxval,
+          enum pm_check_code * const retval_p);
+
+
 xel pnm_backgroundxel ARGS(( xel** xels, int cols, int rows, xelval maxval, int format ));
 xel pnm_backgroundxelrow ARGS(( xel* xelrow, int cols, xelval maxval, int format ));
 xel pnm_whitexel ARGS(( xelval maxval, int format ));

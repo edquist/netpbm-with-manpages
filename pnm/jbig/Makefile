@@ -16,7 +16,7 @@ LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 PBMDIR = $(SRCDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
-INCLUDE = -I$(SRCDIR) -I $(PNMDIR) -I$(PPMDIR) -I$(PGMDIR) -I$(PBMDIR) \
+INCLUDE = -I$(SRCDIR) -I$(PNMDIR) -I$(PPMDIR) -I$(PGMDIR) -I$(PBMDIR) \
           -I$(SRCDIR)/shhopt
 
 NETPBMLIBS = $(PNMDIR)/$(LIBPNM) \
@@ -29,7 +29,7 @@ MANUALS1 = $(BINARIES)
 
 all: $(BINARIES)
 
-$(BINARIES): %: %.o jbig.o jbig_tab.o $(NETPBMLIBS)
+$(BINARIES): %: %.o jbig.o jbig_tab.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< jbig.o jbig_tab.o `$(LIBOPT) $(NETPBMLIBS)` \
 	  $(CDEBUG)
 

@@ -47,6 +47,8 @@
 #include <X11/Xutil.h>
 #include <XPlxExt.h>
 
+#include "ppm.h"
+
 usage (p)
 char *p;
 
@@ -147,6 +149,8 @@ char **argv;
   char ofname[256];
   int height, width;
   char command[256];
+
+  ppm_init(&argc, argv);
 
   if ((argc != 7) && (argc != 8))usage (argv[0]);
   filename = argv[1];

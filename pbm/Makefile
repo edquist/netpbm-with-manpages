@@ -10,7 +10,7 @@ INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/shhopt
 LIBROOT = pbm
 LIBPBM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 2
+MIN = 3
 
 LIBLIBS = 
 NETPBMLIBS = $(LIBPBM)
@@ -37,6 +37,9 @@ MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
 # Library objects to be built and linked by Makefile.common:
 LIBOBJECTS = libpbm1.o libpbm2.o libpbm3.o libpbm4.o libpbm5.o 
+ifneq (${VMS}x,x)
+LIBOBJECTS += libpbmvms.o
+endif
 # Library objects to be linked but not built by Makefile.common:
 LIBOBJECTS_X = $(SRCDIR)/shhopt/shhopt.o
 

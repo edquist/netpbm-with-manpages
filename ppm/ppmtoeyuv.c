@@ -61,6 +61,8 @@
 #include <string.h>
 #include <stdlib.h>
 
+#include "ppm.h"
+
 #define _ANSI_ARGS_(x)   x
 #define CONST const
 #define VARARGS ()
@@ -93,6 +95,8 @@ main(int argc, char **argv)
 {
     const char *input_filename;  /* NULL for stdin */
     FILE * input_file;
+
+    ppm_init(&argc, argv);
 
     if (argc > 2) {
         fprintf(stderr, "ppmtoeyuv takes either one argument --\n"

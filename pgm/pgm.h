@@ -72,4 +72,10 @@ extern gray pgm_pbmmaxval;
 ** it is 1; however, for some programs, a larger value gives better results
 */
 
+
+void
+pgm_check(FILE * file, const enum pm_check_type check_type, 
+          const int format, const int cols, const int rows, const int maxval,
+          enum pm_check_code * const retval_p);
+
 #endif /*_PGM_H_*/

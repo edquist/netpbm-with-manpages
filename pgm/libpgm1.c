@@ -171,3 +171,51 @@ pgm_readpgm( file, colsP, rowsP, maxvalP )
 
     return grays;
     }
+
+
+void
+pgm_check(FILE * file, const enum pm_check_type check_type, 
+          const int format, const int cols, const int rows, const int maxval,
+          enum pm_check_code * const retval_p) {
+
+    struct stat statbuf;
+    int curpos;  /* Current position of file; -1 if none */
+    int rc;
+
+    if (check_type != PM_CHECK_BASIC) {
+        if (retval_p) *retval_p = PM_CHECK_UNKNOWN_TYPE;
+    } else if (PGM_FORMAT_TYPE(format) == PBM_TYPE) {
+        pbm_check(file, check_type, format, cols, rows, retval_p);
+    } else if (format != RPGM_FORMAT) {
+        if (retval_p) *retval_p = PM_CHECK_UNCHECKABLE;
+    } else {        
+        curpos = ftell(file);
+        if (curpos >= 0) {
+            /* This is a seekable file */
+            
+            rc = fstat(fileno(file), &statbuf);
+            if (rc != 0) 
+                pm_error("fstat() failed to get size of file, though ftell() "
+                         "successfully identified\n"
+                         "the current position.  Errno=%s (%d)",
+                         strerror(errno), errno);
+            else {
+                const unsigned int bytes_per_row =
+                    cols * 3 * (maxval > 255 ? 2 : 1);
+                const unsigned int need_raster_size = rows * bytes_per_row;
+                const unsigned int have_raster_size = statbuf.st_size - curpos;
+
+                if (have_raster_size < need_raster_size)
+                    pm_error("File has invalid format.  The raster should "
+                             "contain %d bytes, but\n"
+                             "the file ends after only %d bytes.",
+                             need_raster_size, have_raster_size);
+                else if (have_raster_size > need_raster_size) {
+                    if (retval_p) *retval_p = PM_CHECK_TOO_LONG;
+                } else {
+                    if (retval_p) *retval_p = PM_CHECK_OK;
+                }
+            }
+        }
+    }
+}

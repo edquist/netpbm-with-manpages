@@ -79,6 +79,10 @@ static void
 write_raw_pbm(FILE *fout, const unsigned char * const binary_image,
               const int rows, const int cols) {
 
+/* This should be rewritten with the new pbm_writepbmrow_packed().  It 
+   would be cleaner and a lot faster.
+   */
+
     int row;
     bit *pbm_row;
 
@@ -94,7 +98,8 @@ write_raw_pbm(FILE *fout, const unsigned char * const binary_image,
                 int col = byte*8 + bit;
                 if (col < cols)
                     pbm_row[col] = 
-                        binary_image[row*bytes_per_row+byte] & 1 << (8-bit-1);
+                        binary_image[row*bytes_per_row+byte] & 1 << (8-bit-1) ?
+                        PBM_BLACK : PBM_WHITE;
             }
         }
         pbm_writepbmrow(fout, pbm_row, cols, 0);
@@ -164,6 +169,8 @@ int main (int argc, char **argv)
   size_t len, cnt;
   unsigned long xmax = 4294967295UL, ymax = 4294967295UL;
   int plane = -1, use_graycode = 1, diagnose = 0;
+
+  pnm_init(&argc, argv);
 
   buffer = malloc(BUFSIZE);
   if (!buffer) {

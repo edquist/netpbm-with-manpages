@@ -38,7 +38,7 @@
  * System includes.
  */
 #define NO_DECLARE_MALLOC	/* pnm.h does it */
-#include "rle.h"
+#include <rle.h>
 #include <stdio.h>
 #include "pnm.h"
 
@@ -207,7 +207,7 @@ char **argv;
    static char	filename[BUFSIZ];
    int		oflag, c;
 
-   pnm_init(argc, argv);
+   pnm_init(&argc, argv);
 
 /*
  * Get those options.

@@ -12,7 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "pbm.h"
+#include "ppapbm.h"
 
 int make_pbm_stat(pbm_stat* pbm,FILE* fptr)
 {

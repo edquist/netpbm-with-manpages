@@ -18,6 +18,7 @@ pgmnoise.o: pgmnoise.c pgm.h ../pbm/pbm.h ../pbmplus.h
 pgmnorm.o: pgmnorm.c pgm.h ../pbm/pbm.h ../pbmplus.h
 pgmoil.o: pgmoil.c pgm.h ../pbm/pbm.h ../pbmplus.h
 pgmramp.o: pgmramp.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmslice.o: pgmslice.c pgm.h ../pbm/pbm.h ../pbmplus.h
 pgmtexture.o: pgmtexture.c pgm.h ../pbm/pbm.h ../pbmplus.h
 pgmtofs.o: pgmtofs.c pgm.h ../pbm/pbm.h ../pbmplus.h
 pgmtolispm.o: pgmtolispm.c pgm.h ../pbm/pbm.h ../pbmplus.h

@@ -11,9 +11,24 @@
 */
 
 #include <stdio.h>
+#include <string.h>
 #include "pnm.h"
 #include "x10wd.h"
 #include "x11wd.h"
+#include "shhopt.h"
+
+static struct cmdline_info {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *input_filename;
+    int debug;
+} cmdline;
+
+
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p);
 
 
 struct row_control {
@@ -43,10 +58,42 @@ struct row_control {
 
 static short bs_short ARGS(( short s ));
 static long bs_long ARGS(( long l ));
-static int zero_bits(const unsigned long mask);
 
 static int byte_swap;
-const static int debug = 0;   /* Set this to 1 or 2 for debugging */
+
+
+static int
+zero_bits(const unsigned long mask) {
+/*----------------------------------------------------------------------------
+   Return the number of consective zero bits at the least significant end
+   of the binary representation of 'mask'.  E.g. if mask == 0x00fff800,
+   we would return 11.
+-----------------------------------------------------------------------------*/
+    int i;
+    unsigned long shifted_mask;
+
+    for (i=0, shifted_mask = mask; 
+         i < sizeof(mask)*8 && (shifted_mask & 0x00000001) == 0;
+         i++, shifted_mask >>= 1 );
+    return(i);
+}
+
+
+
+static int
+one_bits(const unsigned long input) {
+/*----------------------------------------------------------------------------
+   Return the number of one bits in the binary representation of 'input'.
+-----------------------------------------------------------------------------*/
+    int one_bits;
+    unsigned long mask;
+
+    one_bits = 0;   /* initial value */
+    for (mask = 0x00000001; mask != 0x00000000; mask <<= 1)
+        if (input & mask) one_bits++;
+
+    return(one_bits);
+}
 
 
 
@@ -130,15 +177,6 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
 		    x10colors[i].red = bs_short( x10colors[i].red );
 		    x10colors[i].green = bs_short( x10colors[i].green );
 		    x10colors[i].blue = bs_short( x10colors[i].blue );
-		    }
-		if ( *maxvalP != 65535L )
-		    {
-		    x10colors[i].red =
-			(long) x10colors[i].red * (long) *maxvalP / 65535L;
-		    x10colors[i].green =
-			(long) x10colors[i].green * (long) *maxvalP / 65535L;
-		    x10colors[i].blue =
-			(long) x10colors[i].blue * (long) *maxvalP / 65535L;
 		    }
 		if ( x10colors[i].red != x10colors[i].green ||
 		     x10colors[i].green != x10colors[i].blue )
@@ -241,7 +279,7 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
 	    if ( getc( file ) == EOF )
 		pm_error( "couldn't read rest of X11 XWD file header" );
 
-    if (debug > 0) pm_message("ncolors=%d", h11P->ncolors);
+    if (cmdline.debug) pm_message("ncolors=%d", h11P->ncolors);
 	/* Check whether we can handle this dump. */
 	if ( h11P->pixmap_depth > 24 )
 	    pm_error( "can't handle X11 pixmap_depth > 24" );
@@ -276,30 +314,42 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
 		    x11colors[i].green = bs_short( x11colors[i].green );
 		    x11colors[i].blue = bs_short( x11colors[i].blue );
 		    }
-		if ( *maxvalP != 65535L )
-		    {
-		    x11colors[i].red =
-			(long) x11colors[i].red * (long) *maxvalP / 65535L;
-		    x11colors[i].green =
-			(long) x11colors[i].green * (long) *maxvalP / 65535L;
-		    x11colors[i].blue =
-			(long) x11colors[i].blue * (long) *maxvalP / 65535L;
-		    }
 		if ( x11colors[i].red != x11colors[i].green ||
 		     x11colors[i].green != x11colors[i].blue )
 		    grayscale = 0;
-		}
-	    }
 
-	*visualclassP = h11P->visual_class;
-	if ( *visualclassP == TrueColor || *visualclassP == DirectColor )
-	    {
-	    *formatP = PPM_TYPE;
-	    if ( h11P->bits_per_pixel == 16 )
-	        *maxvalP = 31;
-            else
-		*maxvalP = 255;
-	    }
+		}
+        if (cmdline.debug) 
+            for ( i = 0; i < h11P->ncolors && i < 8; ++i )
+                pm_message("Color %d r/g/b = %d/%d/%d", i, 
+                           x11colors[i].red, x11colors[i].green, 
+                           x11colors[i].blue);
+        }
+    *visualclassP = h11P->visual_class;
+    if ( *visualclassP == DirectColor ) {
+        *formatP = PPM_TYPE;
+        *maxvalP = 65535L;
+        /*
+          DirectColor is like PseudoColor except that there are essentially
+          3 colormaps (shade maps) -- one for each primary color.  Each pixel
+          is composed of 3 separate indices
+          */
+
+	    *colorsP = pnm_allocrow( h11P->ncolors );
+        for ( i = 0; i < h11P->ncolors; ++i )
+            PPM_ASSIGN(
+                (*colorsP)[i], x11colors[i].red, x11colors[i].green,
+                x11colors[i].blue);
+	} else if ( *visualclassP == TrueColor ) {
+        *formatP = PPM_TYPE;
+
+        *maxvalP = pm_lcm(pm_bitstomaxval(one_bits(h11P->red_mask)),
+                          pm_bitstomaxval(one_bits(h11P->green_mask)),
+                          pm_bitstomaxval(one_bits(h11P->blue_mask)),
+                          PPM_OVERALLMAXVAL
+                         );
+
+    }
 	else if ( *visualclassP == StaticGray && h11P->bits_per_pixel == 1 )
 	    {
 	    *formatP = PBM_TYPE;
@@ -316,24 +366,20 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
 	    for ( i = 0; i <= *maxvalP; ++i )
 		PNM_ASSIGN1( (*colorsP)[i], i );
 	    }
-	else
-	    {
+	else {
 	    *colorsP = pnm_allocrow( h11P->ncolors );
-            if ( grayscale )
-                {
-                *formatP = PGM_TYPE;
-		for ( i = 0; i < h11P->ncolors; ++i )
-		    PNM_ASSIGN1( (*colorsP)[i], x11colors[i].red );
-                }
-            else
-                {
-                *formatP = PPM_TYPE;
-		for ( i = 0; i < h11P->ncolors; ++i )
-		    PPM_ASSIGN(
-			(*colorsP)[i], x11colors[i].red, x11colors[i].green,
-			x11colors[i].blue);
-                }
-	    }
+        if ( grayscale ) {
+            *formatP = PGM_TYPE;
+            for ( i = 0; i < h11P->ncolors; ++i )
+                PNM_ASSIGN1( (*colorsP)[i], x11colors[i].red );
+        } else {
+            *formatP = PPM_TYPE;
+            for ( i = 0; i < h11P->ncolors; ++i )
+                PPM_ASSIGN(
+                    (*colorsP)[i], x11colors[i].red, x11colors[i].green,
+                    x11colors[i].blue);
+        }
+    }
 
 	*colsP = h11P->pixmap_width;
 	*rowsP = h11P->pixmap_height;
@@ -363,7 +409,8 @@ getpix(FILE *file, struct row_control * const row_controlP,
    Get a pixel from the input image.
 
    A pixel is a bit string.  It may be either an rgb triplet or an index
-   into the colormap.  We don't care -- it's just a bit string.
+   into the colormap (or even an rgb triplet of indices into the colormap!).
+   We don't care -- it's just a bit string.
    
    The basic unit of storage in the input file is an "item."  An item
    can be 1, 2, or 4 bytes, and 'bits_per_item' tells us which.  Each
@@ -405,7 +452,7 @@ getpix(FILE *file, struct row_control * const row_controlP,
       /* This is the number of bits we need to take from the current
          item to combine with carryover bits to form a pixel.
          */
-    
+
     if ( row_controlP->bits_left <= 0) {
         /* We've used up the most recently read item.  Get the next one
            from the input file.
@@ -442,11 +489,11 @@ getpix(FILE *file, struct row_control * const row_controlP,
             }
             break;
 
-            /* pm_message("item: %.8lx", longbuf);  */
-
 	    default:
             pm_error( "can't happen" );
 	    }
+        /* pm_message("item: %.8lx", longbuf);  */
+
         row_controlP->bits_used = 0;  
           /* Fresh item from file; none of it used yet. */
         row_controlP->bits_left = bits_per_item;
@@ -487,14 +534,19 @@ getpix(FILE *file, struct row_control * const row_controlP,
             break;
         }
 
-        pixel = bits_taken | row_controlP->carryover_bits << bits_to_take;
+        /* Now combine any carried over bits with the bits just taken */
+        if (bit_order == MSBFirst)
+            pixel = bits_taken | row_controlP->carryover_bits << bits_to_take;
+        else
+            pixel = bits_taken << row_controlP->bits_carried_over |
+                row_controlP->carryover_bits;
 
         /*
-          pm_message("  bits_taken: %lx(%d), carryover_bits: %lx(%d), "
-                     "pixnum: %lx\n",
-                     bits_taken, bits_to_take, carryover_bits, 
-                     bits_carried_over, pixnum);
-          */
+        pm_message("  bits_taken: %lx(%d), carryover_bits: %lx(%d), "
+                     "pixel: %lx",
+                     bits_taken, bits_to_take, row_controlP->carryover_bits, 
+                     row_controlP->bits_carried_over, pixel);
+        */
     }
 
     row_controlP->bits_used += bits_to_take;
@@ -607,7 +659,7 @@ convert_row(FILE* ifp, FILE* outfile,
     xel* xelrow;
     xel* xP;
     struct row_control row_control;
-    /* Initialize the state of the getpixel() row reader */
+    /* Initialize the state of the getpix() row reader */
     row_control.bits_left = 0;
     row_control.carryover_bits = 0;
     row_control.bits_carried_over = 0;
@@ -624,14 +676,46 @@ convert_row(FILE* ifp, FILE* outfile,
                                  bits_per_pixel, bits_per_item, 
                                  byte_order, bit_order)];
         break;
-            
-    case TrueColor:
     case DirectColor: {
-        int red_shift, green_shift, blue_shift;
+        unsigned int col;
 
-        red_shift = zero_bits(red_mask);
+        for (col = 0; col < cols; ++col) {
+            unsigned long pixel;
+              /* This is a triplet of indices into the color map, packed
+                 into this bit string according to red_mask, etc.
+                 */
+            unsigned int red_index, green_index, blue_index;
+              /* These are indices into the color map, unpacked from 'pixel'.
+              */
+            
+            pixel = getpix( ifp, &row_control, 
+                            bits_per_pixel, bits_per_item, 
+                            byte_order, bit_order);
+
+            red_index =   (pixel & red_mask)   >> zero_bits(red_mask);
+            green_index = (pixel & green_mask) >> zero_bits(green_mask); 
+            blue_index =  (pixel & blue_mask)  >> zero_bits(blue_mask);
+
+            PPM_ASSIGN(xelrow[col],
+                        PPM_GETR(colors[red_index]),
+                        PPM_GETG(colors[green_index]),
+                        PPM_GETB(colors[blue_index])
+                );
+        }
+    }
+    break;
+    case TrueColor: {
+        unsigned int col;
+        unsigned int red_shift, green_shift, blue_shift;
+        unsigned int red_maxval, green_maxval, blue_maxval;
+
+        red_shift =   zero_bits(red_mask);
         green_shift = zero_bits(green_mask);
-        blue_shift = zero_bits(blue_mask);
+        blue_shift =  zero_bits(blue_mask);
+
+        red_maxval =   red_mask >> red_shift;
+        green_maxval = green_mask >> green_shift;
+        blue_maxval =  blue_mask >> blue_shift;
 
         for ( col = 0, xP = xelrow; col < cols; ++col, ++xP ) {
             unsigned long pixel;
@@ -644,9 +728,12 @@ convert_row(FILE* ifp, FILE* outfile,
                parameters.  See comments at end of this file.
             */
             PPM_ASSIGN( *xP,
-                        ( ( pixel & red_mask )   >> red_shift   ),
-                        ( ( pixel & green_mask ) >> green_shift ),
-                        ( ( pixel & blue_mask )  >> blue_shift  ) 
+                        ((pixel & red_mask)   >> red_shift  )
+                        *maxval / red_maxval,
+                        ((pixel & green_mask) >> green_shift)
+                        *maxval / green_maxval,
+                        ((pixel & blue_mask)  >> blue_shift ) 
+                        *maxval / blue_maxval
                 );
 
         }
@@ -679,19 +766,18 @@ main( int argc, char *argv[] ) {
 
     pnm_init( &argc, argv );
 
-    if ( argc > 2 )
-	pm_usage( "[xwdfile]" );
+    parse_command_line(argc, argv, &cmdline);
 
-    if ( argc == 2 )
-	ifp = pm_openr( argv[1] );
+    if ( cmdline.input_filename != NULL ) 
+        ifp = pm_openr( cmdline.input_filename );
     else
-	ifp = stdin;
+        ifp = stdin;
 
     getinit( ifp, &cols, &rows, &padright, &maxval, &visualclass, &format, 
              &colors, &bits_per_pixel, &bits_per_item, 
              &red_mask, &green_mask, &blue_mask, &byte_order, &bit_order );
 
-    if (debug > 0) 
+    if (cmdline.debug) 
         print_debug_info(cols, rows, padright, maxval, visualclass,
                          format, bits_per_pixel, bits_per_item,
                          red_mask, green_mask, blue_mask, 
@@ -727,24 +813,6 @@ main( int argc, char *argv[] ) {
     
     exit( 0 );
     }
-
-
-static int
-zero_bits(const unsigned long mask) {
-/*----------------------------------------------------------------------------
-   Return the number of consective zero bits at the least significant end
-   of the binary representation of 'mask'.  E.g. if mask == 0x00fff800,
-   we would return 11.
------------------------------------------------------------------------------*/
-    int i;
-    unsigned long shifted_mask;
-
-    for (i=0, shifted_mask = mask; 
-         i < sizeof(mask)*8 && (shifted_mask & 0x00000001) == 0;
-         i++, shifted_mask >>= 1 );
-    return(i);
-}
-
 
 
 /* Byte-swapping junk. */
@@ -795,6 +863,42 @@ bs_long( l )
     u.c[2] = t;
     return u.l;
     }
+
+
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p) {
+/*----------------------------------------------------------------------------
+   Note that many of the strings that this function returns in the
+   *cmdline_p structure are actually in the supplied argv array.  And
+   sometimes, one of these strings is actually just a suffix of an entry
+   in argv!
+-----------------------------------------------------------------------------*/
+    optStruct *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions on how to parse our options.
+         */
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENTRY(0, "debug",        OPT_FLAG,   &cmdline_p->debug,          0);
+
+    /* Set the defaults */
+    cmdline_p->debug = 0;
+
+    pm_optParseOptions(&argc, argv, option_def, 0);
+        /* Uses and sets argc, argv, and all of *cmdline_p. */
+
+    if (argc - 1 == 0)
+        cmdline_p->input_filename = NULL;  /* he wants stdin */
+    else if (argc - 1 == 1) {
+        if (strcmp(argv[1], "-") == 0)
+            cmdline_p->input_filename = NULL;  /* he wants stdin */
+        else 
+            cmdline_p->input_filename = strdup(argv[1]);
+    } else 
+        pm_error("Too many arguments.  The only argument accepted\n"
+                 "is the input file specificaton");
+}
 
 
 /* 

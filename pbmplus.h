@@ -16,14 +16,11 @@
 #include <sys/types.h>
 #include <ctype.h>
 #include <stdio.h>
+#include <errno.h>
+#include <sys/stat.h>
 
 #ifdef VMS
 #include <perror.h>
-#include <errno.h>
-#else
-#ifdef __osf__
-#include <errno.h>
-#endif
 #endif
 
 #if defined(USG) || defined(SVR4) || defined(VMS) || defined(__SVR4)
@@ -254,11 +251,14 @@ void pm_freerow ARGS(( char* itrow ));
 int pm_keymatch ARGS(( char* str, char* keyword, int minchars ));
 
 
-/* Log base two hacks. */
+/* Maxval arithmetic */
 
-int pm_maxvaltobits ARGS(( int maxval ));
-int pm_bitstomaxval ARGS(( int bits ));
-
+int pm_maxvaltobits (int maxval);
+int pm_bitstomaxval (int bits);
+unsigned int pm_lcm (const unsigned int x, 
+                     const unsigned int y,
+                     const unsigned int z,
+                     const unsigned int limit);
 
 /* Error handling definitions. */
 
@@ -285,6 +285,20 @@ int pm_readlittleshort ARGS(( FILE* in, short* sP ));
 int pm_writelittleshort ARGS(( FILE* out, short s ));
 int pm_readlittlelong ARGS(( FILE* in, long* lP ));
 int pm_writelittlelong ARGS(( FILE* out, long l ));
+
+
+enum pm_check_code {
+    PM_CHECK_OK,
+    PM_CHECK_UNKNOWN_TYPE,
+    PM_CHECK_TOO_LONG,
+    PM_CHECK_UNCHECKABLE,
+    PM_CHECK_TOO_SHORT
+};
+
+enum pm_check_type {
+    PM_CHECK_BASIC
+};
+
 
 /* By making this <> instead of "", we avoid making shhopt.h a dependency
    of every program in the package when we do make dep.

@@ -56,8 +56,8 @@
 #   be in a shared library.  (usually null or -fpic).
 # LD: linker command
 # LDFLAGS: linker options 
-# INCLUDE: For the case of a "make dep" only, this is the list of header
-#   directories in which to resolve inclusions by C files.
+# INCLUDE: Compiler option string to establish the search path for include
+#   files when compiling thing or computing dependencies (make dep).
 
 # libopt is a utility program used in the make file below.
 $(SRCDIR)/libopt:
@@ -122,6 +122,15 @@ lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)
 	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
 	-ranlib $@
 
+# Some maintenance notes about $(INSTALL):  Some install programs can install
+# multiple files in one shot; others can take only one file at a time.  Some
+# have a -c option; others ignore -c.  Some can take permissions in 
+# mnemonic form (u=rwx,go=rx); others can't, but all take the encoded form 
+# (755).  Some have a -d option to install directories and never install them
+# implicitly.  Others create directories only implicitly.  Installbsd needs
+# a space in "-m 755".  Others don't care.  2000.05.17.
+
+
 # Before Netpbm 8.4, we did hard links instead of symbolic.  A user
 # requested symbolic, and I couldn't see a reason for hard (original reason
 # may have been lack of symbolic capability), so I changed it.  -Bryan
@@ -129,16 +138,16 @@ lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)
 install.merge.common: $(MERGENAME) $(NOMERGEBINARIES) install.script
 	cd $(INSTALLBINARIES) ; rm -f $(BINARIES) $(MERGE_ALIASES)
 ifneq ($(MERGENAME)x,x)
-	$(INSTALL) -s -m$(INSTALL_PERM_BIN) $(MERGENAME) $(INSTALLBINARIES)
+	$(INSTALL) -s -m $(INSTALL_PERM_BIN) $(MERGENAME) $(INSTALLBINARIES)
 	cd $(INSTALLBINARIES) ; \
 	   for i in $(MERGEBINARIES) $(MERGE_ALIASES) ; \
              do ln -s $(MERGENAME)$(EXE) $$i ; \
              done
 endif
-ifneq ($(NOMERGEBINARIES)x,x)
-	$(INSTALL) -s -m$(INSTALL_PERM_BIN) \
-	  $(NOMERGEBINARIES) $(INSTALLBINARIES)
-endif
+	for x in $(NOMERGEBINARIES); \
+        do \
+           $(INSTALL) -c -s -m $(INSTALL_PERM_BIN) $$x $(INSTALLBINARIES); \
+	done
 
 # INSTALLING
 
@@ -146,12 +155,18 @@ endif
 install.bin.common: $(BINARIES) install.script
 # Note that on Cygwin, the executables are actually pbmmake.exe, etc.
 # Make and Install know that pbmmake.exe counts as pbmmake.
-	$(INSTALL) -s -m$(INSTALL_PERM_BIN) $(BINARIES) $(INSTALLBINARIES)
+	for x in $(BINARIES); \
+	do \
+	   $(INSTALL) -c -s -m $(INSTALL_PERM_BIN) $$x $(INSTALLBINARIES); \
+	done
 
 .PHONY: install.script
 install.script: $(SCRIPTS)
 ifneq ($(SCRIPTS)x,x)
-	$(INSTALL) -m$(INSTALL_PERM_BIN) $(SCRIPTS) $(INSTALLSCRIPTS)
+	for x in $(SCRIPTS); \
+	do \
+	   $(INSTALL) -c -m $(INSTALL_PERM_BIN) $$x $(INSTALLSCRIPTS); \
+	done
 endif
 
 .PHONY: install.man.common
@@ -181,8 +196,10 @@ install.hdr:
 # compile programs that use the Netpbm libraries.  Alternatively, you may
 # prefer not to "install" them, but just to access the Netpbm source
 # directory when you compile your programs.
-	$(INSTALL) -m$(INSTALL_PERM_HDR) \
-	  $(INTERFACE_HEADERS) $(INSTALLHDRS)
+	for x in $(INTERFACE_HEADERS); \
+	do \
+	   $(INSTALL) -c -m $(INSTALL_PERM_HDR) $$x $(INSTALLHDRS); \
+	done
 
 # Install a static library 
 #
@@ -192,14 +209,14 @@ install.hdr:
 # library, the dependency here will do that.
 .PHONY: install.staticlib
 install.staticlib: lib$(LIBROOT).a
-	$(INSTALL) -m$(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
+	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
 
 .PHONY: install.lib.common
 ifeq ($(NETPBMLIBSUFFIX),so)
 # install a shared library
 install.lib.common: lib$(LIBROOT).so.$(MAJ).$(MIN) 
 	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so.$(MAJ).*
-	$(INSTALL) -m$(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
+	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
 	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so; ln -s $< lib$(LIBROOT).so
 	cd $(INSTALLLIBS) ; rm -f $(SONAME); ln -s $< $(SONAME)
 endif

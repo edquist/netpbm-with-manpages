@@ -1,13 +1,14 @@
 bitio.o: bitio.c bitio.h ../pbmplus.h
 bmptoppm.o: bmptoppm.c bmp.h ../pbmplus.h ppm.h ../pgm/pgm.h \
  ../pbm/pbm.h bitio.h
-eyuvtoppm.o: eyuvtoppm.c
+eyuvtoppm.o: eyuvtoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 gouldtoppm.o: gouldtoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 hpcdtoppm.o: hpcdtoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 ilbmtoppm.o: ilbmtoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  ilbm.h
 imgtoppm.o: imgtoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
+leaftoppm.o: leaftoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 libppm1.o: libppm1.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  libppm.h ../pgm/libpgm.h ../pbm/libpbm.h
 libppm2.o: libppm2.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
@@ -62,7 +63,7 @@ ppmtoacad.o: ppmtoacad.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  ppmcmap.h autocad.h
 ppmtobmp.o: ppmtobmp.c bmp.h ../pbmplus.h ppm.h ../pgm/pgm.h \
  ../pbm/pbm.h ppmcmap.h bitio.h
-ppmtoeyuv.o: ppmtoeyuv.c
+ppmtoeyuv.o: ppmtoeyuv.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 ppmtogif.o: ppmtogif.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  ppmcmap.h
 ppmtoicr.o: ppmtoicr.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
@@ -70,6 +71,8 @@ ppmtoicr.o: ppmtoicr.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
 ppmtoilbm.o: ppmtoilbm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  ppmcmap.h ilbm.h
 ppmtojpeg.o: ppmtojpeg.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
+ppmtoleaf.o: ppmtoleaf.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
+ ppmcmap.h
 ppmtomap.o: ppmtomap.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  ppmcmap.h
 ppmtomitsu.o: ppmtomitsu.c ppm.h ../pgm/pgm.h ../pbm/pbm.h \
@@ -93,6 +96,8 @@ ppmtotga.o: ppmtotga.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  ppmcmap.h tga.h
 ppmtouil.o: ppmtouil.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  ppmcmap.h
+ppmtowinicon.o: ppmtowinicon.c winico.h ppm.h ../pgm/pgm.h \
+ ../pbm/pbm.h ../pbmplus.h ppmcmap.h
 ppmtoxpm.o: ppmtoxpm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  ppmcmap.h
 ppmtoyuv.o: ppmtoyuv.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
@@ -108,7 +113,9 @@ spctoppm.o: spctoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 sputoppm.o: sputoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
 tgatoppm.o: tgatoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  tga.h
-vidtoppm.o: vidtoppm.c
+vidtoppm.o: vidtoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h
+winicontoppm.o: winicontoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h \
+ ../pbmplus.h winico.h
 ximtoppm.o: ximtoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h \
  xim.h
 xpmtoppm.o: xpmtoppm.c ppm.h ../pgm/pgm.h ../pbm/pbm.h ../pbmplus.h

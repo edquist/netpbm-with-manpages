@@ -32,7 +32,8 @@ main( argc, argv )
     char* argv[];
     {
     FILE *cofp;
-    char *tempfn;
+#define TMPFILE_TEMPLATE "/tmp/pnmsmooth.XXXXXX"    
+    char tempfn[sizeof(TMPFILE_TEMPLATE)];
     char *pnmfn;
     int argn;
     int format, forceplain;
@@ -112,10 +113,13 @@ main( argc, argv )
 
     if ( !DUMPFLAG )
 	{
-	if ( (tempfn = tmpnam((char *) 0)) == NULL )
-	    pm_error( "could not create temporary file name" );
-	if ( (cofp = pm_openw(tempfn)) == NULL )
-	    pm_error( "could not create temporary convolution file" );
+        int fd;
+        strcpy(tempfn, TMPFILE_TEMPLATE);
+        fd = mkstemp(tempfn);
+        if (fd == -1)
+            pm_error( "could not create temporary convolution file" );
+        if ( (cofp = pm_openw(tempfn)) == NULL )
+            pm_error( "could not create temporary convolution file" );
 	}
 
 

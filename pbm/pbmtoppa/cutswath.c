@@ -13,7 +13,7 @@
 #include <string.h>
 
 #include "ppa.h"
-#include "pbm.h"
+#include "ppapbm.h"
 
 extern int Width;
 extern int Height;

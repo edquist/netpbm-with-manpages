@@ -58,7 +58,7 @@ color in the color universe of which the image is part (the color
 universe is all the colors in all images to which this image might be
 compared).
 .IP - 2
-Characters from a "#" to the next end-of-line, before the height line,
+Characters from a "#" to the next end-of-line, before the maxval line,
 are comments and are ignored.
 .PP
 Note that you can use
@@ -101,6 +101,12 @@ P3
 .PP
 Programs that read this format should be as lenient as possible,
 accepting anything that looks remotely like a pixmap.
+
+.SH COMPATIBILITY
+
+Before April 2000, a raw format PBM file could not have a maxval greater
+than 255.  Hence, it could not have more than one byte per sample.  Old
+programs may depend on this.
 
 .SH "SEE ALSO"
 giftopnm(1), gouldtoppm(1), ilbmtoppm(1), imgtoppm(1), mtvtoppm(1),

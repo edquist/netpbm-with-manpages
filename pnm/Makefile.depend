@@ -76,8 +76,8 @@ pnmtops.o: pnmtops.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h
 pnmtorast.o: pnmtorast.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h rast.h ../ppm/ppmcmap.h
-pnmtorle.o: pnmtorle.c rle.h pnm.h ../ppm/ppm.h ../pgm/pgm.h \
- ../pbm/pbm.h ../pbmplus.h
+pnmtorle.o: pnmtorle.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
+ ../pbmplus.h
 pnmtosgi.o: pnmtosgi.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \
  ../pbmplus.h sgi.h
 pnmtosir.o: pnmtosir.c pnm.h ../ppm/ppm.h ../pgm/pgm.h ../pbm/pbm.h \

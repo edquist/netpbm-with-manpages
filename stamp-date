@@ -16,7 +16,11 @@
 
 OUTFILE=compile.h
 DATE=`date`
-USER=`whoami`
+LOGNAME=${LOGNAME:-UNKNOWN}
+USER=${USER:-$LOGNAME}
+if [ $USER = "UNKNOWN" ]; then
+    USER=`whoami`
+fi
 
 echo "/* compile_time.h  This file tells the package when it was compiled */" > $OUTFILE
 echo "/* DO NOT EDIT - THIS FILE IS MAINTAINED AUTOMATICALLY              */" >> $OUTFILE

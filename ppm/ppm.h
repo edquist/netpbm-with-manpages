@@ -81,6 +81,11 @@ void ppm_writeppm ARGS(( FILE* file, pixel** pixels, int cols, int rows, pixval 
 void ppm_writeppminit ARGS(( FILE* file, int cols, int rows, pixval maxval, int forceplain ));
 void ppm_writeppmrow ARGS(( FILE* file, pixel* pixelrow, int cols, pixval maxval, int forceplain ));
 
+void
+ppm_check(FILE * file, const enum pm_check_type check_type, 
+          const int format, const int cols, const int rows, const int maxval,
+          enum pm_check_code * const retval_p);
+
 pixel ppm_parsecolor ARGS(( char* colorname, pixval maxval ));
 char* ppm_colorname ARGS(( pixel* colorP, pixval maxval, int hexok ));
 

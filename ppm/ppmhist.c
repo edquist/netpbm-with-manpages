@@ -78,18 +78,18 @@ main( argc, argv )
     if( map )
         {
         printf("P3\n# color map\n%d 1\n%d\n", colors, maxval);
-        printf( "# r   g   b   \tlum\tcount\n" );
-        printf( "#--- --- ---  \t---\t-----\n" );
+        printf( "#  r     g     b   \t lum \t count\n" );
+        printf( "#----- ----- ----- \t-----\t-------\n" );
         }
     else
         {
-        printf( " r   g   b \tlum\tcount\n" );
-        printf( "--- --- ---\t---\t-----\n" );
+        printf( "   r     g     b   \t lum \t count\n" );
+        printf( " ----- ----- ----- \t-----\t-------\n" );
         }
 
     for ( i = 0; i < colors; i++ )
         printf(
-            "%3d %3d %3d%s\t%d\t%d\n", PPM_GETR(chv[i].color),
+            " %5d %5d %5d%s\t%5d\t%7d\n", PPM_GETR(chv[i].color),
             PPM_GETG(chv[i].color), PPM_GETB(chv[i].color),
             (map ? " #" : ""),
             (int) ( PPM_LUMIN( chv[i].color ) + 0.5 ),

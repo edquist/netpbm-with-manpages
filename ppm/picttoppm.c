@@ -1452,7 +1452,9 @@ int mode;
 		return(1);
 #else
 		FILE*	pnmscale;
-		char*	tmpfile = tmpnam((char*)0);
+#define TMPFILE_TEMPLATE "/tmp/picttoppm.XXXXXX"
+		char	tmpfile[sizeof(TMPFILE_TEMPLATE)];
+        int     fd;
 		char	command[1024];
 		register byte* redsrc;
 		register byte* greensrc;
@@ -1471,6 +1473,12 @@ int mode;
                 if (!(pnmscale = fopen(ami_tmpfile, "wb")))
                         pm_error("cannot create temporary file '%s'", ami_tmpfile);
 #else /* AMIGA or VMS */
+        strcpy(tmpfile, TMPFILE_TEMPLATE);
+        fd = mkstemp(tmpfile);
+        if (fd == -1) 
+            pm_error("Unable to create temporary file.");
+        close(fd);
+
 		sprintf(command, "pnmscale -xsize %d -ysize %d > %s",
 			rectwidth(&clipdst), rectheight(&clipdst), tmpfile);
 		
@@ -1544,7 +1552,6 @@ int mode;
                 ami_result = system(command);
                 unlink(ami_tmpfile);
                 if( ami_result AMI_OP 0 ) {
-                    unlink(tmpfile);
                     pm_perror("pnmscale failed");
                 }
 #else /* AMIGA or VMS */
@@ -1596,7 +1603,7 @@ int mode;
 		ppm_freerow(row);
 		unlink(tmpfile);
 		return(1);
-#endif /* STANDALONE */
+#endif /* ! STANDALONE */
 	}
 
 	if (trf == 0) {

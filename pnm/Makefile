@@ -4,7 +4,7 @@ include $(SRCDIR)/Makefile.config
 LIBROOT = pnm
 LIBPNM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 0
+MIN = 3
 
 PPMDIR = $(SRCDIR)/ppm
 LIBPPM = libppm.$(NETPBMLIBSUFFIX)
@@ -15,8 +15,11 @@ LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 PBMDIR = $(SRCDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
-TIFFDIR = ../libtiff
+TIFFDIR = $(SRCDIR)/libtiff
 LIBTIFF = libtiff.$(LIBTIFFSUFFIX)
+
+URTDIR = $(SRCDIR)/urt
+LIBURT = librle.a
 
 INCLUDE = -I$(SRCDIR) -I$(PPMDIR) -I$(PGMDIR) -I$(PBMDIR) \
           -I$(SRCDIR)/shhopt
@@ -140,19 +143,29 @@ jpegtopnm: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) \
 	   $(CDEBUG)
 
-rletopnm pnmtorle: %: %.o $(NETPBMLIBS) $(LIBOPT)
+ifeq ($(URTLIB_DIR),$(URTDIR))
+# We're using the internal URT library, so make sure it's built
+URTLIB_DEP = $(URTDIR)/$(LIBURT)
+else
+# It's user's own URT library, so if it doesn't exist now -- too bad.
+URTLIB_DEP = 
+endif
+
+rletopnm pnmtorle: %: %.o $(NETPBMLIBS) $(LIBOPT) $(URTLIB_DEP)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
 	  -L$(URTLIB_DIR) -lrle $(CDEBUG)
 
 # And libraries.
 $(PBMDIR)/$(LIBPBM): FORCE
-	cd $(PBMDIR) ; $(MAKE) $(LIBPBM)
+	$(MAKE) -C $(PBMDIR) $(LIBPBM)
 $(PGMDIR)/$(LIBPGM): FORCE
-	cd $(PGMDIR) ; $(MAKE) $(LIBPGM)
+	$(MAKE) -C $(PGMDIR) $(LIBPGM)
 $(PPMDIR)/$(LIBPPM): FORCE
-	cd $(PPMDIR) ; $(MAKE) $(LIBPPM)
+	$(MAKE) -C $(PPMDIR) $(LIBPPM)
 $(TIFFDIR)/$(LIBTIFF): FORCE
-	cd $(TIFFDIR) ; $(MAKE) $(LIBTIFF)
+	$(MAKE) -C $(TIFFDIR) $(LIBTIFF)
+$(URTDIR)/$(LIBURT): FORCE
+	$(MAKE) -C $(URTDIR) $(LIBURT)
 
 include $(SRCDIR)/Makefile.common
 

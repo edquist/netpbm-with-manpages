@@ -12,6 +12,7 @@
 
 #include "pbm.h"
 #include "ppa.h"
+#include "ppapbm.h"
 
 #include "defaults.h"
 
@@ -346,6 +347,8 @@ int main (int argc, char *argv[])
   int got_in=0, got_out=0, do_continue=1;
   FILE *in=stdin, *out=stdout;
   struct stat tmpstat;
+
+  pbm_init(&argc, argv);
 
   printer.version       = DEFAULT_PRINTER;
   printer.x_offset      = DEFAULT_X_OFFSET;

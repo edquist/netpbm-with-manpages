@@ -4,7 +4,7 @@ include $(SRCDIR)/Makefile.config
 LIBROOT = ppm
 LIBPPM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 1
+MIN = 3
 
 PGMDIR = $(SRCDIR)/pgm
 LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
@@ -22,19 +22,20 @@ NETPBMLIBS = $(LIBPPM) $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
 LIBLIBS = $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
 
 PORTBINARIES =	bmptoppm eyuvtoppm gouldtoppm hpcdtoppm ilbmtoppm imgtoppm \
-		mtvtoppm pcxtoppm pgmtoppm pi1toppm picttoppm \
+		leaftoppm mtvtoppm pcxtoppm pgmtoppm pi1toppm picttoppm \
 		pjtoppm \
 		ppm3d ppmbrighten ppmchange ppmcolormask \
 		ppmdim ppmdist ppmdither \
 		ppmflash ppmhist ppmmake ppmmix ppmnorm \
 		ppmquant ppmrelief ppmshift ppmspread ppmtoacad \
-		ppmtobmp ppmtoeyuv ppmtogif ppmtoicr ppmtoilbm ppmtomitsu \
+		ppmtobmp ppmtoeyuv ppmtogif ppmtoleaf \
+		ppmtoicr ppmtoilbm ppmtomitsu \
 		ppmtopcx ppmtopgm ppmtopi1 ppmtopict ppmtopj \
 		ppmtopjxl ppmtopuzz ppmtorgb3 ppmtosixel \
-		ppmtotga ppmtouil ppmtoxpm ppmtoyuv \
+		ppmtotga ppmtouil ppmtowinicon ppmtoxpm ppmtoyuv \
 		ppmtoyuvsplit ppmtv \
 		qrttoppm rawtoppm rgb3toppm sldtoppm spctoppm \
-		sputoppm tgatoppm ximtoppm xpmtoppm xvminitoppm \
+		sputoppm tgatoppm winicontoppm ximtoppm xpmtoppm xvminitoppm \
 		yuvtoppm yuvsplittoppm
 
 # We don't build vidtoppm by default, because it requires special libraries

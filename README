@@ -1,5 +1,5 @@
                            N E T P B M
-                           Release 9.2
+                           Release 9.3
 
 Netpbm is a toolkit for conversion of images between a variety of
 different formats, as well as to allow a few basic image operations.
@@ -81,8 +81,8 @@ http://www.libtiff.org.
 To build ppmtojpeg or jpegtoppm, you need the JPEG/JFIF library from
 the Independent JPEG Group (IJG).  You can get it at
 ftp://ftp.uu.net/graphics/jpeg.  See http://www.ijg.org for more
-information.  You need Release 6 or better.  With Release 5, you get
-Netpbm build fails with undefined jpeg symbols.
+information.  You need Release 6 or better.  With Release 5, Netpbm
+build fails with undefined jpeg symbols.
 
 If you want the tiff programs to be able to deal with JPEG-compressed
 tiff files, you need the jpeg library (above).  If you don't have the
@@ -101,14 +101,18 @@ ftp://quest.jpl.nasa.gov/pub/zlib or
 ftp://metalab.unc.edu/pub/Linux/libs.  You can get libpng from
 ftp://ftp.au.netbsd.org/pub/NetBSD/packages/distfiles.
 
-To build or use pnmtorle and rletopnm, you need the Utah Raster Toolkit
-library.  You can get it from ftp://iastate.edu.  I haven't found any 
-better source.
-
 Pstopnm (the Postscript to PNM image converter) requires Ghostscript
 (installed with the name 'gs' in your command search path).  And it 
 requires in particular that Ghostscript be built with the relevant 
 PNM device drivers.  See http://www.gnu.org/ghostscript/ .
+
+The Utah Raster Toolkit is not a prerequisite because Netpbm includes
+a subset of it that meets the needs of pnmtorle and rletopnm.
+However, you can also substitute the real package by properly
+configuring Makefile.config.  You can get it from 
+ftp://ftp.cs.utah.edu/pub/dept/OLD/pub/urt-3.1b.tar.Z.  There's a 
+patch at ftp://ptolemy.berkeley.edu/pub/misc/urt/urt-3.1b-3.1b1.patch
+
 
 
 
@@ -178,9 +182,7 @@ Makefile.config.in is a copy of the distributed version of
 Makefile.config.
 
 If your system is even too exotic for that, you may need to modify
-things in the main make files or pbmplus.h.  Also, the package
-contains some old make files and Imakefiles that once worked for
-certain less common platforms, and they may be of use.
+things in the main make files or pbmplus.h.
 
 If you figure out how to install on other platforms, contact the
 Netpbm maintainer to have these instructions improved for the next
@@ -372,6 +374,9 @@ options.
     vidtoppm      convert Parllax XVideo JPEG to sequence of PPM files
     pnmtorle      convert PNM to Utah Raster Toolkit (urt/rle) file
     rletopnm      convert Utah Raster Toolkit (urt/rle) file to PNM
+    ppmtoleaf     convert PPM to Interleaf
+    leaftoppm     convert Interleaf to PPM
+
 
 
   IMAGE GENERATORS
@@ -436,6 +441,7 @@ options.
     pgmedge       edge-detect a portable graymap
     pgmenhance    edge-enhance a portable graymap
     pgmramp       generate a grayscale ramp
+    pgmslice      print grayscale values for a row or column of a pgm image
     pgmtexture    calculate textural features on a portable graymap
     pgmhist       print a histogram of the values in a portable graymap
     ppmhist       print a histogram of a PPM
@@ -545,12 +551,15 @@ graphics library.
 
 The first thing you will need to make use of any of these tools is a viewer.
 Zgv is a good viewer to use on a GNU/Linux system with the SVGALIB graphics
-display driver library.  You can find zgv at 
+display driver library.  You can find Zgv at 
 ftp://metalab.unc.edu/pub/Linux/apps/graphics/viewers.
 
 Zgv even has a feature in it wherein you can visually crop an image
 and write an output file of the cropped image using pnmcut.  See the
 -s option to Zgv.
+
+For the X inclined, there is also Xzgv.  See
+ftp://metalab.unc.edu/pub/Linux/apps/graphics/viewers/X.
 
 
 The Utah Raster Toolkit serves a lot of the same purpose as Netpbm,

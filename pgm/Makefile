@@ -4,7 +4,7 @@ include $(SRCDIR)/Makefile.config
 LIBROOT = pgm
 LIBPGM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 0
+MIN = 3
 
 PBMDIR = $(SRCDIR)/pbm
 INCLUDEPBM = -I$(PBMDIR)
@@ -17,7 +17,7 @@ LIBLIBS = $(PBMDIR)/$(LIBPBM)
 
 PORTBINARIES =	asciitopgm bioradtopgm fstopgm hipstopgm \
 		lispmtopgm pbmtopgm pgmbentley pgmenhance pgmhist \
-		pgmnoise pgmnorm pgmoil pgmramp pgmtofs pgmtolispm \
+		pgmnoise pgmnorm pgmoil pgmramp pgmslice pgmtofs pgmtolispm \
 		pgmtopbm psidtopgm spottopgm sbigtopgm
 MATHBINARIES =	pgmcrater pgmedge pgmtexture rawtopgm pgmkernel
 BINARIES =	$(PORTBINARIES) $(MATHBINARIES)
