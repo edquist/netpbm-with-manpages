@@ -8,22 +8,28 @@ ppmtogif - convert a portable pixmap into a GIF file
 .RB [ -sort ]
 .RB [ -map
 .IR mapfile ]
+.br
 .RB [ \-transparent
 .RB [ = ] \fIcolor ]
+.RB [ \-alpha
+.IR pgmfile ]
 .RB [ \-comment
 .IR text ]
-
+.br
 .RI [ ppmfile ]
 .PP
-All options can be abbreviated to their shortest unique prefix.
-
+All options can be abbreviated to their shortest unique prefix.  You
+may use two hyphens instead of one to designate an option.  You may
+use either white space or equals signs between an option name and its
+value.
 
 .SH DESCRIPTION
 Reads a portable pixmap as input.  Produces a GIF file as output.
 
 This program creates only individual GIF images.  To combine multiple GIF
 images into an animated GIF, use 
-.BR gifsicle .
+.BR gifsicle 
+(not part of the Netpbm package).
 
 .B ppmtogif
 creates either an original GIF87 format GIF file or the newer GIF89 format.
@@ -67,9 +73,21 @@ using the following filter in advance:
 .I mapfile
 .TP
 .B \-transparent \fIcolor\fP
-Mark the given color as transparent in the GIF file.  The color is specified
-as in
-.IR ppmmake (1).
+.B ppmtogif
+marks the specified color as transparent in the GIF image.
+
+If you don't specify
+.BR -transparent ,
+.B ppmtogif
+does not mark any color transparent (except as indicated by the
+.B -alpha
+option).
+
+You specify the color as in
+.BR ppmmake (1).  E.g.
+.B red
+or
+.BR rgb:ff/00/0d .
 If the color you specify is not present in the image, 
 .B ppmtogif
 selects instead the color in the image that is closest to the one you
@@ -86,6 +104,41 @@ Only the exact color you specify will be transparent.  If that color does
 not appear in the image, there will be no transparency.  
 .B ppmtogif
 issues an information message when this is the case.
+
+You cannot specify both 
+.B -transparent
+and
+.BR -alpha .
+
+.TP
+.B -alpha= \fIpgmfile
+This option names a PGM file that contains an alpha mask for the image.
+.B ppmtogif
+Creates fully transparent pixels wherever the alpha
+mask indicates transparency greater than 50%.  The color of those pixels
+is that specified by the 
+.B -alphacolor
+option, or black by default.
+
+To do this, 
+.B ppmtogif
+creates an entry in the GIF colormap in addition to the entries for colors
+that are actually in the image.  It marks that colormap entry as transparent
+and uses that colormap index in the output image to create a transparent
+pixel.
+
+The alpha image must be the same dimensions as the input image, but may
+have any maxval.  White means opaque and black means transparent.
+
+You cannot specify both 
+.B -transparent
+and
+.BR -alpha .
+
+.TP
+.B -alphacolor
+See 
+.BR -alpha .
 
 .TP
 .B \-comment \fItext\fP

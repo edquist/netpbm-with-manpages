@@ -17,9 +17,13 @@ pgmcrater - create cratered terrain by fractal forgery
 .RB [ -gamma
 .IR g ]
 .ad
+.PP
+All options can be abbreviated to their shortest unique prefix.
+
+
 .SH DESCRIPTION
 .B pgmcrater
-creates a portable graymap which mimics cratered terrain.  The graymap
+creates a PGM image which mimics cratered terrain.  The PGM image
 is created by simulating the impact of a given number of craters with
 random position and size, then rendering the resulting terrain
 elevations based on a light source shining from one side of the
@@ -38,6 +42,25 @@ from being piped through
 The averaging performed by this process eliminates some of the jagged
 pixels and lends a mellow ``telescopic image'' feel to the overall
 picture.
+
+.B pgmcrater
+simulates only small craters, which are hemispherical in shape
+(regardless of the incidence angle of the impacting body, as long as the
+velocity is sufficiently high).  Large craters, such as Copernicus and
+Tycho on the Moon, have a ``walled plain'' shape with a cross-section more
+like:
+.nf
+.ne 2
+.cs R 18
+                /\\                            /\\
+.br
+          _____/  \\____________/\\____________/  \\_____
+.cs R
+.fi
+.ss 12
+Larger craters should really use this profile, including the central
+peak, and totally obliterate the pre-existing terrain.
+
 .SH OPTIONS
 .TP 10
 .BI -number " n"
@@ -76,46 +99,35 @@ pixels.  The default height is 256 pixels.
 .BI -gamma " factor"
 The specified
 .I factor
-is used to gamma correct the graymap in the same manner as performed
-by
+is used to gamma adjust the image in the same manner as performed by
 .BR pnmgamma .
 The default value is 1.0, which results in a medium contrast image.
 Values larger than 1 lighten the image and reduce contrast, while
 values less than 1 darken the image, increasing contrast.
-.PP
-All flags can be abbreviated to their shortest unique prefix.
-.SH BUGS
+
+Note that this is separate from the gamma correction that is part of the
+definition of the PGM format.  The image 
+.B pnmgamma
+generates is a genuine, gamma-corrected PGM image in any case.  This
+option simply changes the contrast and may compensate for a display 
+device that does not correctly render PGM images.
+
+.SH DESIGN NOTES
 The
 .B -gamma
-option isn't really necessary since you can achieve the same
-effect by piping the output from
+option isn't really necessary since you can achieve the same effect by
+piping the output from
 .B pgmcrater
 through
 .BR pnmgamma .
 However,
 .B pgmcrater
 performs an internal gamma map anyway in the process of rendering the
-elevation array into a graymap, so there's no additional overhead in
-allowing a user-specified gamma.
+elevation array into the PGM format, so there's no additional overhead
+in allowing an additional gamma adjustment.
 .PP
 Real craters have two distinct morphologies.
-.B pgmcrater
-simulates only small craters, which are hemispherical in shape
-(regardless of the incidence angle of the impacting body, as long as the
-velocity is sufficiently high).  Large craters, such as Copernicus and
-Tycho on the Moon, have a ``walled plain'' shape with a cross-section more
-like:
-.nf
-.ne 2
-.cs R 18
-                /\\                            /\\
-.br
-          _____/  \\____________/\\____________/  \\_____
-.cs R
-.fi
-.ss 12
-Larger craters should really use this profile, including the central
-peak, and totally obliterate the pre-existing terrain.
+
 .SH "SEE ALSO"
 .PD
 .BR pgm (5),

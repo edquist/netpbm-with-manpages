@@ -12,6 +12,8 @@ libpnm - functions to support pnm and pam programs
 
 #include <pam.h>
 
+struct pam inpam, outpam;
+
 pnm_init(&argc, argv);
 
 pnm_readpaminit(stdin, &inpam, sizeof(inpam));

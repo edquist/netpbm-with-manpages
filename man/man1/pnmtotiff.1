@@ -22,6 +22,10 @@ Reads a PNM image as input.
 Produces a TIFF file as output.
 .IX TIFF
 
+The output goes to Standard Output, which must be a seekable file.
+That means no pipes, but any regular file should work.
+
+
 .SH OPTIONS
 .PP
 By default,
