@@ -69,8 +69,20 @@ package's home to Sourceforge.
 
 CHANGE HISTORY 
 --------------
+01.09.04 BJH  Release 9.18
+
+              jpegtopnm: add -dumpexif and -exif options.
+
+              pnmtotiff: fix bug: 16 bit samples byte-swapped on little-
+              endian machines.
+
+              Add -lm now needed in jpegtopnm link.
+
+              remove C++ comments from exif.c
 
 01.09.03 BJH  Release 9.17
+
+              Add ppmtoneo, neotoppm.  Thanks Teemu Hukkanen <tjhukkan@iki.fi>.
 
               pnmtotiff:  Add -flate, -adobeflate.  Thanks Peter Creath.
 
@@ -81,12 +93,15 @@ CHANGE HISTORY
               images that uses 12 times less memory.  Thanks
               Stefan Roellin <stefan.roellin@switzerland.org>.
           
-              tifftopnm: Fix incorrect interpretation of FILLORDER tag 
-              causing incorrect output with FILLORDER not msb2lsb.
-              Thanks Don Reid <donr@cvs.agilent.com>.
+              tifftopnm: Fix incorrect interpretation of FILLORDER tag
+              causing incorrect output with 16 bit samples and
+              FILLORDER not msb2lsb.  Thanks Don Reid
+              <donr@cvs.agilent.com>.
 
               tifftopnm: Fix PHOTOMETRIC_MIN_IS_WHITE case.
               Thanks Don Reid <donr@cvs.agilent.com>.
+
+              giftopnm: Fix bug with malformed GIFs that end prematurely.
 
               pbmtonokia: Convert C++ style comments to C style so Sun C
               compiler can handle them.  Thanks Jon Parise <jon@csh.rit.edu>.
@@ -96,8 +111,6 @@ CHANGE HISTORY
               libraries.
 
               giftopnm: Fix bug with malformed GIFs that end prematurely.
-
-              Add ppmtoneo, neotoppm.  Thanks Teemu Hukkanen <tjhukkan@iki.fi>.
 
               Add merge/nonmerge to Makefile.config/configure, in place
               of special make targets.

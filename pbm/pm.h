@@ -25,10 +25,21 @@
 #include <perror.h>
 #endif
 
+/* NOTE: do not use "bool" as a type in an external interface.  It could
+   have different definitions on either side of the interface.  Even if both
+   sides include this interface header file, the conditional compliation
+   here means one side may use the typedef below and the other side may
+   use some other definition.  For an external interface, be safe and just
+   use "int".
+*/
+
 #ifndef TRUE
 #define TRUE 1
 #define FALSE 0
+/* C++ has a "bool" type built in. */
+#ifndef __cplusplus
 typedef int bool;
+#endif
 #endif
 
 #undef max

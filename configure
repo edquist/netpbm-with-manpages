@@ -234,7 +234,7 @@ print("\n");
 my $staticlib_too;
 
 if ($netpbmlibtype eq "unixshared") {
-    print("Do you want to build shared libraries too (for linking to \n");
+    print("Do you want to build static libraries too (for linking to \n");
     print("programs not in the Netpbm package?\n");
     print("\n");
     print("static libraries too (yes)=> ");

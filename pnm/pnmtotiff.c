@@ -178,13 +178,17 @@ parse_command_line(int argc, char ** argv,
 
 
 /* Note: PUTSAMPLE doesn't work if bitspersample is 1-4. */
+
 #define PUTSAMPLE { \
     if ( maxval != tiff_maxval ) \
         s = s * tiff_maxval / maxval; \
-    if (bitspersample > 8) \
-        *tP++ = s >> 8; \
-    *tP++ = s & 0xff; \
-    }
+    if (bitspersample > 8) { \
+        *((unsigned short *)tP) = s; \
+        tP += sizeof(short); \
+    } else { \
+        *tP++ = s & 0xff; \
+    } \
+}
 
 int
 main(int argc, char *argv[]) {

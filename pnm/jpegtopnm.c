@@ -38,6 +38,13 @@
     generates PPM files with one-byte samples.  One should use
     Pnmdepth to reduce precision to 8 bits if one-byte-sample output
     is essential.
+
+  IMPLEMENTATION NOTE - EXIF
+
+    See http://exif.org.  See the programs Exifdump
+    (http://topo.math.u-psud.fr/~bousch/exifdump.py) and Jhead
+    (http://www.sentex.net/~mwandel/jhead).
+
     
 *****************************************************************************/
 

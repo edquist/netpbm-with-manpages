@@ -190,7 +190,7 @@ pngtopnm pnmtopng: %: %.o $(NETPBMLIBS) $(LIBOPT)
 
 jpegtopnm: %: %.o exif.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< exif.o `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) \
-	   $(CDEBUG)
+	   -lm $(CDEBUG) 
 
 ifeq ($(URTLIB_DIR),$(URTDIR))
 # We're using the internal URT library, so make sure it's built
