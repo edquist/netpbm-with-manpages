@@ -224,7 +224,22 @@ BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass, pcmapsize)
 		cy = GetShort(fp);
 		cPlanes = GetShort(fp);
 		cBitCount = GetShort(fp);
-		*pcmapsize = 1 << cBitCount;
+        /* I actually don't know if the OS/2 BMP format allows
+           cBitCount > 8 or if it does, what it means, but ppmtobmp
+           creates such BMPs, more or less as a byproduct of creating
+           the same for Windows BMP, so we interpret cBitCount > 8 the
+           same as for Windows.
+        */
+        if (cBitCount <= 8)
+            *pcmapsize = 1 << cBitCount;
+        else if (cBitCount == 24)
+            *pcmapsize = 0;
+        /* There is a 16 bit truecolor format, but we don't know how the
+           bits are divided among red, green, and blue, so we can't handle it.
+           */
+        else
+            pm_error("Unrecognized bits per pixel in BMP file header: %d",
+                     cBitCount);
 
 		break;
 	case 40:

@@ -1,0 +1,16 @@
+arith.o: arith.c ../config.h types.h macros.h error.h bit-io.h misc.h \
+ arith.h
+bit-io.o: bit-io.c ../config.h macros.h types.h error.h misc.h \
+ bit-io.h
+dither.o: dither.c ../config.h types.h macros.h error.h ../fiasco.h \
+ image.h misc.h bit-io.h dither.h
+error.o: error.c ../config.h types.h macros.h error.h misc.h bit-io.h \
+ ../fiasco.h
+image.o: image.c ../../../pnm/pnm.h ../../../ppm/ppm.h \
+ ../../../pgm/pgm.h ../../../pbm/pbm.h ../../../pbmplus.h types.h \
+ macros.h error.h ../fiasco.h misc.h ../config.h bit-io.h image.h
+list.o: list.c ../config.h types.h macros.h error.h misc.h bit-io.h \
+ list.h
+misc.o: misc.c ../config.h types.h macros.h error.h bit-io.h misc.h
+rpf.o: rpf.c ../config.h types.h macros.h error.h misc.h bit-io.h \
+ rpf.h ../fiasco.h

@@ -65,23 +65,27 @@ $(SRCDIR)/libopt:
 
 # Rule for objects.
 $(OBJECTS): %.o: %.c
-	$(CC) -c $(CFLAGS) $(INCLUDE) -o $@ $<
+# Note that the user may have configured -I options into CFLAGS.
+	$(CC) -c $(INCLUDE) $(CFLAGS) -o $@ $<
 
 LIBOPT = $(SRCDIR)/libopt
 
 # Rules for conventional single-object file executables
 $(PORTBINARIES): %: %.o $(NETPBMLIBS) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` $(CDEBUG)
+# Note that LDFLAGS might contain -L options, so order is important.
+	$(LD) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` $(LDFLAGS) $(CDEBUG)
 
 # Same as above, but needing math functions
 $(MATHBINARIES): %: %.o $(NETPBMLIBS) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o $@ $@.o -lm `$(LIBOPT) $(NETPBMLIBS)` $(CDEBUG)
+# Note that LDFLAGS might contain -L options, so order is important.
+	$(LD) -o $@ $@.o -lm `$(LIBOPT) $(NETPBMLIBS)` $(LDFLAGS) $(CDEBUG)
 
 
 # MERGE STUFF
 
 $(MERGE_OBJECTS): %.o2: %.c
-	$(CC) -c $(CFLAGS) $(INCLUDE) "-Dmain=$*_main" -o $@ $<
+# Note that the user may have configured -I options into CFLAGS.
+	$(CC) -c $(INCLUDE) $(CFLAGS) "-Dmain=$*_main" -o $@ $<
 
 merge.h: 
 	$(SRCDIR)/make_merge.sh $(MERGEBINARIES)
@@ -90,14 +94,16 @@ $(MERGENAME).o: $(MERGENAME).c merge.h
 	$(CC) $(CFLAGS) -Wno-implicit -c -o $@ $<
 
 $(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o $@ $< $(MERGE_OBJECTS) \
-          `$(LIBOPT) $(NETPBMLIBS)` -lm $(CDEBUG)
+# Note that LDFLAGS might contain -L options, so order is important.
+	$(LD) -o $@ $< $(MERGE_OBJECTS) \
+          `$(LIBOPT) $(NETPBMLIBS)` -lm $(LDFLAGS) $(CDEBUG)
 
 
 # BUILDING NETPBM LIBRARIES
 
 $(LIBOBJECTS): %.o: %.c
-	$(CC) -c $(CFLAGS) $(CFLAGS_SHLIB) $(INCLUDE) -o $@ $<
+# Note that the user may have configured -I options into CFLAGS.
+	$(CC) -c $(INCLUDE) $(CFLAGS) $(CFLAGS_SHLIB) -o $@ $<
 
 SONAME = lib$(LIBROOT).so.$(MAJ)
 

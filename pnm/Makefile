@@ -117,9 +117,11 @@ INTERFACE_HEADERS = pnm.h
 .PHONY: all
 all:      $(BINARIES)
 	$(MAKE) -C jbig all
+	$(MAKE) -C fiasco all
 PHONY: merge
 merge:    $(MERGENAME) $(NOMERGEBINARIES)
 	$(MAKE) -C jbig all
+	$(MAKE) -C fiasco all
 
 ifeq ($(TIFFLIB_DIR),$(TIFFDIR))
 # We're using the internal Tiff library, so make sure it's built
@@ -179,10 +181,12 @@ install.bin: install.bin.common
 	rm -f $(INSTALLBINARIES)/gemtopbm
 	ln -s $(INSTALLBINARIES)/gemtopnm$(EXE) $(INSTALLBINARIES)/gemtopbm
 	$(MAKE) -C jbig install.bin
+	$(MAKE) -C fiasco install.bin
 
 .PHONY: install.merge
 install.merge: install.merge.common
 	$(MAKE) -C jbig install.bin
+	$(MAKE) -C fiasco install.bin
 
 .PHONY: install.lib
 install.lib: install.lib.common
@@ -190,10 +194,11 @@ install.lib: install.lib.common
 .PHONY: install.man
 install.man: install.man.common
 	$(MAKE) -C jbig install.man
-
+	$(MAKE) -C fiasco install.man
 
 .PHONY: clean
 clean: clean.common
 	$(MAKE) -C jbig clean
+	$(MAKE) -C fiasco clean
 
 FORCE:

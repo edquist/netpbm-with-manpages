@@ -10,8 +10,8 @@ In 1988, Jef Poskanzer distributed the forerunner of Netpbm, Pbmplus,
 which gathered together the various tools he had developed to work
 with PBM files.  These were mainly tools to convert between PBM and
 other existing graphics formats, making it possible to deal with the
-Tower Of Babel that had arisen with the proliferation of graphics
-formats.
+Tower Of Babel siutation that had arisen with the proliferation of
+graphics formats.
 
 By the end of 1988, Jef had added the PGM and PPM formats and lots more
 tools to Pbmplus.
@@ -26,10 +26,6 @@ more than a new release of Pbmplus, and named for the fact that people
 all over the world would maintain the package by submitting fixes and
 enhancements over the Net.  This was a time when such worldwide
 collaboration was still novel.
-
-Netpbm was developed, in 1993, to replace the former standard graphics
-conversion package Pbmplus, which was no longer being maintained and
-enhanced.
 
 Then Netpbm apparently fell into neglect with the last release by its
 regular maintainer in March 1994.  In September of 1995 Anthony
@@ -73,6 +69,26 @@ moved the package's home to Sourceforge.
 
 CHANGE HISTORY BEGINNING WITH BRYAN'S RELEASE 8
 -----------------------------------------------
+
+
+00.07.12 BJH  Release 9.6
+
+              Add pnmtofiasco, fiascotopnm, psnpsnr.  Thank to Ullrich
+              Hafner.
+
+              Make Pnmcrop use a temporary file instead of huge amounts
+              of memory.
+
+              bmptoppm: fix crash when OS/2 BMP file has > 8 bits per pixel.
+
+              anytopnm: fix bug (from 9.0) wherein program almost
+              always crashed.  Add gzip, bzip, bzip2 capability.
+              Thanks Charles Howes.
+
+              parallel.c: Work around SunOS libc problem.
+
+              Define some newer libtiff macros so it compiles against
+              older libtiff.
 
 00.07.01 BJH  Release 9.5
 

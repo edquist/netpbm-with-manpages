@@ -1,4 +1,4 @@
-.TH pnmcrop 1 "25 February 1989"
+.TH pnmcrop 1 "03 July 2000"
 .IX pnmcrop
 .SH NAME
 pnmcrop - crop a portable anymap
@@ -10,30 +10,83 @@ pnmcrop - crop a portable anymap
 .RB [ -top ]
 .RB [ -bottom ]
 .RI [ pnmfile ]
+
+All options may be abbreviated to their shortest unique prefix or
+specified with double hyphens.
+
 .SH DESCRIPTION
-Reads a portable anymap as input.
-Removes edges that are the background color,
-and produces a portable anymap as output.
+Reads a PBM, PGM, or PPM image as input.  Removes borders that are the
+background color, and produces the same type of image as output.
 .IX cropping
+
+If you don't specify otherwise,
+.B pnmcrop
+assumes the background color is whatever color the top left and right
+corners of the image are and if they are different colors, something
+midway between them.  You can specify that the background is white or
+black with the
+.B -white
+and 
+.B -black
+options.
+
+By default, 
+.B pnmcrop
+chops off any stripe of background color it finds on all four sides.
+You can tell
+.B pnmcrop
+to remove only specific borders with the
+.BR -left ,
+.BR -right ,
+.BR -top ,
+and
+.BR -bottom 
+options.
+
+If you want to chop a specific amount off the side of an image, use
+.BR pnmcut .
+
+If you want to add different borders after removing the existing ones,
+use
+.BR pnmcat
+or 
+.BR pnmcomp .
+
 .SH OPTIONS
 .PP
-By default, it makes a guess as to what the background color is.
-You can override the default with the
+.TP
 .B -white
-and
+Take white to be the background color.  
+.B pnmcrop 
+removes borders which are white.
+.TP 
 .B -black
-flags.
-.PP
-The options
-.B -left, -right, -top
-and
+Take black to be the background color.  
+.B pnmcrop 
+removes borders which are black.
+.TP
+.B -left
+Remove any left border.
+.TP
+.B -right
+Remove any right border.
+.TP
+.B -top
+Remove any top border.
+.TP
 .B -bottom
-restrict cropping to the sides specified. The default is to crop all sides of
-the image.
-.PP
-All flags can be abbreviated to their shortest unique prefix.
+Remove any bottom border.
+.TP
+.B -verbose
+Print on Standard Error information about the processing, including
+exactly how much is being cropped off of which sides.
+
+
 .SH "SEE ALSO"
-pnmcut(1), pnm(5)
+.BR pnmcut (1), 
+.BR pnmfile (1),
+.BR pnm (5)
+
 .SH AUTHOR
 Copyright (C) 1989 by Jef Poskanzer.
 .\" Permission to use, copy, modify, and distribute this software and its

@@ -1,0 +1,21 @@
+.TH pnmpsnr 1 "06 July 2000"
+.IX pnmpsnr
+.SH NAME
+pnmpsnr - compute the difference between two images (the PSNR)
+.SH SYNOPSIS
+.B pnmpsnr
+.RI [ pnmfile1 ]
+.RI [ pnmfile2 ]
+
+.SH DESCRIPTION
+Reads two PBM, PGM, or PPM files as input.  Prints the PSNR measurement
+of the difference between the two images.
+
+If the inputs are PBM or PGM, 
+.B pnmpsnr
+prints the PSNR of the luminance only.  Otherwise, it prints the 
+separate PSNRs of the luminance, chrominance, and Cb components of 
+the colors.
+
+.SH "SEE ALSO"
+.B pnm (5)

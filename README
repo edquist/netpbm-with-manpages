@@ -1,6 +1,6 @@
 
                            N E T P B M
-                           Release 9.5
+                           Release 9.6
 
 Netpbm is a toolkit for conversion of images between a variety of
 different formats, as well as to allow a few basic image operations.
@@ -274,6 +274,8 @@ options.
     pngtopnm      convert Portable Network Graphics to portable anymap
     jbigtopbm     convert JBIG BIE (compressed bitmap) to PBM
     pbmtojbig     convert PBM to JBIG BIE (compressed bitmap)
+    pnmtofiasco   convert Netpbm image to Fiasco (wfa) highly compressed format
+    fiascotopnm   convert Fiasco (wfa) highly compressed format to Netpbm image
     hpcdtoppm     convert photo CD to PPM
     pbmtowbmp     convert PBM to WAP (Wireless App Protocol) Wireless Bitmap
     wbmptopbm     convert WAP (Wireless App Protocol) Wireless Bitmap to PBM
@@ -441,6 +443,8 @@ options.
 
 
   IMAGE ANALYZERS
+    pnmfile       describe a portable anymap
+    pnmpsnr       measure difference between two images
     pgmedge       edge-detect a portable graymap
     pgmenhance    edge-enhance a portable graymap
     pgmramp       generate a grayscale ramp
@@ -448,7 +452,6 @@ options.
     pgmtexture    calculate textural features on a portable graymap
     pgmhist       print a histogram of the values in a portable graymap
     ppmhist       print a histogram of a PPM
-    pnmfile       describe a portable anymap
     ppmtomap      generate a map of all colors in an image
 
   MISCELLANEOUS
@@ -565,10 +568,17 @@ and write an output file of the cropped image using pnmcut.  See the
 For the X inclined, there is also Xzgv.  See
 ftp://metalab.unc.edu/pub/Linux/apps/graphics/viewers/X.
 
+ImageMagick is like a visual version of Netpbm.  Using the X/Window
+system on Unix, you can do basic editing of images and lots of format
+conversions.  The package does include at least some non-visual tools,
+e.g.  the Convert program, designed to be invoked from a command
+shell.  ImageMagick runs on Unix, Windows, Windows NT, Macintosh, and
+VMS.
+
 
 The Utah Raster Toolkit serves a lot of the same purpose as Netpbm,
 but without the emphasis on format conversions.  This package is based
-on the RLE format, which to can convert to and from the Netpbm
+on the RLE format, which you can convert to and from the Netpbm
 formats.  http://www.cs.utah.edu/research/projects/alpha1/urt.html
 gives some information on the Utah Raster Toolkit, but does not tell
 where to get it.

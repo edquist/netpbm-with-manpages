@@ -73,6 +73,13 @@
 #define _POSIX_SOURCE
 #define _POSIX_C_SOURCE 2
     /* This makes sure pclose() is in stdio.h */
+/* On SunOS 5.6, netinet/in.h, via sys/vnode.h uses non-POSIX
+   typedefs, but when _POSIX_SOURCE is defined, it doesn't cause those
+   typedefs to be defined.  In later releases, this is fixed.  If we
+   define __EXTENSIONS__, SunOS 5.6 does define the typedefs it uses.
+   We don't know of any effect __EXTENSIONS__ has on other platforms.  
+*/
+#define __EXTENSIONS__
 
 /*==============*
  * HEADER FILES *
