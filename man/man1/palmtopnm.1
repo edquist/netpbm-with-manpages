@@ -1,0 +1,44 @@
+.TH palmtopnm 1 "15 December 2000"
+.IX palmtopnm
+.SH NAME
+palmtopnm - convert a Palm pixmap into a portable anymap
+.SH SYNOPSIS
+\fBpalmtopnm\fR [-verbose] [-showhist] [-forceplain] [ \fIpnmfile\fR ]
+.br
+\fIor\fR
+.br
+\fBpalmtopnm\fR -transparent [-verbose] [ \fIpnmfile\fR ]
+.SH DESCRIPTION
+Reads a Palm pixmap as input, from stdin or \fIpnmfile\fR.
+Produces either a portable pixmap as output, or writes the value of the transparent color in the Palm pixmap to stdout.
+.SH OPTIONS
+.TP
+.B -verbose
+Display various interesting information about the input file and process.
+.TP
+.B -transparent
+If the Palm pixmap has a transparent color set, the RGB value for that color will be written to stdout as in the form \fC#RRGGBB\fR, where \fCRR\fR, \fCGG\fR, and \fCBB\fR are two-digit hexadecimal numbers indicating a value between 0 and 255.  If no transparent color is set in the bitmap, nothing will be output.  No additional output will be generated; no anymap will be output.
+.TP
+.B -showhist
+Writes a histogram of colors in the input file to stderr.
+.TP
+.B -forceplain
+Force the output anymap to be in ASCII 'plain' netpbm format.
+.SH "SEE ALSO"
+pnmtopalm(1), pnm(5)
+.SH BUGS
+There is currently no support for 16-bit colors used in the Handspring Visor series.  This should be added after Palm OS 4.0 is released.
+.SH AUTHORS
+This program was originally written as Tbmptopnm.c, by Ian Goldberg.
+It was heavily modified by Bill Janssen to
+add support for color, compression, and transparency.
+.br
+Copyright 1995-2000 by Ian Goldberg and Bill Janssen.
+.\" Permission to use, copy, modify, and distribute this software and its
+.\" documentation for any purpose and without fee is hereby granted, provided
+.\" that the above copyright notice appear in all copies and that both that
+.\" copyright notice and this permission notice appear in supporting
+.\" documentation.  This software is provided "as is" without express or
+.\" implied warranty.
+.\"
+.\" This man-page was derived from pnmtorast.1 by Jef Poskanzer

@@ -10,7 +10,14 @@ ppmtogif - convert a portable pixmap into a GIF file
 .IR mapfile ]
 .RB [ \-transparent
 .IR color ]
+.RB [ \-comment
+.IR text ]
+
 .RI [ ppmfile ]
+.PP
+All options can be abbreviated to their shortest unique prefix.
+
+
 .SH DESCRIPTION
 Reads a portable pixmap as input.
 Produces a GIF file as output.
@@ -18,6 +25,16 @@ Produces a GIF file as output.
 This program creates only individual GIF images.  To combine multiple GIF
 images into an animated GIF, use 
 .BR gifsicle .
+
+.B ppmtogif
+creates either an original GIF87 format GIF file or the newer GIF89 format.
+It creates GIF89 when you request features that were new with GIF89, to wit
+the
+.B -transparent
+or
+.B -comment
+options.  Otherwise, it creates GIF87.  Really old GIF readers conceivably
+could not recognize GIF89.
 
 .IX GIF
 .SH OPTIONS
@@ -54,10 +71,13 @@ using the following filter in advance:
 Mark the given color as transparent in the GIF file.  The color is specified
 as in
 .IR ppmmake (1).
-Note that this option outputs a GIF89a format file which might not be
-understood by your software.
-.PP
-All flags can be abbreviated to their shortest unique prefix.
+
+.TP
+.B \-comment \fItext\fP
+Include a comment in the GIF output with comment text 
+.IR text .
+Without this option, there are no comments in the output.
+
 .SH "SEE ALSO"
 .BR giftopnm (1), 
 .BR ppmquant (1), 
