@@ -31,6 +31,10 @@ These are the patents the Netpbm maintainer knows about that relate to
 Netpbm.  It is basically just information the maintainer has stumbled
 over at some point -- no search has been done.
 
+No licenses have been granted by patent owners to the maintainer of
+Netpbm.  Therefore, if you need a patent to use something in Netpbm,
+you need your own license.
+
 A note about patents in general: A patent gives an inventor the
 exclusive right to make, sell, or use the invention.  If you
 independently invent something without knowing that the patent holder
@@ -54,7 +58,8 @@ owns a patent that may cover the GIF tools.  Unisys offers a license
 of the patent for trivial use for $5000.  Its patent expires in 2003.
 Neither company has ever enforced the patent against trivial users of
 it.  <http://news.cnet.com/news/0-1005-200-1713278.html> is an 
-article dated April 18, 2000 on the issue.
+article dated April 18, 2000 on the issue.  
+<http://www.unisys.com/unisys/lzw/> is Unisys' view of the matter.
 
 A good substitute for GIF if the patents are a problem is PNG (see
 pngtopnm, pnmtopng), which was developed with a primary purpose of not

@@ -1,23 +1,24 @@
 SRCDIR=../..
+BUILDDIR = $(SRCDIR)
 
-include $(SRCDIR)/Makefile.config
+include $(BUILDDIR)/Makefile.config
 
-LIBOPT = $(SRCDIR)/libopt
+LIBOPT = $(BUILDDIR)/libopt
 
-PNMDIR = $(SRCDIR)/pnm
+PNMDIR = $(BUILDDIR)/pnm
 LIBPNM = libpnm.$(NETPBMLIBSUFFIX)
 
-PPMDIR = $(SRCDIR)/ppm
+PPMDIR = $(BUILDDIR)/ppm
 LIBPPM = libppm.$(NETPBMLIBSUFFIX)
 
-PGMDIR = $(SRCDIR)/pgm
+PGMDIR = $(BUILDDIR)/pgm
 LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 
-PBMDIR = $(SRCDIR)/pbm
+PBMDIR = $(BUILDDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
-INCLUDE = -I$(SRCDIR) -I$(PNMDIR) -I$(PPMDIR) -I$(PGMDIR) -I$(PBMDIR) \
-          -I$(SRCDIR)/shhopt
+INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/pnm -I$(SRCDIR)/ppm -I$(SRCDIR)/pgm \
+	  -I$(SRCDIR)/pbm -I$(SRCDIR)/shhopt
 
 NETPBMLIBS = $(PNMDIR)/$(LIBPNM) \
            $(PPMDIR)/$(LIBPPM) $(PGMDIR)/$(LIBPGM) $(PBMDIR)/$(LIBPBM) 

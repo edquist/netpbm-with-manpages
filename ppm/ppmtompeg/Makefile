@@ -1,16 +1,17 @@
 SRCDIR = ../..
-include $(SRCDIR)/Makefile.config
+BUILDDIR = $(SRCDIR)
+include $(BUILDDIR)/Makefile.config
 
-PPMDIR = $(SRCDIR)/ppm
-INCLUDEPPM = -I$(PPMDIR)
+PPMDIR = $(BUILDDIR)/ppm
+INCLUDEPPM = -I$(SRCDIR)/ppm
 LIBPPM = libppm.$(NETPBMLIBSUFFIX)
 
-PGMDIR = $(SRCDIR)/pgm
-INCLUDEPGM = -I$(PGMDIR)
+PGMDIR = $(BUILDDIR)/pgm
+INCLUDEPGM = -I$(SRCDIR)/pgm
 LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 
-PBMDIR = $(SRCDIR)/pbm
-INCLUDEPBM = -I$(PBMDIR)
+PBMDIR = $(BUILDDIR)/pbm
+INCLUDEPBM = -I$(SRCDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
 NETPBMLIBS = $(PPMDIR)/$(LIBPPM) $(PGMDIR)/$(LIBPGM) $(PBMDIR)/$(LIBPBM) 
@@ -52,8 +53,10 @@ MP_OTHER_OBJS = mpeg.o subsample.o param.o rgbtoycc.o \
 	specifics.o rate.o opts.o
 ifeq ($(NETWORKLD),NONE)
   MP_PARALLEL_OBJS = noparallel.o
+  LIB_NETWORKLD =
 else
   MP_PARALLEL_OBJS = parallel.o
+  LIB_NETWORKLD = $(NETWORKLD)
 endif
 MP_ALL_OBJS = $(MP_BASE_OBJS) $(MP_OTHER_OBJS) $(MP_ENCODE_OBJS) \
 	      $(MP_PARALLEL_OBJS) $(JPEG_MODULE).o main.o
@@ -63,16 +66,16 @@ MP_MISC = Makefile huff.table parse_huff.pl
 .PHONY: all merge
 all merge: ppmtompeg
 
-LIBOPT=$(SRCDIR)/libopt
+LIBOPT=$(BUILDDIR)/libopt
 
 ppmtompeg: $(MP_ALL_OBJS) $(NETPBMLIBS) $(LIBOPT)
 	$(LD) -o $@ $(LDFLAGS) $(INCLUDE) \
-	  $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(NETWORKLD) -lm \
+          $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(LIB_NETWORKLD) -lm \
 	  $(CDEBUG)
 
 profile: $(MP_ALL_OBJS) $(NETPBMLIBS) $(LIBOPT)
 	$(LD) -o $@ -Bstatic -pg $(LDFLAGS) $(INCLUDE) \
-	  $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(NETWORKLD) -lm \
+          $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(LIB_NETWORKLD) -lm \
 	  $(CDEBUG)
 
 

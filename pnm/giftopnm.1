@@ -19,6 +19,19 @@ with
 and then convert those using 
 .BR giftopnm .
 .IX GIF
+
+If the image identifies a transparent background color (i.e. a color that
+a user of the image should treat as transparent in the event that the 
+image is overlaid over another), 
+.B giftopnm
+issues a message telling you what color that is when you use the
+.B -verbose
+option.  You can then use
+.B ppmcolormask
+to create a PGM file representing a transparency mask and use that PGM
+file with other Netpbm programs to effect transparency.
+
+
 .SH OPTIONS
 .TP
 .B -verbose
@@ -42,6 +55,7 @@ standard, since I did not have any example input files containing them.
 
 .SH "SEE ALSO"
 .BR ppmtogif (1), 
+.BR ppmcolormask (1),
 .BR gifsicle (1)
 <http://www.lcdf.org/gifsicle>,
 .BR ppm (5).

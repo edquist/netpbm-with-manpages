@@ -1,6 +1,6 @@
 
                            N E T P B M
-                           Release 9.6
+                           Release 9.8
 
 Netpbm is a toolkit for conversion of images between a variety of
 different formats, as well as to allow a few basic image operations.
@@ -42,7 +42,7 @@ Netpbm replaces the widely spread Pbmplus package (release: 10 Dec
 latest release of pbmplus, a lot of additional filters began
 circulating on the net.  The aim of Netpbm was to collect these and to
 turn them into a package.  This work has been performed by programmers
-all over the world. If *you* have some code to add, please contact the
+all over the world. If _you_ have some code to add, please contact the
 Netpbm maintainer.
 
 
@@ -55,6 +55,11 @@ You'll find the latest release of Netpbm source code at
 A prebuilt version for Cygwin is at 
   <ftp://ftp.franken.de/pub/win32/develop/gnuwin32/cygwin/porters>
 Contact Pierre A. Humblet <Pierre.Humblet@ieee.org>.
+
+A prebuilt version for DJGPP/GNU (Windows) is maintained by Mariano 
+Alvarez Fernandez <malfer@teleline.es>.  See 
+  <http://www.terra.es/personal/malfer/netpbm/netpbm.htm>.
+
 
 
 PREREQUISITES
@@ -130,7 +135,7 @@ To build all the programs.  Then
 
     make install
 
-to install them all.  
+to install them all.  If you have Red Hat Linux, see below.
 
 The only tricky part about installing is setting up the shared libraries
 that are part of Netpbm.  'make install' copies them into place, but that
@@ -141,6 +146,18 @@ errors and are not an expert with shared libraries, see the section
 You may want to append the contents of the file 'magic' to your 'file'
 database (typically /etc/magic).  This allows the 'file' program to
 recognize a bunch of file formats, including the Netpbm formats.
+
+The --keep-going option to Make is handy, because it causes Make to
+make anything it can, as opposed to quitting as soon as something goes
+wrong.  With so many parts having so many requirements, it's not
+unusual for a few things to fail to build, but that doesn't affect
+everything else.  You can work on the failed parts and repeat the make
+and it will attempt to build whatever it hasn't successfully built
+yet.
+
+
+INSTALLATION - MAKING ONLY THE PARTS YOU NEED
+---------------------------------------------
 
 If you don't need the whole package, but just want one tool in it that you
 heard about, you can make just that one.  For example, to make ppmtojpeg,
@@ -153,13 +170,26 @@ You have to install it manually.  We set the STATICLIB variable
 because if you're building just one program, the shared libraries
 would be pure masochism.
 
-The --keep-going option to Make is handy, because it causes Make to
-make anything it can, as opposed to quitting as soon as something goes
-wrong.  With so many parts having so many requirements, it's not
-unusual for a few things to fail to build, but that doesn't affect
-everything else.  You can work on the failed parts and repeat the make
-and it will attempt to build whatever it hasn't successfully built
-yet.
+
+INSTALLATION - RED HAT LINUX
+----------------------------
+
+The most popular GNU system is Red Hat Linux, but 'make install' fails
+on a pure Red Hat system because it does not have the GNU Install
+program installed under the name 'ginstall'.  'ginstall' and 'install'
+are both common names for GNU Install, with 'ginstall' being necessary
+on some systems that have a different program named 'install'.
+'ginstall' is the only unambiguous name for GNU Install.  On Red Hat,
+GNU Install is named 'install' and there is no 'ginstall'.
+
+To make your system work trouble-free with Netpbm and other packages,
+you should make 'ginstall' an alternate name for your GNU Install
+program with the following command:
+
+  ln --symbolic /usr/bin/install /usr/bin/ginstall
+
+If for some reason you don't want to modify your system in this way,
+just edit Netpbm's Makefile.config (search for the string "Red Hat").
 
 
 INSTALLATION - NOT GNU - SOLARIS, SUNOS, NETBSD, CYGWIN, BEOS, TRU64
@@ -235,6 +265,35 @@ but in actuality be accessing the old Netpbm library, and you may not
 even notice a problem right away.  But eventually, you may find some
 things not working the way they should.  Again, 'ldd' will give you 
 peace of mind.
+
+
+INSTALLATION WITHOUT SHARED LIBRARIES
+-------------------------------------
+
+Since shared libraries can be such a pain, and in fact some systems 
+don't even have them, you can build Netpbm with static libraries 
+instead.  Just set STATICLIB = Y in Makefile.config.
+
+If you do this, you probably want to do a merge build instead of the
+normal build:
+
+  make merge
+  make install-merge
+
+This creates several large ("merged") programs that contain the
+functions of lots of smaller programs.  When you invoke a merged
+program, it executes the function of the smaller program whose name
+matches the command you used to invoke the merged program.  For
+example, Ppmtogif and Ppmtobmp get merged into a program called
+Ppmmerge.  You install it with a symbolic link such that when you
+invoke 'ppmtogif' you get 'ppmmerge'.  When you invoke 'ppmtogif',
+Ppmmerge executes Ppmtogif.
+
+Hence, 'make install-merge' installs the large merged programs and
+creates lots of symbolic links to them.
+
+The point of this is to reduce the duplication of all the library 
+functions across large numbers of programs.
 
 
 
@@ -571,10 +630,18 @@ ftp://metalab.unc.edu/pub/Linux/apps/graphics/viewers/X.
 ImageMagick is like a visual version of Netpbm.  Using the X/Window
 system on Unix, you can do basic editing of images and lots of format
 conversions.  The package does include at least some non-visual tools,
-e.g.  the Convert program, designed to be invoked from a command
+e.g. the Convert program, designed to be invoked from a command
 shell.  ImageMagick runs on Unix, Windows, Windows NT, Macintosh, and
 VMS.
 
+The Gimp is a visual image editor for Unix and X, in the same category
+as the more famous, less capable, and much more expensive Adobe
+Photoshop, etc. for Windows.  See <http://www.gimp.org>.
+
+The File program looks at a file and tells you what kind of file it 
+is.  It recognizes most of the graphics formats with which Netpbm 
+deals, so it is pretty handy for graphics work.  Netpbm's Anytopnm
+program depends on File.  <ftp://ftp.astron.com/pub/file>
 
 The Utah Raster Toolkit serves a lot of the same purpose as Netpbm,
 but without the emphasis on format conversions.  This package is based

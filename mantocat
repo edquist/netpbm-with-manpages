@@ -10,7 +10,8 @@
 #
 #
 
-TMP=/tmp/mancp$$
+TMPDIR=${TMPDIR:-/tmp}
+TMP=${TMPDIR}/mancp$$
 nroff -man $1 > $TMP
 cp $TMP $2
 rm -f $TMP

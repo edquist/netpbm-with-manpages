@@ -373,12 +373,6 @@ int compress(unsigned char *in, int num_lines_d2, int final_len,
   return out-iout;
 }
 
-#ifndef __GNUC__
-#ifndef __inline__
-#define __inline__
-#endif
-#endif
-
 static void __inline__ place_2bytes(int x,unsigned char* y)
 { y[0]=x>>8; y[1]=x; }
 static void __inline__ place_4bytes(int x,unsigned char* y)

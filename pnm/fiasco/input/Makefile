@@ -1,6 +1,7 @@
 SRCDIR = ../../..
+BUILDDIR = $(SRCDIR)
 
-include $(SRCDIR)/Makefile.config
+include $(BUILDDIR)/Makefile.config
 
 OBJECTS =  basis.o matrices.o mc.o nd.o read.o tree.o weights.o
 INCLUDE = -I.. -I../lib -I../codec

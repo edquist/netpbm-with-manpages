@@ -264,6 +264,30 @@ WritePnm(FILE *outfile, pixel ** const image,
 
 
 static void
+transparency_message(int transparent_index, 
+                     unsigned char cmap[3][MAXCOLORMAPSIZE]) {
+/*----------------------------------------------------------------------------
+   If user wants verbose output, tell him that the color with index
+   'transparent_index' is supposed to be a transparent background color.
+   
+   If transparent_index == -1, tell him there is no transparent background
+   color.
+-----------------------------------------------------------------------------*/
+    if (verbose) {
+        if (transparent_index == -1)
+            pm_message("no transparency");
+        else
+            pm_message("transparent background color: rgb:%02x/%02x/%02x",
+                       cmap[CM_RED][transparent_index],
+                       cmap[CM_GREEN][transparent_index],
+                       cmap[CM_BLUE][transparent_index]
+                );
+    }
+}
+
+
+
+static void
 ConvertImages(fd, imageNumber)
 FILE   *fd;
 int    imageNumber;
@@ -362,12 +386,14 @@ int    imageNumber;
 
                    ReadColorMap(fd, bitPixel, localColorMap, 
                                 &has_gray, &has_color);
+                   transparency_message(Gif89.transparent, localColorMap);
                    ReadImage(fd, image, cols, rows, localColorMap, 
                              BitSet(buf[8], INTERLACE));
                    if (imageCount == imageNumber)
                        WritePnm(stdout, image, cols, rows,
                                 has_gray, has_color);
                } else {
+                   transparency_message(Gif89.transparent, GifScreen.ColorMap);
                    ReadImage(fd, image, cols, rows, GifScreen.ColorMap, 
                              BitSet(buf[8], INTERLACE));
                    if (imageCount == imageNumber)

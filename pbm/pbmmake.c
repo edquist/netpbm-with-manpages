@@ -59,6 +59,12 @@ main( argc, argv )
     if ( argn != argc )
 	pm_usage( usage );
 
+    if (rows < 1) 
+        pm_error("Number of rows must be positive.  You specified %d.", rows);
+    if (cols < 1) 
+        pm_error("Number of columns must be positive.  You specified %d.", 
+                 cols);
+
     pbm_writepbminit( stdout, cols, rows, 0 );
     bitrow = pbm_allocrow( cols );
 

@@ -1,13 +1,10 @@
 SRCDIR=../../..
+BUILDDIR = $(SRCDIR)
 
-include $(SRCDIR)/Makefile.config
+include $(BUILDDIR)/Makefile.config
 
-PNMDIR = $(SRCDIR)/pnm
-PPMDIR = $(SRCDIR)/ppm
-PGMDIR = $(SRCDIR)/pgm
-PBMDIR = $(SRCDIR)/pbm
-
-INCLUDE = -I$(SRCDIR) -I$(PNMDIR) -I$(PPMDIR) -I$(PGMDIR) -I$(PBMDIR) \
+INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/pnm -I$(SRCDIR)/ppm -I$(SRCDIR)/pgm \
+	  -I$(SRCDIR)/pbm \
           -I$(SRCDIR)/shhopt -I. -I.. -I../lib -I../input -I../output
 
 OBJECTS =  approx.o bintree.o coder.o coeff.o \

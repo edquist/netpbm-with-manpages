@@ -12,31 +12,24 @@
 
 #include <stdio.h>
 #include <string.h>
+#include "pnm.h"
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
-    register char* cp;
+main(int argc, char *argv[]) {
 
-
-again:
-    if ( ( cp = strrchr( argv[0], '/' ) ) != (char*) 0 )
-	++cp;
-    else
-	cp = argv[0];
-    if ( strcmp( cp, "pnmmerge" ) == 0 )
-	{
-	++argv;
-	--argc;
-	if(!*argv)	{
-		fprintf(stderr, "Usage: pnmmerge pnm_program_name [args ...]\n");
-		exit(1);
+    char* cp;
+    
+    if (strcmp(pm_arg0toprogname(argv[0]), "pnmmerge") == 0) {
+        ++argv;
+        --argc;
+        if (!*argv)	{
+            fprintf(stderr, "Usage: pnmmerge pnm_program_name [args ...]\n");
+            exit(1);
 		}
-	goto again;
 	}
 
+    cp = pm_arg0toprogname(argv[0]);
+    
     /* merge.h is an automatically generated file that generates code to
        match the string 'cp' against the name of every program that is part
        of this merge and, upon finding a match, invoke that program.
@@ -44,14 +37,9 @@ again:
 
 #include "merge.h"   
 
-    /* Now we also check for aliases -- backward compatibility names for
-       programs whose names are now different.
-       */
+    pm_error("'%s' is a PNM program name unknown to pnmmerge\n", cp );
+    exit(1);
+}
 
-    TRY( "pnmnoraw", pnmtoplainpnm_main );
-    TRY( "gemtopbm", gemtopnm_main );
 
-    (void) fprintf(
-	stderr, "pnmmerge: \"%s\" is an unknown PNM program!\n", cp );
-    exit( 1 );
-    }
+

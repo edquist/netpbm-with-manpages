@@ -12,30 +12,24 @@
 
 #include <stdio.h>
 #include <string.h>
+#include "ppm.h"
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
-    register char* cp;
+main(int argc, char *argv[]) {
 
-again:
-    if ( ( cp = strrchr( argv[0], '/' ) ) != (char*) 0 )
-	++cp;
-    else
-	cp = argv[0];
-    if ( strcmp( cp, "ppmmerge" ) == 0 )
-	{
-	++argv;
-	--argc;
-	if(!*argv)	{
-		fprintf(stderr, "Usage: ppmmerge ppm_program_name [args ...]\n");
-		exit(1);
+    char* cp;
+    
+    if (strcmp(pm_arg0toprogname(argv[0]), "ppmmerge") == 0) {
+        ++argv;
+        --argc;
+        if (!*argv)	{
+            fprintf(stderr, "Usage: ppmmerge ppm_program_name [args ...]\n");
+            exit(1);
 		}
-	goto again;
 	}
 
+    cp = pm_arg0toprogname(argv[0]);
+    
     /* merge.h is an automatically generated file that generates code to
        match the string 'cp' against the name of every program that is part
        of this merge and, upon finding a match, invoke that program.
@@ -43,7 +37,9 @@ again:
 
 #include "merge.h"   
 
-    (void) fprintf(
-	stderr, "ppmmerge: \"%s\" is an unknown PPM program!\n", cp );
-    exit( 1 );
-    }
+    pm_error("'%s' is a PPM program name unknown to ppmmerge\n", cp );
+    exit(1);
+}
+
+
+

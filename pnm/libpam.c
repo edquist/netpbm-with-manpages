@@ -456,14 +456,14 @@ void
 pnm_writepaminit(struct pam *const pamP) {
 
     if (pamP->size < pamP->len)
-        pm_error("pam object passed to pnm_readpaminit() is smaller "
+        pm_error("pam object passed to pnm_writepaminit() is smaller "
                  "(%d bytes, according to its 'size' element) "
                  "than the amount of data in it "
                  "(%d bytes, according to its 'len' element).",
                  pamP->size, pamP->len);
 
     if (pamP->len < (char*)&pamP->tuple_type - (char*)pamP) 
-        pm_error("pam object passed to pnm_readpaminit() is too small.  "
+        pm_error("pam object passed to pnm_writepaminit() is too small.  "
                  "It must be large\n"
                  "enough to hold at least up to the "
                  "'tuple_type' member, but according\n"
@@ -489,7 +489,7 @@ pnm_writepaminit(struct pam *const pamP) {
 	case PPM_TYPE:
         if (pamP->depth != 3) 
             pm_error("pnm_writepaminit() got PPM format, but depth = %d "
-                     "instead of 1, as required for PPM.", pamP->depth);
+                     "instead of 3, as required for PPM.", pamP->depth);
         if (pamP->maxval > PPM_OVERALLMAXVAL) 
             pm_error("pnm_writepaminit() got PPM format, but maxval = %d, "
                      "which exceeds the maximum allowed for PPM: %d", 

@@ -1,0 +1,40 @@
+.TH pamchannel 1 "05 August 2000"
+.IX pamchannel
+.SH NAME
+pamchannel - extract channels from a PAM image
+
+.SH SYNOPSIS
+.B pamchannel
+[
+.BI "-infile " infile
+]
+.RI [ channum ]
+.RI ...
+
+All options may be abbreviated to the shortest unique prefix.
+
+.SH DESCRIPTION
+Reads a PAM or PNM image as input.  Produces a PAM image as output,
+consisting of the indicated channels of the input.
+
+The output is the same dimensions as the input, except that the depth
+is the number of 
+.I channum
+arguments you supply.  The tuple type is a null string.
+
+
+.SH OPTIONS
+.TP 
+.B -infile \fIinfile
+This specifies the input file, which defaults to Standard Input.  You
+may specify 
+.B -
+to select Standard Input explicitly.
+
+This is a little unconventional for Netpbm programs, which usually 
+have the input file specification as an argument.  For
+.BR pamchannel ,
+the arguments are channel numbers.
+
+.SH "SEE ALSO"
+.BR pnm (5)

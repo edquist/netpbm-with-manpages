@@ -1,7 +1,8 @@
 SRCDIR = ..
+BUILDDIR = ..
 TIFFDEF =       -DLIBTIFF
 
-include $(SRCDIR)/Makefile.config
+include $(BUILDDIR)/Makefile.config
 
 
 INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/shhopt
@@ -10,7 +11,7 @@ INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/shhopt
 LIBROOT = pbm
 LIBPBM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 5
+MIN = 8
 
 LIBLIBS = 
 NETPBMLIBS = $(LIBPBM)
@@ -41,7 +42,7 @@ ifneq (${VMS}x,x)
 LIBOBJECTS += libpbmvms.o
 endif
 # Library objects to be linked but not built by Makefile.common:
-LIBOBJECTS_X = $(SRCDIR)/shhopt/shhopt.o
+LIBOBJECTS_X = $(BUILDDIR)/shhopt/shhopt.o
 
 MANUALS1 =	$(BINARIES)
 MANUALS3 =	libpbm
@@ -80,9 +81,9 @@ include $(SRCDIR)/Makefile.common
 ../compile.h: 
 	$(MAKE) -C $(SRCDIR) compile.h
 
-$(SRCDIR)/shhopt/shhopt.o:
+$(BUILDDIR)/shhopt/shhopt.o:
 	cd ../shhopt; $(MAKE) shhopt.o
-$(SRCDIR)/shhopt/libshhopt.a:
+$(BUILDDIR)/shhopt/libshhopt.a:
 	cd ../shhopt; $(MAKE) libshhopt.a
 
 .PHONY: clean

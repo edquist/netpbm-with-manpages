@@ -67,9 +67,20 @@ moved the package's home to Sourceforge.
 
 
 
-CHANGE HISTORY BEGINNING WITH BRYAN'S RELEASE 8
------------------------------------------------
+CHANGE HISTORY 
+--------------
 
+00.09.01 BJH  Release 9.8
+
+              jpegtopnm: Add -adobe, -notadobe options.
+
+              ppmchange:  Add -closeness.
+
+              giftopnm: report transparency information.
+
+              jpegtopnm: Accept single-hyphen options.
+
+              Make it build on DJGPP.
 
 00.08.12 BJH  Release 9.7
 

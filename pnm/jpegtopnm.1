@@ -3,13 +3,19 @@
 jpegtopnm \- convert JPEG/JFIF file to portable pixmap or graymap
 .SH SYNOPSIS
 .B jpegtopnm
-[
-.I options
-]
+.RB [ -dct 
+.RB { int | fast | float "}]"
+.RB [ -nosmooth ]
+.RB [ -maxmemory 
+.IR N ]
+.RB [{ -adobe | -notadobe }]
+.RB [ -verbose ]
 [
 .I filename
 ]
-.LP
+
+All options may be abbreviated to their shortest unique prefix.
+
 .SH DESCRIPTION
 .LP
 .B jpegtopnm
@@ -44,17 +50,25 @@ use
 to reduce a two-byte-per-sample file to a one-byte-per-sample file if
 you need to.
 
+If the JPEG file uses the CMYK or YCCK color space, the input does not
+actually contain enough information to know what color each pixel is.
+To know what color a pixel is, one would have to know the properties of
+the inks to which the color space refers.
+.B jpegtopnm
+interprets the colors using the common transformation which assumes
+all the inks are simply subtractive and linear.
+
 
 .SH OPTIONS
 The options are only for advanced users:
 .TP
-.B \-\-dct int
+.B \-dct int
 Use integer DCT method (default).
 .TP
-.B \-\-dct fast
+.B \-dct fast
 Use fast integer DCT (less accurate).
 .TP
-.B \-\-dct float
+.B \-dct float
 Use floating-point DCT method.
 The float method is very slightly more accurate than the int method, but is
 much slower unless your machine has very fast floating-point hardware.  Also
@@ -62,28 +76,56 @@ note that results of the floating-point method may vary slightly across
 machines, while the integer methods should give the same results everywhere.
 The fast integer method is much less accurate than the other two.
 .TP
-.B \-\-nosmooth
+.B \-nosmooth
 Use a faster, lower-quality upsampling routine.
 .TP
-.BI \-\-maxmemory " N"
+.BI \-maxmemory " N"
 Set limit on the amount of memory 
 .B jpegtopnm
 uses in processing large images.  Value is in thousands of bytes, or
 millions of bytes if "M" is suffixed to the number.  For example,
-.B \-\-maxmemory 4m
+.B \-maxmemory 4m
 selects 4000000 bytes.  If 
 .B jpegtopnm
 needs more space, it uses temporary files.
 .TP
-.B \-\-verbose
+.B \-adobe
+.TP
+.B \-notadobe
+There are two variations on the CMYK (and likewise YCCK) color space that
+may be used in the JPEG input.  In the normal one, a zero value for a color
+components indicates absence of ink.  In the other, a zero value means the
+maximum ink coverage.  The latter is used by Adobe Photoshop when it creates
+a bare JPEG output file (but not when it creates JPEG output as part of
+Encapsulated Postscript output).  
+
+These options tell 
+.B jpegtopnm
+which version of the CMYK or YCCK color space the image uses.  If you
+specify neither,
+.B jpegtopnm
+tries to figure it out on its own.  In the present version, it doesn't
+try very hard at all: It just assumes the Photoshop version, since
+Photoshop and its emulators seem to be the main source of CMYK and
+YCCK images.  But with experience of use, future versions might be
+more sophisticated.
+
+If the JPEG image does not indicate that it is CMYK or YCCK, these
+options have no effect.
+
+If you don't use the right one of these options, the symptom is output
+that looks like a negative.
+
+.TP
+.B \-verbose
 Print details about the conversion to the Standard Error file.
 .TP
-.BI \-\-tracelevel " n"
+.BI \-tracelevel " n"
 Turn on the JPEG library's trace messages to the Standard Error file.
 A higher value of 
 .I n
 gets more trace information.
-.B \-\-verbose
+.B \-verbose
 implies a trace level of at least 1.
 
 .SH EXAMPLES
@@ -116,14 +158,14 @@ You can easily use these converters together.  E.g.:
 .br
 .B >foo.pgm
 .PP
-.B \-\-dct fast
+.B \-dct fast
 and/or
-.B \-\-nosmooth
+.B \-nosmooth
 gain speed at a small sacrifice in quality.
 .PP
 If you are fortunate enough to have very fast floating point hardware,
-\fB\-\-dct float\fR may be even faster than \fB\-\-dct fast\fR.  But
-on most machines \fB\-\-dct float\fR is slower than \fB\-\-dct int\fR;
+\fB\-dct float\fR may be even faster than \fB\-dct fast\fR.  But
+on most machines \fB\-dct float\fR is slower than \fB\-dct int\fR;
 in this case it is not worth using, because its theoretical accuracy
 advantage is too small to be significant in practice.
 
@@ -158,9 +200,9 @@ is consistent with that of the other Netpbm tools, unlike
 .B JPEGMEM
 If this environment variable is set, its value is the default memory limit.
 The value is specified as described for the
-.B \-\-maxmemory
+.B \-maxmemory
 option.  An explicit
-.B \-\-maxmemory 
+.B \-maxmemory 
 option overrides any 
 .BR JPEGMEM .
 .SH SEE ALSO

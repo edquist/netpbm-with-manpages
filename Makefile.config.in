@@ -37,9 +37,9 @@ STATICLIB = N
 
 # The C compiler (including macro preprocessor)
 #Tru64:
-#CC =		cc
-#CC =		gcc
-CC =		gcc
+#CC = cc
+#CC = gcc
+CC = gcc
 
 # The linker.
 LD = $(CC)
@@ -49,16 +49,15 @@ LD = $(CC)
 #LD = gcc 
 
 # MAKE is set automatically by Make to what was used to invoke Make.
-SHELL =	/bin/sh
 
 INSTALL = ginstall
-# Solaris:
+#Solaris:
 #INSTALL = /usr/ucb/install
 #Tru64:
 #INSTALL = installbsd
 #OSF1:
 #INSTALL = installosf
-# ?
+#Red Hat Linux:
 #INSTALL = install
 
 # Normally the man pages are installed using "install".  But via this
@@ -67,10 +66,11 @@ INSTALL = ginstall
 # systems which use man pages in the "cat" format.
 
 MANCP =	$(INSTALL) -m $(INSTALL_PERM_MAN)
+#DJGPP/Windows:
 #MANCP = $(SRCDIR)/mantocat
 
-AR= ar
-RANLIB=	ranlib
+AR = ar
+RANLIB = ranlib
 
 
 # C compiler options 
@@ -79,7 +79,7 @@ RANLIB=	ranlib
 # -ansi and -Werror should work too, but are not included
 # by default because there's no point in daring the build to fail.
 # -pedantic isn't a problem because it causes at worst a warning.
-CFLAGS = -pedantic -O2 -Wall -Wno-uninitialized $(CDEBUG)
+CFLAGS = -pedantic -O3 -Wall -Wno-uninitialized $(CDEBUG)
 # On DEC Tru64 4.0F (at least), you need -DLONG_32 for ppmtompeg.
 #Tru64:
 #CFLAGS = -O2 -std1 DLONG_32 $(CDEBUG)
@@ -89,6 +89,7 @@ CFLAGS = -pedantic -O2 -Wall -Wno-uninitialized $(CDEBUG)
 # us having to know about it.  Some don't though, so set this:
 
 EXE =
+#Cygwin, DJGPP/Windows:
 #EXE = .exe
   
 # linker options.  
@@ -225,6 +226,7 @@ URTLIB_DIR = $(SRCDIR)/urt
 NETWORKLD = 
 # Solaris, SunOS:
 #NETWORKLD = -lsocket -lnsl
+#DJGPP/Windows:
 # Don't build network functions:
 #NETWORKLD = NONE
 
@@ -259,6 +261,8 @@ INSTALL_PERM_MAN =  644       # u=rw,go=r
 
 # DEC Tru64:
 #INSTALL_PREFIX = /usr/local1/DEC/packages/netpbm
+# DJGPP/Windows:
+#INSTALL_PREFIX = /djgpp
 # Typical:
 #INSTALL_PREFIX = /usr/local/
 INSTALL_PREFIX = /usr/local/netpbm

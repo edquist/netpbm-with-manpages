@@ -1,13 +1,14 @@
 SRCDIR = ..
-include $(SRCDIR)/Makefile.config
+BUILDDIR = ..
+include $(BUILDDIR)/Makefile.config
 
 LIBROOT = pgm
 LIBPGM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
 MIN = 7
 
-PBMDIR = $(SRCDIR)/pbm
-INCLUDEPBM = -I$(PBMDIR)
+PBMDIR = $(BUILDDIR)/pbm
+INCLUDEPBM = -I$(SRCDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
 INCLUDE = -I$(SRCDIR) $(INCLUDEPBM) -I$(SRCDIR)/shhopt

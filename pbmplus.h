@@ -204,6 +204,10 @@ extern int write();
 #define getpid(x)   ((long)FindTask(NULL))
 #endif /* AMIGA */
 
+#ifdef DJGPP
+#define HAVE_SETMODE
+#define lstat stat
+#endif /* DJGPP */
 
 #undef max
 #define max(a,b) ((a) > (b) ? (a) : (b))
@@ -223,6 +227,17 @@ extern int write();
 #define ARGS(alist) ()
 #define const
 #endif /*__STDC__*/
+
+/*  CONFIGURE: Netpbm uses __inline__ to declare functions that should
+    be compiled as inline code.  GNU C recognizes the __inline__ keyword.
+    If your compiler recognizes any other keyword for this, you can set
+    it here.
+*/
+#ifndef __GNUC__
+#ifndef __inline__
+#define __inline__
+#endif
+#endif
 
 
 /* Initialization. */
@@ -331,6 +346,9 @@ void pm_optParseOptions2(int * const argc, char *argv[],
     option_def[option_def_index].flags = (flagvalue); \
     option_def[++option_def_index].type = OPT_END; \
     }
+
+char *
+pm_arg0toprogname(const char arg0[]);
 
 /* Compatibility stuff */
 

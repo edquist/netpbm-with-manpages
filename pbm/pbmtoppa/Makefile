@@ -1,14 +1,15 @@
 SRCDIR = ../..
-include $(SRCDIR)/Makefile.config
+BUILDDIR = $(SRCDIR)
+include $(BUILDDIR)/Makefile.config
 
-LIBOPT = $(SRCDIR)/libopt
+LIBOPT = $(BUILDDIR)/libopt
 
-PBMDIR = $(SRCDIR)/pbm
+PBMDIR = $(BUILDDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
 NETPBMLIBS = $(PBMDIR)/$(LIBPBM)
 
-INCLUDE = -I$(PBMDIR) -I$(SRCDIR) -I$(SRCDIR)/shhopt
+INCLUDE = -I$(SRCDIR)/pbm -I$(SRCDIR) -I$(SRCDIR)/shhopt
 
 all: pbmtoppa
 

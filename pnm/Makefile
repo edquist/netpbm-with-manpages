@@ -1,27 +1,28 @@
 SRCDIR = ..
-include $(SRCDIR)/Makefile.config
+BUILDDIR = ..
+include $(BUILDDIR)/Makefile.config
 
 LIBROOT = pnm
 LIBPNM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
 MIN = 5
 
-PPMDIR = $(SRCDIR)/ppm
+PPMDIR = $(BUILDDIR)/ppm
 LIBPPM = libppm.$(NETPBMLIBSUFFIX)
 
-PGMDIR = $(SRCDIR)/pgm
+PGMDIR = $(BUILDDIR)/pgm
 LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 
-PBMDIR = $(SRCDIR)/pbm
+PBMDIR = $(BUILDDIR)/pbm
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
-TIFFDIR = $(SRCDIR)/libtiff
+TIFFDIR = $(BUILDDIR)/libtiff
 LIBTIFF = libtiff.$(LIBTIFFSUFFIX)
 
-URTDIR = $(SRCDIR)/urt
+URTDIR = $(BUILDDIR)/urt
 LIBURT = librle.a
 
-INCLUDE = -I$(SRCDIR) -I$(PPMDIR) -I$(PGMDIR) -I$(PBMDIR) \
+INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/ppm -I$(SRCDIR)/pgm -I$(SRCDIR)/pbm \
           -I$(SRCDIR)/shhopt
 ifneq ($(TIFFHDR_DIR),NONE)
   INCLUDE += -I$(TIFFHDR_DIR)
@@ -54,7 +55,8 @@ endif
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES =  fitstopnm gemtopnm giftopnm pamcut pamtopnm \
+PORTBINARIES =  fitstopnm gemtopnm giftopnm pamchannel pamcut \
+		pamfile pamtopnm \
 		pnmalias pnmarith pnmcat pnmcomp pnmconvol pnmcrop \
 		pnmcut pnmdepth pnmenlarge pnmfile pnmflip pnmhisteq \
 		pnmhistmap pnminterp pnminvert pnmpad pnmpaste \

@@ -10,7 +10,7 @@ It is designed to be used for any of myriad kinds of graphics, but can
 theoretically be used for any kind of data that is arranged as a two
 dimensional rectangular array.  Actually, from another perspective it
 can be seen as a format for data arranged as a three dimensional
-parallellopiped.
+array.
 
 This format does not define the meaning of the data at any particular
 point in the array.  It could be red, green, and blue light
@@ -110,9 +110,9 @@ The header must contain exactly one of these header lines.
 .TP
 .B TUPLTYPE
 The header may contain any number of these header lines, including
-zero.  The rest of the line is part of the tuple type  The rest of
-the line is not tokenized, but does not include any white space
-immediately following
+zero.  The rest of the line is part of the tuple type.  The rest of
+the line is not tokenized, but the tuple type does not include any
+white space immediately following
 .B TUPLTYPE 
 or at the very end of the line.  It does not include a newline.
 If there are multiple

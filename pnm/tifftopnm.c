@@ -45,6 +45,9 @@
 #endif
 #include <tiffioP.h>
 #endif
+#ifdef DJGPP
+#include <tiffioP.h>
+#endif
 #include <tiffio.h>
 
 /* The following are in current tiff.h, but so that we can compile against
@@ -64,7 +67,7 @@
 #endif
 
 /* The following form a cursor into the raster buffer */
-static u_char* inP;
+static unsigned char *inP;
 static int bitsleft;
 
 /* The following describe the structure of the raster buffer */
@@ -121,7 +124,7 @@ main( argc, argv )
     FILE *alpha_file, *imageout_file;
     int row, i;
     register int col;
-    u_char* buf;
+    unsigned char * buf;
     xel* xelrow;
         /* The ppm-format row of the image row we are presently converting */
     gray* alpharow;
@@ -129,7 +132,7 @@ main( argc, argv )
            row we are presently converting.
            */
     xel colormap[MAXCOLORS];
-    register u_char sample;
+    unsigned char sample;
     unsigned short photomet, planarconfig, inkset;
     unsigned short* redcolormap;
     unsigned short* greencolormap;
@@ -321,7 +324,7 @@ main( argc, argv )
 	pm_message( "writing PPM file" );
 	}
 
-    buf = (u_char*) malloc(TIFFScanlineSize(tif));
+    buf = (unsigned char *) malloc(TIFFScanlineSize(tif));
     if ( buf == NULL )
 	pm_error( "can't allocate memory for scanline buffer" );
 
@@ -466,7 +469,7 @@ pick_rgba_pixel(xelval * const r_p, xelval * const b_p, xelval * const g_p,
    component, return 0 as the alpha component.
 -----------------------------------------------------------------------------*/
 
-    register u_char sample;
+    unsigned char sample;
 
     NEXTSAMPLE
     *r_p = sample;
@@ -486,8 +489,8 @@ pick_rgba_pixel(xelval * const r_p, xelval * const b_p, xelval * const g_p,
 static void
 pick_cmyk_pixel(xelval * const r_p, xelval * const b_p, xelval * const g_p) {
 
-    register u_char sample;
-    register u_char c, y, m, k;
+    unsigned char sample;
+    unsigned char c, y, m, k;
     
 
     NEXTSAMPLE

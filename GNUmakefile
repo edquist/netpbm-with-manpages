@@ -32,6 +32,8 @@
 # a STATICLIB=Y to both those Make commands.
 
 SRCDIR = .
+BUILDDIR = .
+# Some day, we'll figure out how to make BUILDDIR != SRCDIR
 include $(SRCDIR)/Makefile.config
 
 SUBDIRS = pbm pgm ppm pnm
@@ -44,12 +46,8 @@ SUBDIRS = pbm pgm ppm pnm
 .PHONY: all
 all: compile.h $(SUBDIRS)
 
-.PHONY: libtiff
-libtiff:
-	$(MAKE) -C $@ all
-
-.PHONY: $(SUBDIRS)
-$(SUBDIRS):
+.PHONY: $(SUBDIRS) libtiff
+$(SUBDIRS) libtiff:
 	$(MAKE) -C $@ all
 
 # Note that we create a new compile.h only for the first make after a 
@@ -63,7 +61,7 @@ compile.h:
 #libopt is a utility program used by the make files
 libopt: libopt.o
 	$(LD) $(LDFLAGS) -o $@ $< $(CDEBUG)
-libopt.o: libopt.c
+libopt.o: $(SRCDIR)/libopt.c
 	$(CC) -c $(CFLAGS) -o $@ $<
 
 
