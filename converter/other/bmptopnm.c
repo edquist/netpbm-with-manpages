@@ -359,8 +359,11 @@ convertRow(unsigned char  const bmprow[],
         unsigned int cursor;
         cursor = 0;
         for (col = 0; col < cols; ++col)
+        {
             PNM_ASSIGN(xelrow[col], 
-                       bmprow[cursor++], bmprow[cursor++], bmprow[cursor++]);
+                       bmprow[cursor+2], bmprow[cursor+1], bmprow[cursor+0]);
+            cursor += 3;
+        }
     } else if (cBitCount == 8) {            
         /* It's a whole byte colormap index */
         unsigned int col;

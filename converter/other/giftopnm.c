@@ -207,7 +207,8 @@ getDataBlock(FILE *          const ifP,
         *eofP = TRUE;
         *lengthP = 0;
     } else {
-        pm_message("%d byte block at Position %ld", count, pos);
+        if (verbose)
+            pm_message("%d byte block at Position %ld", count, pos);
         *eofP = FALSE;
         *lengthP = count;
 
@@ -424,7 +425,6 @@ getAnotherBlock(FILE * const ifP,
     gsP->bufCount = 2;
         
     /* Add the next block to the buffer */
-pm_message("about to get another block");
     getDataBlock(ifP, &gsP->buf[gsP->bufCount], &eof, &count);
     if (eof) {
         pm_message("EOF encountered in image "
@@ -438,7 +438,6 @@ pm_message("about to get another block");
 
     gsP->streamExhausted = (assumed_count == 0);
 
-    pm_message("assumed_count=%d", assumed_count);
     gsP->bufCount += assumed_count;
 }
 
@@ -1063,7 +1062,3 @@ main(int argc, char **argv) {
 
     exit(0);
 }
-
-
-
-

@@ -376,6 +376,40 @@ sub installStaticLib($$) {
 
 
 
+sub getDataDir($) {
+
+    my ($prefix) = @_;
+
+    print("Where do you want the data files installed?\n");
+    print("\n");
+
+    my $dataDir;
+
+    while (!$dataDir) {
+        my $default = "$prefix/lib";
+
+        my $response = prompt("data file directory", $default);
+        
+        if (-d($response)) {
+            $dataDir = $response;
+        } else {
+            my $succeeded = mkdir($response, 0777);
+            
+            if (!$succeeded) {
+                print("Unable to create directory '$response'.  " .
+                      "Error=$ERRNO\n");
+            } else {
+                $dataDir = $response;
+            }
+        }
+    }
+    print("\n");
+
+    return $dataDir;
+}
+
+
+
 sub getHdrDir($) {
 
     my ($prefix) = @_;
@@ -406,6 +440,27 @@ sub getHdrDir($) {
     print("\n");
 
     return $hdrDir;
+}
+
+
+
+sub installDataFile($$) {
+
+    my ($pkgdir, $prefix) = @_;
+
+    my $dataDir = getDataDir($prefix);
+
+    print("Installing data files...\n");
+
+    my $rc = system("$cpCommand $pkgdir/misc/* $dataDir/");
+
+    if ($rc != 0) {
+        print("copy of data files from $pkgdir/misc to $dataDir " .
+              "failed.\n");
+        print("cp exit code is $rc\n");
+    } else {
+        print("done.\n");
+    }
 }
 
 
@@ -622,8 +677,7 @@ sub installManPage($$) {
     my $rc = system("$cpCommand $pkgdir/man/* $manDir/");
 
     if ($rc != 0) {
-        print("copy of header files from $pkgdir/man to $manDir " .
-              "failed.\n");
+        print("copy of man pages from $pkgdir/man to $manDir failed.\n");
         print("cp exit code is $rc\n");
     } else {
         print("done.\n");
@@ -668,6 +722,9 @@ installSharedLib($pkgdir, $prefix);
 print("\n");
 
 installStaticLib($pkgdir, $prefix);
+print("\n");
+
+installDataFile($pkgdir, $prefix);
 print("\n");
 
 installHeader($pkgdir, $prefix);

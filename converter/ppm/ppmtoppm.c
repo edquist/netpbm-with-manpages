@@ -23,6 +23,9 @@ main(int argc, char *argv[]) {
     
     ppm_init(&argc, argv);
 
+    if (argc-1 != 0)
+        pm_error("Program takes no arguments.  Input is from Standard Input");
+
     ppm_readppminit(stdin, &cols, &rows, &maxval, &format);
 
     ppm_writeppminit(stdout, cols, rows, maxval, 0);

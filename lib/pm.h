@@ -65,6 +65,11 @@
 #define ARGS(alist) alist
 
 
+int pm_plain_output;
+    /* Output functions are to produce plain (as opposed to raw) format
+       regardless of their 'plainformat' arguments.
+    */
+
 void 
 pm_init(const char * const progname, unsigned int const flags);
 

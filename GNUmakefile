@@ -193,7 +193,7 @@ endif
 # option).  So instead, we make the subdirectory builds just generate a load
 # list of .o files (.o2, actually) and then do one huge link of them now.
 
-netpbm:%:%.o mergelist $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
+netpbm:%:%.o mergelist $(NETPBMLIB) $(NETWORKLD) $(URTLIBDEP) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
 	$(LD) -o $@ $< `cat mergelist` \
           $(LDFLAGS) `$(LIBOPT) $(NETPBMLIB) $(MERGELIBS)` $(MATHLIB) $(LADD)
@@ -210,6 +210,7 @@ local.install.merge:
 	cd $(PKGDIR)/bin; $(SYMLINKEXE) netpbm ppmtojpeg
 	cd $(PKGDIR)/bin; $(SYMLINKEXE) netpbm bmptoppm
 	cd $(PKGDIR)/bin; $(SYMLINKEXE) netpbm pgmnorm
+	cd $(PKGDIR)/bin; $(SYMLINKEXE) netpbm pnmfile
 
 ifneq ($(NETPBMLIBTYPE),unixstatic)
 install.lib: lib/install.lib
@@ -218,9 +219,15 @@ install.lib:
 endif
 
 .PHONY: install.manweb
-install.manweb: $(PKGDIR)/man/web
-	echo "$(NETPBM_DOCURL)" > $</netpbm.url
-	chmod $(INSTALL_PERM_MAN) $</netpbm.url
+install.manweb: $(PKGDIR)/man/web/netpbm.url $(PKGDIR)/bin/doc.url
+
+$(PKGDIR)/man/web/netpbm.url: $(PKGDIR)/man/web
+	echo "$(NETPBM_DOCURL)" > $@
+	chmod $(INSTALL_PERM_MAN) $@
+
+$(PKGDIR)/bin/doc.url: $(PKGDIR)/bin
+	echo "$(NETPBM_DOCURL)" > $@
+	chmod $(INSTALL_PERM_MAN) $@
 
 .PHONY: install-dev
 # Note that you might install the development package and NOT the runtime

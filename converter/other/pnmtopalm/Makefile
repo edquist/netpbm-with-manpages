@@ -11,7 +11,7 @@ BINARIES = palmtopnm pnmtopalm
 OBJECTS = $(BINARIES:%=%.o) palmcolormap.o
 MERGE_OBJECTS = $(BINARIES:%=%.o2) palmcolormap.o
 MERGEBINARIES = $(BINARIES)
-DATAFILE = palmcolor8.map palmgray1.map palmgray2.map palmgray4.map
+DATAFILES = palmcolor8.map palmgray1.map palmgray2.map palmgray4.map
 
 all: $(BINARIES)
 

@@ -82,6 +82,7 @@ MANPAGE_FORMAT = nroff
 
 AR = ar
 RANLIB = ranlib
+# IRIX, SCO don't have Ranlib:
 #RANLIB = true
 LEX = flex
 # Solaris:
@@ -158,7 +159,7 @@ LDSHLIB = -shared -Wl,-soname,$(SONAME)
 # BeOS doesn't have sonames built in.
 #LDSHLIB = -nostart
 #LDSHLIB = -G
-# Solaris, SunOS with GNU Ld:
+# Solaris, SunOS with GNU Ld, SCO:
 # These systems have no soname option.
 #LDSHLIB = -shared
 # Solaris with Sun Ld:
@@ -189,6 +190,22 @@ CFLAGS_SHLIB =
 # Sun compiler:
 #CFLAGS_SHLIB = -Kpic
 #CFLAGS_SHLIB = -KPIC
+
+# SHLIB_CLIB is the link option to include the C library in a shared library,
+# normally "-lc".  On typical systems, this serves no purpose.  On some,
+# though, it causes information about which C library to use to be recorded
+# in the shared library and thus choose the correct library among several or
+# avoid using an incompatible one.  But on some systems, the link fails.
+# On 2002.09.30, "John H. DuBois III" <spcecdt@armory.com> reports that on 
+# SCO OpenServer, he gets the following error message with -lc:
+#
+#  -lc; relocations referenced  ;  from file(s) /usr/ccs/lib/libc.so(random.o);
+#   fatal error: relocations remain against allocatable but non-writable 
+#   section: ; .text
+
+SHLIB_CLIB = -lc
+# SCO:
+SHLIB_CLIB =
 
 # The following variables tell where your various libraries on which
 # Netpbm depends live.  The LIBxxx variable is a full file
@@ -321,6 +338,8 @@ LINUXSVGAHDR_DIR =
 NETWORKLD = 
 # Solaris, SunOS:
 #NETWORKLD = -lsocket -lnsl
+# SCO:
+#NETWORKLD = -lsocket, -lresolv
 # Don't build network functions:
 #DJGPP/Windows, Tru64:
 #   (there's some minor header problem that prevents network functions from 
@@ -424,9 +443,9 @@ DLLVER =
 #http://netpbm.sourceforge.net/doc/jpegtopnm.html .  This value gets
 #installed in the man pages (which say no more than to read the webpage)
 #and in the Webman netpbm.url file.
-NETPBM_DOCURL = http://netpbm.sourceforge.net/doc
+NETPBM_DOCURL = http://netpbm.sourceforge.net/doc/
 #For a system with no web access, but a local copy of the doc:
-#NETPBM_DOCURL = file://usr/doc/netpbm
+#NETPBM_DOCURL = file:/usr/doc/netpbm/
 
 # This is where everything goes when you do 'make package':
 PKGDIR = /tmp/netpbm

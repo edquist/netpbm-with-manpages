@@ -28,7 +28,7 @@ my ($TRUE, $FALSE) = (1,0);
 
 # The argument to this program is the filepath of the Makefile.config.in
 # file.  If unspecified, the default is 'Makefile.config.in' in the 
-# current directory.
+# Netpbm source directory.
 
 # For explanations of the stuff we put in the make files, see the comments
 # in Makefile.config.in.
@@ -78,8 +78,10 @@ sub getPlatform() {
     print("irix     Irix\n");
     print("bsd      NetBSD, BSD/OS\n");
     print("openbsd  OpenBSD\n");
+    print("freebsd  FreeBSD\n");
     print("osx      Darwin or Mac OS X\n");
     print("unixware Unixware\n");
+    print("sco      SCO OpenServer\n");
     print("beos     BeOS\n");
     print("none     none of these are even close\n");
     print("\n");
@@ -91,6 +93,8 @@ sub getPlatform() {
         $default = "aix";
     } elsif ($OSNAME eq "cygwin") {
         $default = "win";
+    } elsif ($OSNAME eq "freebsd") {
+        $default = "freebsd";
     }
     # OK - if you know what $OSNAME is on any other platform, send me a patch!
 
@@ -131,7 +135,9 @@ sub getPlatform() {
                     "beos"     => "BEOS",
                     "bsd"      => "NETBSD",
                     "openbsd"  => "OPENBSD",
+                    "freebsd"  => "FREEBSD",
                     "unixware" => "UNIXWARE",
+                    "sco"      => "SCO",
                     "osx"      => "DARWIN",
                     "none"     => "NONE"
                     );
@@ -174,18 +180,45 @@ sub getPlatform() {
 
 
 sub getCompiler($) {
-
+#-----------------------------------------------------------------------------
+#  Here are some of the issues surrounding choosing a compiler:
+#
+#  - It's not just the name of the program we need -- different compilers
+#    need different options.
+#
+#  - There are basically two choices on any system:  native compiler or
+#    GNU compiler.  That's all this program recognizes, anyway.
+#
+#  - A user may well have various compilers.  Different releases, using
+#    different standard libraries, for different target machines, etc.
+#
+#  - The CC environment variable tells the default compiler.
+#
+#  - In the absence of a CC environment variable, 'cc' is the default
+#    compiler.
+#
+#  - The user must be able to specify the compiler by overriding the CC
+#    make variable (e.g. make CC=gcc2).
+#
+#  - Configure needs to do test compiles.  The test is best if it uses
+#    the same compiler that the build eventually will use, but it's 
+#    useful even if not.
+#
+# The value this subroutine returns is NOT the command name to invoke the
+# compiler.  It is simply "cc" to mean native compiler or "gcc" to mean
+# GNU compiler or undefined to express no preference.
+#-----------------------------------------------------------------------------
     my ($platform) = @_;
 
     my $compiler;
 
-    if ($platform eq "SOLARIS" || $platform eq "TRU64") {
+    if ($platform eq "SOLARIS" || $platform eq "TRU64" || $platform eq "SCO") {
         print("GNU compiler or native operating system compiler (cc)?\n");
         print("\n");
 
         my $default;
 
-        if ($platform eq "SOLARIS") {
+        if ($platform eq "SOLARIS" || $platform eq "SCO" ) {
             $default = "gcc";
         } else {
             $default = "cc";
@@ -201,6 +234,15 @@ sub getCompiler($) {
             print("'$response' isn't one of the choices.  \n" .
                   "You must choose 'gcc' or 'cc'.\n");
             exit 12;
+        }
+
+        if ($compiler eq "gcc" && !commandExists("gcc")) {
+            print("WARNING: You selected the GNU compiler, " .
+                  "but do not appear to have a program " .
+                  "named 'gcc' in your PATH.  This may " .
+                  "cause trouble later.  You may need to " .
+                  "set the CC environment variable or CC " .
+                  "makefile variable or install 'gcc'\n");
         }
     }
     return($compiler);
@@ -721,6 +763,16 @@ if (stat("Makefile.config")) {
 
 print("\n");
 
+print("This is the Netpbm configurator.  It is an interactive dialog that\n");
+print("helps you build the file 'Makefile.config' and prepare to build ");
+print("Netpbm.\n");
+print("\n");
+print("Do not be put off by all the questions.  Configure gives you the \n");
+print("opportunity to make a lot of choices, but you don't have to.  If \n");
+print("you don't have reason to believe you're smarter than Configure,\n");
+print("Just take the defaults (hit ENTER) and don't sweat it.\n");
+
+print("\n");
 
 my ($platform, $subplatform) = getPlatform();
 
@@ -960,6 +1012,12 @@ if (-f("GNUmakefile")) {
 #
 #*****************************************************************************
 
+sub gnuCflags() {
+    return("CFLAGS = -pedantic " . gnuOptimizeOpt() . " " .
+           "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
+           "-Wwrite-strings\n");
+}
+
 my @Makefile_config;
     # This is the complete Makefile.config contents.  We construct it here
     # and ultimately write the whole thing out as Makefile.config.
@@ -1014,10 +1072,8 @@ if ($platform eq "GNU") {
 
     if (!commandExists("cc") && commandExists("gcc")) {
         push(@Makefile_config, "CC = gcc\n");
+        gunCflags();
     }
-    push(@Makefile_config, "CFLAGS = -pedantic " . gnuOptimizeOpt() . " " .
-         "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
-         "-Wwrite-strings\n");
 # The merged programs have a main_XXX subroutine instead of main(),
 # which would cause a warning with -Wmissing-declarations
     push(@Makefile_config, "CFLAGS_MERGE = -Wno-missing-declarations\n");
@@ -1030,9 +1086,7 @@ if ($platform eq "GNU") {
         push(@Makefile_config, "CFLAGS_SHLIB = -Kpic\n");
     } else {
         push(@Makefile_config, "CC = gcc\n");
-        push(@Makefile_config, "CFLAGS = -pedantic " . gnuOptimizeOpt() . " " .
-             "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
-             "-Wwrite-strings\n");
+        push(@Makefile_config, gnuCflags());
     }
     push(@Makefile_config, "NETWORKLD = -lsocket -lnsl\n");
 } elsif ($platform eq "HP-UX") {
@@ -1070,13 +1124,8 @@ if ($platform eq "GNU") {
 } elsif ($platform eq "WINDOWS") {
     if ($subplatform eq "cygwin") {
         push(@Makefile_config, "CC = gcc\n");
-        push(@Makefile_config, "CFLAGS = -pedantic " . gnuOptimizeOpt() . " " .
-             "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
-             "-Wwrite-strings\n");
+        push(@Makefile_config, gnuCflags());
     }
-    # Until 9.15 (June 2001), we installed in cat format because it
-    # appeared that DJGPP required it.  Now I'm not sure.
-#    push(@Makefile_config, 'MANPAGE_FORMAT = cat\n");
     push(@Makefile_config, "EXE = .exe\n");
     push(@Makefile_config, "NETWORKLD = NONE\n");
 #    # Though it may not have the link as "ginstall", "install" in a Windows
@@ -1101,8 +1150,25 @@ if ($platform eq "GNU") {
     # undefined symbols in the Fiasco stuff on OpenBSD.  So we'll just
     # cut it out of the build until someone feels like fixing it.
     push(@Makefile_config, 'BUILD_FIASCO = N', "\n");
+} elsif ($platform eq "FREEBSD") {
+    # Nothing to do.
 } elsif ($platform eq "UNIXWARE") {
     # Nothing to do.
+} elsif ($platform eq "SCO") {
+    # Got this from "John H. DuBois III" <spcecdt@armory.com> 2002.09.27:
+    push(@Makefile_config, "RANLIB = true\n");
+    if ($compiler eq "cc") {
+        push(@Makefile_config, "CFLAGS = -O\n");
+        push(@Makefile_config, "CFLAGS_SHLIB = -O -K pic\n");
+        push(@Makefile_config, "LD_SHLIB = -G\n");
+        push(@Makefile_config, "SHLIB_CLIB =\n");
+    } else {
+        push(@Makefile_config, "CC = gcc\n");
+        push(@Makefile_config, gnuCflags());
+    }
+    push(@Makefile_config, "CFLAGS_SHLIB = -fPIC\n");
+    push(@Makefile_config, "LDSHLIB = -shared\n"); 
+    push(@Makefile_config, "NETWORKLD = -lsocket -lresolve\n");
 } elsif ($platform eq "DARWIN") {
     push(@Makefile_config, "CC = cc -no-cpp-precomp\n");
     push(@Makefile_config, 'CFLAGS_SHLIB = -fno-common', "\n");

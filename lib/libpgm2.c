@@ -18,20 +18,25 @@ static void pgm_writepgmrowplain ARGS((FILE* file, gray* grayrow, int cols, gray
 static void pgm_writepgmrowraw ARGS((FILE* file, gray* grayrow, int cols, gray maxval));
 
 void
-pgm_writepgminit(FILE* file, int cols, int rows, gray maxval, 
-                 int forceplain) {
+pgm_writepgminit(FILE * const fileP, 
+                 int    const cols, 
+                 int    const rows, 
+                 gray   const maxval, 
+                 int    const forceplain) {
 
-    if (maxval > PGM_OVERALLMAXVAL && !forceplain) 
+    bool const plainFormat = forceplain || pm_plain_output;
+
+    if (maxval > PGM_OVERALLMAXVAL && !plainFormat) 
         pm_error("too-large maxval passed to ppm_writeppminit(): %d.\n"
                  "Maximum allowed by the PGM format is %d.",
                  maxval, PGM_OVERALLMAXVAL);
 
-    fprintf(file, "%c%c\n%d %d\n%d\n", 
+    fprintf(fileP, "%c%c\n%d %d\n%d\n", 
             PGM_MAGIC1, 
-            forceplain || maxval >= 1<<16 ? PGM_MAGIC2 : RPGM_MAGIC2, 
+            plainFormat || maxval >= 1<<16 ? PGM_MAGIC2 : RPGM_MAGIC2, 
             cols, rows, maxval );
 #ifdef VMS
-    if (!forceplain)
+    if (!plainFormat)
         set_outfile_binary();
 #endif
 }
@@ -130,7 +135,7 @@ pgm_writepgmrow( file, grayrow, cols, maxval, forceplain )
     int forceplain;
 #endif /*__STDC__*/
     {
-    if (forceplain || maxval >= 1<<16)
+    if (forceplain || pm_plain_output || maxval >= 1<<16)
         pgm_writepgmrowplain( file, grayrow, cols, maxval );
     else
         pgm_writepgmrowraw( file, grayrow, cols, maxval );

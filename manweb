@@ -7,10 +7,14 @@ use Errno;
 use Fcntl ':mode';
 use Getopt::Long;
 
+my $FALSE = 0;
+my $TRUE = !$FALSE;
+
 sub readConfFile( $ );
 sub findUrl($@);
 sub subUrl($@);
 sub giveHelp();
+sub executablePathUrl($);
 
 my ($optConfig, $optHelp);
 
@@ -27,9 +31,17 @@ if ($optHelp) {
     
 my ($webdir, $browser) = readConfFile($optConfig);
 
-my $depth;
+my $url;
 
-my $url = findUrl($webdir, @ARGV);
+my $directUrl = findUrl($webdir, @ARGV);
+
+if (defined($directUrl)) {
+    $url = $directUrl;
+} else {
+    if (@ARGV == 1) {
+        $url = executablePathUrl($ARGV[0]);
+    }
+}
 
 if (defined($url)) {
     print("Browsing URL '$url'...\n");
@@ -72,9 +84,15 @@ sub giveHelp() {
 
 
 sub findUrl($@) {
-
     my ($webdir, @topicList) = @_;
-
+#-----------------------------------------------------------------------------
+#  Starting in the directory $webdir, find the URL for the documentation
+#  of the topic identified by @topicList.  @topicList is a main topic
+#  followed by a subtopic of that topic, and so on.
+#
+#  If @topicList is an empty list, return the url that refers to the 
+#  directory $webdir itself.
+#-----------------------------------------------------------------------------
     if (@topicList == 0) {
         $url = directoryUrl($webdir);
     } else {
@@ -165,12 +183,69 @@ sub doturl($$) {
                     print("Ignoring subtopic chain '@topicList' because " .
                           "URL '$topUrl' is not a directory URL.\n");
                 }
-                $url = $topUrl . join("/", @topicList);
+                $url = $topUrl . join("/", @topicList) . ".html";
             } else {
                 $url = $topUrl;
             }
         }
     }
+    return($url);
+}
+
+
+
+sub executablePathUrl($) {
+    my ($progName) = @_;
+#-----------------------------------------------------------------------------
+#  If $progName is the name of a program that would be found in the
+#  program search path (as defined by the PATH environment variable),
+#  and the directory in which the program resides contains a file
+#  .docurl, return the first line of that file, appended with
+#  "$progName.html" as the URL.  If the line from the file doesn't end
+#  with a slash, though, just return the line itself.
+#
+#  If $progName is not such a program name, or there is no .docurl,
+#  return undefined. 
+#-----------------------------------------------------------------------------
+    my $url;
+
+    my @path = split(/:/,$ENV{"PATH"});
+    
+    my $i;
+    my $progDir;
+    for ($i = 0; $i < @path && !$progDir; ++$i) {
+        if (-x($path[$i] . "/" . $progName)) {
+            $progDir = $path[$i];
+        }
+    }
+
+    if ($progDir) {
+        my $urlfilename = "$progDir/doc.url";
+        if (-f($urlfilename)) {
+            my $openworked = open(URLFILE, "<$urlfilename");
+        
+            if ($openworked) {
+                my @url = <URLFILE>;
+                if (@url == 0) {
+                    die("URL file '$urlfilename' is empty.");
+                } elsif (@url > 1) {
+                    die("URL file '$urlfilename' contains more " .
+                        "than one line.");
+                } else {
+                    my $topUrl = $url[0];
+                    chomp($topUrl);
+                    if ($topUrl =~ m|.*[^/]$|) {
+                        $url = $topUrl;
+                    } else {
+                        $url = "$topUrl/$progName.html";
+                    }
+                }
+            } else {
+                die("Unable to open file '$urlfilename'.");
+            }
+        }
+    }
+
     return($url);
 }
 

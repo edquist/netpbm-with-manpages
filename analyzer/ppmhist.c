@@ -13,6 +13,7 @@
 #include "ppm.h"
 #include "ppmcmap.h"
 #include "shhopt.h"
+#include "nstring.h"
 
 enum sort {SORT_BY_FREQUENCY, SORT_BY_RGB};
 
@@ -24,6 +25,7 @@ struct cmdline_info {
     unsigned int map;         /* -map option */
     unsigned int noheader;    /* -noheader option */
     unsigned int hexcolor;    /* -hexcolor option */
+    unsigned int colorname;   /* -colorname option */
     enum sort sort;           /* -sort option */
 };
 
@@ -31,7 +33,7 @@ struct cmdline_info {
 
 static void
 parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdline_p) {
+                   struct cmdline_info * const cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
@@ -44,11 +46,12 @@ parse_command_line(int argc, char ** argv,
     const char * sort_type;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENT3(0,   "map",      OPT_FLAG, NULL,  &cmdline_p->map,         0);
-    OPTENT3(0,   "nomap",    OPT_FLAG, NULL,  &nomap,                  0);
-    OPTENT3(0,   "noheader", OPT_FLAG, NULL,  &cmdline_p->noheader,    0);
-    OPTENT3(0,   "hexcolor", OPT_FLAG, NULL,  &cmdline_p->hexcolor,    0);
-    OPTENT3(0,   "sort",     OPT_STRING, &sort_type, NULL,             0);
+    OPTENT3(0,   "map",       OPT_FLAG, NULL,  &cmdlineP->map,         0);
+    OPTENT3(0,   "nomap",     OPT_FLAG, NULL,  &nomap,                 0);
+    OPTENT3(0,   "noheader",  OPT_FLAG, NULL,  &cmdlineP->noheader,    0);
+    OPTENT3(0,   "hexcolor",  OPT_FLAG, NULL,  &cmdlineP->hexcolor,    0);
+    OPTENT3(0,   "colorname", OPT_FLAG, NULL,  &cmdlineP->colorname,   0);
+    OPTENT3(0,   "sort",      OPT_STRING, &sort_type, NULL,            0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -58,23 +61,23 @@ parse_command_line(int argc, char ** argv,
     sort_type = "frequency";
 
     optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
-        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
     if (argc-1 == 0) 
-        cmdline_p->input_filespec = "-";
+        cmdlineP->input_filespec = "-";
     else if (argc-1 != 1)
         pm_error("Program takes zero or one argument (filename).  You "
                  "specified %d", argc-1);
     else
-        cmdline_p->input_filespec = argv[1];
+        cmdlineP->input_filespec = argv[1];
 
-    if (cmdline_p->hexcolor && cmdline_p->map)
+    if (cmdlineP->hexcolor && cmdlineP->map)
         pm_error("You cannot specify both -hexcolor and -map");
 
     if (strcmp(sort_type, "frequency") == 0)
-        cmdline_p->sort = SORT_BY_FREQUENCY;
+        cmdlineP->sort = SORT_BY_FREQUENCY;
     else if (strcmp(sort_type, "rgb") == 0)
-        cmdline_p->sort = SORT_BY_RGB;
+        cmdlineP->sort = SORT_BY_RGB;
     else
         pm_error("Invalid -sort value: '%s'.  The valid values are "
                  "'frequency' and 'rgb'.", sort_type);
@@ -103,6 +106,59 @@ rgbcompare(const void * arg1, const void * arg2) {
             retval = (PPM_GETB(ch1->color) - PPM_GETB(ch2->color));
     }
     return retval;
+}
+
+
+
+static const char *
+colornameLabel(pixel const color, pixval const maxval) {
+/*----------------------------------------------------------------------------
+   Return the name of the color 'color' or the closest color in the
+   dictionary to it.  If the name returned is not the exact color,
+   prefix it with "*".  Otherwise, prefix it with " ".
+
+   Return the name in static storage within this subroutine.
+-----------------------------------------------------------------------------*/
+    static char retval[32];
+    char * colorname;
+    
+    colorname = ppm_colorname(&color, maxval, FALSE);
+
+    if (PPM_EQUAL(ppm_parsecolor(colorname, maxval), color))
+        STRSCPY(retval, " ");
+    else
+        STRSCPY(retval, "*");
+
+    STRSCAT(retval, colorname);
+    
+    return retval;
+}
+                
+
+
+static void
+printColors(colorhist_vector const chv, 
+            int              const nColors,
+            pixval           const maxval,
+            bool             const hexcolor,
+            bool             const colorname,
+            bool             const map) {
+    int i;
+
+    for (i = 0; i < nColors; i++) {
+        printf(hexcolor ? 
+               "  %04x  %04x  %04x%s\t%5d\t%7d %s\n" :
+               " %5d %5d %5d%s\t%5d\t%7d %s\n",
+                   
+               PPM_GETR(chv[i].color),
+               PPM_GETG(chv[i].color), 
+               PPM_GETB(chv[i].color),
+               (map ? " #" : ""),
+               (int) (PPM_LUMIN(chv[i].color) + 0.5),
+               chv[i].value,
+               (colorname ? colornameLabel(chv[i].color, maxval) : "")
+            );
+    }
 }
 
 
@@ -148,30 +204,22 @@ main(int argc, char *argv[] ) {
         printf("P3\n# color map\n%d 1\n%d\n", nColors, maxval);
 
     if (!cmdline.noheader) {
-        printf("%c  r     g     b   \t lum \t count\n",
-               cmdline.map ? '#' : ' ');
-        printf("%c----- ----- ----- \t-----\t-------\n",
-               cmdline.map ? '#' : ' ');
+        printf("%c  r     g     b   \t lum \t count  %s\n",
+               cmdline.map ? '#' : ' ', cmdline.colorname ? "name" : "");
+        printf("%c----- ----- ----- \t-----\t------- %s\n",
+               cmdline.map ? '#' : ' ', cmdline.colorname ? "----" : "");
     }
+    printColors( chv, nColors, maxval,
+                 cmdline.hexcolor, cmdline.colorname, cmdline.map );
 
-    {
-        int i;
-
-        for (i = 0; i < nColors; i++) {
-            printf(cmdline.hexcolor ? 
-                   "  %04x  %04x  %04x%s\t%5d\t%7d\n" :
-                   " %5d %5d %5d%s\t%5d\t%7d\n",
-                   
-                   PPM_GETR(chv[i].color),
-                   PPM_GETG(chv[i].color), 
-                   PPM_GETB(chv[i].color),
-                   (cmdline.map ? " #" : ""),
-                   (int) (PPM_LUMIN(chv[i].color) + 0.5),
-                   chv[i].value);
-        }
-    }
     ppm_freecolorhist(chv);
     exit(0);
 }
+
+
+
+
+
+
 
 

@@ -313,20 +313,23 @@ main (int argc, char **argv)
                       cmdline.filter);
 } /* main() - end */
 
+
+
 /*
  *  allocate a clear image structure.
  */
 static Image *
 allocate_image(void)
 {
-    Image * retVal = (Image *)malloc((unsigned)sizeof(Image));
+    Image * const retVal = (Image *)malloc((unsigned)sizeof(Image));
 
-    if (retVal == (Image *)NULL) {
-        return (Image *)NULL;
-    }
-    memset (retVal, 0, (unsigned)sizeof(Image));
+    if (retVal != NULL) 
+        memset (retVal, 0, (unsigned)sizeof(Image));
+
     return retVal;
-} /* allocate_image() - end */
+}
+
+
 
 /*
  *  free an image structure.
@@ -334,20 +337,22 @@ allocate_image(void)
 static void
 free_image(Image * image)
 {
-    if (image->name != (char *)NULL) {
+    if (image->name) {
         free (image->name);
-/*      image->name = (char *)NULL;     */
+        image->name = NULL;     
     }
-    if (image->tuple != (tuple **)NULL) {
+    if (image->tuple) {
         pnm_freepamarray(image->tuple, &image->pam);
-/*      image->tuple = (tuple *)NULL;   */
+        image->tuple = NULL; 
     }
-    if (image->pam.file != (FILE *)NULL) {
+    if (image->pam.file) {
         fclose (image->pam.file);
-/*      image->pam.file = (FILE *)NULL; */
+        image->pam.file = NULL;
     }
     free (image);
-} /* free_image() - end */
+}
+
+
 
 /*
  *  Initialize a tuple array with the contents of the image file.
@@ -355,48 +360,58 @@ free_image(Image * image)
 static Image *
 readinit(const char * const name)
 {
-    FILE  * ifP;
-    Image * image = allocate_image();
+    Image * const image = allocate_image();
+    Image * retVal;
 
-    if (image == (Image *)NULL) {
-        return (Image *)NULL;
-    }
-    if (strcmp(name,minus) == 0) {
-        ifP = stdin;
-        image->name = strdup("<stdin>");
-    } else {
-        /* list of possible extensions to read from */
-        const char * const list[] = { ".pnm", ".pam", ".pgm", ".pbm", ".ppm" };
-        const char * const * entry = list - 1;
+    if (image == NULL) 
+        retVal = NULL;
+    else {
+        FILE  * ifP;
 
-        image->name = strdup(name);
-        for (;;) {
-            ifP = fopen(image->name,"rb");
-            if (ifP != (FILE *)NULL) {
-                break;
+        if (strcmp(name,minus) == 0) {
+            ifP = stdin;
+            image->name = strdup("<stdin>");
+        } else {
+            /* list of possible extensions to read from */
+            const char * const list[] = { 
+                ".pnm", ".pam", ".pgm", ".pbm", ".ppm" 
+            };
+            const char * const * entry = list - 1;
+
+            image->name = strdup(name);
+            for (;;) {
+                ifP = fopen(image->name,"rb");
+                if (ifP != (FILE *)NULL) {
+                    break;
+                }
+                free (image->name);
+                image->name = (char *)NULL;
+                if ((++entry >= &list[sizeof(list)/sizeof(list[0])])
+                    || ((image->name = (char *)malloc(strlen(name)
+                                                      + strlen(*entry) + 1)) 
+                        == (char *)NULL)) {
+                    break;
+                }
+                strcat(strcpy(image->name,name),*entry);
             }
-            free (image->name);
-            image->name = (char *)NULL;
-            if ((++entry >= &list[sizeof(list)/sizeof(list[0])])
-             || ((image->name = (char *)malloc(strlen(name)
-              + strlen(*entry) + 1)) == (char *)NULL)) {
-                break;
+            if (ifP == (FILE *)NULL) {
+                pm_error ("Failed to open \"%s\"\n", name);
+                /* NOTREACHED */
             }
-            strcat(strcpy(image->name,name),*entry);
         }
-        if (ifP == (FILE *)NULL) {
-            pm_error ("Failed to open \"%s\"\n", name);
-            /* NOTREACHED */
-        }
+        image->tuple = pnm_readpam(ifP,
+                                   &(image->pam), 
+                                   (unsigned)sizeof(image->pam));
+        fclose (ifP);
+        image->pam.file = NULL;
+
+        if (image->tuple == NULL) {
+            free_image(image);
+            retVal = NULL;
+        } else
+            retVal = image;
     }
-    image->tuple = pnm_readpam(ifP,
-                               &(image->pam), (unsigned)sizeof(image->pam));
-    fclose (ifP);
-    if (image->tuple == (tuple **)NULL) {
-        free_image(image);
-        return (Image *)NULL;
-    }
-    return image;
+    return retVal;
 } /* readinit() - end */
 
 /*

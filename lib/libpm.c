@@ -30,6 +30,9 @@ static bool pm_showmessages;
        specify the --quiet option).
     */
 
+/* Programs should produce output in plain format */
+int pm_plain_output;
+
 void
 pm_usage( const char usage[] ) {
     fprintf( stderr, "usage:  %s %s\n", pm_progname, usage );
@@ -470,6 +473,7 @@ pm_proginit(int * const argcP, char * argv[]) {
     showmessages = TRUE;
     show_version = FALSE;
     show_help = FALSE;
+    pm_plain_output = FALSE;
     for (argn = 1; argn < *argcP; ++argn) {
         if (pm_keymatch(argv[argn], "-quiet", 6) ||
             pm_keymatch(argv[argn], "--quiet", 7)) 
@@ -481,6 +485,9 @@ pm_proginit(int * const argcP, char * argv[]) {
                  pm_keymatch(argv[argn], "--help", 6) ||
                  pm_keymatch(argv[argn], "-?", 2)) 
             show_help = TRUE;
+        else if (pm_keymatch(argv[argn], "-plain", 6) ||
+                 pm_keymatch(argv[argn], "--plain", 7))
+            pm_plain_output = TRUE;
         else
             continue;
         for (i = argn + 1; i <= *argcP; ++i)

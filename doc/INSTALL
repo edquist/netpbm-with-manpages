@@ -214,7 +214,7 @@ to reduce disk space and other resource usage in some configurations.
 In the standard build, hundreds of separate programs get built: ppmtogif,
 pnmcomp, etc.
 
-But the merge build creates a single large program call 'netpbm'
+But the merge build creates a single large program called 'netpbm'
 instead.  That single 'netpbm' program contains the functions of all
 the individual programs that the standard build builds, and selects
 one of them to execute based on what command name you use to invoke
@@ -229,3 +229,9 @@ program and lots of symbolic links to it.  With all these links
 properly installed, a user cannot tell the merge build from the
 standard build.
 
+
+DOCUMENTATION
+-------------
+
+Documentation is not packaged with the program source code.  See the
+file doc/USERDOC for information on installing documentation.

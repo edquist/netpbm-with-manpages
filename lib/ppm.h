@@ -90,7 +90,11 @@ void
 ppm_nextimage(FILE *file, int * const eofP);
 
 pixel ppm_parsecolor ( const char* colorname, pixval maxval );
-char* ppm_colorname ( pixel* colorP, pixval maxval, int hexok );
+
+char*
+ppm_colorname(const pixel* const colorP, 
+              pixval       const maxval, 
+              int          const hexok);
 
 /* Color scaling macro -- to make writing ppmtowhatever easier. */
 

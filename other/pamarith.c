@@ -173,8 +173,8 @@ main(int argc, char *argv[]) {
             unsigned int outplane;
             
             for (outplane = 0; outplane < outpam.depth; ++outplane) {
-                unsigned int const plane1 = MIN(outplane, inpam1.depth);
-                unsigned int const plane2 = MIN(outplane, inpam2.depth);
+                unsigned int const plane1 = MIN(outplane, inpam1.depth-1);
+                unsigned int const plane2 = MIN(outplane, inpam2.depth-1);
 
                 double result;
 
@@ -184,7 +184,8 @@ main(int argc, char *argv[]) {
                     result = tuplerow1[col][plane1] + tuplerow2[col][plane2];
                     break;
                 case FN_SUBTRACT:
-                    result = tuplerow1[col][plane1] - tuplerow2[col][plane2];
+                    result = (int)tuplerow1[col][plane1] - 
+                        (int)tuplerow2[col][plane2];
                     break;
                 case FN_MULTIPLY:
                     result = tuplerow1[col][plane1] * tuplerow2[col][plane2] /

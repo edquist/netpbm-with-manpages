@@ -386,9 +386,9 @@ BMPwriterow_truecolor(FILE *        const fp,
         
     nbyte = 0;  /* initial value */
     for (col = 0; col < cols; col++) {
-        PutByte(fp, PPM_GETR(row[col]));
-        PutByte(fp, PPM_GETG(row[col]));
         PutByte(fp, PPM_GETB(row[col]));
+        PutByte(fp, PPM_GETG(row[col]));
+        PutByte(fp, PPM_GETR(row[col]));
         nbyte += 3;
     }
 

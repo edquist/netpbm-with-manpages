@@ -18,7 +18,7 @@ all: $(UTILOBJECTS)
 include $(SRCDIR)/Makefile.common
 
 $(UTILOBJECTS):%.o:%.c
-	$(CC) -c $(CFLAGS) $(CADD) -o $@ $<
+	$(CC) -c $(CCOPT) -o $@ $<
 
 testnstring: test.c nstring.h nstring.o
 	$(CC) $(CFLAGS) $(CADD) -o $@ nstring.o $<

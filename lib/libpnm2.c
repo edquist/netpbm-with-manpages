@@ -21,87 +21,90 @@
 #include "pbm.h"
 #include "libpbm.h"
 
-#if __STDC__
 void
-pnm_writepnminit( FILE* file, int cols, int rows, xelval maxval, int format, int forceplain )
-#else /*__STDC__*/
-void
-pnm_writepnminit( file, cols, rows, maxval, format, forceplain )
-    FILE* file;
-    int cols, rows, format;
-    xelval maxval;
-    int forceplain;
-#endif /*__STDC__*/
-    {
-    switch ( PNM_FORMAT_TYPE(format) )
-	{
-	case PPM_TYPE:
-	ppm_writeppminit( file, cols, rows, (pixval) maxval, forceplain );
-	break;
+pnm_writepnminit(FILE * const fileP, 
+                 int    const cols, 
+                 int    const rows, 
+                 xelval const maxval, 
+                 int    const format, 
+                 int    const forceplain) {
 
-	case PGM_TYPE:
-	pgm_writepgminit( file, cols, rows, (gray) maxval, forceplain );
-	break;
+    bool const plainFormat = forceplain || pm_plain_output;
 
-	case PBM_TYPE:
-	pbm_writepbminit( file, cols, rows, forceplain );
-	break;
+    switch (PNM_FORMAT_TYPE(format)) {
+    case PPM_TYPE:
+        ppm_writeppminit(fileP, cols, rows, (pixval) maxval, plainFormat);
+        break;
 
-	default:
-	pm_error( "invalid format argument received by pnm_writepnminit(): %d\n"
-              "PNM_FORMAT_TYPE(format) must be %d, %d, or %d", 
-              format, PBM_TYPE, PGM_TYPE, PPM_TYPE);
-	}
+    case PGM_TYPE:
+        pgm_writepgminit(fileP, cols, rows, (gray) maxval, plainFormat);
+        break;
+
+    case PBM_TYPE:
+        pbm_writepbminit(fileP, cols, rows, plainFormat);
+    break;
+
+    default:
+        pm_error("invalid format argument received by pnm_writepnminit(): %d"
+                 "PNM_FORMAT_TYPE(format) must be %d, %d, or %d", 
+                 format, PBM_TYPE, PGM_TYPE, PPM_TYPE);
     }
+}
 
-#if __STDC__
+
+
 void
-pnm_writepnmrow( FILE* file, xel* xelrow, int cols, xelval maxval, int format, int forceplain )
-#else /*__STDC__*/
-void
-pnm_writepnmrow( file, xelrow, cols, maxval, format, forceplain )
-    FILE* file;
-    xel* xelrow;
-    int cols, format;
-    xelval maxval;
-    int forceplain;
-#endif /*__STDC__*/
-    {
-    register int col;
-    register xel* xP;
-    gray* grayrow;
-    register gray* gP;
-    bit* bitrow;
-    register bit* bP;
+pnm_writepnmrow(FILE * const fileP, 
+                xel *  const xelrow, 
+                int    const cols, 
+                xelval const maxval, 
+                int    const format, 
+                int    const forceplain) {
 
-    switch ( PNM_FORMAT_TYPE(format) )
-	{
-	case PPM_TYPE:
-	ppm_writeppmrow( file, (pixel*) xelrow, cols, (pixval) maxval, forceplain );
-	break;
+    bool const plainFormat = forceplain || pm_plain_output;
+    
+    switch (PNM_FORMAT_TYPE(format)) {
+    case PPM_TYPE:
+        ppm_writeppmrow(fileP, (pixel*) xelrow, cols, (pixval) maxval, 
+                        plainFormat);
+        break;
 
-	case PGM_TYPE:
-	grayrow = pgm_allocrow( cols );
-	for ( col = 0, gP = grayrow, xP = xelrow; col < cols; ++col, ++gP, ++xP )
-	    *gP = PNM_GET1( *xP );
-	pgm_writepgmrow( file, grayrow, cols, (gray) maxval, forceplain );
-	pgm_freerow( grayrow );
-	break;
+    case PGM_TYPE: {
+        gray* grayrow;
+        unsigned int col;
 
-	case PBM_TYPE:
-	bitrow = pbm_allocrow( cols );
-	for ( col = 0, bP = bitrow, xP = xelrow; col < cols; ++col, ++bP, ++xP )
-	    *bP = PNM_GET1( *xP ) == 0 ? PBM_BLACK : PBM_WHITE;
-	pbm_writepbmrow( file, bitrow, cols, forceplain );
-	pbm_freerow( bitrow );
-	break;
+        grayrow = pgm_allocrow(cols);
 
-	default:
-	pm_error( "invalid format argument received by pnm_writepnmrow(): %d\n"
-              "PNM_FORMAT_TYPE(format) must be %d, %d, or %d", 
-              format, PBM_TYPE, PGM_TYPE, PPM_TYPE);
-	}
+        for (col = 0; col < cols; ++col)
+            grayrow[col] = PNM_GET1(xelrow[col]);
+
+        pgm_writepgmrow(fileP, grayrow, cols, (gray) maxval, plainFormat);
+
+        pgm_freerow( grayrow );
     }
+    break;
+
+    case PBM_TYPE: {
+        bit* bitrow;
+        unsigned int col;
+
+        bitrow = pbm_allocrow(cols);
+
+        for (col = 0; col < cols; ++col)
+            bitrow[col] = PNM_GET1(xelrow[col]) == 0 ? PBM_BLACK : PBM_WHITE;
+
+        pbm_writepbmrow(fileP, bitrow, cols, plainFormat);
+
+        pbm_freerow(bitrow);
+    }    
+    break;
+    
+    default:
+        pm_error("invalid format argument received by pnm_writepnmrow(): %d"
+                 "PNM_FORMAT_TYPE(format) must be %d, %d, or %d", 
+                 format, PBM_TYPE, PGM_TYPE, PPM_TYPE);
+    }
+}
 
 #if __STDC__
 void
@@ -121,5 +124,5 @@ pnm_writepnm( file, xels, cols, rows, maxval, format, forceplain )
     pnm_writepnminit( file, cols, rows, maxval, format, forceplain );
 
     for ( row = 0; row < rows; ++row )
-	pnm_writepnmrow( file, xels[row], cols, maxval, format, forceplain );
+    pnm_writepnmrow( file, xels[row], cols, maxval, format, forceplain );
     }

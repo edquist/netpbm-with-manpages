@@ -51,7 +51,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 9
+NETPBM_MINOR_RELEASE = 10
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -177,9 +177,7 @@ $(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # netpbm.c.
 
 mergetrylist: $(SUBDIRS:%=%/mergetrylist) 
-	echo -n >empty_file
-	cat empty_file $(SUBDIRS:%=%/mergetrylist) >$@
-	rm empty_file
+	cat /dev/null $(SUBDIRS:%=%/mergetrylist) >$@
 	$(SRCDIR)/buildtools/make_merge.sh $(MERGEBINARIES) >>$@
 
 # The "merge list" is a list of all the object files from this directory and
@@ -187,9 +185,7 @@ mergetrylist: $(SUBDIRS:%=%/mergetrylist)
 # They are absolute paths.
 
 mergelist: $(SUBDIRS:%=%/mergelist) $(MERGE_OBJECTS)
-	echo -n >empty_file
-	cat empty_file $(SUBDIRS:%=%/mergelist) >$@
-	rm empty_file
+	cat /dev/null $(SUBDIRS:%=%/mergelist) >$@
 	echo $(MERGE_OBJECTS:%=$(CURDIR)/%) >>$@
 
 
@@ -243,7 +239,7 @@ $(SCRIPTS:%=%_installscript): $(PKGDIR)/bin
 	  $(SRCDIR)/$(SUBDIR)/$(@:%_installscript=%) $<
 
 .PHONY: install.data
-install.data: $(DATAFILES:%=%_installdata) 
+install.data: $(DATAFILES:%=%_installdata) $(SUBDIRS:%=%/install.data)
 
 .PHONY: $(DATAFILES:%=%_installdata) 
 $(DATAFILES:%=%_installdata): $(PKGDIR)/misc
@@ -290,7 +286,7 @@ clean: $(SUBDIRS:%=%/clean)
 
 .PHONY: distclean
 distclean: $(SUBDIRS:%=%/distclean)
-	echo -n >Makefile.depend
+	cat /dev/null >Makefile.depend
 
 .PHONY: dep
 dep: $(SUBDIRS:%=%/dep) $(HEADERLINKS)
@@ -313,6 +309,9 @@ dep: $(SUBDIRS:%=%/dep) $(HEADERLINKS)
 	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
 	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
 %/install.man:
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+%/install.data:
 	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
 	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
 %/install.merge:
@@ -354,7 +353,7 @@ $(SUBDIRS:%=$(CURDIR)/%) $(DIRS2):
 
 
 Makefile.depend:
-	echo -n >Makefile.depend
+	cat /dev/null >Makefile.depend
 
 # The automatic dependency generation is a pain in the butt and
 # totally unnecessary for people just installing the distributed code,

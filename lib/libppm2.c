@@ -20,20 +20,25 @@ static void ppm_writeppmrowraw ARGS((FILE* file, pixel* pixelrow, int cols, pixv
 
 
 void
-ppm_writeppminit(FILE* file, int cols, int rows, pixval maxval, 
-                 int forceplain) {
+ppm_writeppminit(FILE*  const fileP, 
+                 int    const cols, 
+                 int    const rows, 
+                 pixval const maxval, 
+                 int    const forceplain) {
 
-    if (maxval > PPM_OVERALLMAXVAL && !forceplain) 
-        pm_error("too-large maxval passed to ppm_writeppminit(): %d.\n"
+    bool const plainFormat = forceplain || pm_plain_output;
+
+    if (maxval > PPM_OVERALLMAXVAL && !plainFormat) 
+        pm_error("too-large maxval passed to ppm_writeppminit(): %d."
                  "Maximum allowed by the PPM format is %d.",
                  maxval, PPM_OVERALLMAXVAL);
 
-	fprintf(file, "%c%c\n%d %d\n%d\n", 
+	fprintf(fileP, "%c%c\n%d %d\n%d\n", 
             PPM_MAGIC1, 
-            forceplain || maxval >= 1<<16 ? PPM_MAGIC2 : RPPM_MAGIC2, 
+            plainFormat || maxval >= 1<<16 ? PPM_MAGIC2 : RPPM_MAGIC2, 
             cols, rows, maxval );
 #ifdef VMS
-    if (!forceplain)
+    if (!plainFormat)
         set_outfile_binary();
 #endif
 }
@@ -121,24 +126,20 @@ ppm_writeppmrowplain(FILE *file, pixel *pixelrow, int cols, pixval maxval ) {
 	(void) putc( '\n', file );
     }
 
-#if __STDC__
 void
-ppm_writeppmrow( FILE* file, pixel* pixelrow, int cols, pixval maxval, int forceplain )
-#else /*__STDC__*/
-void
-ppm_writeppmrow( file, pixelrow, cols, maxval, forceplain )
-    FILE* file;
-    pixel* pixelrow;
-    int cols;
-    pixval maxval;
-    int forceplain;
-#endif /*__STDC__*/
-    {
-    if (forceplain || maxval >= 1<<16) 
-        ppm_writeppmrowplain( file, pixelrow, cols, maxval );
+ppm_writeppmrow(FILE *  const fileP, 
+                pixel * const pixelrow, 
+                int     const cols, 
+                pixval  const maxval, 
+                int     const forceplain ) {
+
+    if (forceplain || pm_plain_output || maxval >= 1<<16) 
+        ppm_writeppmrowplain(fileP, pixelrow, cols, maxval);
     else 
-        ppm_writeppmrowraw( file, pixelrow, cols, maxval );
-    }
+        ppm_writeppmrowraw(fileP, pixelrow, cols, maxval);
+}
+
+
 
 #if __STDC__
 void

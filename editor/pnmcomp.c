@@ -14,8 +14,8 @@
 #include "pnm.h"
 #include "shhopt.h"
 
-enum horizPos {LEFT, CENTER, RIGHT, NOHORIZ};
-enum vertPos {TOP, MIDDLE, BOTTOM, NOVERT};
+enum horizPos {BEYONDLEFT, LEFT, CENTER, RIGHT, BEYONDRIGHT};
+enum vertPos {ABOVE, TOP, MIDDLE, BOTTOM, BELOW};
 
 
 struct cmdlineInfo {
@@ -91,36 +91,41 @@ parseCommandLine ( int argc, char ** argv,
     if (!alphaSpec)
         cmdlineP->alphaFilespec = NULL;
 
-    if (xoffSpec & alignSpec)
-        pm_error("You can't specify both xoff and align options");
-    if (yoffSpec & valignSpec)
-        pm_error("You can't specify both yoff and valign options");
-
     if (alignSpec) {
-        if (strcasecmp(align, "LEFT") == 0)
+        if (strcasecmp(align, "BEYONDLEFT") == 0)
+            cmdlineP->align = BEYONDLEFT;
+        else if (strcasecmp(align, "LEFT") == 0)
             cmdlineP->align = LEFT;
         else if (strcasecmp(align, "CENTER") == 0)
             cmdlineP->align = CENTER;
         else if (strcasecmp(align, "RIGHT") == 0)
             cmdlineP->align = RIGHT;
+        else if (strcasecmp(align, "BEYONDRIGHT") == 0)
+            cmdlineP->align = BEYONDRIGHT;
         else
             pm_error("Invalid value for align option: '%s'.  Only LEFT, "
-                     "RIGHT, and CENTER are valid.", align);
+                     "RIGHT, CENTER, BEYONDLEFT, and BEYONDRIGHT are valid.", 
+                     align);
     } else 
-        cmdlineP->align = NOHORIZ;
+        cmdlineP->align = LEFT;
 
     if (valignSpec) {
-        if (strcasecmp(valign, "TOP") == 0)
+        if (strcasecmp(valign, "ABOVE") == 0)
+            cmdlineP->valign = ABOVE;
+        else if (strcasecmp(valign, "TOP") == 0)
             cmdlineP->valign = TOP;
         else if (strcasecmp(valign, "MIDDLE") == 0)
             cmdlineP->valign = MIDDLE;
         else if (strcasecmp(valign, "BOTTOM") == 0)
             cmdlineP->valign = BOTTOM;
+        else if (strcasecmp(valign, "BELOW") == 0)
+            cmdlineP->valign = BELOW;
         else
             pm_error("Invalid value for valign option: '%s'.  Only TOP, "
-                     "BOTTOM, and MIDDLE are valid.", align);
+                     "BOTTOM, MIDDLE, ABOVE, and BELOW are valid.", 
+                     align);
     } else 
-        cmdlineP->valign = NOVERT;
+        cmdlineP->valign = TOP;
 
     if (opacitySpec) {
         if (cmdlineP->opacity < 0)
@@ -156,8 +161,45 @@ parseCommandLine ( int argc, char ** argv,
 
 
 static void
-computeOverlayPosition(const int cols, const int rows,
-                       const int imageCols, const int imageRows,
+warnOutOfFrame( int const originLeft,
+                int const originTop, 
+                int const overCols,
+                int const overRows,
+                int const underCols,
+                int const underRows ) {
+    if (originLeft >= underCols)
+        pm_message("WARNING: the overlay is entirely off the right edge "
+                   "of the underlying image.  "
+                   "It will not be visible in the result.  The horizontal "
+                   "overlay position you selected is %d, "
+                   "and the underlying image "
+                   "is only %d pixels wide.", originLeft, underCols );
+    else if (originLeft + overCols <= 0)
+        pm_message("WARNING: the overlay is entirely off the left edge "
+                   "of the underlying image.  "
+                   "It will not be visible in the result.  The horizontal "
+                   "overlay position you selected is %d and the overlay is "
+                   "only %d pixels wide.", originLeft, overCols);
+    else if (originTop >= underRows)
+        pm_message("WARNING: the overlay is entirely off the bottom edge "
+                   "of the underlying image.  "
+                   "It will not be visible in the result.  The vertical "
+                   "overlay position you selected is %d, "
+                   "and the underlying image "
+                   "is only %d pixels high.", originTop, underRows );
+    else if (originTop + overRows <= 0)
+        pm_message("WARNING: the overlay is entirely off the top edge "
+                   "of the underlying image.  "
+                   "It will not be visible in the result.  The vertical "
+                   "overlay position you selected is %d and the overlay is "
+                   "only %d pixels high.", originTop, overRows);
+}
+
+
+
+static void
+computeOverlayPosition(const int underCols, const int underRows,
+                       const int overCols, const int overRows,
                        const struct cmdlineInfo cmdline, 
                        int * const originLeftP,
                        int * const originTopP) {
@@ -169,35 +211,27 @@ computeOverlayPosition(const int cols, const int rows,
    be negative or > image width).  That means not all of the overlay image
    actually gets used.  In fact, there may be no overlap at all.
 -----------------------------------------------------------------------------*/
+    int xalign, yalign;
 
     switch (cmdline.align) {
-    case NOHORIZ:
-        *originLeftP = cmdline.xoff;
-        break;
-    case LEFT:
-        *originLeftP = 0;
-        break;
-    case RIGHT:
-        *originLeftP = cols-imageCols;
-        break;
-    case CENTER:
-        *originLeftP = (cols-imageCols)/2;
-        break;
+    case BEYONDLEFT:  xalign = -overCols;              break;
+    case LEFT:        xalign = 0;                      break;
+    case CENTER:      xalign = (underCols-overCols)/2; break;
+    case RIGHT:       xalign = underCols - overCols;   break;
+    case BEYONDRIGHT: xalign = underCols;              break;
     }
     switch (cmdline.valign) {
-    case NOVERT:
-        *originTopP = cmdline.yoff;
-        break;
-    case TOP:
-        *originTopP = 0;
-        break;
-    case BOTTOM:
-        *originTopP = rows-imageRows;
-        break;
-    case MIDDLE:
-        *originTopP = (rows-imageRows)/2;
-        break;
+    case ABOVE:       yalign = -overRows;              break;
+    case TOP:         yalign = 0;                      break;
+    case MIDDLE:      yalign = (underRows-overRows)/2; break;
+    case BOTTOM:      yalign = underRows - overRows;   break;
+    case BELOW:       yalign = underRows;              break;
     }
+    *originLeftP = xalign + cmdline.xoff;
+    *originTopP  = yalign + cmdline.yoff;
+
+    warnOutOfFrame( *originLeftP, *originTopP, 
+                    overCols, overRows, underCols, underRows );    
 }
 
 
@@ -324,7 +358,6 @@ main(int argc, char *argv[]) {
                 pnm_readpnm(fp, &imageCols, &imageRows, &imageMax, &imageType);
             pm_close(fp);
         }
-
         if (cmdline.alphaFilespec) {
             /* Read the alpha mask file into 'alpha' */
             FILE *fp = pm_openr(cmdline.alphaFilespec);

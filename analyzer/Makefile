@@ -17,16 +17,16 @@ include $(BUILDDIR)/Makefile.config
 PORTBINARIES = pamfile pamslice pgmhist pnmhistmap ppmhist
 MATHBINARIES = pgmtexture pnmpsnr
 
-# We don't include programs that have special library dependencies in the
-# merge scheme, because we don't want those dependencies to prevent us
-# from building all the other programs.
-
 BINARIES = $(PORTBINARIES) $(MATHBINARIES)
 
 OBJECTS = $(BINARIES:%=%.o)
 
+# We don't include programs that have special library dependencies in the
+# merge scheme, because we don't want those dependencies to prevent us
+# from building all the other programs.
+
 MERGEBINARIES = $(BINARIES)
-MERGE_OBJECTS = $(BINARIES:%=%.o2)
+MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2)
 
 .PHONY: all
 all: $(BINARIES)

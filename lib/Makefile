@@ -39,7 +39,7 @@ INTERFACE_HEADERS =  pm.h pbm.h bitio.h pbmfont.h \
 	pgm.h ppm.h ppm.h ppmcmap.h ppmfloyd.h colorname.h \
 	pnm.h pam.h pammap.h util/shhopt.h util/nstring.h
 
-DATAFILE = rgb.txt
+DATAFILES = rgb.txt
 
 HEADERLINKS = pm_config.h version.h compile.h shhopt.h
 
@@ -95,7 +95,7 @@ ifeq ($(NETPBMLIBTYPE),unixshared)
 libnetpbm.$(NETPBMLIBSUFFIX): $(SONAME)
 	rm -f $@
 	$(SYMLINK) $< $@
-# The $(SONAME) link is only needed to test the programs without
+# The $(SONAME) link is needed only to test the programs without
 # installing the libraries (in that case, you also need to direct the 
 # dynamic linker to the source directories, e.g. set LD_LIBRARY_PATH).
 $(SONAME): libnetpbm.$(NETPBMLIBSUFFIX).$(MAJ).$(MIN)
@@ -103,7 +103,7 @@ $(SONAME): libnetpbm.$(NETPBMLIBSUFFIX).$(MAJ).$(MIN)
 	$(SYMLINK) $< $@
 libnetpbm.$(NETPBMLIBSUFFIX).$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBOBJECTS_X)
 	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
-          -lc $(LADD)
+          $(SHLIB_CLIB) $(LADD)
 endif
 
 ifeq ($(NETPBMLIBTYPE),dll)

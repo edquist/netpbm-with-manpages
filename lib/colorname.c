@@ -18,6 +18,8 @@
 #include <stdlib.h>
 #include "colorname.h"
 
+static int lineNo;
+
 void 
 pm_canonstr(char * const str) {
 
@@ -72,6 +74,7 @@ pm_openColornameFile(const int must_open) {
                      "per the %s environment variable.",
                      rgbdef, RGBENV);
     }
+    lineNo = 0;
     return(f);
 }
 
@@ -90,11 +93,9 @@ pm_colorget(FILE * const f) {
     static char colorname[200];
     bool gotOne;
     bool eof;
-    unsigned int lineNo;
     struct colorfile_entry retval;
     char * rc;
     
-    lineNo = 0;
     gotOne = FALSE;  /* initial value */
     eof = FALSE;
     while (!gotOne && !eof) {

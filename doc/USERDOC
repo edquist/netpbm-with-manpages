@@ -36,6 +36,10 @@ all the other pages), or
 
   man netpbm pnmtogif
 
+or 
+
+  man pnmtogif
+
 to go straight to the Pnmtogif documentation.
 
 Installnetpbm normally installs Manweb and the netpbm.url file that

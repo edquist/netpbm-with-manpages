@@ -22,10 +22,6 @@ PORTBINARIES = pamarith pamchannel pamendian  pamstack pnmdepth pnmsplit
 
 MATHBINARIES = pnmcolormap 
 
-# We don't include programs that have special library dependencies in the
-# merge scheme, because we don't want those dependencies to prevent us
-# from building all the other programs.
-
 BINARIES = $(PORTBINARIES) $(MATHBINARIES)
 
 ifneq ($(LINUXSVGALIB),NONE)
@@ -36,7 +32,12 @@ SCRIPTS = ppmtomap
 
 OBJECTS = $(BINARIES:%=%.o)
 
-MERGE_OBJECTS = $(BINARIES:%=%.o2)
+# We don't include programs that have special library dependencies in the
+# merge scheme, because we don't want those dependencies to prevent us
+# from building all the other programs.
+
+MERGEBINARIES = $(BINARIES)
+MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2)
 
 .PHONY: all
 all: $(BINARIES)

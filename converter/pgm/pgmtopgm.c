@@ -22,6 +22,9 @@ main(int argc, char *argv[]) {
     gray* grayrow;
     
     pgm_init(&argc, argv);
+    
+    if (argc-1 != 0)
+        pm_error("Program takes no arguments.  Input is from Standard Input");
 
     pgm_readpgminit(stdin, &cols, &rows, &maxval, &format);
 
