@@ -45,7 +45,7 @@ parseCommandLine(int argc, char ** const argv,
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
-    optEntry *option_def = malloc(100*sizeof(optStruct));
+    optEntry *option_def = malloc(100*sizeof(optEntry));
         /* Instructions to OptParseOptions2 on how to parse our options.
          */
     optStruct3 opt;

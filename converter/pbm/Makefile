@@ -47,3 +47,9 @@ thinkjettopbm.c1:%.c1:%.l
 	$(LEX) -t $< >$(notdir $@)
 thinkjettopbm.c:%.c:%.c1 $(SRCDIR)/lib/util/lexheader
 	cat $(SRCDIR)/lib/util/lexheader $< >$@
+
+clean: localclean
+.PHONY: localclean
+localclean:
+	-rm -f thinkjettopbm.c
+

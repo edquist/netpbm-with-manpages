@@ -22,6 +22,14 @@
  *==============*/
 
 #define _XOPEN_SOURCE  /* Make sure stdio.h contains pclose() */
+#define __EXTENSIONS__
+  /* __EXTENSIONS__ is for a broken Sun C library (uname SunOS kosh 5.8 
+     generic_108528-16 sun4u sparc).  When you define _XOPEN_SOURCE,
+     it's vnode.h and resource.h fail to define some data types that they
+     need (e.g. timestruct_t).  But with __EXTENSIONS__, they declare the
+     needed types anyway.  Our #include <sys/socket.h> causes the broken
+     header files to get included.
+  */
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/times.h>

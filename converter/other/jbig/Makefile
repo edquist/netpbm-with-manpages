@@ -20,6 +20,12 @@ ifneq ($(JBIGHDR_DIR),NONE)
   endif
 endif
 
+ifeq ($(JBIGLIB),$(BUILDDIR)/$(SUBDIR)/libjbig.a)
+  JBIGLIB_DEP = $(JBIGLIB)
+else
+  # It's not our internal version; user's on his own to make sure it's built
+endif
+
 OBJECTS = $(BINARIES:%=%.o) $(LIBJBIG_OBJECTS)
 
 all: $(BINARIES)
@@ -34,7 +40,7 @@ $(BINARIES): %: %.o $(JBIGLIB_DEP) $(NETPBMLIB) $(LIBOPT) $(JBIGLIB)
 	  $(RPATH) $(LADD)
 
 
-$(BUILDDIR)/converter/other/jbig/libjbig.a: $(LIBJBIG_OBJECTS)
+$(BUILDDIR)/$(SUBDIR)/libjbig.a: $(LIBJBIG_OBJECTS)
 	$(AR) -rc $@ $^
 	$(RANLIB) $@
 

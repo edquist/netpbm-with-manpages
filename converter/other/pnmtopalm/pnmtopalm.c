@@ -39,7 +39,7 @@ parseCommandLine(int argc, char ** argv,
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
     optStruct3 opt;  /* set by OPTENT3 */
-    optEntry *option_def = malloc(100*sizeof(optStruct));
+    optEntry *option_def = malloc(100*sizeof(optEntry));
     unsigned int option_def_index;
 
     unsigned int transSpec, depthSpec, maxdepthSpec;

@@ -340,7 +340,7 @@ pm_init(const char * const progname, unsigned int const flags) {
 
 static void
 showVersion(void) {
-    pm_message( "Using libpbm from Netpbm Version: %s", NETPBM_VERSION );
+    pm_message( "Using libnetpbm from Netpbm Version: %s", NETPBM_VERSION );
 #if defined(COMPILE_TIME) && defined(COMPILED_BY)
     pm_message( "Compiled %s by user \"%s\"",
                 COMPILE_TIME, COMPILED_BY );

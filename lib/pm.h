@@ -65,7 +65,7 @@
 #define ARGS(alist) alist
 
 
-int pm_plain_output;
+extern int pm_plain_output;
     /* Output functions are to produce plain (as opposed to raw) format
        regardless of their 'plainformat' arguments.
     */

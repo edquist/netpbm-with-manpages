@@ -764,6 +764,20 @@ pnm_YCbCrtuple(const tuple tuple,
     const int blu = tuple[PAM_BLU_PLANE];
     
     *YP  = (+ PPM_LUMINR * red + PPM_LUMING * grn + PPM_LUMINB * blu);
-    *CbP = (- 0.1687 * red - 0.3312 * grn + 0.5000 * blu);
-    *CrP = (+ 0.5000 * red - 0.4183 * grn - 0.0816 * blu);
+    *CbP = (- 0.16874 * red - 0.33126 * grn + 0.50000 * blu);
+    *CrP = (+ 0.50000 * red - 0.41869 * grn - 0.08131 * blu);
 }
+
+
+void 
+pnm_YCbCr_to_rgbtuple(tuple  const tuple,
+                      double const Y,
+                      double const Cb, 
+                      double const Cr) {
+
+    tuple[PAM_RED_PLANE] = Y + 1.4022 * Cr + .5;
+    tuple[PAM_GRN_PLANE] = Y - 0.7145 * Cr - 0.3456 * Cb + .5;
+    tuple[PAM_BLU_PLANE] = Y + 1.7710 * Cb + .5;
+}
+
+

@@ -21,8 +21,11 @@
 ** other special, indirect and consequential damages.
 */
 
+#define _XOPEN_SOURCE    /* Make sure stdio.h contains fileno() */
+
 #include "pnm.h"
 #include "shhopt.h"
+#include <stdio.h>
 #include <fcntl.h>
 #ifdef VMS
 #ifdef SYSV
@@ -599,6 +602,56 @@ computeRasterParm(int              const cols,
 
 
 
+static void
+createTiffGenerator(int          const ofd, 
+                    const char * const outfileName,
+                    TIFF **      const tifP) {
+
+    int rc;
+
+    /* Before 10.12 (November 2002), we set O_NONBLOCK here:
+
+       fcntl( 1, F_SETFL, O_NONBLOCK ) ; 
+   
+       I have no idea why.  The comment attached said, 
+
+         acooke dec99 - otherwise blocks on read inside 
+         next line (Linux i386) 
+    */
+    
+    /* TIFF library does not give meaningful error message for the common
+       error of supplying an non-seekable file for the output file.  So we
+       check for that first.
+    */
+
+    lseek(ofd, 0, SEEK_SET);
+
+    rc = write(ofd, "test", strlen("test"));
+    if (rc < 1)
+        pm_error("Unable to write to output file (%s).  "
+                 "Test write failed with errno %d (%s)", 
+                 outfileName, errno, strerror(errno));
+    else {
+        int rc;
+        
+        rc = lseek(ofd, 0, SEEK_SET);
+            
+        if (rc < 0)
+            pm_error("Output file (%s) is not seekable.  lseek() returned "
+                     "errno %d (%s).  "
+                     "The TIFF library can write only to "
+                     "a seekable file.", 
+                     outfileName, errno, strerror(errno));
+        else {
+            *tifP = TIFFFdOpen( ofd, outfileName, "w" );
+            if ( *tifP == NULL )
+                pm_error( "error opening standard output as TIFF file" );
+        }
+    }
+}
+
+
+
 int
 main(int argc, char *argv[]) {
     struct cmdline_info cmdline;
@@ -610,7 +663,7 @@ main(int argc, char *argv[]) {
     int cols, rows, format, colors, i;
     xelval maxval;  /* maxval of PNM input */
     int grayscale;
-    TIFF* tif;
+    TIFF* tifP;
     unsigned short photometric;
     unsigned short rowsperstrip;
     unsigned short samplesperpixel;
@@ -642,14 +695,7 @@ main(int argc, char *argv[]) {
 
     pm_seek(ifp, rasterPos);  /* Go back to beginning of raster */
 
-    /* Open output file. */
-    fcntl( 1, F_SETFL, O_NONBLOCK ) ; 
-      /* acooke dec99 - otherwise blocks on read inside 
-         next line (Linux i386) 
-         */
-    tif = TIFFFdOpen( 1, "Standard Output", "w" );
-    if ( tif == NULL )
-        pm_error( "error opening standard output as TIFF file" );
+    createTiffGenerator(fileno(stdout), "Standard Output", &tifP);
 
     /* Figure out TIFF parameters. */
 
@@ -664,28 +710,28 @@ main(int argc, char *argv[]) {
     tiff_maxval = pm_bitstomaxval( bitspersample );
 
     /* Set TIFF parameters. */
-    TIFFSetField( tif, TIFFTAG_IMAGEWIDTH, cols );
-    TIFFSetField( tif, TIFFTAG_IMAGELENGTH, rows );
-    TIFFSetField( tif, TIFFTAG_BITSPERSAMPLE, bitspersample );
-    TIFFSetField( tif, TIFFTAG_ORIENTATION, ORIENTATION_TOPLEFT );
-    TIFFSetField( tif, TIFFTAG_COMPRESSION, cmdline.compression );
+    TIFFSetField( tifP, TIFFTAG_IMAGEWIDTH, cols );
+    TIFFSetField( tifP, TIFFTAG_IMAGELENGTH, rows );
+    TIFFSetField( tifP, TIFFTAG_BITSPERSAMPLE, bitspersample );
+    TIFFSetField( tifP, TIFFTAG_ORIENTATION, ORIENTATION_TOPLEFT );
+    TIFFSetField( tifP, TIFFTAG_COMPRESSION, cmdline.compression );
     if (cmdline.compression == COMPRESSION_CCITTFAX3 && cmdline.g3options != 0)
-        TIFFSetField( tif, TIFFTAG_GROUP3OPTIONS, cmdline.g3options );
+        TIFFSetField( tifP, TIFFTAG_GROUP3OPTIONS, cmdline.g3options );
     if ( cmdline.compression == COMPRESSION_LZW && cmdline.predictor != -1 )
-        TIFFSetField( tif, TIFFTAG_PREDICTOR, cmdline.predictor );
-    TIFFSetField( tif, TIFFTAG_PHOTOMETRIC, photometric );
-    TIFFSetField( tif, TIFFTAG_FILLORDER, cmdline.fillorder );
-    TIFFSetField( tif, TIFFTAG_DOCUMENTNAME, inf );
-    TIFFSetField( tif, TIFFTAG_IMAGEDESCRIPTION, "converted PNM file" );
-    TIFFSetField( tif, TIFFTAG_SAMPLESPERPIXEL, samplesperpixel );
-    TIFFSetField( tif, TIFFTAG_ROWSPERSTRIP, rowsperstrip );
+        TIFFSetField( tifP, TIFFTAG_PREDICTOR, cmdline.predictor );
+    TIFFSetField( tifP, TIFFTAG_PHOTOMETRIC, photometric );
+    TIFFSetField( tifP, TIFFTAG_FILLORDER, cmdline.fillorder );
+    TIFFSetField( tifP, TIFFTAG_DOCUMENTNAME, inf );
+    TIFFSetField( tifP, TIFFTAG_IMAGEDESCRIPTION, "converted PNM file" );
+    TIFFSetField( tifP, TIFFTAG_SAMPLESPERPIXEL, samplesperpixel );
+    TIFFSetField( tifP, TIFFTAG_ROWSPERSTRIP, rowsperstrip );
     if ( cmdline.xresolution != -1 )
-        TIFFSetField( tif, TIFFTAG_XRESOLUTION, cmdline.xresolution );
+        TIFFSetField( tifP, TIFFTAG_XRESOLUTION, cmdline.xresolution );
     if ( cmdline.yresolution != -1 )
-        TIFFSetField( tif, TIFFTAG_YRESOLUTION, cmdline.yresolution );
-    TIFFSetField( tif, TIFFTAG_RESOLUTIONUNIT, RESUNIT_INCH);
-    /* TIFFSetField( tif, TIFFTAG_STRIPBYTECOUNTS, rows / rowsperstrip ); */
-    TIFFSetField( tif, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG );
+        TIFFSetField( tifP, TIFFTAG_YRESOLUTION, cmdline.yresolution );
+    TIFFSetField( tifP, TIFFTAG_RESOLUTIONUNIT, RESUNIT_INCH);
+    /* TIFFSetField( tifP, TIFFTAG_STRIPBYTECOUNTS, rows / rowsperstrip ); */
+    TIFFSetField( tifP, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG );
 
     if (!chv)
         cht = NULL;
@@ -700,22 +746,21 @@ main(int argc, char *argv[]) {
         for (i = colors; i < (1 << bitspersample); ++i) {
             red[i] = grn[i] = blu[i] = 0;
         }
-        TIFFSetField( tif, TIFFTAG_COLORMAP, red, grn, blu );
+        TIFFSetField( tifP, TIFFTAG_COLORMAP, red, grn, blu );
 
         /* Convert color vector to color hash table, for fast lookup. */
         cht = ppm_colorhisttocolorhash( chv, colors );
         ppm_freecolorhist( chv );
     }
 
-    writeScanLines(ifp, tif, cht, format, cols, rows, maxval, 
+    writeScanLines(ifp, tifP, cht, format, cols, rows, maxval, 
                    tiff_maxval, bitspersample, photometric, bytesperrow, 
                    grayscale, cmdline.fillorder);
 
-    TIFFFlushData(tif);
-    TIFFClose(tif);
+    TIFFFlushData(tifP);
+    TIFFClose(tifP);
 
     pm_close(ifp);
 
     exit(0);
 }
-

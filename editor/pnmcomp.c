@@ -49,7 +49,7 @@ parseCommandLine ( int argc, char ** argv,
    Note that the strings we return are stored in the storage that
    was passed to us as the argv array.  We also trash *argv.
 -----------------------------------------------------------------------------*/
-    optEntry *option_def = malloc( 100*sizeof( optEntry ) );
+    optEntry *option_def = malloc(100*sizeof(optEntry));
         /* Instructions to optParseOptions3 on how to parse our options.
          */
     optStruct3 opt;

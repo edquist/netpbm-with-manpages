@@ -365,6 +365,7 @@ parse_filepath(const char * const filepath,
 static void
 processOneLibrary(const char * const filepath, 
                   bool         const runtime, 
+                  char *       const options,
                   bool *       const errorP) {
 /*----------------------------------------------------------------------------
    Process the library with filepath 'filepath' and write the resulting
@@ -390,17 +391,17 @@ processOneLibrary(const char * const filepath,
         if (!*errorP) {
             if (valid_library) {
                 if (strlen(directory) == 0)
-                    fprintf(stdout, "-L. -l%s ", libname);
+                    sprintf(options, "-L. -l%s ", libname);
                 else {
                     if (runtime && !staticlib)
-                        fprintf(stdout, "-L%s -l%s -R%s ", 
+                        sprintf(options, "-L%s -l%s -R%s ", 
                                 directory, libname, directory);
                     else
-                        fprintf(stdout, "-L%s -l%s ", directory, libname);
+                        sprintf(options, "-L%s -l%s ", directory, libname);
                 }
                 free(libname);
             } else
-                fprintf(stdout, "%s ", filepath);
+                sprintf(options, "%s ", filepath);
         }
         free(directory); 
         free(filename);
@@ -416,21 +417,38 @@ main(int argc, char **argv) {
     bool runtime;  /* -runtime option has been seen */
     int retval;
     unsigned int arg;  /* Index into argv[] of argument we're processing */
+    char outputLine[1024];
 
-    runtime = FALSE;
+    strcpy(outputLine, "");  /* initial value */
+    runtime = FALSE;  /* initial value */
     error = FALSE;  /* no error yet */
     for (arg = 1; arg < argc && !error; arg++) {
         if (strcmp(argv[arg], "-runtime") == 0)
             runtime = TRUE;
-        else 
-            processOneLibrary(argv[arg], runtime, &error);
+        else {
+            if (strlen(argv[arg]) > 200)
+                error = TRUE;
+            else {
+                char options[1024];
+                processOneLibrary(argv[arg], runtime, options, &error);
+                if (strlen(outputLine) + strlen(options) + 1 > 
+                    sizeof(outputLine))
+                    error = TRUE;
+                else
+                    strcat(outputLine, options);
+            }
+        }
     }
     if (error) {
         fprintf(stderr, "serious libopt error prevented parsing library "
                 "names.  Invalid input to libopt is NOT the problem.\n");
         retval = 10;
-    } else 
+    } else {
+        fputs(outputLine, stdout);
+        fprintf(stderr, "libopt results: '%s'\n", outputLine);
         retval = 0;
-
+    }
     return retval;
 }
+
+

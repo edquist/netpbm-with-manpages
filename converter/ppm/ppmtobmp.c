@@ -82,7 +82,7 @@ parse_command_line(int argc, char ** argv,
    sometimes, one of these strings is actually just a suffix of an entry
    in argv!
 -----------------------------------------------------------------------------*/
-    optEntry *option_def = malloc(100*sizeof(optStruct));
+    optEntry *option_def = malloc(100*sizeof(optEntry));
         /* Instructions to OptParseOptions3 on how to parse our options.
          */
     optStruct3 opt;
@@ -586,7 +586,7 @@ choose_colortype_bpp(const struct cmdline_info cmdline,
 int
 main(int argc, char **argv)
 {
-        FILE *ifp = stdin;
+        FILE *ifp;
 
         int rows;
         int cols;

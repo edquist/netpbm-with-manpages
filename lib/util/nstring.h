@@ -31,14 +31,26 @@
    The const is more correct.  
 
    strfree() is strictly a Netpbm invention, to allow proper type checking
-   when freeing storage allocated by the Neptbm asprintf().
+   when freeing storage allocated by the Netpbm asprintfN().
 */
 
-int snprintfN(char *, size_t, const char *, /*args*/ ...);
+int snprintfN(char *, size_t, const char *, /*args*/ ...)
+#ifdef __GNUC__
+  __attribute__ ((format (printf, 3, 4)))
+#endif
+;
 int vsnprintfN(char *, size_t, const char *, va_list);
-int asprintfN(const char **ptr, const char *fmt, /*args*/ ...);
+int asprintfN(const char **ptr, const char *fmt, /*args*/ ...)
+#ifdef __GNUC__
+  __attribute__ ((format (printf, 2, 3)))
+#endif
+;
 int vasprintfN(const char **ptr, const char *fmt, va_list ap);
-int asnprintfN(const char **ptr, size_t str_m, const char *fmt, ...);
+int asnprintfN(const char **ptr, size_t str_m, const char *fmt, ...)
+#ifdef __GNUC__
+  __attribute__ ((format (printf, 3, 4)))
+#endif
+;
 int vasnprintfN(const char **ptr, size_t str_m, const char *fmt, va_list ap);
 void strfree(const char * const string);
 #endif

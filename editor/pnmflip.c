@@ -84,7 +84,7 @@ parseCommandLine(int argc, char ** const argv,
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
-    optEntry *option_def = malloc(100*sizeof(optStruct));
+    optEntry *option_def = malloc(100*sizeof(optEntry));
         /* Instructions to OptParseOptions3 on how to parse our options.
          */
     optStruct3 opt;
@@ -319,7 +319,7 @@ optimalSegmentSize(struct xformMatrix  const xform,
    process should expect to be able to use.
 
    'pageSize' is the size of a page in bytes.  A page means the unit that
-   is paged in in or out.
+   is paged in or out.
    
    'outputCols' is the number of columns in each row of the output array.
 
@@ -399,7 +399,7 @@ transformNonPbm( FILE * const ifP,
     if (segmentSize < cols)
         imagepos = pm_tell(ifP);
 
-    for ( startCol = 0; startCol < cols; startCol += segmentSize) {
+    for (startCol = 0; startCol < cols; startCol += segmentSize) {
         /* Do one set of columns which is small enough not to cause
            page thrashing.
         */
@@ -414,58 +414,68 @@ transformNonPbm( FILE * const ifP,
             /* Go back to read from Row 0 again */
             pm_seek(ifP, imagepos);
 
-        for ( row = 0; row < rows; ++row ) {
+        for (row = 0; row < rows; ++row) {
             unsigned int col;
-            pnm_readpnmrow( ifP, xelrow, cols, maxval, format );
+            pnm_readpnmrow(ifP, xelrow, cols, maxval, format);
 
-            for ( col = startCol; col < endCol; ++col ) {
+            for (col = startCol; col < endCol; ++col) {
                 int newcol, newrow;
-                transformPoint( col, newcols, row, newrows, xform,
-                                &newcol, &newrow );
+                transformPoint(col, newcols, row, newrows, xform,
+                               &newcol, &newrow);
                 newxels[newrow][newcol] = xelrow[col];
             }
         }
     }
     
-    pnm_writepnm( stdout, newxels, newcols, newrows, maxval, format, 0 );
+    pnm_writepnm(stdout, newxels, newcols, newrows, maxval, format, 0);
     
-    pnm_freearray( newxels, newrows);
-    pnm_freerow( xelrow );
+    pnm_freearray(newxels, newrows);
+    pnm_freerow(xelrow);
 }
 
 
 
 static void
-transformPbm( FILE * const ifP, int const rows, int const cols, 
-              int const newrows, int const newcols, int const format,
-              struct xformMatrix const xform ) { 
+transformPbm(FILE * const ifP, int const rows, int const cols, 
+             int const newrows, int const newcols, int const format,
+             struct xformMatrix const xform) { 
 /*----------------------------------------------------------------------------
    This is the same as transformNonPbm, except that it uses less 
-   memory, since the PBM buffer format uses one byte per pixel instead
-   of twelve.
+   memory, since the PBM buffer format uses one bit per pixel instead
+   of twelve bytes
 -----------------------------------------------------------------------------*/
     bit* bitrow;
     bit** newbits;
     int row;
             
-    bitrow = pbm_allocrow( cols );
-    newbits = pbm_allocarray( newcols, newrows );
+    bitrow = pbm_allocrow(cols);
+    newbits = pbm_allocarray(pbm_packed_bytes(newcols), newrows);
             
-    for ( row = 0; row < rows; ++row ) {
+    /* Initialize entire array to zeroes.  One bits will be or'ed in later */
+    for (row = 0; row < newrows; ++row) {
+        int col;
+        for (col = 0; col < pbm_packed_bytes(newcols); ++col) 
+             newbits[row][col] = 0; 
+    }
+     
+    for (row = 0; row < rows; ++row) {
         int col;
         pbm_readpbmrow( ifP, bitrow, cols, format );
-        for ( col = 0; col < cols; ++col ) {
+        for (col = 0; col < cols; ++col) {
             int newcol, newrow;
-            transformPoint( col, newcols, row, newrows, xform,
-                            &newcol, &newrow );
-            newbits[newrow][newcol] = bitrow[col];
-        }
+            transformPoint(col, newcols, row, newrows, xform,
+                           &newcol, &newrow);
+            newbits[newrow][newcol/8] |= bitrow[col] << (7 - newcol % 8);
+                /* Use of "|=" patterned after pbm_readpbmrow_packed. */
+         }
     }
-            
-    pbm_writepbm( stdout, newbits, newcols, newrows, 0 );
-            
-    pbm_freearray( newbits, newrows);
-    pbm_freerow( bitrow );
+    
+    pbm_writepbminit(stdout, newcols, newrows, 0);
+    for (row = 0; row < newrows; ++row)
+        pbm_writepbmrow_packed(stdout, newbits[row], newcols, 0);
+    
+    pbm_freearray(newbits, newrows);
+    pbm_freerow(bitrow);
 }
 
 

@@ -4,6 +4,14 @@
   Use Ghostscript to convert a Postscript file into a PBM, PGM, or PNM
   file.
 
+  Implementation note: This program feeds the input file to Ghostcript
+  directly (with possible statements preceding it), and uses
+  Ghostscript's PNM output device drivers.  As an alternative,
+  Ghostscript also comes with the Postscript program pstoppm.ps which
+  we could run and it would read the input file and produce PNM
+  output.  It isn't clear to me what pstoppm.ps adds to what you get
+  from just feeding your input directly to Ghostscript as the main program.
+
 -----------------------------------------------------------------------------*/
 
 #define _BSD_SOURCE 1   /* Make sure strdup() is in string.h */
@@ -564,7 +572,6 @@ execGhostscript(int const inputPipeFd,
     asprintfN(&ropt, "-r%dx%d", xres, yres);
 
     if (verbose) {
-        pm_message("about to message");
         pm_message("execing '%s' with args '%s' (arg 0), "
                    "'%s', '%s', '%s', '%s', '%s', '%s', '%s'",
                    ghostscriptProg, arg0,

@@ -33,8 +33,8 @@
 #include <string.h>
 #include <errno.h>
 #include <unistd.h>
-#include <getopt.h>
 #include "pbm.h"
+#include "shhopt.h"
 
 #define YY_NO_UNPUT
 
@@ -43,6 +43,17 @@ static int yywrap(void);
 /* This works, but generates a warning 
 static void yyrestart(FILE*);
 */
+
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    const char *inputFilespec;  /* Filespec of input file */
+
+    unsigned int debug;
+};
+
+
 
 struct RowInfo {
     int     length;    /* length, in bytes */
@@ -56,7 +67,6 @@ static struct RowInfo *rows;
 
 static int column;
 
-const char *progname;
 int debugFlag;
 static void debug (const char *format, ...);
 
@@ -116,45 +126,62 @@ DIG             [0-9]
 
 %%
 
+static void
+parseCommandLine(int argc, char ** const argv,
+                 struct cmdlineInfo * const cmdlineP) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def = malloc(100*sizeof(optEntry));
+        /* Instructions to OptParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
+
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENT3(0,   "debug",      OPT_FLAG, NULL, &cmdlineP->debug,    0);
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+
+    if (argc-1 < 1)
+        cmdlineP->inputFilespec = "-";
+    else if (argc-1 > 1)
+        pm_error("Too many parameters.  There is at most one: the input "
+                 "file specification.  You specified %d", argc-1);
+    else
+        cmdlineP->inputFilespec = argv[1];
+}
+
+
+
 /*
  * Application entry point
  */
 int
 main (int argc, char **argv)
 {
-    int c;
-    char *cp;
-    int bad = 0;
-    extern int optind;
+    struct cmdlineInfo cmdline;
 
     pbm_init( &argc, argv );
 
-    if ((cp = strrchr (argv[0], '/')) != NULL)
-        progname = cp + 1;
-    else
-        progname = argv[0];
-    while ((c = getopt (argc, argv, "d")) != EOF) {
-        switch (c) {
-        case 'd':
-            debugFlag++;
-            break;
+    parseCommandLine(argc, argv, &cmdline);
 
-        default:
-            bad = 1;
-            break;
-        }
+    if (strlen(cmdline.inputFilespec) > 0) {
+        FILE * ifP;
+        ifP = freopen(cmdline.inputFilespec, "rb", stdin);
+        if (ifP == NULL)
+            pm_error("Unable to open file '%s' as stdin.  errno=%d (%s)", 
+                     cmdline.inputFilespec, errno, strerror(errno));
     }
-    if (optind == (argc - 1)) {
-        if (freopen (argv[optind], "rb", stdin) == NULL) {
-            pm_error ("Can't open `%s'.  Errno = %d (%s).\n", 
-                      argv[optind], errno, strerror (errno));
-        }
-    }
-    else if (optind != argc)
-        bad = 1;
-    if (bad) {
-        pm_error ("Usage: %s [-d] [thinkjet_file]\n", progname);
-    }
+    debugFlag = cmdline.debug;
     yylex ();
     return 0;
 }
@@ -199,7 +226,7 @@ debug (const char *format, ...)
     va_list args;
 
     if (debugFlag) {
-        fprintf (stderr, "%s: ", progname);
+        fprintf (stderr, "thinkjettopbm: ");
         va_start (args, format);
         vfprintf (stderr, format, args);
         va_end (args);

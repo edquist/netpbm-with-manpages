@@ -40,6 +40,25 @@ turn them into a package.  This work has been performed by programmers
 all over the world.  If _you_ have some code to add, please contact
 the Netpbm maintainer.
 
+USING NETPBM IN A WEBSITE
+-------------------------
+
+Many people use Netpbm to perform graphics functions in a web site.  They
+have CGI scripts that invoke Netpbm programs to process images for display
+on a web page.  Gallery and 4Images are two web site software packages
+that rely on Netpbm for graphics manipulation.
+
+Installing Netpbm requires different skills and system access than 
+installing most other web site software.  You must be able to compile
+C code for the web server machine and have a basic understanding of 
+how files are organized and programs run on the web server.  Diagnosing
+inevitable problems usually requires shell access to the web server.
+
+Netpbm is basic graphics software that ought to be supplied by any
+web hosting service.  If it isn't on your web server already, you should
+request that the system administrator add it.
+
+
 
 DISTRIBUTION
 ------------

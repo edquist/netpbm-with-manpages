@@ -80,9 +80,44 @@ of Netpbm it related to.  All documentation was converted to HTML.
 CHANGE HISTORY 
 --------------
 
+02.11.09 BJH  Release 10.12
+              
+              Fix ppmtompeg build error due to broken C library header files
+              on SunOS.
+
+              pnmflip: use packed PBM format to save memory.  Thanks
+              Ivan Karski <karski@nym.alias.net>.
+
+              add pamtojp2k, jp2ktopam.
+
+              fix multiple definition problem with pm_plain_output.
+
+              thinkjettopbm: replace getopt with shhopt to avoid header file
+              problem (getopt.h) on some systems.
+
+              ppmtompeg: fix build failure with NETWORKLD=NONE.
+
+              pgmminkowski, pgmmorphconv: fix bug: programs missing.  These
+              were formally added in 10.0, but the code never actually went in.
+
+              pbmtomda: fix crash with input image not multiple of 4 rows.
+
+              tgatoppm: fix segfault in option processing from recent
+              option processor change.
+
+              pnmtotiff: add test for seekable output.
+
+              Slight correction to coefficients in pnm_YCbCrtuple.
+
+              Add pnm_YCbCr_to_rgbtuple() to libnetpbm.
+
+              Fix missing alias symlinks in merge build.
+
 02.10.17 BJH  Release 10.11
          
               Fix nstring.h, ppmcmap.h dependency in analyzer/.
+
+              pnmtojpeg: Add -rgb option.
 
               jpegtopnm: Handle a stream of consecutive JPEGs.
 

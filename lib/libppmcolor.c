@@ -188,53 +188,6 @@ parseOldX11Dec(const char colorname[], long const lmaxval,
 
 
 
-static void
-parseDictionaryName(const char colorname[], long const lmaxval,
-                    long * const rP, long * const gP, long * const bP) {
-
-    FILE* f;
-    bool gotit;
-    bool colorfileExhausted;
-    struct colorfile_entry colorfile_entry;
-    char * canoncolor;
-    long r,g,b;
-
-    f = pm_openColornameFile(TRUE);  /* exits if error */
-    canoncolor = strdup( colorname );
-    pm_canonstr( canoncolor );
-    gotit = FALSE;
-    colorfileExhausted = FALSE;
-    while ( !gotit && !colorfileExhausted ) {
-        colorfile_entry = pm_colorget( f );
-        if (colorfile_entry.colorname) {
-            pm_canonstr( colorfile_entry.colorname );
-            if ( strcmp( canoncolor, colorfile_entry.colorname ) == 0 )
-                gotit = TRUE;
-        } else
-            colorfileExhausted = TRUE;
-    }
-    fclose( f );
-    
-    if (!gotit)
-        pm_error( "unknown color - \"%s\"", colorname );
-
-        /* Rescale from [0..255] if necessary. */
-    if ( lmaxval != 255 ) {
-        r = colorfile_entry.r * lmaxval / 255;
-        g = colorfile_entry.g * lmaxval / 255;
-        b = colorfile_entry.b * lmaxval / 255;
-    } else {
-        r = colorfile_entry.r;
-        g = colorfile_entry.g;
-        b = colorfile_entry.b;
-    }
-    free( canoncolor );
-
-    *rP = r; *gP = g; *bP = b;
-}
-
-
-
 pixel
 ppm_parsecolor(const char * const colorname, pixval const maxval) {
 
@@ -257,7 +210,7 @@ ppm_parsecolor(const char * const colorname, pixval const maxval) {
         parseOldX11Dec(colorname, lmaxval, &r, &g, &b);
     else 
         /* Must be a name from the X-style rgb file. */
-        parseDictionaryName(colorname, lmaxval, &r, &g, &b);
+        pm_parse_dictionary_name(colorname, lmaxval, &r, &g, &b);
 
     PPM_ASSIGN( p, r, g, b );
     return p;
@@ -314,3 +267,42 @@ ppm_colorname(const pixel* const colorP,
     sprintf( colorname, "#%02x%02x%02x", r, g, b );
     return colorname;
 }
+
+
+static unsigned int 
+positive(unsigned int const arg) {
+
+    if ((int)(arg) < 0)
+        return 0;
+    else
+        return arg;
+}
+
+
+
+pixel
+color_from_ycbcr(unsigned int const y, 
+                 int          const cb, 
+                 int          const cr) {
+/*----------------------------------------------------------------------------
+   Return the color that has luminence 'y', blue chrominance 'cb', and
+   red chrominance 'cr'.
+
+   The 3 input values can be on any scale (as long as it's the same
+   scale for all 3) and the the maxval of the returned pixel value is
+   the same as that for the input values.
+
+   Rounding may cause an output value to be greater than the maxval.
+-----------------------------------------------------------------------------*/
+    pixel retval;
+
+    PPM_ASSIGN(retval, 
+               y + 1.4022 * cr,
+               positive(y - 0.7145 * cr - 0.3456 * cb),
+               y + 1.7710 * cb
+        );
+    
+    return retval;
+}
+
+

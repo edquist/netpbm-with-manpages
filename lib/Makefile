@@ -22,7 +22,7 @@ endif
 LIBOBJECTS = libpm.o bitio.o colorname.o \
 	libpbm1.o libpbm2.o libpbm3.o libpbm4.o libpbm5.o \
 	libpgm1.o libpgm2.o \
-	libppm1.o libppm2.o libppmcmap.o libppm4.o libppm5.o \
+	libppm1.o libppm2.o libppmcmap.o libppmcolor.o libppmd.o \
 	libppmfloyd.o \
 	libpnm1.o libpnm2.o libpnm3.o libpam.o libpammap.o
 

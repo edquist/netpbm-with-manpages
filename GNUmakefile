@@ -200,7 +200,7 @@ netpbm:%:%.o mergelist $(NETPBMLIB) $(NETWORKLD) $(URTLIBDEP) $(LIBOPT)
 
 netpbm.o: mergetrylist
 
-#install.merge: local.install.merge
+install.merge: local.install.merge
 .PHONY: local.install.merge
 local.install.merge:
 	cd $(PKGDIR)/bin; $(SYMLINKEXE) netpbm pnmnoraw

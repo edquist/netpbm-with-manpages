@@ -16,7 +16,7 @@ include $(BUILDDIR)/Makefile.config
 
 PORTBINARIES = pamcut pamdeinterlace pamdice pamfunc pamoil pamstretch \
 	       pbmclean pbmlife pbmmask pbmpscale pbmreduce \
-	       pgmbentley pgmenhance  \
+	       pgmbentley pgmenhance pgmmorphconv \
 	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut pnmenlarge \
 	       pnmflip pnmhisteq pnminvert pnmmontage pnmnorm pnmpad pnmpaste \
 	       pnmremap pnmsmooth pnmtile \

@@ -33,154 +33,165 @@ typedef unsigned char mdbyte;
 
 static FILE *infile;
 static mdbyte header[128];
-static bit **data;
-static mdbyte *mdrow;
 static int bInvert = 0;
 static int bScale  = 0;
-static int nInRows, nInCols, nOutCols, nOutRows;
 
 /* Encode 8 pixels as a byte */
 
-static mdbyte encode(int row, int col)
+static mdbyte 
+encode(bit ** const bits, int const row, int const col)
 {
-	int n, mask = 0x80;
-	mdbyte b = 0;
+    int n;
+    int mask;
+    mdbyte b;
 
-	for (n = 0; n < 8; n++)
-	{
-		if (data[row][col+n] == PBM_BLACK) b |= mask;
-		mask = mask >> 1;
-	}
-	return bInvert ? b : ~b;
+    mask = 0x80;   /* initial value */
+    b = 0;  /* initial value */
+
+    for (n = 0; n < 8; n++) {
+        if (bits[row][col+n] == PBM_BLACK) b |= mask;
+        mask = mask >> 1;
+    }
+    return b;
 }
 
 /* Translate a pbm to MD2 format, one row at a time */
 
-static void do_translation()
+static void 
+do_translation(bit ** const bits, 
+               int    const nOutCols, 
+               int    const nOutRows,
+               int    const nInRows)
 {
-	int x, x1, row, step;
-	mdbyte b;
+    int row;
+    mdbyte *mdrow;  /* malloc'ed */
 
-	step = bScale ? 2 : 1;
+    int const step = bScale ? 2 : 1;
 
-	for (row = 0; row < nOutRows; row+=step)
-	{
-		/* Encode image into non-compressed bitmap */
-		for (x = 0; x < nOutCols; x++)
-		{
-			mdrow[x] = encode(row, x*8);
-		}
-		/* Encoded. Now RLE it */
-		for (x = 0; x < nOutCols; )
-		{
-			b = mdrow[x];
+    mdrow = malloc(nOutCols);
 
-			if (b != 0xFF && b != 0) /* Normal byte */
-			{
-				putchar(b);
-				++x;
-			}
-			else	/* RLE a run of 0s or 0xFFs */
-			{
-				for (x1 = x; x1 < nOutCols; x1++)
-				{
-					if (mdrow[x1] != b) break;
-					if (x1 - x > 256) break;
-				}
-				x1 -= x;	/* x1 = no. of repeats */
-				if (x1 == 256) x1 = 0;
-				putchar(b);
-				putchar(x1);
-				x += x1;		
-			}	
-		}
-	}
+    if (mdrow == NULL)
+        pm_error("Not enough memory for conversion.");
+
+    for (row = 0; row < nOutRows; row+=step)
+    {
+        int col;
+        int x1;
+
+        /* Encode image into non-compressed bitmap */
+        for (col = 0; col < nOutCols; ++col) {
+            mdbyte b;
+
+            if (row < nInRows)
+                b = encode(bits, row, col*8);
+            else
+                b = 0xff;  /* All black */
+
+            mdrow[col] = bInvert ? b : ~b;
+        }
+
+        /* Encoded. Now RLE it */
+        for (col = 0; col < nOutCols; )
+        {
+            mdbyte const b = mdrow[col];
+
+            if (b != 0xFF && b != 0) /* Normal byte */
+            {
+                putchar(b);
+                ++col;
+            }
+            else    /* RLE a run of 0s or 0xFFs */
+            {
+                for (x1 = col; x1 < nOutCols; x1++)
+                {
+                    if (mdrow[x1] != b) break;
+                    if (x1 - col > 256) break;
+                }
+                x1 -= col;    /* x1 = no. of repeats */
+                if (x1 == 256) x1 = 0;
+                putchar(b);
+                putchar(x1);
+                col += x1;        
+            }   
+        }
+    }
+    free(mdrow);
 }
 
 
 static void usage(char *s)
-{		 
-	printf("pbmtomda v1.00, Copyright (C) 1999 John Elliott <jce@seasip.demon.co.uk>\n"
-		 "This program is redistributable under the terms of the GNU General Public\n"
+{        
+    printf("pbmtomda v1.00, Copyright (C) 1999 John Elliott <jce@seasip.demon.co.uk>\n"
+         "This program is redistributable under the terms of the GNU General Public\n"
                  "License, version 2 or later.\n\n"
                  "Usage: %s [ -d ] [ -i ] [ -- ] [ infile ]\n\n"
                  "-d: Halve height (to compensate for the PCW aspect ratio)\n"
                  "-i: Invert colours\n"
                  "--: No more options (use if filename begins with a dash)\n",
-		s);
+        s);
 
-	exit(0);
+    exit(0);
 }
 
 int main(int argc, char **argv)
 {
-	int n, optstop = 0;
-	char *fname = NULL;
+    int nOutRowsUnrounded;  /* Before rounding up to multiple of 4 */
+    int nOutCols, nOutRows;
+    int nInCols, nInRows;
+    bit **bits;
+    int rc;
 
-	pbm_init(&argc, argv);
+    int n, optstop = 0;
+    char *fname = NULL;
 
-	/* Output v2-format MDA images. Simulate MDA header... */                  
-	strcpy((char*) header, ".MDA pbmtomda Unixv1.00\r\n  GPL  \r\n");
+    pbm_init(&argc, argv);
 
-	for (n = 1; n < argc; n++)
-	{
-		if (argv[n][0] == '-' && !optstop)
-		{	
-			if (argv[n][1] == 'd' || argv[n][1] == 'D') bScale = 1;
-			if (argv[n][1] == 'i' || argv[n][1] == 'I') bInvert = 1;
-			if (argv[n][1] == 'h' || argv[n][1] == 'H') usage(argv[0]);
-			if (argv[n][1] == '-' && argv[n][2] == 0 && !fname) 	/* "--" */
-			{
-				optstop = 1;
-			}
-			if (argv[n][1] == '-' && (argv[n][2] == 'h' || argv[n][2] == 'H')) usage(argv[0]);
-		}
-		else if (argv[n][0] && !fname)	/* Filename */
-		{
-			fname = argv[n];
-		}
-	}
+    /* Output v2-format MDA images. Simulate MDA header... */                  
+    strcpy((char*) header, ".MDA pbmtomda Unixv1.00\r\n  GPL  \r\n");
 
-	if (fname) infile = pm_openr(fname);
-	else       infile = stdin;
+    for (n = 1; n < argc; n++)
+    {
+        if (argv[n][0] == '-' && !optstop)
+        {   
+            if (argv[n][1] == 'd' || argv[n][1] == 'D') bScale = 1;
+            if (argv[n][1] == 'i' || argv[n][1] == 'I') bInvert = 1;
+            if (argv[n][1] == 'h' || argv[n][1] == 'H') usage(argv[0]);
+            if (argv[n][1] == '-' && argv[n][2] == 0 && !fname)     /* "--" */
+            {
+                optstop = 1;
+            }
+            if (argv[n][1] == '-' && (argv[n][2] == 'h' || argv[n][2] == 'H')) usage(argv[0]);
+        }
+        else if (argv[n][0] && !fname)  /* Filename */
+        {
+            fname = argv[n];
+        }
+    }
 
-	data = pbm_readpbm(infile, &nInCols, &nInRows);
+    if (fname) infile = pm_openr(fname);
+    else       infile = stdin;
 
-	if (!data)
-	{
-		fprintf(stderr,"%s: Cannot read input file.\n", argv[0]);
-		exit(1);
-	}
+    bits = pbm_readpbm(infile, &nInCols, &nInRows);
+    
+    nOutRowsUnrounded = bScale ? nInRows/2 : nInRows;
 
-	if (bScale)	nOutRows = nInRows / 2;
-	else		nOutRows = nInRows;
-	nOutRows = ((nOutRows + 3) / 4) * 4;
-					 /* MDA wants rows a multiple of 4 */	
-	nOutCols = nInCols / 8;
+    nOutRows = ((nOutRowsUnrounded + 3) / 4) * 4;
+        /* MDA wants rows a multiple of 4 */   
+    nOutCols = nInCols / 8;
 
-	if (fwrite(header, 1, 128, stdout) < 128)
-	{
-		perror(argv[0]);
-		exit(2);
-	}
+    rc = fwrite(header, 1, 128, stdout);
+    if (rc < 128)
+        pm_error("Unable to write header to output file.  errno=%d (%s)",
+                 errno, strerror(errno));
 
-	pm_writelittleshort(stdout, nOutRows);
-	pm_writelittleshort(stdout, nOutCols);
+    pm_writelittleshort(stdout, nOutRows);
+    pm_writelittleshort(stdout, nOutCols);
 
-	mdrow = malloc(nOutCols);
+    do_translation(bits, nOutCols, nOutRows, nInRows);
 
-	if (!mdrow)
-	{	
-		if (data) pbm_freearray(data, nInRows);
-		pm_error("Not enough memory for conversion.\n");
-	}
-
-	do_translation();
-
-	if (infile != stdin) pm_close(infile);
-	fflush(stdout);
-	pbm_freearray(data, nInRows);
-	free(mdrow);
-
-	return 0;
+    pm_close(infile);
+    fflush(stdout);
+    pbm_freearray(bits, nInRows);
+    
+    return 0;
 }

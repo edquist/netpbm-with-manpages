@@ -125,8 +125,7 @@ SetParallelPerfect(boolean val)
 
 
 void
-SetRemoteShell(shell)
-    char *shell;
+SetRemoteShell(const char * const shell)
 {
     /* do nothing -- this may be called during non-parallel execution */
 }

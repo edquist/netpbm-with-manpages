@@ -188,7 +188,7 @@ main(int argc, char **argv)
   char *c;
   unsigned int helpflag;
 
-  optEntry *option_def = malloc(100*sizeof(optStruct));
+  optEntry *option_def = malloc(100*sizeof(optEntry));
       /* Instructions to OptParseOptions3 on how to parse our options.
        */
   optStruct3 opt;

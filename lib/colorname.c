@@ -129,6 +129,53 @@ pm_colorget(FILE * const f) {
 
 
 
+void
+pm_parse_dictionary_name(const char colorname[], long const lmaxval,
+                         long * const rP, long * const gP, long * const bP) {
+
+    FILE* f;
+    bool gotit;
+    bool colorfileExhausted;
+    struct colorfile_entry colorfile_entry;
+    char * canoncolor;
+    long r,g,b;
+
+    f = pm_openColornameFile(TRUE);  /* exits if error */
+    canoncolor = strdup( colorname );
+    pm_canonstr( canoncolor );
+    gotit = FALSE;
+    colorfileExhausted = FALSE;
+    while ( !gotit && !colorfileExhausted ) {
+        colorfile_entry = pm_colorget( f );
+        if (colorfile_entry.colorname) {
+            pm_canonstr( colorfile_entry.colorname );
+            if ( strcmp( canoncolor, colorfile_entry.colorname ) == 0 )
+                gotit = TRUE;
+        } else
+            colorfileExhausted = TRUE;
+    }
+    fclose( f );
+    
+    if (!gotit)
+        pm_error( "unknown color - \"%s\"", colorname );
+
+        /* Rescale from [0..255] if necessary. */
+    if ( lmaxval != 255 ) {
+        r = colorfile_entry.r * lmaxval / 255;
+        g = colorfile_entry.g * lmaxval / 255;
+        b = colorfile_entry.b * lmaxval / 255;
+    } else {
+        r = colorfile_entry.r;
+        g = colorfile_entry.g;
+        b = colorfile_entry.b;
+    }
+    free( canoncolor );
+
+    *rP = r; *gP = g; *bP = b;
+}
+
+
+
 long
 pm_rgbnorm(const long rgb, const long lmaxval, const int n, 
            const char * const colorname) {

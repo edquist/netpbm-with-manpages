@@ -212,5 +212,10 @@ void
 pnm_YCbCrtuple(const tuple tuple, 
                double * const YP, double * const CbP, double * const CrP);
 
+void 
+pnm_YCbCr_to_rgbtuple(tuple  const tuple,
+                      double const Y,
+                      double const Cb, 
+                      double const Cr);
 
 #endif

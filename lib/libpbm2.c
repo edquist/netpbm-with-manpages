@@ -19,7 +19,7 @@ getbit (FILE * const file) {
 
     do {
         ch = pbm_getc( file );
-	} while ( ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' );
+    } while ( ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' );
 
     if ( ch != '0' && ch != '1' )
         pm_error( "junk in file where bits should be" );
@@ -50,14 +50,14 @@ pbm_readpbminit( file, colsP, rowsP, formatP )
     /* Check magic number. */
     *formatP = pm_readmagicnumber( file );
     switch ( PBM_FORMAT_TYPE(*formatP) )
-	{
+    {
         case PBM_TYPE:
-	pbm_readpbminitrest( file, colsP, rowsP );
-	break;
+    pbm_readpbminitrest( file, colsP, rowsP );
+    break;
 
-	default:
-	pm_error( "bad magic number - not a pbm file" );
-	}
+    default:
+    pm_error( "bad magic number - not a pbm file" );
+    }
     }
 
 void
@@ -70,13 +70,13 @@ pbm_readpbmrow( file, bitrow, cols, format )
     register bit* bP;
 
     switch ( format )
-	{
-	case PBM_FORMAT:
-	for ( col = 0, bP = bitrow; col < cols; ++col, ++bP )
-	    *bP = getbit( file );
-	break;
+    {
+    case PBM_FORMAT:
+    for ( col = 0, bP = bitrow; col < cols; ++col, ++bP )
+        *bP = getbit( file );
+    break;
 
-	case RPBM_FORMAT: {
+    case RPBM_FORMAT: {
         register unsigned char item;
         bitshift = -1;  item = 0;  /* item's value is meaningless here */
         for ( col = 0, bP = bitrow; col < cols; ++col, ++bP )
@@ -90,11 +90,11 @@ pbm_readpbmrow( file, bitrow, cols, format )
               --bitshift;
           }
     }
-	break;
+    break;
 
-	default:
-	pm_error( "can't happen" );
-	}
+    default:
+    pm_error( "can't happen" );
+    }
     }
 
 
@@ -105,7 +105,7 @@ pbm_readpbmrow_packed(FILE * const file,
                       const int cols, const int format) {
 
     switch(format) {
-	case PBM_FORMAT: {
+    case PBM_FORMAT: {
         int col;
         for (col = 0; col < cols; ++col) {
             unsigned char mask;
@@ -113,9 +113,9 @@ pbm_readpbmrow_packed(FILE * const file,
             packed_bits[col / 8] |= mask;
         }
     }
-	break;
+    break;
 
-	case RPBM_FORMAT: {
+    case RPBM_FORMAT: {
         int bytes_read;
         bytes_read = fread(packed_bits, 1, pbm_packed_bytes(cols), file);
              
@@ -130,11 +130,11 @@ pbm_readpbmrow_packed(FILE * const file,
                 pm_error("I/O error reading raw PBM row");
         }
     }
-	break;
+    break;
     
-	default:
+    default:
         pm_error( "Internal error in pbm_readpbmrow_packed." );
-	}
+    }
 }
 
 
@@ -153,7 +153,7 @@ pbm_readpbm( file, colsP, rowsP )
     bits = pbm_allocarray( *colsP, *rowsP );
 
     for ( row = 0; row < *rowsP; ++row )
-	pbm_readpbmrow( file, bits[row], *colsP, format );
+        pbm_readpbmrow( file, bits[row], *colsP, format );
 
     return bits;
     }

@@ -14,7 +14,7 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamfile pamslice pgmhist pnmhistmap ppmhist
+PORTBINARIES = pamfile pamslice pgmhist pnmhistmap ppmhist pgmminkowski
 MATHBINARIES = pgmtexture pnmpsnr
 
 BINARIES = $(PORTBINARIES) $(MATHBINARIES)
@@ -39,7 +39,6 @@ install.bin: install.bin.local
 .PHONY: install.bin.local
 install.bin.local: $(PKGDIR)/bin
 # Remember that $(SYMLINK) might just be a copy command.
-# backward compatibility: program used to be named pnmnoraw
 	cd $(PKGDIR)/bin ; \
 	$(SYMLINK) pamslice$(EXE) pgmslice
 	cd $(PKGDIR)/bin ; \

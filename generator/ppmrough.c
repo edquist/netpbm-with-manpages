@@ -37,7 +37,7 @@ static void
    parseCommandLine(int argc, char ** argv, struct cmdlineInfo *cmdlineP)
 /*-------------------------------------------------------------------------- */
 {
-  optEntry *option_def = malloc(100*sizeof(optStruct));
+  optEntry *option_def = malloc(100*sizeof(optEntry));
     /* Instructions to OptParseOptions2 on how to parse our options.    */
   optStruct3 opt;
 

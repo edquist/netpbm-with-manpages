@@ -22,6 +22,10 @@ pm_openColornameFile(const int must_open);
 struct colorfile_entry
 pm_colorget(FILE * const f);
 
+void
+pm_parse_dictionary_name(const char colorname[], long const lmaxval,
+                         long * const rP, long * const gP, long * const bP);
+
 long
 pm_rgbnorm(const long rgb, const long lmaxval, const int n, 
            const char * const colorname);

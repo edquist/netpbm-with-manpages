@@ -317,6 +317,10 @@ ZHDR_DIR =
 JBIGLIB = $(BUILDDIR)/converter/other/jbig/libjbig.a
 JBIGHDR_DIR = $(SRCDIR)/converter/other/jbig
 
+# The Jasper JPEG-2000 image compression library (aka JasPer):
+JASPERLIB = $(INTERNAL_JASPERLIB)
+JASPERHDR_DIR = $(INTERNAL_JASPERHDR_DIR)
+
 # And the Utah Raster Toolkit (aka URT aka RLE) library:
 
 URTLIB = $(BUILDDIR)/urt/librle.a

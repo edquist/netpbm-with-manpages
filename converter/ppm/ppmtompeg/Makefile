@@ -74,13 +74,13 @@ else
 endif
 
 ppmtompeg: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
-	$(LD) -o $@ $(LDFLAGS) $(INCLUDE) \
+	$(LD) -o $@ $(LDFLAGS) \
           $(OBJECTS) `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIBX)` \
 	  $(LIB_NETWORKLD) $(MATHLIB) \
 	  $(RPATH) $(LADD)
 
 profile: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
-	$(LD) -o $@ -Bstatic -pg $(LDFLAGS) $(INCLUDE) \
+	$(LD) -o $@ -Bstatic -pg $(LDFLAGS) \
           $(OBJECTS) `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIBX)` \
 	  $(LIB_NETWORKLD) $(MATHLIB) \
 	  $(RPATH) $(LADD)

@@ -9,20 +9,6 @@ wish to write new Netpbm programs.  The guidelines ensure:
 
   D) Your program is immune to small changes in the Netpbm formats.
 
-We don't include any basic coding style in these guidelines.  Where you
-put your braces is a matter of personal style and other people working
-with your code will just have to live with it.
-
-However, no Netpbm source code may contain tab characters.  If you
-generate such a file, the Netpbm maintainer will convert it to spaces
-and possibly change all your indenting at the same time.  Tabs are not
-appropriate for code that multiple people must edit because they don't
-necessarily look the same in every editing environment, and in most
-editing environments, you can't even tell which spaces are actually in
-the file and which by the editor, expanding tabs.  Spaces, on the
-other hand, look the same for everyone.  Modern editors let you
-compose code just as easily with spaces as with tabs.
-
 The easiest way to write your own Netpbm program is to take an
 existing one, similar to the one you want to write, and to modify
 it.  This saves a lot of time, and ensures conformity with these rules.
@@ -31,6 +17,10 @@ HISTORY file), because many things you see in old programs are
 grandfathered in.  Pamtopnm is good example of a thoroughly modern
 Netpbm program.  Pamcut is another good one.
 
+
+CODING GUIDELINES
+-----------------
+
 The Netpbm maintainer accepts programs that do not meet these guidelines,
 so don't feel you need to hold back a contribution because you wrote it
 before you read these.
@@ -38,13 +28,7 @@ before you read these.
 * See the Netpbm library documentation to see what library functions
   you should be using and how.  You can find it at:
 
-  http://netpbm.sourceforge.net/doc/libpbm.html
-  http://netpbm.sourceforge.net/doc/libpgm.html
-  http://netpbm.sourceforge.net/doc/libppm.html
-  http://netpbm.sourceforge.net/doc/libpnm.html
-
-  (until it gets reorganized to reflect the fact that libraries by these
-  names no longer exist).
+  http://netpbm.sourceforge.net/doc/libnetpbm.html
 
 * See the specifications of the Netpbm formats at:
 
@@ -162,6 +146,11 @@ before you read these.
 
 * Don't forget to write a proper html documentation page.
 
+
+
+DISCONTINUED CODING GUIDELINES
+------------------------------
+
 Here are some things you will see in old Netpbm programs, but they are
 obsolete and you shouldn't propagate them into a new program:
 
@@ -198,4 +187,102 @@ obsolete and you shouldn't propagate them into a new program:
   Now, just use the latter.
 
 
+CODING STYLE
+------------
 
+We do not generally mandate any basic coding style in these
+guidelines.  Where you put your braces is a matter of personal style
+and other people working with your code will just have to live with
+it.  However, people working with your code might just recode it into
+another style if it makes it easier for them to read the code and
+have confidence in their changes.
+
+However, no Netpbm source code may contain tab characters.  If you
+generate such a file, the Netpbm maintainer will convert it to spaces
+and possibly change all your indenting at the same time.  Tabs are not
+appropriate for code that multiple people must edit because they don't
+necessarily look the same in every editing environment, and in most
+editing environments, you can't even tell which spaces are actually in
+the file and which came from the editor, expanding tabs.  Spaces, on
+the other hand, look the same for everyone.  Modern editors let you
+compose code just as easily with spaces as with tabs.
+
+But if you have no preference, the following is what the Netpbm
+maintainer currently prefers.  Essentially, it is clean, elegant
+computer science-type code rather than brute force engineering-type
+code.  Modular and structured above all.
+
+* No gotos.  This includes all variations of goto:  break, continue, leave,
+  mid-function return.  An exception: aborting the entire program in the 
+  middle of something is allowed.
+
+* No functions with side effects.  This is a tough one, since
+  functions with side effects is highly traditional C.  In fact, the
+  creators of C didn't even have a concept of a subroutine.  However,
+  the average human brain, especially one trained in math, cannot
+  easily follow code where a function both computes a value and does
+  other stuff.
+  
+  For the purpose of this discussion, we say that a C function whose return
+  type is void is not a "function," but a "subroutine."
+
+  So a function should never change anything in the program.  All it does
+  is compute a value.
+
+  Where you have to call an external function that has side effects (virtually
+  anything in the standard C library, for example), put it in a simple
+  assignment function that captures its return value and otherwise consider
+  it a subroutine:
+
+    rc = fopen(...)
+    if (rc ...)
+
+* No reuse of variables.  Most variables should be set at most once.
+  But don't say "A is 5" and then later on, "no, A is 6."  A reader
+  should be able to take that first "A is 5" as a statement of fact
+  and not hunt for all the places it might be contradicted.  A
+  variable that represents the state of execution of a program is an
+  obvious exception.
+
+  Use "const" everywhere you possibly can.
+
+  Especially never modify the argument of a function.  All function arguments
+  should be "const".
+
+  Don't use initializers except for constants.  If you're going to set 
+  a variable twice, do it out in the open; don't hide one in the declaration
+  of the variable.
+
+* Avoid global variables.  Sometimes, a value is truly global and
+  passing it as a parameter just muddies the code.  But most of the
+  time, any external value to which a function refers should be one of
+  its arguments.  
+
+  Declare a variable in the most local scope possible.
+
+* Keep subroutines small.  Generally under 50 lines.  But if the
+  routine is a long sequence of simple, similar things, it's OK for it
+  run on ad infinitem.
+
+* Use the type "bool" for boolean variables.  "bool" is defined in Netpbm
+  headers.  Use TRUE and FALSE as its values.
+
+* Do not say "if (a)" when you mean "if (a != 0)".  Use "if (a)" only if
+  a is a boolean variable.  Or where it's defined so that a zero value 
+  means ("doesn't exist").
+
+* Do multiword variable names like this:  "multiWordName".  Underscores waste
+  valuable screen real estate.
+
+* If a variable's value is the address of something (a pointer to something),
+  it's name should reflect that, as opposed to lying and saying the value is
+  the thing pointed to.  A "P" on the end is the conventional way to say
+  "address of."  E.g. if a variable's value is the address of a color value,
+  name it "colorP", not "color".
+
+* Put "const" as close as possible to the thing that is constant.
+  "int const width", not "const int width".  When pointers to
+  constants are involved, it makes it much easier to read.
+
+* Free something in the same subroutine that allocates it.  Have exactly 
+  one free per allocate (this comes naturally if you eliminate gotos).

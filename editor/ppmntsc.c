@@ -468,7 +468,7 @@ parse_command_line(int argc, char ** argv,
    in argv!
 -----------------------------------------------------------------------------*/
     optStruct3 opt;
-    optEntry *option_def = malloc(100*sizeof(optStruct));
+    optEntry *option_def = malloc(100*sizeof(optEntry));
         /* Instructions to OptParseOptions on how to parse our options.
          */
     unsigned int option_def_index;

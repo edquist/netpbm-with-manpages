@@ -163,7 +163,7 @@ PNMtoYUV(frame)
     Frame_AllocYCC(frame);
 
     /*
-     * okay.  Now, convert everything into YCrCb space. (the specific
+     * okay.  Now, convert everything into YCbCr space. (the specific
      * numbers come from the JPEG source, jccolor.c) The conversion
      * equations to be implemented are therefore
      *

@@ -117,12 +117,17 @@ ppm_colorname(const pixel* const colorP,
 #define PPM_LUMIN(p) ( PPM_LUMINR * PPM_GETR(p) \
                        + PPM_LUMING * PPM_GETG(p) \
                        + PPM_LUMINB * PPM_GETB(p) )
-#define PPM_CHROM_R(p) ( 0.5 * PPM_GETR(p) \
-                         - 0.41869 * PPM_GETG(p) \
-                         - 0.08131 * PPM_GETB(p) )
 #define PPM_CHROM_B(p) ( -0.16874 * PPM_GETR(p) \
                          - 0.33126 * PPM_GETG(p) \
                          + 0.5 * PPM_GETB(p) )
+#define PPM_CHROM_R(p) ( 0.5 * PPM_GETR(p) \
+                         - 0.41869 * PPM_GETG(p) \
+                         - 0.08131 * PPM_GETB(p) )
+
+pixel
+color_from_ycbcr(unsigned int const y, 
+                 int          const cb, 
+                 int          const cr);
 
 #endif /*_PPM_H_*/
 
