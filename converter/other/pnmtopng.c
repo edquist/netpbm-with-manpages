@@ -162,7 +162,7 @@ closestColorInPalette(pixel          const targetColor,
         unsigned int match = 
             SQR(PPM_GETR(thisColor) - PPM_GETR(targetColor)) +
             SQR(PPM_GETG(thisColor) - PPM_GETG(targetColor)) +
-            SQR(PPM_GETB(thisColor) - PPM_GETG(targetColor));
+            SQR(PPM_GETB(thisColor) - PPM_GETB(targetColor));
 
         if (match < bestMatch) {
             bestMatch = match;

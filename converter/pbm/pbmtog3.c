@@ -74,27 +74,15 @@ parseCommandLine(int argc, char ** const argv,
 
 
 static void
-putbit(d)
-    int d;
-{
-    if(d) 
-        shdata = shdata|shbit;
-    if ( reversebits )
-        shbit = shbit<<1;
+putbit(int const d) {
+
+    if (d) 
+        shdata = shdata | shbit;
+    if (reversebits)
+        shbit = shbit << 1;
     else
-        shbit = shbit>>1;
-    if((shbit&0xff) == 0) {
-        putchar(shdata);
-        shdata = 0;
-        shbit = reversebits ? 0x01 : 0x80;
-    }
-}
-
-static void
-flushbits( )
-{
-    if ( ( reversebits && shbit != 0x01 ) ||
-         ( ! reversebits && shbit != 0x80 ) ) {
+        shbit = shbit >> 1;
+    if ((shbit & 0xff) == 0) {
         putchar(shdata);
         shdata = 0;
         shbit = reversebits ? 0x01 : 0x80;
@@ -104,50 +92,66 @@ flushbits( )
 
 
 static void
-putcode(te)
-    tableentry* te;
-{
+flushbits(void) {
+
+    if ((reversebits && shbit != 0x01) ||
+        (!reversebits && shbit != 0x80)) {
+        putchar(shdata);
+        shdata = 0;
+        shbit = reversebits ? 0x01 : 0x80;
+    }
+}
+
+
+
+static void
+putcode(tableentry * const te) {
+
     unsigned int mask;
     int code;
 
-    mask = 1<<(te->length-1);
+    mask = 1 << (te->length-1);
     code = te->code;
-    while(mask) {
-        if(code&mask)
+    while (mask) {
+        if (code & mask)
             putbit(1);
         else
             putbit(0);
         mask >>= 1;
     }
-
 }
 
+
+
 static void
-puteol()
-{
+puteol(void) {
     int i;
 
-    for(i=0; i<11; ++i)
+    for (i=0; i<11; ++i)
         putbit(0);
     putbit(1);
 }
 
-static void putblackspan(int c);
+
+
+static void 
+putblackspan(int const carg);
 
 static void
-putwhitespan(c)
+putwhitespan(int const carg) {
+
     int c;
-{
     int tpos;
     tableentry* te;
 
+    c = carg;  /* initial value */
+
     do {
-        if(c>=64) {
+        if (c >= 64) {
             if (c < 1792) {
                 tpos = (c - 64) / 64;
                 te = mwtable+tpos;
-            }
-            else {
+            } else {
                 tpos = (c - 1792) / 64;
                 if (tpos > ((2560 - 1792) / 64))
                     tpos = (2560 - 1792) / 64;
@@ -159,7 +163,7 @@ putwhitespan(c)
         tpos = c;
         if (tpos >= 64)
             tpos = 63;
-        te = twtable+tpos;
+        te = twtable + tpos;
         c -= te->count;
         putcode(te);
         if (c)
@@ -167,20 +171,23 @@ putwhitespan(c)
     } while (c);
 }
 
+
+
 static void
-putblackspan(c)
+putblackspan(int const carg) {
+
     int c;
-{
     int tpos;
     tableentry* te;
 
+    c = carg;  /* initial value */
+
     do {
-        if(c>=64) {
+        if (c >= 64) {
             if (c < 1792) {
                 tpos = (c - 64) / 64;
                 te = mbtable+tpos;
-            }
-            else {
+            } else {
                 tpos = (c - 1792) / 64;
                 if (tpos > ((2560 - 1792) / 64))
                     tpos = (2560 - 1792) / 64;
@@ -192,7 +199,7 @@ putblackspan(c)
         tpos = c;
         if (tpos >= 64)
             tpos = 63;
-        te = tbtable+tpos;
+        te = tbtable + tpos;
         c -= te->count;
         putcode(te);
         if (c)
@@ -200,26 +207,30 @@ putblackspan(c)
     } while (c);
 }
 
-static void
-tofax(bitrow,n)
-    bit* bitrow;
-    int n;
-{
-    int c;
 
-    while(n>0) {
+
+static void
+tofax(bit * const bitrow, int const narg) {
+    int n;
+    int c;
+    bit * p;
+
+    n = narg;  /* initial value */
+    p = &bitrow[0];  /* initial value */
+
+    while (n > 0) {
         c = 0;
-        while(*bitrow == PBM_WHITE && n>0) {
-            ++bitrow;
+        while (*p == PBM_WHITE && n > 0) {
+            ++p;
             ++c;
             --n;
         }
         putwhitespan(c);
         c = 0;
-        if(n==0)
+        if(n == 0)
             break;
-        while(*bitrow == PBM_BLACK && n>0) {
-            ++bitrow;
+        while (*p == PBM_BLACK && n > 0) {
+            ++p;
             ++c;
             --n;
         }
@@ -228,24 +239,25 @@ tofax(bitrow,n)
     puteol();
 }
 
+
+
 static void
-putinit()
-{
+putinit(void) {
     shdata = 0;
     shbit = reversebits ? 0x01 : 0x80;
 }
 
+
+
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-{
+main(int argc, char * argv[]) {
+
     struct cmdlineInfo cmdline;
-    FILE* ifP;
-    bit* bitrow;
+    FILE * ifP;
+    bit * bitrow;
     int rows, cols, bigcols, format, row, i;
 
-    pbm_init( &argc, argv );
+    pbm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
@@ -253,34 +265,35 @@ main( argc, argv )
 
     reversebits = cmdline.reversebits;
 
-    pbm_readpbminit( ifP, &cols, &rows, &format );
+    pbm_readpbminit(ifP, &cols, &rows, &format);
     if (cmdline.nofixedwidth)
         bigcols = cols;
     else
         bigcols = 1728;
-    bitrow = pbm_allocrow( bigcols );
+    bitrow = pbm_allocrow(MAX(cols, bigcols));
 
     /* Write out four extra rows to get things stabilized. */
     putinit();
     puteol();
 
     /* Write out bitmap. */
-    for ( row = 0; row < rows; ++row )
-    {
-        for ( i = cols; i < bigcols; i ++ )
+    for (row = 0; row < rows; ++row) {
+        unsigned int i;
+        for (i = cols; i < bigcols; ++i)
             bitrow[i] = PBM_WHITE;
-        pbm_readpbmrow( ifP, bitrow, cols, format );
-        tofax( bitrow, bigcols );
+        pbm_readpbmrow(ifP, bitrow, cols, format);
+        tofax(bitrow, bigcols);
     }
 
     /* And finish off. */
-    for( i = 0; i < 6; ++i )
-        puteol( );
-    flushbits( );
+    for (i = 0; i < 6; ++i)
+        puteol();
 
-    pm_close( ifP );
+    flushbits();
 
-    exit( 0 );
+    pm_close(ifP);
+
+    exit(0);
 }
 
 

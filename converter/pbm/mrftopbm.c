@@ -19,7 +19,7 @@ static int bitsleft;
 
 
 static void 
-bit_init() {
+bit_init(void) {
     bitbox=0; 
     bitsleft=0;
 }
@@ -115,7 +115,7 @@ readMrfImage(FILE *           const ifP,
 
     fread(buf, 1, 13, ifP);
 
-    if (strncmp(buf, "MRF1", 4) != 0)
+    if (memcmp(buf, "MRF1", 4) != 0)
         pm_error("Input is not an mrf image.  "
                  "We know this because it does not start with 'MRF1'.");
 
@@ -162,7 +162,7 @@ readMrfImage(FILE *           const ifP,
 
 
 int 
-main(int argc,char *argv[]) {
+main(int argc, char *argv[]) {
 
     FILE *ifP;
     FILE *ofP;

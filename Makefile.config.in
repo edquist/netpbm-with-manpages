@@ -155,10 +155,12 @@ EXE =
   
 # linker options.  
 
-LDFLAGS =
+# LDFLAGS is often set as an environment variable;  A setting here overrides
+# it.  So either make sure you want to override it, or do a "LDFLAGS +=" here.
+
 # Eunice users may want to use -noshare so that the executables can
 # run standalone:
-#LDFLAGS = -noshare
+#LDFLAGS += -noshare
 #Tru64:
 # Russ Allberry says on 2001.06.09 that -oldstyle_liblookup may be necessary
 # to keep from finding an ancient system libjpeg.so that isn't compatible with
@@ -166,15 +168,20 @@ LDFLAGS =
 # search path, or not soon enough, and he was getting an old libjpeg that
 # caused all the jpeg symbol references to be unresolved.  He had installed
 # a new libjpeg in /usr/local/lib.
-#LDFLAGS = -call_shared -oldstyle_liblookup -L/usr/local/lib
+#LDFLAGS += -call_shared -oldstyle_liblookup -L/usr/local/lib
 #AIX:
-#LDFLAGS=-L /usr/pubsw/lib
+#LDFLAGS += -L /usr/pubsw/lib
 #HP-UX:
-#LDFLAGS = -Wl,+b,/usr/pubsw/lib
+#LDFLAGS += -Wl,+b,/usr/pubsw/lib
 #IRIX:
-#LDFLAGS = -n32
+#LDFLAGS += -n32
 #FreeBSD, OpenBSD:
-#LDFLAGS = -L/usr/local/lib
+# (04.03.15 This may be a mistake.  LDFLAGS may already be set to this as
+#  an environment variable.  We used to override the environment variable
+#  here with LDFLAGS =, which would mean we had to override with the same 
+#  value it already had.  I suspect it will work fine with no LDFLAGS
+#  setting at all; need to confirm this on real FreeBSD and OpenBSD systems)
+#LDFLAGS += -L/usr/local/lib
 
 # Linker options for created Netpbm shared libraries.
 

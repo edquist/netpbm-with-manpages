@@ -83,8 +83,12 @@ void ppm_writeppminit ARGS(( FILE* file, int cols, int rows, pixval maxval, int 
 void ppm_writeppmrow ARGS(( FILE* file, pixel* pixelrow, int cols, pixval maxval, int forceplain ));
 
 void
-ppm_check(FILE * file, const enum pm_check_type check_type, 
-          const int format, const int cols, const int rows, const int maxval,
+ppm_check(FILE *               const file, 
+          enum pm_check_type   const check_type, 
+          int                  const format, 
+          int                  const cols, 
+          int                  const rows, 
+          pixval               const maxval,
           enum pm_check_code * const retval_p);
 
 void

@@ -14,8 +14,9 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamfile pamslice pgmhist pnmhistmap ppmhist pgmminkowski
-MATHBINARIES = pgmtexture pnmpsnr
+PORTBINARIES = pamfile pamslice pamsumm \
+               pgmhist pnmhistmap ppmhist pgmminkowski
+MATHBINARIES = pamsharpmap pamsharpness pgmtexture pnmpsnr 
 
 BINARIES = $(PORTBINARIES) $(MATHBINARIES)
 SCRIPT =

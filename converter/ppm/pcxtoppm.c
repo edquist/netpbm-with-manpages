@@ -637,7 +637,6 @@ pcx_unpack_pixels(pixels, bitplanes, bytesperline, planes, bitsperpixel)
 }
 
 
-static int rowsRead=0;
 
 static int
 GetByte(FILE * const fp) {
@@ -680,8 +679,6 @@ GetPCXRow(FILE * const ifP, unsigned char * const pcxrow,
             pcxrow[bytesGenerated++] = c;
             --repetitionsLeft;
         } else {
- if (rowsRead==241)
-     pm_message("Reading Byte %ld", ftell(ifP));
             c = GetByte(ifP);
             if ((c & 0xc0) != 0xc0)
                 /* This is a 1-shot byte, not a repetition count */
@@ -689,12 +686,9 @@ GetPCXRow(FILE * const ifP, unsigned char * const pcxrow,
             else {
                 /* This is a repetition count for the following byte */
                 repetitionsLeft = c & 0x3f;
-if (rowsRead == 241)
-pm_message("doing run of %d of Byte %ld in Row 241", repetitionsLeft, ftell(ifP));
                 c = GetByte(ifP);
             }
         }
     }
-rowsRead++;
 }
 

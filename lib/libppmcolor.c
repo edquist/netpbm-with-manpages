@@ -9,8 +9,8 @@
 ** implied warranty.
 */
 
-#define _BSD_SOURCE 1
-    /* Make sure strdup() is in string.h */
+#define _BSD_SOURCE 1      /* Make sure strdup() is in string.h */
+#define _XOPEN_SOURCE 500  /* Make sure strdup() is in string.h */
 
 #include <string.h>
 #include "ppm.h"
@@ -77,8 +77,11 @@ parseNewHexX11(const char colorname[], long const lmaxval,
 
 
 static void
-parseNewDecX11(const char colorname[], long const lmaxval,
-            long * const rP, long * const gP, long * const bP) {
+parseNewDecX11(const char colorname[], 
+               long   const lmaxval,
+               long * const rP, 
+               long * const gP, 
+               long * const bP) {
 
     float fr, fg, fb;
 

@@ -245,6 +245,34 @@ void
 pnm_writepamrown(const struct pam * const pamP, 
                  const tuplen *     const tuplenrow);
 
+tuplen **
+pnm_allocpamarrayn(const struct pam * const pamP);
+
+void
+pnm_freepamarrayn(tuplen **          const tuplenarray, 
+                  const struct pam * const pamP);
+
+tuplen** 
+pnm_readpamn(FILE *       const file, 
+             struct pam * const pamP, 
+             int          const size);
+
+void 
+pnm_writepamn(struct pam * const pamP, 
+              tuplen **    const tuplenarray);
+
+
+void
+pnm_normalizeTuple(struct pam * const pamP,
+                   tuple        const tuple,
+                   tuplen       const tuplen);
+
+void
+pnm_unnormalizeTuple(struct pam * const pamP,
+                    tuplen       const tuplen,
+                    tuple        const tuple);
+
+
 /*---------------------------------------------------------------------------*/
 
 extern double 

@@ -25,6 +25,7 @@
 #include <ctype.h>
 #include <string.h>
 #include <unistd.h>
+#include "pm.h"
 #include "mtypes.h"
 #include "frames.h"
 #include "prototypes.h"
@@ -43,10 +44,10 @@
 
 static int  fileType = BASE_FILE_TYPE;
 struct YuvLine {
-	uint8	data[3072];
-	uint8	y[1024];
-	int8	cr[1024];
-	int8	cb[1024];
+    uint8   data[3072];
+    uint8   y[1024];
+    int8    cr[1024];
+    int8    cb[1024];
 };
 
 
@@ -74,15 +75,15 @@ char *CurrFile;
 
 static void ReadPNM _ANSI_ARGS_((FILE * fp, MpegFrame * mf));
 static void ReadEYUV _ANSI_ARGS_((MpegFrame * mf, FILE *fpointer,
-				 int width, int height));
+                 int width, int height));
 static void ReadAYUV _ANSI_ARGS_((MpegFrame * mf, FILE *fpointer,
-				 int width, int height));
+                 int width, int height));
 static void SeparateLine _ANSI_ARGS_((FILE *fpointer, struct YuvLine *lineptr,
-				     int width));
+                     int width));
 static void ReadY _ANSI_ARGS_((MpegFrame * mf, FILE *fpointer,
-				 int width, int height));
+                 int width, int height));
 static void ReadSub4 _ANSI_ARGS_((MpegFrame * mf, FILE *fpointer,
-				  int width, int height));
+                  int width, int height));
 static void DoGamma  _ANSI_ARGS_((MpegFrame *mf, int width, int height));
 
 static void DoKillDim _ANSI_ARGS_((MpegFrame *mf, int w, int h));
@@ -98,9 +99,8 @@ static void DoKillDim _ANSI_ARGS_((MpegFrame *mf, int w, int h));
 
 
 
-void	SetResize(set)
-    boolean	set;
-{
+void    
+SetResize(bool const set) {
     resizeFrame = set;
 }
 
@@ -110,11 +110,11 @@ void	SetResize(set)
  *
  * ReadFrame
  *
- *	reads the given frame, performing conversion as necessary
- *	if addPath = TRUE, then must add the current path before the
- *	file name
+ *  reads the given frame, performing conversion as necessary
+ *  if addPath = TRUE, then must add the current path before the
+ *  file name
  *
- * RETURNS:	frame modified
+ * RETURNS: frame modified
  *
  * SIDE EFFECTS:    none
  *
@@ -257,10 +257,10 @@ time(&diskStartTime);
 
     if (! stdinUsed) {
       if ( fileType == ANY_FILE_TYPE ) {
-	int errorcode;
-	if ( (errorcode = pclose(ifp)) != 0) {
-	  fprintf(stderr, "WARNING:  Pclose reported error (%d)\n", errorcode);
-	}
+    int errorcode;
+    if ( (errorcode = pclose(ifp)) != 0) {
+      fprintf(stderr, "WARNING:  Pclose reported error (%d)\n", errorcode);
+    }
       } else {
         fclose(ifp);
       }
@@ -298,10 +298,10 @@ fprintf(stdout, "cumulative disk read time:  %d seconds\n", readDiskTime);
  *
  * SetFileType
  *
- *	set the file type to be either a base type (no conversion), or
- *	any type (conversion required)
+ *  set the file type to be either a base type (no conversion), or
+ *  any type (conversion required)
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    fileType
  *
@@ -310,9 +310,9 @@ void
 SetFileType(const char * const conversion)
 {
     if ( strcmp(conversion, "*") == 0 ) {
-	fileType = BASE_FILE_TYPE;
+    fileType = BASE_FILE_TYPE;
     } else {
-	fileType = ANY_FILE_TYPE;
+    fileType = ANY_FILE_TYPE;
     }
 }
 
@@ -321,9 +321,9 @@ SetFileType(const char * const conversion)
  *
  * SetFileFormat
  *
- *	set the file format (PNM, YUV, JPEG)
+ *  set the file format (PNM, YUV, JPEG)
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    baseFormat
  *
@@ -332,22 +332,22 @@ void
 SetFileFormat(const char * const format)
 {
     if ( strcmp(format, "PPM") == 0 ) {
-	baseFormat = PNM_FILE_TYPE;
+    baseFormat = PNM_FILE_TYPE;
     } else if ( strcmp(format, "YUV") == 0 ) {
-	baseFormat = YUV_FILE_TYPE;
+    baseFormat = YUV_FILE_TYPE;
     } else if ( strcmp(format, "Y") == 0 ) {
-	baseFormat = Y_FILE_TYPE;
+    baseFormat = Y_FILE_TYPE;
     } else if ( strcmp(format, "PNM") == 0 ) {
-	baseFormat = PNM_FILE_TYPE;
+    baseFormat = PNM_FILE_TYPE;
     } else if (( strcmp(format, "JPEG") == 0 ) || ( strcmp(format, "JPG") == 0 )) {
-	baseFormat = JPEG_FILE_TYPE;
+    baseFormat = JPEG_FILE_TYPE;
     } else if ( strcmp(format, "JMOVIE") == 0 ) {
-	baseFormat = JMOVIE_FILE_TYPE;
+    baseFormat = JMOVIE_FILE_TYPE;
     } else if ( strcmp(format, "SUB4") == 0 ) {
-	baseFormat = SUB4_FILE_TYPE;
+    baseFormat = SUB4_FILE_TYPE;
     } else {
-	fprintf(stderr, "ERROR:  Invalid file format:  %s\n", format);
-	exit(1);
+    fprintf(stderr, "ERROR:  Invalid file format:  %s\n", format);
+    exit(1);
     }
 }
 
@@ -356,9 +356,9 @@ SetFileFormat(const char * const format)
  *
  * ReadPNM
  *
- *	read a PPM file
+ *  read a PPM file
  *
- * RETURNS:	mf modified
+ * RETURNS: mf modified
  *
  * SIDE EFFECTS:    none
  *
@@ -372,7 +372,7 @@ ReadPNM(fp, mf)
     pixval maxval;
 
     if (mf->rgb_data) {
-	ppm_freearray(mf->rgb_data, Fsize_y);
+    ppm_freearray(mf->rgb_data, Fsize_y);
     }
     mf->rgb_data = ppm_readppm(fp, &x, &y, &maxval);
     ERRCHK(mf, "ppm_readppm");
@@ -392,9 +392,9 @@ ReadPNM(fp, mf)
  *
  * ReadIOConvert
  *
- *	do conversion; return a pointer to the appropriate file
+ *  do conversion; return a pointer to the appropriate file
  *
- * RETURNS:	pointer to the appropriate file
+ * RETURNS: pointer to the appropriate file
  *
  * SIDE EFFECTS:    none
  *
@@ -402,17 +402,17 @@ ReadPNM(fp, mf)
 FILE *
 ReadIOConvert(const char * const fileName)
 {
-    FILE	*ifp;
-    char	command[1024];
-    char	fullFileName[1024];
+    FILE    *ifp;
+    char    command[1024];
+    char    fullFileName[1024];
     char *convertPtr, *commandPtr, *charPtr;
 
     sprintf(fullFileName, "%s/%s", currentPath, fileName);
 
 #ifdef BLEAH
     if ( ! childProcess ) {
-	fprintf(stdout, "+++++READING (IO CONVERT) Frame %d  (type %d):  %s\n", frame->id,
-		frame->type, fullFileName); }
+    fprintf(stdout, "+++++READING (IO CONVERT) Frame %d  (type %d):  %s\n", frame->id,
+        frame->type, fullFileName); }
 #endif
 
     if ( strcmp(ioConversion, "*") == 0 ) {
@@ -427,36 +427,36 @@ ReadIOConvert(const char * const fileName)
     convertPtr = ioConversion;
     commandPtr = command;
     while ( *convertPtr != '\0' ) {
-	while ( (*convertPtr != '\0') && (*convertPtr != '*') ) {
-	    *commandPtr = *convertPtr;
-	    commandPtr++;
-	    convertPtr++;
-	}
+    while ( (*convertPtr != '\0') && (*convertPtr != '*') ) {
+        *commandPtr = *convertPtr;
+        commandPtr++;
+        convertPtr++;
+    }
 
-	if ( *convertPtr == '*' ) {
-	    /* copy fullFileName */
-	    charPtr = fullFileName;
-	    while ( *charPtr != '\0' ) {
-		*commandPtr = *charPtr;
-		commandPtr++;
-		charPtr++;
-	    }
+    if ( *convertPtr == '*' ) {
+        /* copy fullFileName */
+        charPtr = fullFileName;
+        while ( *charPtr != '\0' ) {
+        *commandPtr = *charPtr;
+        commandPtr++;
+        charPtr++;
+        }
 
-	    convertPtr++;   /* go past '*' */
-	}
+        convertPtr++;   /* go past '*' */
+    }
     }
     *commandPtr = '\0';
 
     if ( (ifp = popen(command, "r")) == NULL ) {
-	fprintf(stderr, "ERROR:  Couldn't execute input conversion command:\n");
-	fprintf(stderr, "\t%s\n", command);
-	fprintf(stderr, "errno = %d\n", errno);
-	if ( ioServer ) {
-	    fprintf(stderr, "IO SERVER:  EXITING!!!\n");
-	} else {
-	    fprintf(stderr, "SLAVE EXITING!!!\n");
-	}
-	exit(1);
+    fprintf(stderr, "ERROR:  Couldn't execute input conversion command:\n");
+    fprintf(stderr, "\t%s\n", command);
+    fprintf(stderr, "errno = %d\n", errno);
+    if ( ioServer ) {
+        fprintf(stderr, "IO SERVER:  EXITING!!!\n");
+    } else {
+        fprintf(stderr, "SLAVE EXITING!!!\n");
+    }
+    exit(1);
     }
 
     return ifp;
@@ -468,9 +468,9 @@ ReadIOConvert(const char * const fileName)
  *
  * ReadEYUV
  *
- *	read a Encoder-YUV file (concatenated Y, U, and V)
+ *  read a Encoder-YUV file (concatenated Y, U, and V)
  *
- * RETURNS:	mf modified
+ * RETURNS: mf modified
  *
  * SIDE EFFECTS:    none
  *
@@ -490,41 +490,41 @@ ReadEYUV(mf, fpointer, width, height)
 
     Frame_AllocYCC(mf);
 
-    for (y = 0; y < Fsize_y; y++) {			/* Y */
-	safe_fread(mf->orig_y[y], 1, Fsize_x, fpointer);
+    for (y = 0; y < Fsize_y; y++) {         /* Y */
+    safe_fread(mf->orig_y[y], 1, Fsize_x, fpointer);
 
-	/* read the leftover stuff on the right side */
-	if ( width != Fsize_x ) {
-	    safe_fread(junk, 1, width-Fsize_x, fpointer);
-	}
+    /* read the leftover stuff on the right side */
+    if ( width != Fsize_x ) {
+        safe_fread(junk, 1, width-Fsize_x, fpointer);
+    }
     }
 
     /* read the leftover stuff on the bottom */
     for (y = Fsize_y; y < height; y++) {
-	safe_fread(junk, 1, width, fpointer);
+    safe_fread(junk, 1, width, fpointer);
     }
 
-    for (y = 0; y < (Fsize_y >> 1); y++) {			/* U */
-	safe_fread(mf->orig_cb[y], 1, Fsize_x >> 1, fpointer);
+    for (y = 0; y < (Fsize_y >> 1); y++) {          /* U */
+    safe_fread(mf->orig_cb[y], 1, Fsize_x >> 1, fpointer);
 
-	/* read the leftover stuff on the right side */
-	if ( width != Fsize_x ) {
-	    safe_fread(junk, 1, (width-Fsize_x)>>1, fpointer);
-	}
+    /* read the leftover stuff on the right side */
+    if ( width != Fsize_x ) {
+        safe_fread(junk, 1, (width-Fsize_x)>>1, fpointer);
+    }
     }
 
     /* read the leftover stuff on the bottom */
     for (y = (Fsize_y >> 1); y < (height >> 1); y++) {
-	safe_fread(junk, 1, width>>1, fpointer);
+    safe_fread(junk, 1, width>>1, fpointer);
     }
 
-    for (y = 0; y < (Fsize_y >> 1); y++) {			/* V */
-	safe_fread(mf->orig_cr[y], 1, Fsize_x >> 1, fpointer);
+    for (y = 0; y < (Fsize_y >> 1); y++) {          /* V */
+    safe_fread(mf->orig_cr[y], 1, Fsize_x >> 1, fpointer);
 
-	/* read the leftover stuff on the right side */
-	if ( width != Fsize_x ) {
-	    safe_fread(junk, 1, (width-Fsize_x)>>1, fpointer);
-	}
+    /* read the leftover stuff on the right side */
+    if ( width != Fsize_x ) {
+        safe_fread(junk, 1, (width-Fsize_x)>>1, fpointer);
+    }
     }
 
     /* ignore leftover stuff on the bottom */
@@ -534,9 +534,9 @@ ReadEYUV(mf, fpointer, width, height)
  *
  * ReadAYUV
  *
- *	read an Abekas-YUV file
+ *  read an Abekas-YUV file
  *
- * RETURNS:	mf modified
+ * RETURNS: mf modified
  *
  * SIDE EFFECTS:    none
  *
@@ -559,31 +559,31 @@ ReadAYUV(mf, fpointer, width, height)
     Frame_AllocYCC(mf);
 
     for (y = 0; y < Fsize_y; y += 2) {
-	SeparateLine(fpointer, &line1, width);
-	SeparateLine(fpointer, &line2, width);
+    SeparateLine(fpointer, &line1, width);
+    SeparateLine(fpointer, &line2, width);
 
-	/* Copy the Y values for each line to the frame */
-	for (x = 0; x < Fsize_x; x++) {
-	    mf->orig_y[y][x]   = line1.y[x];
-	    mf->orig_y[y+1][x] = line2.y[x];
-	}
+    /* Copy the Y values for each line to the frame */
+    for (x = 0; x < Fsize_x; x++) {
+        mf->orig_y[y][x]   = line1.y[x];
+        mf->orig_y[y+1][x] = line2.y[x];
+    }
 
-	cbptr = &(mf->orig_cb[y>>1][0]);
-	crptr = &(mf->orig_cr[y>>1][0]);
+    cbptr = &(mf->orig_cb[y>>1][0]);
+    crptr = &(mf->orig_cr[y>>1][0]);
 
-	/* One U and one V for each two pixels horizontal as well */
-	/* Toss the second line of Cr/Cb info, averaging was worse,
-	   so just subsample */
-	for (x = 0; x < (Fsize_x >> 1); x ++) {
-	    cbptr[x] =  line1.cb[x];
-	    crptr[x] =  line1.cr[x];
+    /* One U and one V for each two pixels horizontal as well */
+    /* Toss the second line of Cr/Cb info, averaging was worse,
+       so just subsample */
+    for (x = 0; x < (Fsize_x >> 1); x ++) {
+        cbptr[x] =  line1.cb[x];
+        crptr[x] =  line1.cr[x];
 
-	}
+    }
     }
 
     /* read the leftover stuff on the bottom */
     for (y = Fsize_y; y < height; y++) {
-	safe_fread(junk, 1, width<<1, fpointer);
+    safe_fread(junk, 1, width<<1, fpointer);
     }
 
 }
@@ -592,9 +592,9 @@ ReadAYUV(mf, fpointer, width, height)
  *
  * SeparateLine
  *
- *	Separates one line of pixels into Y, U, and V components
+ *  Separates one line of pixels into Y, U, and V components
  *
- * RETURNS:	lineptr modified
+ * RETURNS: lineptr modified
  *
  * SIDE EFFECTS:    none
  *
@@ -614,20 +614,20 @@ SeparateLine(fpointer, lineptr, width)
 
     /* Sets the deinterlacing pattern */
 
-	/* shorthand for UYVY */
+    /* shorthand for UYVY */
     if (strncmp(yuvConversion, "ABEKAS", 6) == 0) {
-	strcpy(yuvConversion, "UYVY");
+    strcpy(yuvConversion, "UYVY");
 
-	/* shorthand for YUYV */
+    /* shorthand for YUYV */
     } else if (strncmp(yuvConversion, "PHILLIPS", 8) == 0) {
-	strcpy(yuvConversion, "YUYV");
+    strcpy(yuvConversion, "YUYV");
     }
 
     length = strlen (yuvConversion);
 
     if ((length % 2) != 0) {
-	fprintf (stderr, "ERROR : YUV_FORMAT must represent two pixels, hence must be even in length.\n");
-	exit(1);
+    fprintf (stderr, "ERROR : YUV_FORMAT must represent two pixels, hence must be even in length.\n");
+    exit(1);
     }
 
     /* each line in 4:2:2 chroma format takes 2X bytes to represent X pixels.
@@ -638,7 +638,7 @@ SeparateLine(fpointer, lineptr, width)
 
     /* read the leftover stuff on the right side */
     if ( width != Fsize_x ) {
-	safe_fread(junk, 1, (width-Fsize_x)*(length>>1), fpointer);
+    safe_fread(junk, 1, (width-Fsize_x)*(length>>1), fpointer);
     }
 
     crptr = &(lineptr->cr[0]);
@@ -646,29 +646,29 @@ SeparateLine(fpointer, lineptr, width)
     yptr = &(lineptr->y[0]);
 
     for (num = 0; num < (Fsize_x*(length>>1)); num++) {
-	switch (yuvConversion[num % length]) {
-	case 'U':
-	case 'u':
-	    *(cbptr++) = (lineptr->data[num]);
-	    break;
-	case 'V':
-	case 'v':
-	    *(crptr++) = (lineptr->data[num]);
-	    break;
-	case 'Y':
-	case 'y':
-	    *(yptr++) = (lineptr->data[num]);
-	    break;
-	default:
+    switch (yuvConversion[num % length]) {
+    case 'U':
+    case 'u':
+        *(cbptr++) = (lineptr->data[num]);
+        break;
+    case 'V':
+    case 'v':
+        *(crptr++) = (lineptr->data[num]);
+        break;
+    case 'Y':
+    case 'y':
+        *(yptr++) = (lineptr->data[num]);
+        break;
+    default:
             fprintf(stderr, "ERROR: YUV_FORMAT must be one of the following:\n");
             fprintf(stderr, "       ABEKAS\n");
             fprintf(stderr, "       EYUV\n");
             fprintf(stderr, "       PHILLIPS\n");
             fprintf(stderr, "       UCB\n");
-	    fprintf(stderr, "       or any even-length string consisting of the letters U, V, and Y.\n");
+        fprintf(stderr, "       or any even-length string consisting of the letters U, V, and Y.\n");
             exit(1);
         }
-	
+    
     }
 
 }
@@ -678,9 +678,9 @@ SeparateLine(fpointer, lineptr, width)
  *
  * ReadY
  *
- *	read a Y file
+ *  read a Y file
  *
- * RETURNS:	mf modified
+ * RETURNS: mf modified
  *
  * SIDE EFFECTS:    none
  *
@@ -700,18 +700,18 @@ ReadY(mf, fpointer, width, height)
 
     Frame_AllocYCC(mf);
 
-    for (y = 0; y < Fsize_y; y++) {			/* Y */
-	safe_fread(mf->orig_y[y], 1, Fsize_x, fpointer);
+    for (y = 0; y < Fsize_y; y++) {         /* Y */
+    safe_fread(mf->orig_y[y], 1, Fsize_x, fpointer);
 
-	/* read the leftover stuff on the right side */
-	if ( width != Fsize_x ) {
-	    safe_fread(junk, 1, width-Fsize_x, fpointer);
-	}
+    /* read the leftover stuff on the right side */
+    if ( width != Fsize_x ) {
+        safe_fread(junk, 1, width-Fsize_x, fpointer);
+    }
     }
 
     /* read the leftover stuff on the bottom */
     for (y = Fsize_y; y < height; y++) {
-	safe_fread(junk, 1, width, fpointer);
+    safe_fread(junk, 1, width, fpointer);
     }
     
     for (y = 0 ; y < (Fsize_y >> 1); y++) {
@@ -725,9 +725,9 @@ ReadY(mf, fpointer, width, height)
  *
  * ReadSub4
  *
- *	read a YUV file (subsampled even further by 4:1 ratio)
+ *  read a YUV file (subsampled even further by 4:1 ratio)
  *
- * RETURNS:	mf modified
+ * RETURNS: mf modified
  *
  * SIDE EFFECTS:    none
  *
@@ -748,34 +748,34 @@ ReadSub4(mf, fpointer, width, height)
 
     Frame_AllocYCC(mf);
 
-    for (y = 0; y < (height>>1); y++) {			/* Y */
-	safe_fread(buffer, 1, width>>1, fpointer);
-	for ( x = 0; x < (width>>1); x++ ) {
-	    mf->orig_y[2*y][2*x] = buffer[x];
-	    mf->orig_y[2*y][2*x+1] = buffer[x];
-	    mf->orig_y[2*y+1][2*x] = buffer[x];
-	    mf->orig_y[2*y+1][2*x+1] = buffer[x];
-	}
+    for (y = 0; y < (height>>1); y++) {         /* Y */
+    safe_fread(buffer, 1, width>>1, fpointer);
+    for ( x = 0; x < (width>>1); x++ ) {
+        mf->orig_y[2*y][2*x] = buffer[x];
+        mf->orig_y[2*y][2*x+1] = buffer[x];
+        mf->orig_y[2*y+1][2*x] = buffer[x];
+        mf->orig_y[2*y+1][2*x+1] = buffer[x];
+    }
     }
 
-    for (y = 0; y < (height >> 2); y++) {			/* U */
-	safe_fread(buffer, 1, width>>2, fpointer);
-	for ( x = 0; x < (width>>2); x++ ) {
-	    mf->orig_cb[2*y][2*x] = buffer[x];
-	    mf->orig_cb[2*y][2*x+1] = buffer[x];
-	    mf->orig_cb[2*y+1][2*x] = buffer[x];
-	    mf->orig_cb[2*y+1][2*x+1] = buffer[x];
-	}
+    for (y = 0; y < (height >> 2); y++) {           /* U */
+    safe_fread(buffer, 1, width>>2, fpointer);
+    for ( x = 0; x < (width>>2); x++ ) {
+        mf->orig_cb[2*y][2*x] = buffer[x];
+        mf->orig_cb[2*y][2*x+1] = buffer[x];
+        mf->orig_cb[2*y+1][2*x] = buffer[x];
+        mf->orig_cb[2*y+1][2*x+1] = buffer[x];
+    }
     }
 
-    for (y = 0; y < (height >> 2); y++) {			/* V */
-	safe_fread(buffer, 1, width>>2, fpointer);
-	for ( x = 0; x < (width>>2); x++ ) {
-	    mf->orig_cr[2*y][2*x] = buffer[x];
-	    mf->orig_cr[2*y][2*x+1] = buffer[x];
-	    mf->orig_cr[2*y+1][2*x] = buffer[x];
-	    mf->orig_cr[2*y+1][2*x+1] = buffer[x];
-	}
+    for (y = 0; y < (height >> 2); y++) {           /* V */
+    safe_fread(buffer, 1, width>>2, fpointer);
+    for ( x = 0; x < (width>>2); x++ ) {
+        mf->orig_cr[2*y][2*x] = buffer[x];
+        mf->orig_cr[2*y][2*x+1] = buffer[x];
+        mf->orig_cr[2*y+1][2*x] = buffer[x];
+        mf->orig_cr[2*y+1][2*x+1] = buffer[x];
+    }
     }
 }
 
@@ -788,9 +788,9 @@ ReadSub4(mf, fpointer, width, height)
  *
  * DoGamma
  *
- *	Gamma Correct the Lum values
+ *  Gamma Correct the Lum values
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    Raises Y values to power gamma.
  *
@@ -823,9 +823,9 @@ int w,h;
  *
  * DoKillDim
  *
- *	Applies an input filter to small Y values.
+ *  Applies an input filter to small Y values.
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    Changes Y values:
  *

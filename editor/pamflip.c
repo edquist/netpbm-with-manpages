@@ -16,8 +16,8 @@
    way (e.g. -transpose).
    
    The page thrashing we're trying to avoid could happen because the
-   output of the transformation is stored in an array of xels in
-   virtual memory.  An xel array is stored in column-first order,
+   output of the transformation is stored in an array of tuples in
+   virtual memory.  A tuple array is stored in column-first order,
    meaning that all the columns of particular row are contiguous, the
    next row is next to that, etc.  If you fill up that array by
    filling in Column 0 sequentially in every row from top to bottom,
@@ -26,7 +26,7 @@
 
    If the number of virtual memory pages you touch exceeds the amount
    of real memory the process can get, then by the time you hit the bottom
-   of the xel array, the pages that hold the top are already paged out.
+   of the tuple array, the pages that hold the top are already paged out.
    So if you go back and do Column 1 from top to bottom, you will again
    touch lots of pages and have to page in every one of them.  Do this 
    for 100 columns, and you might page in every page in the array 100 times
@@ -38,7 +38,7 @@
    that by doing Column 0 from top to say Row 10, then Column 1 from top
    to Row 10, etc. all the way across the image.  Assuming 10 rows fits
    in real memory, you will keep the virtual memory for the first 10 rows
-   of the xel array in real memory until you've filled them in completely.
+   of the tuple array in real memory until you've filled them in completely.
    Now you go back and do Column 0 from Row 11 to Row 20, then Column 1
    from Row 11 to Row 20, and so on.
 
@@ -59,7 +59,22 @@
    only in one burst, input pages do not compete with output pages for
    real memory -- the working set is the output pages, which get referenced
    cyclically.
+
+   This all worked when we used the pnm xel format, but now that we
+   use the pam tuple format, there's an extra memory reference that
+   could be causing trouble.  Because tuples have varying depth, a pam
+   row is an array of pointers to the tuples.  To access a tuple, we
+   access the tuple pointer, then the tuple.  We could probably do better,
+   because the samples are normally in the memory immediately following
+   the tuple pointers, so we could compute where a tuple's samples live
+   without actually loading the tuple address from memory.  I.e. the 
+   location of the tuple for Column 5 of Row 9 of a 3-deep 100-wide
+   image is tuples[9][100+5*3] -- assuming pointers and samples are the
+   same size.
 */
+
+#define _BSD_SOURCE 1      /* Make sure strdup() is in string.h */
+#define _XOPEN_SOURCE 500  /* Make sure strdup() is in string.h */
 
 #include <limits.h>
 #include <string.h>
@@ -368,8 +383,7 @@ transformPoint( int const col, int const newcols,
 
 static unsigned int 
 optimalSegmentSize(struct xformMatrix  const xform, 
-                   int                 const outputCols,
-                   int                 const format,
+                   struct pam          const pam,
                    unsigned int        const availableMemory,
                    unsigned int        const pageSize) {
 /*----------------------------------------------------------------------------
@@ -385,9 +399,8 @@ optimalSegmentSize(struct xformMatrix  const xform,
    'pageSize' is the size of a page in bytes.  A page means the unit that
    is paged in or out.
    
-   'outputCols' is the number of columns in each row of the output array.
-
-   'format' is the format of the output array (PPM, etc.).
+   'pam' describes the storage required to represent a row of the
+   output array.
 -----------------------------------------------------------------------------*/
     unsigned int segmentSize;
 
@@ -396,7 +409,7 @@ optimalSegmentSize(struct xformMatrix  const xform,
     else {
         unsigned int const otherNeeds = 200*1024;
             /* A wild guess at how much real memory is needed by the program
-               for purposes other than the output xel array.
+               for purposes other than the output tuple array.
             */
         if (otherNeeds > availableMemory)
             segmentSize = UINT_MAX;  /* Can't prevent thrashing */
@@ -406,10 +419,8 @@ optimalSegmentSize(struct xformMatrix  const xform,
             if (availablePages <= 1)
                 segmentSize = UINT_MAX; /* Can't prevent thrashing */
             else {
-                unsigned int bytesPerXel = 
-                    PNM_FORMAT_TYPE(format) == PBM_TYPE ? 1 : sizeof(xelval)*3;
                 unsigned int const bytesPerRow = 
-                    outputCols * bytesPerXel;
+                    pam.width * pam.depth * pam.bytes_per_sample;
                 unsigned int rowsPerPage = 
                     MAX(1, (pageSize + (pageSize/2)) / bytesPerRow);
                     /* This is how many consecutive rows we can touch
@@ -583,7 +594,7 @@ main(int argc, char * argv[]) {
         transformRowByRow(&inpam, &outpam, xform);
 	} else {
         unsigned int const segmentSize = 
-            optimalSegmentSize(xform, outpam.width, outpam.format, 
+            optimalSegmentSize(xform, outpam, 
                                cmdline.availableMemory, cmdline.pageSize);
     
         if (cmdline.verbose) {
@@ -594,7 +605,7 @@ main(int argc, char * argv[]) {
                 pm_message("Transforming entire image at once");
         }
 
-        /* Generic case.  Read in the anymap a line at a time and transform
+        /* Generic case.  Read in the image a line at a time and transform
            it into an in-memory array.
         */
         switch (PNM_FORMAT_TYPE(inpam.format)) {

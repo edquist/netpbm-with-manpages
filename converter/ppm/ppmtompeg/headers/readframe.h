@@ -26,29 +26,7 @@
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
 
-/*  
- *  $Header: /n/charlie-brown/project/mm/mpeg/mpeg_dist/mpeg_encode/headers/RCS/readframe.h,v 1.6 1995/01/19 23:55:17 eyhung Exp $
- *  $Log: readframe.h,v $
- * Revision 1.6  1995/01/19  23:55:17  eyhung
- * Changed copyrights
- *
- * Revision 1.5  1995/01/14  00:05:54  smoot
- * *** empty log message ***
- *
- * Revision 1.4  1995/01/13  23:44:54  smoot
- * added B&W (Y files)
- *
- * Revision 1.3  1994/11/12  02:12:57  keving
- * nothing
- *
- * Revision 1.2  1993/07/22  22:24:23  keving
- * nothing
- *
- * Revision 1.1  1993/07/09  00:17:23  keving
- * nothing
- *
- */
-
+#include "pm.h"
 
 /*===========*
  * CONSTANTS *
@@ -77,6 +55,6 @@ ReadFrame(MpegFrame *  const frame,
 extern void	SetFileType(const char * const conversion);
 extern void	SetFileFormat(const char * const format);
 extern FILE	*ReadIOConvert(const char * const fileName);
-extern void	SetResize(boolean const set);
+extern void	SetResize(bool const set);
 
 extern int	baseFormat;

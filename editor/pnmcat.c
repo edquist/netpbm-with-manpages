@@ -12,241 +12,416 @@
 
 #include "pnm.h"
 #include "mallocvar.h"
+#include "shhopt.h"
+
+
+enum backcolor {BACK_BLACK, BACK_WHITE, BACK_AUTO};
+
+enum orientation {TOPBOTTOM, LEFTRIGHT};
+
+enum justification {JUST_CENTER, JUST_MIN, JUST_MAX};
+
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    const char **inputFilespec;  
+    unsigned int nfiles;
+    enum backcolor backcolor;
+    enum orientation orientation;
+    enum justification justification;
+};
+
+
+
+static void
+parseCommandLine(int argc, char ** const argv,
+                 struct cmdlineInfo * const cmdlineP) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def = malloc(100*sizeof(optEntry));
+        /* Instructions to OptParseOptions2 on how to parse our options.
+         */
+    optStruct3 opt;
+
+    unsigned int option_def_index;
+    
+    unsigned int leftright, topbottom, black, white, jtop, jbottom,
+        jleft, jright, jcenter;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENT3(0, "leftright",  OPT_FLAG,   NULL, &leftright,   0);
+    OPTENT3(0, "lr",         OPT_FLAG,   NULL, &leftright,   0);
+    OPTENT3(0, "topbottom",  OPT_FLAG,   NULL, &topbottom,   0);
+    OPTENT3(0, "tb",         OPT_FLAG,   NULL, &topbottom,   0);
+    OPTENT3(0, "black",      OPT_FLAG,   NULL, &black,       0);
+    OPTENT3(0, "white",      OPT_FLAG,   NULL, &white,       0);
+    OPTENT3(0, "jtop",       OPT_FLAG,   NULL, &jtop,        0);
+    OPTENT3(0, "jbottom",    OPT_FLAG,   NULL, &jbottom,     0);
+    OPTENT3(0, "jleft",      OPT_FLAG,   NULL, &jleft,       0);
+    OPTENT3(0, "jright",     OPT_FLAG,   NULL, &jright,      0);
+    OPTENT3(0, "jcenter",    OPT_FLAG,   NULL, &jcenter,     0);
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+    if (leftright + topbottom > 1)
+        pm_error("You may specify only one of -topbottom (-tb) and "
+                 "-leftright (-lr)");
+    else if (leftright)
+        cmdlineP->orientation = LEFTRIGHT;
+    else if (topbottom)
+        cmdlineP->orientation = TOPBOTTOM;
+    else
+        pm_error("You must specify either -leftright or -topbottom");
+
+    if (black + white > 1)
+        pm_error("You may specify only one of -black and -white");
+    else if (black)
+        cmdlineP->backcolor = BACK_BLACK;
+    else if (white)
+        cmdlineP->backcolor = BACK_WHITE;
+    else
+        cmdlineP->backcolor = BACK_AUTO;
+
+    if (jtop + jbottom + jleft + jright + jcenter > 1)
+        pm_error("You may specify onlyone of -jtop, -jbottom, "
+                 "-jleft, and -jright");
+    else {
+        switch (cmdlineP->orientation) {
+        case LEFTRIGHT:
+            if (jleft)
+                pm_error("-jleft is invalid with -leftright");
+            if (jright)
+                pm_error("-jright is invalid with -leftright");
+            if (jtop)
+                cmdlineP->justification = JUST_MIN;
+            else if (jbottom)
+                cmdlineP->justification = JUST_MAX;
+            else if (jcenter)
+                cmdlineP->justification = JUST_CENTER;
+            else
+                cmdlineP->justification = JUST_CENTER;
+            break;
+        case TOPBOTTOM:
+            if (jtop)
+                pm_error("-jtop is invalid with -topbottom");
+            if (jbottom)
+                pm_error("-jbottom is invalid with -topbottom");
+            if (jleft)
+                cmdlineP->justification = JUST_MIN;
+            else if (jright)
+                cmdlineP->justification = JUST_MAX;
+            else if (jcenter)
+                cmdlineP->justification = JUST_CENTER;
+            else
+                cmdlineP->justification = JUST_CENTER;
+            break;
+        }
+    }
+
+    if (argc-1 < 1) {
+        MALLOCARRAY_NOFAIL(cmdlineP->inputFilespec, 1);
+        cmdlineP->inputFilespec[0] = "-";
+        cmdlineP->nfiles = 1;
+    } else {
+        unsigned int i;
+
+        MALLOCARRAY_NOFAIL(cmdlineP->inputFilespec, argc-1);
+        
+        for (i = 0; i < argc-1; ++i)
+            cmdlineP->inputFilespec[i] = argv[1+i];
+        cmdlineP->nfiles = argc-1;
+    }
+}        
+
+
+
+static void
+computeOutputParms(unsigned int     const nfiles,
+                   enum orientation const orientation,
+                   int                    cols[], 
+                   int                    rows[],
+                   xelval                 maxval[],
+                   int                    format[],
+                   int *            const newcolsP,
+                   int *            const newrowsP,
+                   xelval *         const newmaxvalP,
+                   int *            const newformatP) {
+
+    int newcols, newrows;
+    int newformat;
+    xelval newmaxval;
+
+    unsigned int i;
+
+    newcols = 0;
+    newrows = 0;
+
+    for (i = 0; i < nfiles; ++i)	{
+        if (i == 0) {
+            newmaxval = maxval[i];
+            newformat = format[i];
+	    } else {
+            if (PNM_FORMAT_TYPE(format[i]) > PNM_FORMAT_TYPE(newformat))
+                newformat = format[i];
+            if (maxval[i] > newmaxval)
+                newmaxval = maxval[i];
+	    }
+        switch (orientation) {
+        case LEFTRIGHT:
+            newcols += cols[i];
+            if (rows[i] > newrows)
+                newrows = rows[i];
+            break;
+        case TOPBOTTOM:
+            newrows += rows[i];
+            if (cols[i] > newcols)
+                newcols = cols[i];
+            break;
+	    }
+	}
+    *newrowsP   = newrows;
+    *newcolsP   = newcols;
+    *newmaxvalP = newmaxval;
+    *newformatP = newformat;
+}
+
+
+
+static void
+concatenateLeftRight(FILE *             const ofp,
+                     unsigned int       const nfiles,
+                     int                const newcols,
+                     int                const newrows,
+                     xelval             const newmaxval,
+                     int                const newformat,
+                     enum justification const justification,
+                     FILE *                   ifp[],
+                     int                      cols[],
+                     int                      rows[],
+                     xelval                   maxval[],
+                     int                      format[],
+                     xel *                    xelrow[],
+                     xel                      background[]) {
+
+    unsigned int row;
+    
+    xel * const newxelrow = pnm_allocrow(newcols);
+
+    for (row = 0; row < newrows; ++row) {
+        unsigned int new;
+        unsigned int i;
+
+        new = 0;
+        for (i = 0; i < nfiles; ++i) {
+            int padtop;
+
+            switch (justification) {
+            case JUST_MIN:
+                padtop = 0;
+                break;
+            case JUST_MAX:
+                padtop = newrows - rows[i];
+                break;
+            case JUST_CENTER:
+                padtop = ( newrows - rows[i] ) / 2;
+                break;
+            }
+            if (row < padtop || row >= padtop + rows[i]) {
+                unsigned int col;
+                for (col = 0; col < cols[i]; ++col)
+                    newxelrow[new+col] = background[i];
+            } else {
+                if (row != padtop) {
+                    /* first row already read */
+                    pnm_readpnmrow(
+                        ifp[i], xelrow[i], cols[i], maxval[i], format[i] );
+                    pnm_promoteformatrow(
+                        xelrow[i], cols[i], maxval[i], format[i],
+                        newmaxval, newformat );
+                }
+                {
+                    unsigned int col;
+                    for (col = 0; col < cols[i]; ++col)
+                        newxelrow[new+col] = xelrow[i][col];
+                }
+            }
+            new += cols[i];
+        }
+        pnm_writepnmrow(ofp, newxelrow, newcols, newmaxval, newformat, 0);
+    }
+}
+
+
+
+static void
+concatenateTopBottom(FILE *             const ofp,
+                     unsigned int       const nfiles,
+                     int                const newcols,
+                     int                const newrows,
+                     xelval             const newmaxval,
+                     int                const newformat,
+                     enum justification const justification,
+                     FILE *                   ifp[],
+                     int                      cols[],
+                     int                      rows[],
+                     xelval                   maxval[],
+                     int                      format[],
+                     xel *                    xelrow[],
+                     xel                      background[]) {
+
+    int new;
+    xel * const newxelrow = pnm_allocrow(newcols);
+    int padleft;
+    unsigned int i;
+    unsigned int row;
+    
+    i = 0;
+    switch (justification) {
+    case JUST_MIN:
+        padleft = 0;
+        break;
+    case JUST_MAX:
+        padleft = newcols - cols[i];
+        break;
+    case JUST_CENTER:
+        padleft = (newcols - cols[i]) / 2;
+        break;
+    }
+
+    new = 0;
+
+    for (row = 0; row < newrows; ++row) {
+        if (row - new >= rows[i]) {
+            new += rows[i];
+            ++i;
+            if (i >= nfiles)
+                pm_error("INTERNAL ERROR: i > nfiles");
+            switch (justification) {
+            case JUST_MIN:
+                padleft = 0;
+                break;
+            case JUST_MAX:
+                padleft = newcols - cols[i];
+                break;
+            case JUST_CENTER:
+                padleft = (newcols - cols[i]) / 2;
+                break;
+            }
+        }
+        if (row - new > 0) {
+            pnm_readpnmrow(
+                ifp[i], xelrow[i], cols[i], maxval[i], format[i]);
+            pnm_promoteformatrow(
+                xelrow[i], cols[i], maxval[i], format[i],
+                newmaxval, newformat);
+        }
+        {
+            unsigned int col;
+
+            for (col = 0; col < padleft; ++col)
+                newxelrow[col] = background[i];
+            for (col = 0; col < cols[i]; ++col)
+                newxelrow[padleft+col] = xelrow[i][col];
+            for (col = padleft + cols[i]; col < newcols; ++col)
+                newxelrow[col] = background[i];
+        }
+        pnm_writepnmrow(ofp,
+                        newxelrow, newcols, newmaxval, newformat, 0);
+	}
+}
+
+
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-{
+main(int argc, char ** argv) {
+
+    struct cmdlineInfo cmdline;
     FILE** ifp;
-    register xel* newxelrow;
     xel** xelrow;
     xel* background;
     xelval* maxval;
     xelval newmaxval;
-    int argn, backdefault, backblack, lrflag, tbflag, justify, nfiles;
     int* rows;
     int* cols;
     int* format;
     int newformat;
-    int i, row;
-    register int col;
-    int newrows, newcols, new;
-    const char* const usage = "[-white|-black] -leftright|-lr [-jtop|-jbottom] pnmfile ...\n               [-white|-black] -topbottom|-tb [-jleft|-jright] pnmfile ...";
+    unsigned int i;
+    int newrows, newcols;
 
     pnm_init( &argc, argv );
 
-    argn = 1;
-    backdefault = 1;
-    lrflag = tbflag = 0;
-    justify = 0;
-
-    /* Check for flags. */
-    while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
-	{
-        if ( pm_keymatch( argv[argn], "-white", 2 ) )
-	    {
-            backdefault = 0;
-            backblack = 0;
-	    }
-        else if ( pm_keymatch( argv[argn], "-black", 2 ) )
-	    {
-            backdefault = 0;
-            backblack = 1;
-	    }
-        else if ( pm_keymatch( argv[argn], "-lr", 2 ) ||
-                  pm_keymatch( argv[argn], "-leftright", 2 ) )
-            lrflag = 1;
-        else if ( pm_keymatch( argv[argn], "-tb", 2 ) ||
-                  pm_keymatch( argv[argn], "-topbottom", 2 ) )
-            tbflag = 1;
-        else if ( pm_keymatch( argv[argn], "-jtop", 3 ) )
-            justify = -1;
-        else if ( pm_keymatch( argv[argn], "-jbottom", 3 ) )
-            justify = 1;
-        else if ( pm_keymatch( argv[argn], "-jleft", 3 ) )
-            justify = -1;
-        else if ( pm_keymatch( argv[argn], "-jright", 3 ) )
-            justify = 1;
-        else if ( pm_keymatch( argv[argn], "-jcenter", 3 ) )
-            justify = 0;
-        else
-            pm_usage( usage );
-        ++argn;
-	}
-
-    if ( lrflag && tbflag )
-        pm_error( "only one of -lr and -tb may be specified" );
-    if ( ! ( lrflag || tbflag ) )
-        pm_error( "one of -lr or -tb must be specified" );
-
-    if ( argn < argc )
-        nfiles = argc - argn;
-    else
-        nfiles = 1;
+    parseCommandLine(argc, argv, &cmdline);
     
-    MALLOCARRAY(ifp, nfiles);
-    MALLOCARRAY(xelrow, nfiles);
-    MALLOCARRAY(background, nfiles);
-    MALLOCARRAY(maxval, nfiles);
-    MALLOCARRAY(rows, nfiles);
-    MALLOCARRAY(cols, nfiles);
-    MALLOCARRAY(format, nfiles);
+    MALLOCARRAY_NOFAIL(ifp,        cmdline.nfiles);
+    MALLOCARRAY_NOFAIL(xelrow,     cmdline.nfiles);
+    MALLOCARRAY_NOFAIL(background, cmdline.nfiles);
+    MALLOCARRAY_NOFAIL(maxval,     cmdline.nfiles);
+    MALLOCARRAY_NOFAIL(rows,       cmdline.nfiles);
+    MALLOCARRAY_NOFAIL(cols,       cmdline.nfiles);
+    MALLOCARRAY_NOFAIL(format,     cmdline.nfiles);
 
-    if ( ifp == NULL || xelrow == NULL || background == NULL ||
-         maxval == NULL || rows == NULL || cols == NULL ||
-         format == NULL )
-        pm_error( "out of memory" );
+    for (i = 0; i < cmdline.nfiles; ++i) {
+        ifp[i] = pm_openr(cmdline.inputFilespec[i]);
+        pnm_readpnminit(ifp[i], &cols[i], &rows[i], &maxval[i], &format[i]);
+        xelrow[i] = pnm_allocrow(cols[i]);
+    }
 
-    if ( argn < argc )
-	{
-        for ( i = 0; i < nfiles; ++i )
-            ifp[i] = pm_openr( argv[argn+i] );
-	}
-    else
-        ifp[0] = stdin;
+    computeOutputParms(cmdline.nfiles, cmdline.orientation,
+                       cols, rows, maxval, format,
+                       &newcols, &newrows, &newmaxval, &newformat);
 
-    newcols = 0;
-    newrows = 0;
-    for ( i = 0; i < nfiles; ++i )
-	{
-        pnm_readpnminit( ifp[i], &cols[i], &rows[i], &maxval[i], &format[i] );
-        if ( i == 0 )
-	    {
-            newmaxval = maxval[i];
-            newformat = format[i];
-	    }
-        else
-	    {
-            if ( PNM_FORMAT_TYPE(format[i]) > PNM_FORMAT_TYPE(newformat) )
-                newformat = format[i];
-            if ( maxval[i] > newmaxval )
-                newmaxval = maxval[i];
-	    }
-        xelrow[i] = pnm_allocrow( cols[i] );
-        if ( lrflag )
-	    {
-            newcols += cols[i];
-            if ( rows[i] > newrows )
-                newrows = rows[i];
-	    }
-        else
-	    {
-            newrows += rows[i];
-            if ( cols[i] > newcols )
-                newcols = cols[i];
-	    }
-	}
-    for ( i = 0; i < nfiles; ++i )
-	{
+    for (i = 0; i < cmdline.nfiles; ++i) {
         /* Read first row just to get a good guess at the background. */
-        pnm_readpnmrow( ifp[i], xelrow[i], cols[i], maxval[i], format[i] );
+        pnm_readpnmrow(ifp[i], xelrow[i], cols[i], maxval[i], format[i]);
         pnm_promoteformatrow(
-            xelrow[i], cols[i], maxval[i], format[i], newmaxval, newformat );
-        if (  backdefault )
+            xelrow[i], cols[i], maxval[i], format[i], newmaxval, newformat);
+        switch (cmdline.backcolor) {
+        case BACK_AUTO:
             background[i] =
                 pnm_backgroundxelrow(
-                    xelrow[i], cols[i], newmaxval, newformat );
-        else
-            if ( backblack )
-                background[i] = pnm_blackxel( newmaxval, newformat );
-            else
-                background[i] = pnm_whitexel( newmaxval, newformat );
+                    xelrow[i], cols[i], newmaxval, newformat);
+            break;
+        case BACK_BLACK:
+            background[i] = pnm_blackxel(newmaxval, newformat);
+            break;
+        case BACK_WHITE:
+            background[i] = pnm_whitexel(newmaxval, newformat);
+            break;
+        }
 	}
 
-    newxelrow = pnm_allocrow( newcols );
+    pnm_writepnminit(stdout, newcols, newrows, newmaxval, newformat, 0);
 
-    pnm_writepnminit( stdout, newcols, newrows, newmaxval, newformat, 0 );
+    switch (cmdline.orientation) {
+    case LEFTRIGHT:
+        concatenateLeftRight(stdout, cmdline.nfiles,
+                             newcols, newrows, newmaxval, newformat,
+                             cmdline.justification,
+                             ifp, cols, rows, maxval, format, xelrow,
+                             background);
+        break;
+    case TOPBOTTOM:
+        concatenateTopBottom(stdout, cmdline.nfiles,
+                             newcols, newrows, newmaxval, newformat,
+                             cmdline.justification,
+                             ifp, cols, rows, maxval, format, xelrow,
+                             background);
+        break;
+    }
+    free(cmdline.inputFilespec);
 
-    if ( lrflag )
-	{
-        for ( row = 0; row < newrows; ++row )
-	    {
-            new = 0;
-            for ( i = 0; i < nfiles; ++i )
-            {
-                int padtop;
+    for (i = 0; i < cmdline.nfiles; ++i)
+        pm_close(ifp[i]);
 
-                if ( justify == -1 )
-                    padtop = 0;
-                else if ( justify == 1 )
-                    padtop = newrows - rows[i];
-                else
-                    padtop = ( newrows - rows[i] ) / 2;
-                if ( row < padtop || row >= padtop + rows[i] )
-                {
-                    for ( col = 0; col < cols[i]; ++col )
-                        newxelrow[new+col] = background[i];
-                }
-                else
-                {
-                    if ( row != padtop )	/* first row already read */
-                    {
-                        pnm_readpnmrow(
-                            ifp[i], xelrow[i], cols[i], maxval[i], format[i] );
-                        pnm_promoteformatrow(
-                            xelrow[i], cols[i], maxval[i], format[i],
-                            newmaxval, newformat );
-                    }
-                    for ( col = 0; col < cols[i]; ++col )
-                        newxelrow[new+col] = xelrow[i][col];
-                }
-                new += cols[i];
-            }
-            pnm_writepnmrow( stdout, 
-                             newxelrow, newcols, newmaxval, newformat, 0 );
-	    }
-	}
-    else
-	{
-        int padleft;
+    pm_close(stdout);
 
-        new = 0;
-        i = 0;
-        if ( justify == -1 )
-            padleft = 0;
-        else if ( justify == 1 )
-            padleft = newcols - cols[i];
-        else
-            padleft = ( newcols - cols[i] ) / 2;
-
-        for ( row = 0; row < newrows; ++row )
-	    {
-            if ( row - new >= rows[i] )
-            {
-                new += rows[i];
-                ++i;
-                if ( i >= nfiles )
-                    pm_error( "shouldn't happen" );
-                if ( justify == -1 )
-                    padleft = 0;
-                else if ( justify == 1 )
-                    padleft = newcols - cols[i];
-                else
-                    padleft = ( newcols - cols[i] ) / 2;
-            }
-            if ( row - new > 0 )
-            {
-                pnm_readpnmrow(
-                    ifp[i], xelrow[i], cols[i], maxval[i], format[i] );
-                pnm_promoteformatrow(
-                    xelrow[i], cols[i], maxval[i], format[i],
-                    newmaxval, newformat );
-            }
-            for ( col = 0; col < padleft; ++col )
-                newxelrow[col] = background[i];
-            for ( col = 0; col < cols[i]; ++col )
-                newxelrow[padleft+col] = xelrow[i][col];
-            for ( col = padleft + cols[i]; col < newcols; ++col )
-                newxelrow[col] = background[i];
-            pnm_writepnmrow( stdout, 
-                             newxelrow, newcols, newmaxval, newformat, 0 );
-	    }
-	}
-
-    for ( i = 0; i < nfiles; ++i )
-        pm_close( ifp[i] );
-    pm_close( stdout );
-
-    exit( 0 );
+    return 0;
 }

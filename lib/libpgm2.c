@@ -13,7 +13,6 @@
 #include "pgm.h"
 #include "libpgm.h"
 
-static void putus ARGS((unsigned short n, FILE* file));
 static void pgm_writepgmrowplain ARGS((FILE* file, gray* grayrow, int cols, gray maxval));
 static void pgm_writepgmrowraw ARGS((FILE* file, gray* grayrow, int cols, gray maxval));
 
@@ -44,11 +43,14 @@ pgm_writepgminit(FILE * const fileP,
 
 
 static void
-putus(unsigned short n, FILE *file ) {
-    if ( n >= 10 )
-	putus( n / 10, file );
-    (void) putc( n % 10 + '0', file );
-    }
+putus(unsigned short const n, 
+      FILE *         const fileP) {
+
+    if (n >= 10)
+        putus(n / 10, fileP);
+    putc(n % 10 + '0', fileP);
+}
+
 
 
 void
@@ -115,7 +117,7 @@ pgm_writepgmrowplain(FILE *file, gray *grayrow, int cols, gray maxval ) {
 	if ( *gP > maxval )
 	    pm_error( "value out of bounds (%u > %u)", *gP, maxval );
 #endif /*DEBUG*/
-	putus( (unsigned long) *gP, file );
+	putus((unsigned short)*gP, file );
 	charcount += 3;
 	}
     if ( charcount > 0 )

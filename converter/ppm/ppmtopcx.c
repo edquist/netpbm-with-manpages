@@ -16,21 +16,11 @@
 #include "ppm.h"
 #include "shhopt.h"
 
-/*#define DEBUG*/
-
 #define MAXCOLORS       256
 
 #define PCX_MAGIC       0x0a            /* PCX magic number             */
 #define PCX_256_COLORS  0x0c            /* magic number for 256 colors  */
 #define PCX_MAXVAL      (pixval)255
-
-
-/* prototypes */
-static void PCXEncode ARGS(( FILE* fp, unsigned char* buf, int Size ));
-static void ToPlanes ARGS((unsigned char *rawrow, int width, unsigned char *buf, int planes));
-static void PackBits ARGS((unsigned char *rawrow, int width, unsigned char *buf, int bits));
-static void Putword ARGS(( int w, FILE* fp ));
-static void Putbyte ARGS(( int b, FILE* fp ));
 
 
 struct cmdlineInfo {
@@ -40,6 +30,7 @@ struct cmdlineInfo {
     const char *inputFilespec;  /* '-' if stdin */
     unsigned int truecolor;   /* -24bit option */
     unsigned int use_8_bit; /* -8bit option */
+    unsigned int planes;    /* zero means minimum */
     unsigned int packed;
     unsigned int verbose;
     int xpos;
@@ -68,21 +59,21 @@ parseCommandLine ( int argc, char ** argv,
 
     unsigned int option_def_index;
 
-    /* Set defaults */
-    cmdlineP->xpos = 0;
-    cmdlineP->ypos = 0;
+    unsigned int planesSpec, xposSpec, yposSpec;
 
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "24bit",     OPT_FLAG,   NULL,                  
-            &cmdlineP->truecolor,    0 );
-    OPTENT3(0, "8bit",     OPT_FLAG,   NULL,                  
-            &cmdlineP->use_8_bit,    0 );
+            &cmdlineP->truecolor,    0);
+    OPTENT3(0, "8bit",      OPT_FLAG,   NULL,    
+            &cmdlineP->use_8_bit,    0);
+    OPTENT3(0, "planes",    OPT_UINT,   &cmdlineP->planes, 
+            &planesSpec,             0);
     OPTENT3(0, "packed",    OPT_FLAG,   NULL,                  
-            &cmdlineP->packed,       0 );
+            &cmdlineP->packed,       0);
     OPTENT3(0, "verbose",   OPT_FLAG,   NULL,                  
-            &cmdlineP->verbose,      0 );
-    OPTENT3(0, "xpos",  OPT_INT, &cmdlineP->xpos,  NULL,   0 );
-    OPTENT3(0, "ypos",  OPT_INT, &cmdlineP->ypos, NULL,   0 );
+            &cmdlineP->verbose,      0);
+    OPTENT3(0, "xpos",  OPT_INT, &cmdlineP->xpos, &xposSpec,   0);
+    OPTENT3(0, "ypos",  OPT_INT, &cmdlineP->ypos, &yposSpec,   0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -91,12 +82,35 @@ parseCommandLine ( int argc, char ** argv,
     optParseOptions3( &argc, argv, opt, sizeof(opt), 0 );
         /* Uses and sets argc, argv, and some of *cmdline_p and others. */
 
-    if (cmdlineP->xpos < -32767 || cmdlineP->xpos > 32768)
+    if (!xposSpec)
+        cmdlineP->xpos = 0;
+    else if (cmdlineP->xpos < -32767 || cmdlineP->xpos > 32768)
         pm_error("-xpos value (%d) is outside acceptable range "
                  "(-32767, 32768)", cmdlineP->xpos);
-    if (cmdlineP->ypos < -32767 || cmdlineP->ypos > 32768)
+
+    if (!yposSpec)
+        cmdlineP->ypos = 0;
+    else if (cmdlineP->ypos < -32767 || cmdlineP->ypos > 32768)
         pm_error("-ypos value (%d) is outside acceptable range "
                  "(-32767, 32768)", cmdlineP->ypos);
+
+    if (!planesSpec)
+        cmdlineP->planes = 0;  /* 0 means minimum */
+
+    if (planesSpec) {
+        if (cmdlineP->planes > 4 || cmdlineP->planes < 1)
+            pm_error("The only possible numbers of planes are 1-4.  "
+                     "You specified %u", cmdlineP->planes);
+        if (cmdlineP->packed)
+            pm_error("-planes is meaningless with -packed.");
+        if (cmdlineP->truecolor)
+            pm_error("-planes is meaningless with -24bit");
+        if (cmdlineP->use_8_bit)
+            pm_error("-planes is meaningless with -8bit");
+    }
+
+    if (cmdlineP->use_8_bit && cmdlineP->truecolor) 
+        pm_error("You cannot specify both -8bit and -truecolor");
 
     if (argc-1 < 1)
         cmdlineP->inputFilespec = "-";
@@ -110,182 +124,298 @@ parseCommandLine ( int argc, char ** argv,
 
 
 
+/*
+ * Write out a two-byte little-endian word to the PCX file
+ */
 static void
-write_header(FILE * const fp, int const cols, int const rows, 
-             int const BitsPerPixel, int const Planes, pixel * const cmap16,
-             unsigned int const xPos, unsigned int const yPos) {
+Putword(int    const w, 
+        FILE * const fp) {
 
-    int i, BytesPerLine;
+    int rc;
+    
+    rc = pm_writelittleshort(fp, w);
 
-    Putbyte( PCX_MAGIC, fp);        /* .PCX magic number            */
-    Putbyte( 0x05, fp);             /* PC Paintbrush version        */
-    Putbyte( 0x01, fp);             /* .PCX run length encoding     */
-    Putbyte( BitsPerPixel, fp);     /* bits per pixel               */
+    if (rc != 0)
+        pm_error("Error writing integer to output file");
+}
 
-    Putword( xPos, fp );            /* x1   - image left            */
-    Putword( yPos, fp );             /* y1   - image top             */
-    Putword( xPos+cols-1, fp );     /* x2   - image right           */
-    Putword( yPos+rows-1, fp );      /* y2   - image bottom          */
 
-    Putword( cols, fp );            /* horizontal resolution        */
-    Putword( rows, fp );            /* vertical resolution          */
 
-    /* Write out the Color Map for images with 16 colors or less */
-    if( cmap16 )
-        for (i = 0; i < 16; ++i) {
-            Putbyte( PPM_GETR(cmap16[i]), fp );
-            Putbyte( PPM_GETG(cmap16[i]), fp );
-            Putbyte( PPM_GETB(cmap16[i]), fp );
+/*
+ * Write out a byte to the PCX file
+ */
+static void
+Putbyte(int    const b, 
+        FILE * const fp) {
+
+    int rc;
+
+    rc = fputc(b & 0xff, fp);
+    if (rc == EOF)
+        pm_error("Error writing byte to output file.");
+}
+
+
+
+static const unsigned char bitmask[] = {1, 2, 4, 8, 16, 32, 64, 128};
+
+
+static void
+ToPlanes(unsigned char * const rawrow, 
+         int             const width, 
+         unsigned char * const buf, 
+         int             const plane) {
+
+    int cbit, x, mask;
+    unsigned char *cp;
+
+    cp = buf - 1;  /* initial value */
+
+    mask = 1 << plane;
+    cbit = -1;
+    for (x = 0; x < width; ++x) {
+        if (cbit < 0) {
+            cbit = 7;
+            *++cp = 0;
         }
-    else
-        for (i = 0; i < 16; ++i) {
-            Putbyte( 0, fp );
-            Putbyte( 0, fp );
-            Putbyte( 0, fp );
-        }
-
-    Putbyte( 0, fp);                /* reserved byte                */
-    Putbyte( Planes, fp);           /* number of color planes       */
-
-    BytesPerLine    = ((cols * BitsPerPixel) + 7) / 8;
-    Putword( BytesPerLine, fp );    /* number of bytes per scanline */
-
-    Putword( 1, fp);                /* palette info                 */
-
-    for (i = 0; i < 58; ++i)        /* fill to end of header        */
-        Putbyte( 0, fp );
+        if (rawrow[x] & mask)
+            *cp |= bitmask[cbit];
+        --cbit;
+    }
 }
 
 
 
 static void
-ppm_to_16col_pcx(pixel ** const pixels, 
-                 int const cols, int const rows, 
-                 pixel * const cmap, int const colors, 
-                 colorhash_table const cht, bool const packbits,
-                 unsigned int const xPos,
-                 unsigned int const yPos) {
+PackBits(unsigned char * const rawrow, 
+         int             const width, 
+         unsigned char * const buf, 
+         int             const bits) {
+
+    int x, i, shift;
+
+    shift = i = -1;
+
+    for (x = 0; x < width; ++x) {
+        if (shift < 0) {
+            shift = 8 - bits;
+            buf[++i] = 0;
+        }
+
+        buf[i] |= (rawrow[x] << shift);
+        shift -= bits;
+    }
+}
+
+
+
+static void
+write_header(FILE *       const fp, 
+             int          const cols, 
+             int          const rows, 
+             int          const BitsPerPixel, 
+             int          const Planes, 
+             pixel *      const cmap16,
+             unsigned int const xPos, 
+             unsigned int const yPos) {
+
+    int i, BytesPerLine;
+
+    Putbyte(PCX_MAGIC, fp);        /* .PCX magic number            */
+    Putbyte(0x05, fp);             /* PC Paintbrush version        */
+    Putbyte(0x01, fp);             /* .PCX run length encoding     */
+    Putbyte(BitsPerPixel, fp);     /* bits per pixel               */
+    
+    Putword(xPos, fp);             /* x1   - image left            */
+    Putword(yPos, fp);             /* y1   - image top             */
+    Putword(xPos+cols-1, fp);      /* x2   - image right           */
+    Putword(yPos+rows-1, fp);      /* y2   - image bottom          */
+
+    Putword(cols, fp);             /* horizontal resolution        */
+    Putword(rows, fp);             /* vertical resolution          */
+
+    /* Write out the Color Map for images with 16 colors or less */
+    if (cmap16)
+        for (i = 0; i < 16; ++i) {
+            Putbyte(PPM_GETR(cmap16[i]), fp);
+            Putbyte(PPM_GETG(cmap16[i]), fp);
+            Putbyte(PPM_GETB(cmap16[i]), fp);
+        }
+    else {
+        unsigned int i;
+        for (i = 0; i < 16; ++i) {
+            Putbyte(0, fp);
+            Putbyte(0, fp);
+            Putbyte(0, fp);
+        }
+    }
+    Putbyte(0, fp);                /* reserved byte                */
+    Putbyte(Planes, fp);           /* number of color planes       */
+
+    BytesPerLine = ((cols * BitsPerPixel) + 7) / 8;
+    Putword(BytesPerLine, fp);    /* number of bytes per scanline */
+
+    Putword(1, fp);                /* palette info                 */
+
+    {
+        unsigned int i;
+        for (i = 0; i < 58; ++i)        /* fill to end of header        */
+            Putbyte(0, fp);
+    }
+}
+
+
+
+static void
+PCXEncode(FILE *                const fp, 
+          const unsigned char * const buf, 
+          int                   const Size) {
+
+    const unsigned char * const end = buf + Size;
+
+    const unsigned char * currentP;
+    int previous, count;
+
+    currentP = buf;
+    previous = *currentP++;
+    count    = 1;
+
+    while (currentP < end) {
+        unsigned char const c = *currentP++;
+        if (c == previous && count < 63)
+            ++count;
+        else {
+            if (count > 1 || (previous & 0xc0) == 0xc0) {
+                count |= 0xc0;
+                Putbyte ( count , fp );
+            }
+            Putbyte(previous, fp);
+            previous = c;
+            count   = 1;
+        }
+    }
+
+    if (count > 1 || (previous & 0xc0) == 0xc0) {
+        count |= 0xc0;
+        Putbyte ( count , fp );
+    }
+    Putbyte(previous, fp);
+}
+
+
+
+static void
+ppm_to_16col_pcx(pixel **        const pixels, 
+                 int             const cols, 
+                 int             const rows, 
+                 pixel *         const cmap, 
+                 int             const colors, 
+                 colorhash_table const cht, 
+                 bool            const packbits,
+                 unsigned int    const planesRequested,
+                 unsigned int    const xPos,
+                 unsigned int    const yPos) {
 
     int Planes, BytesPerLine, BitsPerPixel;
     unsigned char *rawrow, *planesrow;
-    register int col, row;
+    int row;
 
-#ifdef DEBUG
-    pm_message("ppm -> %d colors", colors);
-#endif
-
-    if( packbits ) {
+    if (packbits) {
         Planes = 1;
-        if( colors > 4 )        BitsPerPixel = 4;
-        else if( colors > 2 )   BitsPerPixel = 2;
-        else                    BitsPerPixel = 1;
-    }
-    else {
+        if (colors > 4)        BitsPerPixel = 4;
+        else if (colors > 2)   BitsPerPixel = 2;
+        else                   BitsPerPixel = 1;
+    } else {
         BitsPerPixel = 1;
-        if( colors > 8 )        Planes = 4;
-        else if( colors > 4 )   Planes = 3;
-        else if( colors > 2 )   Planes = 2;
-        else                    Planes = 1;
+        if (planesRequested)
+            Planes = planesRequested;
+        else {
+            if (colors > 8)        Planes = 4;
+            else if (colors > 4)   Planes = 3;
+            else if (colors > 2)   Planes = 2;
+            else                   Planes = 1;
+        }
     }
-
-    BytesPerLine    = ((cols * BitsPerPixel) + 7) / 8;
+    BytesPerLine = ((cols * BitsPerPixel) + 7) / 8;
     rawrow = (unsigned char *)pm_allocrow(cols, sizeof(unsigned char));
     planesrow = (unsigned char *)
         pm_allocrow(BytesPerLine, sizeof(unsigned char));
 
-#ifdef DEBUG
-    pm_message("Planes = %d, BitsPerPixel = %d, BytesPerLine = %d",
-                Planes, BitsPerPixel, BytesPerLine);
-#endif
-
     write_header(stdout, cols, rows, BitsPerPixel, Planes, cmap, 
                  xPos, yPos);
-    for( row = 0; row < rows; row++ ) {
-        register pixel *pP = pixels[row];
-        for( col = 0; col < cols; col++, pP++ )
-            rawrow[col] = (unsigned char)ppm_lookupcolor(cht, pP) & 0x0f;
-        if( packbits ) {
+    for (row = 0; row < rows; ++row) {
+        int col;
+        for (col = 0; col < cols; ++col)
+            rawrow[col] = ppm_lookupcolor(cht, &pixels[row][col]) & 0x0f;
+        if (packbits) {
             PackBits(rawrow, cols, planesrow, BitsPerPixel);
             PCXEncode(stdout, planesrow, BytesPerLine);
-        }
-        else {
-            for( col = 0; col < Planes; col++ ) {
+        } else {
+            int col;
+            for (col = 0; col < Planes; ++col) {
                 ToPlanes(rawrow, cols, planesrow, col);
                 PCXEncode(stdout, planesrow, BytesPerLine);
             }
         }
     }
-#ifdef DEBUG
-    pm_message("done!");
-#endif
-    pm_freerow((void*)planesrow);
-    pm_freerow((void*)rawrow);
+    pm_freerow((char*)planesrow);
+    pm_freerow((char*)rawrow);
 }
 
 
 
 static void
-ppm_to_256col_pcx(pixel ** const pixels, int const cols, int const rows, 
-                  pixel * const cmap, int const colors, 
+ppm_to_256col_pcx(pixel **        const pixels, 
+                  int             const cols, 
+                  int             const rows, 
+                  pixel *         const cmap, 
+                  int             const colors, 
                   colorhash_table const cht,
-                  unsigned int const xPos, 
-                  unsigned int const yPos) {
+                  unsigned int    const xPos, 
+                  unsigned int    const yPos) {
 
-    int col, row, i;
+    int row;
+    unsigned int i;
     unsigned char *rawrow;
-
-#ifdef DEBUG
-    pm_message("ppm -> 256 color, writing index array...");
-#endif
 
     rawrow = (unsigned char *)pm_allocrow(cols, sizeof(unsigned char));
 
     /* 8 bits per pixel, 1 plane */
-    write_header(stdout, cols, rows, 8, 1, (pixel *)NULL, 
-        xPos, yPos);
-    for( row = 0; row < rows; row++ ) {
-        register pixel *pP = pixels[row];
-        for( col = 0; col < cols; col++, pP++ )
-            rawrow[col] = ppm_lookupcolor(cht, pP);
+    write_header(stdout, cols, rows, 8, 1, NULL, xPos, yPos);
+    for (row = 0; row < rows; ++row) {
+        int col;
+        for (col = 0; col < cols; ++col);
+            rawrow[col] = ppm_lookupcolor(cht, &pixels[row][col]);
         PCXEncode(stdout, rawrow, cols);
     }
-#ifdef DEBUG
-    pm_message("ok, writing colormap...");
-#endif
     Putbyte(PCX_256_COLORS, stdout);
-    for( i = 0; i < MAXCOLORS; i++ ) {
+    for (i = 0; i < MAXCOLORS; ++i) {
         Putbyte(PPM_GETR(cmap[i]), stdout);
         Putbyte(PPM_GETG(cmap[i]), stdout);
         Putbyte(PPM_GETB(cmap[i]), stdout);
     }
-#ifdef DEBUG
-    pm_message("done!");
-#endif
     pm_freerow((void*)rawrow);
 }
 
 
 
 static void
-ppm_to_truecol_pcx(pixel ** const pixels, 
-                   int const cols, int const rows, pixval const maxval,
+ppm_to_truecol_pcx(pixel **     const pixels, 
+                   int          const cols, 
+                   int          const rows, 
+                   pixval       const maxval,
                    unsigned int const xPos, 
                    unsigned int const yPos) {
 
     unsigned char *redrow, *greenrow, *bluerow;
     int col, row;
 
-#ifdef DEBUG
-    pm_message("ppm -> 24bit");
-#endif
-
     redrow   = (unsigned char *)pm_allocrow(cols, sizeof(unsigned char));
     greenrow = (unsigned char *)pm_allocrow(cols, sizeof(unsigned char));
     bluerow  = (unsigned char *)pm_allocrow(cols, sizeof(unsigned char));
 
     /* 8 bits per pixel, 3 planes */
-    write_header(stdout, cols, rows, 8, 3, (pixel *)NULL, 
-                 xPos, yPos);
+    write_header(stdout, cols, rows, 8, 3, NULL, xPos, yPos);
     for( row = 0; row < rows; row++ ) {
         register pixel *pP = pixels[row];
         for( col = 0; col < cols; col++, pP++ ) {
@@ -304,9 +434,6 @@ ppm_to_truecol_pcx(pixel ** const pixels,
         PCXEncode(stdout, greenrow, cols);
         PCXEncode(stdout, bluerow, cols);
     }
-#ifdef DEBUG
-    pm_message("done!");
-#endif
     pm_freerow((void*)bluerow);
     pm_freerow((void*)greenrow);
     pm_freerow((void*)redrow);
@@ -315,13 +442,17 @@ ppm_to_truecol_pcx(pixel ** const pixels,
 
 
 static void 
-ppm_to_palette_pcx(pixel ** const pixels, int const cols, int const rows,
-                   pixval const maxval,
-                   unsigned int const xPos, 
-                   unsigned int const yPos,
-                   colorhist_vector const chv, int const colors,
-                   bool const packbits,
-                   bool const use_8_bit) {
+ppm_to_palette_pcx(pixel **         const pixels, 
+                   int              const cols, 
+                   int              const rows,
+                   pixval           const maxval,
+                   unsigned int     const xPos, 
+                   unsigned int     const yPos,
+                   colorhist_vector const chv,
+                   int              const colors,
+                   bool             const packbits,
+                   unsigned int     const planes,
+                   bool             const use_8_bit) {
     
     pixel black_pixel, *cmap;
     int colors2;
@@ -332,12 +463,12 @@ ppm_to_palette_pcx(pixel ** const pixels, int const cols, int const rows,
     colors2 = colors;  /* initial value */
 
     /* Force black to slot 0 if possible. */
-    PPM_ASSIGN(black_pixel, 0, 0, 0 );
-    ppm_addtocolorhist(chv, &colors2, MAXCOLORS, &black_pixel, 0, 0 );
+    PPM_ASSIGN(black_pixel, 0, 0, 0);
+    ppm_addtocolorhist(chv, &colors2, MAXCOLORS, &black_pixel, 0, 0);
 
     /* build colormap */
     cmap = ppm_allocrow(MAXCOLORS);
-    for( i = 0; i < colors2; i++ ) {
+    for (i = 0; i < colors2; ++i) {
         pixval r, g, b;
         r = PPM_GETR(chv[i].color); 
         g = PPM_GETG(chv[i].color); 
@@ -349,7 +480,7 @@ ppm_to_palette_pcx(pixel ** const pixels, int const cols, int const rows,
         }
         PPM_ASSIGN(cmap[i], r, g, b);
     }
-    for( ; i < MAXCOLORS; i++ )
+    for ( ; i < MAXCOLORS; i++ )
         PPM_ASSIGN(cmap[i], 0,0,0);
 
         /* make a hash table for fast color lookup */
@@ -359,7 +490,7 @@ ppm_to_palette_pcx(pixel ** const pixels, int const cols, int const rows,
     /* convert image */
     if( colors2 <= 16 && !use_8_bit )
         ppm_to_16col_pcx(pixels, cols, rows, cmap, colors2, cht, 
-                         packbits, xPos, yPos);
+                         packbits, planes, xPos, yPos);
     else
         ppm_to_256col_pcx(pixels, cols, rows, cmap, colors2, cht,
                           xPos, yPos);
@@ -413,119 +544,7 @@ main(int argc, char *argv[]) {
     else 
         ppm_to_palette_pcx(pixels, cols, rows, maxval, 
                            cmdline.xpos, cmdline.ypos,
-                           chv, colors, cmdline.packed, cmdline.use_8_bit);
-    exit(0);
+                           chv, colors, cmdline.packed, 
+                           cmdline.planes, cmdline.use_8_bit);
+    return 0;
 }
-
-
-
-static void
-PCXEncode(fp, buf, Size)
-FILE            *fp;
-unsigned char   *buf;
-int             Size;
-{
-    unsigned char   *end;
-    int c, previous, count;
-
-    end = buf + Size;
-    previous = *buf++;
-    count    = 1;
-
-    while (buf < end) {
-        c = *buf++;
-        if (c == previous && count < 63) {
-            ++count;
-            continue;
-        }
-
-        if (count > 1 || (previous & 0xc0) == 0xc0) {
-            count |= 0xc0;
-            Putbyte ( count , fp );
-        }
-        Putbyte(previous, fp);
-        previous = c;
-        count   = 1;
-    }
-
-    if (count > 1 || (previous & 0xc0) == 0xc0) {
-        count |= 0xc0;
-        Putbyte ( count , fp );
-    }
-    Putbyte(previous, fp);
-}
-
-
-static void
-PackBits(rawrow, width, buf, bits)
-    unsigned char *rawrow;
-    int width;
-    unsigned char *buf;
-    int bits;
-{
-    register int x, i, shift;
-
-    shift = i = -1;
-    for( x = 0; x < width; x++ ) {
-        if( shift < 0 ) {
-            shift = 8-bits;
-            buf[++i] = 0;
-        }
-
-        buf[i] |= (rawrow[x] << shift);
-        shift -= bits;
-    }
-}
-
-
-static const unsigned char bitmask[] = {1, 2, 4, 8, 16, 32, 64, 128};
-
-
-static void
-ToPlanes(rawrow, width, buf, plane)
-    unsigned char *rawrow;
-    int width;
-    unsigned char *buf;
-    int plane;
-{
-    int cbit, x, mask;
-    unsigned char *cp = buf-1;
-
-    mask = 1 << plane;
-    cbit = -1;
-    for( x = 0; x < width; x++ ) {
-        if( cbit < 0 ) {
-            cbit = 7;
-            *++cp = 0;
-        }
-        if( rawrow[x] & mask )
-            *cp |= bitmask[cbit];
-        --cbit;
-    }
-}
-
-
-/*
- * Write out a two-byte little-endian word to the PCX file
- */
-static void
-Putword(int const w, FILE * const fp) {
-
-    int rc;
-    
-    rc = pm_writelittleshort(fp, w);
-
-    if (rc != 0)
-        pm_error("Error writing integer to output file");
-}
-
-/*
- * Write out a byte to the PCX file
- */
-static void
-Putbyte(int b, FILE * const fp) {
-
-    if( fputc( b & 0xff, fp ) == EOF )
-        pm_error("Error writing byte to output file.");
-}
-

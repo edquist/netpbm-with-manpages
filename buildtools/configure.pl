@@ -735,7 +735,8 @@ sub help() {
 
 
 
-sub gnuOptimizeOpt() {
+sub gnuOptimizeOpt($) {
+    my ($gccCommandName) = @_;
 #-----------------------------------------------------------------------------
 #  Compute the -O compiler flag appropriate for a GNU system.  Ordinarily,
 #  this is just -O3.  But many popular GNU systems have a broken compiler
@@ -752,7 +753,7 @@ sub gnuOptimizeOpt() {
 # subroutines in Netpbm marked for explicit inlining, and we need to disable
 # that inlining too, so we must go all the way down to -O0.
 
-    my @gccVerboseResp = `gcc --verbose 2>&1`;
+    my @gccVerboseResp = `$gccCommandName --verbose 2>&1`;
 
     my $brokenCompiler;
     
@@ -797,12 +798,26 @@ sub needLocal($) {
 #  the compiler and linker default search paths, e.g. the compiler
 #  should search /usr/local/include and then /usr/include without any
 #  -I options needed.  But we've seen some systems where it isn't.
+#
+#  Actually, I have doubts now as to whether these misconfigured systems
+#  really exist.  This subroutine was apparently always broken, because
+#  before 04.03.15, it had "netbsd", etc. in lower case.  So it always
+#  returned false.  I never had a complaint.  Plus, we had a bug in 
+#  Makefile.config.in wherein it wiped out the user's setting of the LDFLAGS
+#  environment variable.  This could explain /usr/local/lib not being in
+#  the path when it should have been.
+#
+#  So I've disabled this function; we'll see if we encounter any truly
+#  misconfigured systems.  04.03.15.
 #-----------------------------------------------------------------------------
     my ($platform) = @_;
 
+    return $FALSE;  # See comments above.
+
     my $needLocal;
     
-    if ($platform eq "netbsd" || $platform eq "openbsd") {
+    if ($platform eq "NETBSD" || $platform eq "OPENBSD" || 
+        $platform eq "FREEBSD") {
         $needLocal = $TRUE;
     } else {
         $needLocal = $FALSE;
@@ -1486,14 +1501,24 @@ if (-f("GNUmakefile")) {
     $defaultConfigInPath = "$srcdir/Makefile.config.in";
 }
 
+sub makeCompilerGcc($) {
+    my ($Makefile_configR) = @_;
+    my $compileCommand = 'gcc';
+    push(@{$Makefile_configR}, "CC = $compileCommand\n");
+    push(@{$Makefile_configR}, gnuCflags($compileCommand));
+}
+
+
 #******************************************************************************
 #
 #  BUILD Makefile.config
 #
 #*****************************************************************************
 
-sub gnuCflags() {
-    return("CFLAGS = " . gnuOptimizeOpt() . " -ffast-math " .
+sub gnuCflags($) {
+    my ($gccCommandName) = @_;
+
+    return("CFLAGS = " . gnuOptimizeOpt($gccCommandName) . " -ffast-math " .
            " -pedantic " . 
            "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
            "-Wwrite-strings\n");
@@ -1550,10 +1575,14 @@ if (defined($netpbmlib_runtime_path)) {
 }
 
 if ($platform eq "GNU") {
+    my $compileCommand;
     if (!commandExists("cc") && commandExists("gcc")) {
-        push(@Makefile_config, "CC = gcc\n");
+        $compileCommand = "gcc";
+        push(@Makefile_config, "CC = $compileCommand\n");
+    } else {
+        $compileCommand = "cc";
     }
-    push(@Makefile_config, gnuCflags());
+    push(@Makefile_config, gnuCflags($compileCommand));
 # The merged programs have a main_XXX subroutine instead of main(),
 # which would cause a warning with -Wmissing-declarations
     push(@Makefile_config, "CFLAGS_MERGE = -Wno-missing-declarations\n");
@@ -1567,8 +1596,7 @@ if ($platform eq "GNU") {
         push(@Makefile_config, "CFLAGS = -O\n");
         push(@Makefile_config, "CFLAGS_SHLIB = -Kpic\n");
     } else {
-        push(@Makefile_config, "CC = gcc\n");
-        push(@Makefile_config, gnuCflags());
+        makeCompilerGcc(\@Makefile_config);
     }
     # Before Netpbm 10.20 (January 2004), we set this to -R for 
     # $compiler == cc and -rpath otherwise.  But now we know that the GNU
@@ -1581,17 +1609,14 @@ if ($platform eq "GNU") {
     push(@Makefile_config, "NETWORKLD = -lsocket -lnsl\n");
 } elsif ($platform eq "HP-UX") {
     if ($compiler eq "gcc") {
-        push(@Makefile_config, "CC = gcc\n");
-        push(@Makefile_config, gnuCflags());
+        makeCompilerGcc(\@Makefile_config);
         push(@Makefile_config, "CFLAGS += -fPIC\n");
         push(@Makefile_config, "LDSHLIB = -shared -fPIC\n");
-        push(@Makefile_config, 'LDFLAGS = -Wl,+b,/usr/pubsw/lib', "\n");
+        push(@Makefile_config, 'LDFLAGS += -Wl,+b,/usr/pubsw/lib', "\n");
     } else {
         # We don't know what to do here.  We used to (before 10.20) just
         # just assume the compiler was gcc.  We know that the gcc stuff
         # above does NOT work for HP native compiler.
-        push(@Makefile_config, "CFLAGS = \n");
-        push(@Makefile_config, "LDFLAGS = \n");
     }
 } elsif ($platform eq "AIX") {
     push(@Makefile_config, 'LDFLAGS = -L /usr/pubsw/lib', "\n");
@@ -1601,14 +1626,13 @@ if ($platform eq "GNU") {
         push(@Makefile_config, "RPATHOPTNAME = -L\n");
         push(@Makefile_config, "LDSHLIB = -qmkshrobj\n");
     } else {
-        push(@Makefile_config, "CC = gcc\n");
-        push(@Makefile_config, gnuCflags());
+        makeCompilerGcc(\@Makefile_config);
         push(@Makefile_config, "LDSHLIB = -shared\n");
     }
 } elsif ($platform eq "TRU64") {
 #    push(@Makefile_config, "INSTALL = installbsd\n");
     if ($compiler eq "cc") {
-        push(@Makefile_config, 'CFLAGS = -O2 -std1 $(CADD)', "\n");
+        push(@Makefile_config, 'CFLAGS = -O2 -std1', "\n");
         push(@Makefile_config, "LDFLAGS = -call_shared -oldstyle_liblookup " .
              "-L/usr/local/lib\n");
         push(@Makefile_config, "LDSHLIB = -shared -expect_unresolved \"*\"\n");
@@ -1616,7 +1640,7 @@ if ($platform eq "GNU") {
         # We've never tested this.  This is just here to give a user a 
         # headstart on submitting to us the necessary information.  2002.07.04.
         push(@Makefile_config, "CC = gcc\n");
-        push(@Makefile_config, 'CFLAGS = -O3 $(CADD)', "\n");
+        push(@Makefile_config, 'CFLAGS = -O3', "\n");
         push(@Makefile_config, "LDSHLIB = -shared\n");
     }
     # Between May 2000 and July 2003, we had -DLONG_32 in these options.
@@ -1631,13 +1655,12 @@ if ($platform eq "GNU") {
 #    push(@Makefile_config, "INSTALL = install\n");
     push(@Makefile_config, "MANPAGE_FORMAT = cat\n");
     push(@Makefile_config, "RANLIB = true\n");
-    push(@Makefile_config, "CFLAGS = -n32 -O3\n");
+    push(@Makefile_config, "CFLAGS = -n32 -O3 -fullwarn\n");
     push(@Makefile_config, "LDFLAGS = -n32\n");
     push(@Makefile_config, "LDSHLIB = -shared -n32\n");
 } elsif ($platform eq "WINDOWS") {
     if ($subplatform eq "cygwin") {
-        push(@Makefile_config, "CC = gcc\n");
-        push(@Makefile_config, gnuCflags());
+        makeCompilerGcc(\@Makefile_config);
     }
     push(@Makefile_config, "EXE = .exe\n");
     push(@Makefile_config, "OMIT_NETWORK = y\n");
@@ -1662,11 +1685,6 @@ if ($platform eq "GNU") {
     # cut it out of the build until someone feels like fixing it.
     push(@Makefile_config, "BUILD_FIASCO = N\n");
 } elsif ($platform eq "FREEBSD") {
-    # Information from "alexus" <alexus@alexus.org> on 02.10.14 that
-    # /usr/local/lib is not in FreeBSD's linker's default search path,
-    # but that's where e.g. the JPEG library normally resides.  This is
-    # probably a FreeBSD bug.
-    push(@Makefile_config, "LDFLAGS = -L/usr/local/lib\n");
 } elsif ($platform eq "AMIGA") {
     push(@Makefile_config, "CFLAGS = -m68020-60 -ffast-math -mstackextend\n");
 } elsif ($platform eq "UNIXWARE") {
@@ -1680,8 +1698,7 @@ if ($platform eq "GNU") {
         push(@Makefile_config, "LD_SHLIB = -G\n");
         push(@Makefile_config, "SHLIB_CLIB =\n");
     } else {
-        push(@Makefile_config, "CC = gcc\n");
-        push(@Makefile_config, gnuCflags());
+        makeCompilerGcc(\@Makefile_config);
     }
     push(@Makefile_config, "CFLAGS_SHLIB = -fPIC\n");
     push(@Makefile_config, "LDSHLIB = -shared\n"); 

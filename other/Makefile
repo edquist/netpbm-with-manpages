@@ -19,7 +19,7 @@ endif
 # build.
 
 PORTBINARIES = pamarith pamchannel pamendian pamlookup \
-	pamstack pnmdepth pnmsplit
+	pamstack pamsummcol pnmdepth pnmsplit
 
 MATHBINARIES = pnmcolormap 
 

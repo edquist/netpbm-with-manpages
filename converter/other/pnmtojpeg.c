@@ -16,8 +16,8 @@
 
 *****************************************************************************/
 
-#define _BSD_SOURCE 1
-    /* This makes sure strdup() is in string.h */
+#define _BSD_SOURCE 1      /* Make sure strdup() is in string.h */
+#define _XOPEN_SOURCE 500  /* Make sure strdup() is in string.h */
 
 #include <ctype.h>		/* to declare isdigit(), etc. */
 #include <stdlib.h>
@@ -537,11 +537,11 @@ write_exif_header(struct jpeg_compress_struct * const cinfoP,
    but don't recognize any error either.
 -----------------------------------------------------------------------------*/
     FILE * exif_file;
-    short length;
-
+    unsigned short length;
+    
     exif_file = pm_openr(exif_filespec);
 
-    pm_readbigshort(exif_file, &length);
+    pm_readbigshort(exif_file, (short*)&length);
 
     if (length == 0) {
         /* Special value meaning "no header" */

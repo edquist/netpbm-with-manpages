@@ -336,7 +336,7 @@ yuvsplittoppm: (A) 1993      Marcel Wijkstra <wijkstra@fwi.uva.nl>
 yuvtoppm:      (A) 1987-1991 Jef Poskanzer, Abekas Video Systems Inc., DHD PostImage Inc.
 zeisstopnm:    (A) 1993      Oliver Trepte <oliver@fysik4.kth.se>
 
-===================================================================================================
+==============================================================================
 NON-FREE:
 
 The following programs have restrictions on their use or source:
@@ -353,10 +353,17 @@ hpcdtoppm pcdindex
 *  supporting documentation. It is not allowed to sell this software in 
 *  any way. This software is not public domain.
 
+Note that Hpcdtoppm and Pcdindex are not distributed in the main Netpbm
+package on Sourceforge, as Sourceforge does not offer distribution services
+for software licensed in this way.  These programs are distributed in the
+supplemental Netpbm package on Ibiblio.
+
 filter to create GIFs - patent restricted. (http://www.unisys.com/unisys/lzw/)
 ppmtogif:      (A) 1989      Jef Poskanzer
 
-===================================================================================================
+The Unisys patent, at least in the US, expired in 2003.
+
+=============================================================================
 UNKNOWN, SO NOT DISTRIBUTED:
 
 The following programs are in the upstream source package, but do not

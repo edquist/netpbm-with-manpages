@@ -24,6 +24,7 @@
 */
 
 #include <string.h>
+#include <math.h>
 
 #include "ppm.h"
 #include "ppmdraw.h"
@@ -248,7 +249,7 @@ static void slider(slvec, slflood)
        will not be corrupted. */
 
     dsar = ((double) slfrof.sxdots) / slfrof.sydots;
-    if (abs(slfrof.sdsar - dsar) > 0.0001) {
+    if (fabs(slfrof.sdsar - dsar) > 0.0001) {
 	if (adjust) {
 	    ixdots = slfrof.sxdots * (slfrof.sdsar / dsar) + 0.5;
 	    iydots = slfrof.sydots;

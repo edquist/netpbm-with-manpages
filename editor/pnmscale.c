@@ -9,9 +9,15 @@
 ** documentation.  This software is provided "as is" without express or
 ** implied warranty.
 **
-** Modified:
-**
 */
+
+/* 
+
+      DON'T ADD NEW FUNCTION TO THIS PROGRAM.  ADD IT TO pamscale.c
+      INSTEAD.
+
+*/
+
  
 #include <math.h>
 #include <string.h>

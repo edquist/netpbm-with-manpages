@@ -24,7 +24,7 @@ PORTBINARIES = pamcut pamdeinterlace pamdice \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
 	       ppmdim ppmdist ppmdither ppmflash ppmmix \
 	       ppmrelief ppmshift ppmspread ppmtv
-MATHBINARIES = pamedge pamscale pgmabel \
+MATHBINARIES = pamcomp pamedge pamscale pgmabel \
 	       pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed \
 	       pnmshear pnmstitch ppmglobe ppmlabel ppmntsc 
 

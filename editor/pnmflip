@@ -25,9 +25,12 @@ use File::Basename;
 use Cwd 'abs_path';
 
 my $xformOpt;
+my @miscOptions;
 my $infile;
 
 $xformOpt = '-xform=';  # initial value 
+
+@miscOptions = ();
 
 foreach (@ARGV) {
     if (/^-/) {
@@ -44,6 +47,10 @@ foreach (@ARGV) {
             $xformOpt .= "leftright,topbottom";
         } elsif (/^-r2.*$/ || /^-rotate2.*$/ || /^-cw$/) {
             $xformOpt .= "transpose,leftright";
+        } else {
+            # It's not a transformation option; could be a Netpbm common
+            # option.
+            push(@miscOptions, $_);
         }
     } else {
         # It's a parameter
@@ -70,4 +77,4 @@ my $infileParm = defined($infile) ? $infile : "-";
 my $my_directory = abs_path(dirname($0));
 $ENV{"PATH"} = $my_directory . ":" . $ENV{"PATH"};
 
-exec("pamflip", $xformOpt, $infileParm);
+exec("pamflip", @miscOptions, $xformOpt, $infileParm);

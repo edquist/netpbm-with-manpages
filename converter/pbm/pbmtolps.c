@@ -46,7 +46,9 @@ morepoints(char cmd, int howmany_pbmtolps) {
 
 
 static void 
-addstrip(int white, int black) {
+addstrip(int const white, 
+         int const black) {
+
     if (cmd) {
 #ifdef RUN
         if (white == prev_white && black == prev_black)
@@ -75,7 +77,7 @@ addstrip(int white, int black) {
 
 
 static void 
-nextline() {
+nextline(void) {
     /* need to check run, should have an outcommand */
     if (cmd)
         printf("%d %d %c\n", prev_black, prev_white, morepoints('c', 3));

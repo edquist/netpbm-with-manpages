@@ -13,7 +13,7 @@ The easiest way to write your own Netpbm program is to take an
 existing one, similar to the one you want to write, and to modify
 it.  This saves a lot of time, and ensures conformity with these rules.
 But pick a recent one (check the file modification date and the
-HISTORY file), because many things you see in old programs are
+doc/HISTORY file), because many things you see in old programs are
 grandfathered in.  Pamtopnm is good example of a thoroughly modern
 Netpbm program.  Pamcut is another good one.
 
@@ -170,7 +170,9 @@ before you read these.
   Input and Output for images.  This is because Netpbm users commonly
   use pipes.
 
-* Don't forget to write a proper html documentation page.
+* Don't forget to write a proper html documentation page.  Get an
+  example to use as a template from
+  <http://netpbm.sourceforge.net/doc/directory.html>.
 
 * No Netpbm source code may contain tab characters.  If you
   generate such a file, the Netpbm maintainer will convert it to spaces
@@ -268,7 +270,7 @@ code.  Modular and structured above all.
   Don't say "A is 5" and then later on, "no, A is 6."  A reader
   should be able to take that first "A is 5" as a statement of fact
   and not hunt for all the places it might be contradicted.  A
-  variable that represents the state of execution of a program is an
+  variable that represents the state of execution of an algorithm is an
   obvious exception.
 
   Use "const" everywhere you possibly can.

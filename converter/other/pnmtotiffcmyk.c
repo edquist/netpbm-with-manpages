@@ -740,7 +740,7 @@ standardConvert( Conv *conv, Root *rt, float r, float g, float b,
   }
 
   /* rotate in rgb */
-  if ( abs( s->theta ) > TINY ) {
+  if ( fabs( s->theta ) > TINY ) {
     rgbToHueWhiteColour( r, g, b, &phi, &white, &colour ) ;
     hueWhiteColourToRgb( phi + s->theta, white, colour, &r, &g, &b ) ;
   }

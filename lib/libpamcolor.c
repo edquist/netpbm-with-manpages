@@ -29,9 +29,9 @@ pnm_YCbCrtuple(tuple    const tuple,
    Assuming that the tuple 'tuple' is of tupletype RGB, return the 
    Y/Cb/Cr representation of the color represented by the tuple.
 -----------------------------------------------------------------------------*/
-    const int red = tuple[PAM_RED_PLANE];
-    const int grn = tuple[PAM_GRN_PLANE];
-    const int blu = tuple[PAM_BLU_PLANE];
+    int const red = (int)tuple[PAM_RED_PLANE];
+    int const grn = (int)tuple[PAM_GRN_PLANE];
+    int const blu = (int)tuple[PAM_BLU_PLANE];
     
     *YP  = (+ PPM_LUMINR * red + PPM_LUMING * grn + PPM_LUMINB * blu);
     *CbP = (- 0.16874 * red - 0.33126 * grn + 0.50000 * blu);
@@ -62,11 +62,11 @@ pnm_YCbCr_to_rgbtuple(const struct pam * const pamP,
         if (rgb[plane] > pamP->maxval) {
             overflow = TRUE;
             tuple[plane] = pamP->maxval;
-        } else if (rgb[plane] < 0) {
+        } else if (rgb[plane] < 0.0) {
             overflow = TRUE;
             tuple[plane] = 0;
         } else 
-            tuple[plane] = rgb[plane];
+            tuple[plane] = (sample)rgb[plane];
     }
     if (overflowP)
         *overflowP = overflow;

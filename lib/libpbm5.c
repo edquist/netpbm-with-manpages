@@ -21,6 +21,16 @@
 #include "pbmfont.h"
 #include "mallocvar.h"
 
+static unsigned int const firstCodePoint = 32;
+    /* This is the code point of the first character in a pbmfont font.
+       In ASCII, it is a space.
+    */
+
+static unsigned int const nCharsInFont = 96;
+    /* The number of characters in a pbmfont font.  A pbmfont font defines
+       characters at position 32 (ASCII space) through 127, so that's 96.
+    */
+
 /* The default font, packed in hex so this source file doesn't get huge.
 ** You can replace this with your own font using pbm_dumpfont().
 */
@@ -675,11 +685,7 @@ pbm_defaultfont(const char * const name)
     }
 
 struct font*
-pbm_dissectfont( font, frows, fcols )
-    bit** font;
-    int frows;
-    int fcols;
-    {
+pbm_dissectfont(bit ** const font, int const frows, int const fcols) {
     /*
     ** This routine expects a font bitmap representing the following text:
     **
@@ -699,17 +705,23 @@ pbm_dissectfont( font, frows, fcols )
     **
     ** The bitmap must be cropped exactly to the edges.
     **
+    ** The border you see is irrelevant.  The 12 x 8 array in the center is
+    ** the font.  The top left character there belongs to code point 0, and
+    ** the code points increase in standard reading order, so the bottom
+    ** right character is code point 127.  You can't define code points 
+    ** < 32 or > 127 with this font format.
+    **
     ** The dissection works by finding the first blank row and column; that
     ** gives the height and width of the maximum-sized character, which is
     ** not too useful.  But the distance from there to the opposite side is
     ** an integral multiple of the cell size, and that's what we need.  Then
     ** it's just a matter of filling in all the coordinates.
     **
-    ** The difference between char_height, char_width and char_aheight,
-    ** char_awidth is that the first is the size of the cell including
+    ** The difference between cell_height, cell_width and char_height,
+    ** char_width is that the first is the size of the cell including
     ** spacing, while the second is just the actual maximum-size character.
     */
-    int char_width, char_height, char_awidth, char_aheight;
+    int cell_width, cell_height, char_width, char_height;
     int brow, bcol, row, col, d, ch, r, c, i;
     struct font* fn;
     struct glyph* glyph;
@@ -717,42 +729,40 @@ pbm_dissectfont( font, frows, fcols )
     bit b;
 
     /* Find first blank row. */
-    for ( brow = 0; brow < frows / 6; ++brow )
-    {
-    b = font[brow][0];
-    for ( col = 1; col < fcols; ++col )
-        if ( font[brow][col] != b )
-        goto nextrow;
-    goto gotblankrow;
+    for ( brow = 0; brow < frows / 6; ++brow ) {
+        b = font[brow][0];
+        for ( col = 1; col < fcols; ++col )
+            if ( font[brow][col] != b )
+                goto nextrow;
+        goto gotblankrow;
     nextrow: ;
     }
     pm_error( "couldn't find blank row in font" );
 
-gotblankrow:
+ gotblankrow:
     /* Find first blank col. */
-    for ( bcol = 0; bcol < fcols / 8; ++bcol )
-    {
-    b = font[0][bcol];
-    for ( row = 1; row < frows; ++row )
-        if ( font[row][bcol] != b )
-        goto nextcol;
-    goto gotblankcol;
+    for ( bcol = 0; bcol < fcols / 8; ++bcol ) {
+        b = font[0][bcol];
+        for ( row = 1; row < frows; ++row )
+            if ( font[row][bcol] != b )
+                goto nextcol;
+        goto gotblankcol;
     nextcol: ;
     }
     pm_error( "couldn't find blank col in font" );
 
-gotblankcol:
+ gotblankcol:
     /* Now compute character cell size. */
     d = frows - brow;
-    char_height = d / 11;
-    if ( char_height * 11 != d )
-    pm_error( "problem computing character cell height" );
+    cell_height = d / 11;
+    if ( cell_height * 11 != d )
+        pm_error( "problem computing character cell height" );
     d = fcols - bcol;
-    char_width = d / 15;
-    if ( char_width * 15 != d )
-    pm_error( "problem computing character cell width" );
-    char_aheight = brow;
-    char_awidth = bcol;
+    cell_width = d / 15;
+    if ( cell_width * 15 != d )
+        pm_error( "problem computing character cell width" );
+    char_height = brow;
+    char_width = bcol;
 
     /* Now convert to a general font */
 
@@ -760,52 +770,60 @@ gotblankcol:
     if ( fn == NULL )
         pm_error( "out of memory allocating font structure" );
 
-    fn->maxwidth = char_awidth;
+    fn->maxwidth  = char_width;
     fn->maxheight = char_height;
     fn->x = fn->y = 0;
-    for (i = 0; i < 256; i++)
-    fn->glyph[i] = 0;
+
     fn->oldfont = font;
     fn->frows = frows;
     fn->fcols = fcols;
     
-    MALLOCARRAY(glyph, 95);
+    /* Initialize all character positions to "undefined."  Those that
+       are defined in the font will be filled in below.
+    */
+    for (i = 0; i < 256; i++)
+        fn->glyph[i] = NULL;
+
+    MALLOCARRAY(glyph, nCharsInFont);
     if ( glyph == NULL )
-    pm_error( "out of memory allocating glyphs" );
+        pm_error( "out of memory allocating glyphs" );
     
-    bmap = (char*) malloc( fn->maxwidth * fn->maxheight * 95 );
+    bmap = (char*) malloc( fn->maxwidth * fn->maxheight * nCharsInFont );
     if ( bmap == (char*) 0)
-    pm_error( "out of memory allocating glyph data" );
+        pm_error( "out of memory allocating glyph data" );
 
     /* Now fill in the 0,0 coords. */
-    row = char_height * 2;
-    col = char_width * 2;
-    for ( ch = 0; ch < 95; ++ch )
-    {
-    glyph[ch].width = fn->maxwidth;
-    glyph[ch].height = fn->maxheight;
-    glyph[ch].x = glyph[ch].y = 0;
-    glyph[ch].xadd = char_width;
+    row = cell_height * 2;
+    col = cell_width * 2;
+    for (i = 0; i < firstCodePoint; ++i)
+        fn->glyph[i] = NULL;
 
-    for ( r = 0; r < glyph[ch].height; ++r )
-        for ( c = 0; c < glyph[ch].width; ++c )
-        bmap[r * glyph[ch].width + c] = font[row + r][col + c];
+    for ( ch = 0; ch < nCharsInFont; ++ch ) {
+        glyph[ch].width = fn->maxwidth;
+        glyph[ch].height = fn->maxheight;
+        glyph[ch].x = glyph[ch].y = 0;
+        glyph[ch].xadd = cell_width;
+
+        for ( r = 0; r < glyph[ch].height; ++r )
+            for ( c = 0; c < glyph[ch].width; ++c )
+                bmap[r * glyph[ch].width + c] = font[row + r][col + c];
     
-    glyph[ch].bmap = bmap;
-    bmap += glyph[ch].width * glyph[ch].height;
+        glyph[ch].bmap = bmap;
+        bmap += glyph[ch].width * glyph[ch].height;
 
-    fn->glyph[ch + 32] = glyph + ch;
+        fn->glyph[firstCodePoint + ch] = &glyph[ch];
 
-    col += char_width;
-    if ( col >= char_width * 14 )
-        {
-        col = char_width * 2;
-        row += char_height;
+        col += cell_width;
+        if ( col >= cell_width * 14 ) {
+            col = cell_width * 2;
+            row += cell_height;
         }
     }
+    for (i = firstCodePoint + nCharsInFont; i < 256; ++i)
+        fn->glyph[i] = NULL;
     
     return fn;
-    }
+}
 
 
 

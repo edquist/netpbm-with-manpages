@@ -65,8 +65,9 @@
   handle explicit file names.
 
 -----------------------------------------------------------------------------*/
-#define _BSD_SOURCE 1
-    /* Make sure strdup() is in stdio.h */
+#define _BSD_SOURCE 1      /* Make sure strdup() is in stdio.h */
+#define _XOPEN_SOURCE 500  /* Make sure strdup() is in string.h */
+
 #define MAX_PREFIXES 10
 
 /* Here's how to use SHLIBPREFIXLIST:  Use a -D compile option to pass in

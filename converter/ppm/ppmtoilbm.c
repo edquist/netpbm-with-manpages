@@ -1749,8 +1749,9 @@ ppm_to_std(fp, cols, rows, maxval, colormap, colors, cmapmaxval,
         int i, *table;
         pixel *newcmap;
 
+        newcmap = ppm_allocrow(colors);
         table = make_val_table(cmapmaxval, maxval);
-        for( i = 0; i < colors; i++ )
+        for (i = 0; i < colors; ++i)
             PPM_ASSIGN(newcmap[i], 
                        table[PPM_GETR(colormap[i])], 
                        table[PPM_GETG(colormap[i])], 

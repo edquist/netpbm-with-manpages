@@ -138,6 +138,11 @@ struct gifScreen {
     unsigned int    Height;
     gifColorMap     ColorMap;
     unsigned int    ColorMapSize;
+        /* Base 2 logarithm of number of colors in the color map.
+           Note that the color map portion must be a power of two slots in 
+           size.  Each color takes 3 bytes (1 R, 1G, 1B), so 
+           e.g. 3 means 8 colors = 24 bytes of color map.
+        */
     unsigned int    ColorResolution;
     unsigned int    Background;
     unsigned int    AspectRatio;

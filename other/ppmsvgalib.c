@@ -199,7 +199,7 @@ display(FILE * const ifP,
                  "Use Pamcut to select part to display.", 
                  cols, modeinfo->width);
     if (rows > modeinfo->height)
-        pm_error("Image is too wide (%d rows) for screen (%d rows).  "
+        pm_error("Image is too tall (%d rows) for screen (%d rows).  "
                  "Use Pamcut to select part to display.",
                  rows, modeinfo->height);
     

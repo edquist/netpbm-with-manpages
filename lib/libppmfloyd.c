@@ -183,74 +183,76 @@ ppm_fs_update(fi, col, pP)
 
 
 void
-ppm_fs_update3(ppm_fs_info *fi, int col, pixval r, pixval g, pixval b)
-{
-    register long rerr, gerr, berr, err;
-    int errcol = col+1;
+ppm_fs_update3(ppm_fs_info * const fi, 
+               int           const col, 
+               pixval        const r, 
+               pixval        const g, 
+               pixval        const b) {
 
-    if( !fi )
-        return;
+    int const errcol = col + 1;
+    long err;
 
-    rerr = (long)(fi->red)   - r;
-    gerr = (long)(fi->green) - g;
-    berr = (long)(fi->blue)  - b;
+    if (fi) {
+        long const rerr = (long)(fi->red)   - (long)r;
+        long const gerr = (long)(fi->green) - (long)g;
+        long const berr = (long)(fi->blue)  - (long)b;
+    
+        if ( fi->lefttoright ) {
+            long two_err;
 
-    if( fi->lefttoright ) {
-        register long two_err;
+            two_err = 2*rerr;
+            err = rerr;     fi->nextrederr[errcol+1] += err;    /* 1/16 */
+            err += two_err; fi->nextrederr[errcol-1] += err;    /* 3/16 */
+            err += two_err; fi->nextrederr[errcol  ] += err;    /* 5/16 */
+            err += two_err; fi->thisrederr[errcol+1] += err;    /* 7/16 */
 
-        two_err = 2*rerr;
-        err = rerr;     fi->nextrederr[errcol+1] += err;    /* 1/16 */
-        err += two_err; fi->nextrederr[errcol-1] += err;    /* 3/16 */
-        err += two_err; fi->nextrederr[errcol  ] += err;    /* 5/16 */
-        err += two_err; fi->thisrederr[errcol+1] += err;    /* 7/16 */
+            two_err = 2*gerr;
+            err = gerr;     fi->nextgreenerr[errcol+1] += err;    /* 1/16 */
+            err += two_err; fi->nextgreenerr[errcol-1] += err;    /* 3/16 */
+            err += two_err; fi->nextgreenerr[errcol  ] += err;    /* 5/16 */
+            err += two_err; fi->thisgreenerr[errcol+1] += err;    /* 7/16 */
 
-        two_err = 2*gerr;
-        err = gerr;     fi->nextgreenerr[errcol+1] += err;    /* 1/16 */
-        err += two_err; fi->nextgreenerr[errcol-1] += err;    /* 3/16 */
-        err += two_err; fi->nextgreenerr[errcol  ] += err;    /* 5/16 */
-        err += two_err; fi->thisgreenerr[errcol+1] += err;    /* 7/16 */
+            two_err = 2*berr;
+            err = berr;     fi->nextblueerr[errcol+1] += err;    /* 1/16 */
+            err += two_err; fi->nextblueerr[errcol-1] += err;    /* 3/16 */
+            err += two_err; fi->nextblueerr[errcol  ] += err;    /* 5/16 */
+            err += two_err; fi->thisblueerr[errcol+1] += err;    /* 7/16 */
+        }
+        else {
+            long two_err;
 
-        two_err = 2*berr;
-        err = berr;     fi->nextblueerr[errcol+1] += err;    /* 1/16 */
-        err += two_err; fi->nextblueerr[errcol-1] += err;    /* 3/16 */
-        err += two_err; fi->nextblueerr[errcol  ] += err;    /* 5/16 */
-        err += two_err; fi->thisblueerr[errcol+1] += err;    /* 7/16 */
-    }
-    else {
-        register long two_err;
+            two_err = 2*rerr;
+            err = rerr;     fi->nextrederr[errcol-1] += err;    /* 1/16 */
+            err += two_err; fi->nextrederr[errcol+1] += err;    /* 3/16 */
+            err += two_err; fi->nextrederr[errcol  ] += err;    /* 5/16 */
+            err += two_err; fi->thisrederr[errcol-1] += err;    /* 7/16 */
 
-        two_err = 2*rerr;
-        err = rerr;     fi->nextrederr[errcol-1] += err;    /* 1/16 */
-        err += two_err; fi->nextrederr[errcol+1] += err;    /* 3/16 */
-        err += two_err; fi->nextrederr[errcol  ] += err;    /* 5/16 */
-        err += two_err; fi->thisrederr[errcol-1] += err;    /* 7/16 */
+            two_err = 2*gerr;
+            err = gerr;     fi->nextgreenerr[errcol-1] += err;    /* 1/16 */
+            err += two_err; fi->nextgreenerr[errcol+1] += err;    /* 3/16 */
+            err += two_err; fi->nextgreenerr[errcol  ] += err;    /* 5/16 */
+            err += two_err; fi->thisgreenerr[errcol-1] += err;    /* 7/16 */
 
-        two_err = 2*gerr;
-        err = gerr;     fi->nextgreenerr[errcol-1] += err;    /* 1/16 */
-        err += two_err; fi->nextgreenerr[errcol+1] += err;    /* 3/16 */
-        err += two_err; fi->nextgreenerr[errcol  ] += err;    /* 5/16 */
-        err += two_err; fi->thisgreenerr[errcol-1] += err;    /* 7/16 */
-
-        two_err = 2*berr;
-        err = berr;     fi->nextblueerr[errcol-1] += err;    /* 1/16 */
-        err += two_err; fi->nextblueerr[errcol+1] += err;    /* 3/16 */
-        err += two_err; fi->nextblueerr[errcol  ] += err;    /* 5/16 */
-        err += two_err; fi->thisblueerr[errcol-1] += err;    /* 7/16 */
+            two_err = 2*berr;
+            err = berr;     fi->nextblueerr[errcol-1] += err;    /* 1/16 */
+            err += two_err; fi->nextblueerr[errcol+1] += err;    /* 3/16 */
+            err += two_err; fi->nextblueerr[errcol  ] += err;    /* 5/16 */
+            err += two_err; fi->thisblueerr[errcol-1] += err;    /* 7/16 */
+        }
     }
 }
 
 
-static void
-fs_adjust(fi, col)
-    ppm_fs_info *fi;
-    int col;
-{
-    register long r, g, b;
-    register pixel *pP;
-    int errcol = col+1;
-    pixval maxval = fi->maxval;
 
-    pP = &(fi->pixrow[col]);
+static void
+fs_adjust(ppm_fs_info * const fi, 
+          int           const col) {
+
+    int     const errcol = col+1;
+    pixel * const pP     = &(fi->pixrow[col]);
+    pixval  const maxval = fi->maxval;
+
+    long r, g, b;
 
     /* Use Floyd-Steinberg errors to adjust actual color. */
     r = fi->thisrederr  [errcol]; if( r < 0 ) r -= 8; else r += 8; r /= 16;
@@ -264,4 +266,3 @@ fs_adjust(fi, col)
     PPM_ASSIGN(*pP, r, g, b);
     fi->red = r; fi->green = g; fi->blue = b;
 }
-

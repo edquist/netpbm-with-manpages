@@ -41,7 +41,7 @@ bit_output(int const bit) {
 
 
 static void 
-bit_flush() {
+bit_flush(void) {
     /* there are never 0 bits left outside of bit_output, but
      * if 8 bits are left here there's nothing to flush, so
      * only do it if bitsleft!=8.

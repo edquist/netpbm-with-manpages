@@ -23,8 +23,7 @@
 # OBJECTS: .o files to be built from .c files with the standard rule.
 # PORTBINARIES: list of conventional executables to be built with the standard
 #   rule
-# MATHBINARIES: list of conventional executables to be built with the standard
-#   rule, but that need math functions too.
+# MATHBINARIES: obsolete.
 # NETPBMLIBSUFFIX: the suffix, e.g. "so" for the main libraries we build,
 #   whatever type they may be.
 # STATICLIBSUFFIX: the suffix, e.g. "a" on a static library.  This need
@@ -57,7 +56,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 20
+NETPBM_MINOR_RELEASE = 21
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -210,23 +209,25 @@ else
 endif
 
 # Rules for conventional single-object file executables
-$(PORTBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
-# Note that LDFLAGS might contain -L options, so order is important.
-# LDFLAGS is commonly set as an environment variable.
-	$(LD) -o $@ $@.o `$(LIBOPT) $(NETPBMLIB)` \
-	  $(LDFLAGS) $(LDLIBS) $(RPATH) $(LADD)
 
-# Same as above, but needing math functions:
+# Before Netpbm 10.21 (March 2004), we kept separate lists of binaries
+# that require the math library and those that don't, so the binaries
+# that don't need it wouldn't have to link it.  But now libnetpbm
+# contains gamma correction routines, so it needs the math library,
+# and that means every Netpbm binary needs the math library, whether
+# it calls those routines or not.  So we will phase out the separate
+# lists, and for now we treat them identically.
 
 # Note that GNU C library sometimes defines math functions as inline
 # functions, so linking the math library isn't really necessary.  Late
-# model GNU C libraries do this only if you specify the -ffast-math Gcc
-# option (as told by the __FAST_MATH__ preprocessor macro).  Earlier
-# ones do it regardless of __FAST_MATH__.
+# model GNU C libraries do this only if you specify the -ffast-math
+# Gcc option (as told by the __FAST_MATH__ preprocessor macro).
+# Earlier ones do it regardless of __FAST_MATH__.
 
 MATHLIB ?= -lm
-$(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
+$(PORTBINARIES) $(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
+# LDFLAGS is commonly set as an environment variable.
 	$(LD) -o $@ $@.o $(MATHLIB) `$(LIBOPT) $(NETPBMLIB)` \
 	  $(LDFLAGS) $(LDLIBS) $(RPATH) $(LADD)
 

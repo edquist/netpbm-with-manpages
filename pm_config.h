@@ -305,13 +305,18 @@ extern int write();
 # endif
 #endif
 
-/* In GNU, _LFS_LARGEFILE means the "off_t" functions are available.
-   In AIX, _LARGE_FILE_API says that.
+/* In GNU, _LFS_LARGEFILE means the "off_t" functions (ftello, etc.) are
+   available.  In AIX, _AIXVERSION_430 means it's AIX Version 4.3.0 or
+   better, which seems to mean the "off_t" functions are available.
 */
-#if defined(_LFS_LARGEFILE) || defined(_LARGE_FILE_API)
+#if defined(_LFS_LARGEFILE) || defined(_AIXVERSION_430)
 typedef off_t pm_filepos;
+#define FTELLO ftello
+#define FSEEKO fseeko
 #else
 typedef long int pm_filepos;
+#define FTELLO ftell
+#define FSEEKO fseek
 #endif
 
 #endif

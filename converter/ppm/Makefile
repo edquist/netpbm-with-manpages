@@ -12,20 +12,22 @@ SUBDIRS = hpcdtoppm ppmtompeg
 PORTBINARIES =	411toppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
 		leaftoppm mtvtoppm neotoppm \
 		pcxtoppm pi1toppm picttoppm pjtoppm ppmtoacad ppmtoarbtxt \
-		ppmtobmp ppmtoeyuv ppmtogif ppmtoicr ppmtoilbm \
+		ppmtobmp ppmtodjvurle ppmtoeyuv ppmtogif ppmtoicr ppmtoilbm \
 		ppmtoleaf ppmtolj ppmtomitsu ppmtoneo \
 		ppmtopcx ppmtopi1 ppmtopict ppmtopj \
 		ppmtopjxl ppmtoppm ppmtopuzz ppmtorgb3 ppmtosixel ppmtoterm \
 		ppmtowinicon ppmtoxpm ppmtoyuv ppmtoyuvsplit \
-		qrttoppm rawtoppm rgb3toppm sldtoppm spctoppm \
+		qrttoppm rawtoppm rgb3toppm spctoppm \
 		sputoppm tgatoppm winicontoppm ximtoppm xpmtoppm xvminitoppm \
 		yuvtoppm yuvsplittoppm
+
+MATHBINARIES = sldtoppm 
 
 # We don't build vidtoppm by default, because it requires special libraries
 # and there is no known requirement for vidtoppm.
 
 
-MERGEBINARIES = $(PORTBINARIES)
+MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
 NOMERGEBINARIES =
 
 BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES) 

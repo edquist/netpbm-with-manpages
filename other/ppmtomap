@@ -1,4 +1,4 @@
-#/bin/sh
+#! /bin/sh
 
 # This program exists for backward compatibility.
 

@@ -202,8 +202,12 @@ pgm_readpgm(FILE * const file, int * const colsP, int * const rowsP,
 
 
 void
-pgm_check(FILE * file, const enum pm_check_type check_type, 
-          const int format, const int cols, const int rows, const int maxval,
+pgm_check(FILE *               const file, 
+          enum pm_check_type   const check_type, 
+          int                  const format, 
+          int                  const cols, 
+          int                  const rows, 
+          gray                 const maxval,
           enum pm_check_code * const retval_p) {
 
     if (rows < 0)

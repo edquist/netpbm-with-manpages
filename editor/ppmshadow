@@ -138,7 +138,7 @@ my $ckern;
 {
     #   Create convolution kernel file to generate shadow
 
-    open(OF, ">$ourtmp/convolved.ppm") or die();
+    open(OF, ">$ourtmp/convkernel.ppm") or die();
     $ckern = $convolve <= 11 ? $convolve : 11;
     printf(OF "P2\n$ckern $ckern\n%d\n", $ckern * $ckern * 2);
     my $a = ($ckern * $ckern) + 1;
@@ -157,32 +157,32 @@ if ($translucent) {
     #   Convolve the input color image with the kernel
     #   to create a translucent shadow image.
 
-    system("pnmconvol $ourtmp/convolved.ppm $infile >$ourtmp/convolved2.ppm");
-    unlink("$ourtmp/convolved.ppm") unless $keeptemp;
+    system("pnmconvol $ourtmp/convkernel.ppm $infile >$ourtmp/blurred.ppm");
+    unlink("$ourtmp/convkernel.ppm") unless $keeptemp;
     while ($ckern < $convolve) {
-        system("pnmsmooth $ourtmp/convolved2.ppm >$ourtmp/convolved2a.ppm");
-        rename("$ourtmp/convolved2a.ppm", "$ourtmp/convolved2.ppm");
+        system("pnmsmooth $ourtmp/blurred.ppm >$ourtmp/convolvedx.ppm");
+        rename("$ourtmp/convolvedx.ppm", "$ourtmp/blurred.ppm");
         $ckern++;
     }
 } else {
 
     #   Convolve the positive mask with the kernel to create shadow
 
-    system("pnmconvol $ourtmp/convolved.ppm $bgmaskfile " .
-           ">$ourtmp/convolved3.ppm");
-    unlink("$ourtmp/convolved.ppm") unless $keeptemp;
+    system("pnmconvol $ourtmp/convkernel.ppm $bgmaskfile " .
+           ">$ourtmp/blurred2.ppm");
+    unlink("$ourtmp/convkernel.ppm") unless $keeptemp;
 
     while ($ckern < $convolve) {
-        system("pnmsmooth $ourtmp/convolved3.ppm >$ourtmp/convolved3a.ppm");
-        rename("$ourtmp/convolved3a.ppm", "$ourtmp/convolved3.ppm");
+        system("pnmsmooth $ourtmp/blurred2.ppm >$ourtmp/convolvedx.ppm");
+        rename("$ourtmp/convolvedx.ppm", "$ourtmp/blurred2.ppm");
         $ckern++;
     }
 
     #   Multiply the shadow by the background colour
 
-    system("pamarith -multiply $ourtmp/convolved3.ppm $backgroundfile " .
-           ">$ourtmp/convolved2.ppm");
-    unlink("$ourtmp/convolved3.ppm") unless $keeptemp;
+    system("pamarith -multiply $ourtmp/blurred2.ppm $backgroundfile " .
+           ">$ourtmp/blurred.ppm");
+    unlink("$ourtmp/blurred2.ppm") unless $keeptemp;
 }
 
 #   Cut shadow image down to size of our frame.
@@ -191,12 +191,12 @@ my $shadowfile = "$ourtmp/shadow.ppm";
 {
     my $width = $xsize - $xoffset;
     my $height = $ysize - $yoffset;
-    open(STDIN, "<", "$ourtmp/convolved2.ppm") or die();
+    open(STDIN, "<", "$ourtmp/blurred.ppm") or die();
     open(STDOUT, ">", $shadowfile) or die();
     system("pamcut", "-left=0", "-top=0", 
            "-width=$width", "-height=$height");
 }
-unlink("$ourtmp/convolved2.ppm") unless $keeptemp;
+unlink("$ourtmp/blurred.ppm") unless $keeptemp;
 
 #   Make mask for foreground
 

@@ -270,7 +270,7 @@ main( argc, argv )
     exit( 0 );
     }
 
-static int item, bitsperitem, bitshift, itemsperline, firstitem;
+static int item, bitsperitem, bitshift;
 
 static void
 putinit( )
@@ -298,21 +298,13 @@ putinit( )
     /* Start raster graphics, relative adressing */
     printf("\033*r1A");
 
-    itemsperline = 0;
     bitsperitem = 1;
     item = 0;
     bitshift = 7;
-    firstitem = 1;
     }
 
-#if __STDC__
 static void
 putbit( bit b )
-#else /*__STDC__*/
-static void
-putbit( b )
-bit b;
-#endif /*__STDC__*/
     {
     if ( b == PBM_BLACK )
     item += 1 << bitshift;

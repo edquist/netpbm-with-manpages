@@ -15,6 +15,7 @@
 #include "ppm.h"
 #include "libppm.h"
 #include "mallocvar.h"
+#include "ppmcmap.h"
 
 #define HASH_SIZE 20023
 
@@ -105,6 +106,23 @@ ppm_addtocolorhist( colorhist_vector chv,
         chv[position].value = value;
         ++(*colorsP);
     }
+}
+
+
+
+colorhash_table
+ppm_alloccolorhash(void)  {
+    colorhash_table cht;
+    int i;
+
+    MALLOCARRAY(cht, HASH_SIZE);
+    if (cht == NULL)
+        pm_error( "out of memory allocating hash table" );
+
+    for (i = 0; i < HASH_SIZE; ++i)
+        cht[i] = NULL;
+
+    return cht;
 }
 
 
@@ -213,23 +231,6 @@ ppm_computecolorhash2(FILE * const ifp,
 
     return computecolorhash(NULL, cols, rows, maxcolors, colorsP,
                             ifp, maxval, format);
-}
-
-
-
-colorhash_table
-ppm_alloccolorhash(void)  {
-    colorhash_table cht;
-    int i;
-
-    MALLOCARRAY(cht, HASH_SIZE);
-    if (cht == NULL)
-        pm_error( "out of memory allocating hash table" );
-
-    for (i = 0; i < HASH_SIZE; ++i)
-        cht[i] = NULL;
-
-    return cht;
 }
 
 

@@ -9,8 +9,8 @@
   Contributed to the public domain by its author.
 =========================================================================*/
 
-#define _BSD_SOURCE
-    /* This makes sure strdup() is in string.h */
+#define _BSD_SOURCE 1      /* Make sure strdup() is in string.h */
+#define _XOPEN_SOURCE 500  /* Make sure strdup() is in string.h */
 
 #include <string.h>
 #include "ppm.h"
