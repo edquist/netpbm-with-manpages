@@ -81,6 +81,17 @@
 */
 #define __EXTENSIONS__
 
+/* OpenBSD is messed up: _POSIX_SOURCE is supposed to add POSIX 
+   declarations to the system header files, but on OpenBSD, it removes
+   some non-POSIX functions (including some that are non-POSIX 1 even
+   though they are POSIX 2).  On OpenBSD, all the POSIX declarations
+   are there without _POSIX_SOURCE, so we just undefine it.
+   2001.04.30 Bryan
+*/
+#ifdef __OpenBSD__
+#undef _POSIX_SOURCE
+#endif
+
 /*==============*
  * HEADER FILES *
  *==============*/

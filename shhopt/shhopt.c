@@ -168,6 +168,7 @@ optStructToEntry(const optStruct opt) {
     opte.type      = opt.type;
     opte.arg       = opt.arg;
     opte.specified = NULL;
+    opte.flags     = opt.flags;
 
     return(opte);
 }

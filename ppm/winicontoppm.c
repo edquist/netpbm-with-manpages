@@ -17,7 +17,6 @@
 #define MAJVERSION 0
 #define MINVERSION 3
 
-
 u1             readU1           ARGS((void));
 u1 *           readU1String     ARGS((int length));
 u2             readU2           ARGS((void));
@@ -385,21 +384,180 @@ MS_Ico MSIconData;
    return best;
 }
 
-int main (argc, argv) 
-    int argc;
-    char ** argv;
-{
-    int x,y,tmp,argn;
+
+
+static void
+writeXors(bool const writeToFile, FILE * const multiOutF,
+          char outputFileBase[], IC_Entry const entry,
+          int const entryNum, bool const multiple, bool const xor) {
+/*----------------------------------------------------------------------------
+   Write an "xor" image (i.e. the main image) out.
+
+   'multiple' means this is one of multiple images that are being written.
+   'entryNum' is the sequence number within the winicon file of the image
+   we are writing.
+
+   'xor' means to include "xor" in the output file name.
+
+   if 'multiOutF' is non-null, it is the stream descriptor of an open
+   stream to which we are to write the image.  If it is null, 
+   we are to open a file using outputFileBase[] and 'entryNum' and 'xor'
+   to derive its name, and close it afterward.
+-----------------------------------------------------------------------------*/
+    FILE * outF;
+    pixel ** ppm_array;
+    int row;
+    char *outputFile;
+
+    outputFile = malloc(sizeof(char) * (strlen (outputFileBase) + 20));
+
+    if (multiOutF)
+        outF = multiOutF;
+    else {
+        if (writeToFile) {
+            if (multiple) {
+                sprintf(outputFile, "%s%s_%d.ppm",
+                    outputFileBase,(xor ? "_xor" : ""), entryNum);
+            } else { 
+                sprintf(outputFile, "%s%s.ppm",
+                        outputFileBase,(xor ? "_xor" : ""));
+            }
+        } else
+            strcpy(outputFile, "-");
+        
+        outF = pm_openw(outputFile);
+    }
+    /* 
+     * allocate an array to save the bmp data into.
+     * note that entry->height will be 1/2 entry->ih->height,
+     * as the latter adds "and" and "xor" height.
+     */
+    ppm_array = ppm_allocarray(entry->width, entry->height);
+    for (row=0; row < entry->height; row++) {
+        u1 * xorRow;
+        int col;
+        xorRow = entry->xorBitmap + row * entry->width;
+        for (col=0; col < entry->width; col++) {
+            int colorIndex;
+            IC_Color color;
+            colorIndex  = xorRow[col];
+            color = entry->colors[colorIndex];
+            PPM_ASSIGN(ppm_array[row][col],
+                       color->red,color->green,color->blue);
+        }
+    }    
+    ppm_writeppm(outF,ppm_array,entry->width, entry->height, 
+                 (pixval) 255, 0);
+    ppm_freearray(ppm_array,entry->height);
+
+    if (!multiOutF) 
+        pm_close(outF);
+}
+            
+
+
+static void
+writeAnds(FILE * const multiOutF, 
+          char outputFileBase[], IC_Entry const entry, int const entryNum, 
+          bool multiple) {
+/*----------------------------------------------------------------------------
+   Write an "and" image (i.e. the alpha mask) out.
+
+   'multiple' means this is one of multiple images that are being written.
+   'entryNum' is the sequence number within the winicon file of the image
+   we are writing.
+
+   if 'multiOutF' is non-null, it is the stream descriptor of an open
+   stream to which we are to write the image.  If it is null, 
+   we are to open a file using outputFileBase[] and 'entryNum' and 'xor'
+   to derive its name, and close it afterward.
+-----------------------------------------------------------------------------*/
+    FILE * outF;
+    bit ** pbm_array;
+    u1 * andRow;
+    int row;
+
+    if (multiOutF)
+        outF = multiOutF;
+    else {
+        char *outputFile;
+
+        outputFile =  malloc ( sizeof (char) * (strlen (outputFileBase) + 20));
+
+        if (allicons) 
+            sprintf(outputFile, "%s_and_%d.pbm", outputFileBase, entryNum);
+        else 
+            sprintf(outputFile, "%s_and.pbm", outputFileBase);
+        outF = pm_openw(outputFile);
+        free(outputFile);
+    }
+    pbm_array = pbm_allocarray(entry->width, entry->height);
+    for (row=0; row < entry->height; row++) {
+        int col;
+        andRow = entry->andBitmap + row * entry->width;
+        for (col=0; col < entry->width; col++) {
+            /* Note: black is transparent in a Netpbm alpha mask */
+            pbm_array[row][col] = andRow[col] ? PBM_BLACK: PBM_WHITE;
+        }
+    }
+
+    pbm_writepbm(outF, pbm_array, entry->width, entry->height, 0);
+
+    pbm_freearray(pbm_array, entry->height);
+    if (!multiOutF)
+        pm_close (outF);	 
+}
+
+
+
+static void
+openMultiXor(char outputFileBase[], FILE ** const multiOutFP) {
+
+    char *outputFile;
+
+    outputFile =  malloc ( sizeof (char) * (strlen (outputFileBase) + 20));
+    /*
+     * Open the output file now, it'll stay open the whole time.
+     */
+    if (writeToFile) {
+        sprintf(outputFile, "%s%s.ppm",
+                outputFileBase, (writeands ? "_xor" : ""));
+    } else {
+        sprintf(outputFile,"-");
+    }
+    *multiOutFP = pm_openw(outputFile);
+    free(outputFile);
+}
+
+
+
+static void
+openMultiAnd(char outputFileBase[], FILE ** const multiAndOutFP) {
+
+    char *outputFile;
+
+    outputFile =  malloc ( sizeof (char) * (strlen (outputFileBase) + 20));
+    
+    sprintf(outputFile, "%s_and.pbm", outputFileBase);
+    
+    *multiAndOutFP = pm_openw(outputFile);
+    free(outputFile);
+}
+
+
+
+
+int main (int argc, char *argv[]) {
+
+    int argn;
     int startEntry, endEntry;
     char * usage = "[-writeands] [-allicons|-bestqual] [-multippm] "
         "[-verbose] [iconfile] [ppmdestfile]";
     MS_Ico MSIconData;
-    IC_Entry entry;
-    pixel ** ppm_array;
-    u1 * srcBitmap;
     char * outputFileBase;
     char * outputFile;
-    FILE * outF;
+    FILE * multiOutF;
+    FILE * multiAndOutF;
    
     ppm_init (&argc, argv);
     /*
@@ -481,99 +639,33 @@ int main (argc, argv)
         endEntry = startEntry+1;
     }
    
-    if (multippm) {
-        /*
-         * Open the output file now, it'll stay open the whole time.
-         */
-        if (writeToFile) {
-            sprintf(outputFile, "%s%s.ppm",
-                    outputFileBase,(writeands?"_xor":""));
-        } else {
-            sprintf(outputFile,"-");
-        }
-        outF = pm_openw(outputFile);
-    }
-   
-    for (tmp = startEntry ; tmp < endEntry ; tmp++ ) {
-        /*
-         * If we're writing to a file, then set the xor filename.
-         * Else, we'll open stdout in a bit.
-         */
-        if (writeToFile) {
-            if (allicons) {
-                sprintf(outputFile, "%s%s_%d.ppm",
-                        outputFileBase,(writeands?"_xor":""),tmp);
-            } else {
-                sprintf(outputFile, "%s%s.ppm",
-                        outputFileBase,(writeands?"_xor":""));
-            }
-        }
-        /*
-       * now write the frame's xor component as a ppm.
-       */
-        entry = MSIconData->entries[tmp];
-        /* 
-       * allocate an array to save the bmp data into.
-       * note that entry->height will be 1/2 entry->ih->height,
-       * as the latter adds "and" and "xor" height.
-       */
-        ppm_array = ppm_allocarray(entry->width, entry->height);
-        srcBitmap = entry->xorBitmap;
-        for (y=0;y<entry->height;y++)
-            for (x=0;x<entry->width;x++) {
-                int colorIndex;
-                IC_Color color;
-                colorIndex  = *(srcBitmap + (y*(entry->width)) + x);
-                color = entry->colors[colorIndex];
-                PPM_ASSIGN(ppm_array[y][x],
-                           color->red,color->green,color->blue);
-            }
-      
-        /*
-       * If we're writing to a file, open it, else write to stdout.
-       */
-        if (!multippm) {
-            if (writeToFile) {
-                outF = pm_openw(outputFile);
-            } else {
-                outF = stdout;
-            }
-        }
-        ppm_writeppm(outF,ppm_array,entry->width, entry->height, 
-                     (pixval) 255, 0);
-        ppm_freearray(ppm_array,entry->height);
-        if (!multippm) 
-            if (outF != stdout) 
-                fclose (outF);
-
-      /*
-       * Now do the same for the and component.
-       * This is black and white.
-       */
-        if (writeands) {
-            if (allicons) {
-                sprintf(outputFile, "%s_and_%d.ppm",outputFileBase,tmp);
-            } else {
-                sprintf(outputFile, "%s_and.ppm",outputFileBase);
-            }
-            ppm_array = ppm_allocarray(entry->width, entry->height);
-            srcBitmap = entry->andBitmap;
-            for (y=0;y<entry->height;y++)
-                for (x=0;x<entry->width;x++) {
-                    int color = *(srcBitmap + (y*(entry->width)) + x);
-                    PPM_ASSIGN(ppm_array[y][x],color,color,color);
-                }
-            if (!multippm)
-                outF = pm_openw(outputFile);
-            ppm_writeppm(outF,ppm_array,entry->width, entry->height, 
-                         (pixval) 1, 0);
-            ppm_freearray(ppm_array,entry->height);
-            if (!multippm) 
-                if (outF != stdout) 
-                    fclose (outF);	 
-        }
-    }
     if (multippm) 
-        fclose (outF);	 
+        openMultiXor(outputFileBase, &multiOutF);
+    else
+        multiOutF = NULL;
+
+    if (writeands && multippm) 
+        openMultiAnd(outputFileBase, &multiAndOutF);
+    else
+        multiAndOutF = NULL;
+
+    {
+        int entryNum;
+
+        for (entryNum = startEntry ; entryNum < endEntry ; entryNum++ ) {
+            IC_Entry const entry = MSIconData->entries[entryNum];
+
+            writeXors(writeToFile, multiOutF, outputFileBase, entry, entryNum, 
+                      allicons, writeands);
+            if (writeands)
+                writeAnds(multiAndOutF, outputFileBase, 
+                          entry, entryNum, allicons);
+        }
+    }
+    if (multiOutF)
+        pm_close (multiOutF);	 
+    if (multiAndOutF)
+        pm_close(multiAndOutF);
     return 0;
 }
+

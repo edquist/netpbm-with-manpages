@@ -26,99 +26,100 @@
 colorhist_vector
 ppm_computecolorhist( pixel ** const pixels, 
                       const int cols, const int rows, const int maxcolors, 
-                      int * const colorsP )
-    {
+                      int * const colorsP ) {
     colorhash_table cht;
     colorhist_vector chv;
 
-    cht = ppm_computecolorhash( pixels, cols, rows, maxcolors, colorsP );
-    if ( cht == (colorhash_table) 0 )
-	return (colorhist_vector) 0;
-    chv = ppm_colorhashtocolorhist( cht, maxcolors );
-    ppm_freecolorhash( cht );
+    cht = ppm_computecolorhash(pixels, cols, rows, maxcolors, colorsP);
+    if (cht ==NULL)
+        return NULL;
+    chv = ppm_colorhashtocolorhist(cht, maxcolors);
+    ppm_freecolorhash(cht);
     return chv;
-    }
+}
+
+
 
 void
 ppm_addtocolorhist( colorhist_vector chv, 
                     int * const colorsP, const int maxcolors, 
                     const pixel * const colorP, 
-                    const int value, const int position )
-    {
+                    const int value, const int position ) {
     int i, j;
 
     /* Search colorhist for the color. */
     for ( i = 0; i < *colorsP; ++i )
-	if ( PPM_EQUAL( chv[i].color, *colorP ) )
-	    {
-	    /* Found it - move to new slot. */
-	    if ( position > i )
-		{
-		for ( j = i; j < position; ++j )
-		    chv[j] = chv[j + 1];
-		}
-	    else if ( position < i )
-		{
-		for ( j = i; j > position; --j )
-		    chv[j] = chv[j - 1];
-		}
-	    chv[position].color = *colorP;
-	    chv[position].value = value;
-	    return;
-	    }
-    if ( *colorsP < maxcolors )
-	{
-	/* Didn't find it, but there's room to add it; so do so. */
-	for ( i = *colorsP; i > position; --i )
-	    chv[i] = chv[i - 1];
-	chv[position].color = *colorP;
-	chv[position].value = value;
-	++(*colorsP);
-	}
+    if ( PPM_EQUAL( chv[i].color, *colorP ) ) {
+        /* Found it - move to new slot. */
+        if ( position > i ) {
+        for ( j = i; j < position; ++j )
+            chv[j] = chv[j + 1];
+        } else if ( position < i ) {
+            for ( j = i; j > position; --j )
+                chv[j] = chv[j - 1];
+        }
+        chv[position].color = *colorP;
+        chv[position].value = value;
+        return;
     }
+    if ( *colorsP < maxcolors ) {
+        /* Didn't find it, but there's room to add it; so do so. */
+        for ( i = *colorsP; i > position; --i )
+            chv[i] = chv[i - 1];
+        chv[position].color = *colorP;
+        chv[position].value = value;
+        ++(*colorsP);
+    }
+}
+
+
 
 colorhash_table
 ppm_computecolorhash( pixel ** const pixels, 
                       const int cols, const int rows, 
-                      const int maxcolors, int * const colorsP )
-    {
+                      const int maxcolors, int * const colorsP ) {
+
     colorhash_table cht;
-    const pixel* pP;
-    colorhist_list chl;
-    int col, row, hash;
+    int row;
 
     cht = ppm_alloccolorhash( );
-    *colorsP = 0;
+    *colorsP = 0;   /* initial value */
 
     /* Go through the entire image, building a hash table of colors. */
-    for ( row = 0; row < rows; ++row )
-	for ( col = 0, pP = pixels[row]; col < cols; ++col, ++pP )
-	    {
-	    hash = ppm_hashpixel( *pP );
-	    for ( chl = cht[hash]; chl != (colorhist_list) 0; chl = chl->next )
-		if ( PPM_EQUAL( chl->ch.color, *pP ) )
-		    break;
-	    if ( chl != (colorhist_list) 0 )
-		++(chl->ch.value);
-	    else
-		{
-		if ( ++(*colorsP) > maxcolors )
-		    {
-		    ppm_freecolorhash( cht );
-		    return (colorhash_table) 0;
-		    }
-		chl = (colorhist_list) malloc( sizeof(struct colorhist_list_item) );
-		if ( chl == 0 )
-		    pm_error( "out of memory computing hash table" );
-		chl->ch.color = *pP;
-		chl->ch.value = 1;
-		chl->next = cht[hash];
-		cht[hash] = chl;
-		}
-	    }
-    
-    return cht;
+    for (row = 0; row < rows; ++row) {
+        int col;
+        for (col = 0; col < cols; ++col) {
+            const int hash = ppm_hashpixel(pixels[row][col]);
+            colorhist_list chl; 
+
+            for (chl = cht[hash]; 
+                 chl != (colorhist_list) 0 && 
+                     !PPM_EQUAL(chl->ch.color, pixels[row][col]);
+                 chl = chl->next);
+
+            if (chl)
+                chl->ch.value++;
+            else {
+                /* It's not in the hash yet, so add it (if allowed) */
+                ++(*colorsP);
+                if (maxcolors > 0 && *colorsP > maxcolors) {
+                    ppm_freecolorhash(cht);
+                    return NULL;
+                } else {
+                    chl = (colorhist_list) 
+                        malloc(sizeof(struct colorhist_list_item));
+                    if (chl == NULL)
+                        pm_error("out of memory computing hash table");
+                    chl->ch.color = pixels[row][col];
+                    chl->ch.value = 1;
+                    chl->next = cht[hash];
+                    cht[hash] = chl;
+                }
+            }
+        }
     }
+    return cht;
+}
 
 colorhash_table
 ppm_alloccolorhash( )
@@ -128,31 +129,32 @@ ppm_alloccolorhash( )
 
     cht = (colorhash_table) malloc( HASH_SIZE * sizeof(colorhist_list) );
     if ( cht == 0 )
-	pm_error( "out of memory allocating hash table" );
+    pm_error( "out of memory allocating hash table" );
 
     for ( i = 0; i < HASH_SIZE; ++i )
-	cht[i] = (colorhist_list) 0;
+    cht[i] = (colorhist_list) 0;
 
     return cht;
     }
 
 int
 ppm_addtocolorhash( colorhash_table cht, const pixel * const colorP, 
-                    const int value )
-    {
+                    const int value ) {
     register int hash;
     register colorhist_list chl;
 
     chl = (colorhist_list) malloc( sizeof(struct colorhist_list_item) );
-    if ( chl == 0 )
-	return -1;
-    hash = ppm_hashpixel( *colorP );
+    if (chl == NULL)
+        return -1;
+    hash = ppm_hashpixel(*colorP);
     chl->ch.color = *colorP;
     chl->ch.value = value;
     chl->next = cht[hash];
     cht[hash] = chl;
     return 0;
-    }
+}
+
+
 
 colorhist_vector
 ppm_colorhashtocolorhist( const colorhash_table cht, const int maxcolors )
@@ -162,20 +164,20 @@ ppm_colorhashtocolorhist( const colorhash_table cht, const int maxcolors )
     int i, j;
 
     /* Now collate the hash table into a simple colorhist array. */
-    chv = (colorhist_vector) malloc( maxcolors * sizeof(struct colorhist_item) );
+    chv = (colorhist_vector) malloc(maxcolors * sizeof(struct colorhist_item));
     /* (Leave room for expansion by caller.) */
     if ( chv == (colorhist_vector) 0 )
-	pm_error( "out of memory generating histogram" );
+    pm_error( "out of memory generating histogram" );
 
     /* Loop through the hash table. */
     j = 0;
     for ( i = 0; i < HASH_SIZE; ++i )
-	for ( chl = cht[i]; chl != (colorhist_list) 0; chl = chl->next )
-	    {
-	    /* Add the new entry. */
-	    chv[j] = chl->ch;
-	    ++j;
-	    }
+    for ( chl = cht[i]; chl != (colorhist_list) 0; chl = chl->next )
+        {
+        /* Add the new entry. */
+        chv[j] = chl->ch;
+        ++j;
+        }
 
     /* All done. */
     return chv;
@@ -192,22 +194,22 @@ ppm_colorhisttocolorhash( const colorhist_vector chv, const int colors )
     cht = ppm_alloccolorhash( );  /* Initializes to NULLs */
 
     for ( i = 0; i < colors; ++i )
-	{
-	color = chv[i].color;
-	hash = ppm_hashpixel( color );
-	for ( chl = cht[hash]; chl != (colorhist_list) 0; chl = chl->next )
-	    if ( PPM_EQUAL( chl->ch.color, color ) )
-		pm_error(
-		    "same color found twice - %d %d %d", PPM_GETR(color),
-		    PPM_GETG(color), PPM_GETB(color) );
-	chl = (colorhist_list) malloc( sizeof(struct colorhist_list_item) );
-	if ( chl == (colorhist_list) 0 )
-	    pm_error( "out of memory" );
-	chl->ch.color = color;
-	chl->ch.value = i;
-	chl->next = cht[hash];
-	cht[hash] = chl;
-	}
+    {
+    color = chv[i].color;
+    hash = ppm_hashpixel( color );
+    for ( chl = cht[hash]; chl != (colorhist_list) 0; chl = chl->next )
+        if ( PPM_EQUAL( chl->ch.color, color ) )
+        pm_error(
+            "same color found twice - %d %d %d", PPM_GETR(color),
+            PPM_GETG(color), PPM_GETB(color) );
+    chl = (colorhist_list) malloc( sizeof(struct colorhist_list_item) );
+    if ( chl == (colorhist_list) 0 )
+        pm_error( "out of memory" );
+    chl->ch.color = color;
+    chl->ch.value = i;
+    chl->next = cht[hash];
+    cht[hash] = chl;
+    }
 
     return cht;
     }
@@ -220,8 +222,8 @@ ppm_lookupcolor( const colorhash_table cht, const pixel * const colorP )
 
     hash = ppm_hashpixel( *colorP );
     for ( chl = cht[hash]; chl != (colorhist_list) 0; chl = chl->next )
-	if ( PPM_EQUAL( chl->ch.color, *colorP ) )
-	    return chl->ch.value;
+    if ( PPM_EQUAL( chl->ch.color, *colorP ) )
+        return chl->ch.value;
 
     return -1;
     }
@@ -232,20 +234,20 @@ ppm_freecolorhist( colorhist_vector chv )
     free( (char*) chv );
     }
 
+
+
 void
-ppm_freecolorhash( colorhash_table cht )
-    {
+ppm_freecolorhash( colorhash_table cht ) {
     int i;
     colorhist_list chl, chlnext;
 
-    for ( i = 0; i < HASH_SIZE; ++i )
-	for ( chl = cht[i]; chl != (colorhist_list) 0; chl = chlnext )
-	    {
-	    chlnext = chl->next;
-	    free( (char*) chl );
-	    }
-    free( (char*) cht );
-    }
+    for (i = 0; i < HASH_SIZE; ++i)
+        for (chl = cht[i]; chl != (colorhist_list) 0; chl = chlnext) {
+            chlnext = chl->next;
+            free(chl);
+        }
+    free(cht);
+}
 
 
 /*****************************************************************************

@@ -346,6 +346,221 @@ by every call to
 .BR ppm_colorname() .
 
 
+.SS COLOR INDEXING
+
+Sometimes in processing images, you want to associate a value with a
+particular color.  Most often, that's because you're generating a
+color mapped graphics format.  In a color mapped graphics format, the
+raster contains small numbers, and the file contains a color map that
+tells what color each of those small numbers refers to.  If your image
+has only 256 colors, but each color takes 24 bits to describe, this
+can make your output file much smaller than a straightforward RGB
+raster would.
+
+So, continuing the above example, say you have a 
+.B pixel
+value for chartreuse and in your output file you are going to
+represent chartreuse by the number 12.  You need a data structure that
+allows your program quickly to find out that 12 is the number for a
+chartreuse
+.BR pixel .
+Netpbm's color indexing data types and functions give you that.
+
+.B colorhash_table
+is a C data type that associates an integer with each of an arbitrary 
+number of colors.  It is a hash table, so it uses far less space than
+an array indexed by the color's RGB values would.
+
+The problem with a
+.B colorhash_table
+is that you can only look things up in it.  You can't find out what colors
+are in it.  So Netpbm has another data type for representing the same
+information, the poorly but historically named
+.BR colorhist_vector .
+A 
+.B colorhist_vector
+is just an array.  Each entry represents a color and contains the color's
+value (as a 
+.BR pixel )
+and the integer value associated with it.  The entries are filled in 
+starting with subscript 0 and going consecutively up for the number of colors
+in the histogram.
+
+(The reason the name is poor is because a color histogram is only one of
+many things that could be represented by it).
+
+.B colorhash_table ppm_alloccolorhash()
+
+This creates a 
+.B colorhash_table
+using dynamically allocated storage.  There are no colors in it.  If
+there is not enough storage, it exits the program with an error
+message.
+
+.B void ppm_freecolorhash()
+
+This destroys a
+.B ppm_freecolorhash 
+and frees all the storage associated with it.
+
+.B int ppm_addtocolorhash( colorhash_table cht, const pixel * const colorP,
+.B const int value)
+
+This adds the specified color to the specified
+.B colorhash_table 
+and associates the specified value with it.
+
+You must ensure that the color you are adding isn't already present in
+the 
+.BR colorhash_table .
+
+There is no way to update an entry or delete an entry from a 
+.BR colorhash_table .
+
+.B int ppm_lookupcolor( const colorhash_table cht, const pixel * const colorP )
+
+This looks up the specified color in the specified 
+.BR colorhash_table .
+It returns the integer value associated with that color.
+
+If the specified color is not in the hash table, the function returns
+-1.  (So if you assign the value -1 to a color, the return value is
+ambiguous).
+
+.B colorhist_vector ppm_colorhashtocolorhist( const colorhash_table cht,
+.B const int ncolors )
+
+This converts a 
+.B colorhash_table
+to a 
+.BR colorhist_vector .
+The return value is a new 
+.B colorhist_vector
+which you must eventually free with 
+.BR ppm_freecolorhist() .
+
+.B ncolors
+is the number of colors in
+.BR cht .
+If it has more colors than that,
+.B ppm_colorhashtocolorhist
+does not create a 
+.B colorhist_vector
+and returns NULL.
+
+.B colorhash_table ppm_colorhisttocolorhash( const colorhist_vector chv, 
+.B const int ncolors ) 
+
+This poorly named function does 
+.I not
+convert from a 
+.B colorhist_vector
+to a
+.BR colorhash_table .
+
+It does create a 
+.B colorhist_vector
+based on a
+.B colorhash_table
+input, but the integer value for a given color in the output is not the same 
+as the integer value for that same color in the input.
+.B ppm_colorhisttocolorhash()
+ignores the integer values in the input.  In the output, the integer value
+for a color is the index in the input
+.B colorhist_vector
+for that color.
+
+You can easily create a color map for an image by running 
+.B ppm_computecolorhist() 
+over the image, then 
+.B ppm_colorhisttocolorhash()
+over the result.  Now you can use 
+.B ppm_lookupcolor()
+to find a unique color index for any pixel in the input.
+
+If the same color appears twice in the input, 
+.B ppm_colorhisttocolorhash() 
+exit the program with an error message.
+
+.B ncolors
+is the number of colors in 
+.BR chv .
+
+The return value is a new
+.B colorhash_table
+which you must eventually free with
+.BR ppm_freecolorhash() .
+
+
+.SS COLOR HISTOGRAMS
+
+The Netpbm libraries give you functions to examine a Netpbm image and 
+determine what colors are in it and how many pixels of each color are in 
+it.  This information is known as a color histogram.  Netpbm uses its
+.B colorhash_table
+data type to represent a color histogram.
+
+.B colorhash_table ppm_computecolorhash( pixel ** const pixels,
+.B const int cols, const int rows, const int maxcolors, int* const colorsP )
+
+This poorly but historically named function
+generates a 
+.B colorhash_table
+whose value for each color is the number of pixels in a specified
+image that have that color.  (I.e. a color histogram).  As a bonus, it
+returns the number of colors in the image.
+
+.BR pixels ", " cols ", and " rows
+describe the input image.
+
+.B maxcolors
+is the maximum number of colors you want processed.  If there are more colors
+that that in the input image, 
+.B ppm_computecolorhash()
+returns NULL as its return value and stops processing as soon as it 
+discovers this.  This makes it run faster and use less memory.  One use
+for 
+.B maxcolors
+is when you just want to find out whether or not the image has more than
+N colors and don't want to wait to generate a huge color table if so.
+If you don't want any limit on the number of colors, specify 
+.BR maxcolors = 1 .
+
+.B ppm_computecolorhash()
+returns the actual number of colors in the image as 
+.BR *colorsP ,
+but only if it is less than or equal to 
+.BR maxcolors .
+
+(It's poorly named because not all
+.BR colorhash_table s
+are color histograms, but that's all it generates).
+
+.B colorhist_vector ppm_computecolorhist( pixel ** const pixels, 
+.B const int cols, const int rows, const int maxcolors, int * const colorsP )
+
+This is like 
+.B ppm_computecolorhash()
+except that it creates a
+.B colorhist_vector
+instead of a 
+.BR colorhash_table .
+
+You must supply as an argument 
+.RB ( maxcolors )
+the maximum number of 
+colors you expect to find in the input image.  The function allocates
+storage for that many regardless of how many actually exist.  If there
+are more colors than you say in the image, 
+.BR ppm_computecolorhist()
+returns a null pointer as its return value and nothing meaningful as
+.BR *colorsP .
+If not, the function returns the
+new 
+.B colorhist_vector 
+as its return value and the actual number of colors in the image as
+.BR *colorsP .
+
 .SH "SEE ALSO"
 .BR pbm (5), 
 .BR pgm (5), 

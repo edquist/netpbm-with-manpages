@@ -118,7 +118,7 @@ $(BUILDDIR)/Makefile.config: $(BUILDDIR)/Makefile.config.in
 # Rule for objects.
 $(OBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c $(INCLUDE) $(CFLAGS) -o $@ $<
+	$(CC) -c $(INCLUDE) $(CFLAGS) $(CDEBUG) -o $@ $<
 
 LIBOPT = $(BUILDDIR)/libopt
 
@@ -137,13 +137,13 @@ $(MATHBINARIES): %: %.o $(NETPBMLIBS) $(LIBOPT)
 
 $(MERGE_OBJECTS): %.o2: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c $(INCLUDE) $(CFLAGS) "-Dmain=main_$*" -o $@ $<
+	$(CC) -c $(INCLUDE) $(CFLAGS) "-Dmain=main_$*" $(CDEBUG) -o $@ $<
 
 merge.h: 
 	$(SRCDIR)/make_merge.sh $(MERGEBINARIES)
 
 $(MERGENAME).o: $(SRCSUBDIR)/$(MERGENAME).c merge.h $(HEADERLINKS)
-	$(CC) $(CFLAGS) -Wno-implicit $(INCLUDE) -c -o $@ $<
+	$(CC) $(CFLAGS) -Wno-implicit $(INCLUDE) $(CDEBUG) -c -o $@ $<
 
 $(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
@@ -155,7 +155,7 @@ $(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS) $(LIBOPT)
 
 $(LIBOBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c $(INCLUDE) $(CFLAGS) $(CFLAGS_SHLIB) -o $@ $<
+	$(CC) -c $(INCLUDE) $(CFLAGS) $(CFLAGS_SHLIB) $(CDEBUG) -o $@ $<
 
 SONAME = lib$(LIBROOT).so.$(MAJ)
 
@@ -172,7 +172,7 @@ $(SONAME): lib$(LIBROOT).so.$(MAJ).$(MIN)
 lib$(LIBROOT).so.$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) \
                                 $(LIBOPT)
 	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
-          `$(LIBOPT) $(LIBLIBS)` -lc
+          `$(LIBOPT) $(LIBLIBS)` -lc $(CDEBUG)
 
 # Static library.  Unused by default, but with a small change to make files...
 lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)

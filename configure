@@ -1,4 +1,4 @@
-#!/bin/perl -w
+#!/usr/bin/perl -w
 
 use strict;
 
@@ -44,15 +44,17 @@ if (stat("Makefile.config")) {
 print("\n");
 print("Which of the following best describes your platform?\n");
 
-print("1) GNU/Linux\n");
-print("2) Solaris or SunOS\n");
-print("3) AIX\n");
-print("4) Tru64\n");
-print("5) Irix\n");
-print("6) Windows (Cygwin or DJGPP)\n");
-print("7) BeOS\n");
-print("8) NetBSD\n");
-print("9) none of these are even close\n");
+print(" 1) GNU/Linux\n");
+print(" 2) Solaris or SunOS\n");
+print(" 3) AIX\n");
+print(" 4) Tru64\n");
+print(" 5) Irix\n");
+print(" 6) Windows (Cygwin or DJGPP)\n");
+print(" 7) BeOS\n");
+print(" 8) NetBSD\n");
+print(" 9) OpenBSD\n");
+print("10) Unixware");
+print("11) none of these are even close\n");
 print("\n");
 print("Your choice ==> ");
 
@@ -75,7 +77,9 @@ my %platform = (1 => "GNU",
                 6 => "WINDOWS",
                 7 => "BEOS",
                 8 => "NETBSD",
-                9 => "NONE"
+                9 => "OPENBSD",
+                10=> "UNIXWARE",
+                11=> "NONE"
                 );
 
 my $platform = $platform{$platform_choice};
@@ -287,9 +291,33 @@ if ($platform eq "GNU") {
     push(@Makefile_config, 'PNGLIB_DIR = $(LOCALBASE)/lib', "\n");
     push(@Makefile_config, 'PNGHDR_DIR = $(LOCALBASE)/include', "\n");
     push(@Makefile_config, "\n");
+} elsif ($platform eq "OPENBSD") {
+    # vedge@vedge.com.ar says on 2001.04.29 that there are a ton of 
+    # undefined symbols in the Fiasco stuff on OpenBSD.  So we'll just
+    # cut it out of the build until someone feels like fixing it.
+    push(@Makefile_config, 'BUILD_FIASCO = N', "\n");
+} elsif ($platform eq "UNIXWARE") {
+    # Nothing to do.
 } else {
     die ("Internal error: invalid value for \$platform: '$platform'\n");
 }
+
+
+my $flex_result = `flex --version`;
+if (!$flex_result) {
+    # System doesn't have 'flex'.  Maybe 'lex' would work, but we don't know.
+    # At least on Unixware, it doesn't work.  So until we hear otherwise, we
+    # just skip the parts that require flex.
+    push(@Makefile_config, "LEX = \n");
+    print("\n");
+    print("There is no 'flex' command in your environment, so we will not \n");
+    print("Build the part that requires it: thinkjettopbm.\n");
+
+    print("\n");
+    print("Press ENTER to continue.\n");
+    my $key = <STDIN>;
+}
+
 
 # Now write it out
 

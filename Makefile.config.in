@@ -15,10 +15,13 @@
 #  SRCDIR: The directory at the top of the Netpbm source tree.  Note that
 #  this is typically a relative directory, and it must be relative to the
 #  make file that includes this file.  So it's normally "..".
-#
-#  CDEBUG: temporary extra compiler options for every compile.  Normally, 
-#  you set this this via the Make command line, e.g. "make CDEBUG=-g" or
-#  "make CDEBUG=-Werror".
+
+# Fiasco has some special requirements that make it fail to compile on
+# some systems, and since it isn't very important, just set this to "N"
+# and skip it on those systems unless you want to debug it and fix it.
+# OpenBSD:
+#BUILD_FIASCO = N
+BUILD_FIASCO = Y
 
 # STATICLIB = Y means to build the Netpbm and Tiff libraries (if
 # built) as static libraries instead of shared.  With static
@@ -75,7 +78,9 @@ MANCP =	$(INSTALL) -m $(INSTALL_PERM_MAN)
 
 AR = ar
 RANLIB = ranlib
-LEX = lex
+# We don't know that 'lex' won't work also, but we know that at least on
+# Unixware, it doesn't.  2001.04.30.
+LEX = flex
 
 # C compiler options 
 
@@ -83,10 +88,10 @@ LEX = lex
 # -ansi and -Werror should work too, but are not included
 # by default because there's no point in daring the build to fail.
 # -pedantic isn't a problem because it causes at worst a warning.
-CFLAGS = -pedantic -O3 -Wall -Wno-uninitialized $(CDEBUG)
+CFLAGS = -pedantic -O3 -Wall -Wno-uninitialized
 # On DEC Tru64 4.0F (at least), you need -DLONG_32 for ppmtompeg.
 #Tru64:
-#CFLAGS = -O2 -std1 -DLONG_32 $(CDEBUG)
+#CFLAGS = -O2 -std1 -DLONG_32
 
 # EXE is a suffix that the linker puts on any executable it generates.
 # In cygwin, this is .exe and most programs deal with its existence without

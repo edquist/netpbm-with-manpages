@@ -28,8 +28,13 @@ PORTBINARIES =	atktopbm brushtopbm cmuwmtopbm g3topbm \
 		pbmtoln03 pbmtolps pbmtomacp pbmtomda pbmtomgr \
 		pbmtopi3 pbmtoplot pbmtoptx pbmtowbmp \
 		pbmtox10bm pbmtoxbm pbmtoybm pbmtozinc \
-		pbmupc pi3topbm pktopbm thinkjettopbm \
+		pbmupc pi3topbm pktopbm \
 		wbmptopbm xbmtopbm ybmtopbm	
+
+ifneq ($(LEX)x,x)
+  PORTBINARIES += thinkjettopbm
+endif
+
 #pbmpage uses sqrt(), which is sometimes in libc, not libm.  Is it ever
 #in libm?
 MATHBINARIES =	pbmpage pbmtopk

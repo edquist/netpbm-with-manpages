@@ -119,12 +119,16 @@ INTERFACE_HEADERS = pnm.h
 
 .PHONY: all
 all:      $(BINARIES)
+ifneq ($(BUILD_FIASCO), N) 
 	$(MAKE) -C fiasco all
+endif
 	$(MAKE) -C jbig all
 	$(MAKE) -C pnmtopalm all
 PHONY: merge
 merge:    $(MERGENAME) $(NOMERGEBINARIES)
+ifneq ($(BUILD_FIASCO), N) 
 	$(MAKE) -C fiasco all
+endif
 	$(MAKE) -C jbig all
 	$(MAKE) -C pnmtopalm all
 
@@ -140,11 +144,11 @@ endif
 tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o \
   $(NETPBMLIBS) $(TIFFLIB_DEP) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
-	  -L$(TIFFLIB_DIR) -ltiff $(JPEGLD) -lm $(TIFF_LDFLAGS) $(CDEBUG)
+	  -L$(TIFFLIB_DIR) -ltiff $(JPEGLD) -lm $(TIFFLIB_LDFLAGS) $(CDEBUG)
 
 pngtopnm pnmtopng: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
-	  -L$(ZLIB_DIR), -lz -L$(PNGLIB_DIR) -lpng -lm $(CDEBUG)
+	  -L$(ZLIB_DIR) -lz -L$(PNGLIB_DIR) -lpng -lm $(CDEBUG)
 
 jpegtopnm: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) \
@@ -187,13 +191,17 @@ install.bin: install.bin.common
 # backward compatibility: program used to be gemtopbm
 	rm -f $(INSTALLBINARIES)/gemtopbm
 	ln -s $(INSTALLBINARIES)/gemtopnm$(EXE) $(INSTALLBINARIES)/gemtopbm
+ifneq ($(BUILD_FIASCO), N) 
 	$(MAKE) -C fiasco install.bin
+endif
 	$(MAKE) -C jbig install.bin
 	$(MAKE) -C pnmtopalm install.bin
 
 .PHONY: install.merge
 install.merge: install.merge.common
+ifneq ($(BUILD_FIASCO), N) 
 	$(MAKE) -C fiasco install.bin
+endif
 	$(MAKE) -C jbig install.bin
 	$(MAKE) -C pnmtopalm install.bin
 
@@ -202,7 +210,9 @@ install.lib: install.lib.common
 
 .PHONY: install.man
 install.man: install.man.common
+ifneq ($(BUILD_FIASCO), N) 
 	$(MAKE) -C fiasco install.man
+endif
 	$(MAKE) -C jbig install.man
 	$(MAKE) -C pnmtopalm install.man
 

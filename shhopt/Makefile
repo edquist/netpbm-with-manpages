@@ -36,7 +36,7 @@ OPTIM		= -O2
 INCDIR		= -I.
 
 #CCOPT		= -s -Wall $(OPTIM) $(INCDIR)
-CCOPT		= $(CFLAGS) $(CFLAGS_SHLIB) $(INCDIR)
+CCOPT		= $(CFLAGS) $(CFLAGS_SHLIB) $(INCDIR) $(CDEBUG)
 
 # Object files to store in the library
 LIBOBJS		= shhopt.o

@@ -871,30 +871,52 @@ flush_char()
 
 
 static int
-compute_transparent(char colorspec[], 
+compute_transparent(char colorarg[], 
                     const pixval maxval, const colorhash_table cht) {
 /*----------------------------------------------------------------------------
    Figure out the color index (index into the colormap) of the color
    that is to be transparent in the GIF.
 
-   colorspec[] is the string that specifies the color the user wants
+   colorarg[] is the string that specifies the color the user wants
    to be transparent (e.g. "red", "#fefefe").  'cht' is the hash table
    of the colors in the input image.  'maxval' is the maxval by which
    to interpret colorspec[] and 'cht'.
+
+   colorarg[] is a standard Netpbm color specification, except that
+   may have a "=" prefix, which means it specifies a particular exact
+   color, as opposed to without the "=", which means "the color that
+   is closest to this and actually in the image."
+
+   Return -1 if colorarg[] specifies an exact color and that color is not
+   in the image.  Also issue an informational message.
 -----------------------------------------------------------------------------*/
     int retval;
 
+    char *colorspec;
+    bool exact;
     int colorindex;
     pixel transcolor;
 
+    if (colorarg[0] == '=') {
+        colorspec = &colorarg[1];
+        exact = TRUE;
+    } else {
+        colorspec = colorarg;
+        exact = FALSE;
+    }
+        
     transcolor = ppm_parsecolor(colorspec, maxval);
     colorindex = ppm_lookupcolor(cht, &transcolor);
     
     if (colorindex != -1)
         retval = perm[colorindex];
-    else
+    else if (!exact)
         retval = closestcolor(transcolor, maxval);
-
+    else {
+        retval = -1;
+        pm_message(
+            "Warning: specified transparent color does not occur in image.");
+    }
     return retval;
 }
 
