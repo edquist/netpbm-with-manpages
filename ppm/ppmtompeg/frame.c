@@ -893,12 +893,12 @@ FreeFrame(frame)
 	   our purposes, since we aren't going to free until we exit anyway,
 	   so by the time we call this we won't care
 	 */
-	pnm_freearray(frame->ppm_data, Fsize_y);
+	ppm_freearray(frame->ppm_data, Fsize_y);
 	frame->ppm_data = NULL;
     }
 
     if (frame->rgb_data) {
-	pnm_freearray(frame->rgb_data, Fsize_y);
+        ppm_freearray(frame->rgb_data, Fsize_y);
     }
     if (frame->orig_y) {
 	for (i = 0; i < Fsize_y; i++) {

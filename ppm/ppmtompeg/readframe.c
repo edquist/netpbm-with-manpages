@@ -136,12 +136,6 @@
 #include "jpeg.h"
 #include "opts.h"
 
-#define PPM_READ_STATE_MAGIC	0
-#define PPM_READ_STATE_WIDTH	1
-#define PPM_READ_STATE_HEIGHT	2
-#define PPM_READ_STATE_MAXVAL	3
-#define PPM_READ_STATE_DONE	4
-
 
 /*==================*
  * STATIC VARIABLES *
@@ -178,9 +172,7 @@ char *CurrFile;
  * INTERNAL PROCEDURE prototypes *
  *===============================*/
 
-static char *ScanNextString _ANSI_ARGS_((char *inputLine, char *string));
 static void ReadPNM _ANSI_ARGS_((FILE * fp, MpegFrame * mf));
-static boolean	ReadPPM _ANSI_ARGS_((MpegFrame *mf, FILE *fpointer));
 static void ReadEYUV _ANSI_ARGS_((MpegFrame * mf, FILE *fpointer,
 				 int width, int height));
 static void ReadAYUV _ANSI_ARGS_((MpegFrame * mf, FILE *fpointer,
@@ -344,13 +336,6 @@ time(&diskStartTime);
     case Y_FILE_TYPE:
         ReadY(framePtr, ifp, realWidth, realHeight);
         break;
-    case PPM_FILE_TYPE:
-        if ( ! ReadPPM(framePtr, ifp) ) {
-        fprintf(stderr, "Error reading PPM input file!!! (%s)\n", CurrFile);
-        exit(1);
-        }
-        PPMtoYUV(framePtr);
-        break;
     case PNM_FILE_TYPE:
         ReadPNM(ifp, framePtr);
         PNMtoYUV(framePtr);
@@ -433,7 +418,7 @@ SetFileType(conversion)
  *
  * SetFileFormat
  *
- *	set the file format (PPM, PNM, YUV, JPEG)
+ *	set the file format (PNM, YUV, JPEG)
  *
  * RETURNS:	nothing
  *
@@ -445,7 +430,7 @@ SetFileFormat(format)
     char *format;
 {
     if ( strcmp(format, "PPM") == 0 ) {
-	baseFormat = PPM_FILE_TYPE;
+	baseFormat = PNM_FILE_TYPE;
     } else if ( strcmp(format, "YUV") == 0 ) {
 	baseFormat = YUV_FILE_TYPE;
     } else if ( strcmp(format, "Y") == 0 ) {
@@ -469,7 +454,7 @@ SetFileFormat(format)
  *
  * ReadPNM
  *
- *	read a PNM file
+ *	read a PPM file
  *
  * RETURNS:	mf modified
  *
@@ -482,27 +467,14 @@ ReadPNM(fp, mf)
     MpegFrame *mf;
 {
     int x, y;
-    xelval maxval;
-    int format;
+    pixval maxval;
 
     if (mf->rgb_data) {
-	pnm_freearray(mf->rgb_data, Fsize_y);
+	ppm_freearray(mf->rgb_data, Fsize_y);
     }
-    mf->rgb_data = pnm_readpnm(fp, &x, &y, &maxval, &format);
-    ERRCHK(mf, "pnm_readpnm");
+    mf->rgb_data = ppm_readppm(fp, &x, &y, &maxval);
+    ERRCHK(mf, "ppm_readppm");
 
-    if (format != PPM_FORMAT) {
-	if (maxval < 255) {
-	    pnm_promoteformat(mf->rgb_data, x, y, maxval, format, 255, PPM_FORMAT);
-	    maxval = 255;
-	} else {
-	    pnm_promoteformat(mf->rgb_data, x, y, maxval, format, maxval, PPM_FORMAT);
-	}
-    }
-    if (maxval < 255) {
-	pnm_promoteformat(mf->rgb_data, x, y, maxval, format, 255, format);
-	maxval = 255;
-    }
     /*
      * if this is the first frame read, set the global frame size
      */
@@ -589,124 +561,6 @@ ReadIOConvert(fileName)
     return ifp;
 }
 
-
-
-/*===========================================================================*
- *
- * ReadPPM
- *
- *	read a PPM file
- *
- * RETURNS:	TRUE if successful; FALSE otherwise; mf modified
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-static boolean
-ReadPPM(mf, fpointer)
-    MpegFrame *mf;
-    FILE *fpointer;
-{
-    char    inputBuffer[71];
-    char    string[71];
-    char    *inputLine;
-    int	    height = 0, width = 0, maxVal=255;
-    uint8   junk[4096];
-    register int y;
-    int	    state;
-    int     safe_read_count;
-
-    state = PPM_READ_STATE_MAGIC;
-
-    while ( state != PPM_READ_STATE_DONE ) {
-	if ( fgets(inputBuffer, 71, fpointer) == NULL ) {
-	    return FALSE;
-	}
-	
-        inputLine = inputBuffer;
- 
-	if ( inputLine[0] == '#' ) {
-	    continue;
-	}
-
-	if ( inputLine[strlen(inputLine)-1] != '\n' ) {
-	    return FALSE;
-	}
-
-	switch(state) {
-	    case PPM_READ_STATE_MAGIC:
-	        if ( (inputLine = ScanNextString(inputLine, string)) == NULL ) {
-		    return FALSE;
-		}
-
-		if ( strcmp(string, "P6") != 0 ) {
-		    return FALSE;
-		}
-		state = PPM_READ_STATE_WIDTH;
-		/* no break */
-	    case PPM_READ_STATE_WIDTH:
-	        if ( (inputLine = ScanNextString(inputLine, string)) == NULL ) {
-		    if ( inputLine == inputBuffer ) {
-		        return FALSE;
-		    } else {
-		        break;
-		    }
-		}
-
-		width = atoi(string);
-
-		state = PPM_READ_STATE_HEIGHT;
-
-		/* no break */
-	    case PPM_READ_STATE_HEIGHT:
-	        if ( (inputLine = ScanNextString(inputLine, string)) == NULL ) {
-		    if ( inputLine == inputBuffer ) {
-		        return FALSE;
-		    } else {
-		        break;
-		    }
-		}
-
-		height = atoi(string);
-
-		state = PPM_READ_STATE_MAXVAL;
-
-		/* no break */
-	    case PPM_READ_STATE_MAXVAL:
-	        if ( (inputLine = ScanNextString(inputLine, string)) == NULL ) {
-		    if ( inputLine == inputBuffer ) {
-		        return FALSE;
-		    } else {
-		        break;
-		    }
-		}
-
-		maxVal = atoi(string);
-
-		state = PPM_READ_STATE_DONE;
-		break;
-	} /* end of switch */
-    }
-
-    Fsize_Note(mf->id, width, height);
-
-    mf->rgb_maxval = maxVal;
-
-    Frame_AllocPPM(mf);
-
-    for ( y = 0; y < Fsize_y; y++ ) {
-	safe_fread(mf->ppm_data[y], sizeof(char), 3*Fsize_x, fpointer);
-
-	/* read the leftover stuff on the right side */
-	safe_fread(junk, sizeof(char), 3*(width-Fsize_x), fpointer);
-    }
-
-    /* read the leftover stuff to prevent broken pipe */
-    for ( y=Fsize_y; y<height; ++y ) {
-      safe_fread(junk, sizeof(char), 3*Fsize_x, fpointer);
-    }
-    return TRUE;
-}
 
 
 /*===========================================================================*
@@ -1028,44 +882,6 @@ ReadSub4(mf, fpointer, width, height)
 /*=====================*
  * INTERNAL PROCEDURES *
  *=====================*/
-
-/*===========================================================================*
- *
- * ScanNextString
- *
- *	read a string from a input line, ignoring whitespace
- *
- * RETURNS:	pointer to position in input line after string
- *              NULL if all whitespace
- *              puts string in 'string'
- *
- * SIDE EFFECTS:    file stream munched a bit
- *
- *===========================================================================*/
-static char *
-ScanNextString(inputLine, string)
-    char *inputLine;
-    char *string;
-{
-    /* skip whitespace */
-    while ( isspace(*inputLine) && (*inputLine != '\n') ) {
-        inputLine++;
-    }
-
-    if ( *inputLine == '\n' ) {
-        return NULL;
-    }
-
-    while ( (! isspace(*inputLine)) && (*inputLine != '\n') ) {
-        *string = *inputLine;
-	string++;
-	inputLine++;
-    }
-
-    *string = '\0';
-
-    return inputLine;
-}
 
 /*===========================================================================*
  *

@@ -47,6 +47,21 @@ package's home to Sourceforge.
 CHANGE HISTORY BEGINNING WITH BRYAN'S RELEASE 8
 -----------------------------------------------
 
+00.06.04 BJH  Release 9.4
+
+              Rebase pnmtopng, pngtopnm on Pnmtopng 2.37.4.
+
+              pbmtolj: fix bug where blank lines get discarded.  Thanks
+              Charles Howes.
+
+              ppmtompeg: fix bug with "PNM" format files with maxval != 255.
+              Get rid of built-in PPM file parsing.
+
+              Fix 'make install' where mkinstalldirs is not found.
+
+              Fix bug where rle_global.c would not compile with GNU C 
+              Library 2.
+
 00.06.01 BJH  Release 9.3
 
               pnmfile: check for file size error.

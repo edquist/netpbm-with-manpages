@@ -307,9 +307,6 @@ pm_init( argcP, argv )
 #ifdef AMIGA
             pm_message( "AMIGA defined" );
 #endif /* AMIGA */
-#ifdef PBMPLUS_RAWBITS
-            pm_message( "PBMPLUS_RAWBITS defined" );
-#endif /*PBMPLUS_RAWBITS*/
 #ifdef PBMPLUS_BROKENPUTC1
             pm_message( "PBMPLUS_BROKENPUTC1 defined" );
 #endif /*PBMPLUS_BROKENPUTC1*/
@@ -400,25 +397,12 @@ pm_perror( reason )
         pm_error( "%s", e );
     }
 
-#if __STDC__
 void
 pm_message( char* format, ... )
     {
     va_list args;
 
     va_start( args, format );
-#else /*__STDC__*/
-/*VARARGS1*/
-void
-pm_message( va_alist )
-    va_dcl
-    { /*}*/
-    va_list args;
-    char* format;
-
-    va_start( args );
-    format = va_arg( args, char* );
-#endif /*__STDC__*/
 
     if ( showmessages )
         {
@@ -429,25 +413,12 @@ pm_message( va_alist )
     va_end( args );
     }
 
-#if __STDC__
 void
 pm_error( char* format, ... )
     {
     va_list args;
 
     va_start( args, format );
-#else /*__STDC__*/
-/*VARARGS1*/
-void
-pm_error( va_alist )
-    va_dcl
-    { /*}*/
-    va_list args;
-    char* format;
-
-    va_start( args );
-    format = va_arg( args, char* );
-#endif /*__STDC__*/
 
     fprintf( stderr, "%s: ", progname );
     (void) vfprintf( stderr, format, args );
@@ -674,6 +645,7 @@ pm_openw( name )
     return f;
     }
 
+
 void
 pm_close( f )
     FILE* f;
@@ -685,6 +657,27 @@ pm_close( f )
         if ( fclose( f ) != 0 )
             pm_perror( "fclose" );
     }
+
+
+
+/* The pnmtopng package uses pm_closer() and pm_closew() instead of 
+   pm_close(), apparently because the 1999 Pbmplus package has them.
+   I don't know what the difference is supposed to be.
+*/
+
+void
+pm_closer(FILE *f) {
+    pm_close(f);
+}
+
+
+
+void
+pm_closew(FILE *f) {
+    pm_close(f);
+}
+
+
 
 /* Endian I/O.
 */

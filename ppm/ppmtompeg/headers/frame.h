@@ -37,7 +37,7 @@
 #include "general.h"
 #include "ansi.h"
 #include "mtypes.h"
-#include "pnm.h"
+#include "ppm.h"
 
 /*===========*
  * CONSTANTS *
@@ -59,9 +59,9 @@ typedef struct mpegFrame {
 			/* FALSE means any data here can be thrashed */
 
     uint8   **ppm_data;
-    xel **rgb_data;         /* pnm format -- see pbmplus docs */
-    xelval rgb_maxval;      /* largest value of any pixel index */
-    int rgb_format;         /* more info from pnm */
+    pixel **rgb_data;       /* ppm format -- see pbmplus docs */
+    pixval rgb_maxval;      /* largest value of any pixel index */
+    int rgb_format;         /* Netpbm format code */
 
     /*  
      *  now, the YCrCb data.  All pixel information is stored in unsigned

@@ -1,30 +1,37 @@
 I got pnmtopng and pngtopnm from ftp.au.netbsd.org (which is just a
 pretty arbitrary place I found it -- there's no evidence of an
-official distribution place) on 00.03.02.  I added it to netpbm to make it
-more easily available to people.  There is no process in place to 
-synchronize updates to the netpbm copy with any other copy, but there
-hasn't been a lot of update activity anyway.
+official distribution place) on 00.03.02.  I applied a patch on
+00.06.03 to bring it up to the 2.37.4 release.  I added it to netpbm
+to make it more easily available to people.  There is no process in
+place to synchronize updates to the netpbm copy with any other copy,
+but there hasn't been a lot of update activity anyway.
 
-I added an "unsigned" to make formal and actual arguments to png_sig_cmp()
-match and quiet a compiler warning.
+Attached below is the file README from Release 2.37.4 of that package.
 
-Attachhed below is the file README from that package.
+Here are the differences between the base and the Netpbm version:
 
-   -Bryan 00.03.02
+  I added an "unsigned" to make formal and actual arguments to png_sig_cmp()
+  match and quiet a compiler warning.
 
-Further changes:
+  I fixed an "include" statement so the dependencies work out right.
 
-I also fixed an "include" statement so the dependencies work out right.
+  I removed the BIGGRAYS stuff, which became obsolete in Netpbm 9.0
 
-I removed the BIGGRAYS stuff, which became obsolete in Netpbm 9.0
+  I replaced a PPM_MAXVAL with PPM_OVERALLMAXAL to handle the new 16 bits
+  formats.
 
-I replaced a PPM_MAXVAL with PPM_OVERALLMAXAL to handle the new 16 bits
-formats.
+  macro VERSION is defined directly in pngtopnm.c and pnmtopng.c instead
+  of being included via file version.h.
+
+There were some other changed necessary before Netpbm 9.0, but the change
+of the xelval type from 1 byte to 4 made them unnecessary.
+
+   -Bryan 00.06.03
 
 
 
 ** PNMTOPNG / PNGTOPNM
-** version 2.37.3 - 13 July 1999
+** version 2.37.4 - 5 December 1999
 
 [This is a semi-official bug-fix and enhancement release; I sort of took over
  maintenance of this package while Willem was on an extended bike trip, and
@@ -34,7 +41,10 @@ formats.
  2.37.2; under Solaris, they resulted in stack corruption even when there was
  no error in the image files or libraries.  Version 2.37.3 fixes a minor bug
  w.r.t. error exits and generally does cleaner error exits (close files, etc.)
- --Greg Roelofs]
+ Version 2.37.4 fixes a bug that caused 16-shade grayscale images to be written
+ as 8-bit grayscale instead of (smaller) 4-bit colormapped images (bug report,
+ analysis and fix by Rafal Rzeczkowski), and it supports the new/upcoming
+ pbmplus release.  --Greg Roelofs]
 
 The utilities pnmtopng and pngtopnm are based on other pbm tools and require
 the libraries included in the pbmplus/netpbm package. Also required are the
@@ -46,6 +56,7 @@ These can be found at:
 	ftp://ftp.x.org/contrib/utilities/netpbm-1mar1994*
 or see
 	http://www.cdrom.com/pub/png/pngcode.html
+	http://www.acme.com/software/pbmplus/		[update coming soon!]
 
 To compile and install a makefile is provided. Do check the directories
 where you have put the required libraries. Then either accommodate the 
@@ -63,6 +74,6 @@ Other web pages with PNG images are at:
 	http://www.cdrom.com/pub/png/pngs-img.html
 
 ------
-Alexander Lehmann <alex@hal.rhein-main.de>
+Alexander Lehmann <lehmann@usa.net>
 Willem van Schaik <willem@schaik.com>
 Greg Roelofs <newt@pobox.com>

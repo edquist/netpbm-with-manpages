@@ -151,7 +151,16 @@ main( argc, argv )
 	}
 
 	if (blankRows > 0) {
-	    printf("\033*b%dY", blankRows);
+        int x;
+        /* The code used to be this, but Charles Howes reports that this
+           escape sequence does not exist on his HP Laserjet IIP plus,
+           so we use the following less elegant code instead.
+
+           printf("\033*b%dY", blankRows);
+           */
+        for (x=0;x<blankRows;x++) 
+            printf("\033*b0W");
+
 	    blankRows = 0;
 	    memset(prevRowBuffer, 0, rowBufferSize);
 	}

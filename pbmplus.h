@@ -61,15 +61,6 @@
 */
 #define RGBENV "RGBDEF"    /* name of env-var */
 
-/* CONFIGURE: If you want to enable writing "raw" files, set this option.
-** "Raw" files are smaller, and much faster to read and write, but you
-** must have a filesystem that allows all 256 ASCII characters to be read
-** and written.  You will no longer be able to mail P?M files without 
-** using uuencode or the equivalent, or running the files through pnmnoraw.
-** Note that reading "raw" files works whether writing is enabled or not.
-*/
-#define PBMPLUS_RAWBITS
-
 /* CONFIGURE: Normally, PPM handles a pixel as a struct of three grays.
 ** If grays are stored in bytes, that's 24 bits per color pixel; if
 ** grays are stored as shorts, that's 48 bits per color pixel.  PPM
@@ -273,6 +264,8 @@ void pm_usage ARGS(( char* usage ));			/* doesn't return */
 FILE* pm_openr ARGS(( char* name ));
 FILE* pm_openw ARGS(( char* name ));
 void pm_close ARGS(( FILE* f ));
+void pm_closer ARGS(( FILE* f ));
+void pm_closew ARGS(( FILE* f ));
 
 
 /* Endian I/O. */

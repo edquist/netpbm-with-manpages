@@ -15,7 +15,7 @@ all: pbmtoppa
 merge: pbmtoppa
 
 pbmtoppa: pbmtoppa.o ppa.o pbm.o cutswath.o $(NETPBMLIBS) $(LIBOPT)
-	$(CC) $(LDFLAGS) -o pbmtoppa pbmtoppa.o ppa.o pbm.o cutswath.o \
+	$(LD) $(LDFLAGS) -o pbmtoppa pbmtoppa.o ppa.o pbm.o cutswath.o \
 	  `$(LIBOPT) $(NETPBMLIBS)`
 
 %.o: %.c

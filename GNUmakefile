@@ -74,28 +74,28 @@ install-merge: install.merge install.lib install.man
 .PHONY: merge
 merge:  compile.h
 	for i in $(SUBDIRS) ; do \
-	    ( echo merge.$$i ; cd $$i ; $(MAKE) merge );\
+	    $(MAKE) -C $$i merge ; \
 	done
 
 .PHONY: install.bin
 install.bin:
-	mkinstalldirs $(INSTALLBINARIES)
+	./mkinstalldirs $(INSTALLBINARIES)
 	for i in $(SUBDIRS) ; do \
-	    ( echo install.bin.$$i ; cd $$i ; $(MAKE) install.bin ); \
+	    $(MAKE) -C $$i install.bin ; \
 	done
 
 .PHONY: install-merge
 install.merge:
-	mkinstalldirs $(INSTALLBINARIES)
+	./mkinstalldirs $(INSTALLBINARIES)
 	for i in $(SUBDIRS) ; do \
-	    ( echo install.merge.$$i ; cd $$i ; $(MAKE) install.merge ); \
+	    $(MAKE) -C $$i install.merge ; \
 	done
 
 .PHONY: install.lib
 install.lib:
-	mkinstalldirs $(INSTALLLIBS)
+	./mkinstalldirs $(INSTALLLIBS)
 	for i in $(SUBDIRS) ; do \
-	    ( echo install.lib.$$i ; cd $$i ; $(MAKE) install.lib ); \
+	    $(MAKE) -C $$i install.lib ; \
 	done
 ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
 # We built using our own TIFF library, so better install it too.
@@ -104,10 +104,10 @@ endif
 
 .PHONY: install.man
 install.man:
-	mkinstalldirs \
+	./mkinstalldirs \
 	    $(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5)
 	for i in $(SUBDIRS) ; do \
-	    ( echo install.man.$$i ; cd $$i ; $(MAKE) install.man ); \
+	    $(MAKE) -C $$i install.man ; \
 	done
 
 .PHONY: install-dev
@@ -115,11 +115,11 @@ install-dev: install.hdr install.staticlib
 
 .PHONY: install.hdr
 install.hdr:
-	mkinstalldirs $(INSTALLHDRS)
+	./mkinstalldirs $(INSTALLHDRS)
 	$(INSTALL) -c -m$(INSTALL_PERM_HDR) pbmplus.h $(INSTALLHDRS)
 	$(INSTALL) -c -m$(INSTALL_PERM_HDR) shhopt/shhopt.h $(INSTALLHDRS)
 	for i in $(SUBDIRS) ; do \
-	    ( echo install.hdr.$$i ; cd $$i ; $(MAKE) install.hdr ); \
+	    $(MAKE) -C $$i install.hdr ; \
 	done
 ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
 # We built using our own TIFF library, so better install it too.
@@ -128,9 +128,9 @@ endif
 
 .PHONY: install.staticlib
 install.staticlib:
-	mkinstalldirs $(INSTALLLIBS)
+	./mkinstalldirs $(INSTALLLIBS)
 	for i in $(SUBDIRS) ; do \
-	    (echo install.staticlib.$$i; cd $$i; $(MAKE) install.staticlib ); \
+	    $(MAKE) -C $$i install.staticlib ; \
 	done
 ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
 # We built using our own TIFF library, so better install it too.
@@ -141,11 +141,11 @@ endif
 clean:
 	rm -f compile.h libopt libopt.o
 	for i in $(SUBDIRS) libtiff urt shhopt ; do \
-	    ( echo clean.$$i ; cd $$i ; $(MAKE) clean ); \
+	    $(MAKE) -C $$i clean ; \
 	done
 
 .PHONY: dep
 dep:
 	for i in $(SUBDIRS) libtiff ; do \
-	    ( echo dep.$$i ; cd $$i ; $(MAKE) dep ); \
+	    $(MAKE) -C $$i dep ; \
 	done

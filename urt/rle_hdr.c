@@ -256,17 +256,25 @@ rle_hdr *the_hdr;
  * 	If the_hdr is a copy of another rle_hdr structure, the copy
  * 	was made with rle_hdr_cp.
  * Algorithm:
- *	If the_hdr is rle_dflt_hdr, do nothing!
- *	If the_hdr is NULL, return a copy of rle_dflt_hdr.
- * 	If the_hdr->is_init is RLE_INIT_MAGIC, free all memory
- * 	pointed to by non-null pointers.
- * 	Copy rle_dflt_hdr into the_hdr.
+ *  Fill in fields of rle_dflt_hdr that could not be set by the loader
+ *	If the_hdr is rle_dflt_hdr, do nothing else
+ *  Else:
+ *	  If the_hdr is NULL, return a copy of rle_dflt_hdr in static storage
+ * 	  If the_hdr->is_init is RLE_INIT_MAGIC, free all memory
+ * 	     pointed to by non-null pointers.
+ *    If this is a recursive call to rle_hdr_init, clear *the_hdr and
+ *      return the_hdr.
+ *    Else make a copy of rle_dflt_hdr and return its address.  Make the
+ *      copy in static storage if the_hdr is NULL, and in the_hdr otherwise.
  */
 rle_hdr *
 rle_hdr_init( the_hdr )
 rle_hdr *the_hdr;
 {
     rle_hdr *ret_hdr;
+
+    rle_dflt_hdr.rle_file = stdout;
+    /* The rest of rle_dflt_hdr is set by the loader's data initialization */
 
     if ( the_hdr == &rle_dflt_hdr )
 	return the_hdr;

@@ -1,10 +1,6 @@
 SRCDIR = ../..
 include $(SRCDIR)/Makefile.config
 
-PNMDIR = $(SRCDIR)/pnm
-INCLUDEPNM = -I$(PNMDIR)
-LIBPNM = libpnm.$(NETPBMLIBSUFFIX)
-
 PPMDIR = $(SRCDIR)/ppm
 INCLUDEPPM = -I$(PPMDIR)
 LIBPPM = libppm.$(NETPBMLIBSUFFIX)
@@ -17,8 +13,7 @@ PBMDIR = $(SRCDIR)/pbm
 INCLUDEPBM = -I$(PBMDIR)
 LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
-NETPBMLIBS = $(PNMDIR)/$(LIBPNM) \
-           $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM) $(PPMDIR)/$(LIBPPM)
+NETPBMLIBS = $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM) $(PPMDIR)/$(LIBPPM)
 
 ifeq ($(JPEGLIB_DIR),NONE)
   JPEGLD =
@@ -33,7 +28,7 @@ endif
 
 # shhopt is in the following for the benefit of make dep
 INCLUDE = -Iheaders \
-	-I$(SRCDIR) $(INCLUDEPNM) $(INCLUDEPPM) $(INCLUDEPGM) $(INCLUDEPBM) \
+	-I$(SRCDIR) $(INCLUDEPPM) $(INCLUDEPGM) $(INCLUDEPBM) \
 	-I$(SRCDIR)/shhopt
 ifneq ($(JPEGHDR_DIR),NONE)
   INCLUDE += -I$(JPEGHDR_DIR)
@@ -87,8 +82,6 @@ $(PGMDIR)/$(LIBPGM): FORCE
 	cd $(PGMDIR) ; $(MAKE) $(LIBPGM)
 $(PPMDIR)/$(LIBPPM): FORCE
 	cd $(PPMDIR) ; $(MAKE) $(LIBPPM)
-$(PNMDIR)/$(LIBPNM): FORCE
-	cd $(PNMDIR) ; $(MAKE) $(LIBPNM)
 
 
 BINARIES = ppmtompeg

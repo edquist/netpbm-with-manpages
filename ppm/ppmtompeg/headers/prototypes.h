@@ -135,9 +135,3 @@ int     SpecLookup _ANSI_ARGS_((int fn, int typ, int num,
 				BlockMV **info, int start_qs));
 int SpecTypeLookup _ANSI_ARGS_((int fn));
 
-/* libpnm.c */
-
-void pnm_promoteformat _ANSI_ARGS_(( xel** xels, int cols, int rows, xelval maxval,
-int format, xelval newmaxval, int newformat ));
-void pnm_promoteformatrow _ANSI_ARGS_(( xel* xelrow, int cols, xelval maxval, 
-int format, xelval newmaxval, int newformat ));

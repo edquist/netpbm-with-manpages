@@ -10,6 +10,9 @@
 ** implied warranty.
 */
 
+#include <string.h>
+#include <errno.h>
+
 #include "pnm.h"
 
 #include "ppm.h"

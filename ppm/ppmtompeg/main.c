@@ -216,8 +216,6 @@ main(argc, argv)
 
     strcpy(encoder_name, argv[0]);
 
-    pnm_init(&argc, argv);
-
     CompileTests();
 
     time(&initTimeStart);
