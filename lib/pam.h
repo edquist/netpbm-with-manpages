@@ -58,11 +58,10 @@ struct pam {
            a separate member for computational speed.
            */
     char tuple_type[256];
-        /* The tuple type string from the image header.  Netpbm does 
-           not define any values for this except the following, which are
-           used for a PAM image which is really a view of a PBM, PGM,
-           or PPM image:  PAM_PBM_TUPLETYPE, PAM_PGM_TUPLETYPE, 
-           PAM_PPM_TUPLETYPE.
+        /* The tuple type string from the image header.  If the PAM image
+           is really a view of a PBM, PGM, or PPM image, the value is
+           PAM_PBM_TUPLETYPE, PAM_PGM_TUPLETYPE, or PAM_PPM_TUPLETYPE,
+           respectively.
            */
 };
 
@@ -129,6 +128,9 @@ struct pamtuples {
 
 char
 stripeq(const char * const comparand, const char * const comparator);
+
+unsigned int
+pnm_bytespersample(sample const maxval);
 
 int
 pnm_tupleequal(const struct pam * const pamP, 
@@ -274,6 +276,10 @@ pnm_unnormalizeTuple(struct pam * const pamP,
 
 
 /*---------------------------------------------------------------------------*/
+
+tuple
+pnm_parsecolor(const char * const colorname,
+               sample       const maxval);
 
 extern double 
 pnm_lumin_factor[3];

@@ -13,12 +13,12 @@
 ** implied warranty.
 */
 
-/* Version 2.0 - December 5, 1994
-** ------------------------------
-** Rewrote as a C program that accepts a few options instead of a shell 
-** script with no options.
-**
+/*
+  Written by Mike Burns December 5, 1994 and called Version 2.0.
+  Based on ideas from a shell script by Jef Poskanzer, 1989, 1991.
+  The shell script had no options.
 */
+
 
 #define _BSD_SOURCE 1
     /* This makes sure that mkstemp() is in unistd.h */

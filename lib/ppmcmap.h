@@ -6,18 +6,16 @@
 /* Color histogram stuff. */
 
 typedef struct colorhist_item* colorhist_vector;
-struct colorhist_item
-    {
+struct colorhist_item {
     pixel color;
     int value;
-    };
+};
 
 typedef struct colorhist_list_item* colorhist_list;
-struct colorhist_list_item
-    {
+struct colorhist_list_item {
     struct colorhist_item ch;
     colorhist_list next;
-    };
+};
 
 colorhist_vector
 ppm_computecolorhist( pixel ** const pixels, 
@@ -52,27 +50,35 @@ colorhash_table
 ppm_computecolorhash2(FILE * const ifp,
                       const int cols, const int rows, 
                       const pixval maxval, const int format, 
-                      const int maxcolors, int * const colorsP );
+                      const int maxcolors, int * const colorsP);
 
 int
-ppm_lookupcolor( const colorhash_table cht, const pixel * const colorP );
+ppm_lookupcolor(colorhash_table const cht, 
+                const pixel *   const colorP );
 
 colorhist_vector
-ppm_colorhashtocolorhist( const colorhash_table cht, const int maxcolors );
+ppm_colorhashtocolorhist(colorhash_table const cht, 
+                         int             const maxcolors);
 
 colorhash_table
-ppm_colorhisttocolorhash( const colorhist_vector chv, const int colors );
+ppm_colorhisttocolorhash(colorhist_vector const chv, 
+                         int              const colors);
 
 int
-ppm_addtocolorhash( colorhash_table cht, const pixel * const colorP, 
-                    const int value );
-/* Returns -1 on failure. */
-
-colorhash_table
-ppm_alloccolorhash( );
+ppm_addtocolorhash(colorhash_table const cht, 
+                   const pixel *   const colorP, 
+                   int             const value);
 
 void
-ppm_freecolorhash( colorhash_table cht );
+ppm_delfromcolorhash(colorhash_table const cht, 
+                     const pixel *   const colorP);
+
+
+colorhash_table
+ppm_alloccolorhash(void);
+
+void
+ppm_freecolorhash(colorhash_table const cht);
 
 
 

@@ -22,6 +22,8 @@ struct cmdlineInfo {
     */
     const char *inputFilespec;  /* Filespec of input file */
     enum function function;
+    unsigned int normalize;
+    unsigned int brief;
     unsigned int verbose;
 };
 
@@ -43,11 +45,13 @@ parseCommandLine(int argc, char ** const argv,
     unsigned int sumSpec, meanSpec, minSpec, maxSpec;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENT3(0,   "sum",      OPT_FLAG,  NULL, &sumSpec,           0);
-    OPTENT3(0,   "mean",     OPT_FLAG,  NULL, &meanSpec,          0);
-    OPTENT3(0,   "min",      OPT_FLAG,  NULL, &minSpec,           0);
-    OPTENT3(0,   "max",      OPT_FLAG,  NULL, &maxSpec,           0);
-    OPTENT3(0,   "verbose",  OPT_FLAG,  NULL, &cmdlineP->verbose, 0);
+    OPTENT3(0,   "sum",       OPT_FLAG,  NULL, &sumSpec,             0);
+    OPTENT3(0,   "mean",      OPT_FLAG,  NULL, &meanSpec,            0);
+    OPTENT3(0,   "min",       OPT_FLAG,  NULL, &minSpec,             0);
+    OPTENT3(0,   "max",       OPT_FLAG,  NULL, &maxSpec,             0);
+    OPTENT3(0,   "normalize", OPT_FLAG,  NULL, &cmdlineP->normalize, 0);
+    OPTENT3(0,   "brief",     OPT_FLAG,  NULL, &cmdlineP->brief,     0);
+    OPTENT3(0,   "verbose",   OPT_FLAG,  NULL, &cmdlineP->verbose,   0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -139,26 +143,51 @@ aggregate(struct pam *   const inpamP,
 
 static void
 printSummary(struct accum  const accumulator,
+             unsigned int  const scale,
              unsigned int  const count,
-             enum function const function) {
-    
+             enum function const function,
+             bool          const normalize,
+             bool          const brief) {
+
     switch(function) {
-    case FN_ADD:  
-        pm_message("The sum of all samples is %u",
-                   (unsigned)accumulator.u.sum);
-        break;
-    case FN_MEAN: 
-        pm_message("The mean of all samples is %f",
-                   accumulator.u.sum / count);
-        break;
-    case FN_MIN:  
-        pm_message("The minimum of all samples is %u",
-                   accumulator.u.min);
-        break;
-    case FN_MAX:
-        pm_message("The maximum of all samples is %u",
-                   accumulator.u.max);
-        break;
+    case FN_ADD: {  
+        const char * const intro = brief ? "" : "the sum of all samples is ";
+
+        if (normalize)
+            printf("%s%f\n", intro, accumulator.u.sum/scale);
+        else
+            printf("%s%u\n", intro, (unsigned int)accumulator.u.sum);
+    }
+    break;
+    case FN_MEAN: {
+        const char * const intro = brief ? "" : "the mean of all samples is ";
+
+        if (normalize)
+            printf("%s%f\n", intro, accumulator.u.sum/count/scale);
+        else
+            printf("%s%f\n", intro, accumulator.u.sum/count);
+    }
+    break;
+    case FN_MIN: {
+        const char * const intro = 
+            brief ? "" : "the minimum of all samples is ";
+
+        if (normalize)
+            printf("%s%f\n", intro, (double)accumulator.u.min/scale);
+        else
+            printf("%s%u\n", intro, accumulator.u.min);
+    }
+    break;
+    case FN_MAX: {
+        const char * const intro = 
+            brief ? "" : "the maximum of all samples is ";
+
+        if (normalize)
+            printf("%s%f\n", intro, (double)accumulator.u.max/scale);
+        else
+            printf("%s%u\n", intro, accumulator.u.max);
+    }
+    break;
     }
 }
 
@@ -174,7 +203,7 @@ main(int argc, char *argv[]) {
     struct pam inpam;   /* Input PAM image */
     struct accum accumulator;
 
-    pnm_init( &argc, argv );
+    pnm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
@@ -191,8 +220,9 @@ main(int argc, char *argv[]) {
 
         aggregate(&inpam, inputRow, cmdline.function, &accumulator);
     }
-    printSummary(accumulator, inpam.height * inpam.width * inpam.depth, 
-                 cmdline.function);
+    printSummary(accumulator, (unsigned)inpam.maxval,
+                 inpam.height * inpam.width * inpam.depth, 
+                 cmdline.function, cmdline.normalize, cmdline.brief);
 
     pnm_freepamrow(inputRow);
     pm_close(inpam.file);

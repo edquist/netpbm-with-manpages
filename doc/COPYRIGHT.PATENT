@@ -94,20 +94,24 @@ I repeat: The Unisys U.S. patent has expired.  It is not an issue
 for any future use of Netpbm.
 
 
-The Pnmtojpeg and possibly Jpegtopnm programs in some cases use the
-arithmetic coding patents owned by IBM, AT&T, and Mitsubishi.
+The Pnmtojpeg and possibly Jpegtopnm programs in some cases may use
+the arithmetic coding patents owned by IBM, AT&T, and Mitsubishi.
+There is difference of opinion on whether they do.
 
 Forgent owns a patent it believes covers JPEG compression.  This
 patent was virtually unknown before July 2002, when Forgent began to
 enforce it.  It has successfully enforced it against two companies
 (Sony and an unnamed Japanese digital camera maker), but without court
-ruling.  This patent, U.S. Patent No. 4,698,672, expires in 2004.
+ruling.  This patent, U.S. Patent No. 4,698,672, expires in 2006.
 
 Philips and Lucent Technologies also own patents they claim cover
 JPEG.
 
 The following Netpbm components may be restricted by these patents:
-Jpegtopnm, Pnmtojpeg, Ppmtompeg, Tifftopnm, Pnmtotiff.
+Jpegtopnm, Pnmtojpeg, Ppmtompeg, Tifftopnm, Pnmtotiff.  These all
+do their JPEG work via a JPEG library not distributed with Netpbm.
+Your JPEG-related liability for using Netpbm is limited to your 
+liability for using your JPEG library.
 
 The next best alternative to JPEG is probably PNG and maybe JBIG for
 bilevel (black and white) images.

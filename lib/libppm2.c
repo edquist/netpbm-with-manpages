@@ -13,10 +13,6 @@
 #include "ppm.h"
 #include "libppm.h"
 
-static void putus ARGS((unsigned short n, FILE* file));
-static void ppm_writeppmrowplain ARGS((FILE* file, pixel* pixelrow, int cols, pixval maxval));
-static void ppm_writeppmrowraw ARGS((FILE* file, pixel* pixelrow, int cols, pixval maxval));
-
 
 
 void
@@ -131,7 +127,7 @@ ppm_writeppmrow(FILE *  const fileP,
                 pixel * const pixelrow, 
                 int     const cols, 
                 pixval  const maxval, 
-                int     const forceplain ) {
+                int     const forceplain) {
 
     if (forceplain || pm_plain_output || maxval >= 1<<16) 
         ppm_writeppmrowplain(fileP, pixelrow, cols, maxval);
@@ -141,23 +137,17 @@ ppm_writeppmrow(FILE *  const fileP,
 
 
 
-#if __STDC__
 void
-ppm_writeppm( FILE* file, pixel** pixels, int cols, int rows, pixval maxval, int forceplain )
-#else /*__STDC__*/
-void
-ppm_writeppm( file, pixels, cols, rows, maxval, forceplain )
-    FILE* file;
-    pixel** pixels;
-    int cols, rows;
-    pixval maxval;
-    int forceplain;
-#endif /*__STDC__*/
-    {
+ppm_writeppm(FILE *  const file, 
+             pixel** const pixels, 
+             int     const cols, 
+             int     const rows, 
+             pixval  const maxval, 
+             int     const forceplain)  {
     int row;
-
-    ppm_writeppminit( file, cols, rows, maxval, forceplain );
-
-    for ( row = 0; row < rows; ++row )
-	ppm_writeppmrow( file, pixels[row], cols, maxval, forceplain );
-    }
+    
+    ppm_writeppminit(file, cols, rows, maxval, forceplain);
+    
+    for (row = 0; row < rows; ++row)
+        ppm_writeppmrow(file, pixels[row], cols, maxval, forceplain);
+}

@@ -146,8 +146,10 @@ pm_colorget(FILE * const f) {
 
 
 void
-pm_parse_dictionary_name(const char colorname[], long const lmaxval,
-                         long * const rP, long * const gP, long * const bP) {
+pm_parse_dictionary_name(const char       colorname[], 
+                         pixval     const maxval,
+                         int        const closeOk,
+                         pixel *    const colorP) {
 
     FILE* f;
     bool gotit;
@@ -173,56 +175,31 @@ pm_parse_dictionary_name(const char colorname[], long const lmaxval,
     fclose( f );
     
     if (!gotit)
-        pm_error( "unknown color - \"%s\"", colorname );
+        pm_error( "unknown color '%s'", colorname );
 
-        /* Rescale from [0..255] if necessary. */
-    if ( lmaxval != 255 ) {
-        r = colorfile_entry.r * lmaxval / 255;
-        g = colorfile_entry.g * lmaxval / 255;
-        b = colorfile_entry.b * lmaxval / 255;
+    /* Rescale from [0..255] if necessary. */
+    if (maxval != 255) {
+        r = colorfile_entry.r * maxval / 255;
+        g = colorfile_entry.g * maxval / 255;
+        b = colorfile_entry.b * maxval / 255;
+
+        if (!closeOk) {
+            if (r * 255 / maxval != colorfile_entry.r ||
+                g * 255 / maxval != colorfile_entry.g ||
+                b * 255 / maxval != colorfile_entry.b)
+                pm_message("WARNING: color '%s' cannot be represented "
+                           "exactly with a maxval of %lu.  Try 255",
+                           colorname, (unsigned long)maxval);
+        }
     } else {
         r = colorfile_entry.r;
         g = colorfile_entry.g;
         b = colorfile_entry.b;
     }
-    free( canoncolor );
+    free(canoncolor);
 
-    *rP = r; *gP = g; *bP = b;
+    PPM_ASSIGN(*colorP, r, g, b);
 }
 
 
 
-long
-pm_rgbnorm(const long rgb, const long lmaxval, const int n, 
-           const char * const colorname) {
-/*----------------------------------------------------------------------------
-   Normalize the color (r, g, or b) value 'rgb', which was specified with
-   'n' digits, to a maxval of 'lmaxval'.  If the number of digits isn't
-   valid, issue an error message and identify the complete color 
-   color specification in error as 'colorname'.
-
-   For example, if the user says 0ff/000/000 and the maxval is 100,
-   then rgb is 0xff, n is 3, and our result is 
-   0xff / (16**3-1) * 100 = 6.
-
------------------------------------------------------------------------------*/
-    long retval;
-
-    switch (n) {
-    case 1:
-        retval = (long)((double) rgb * lmaxval / 15 + 0.5);
-        break;
-    case 2:
-        retval = (long) ((double) rgb * lmaxval / 255 + 0.5);
-        break;
-    case 3:
-        retval = (long) ((double) rgb * lmaxval / 4095 + 0.5);
-        break;
-    case 4:
-        retval = (long) ((double) rgb * lmaxval / 65535L + 0.5);
-        break;
-    default:
-        pm_error( "invalid color specifier - \"%s\"", colorname );
-    }
-    return retval;
-}

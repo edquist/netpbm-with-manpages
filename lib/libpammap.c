@@ -13,7 +13,10 @@
 
 ******************************************************************************/
 
+#include <assert.h>
+
 #include "pam.h"
+#include "mallocvar.h"
 #include "pammap.h"
 
 
@@ -45,9 +48,10 @@ pnm_createtuplehash(void) {
 /*----------------------------------------------------------------------------
    Create an empty tuple hash -- i.e. a hash table of zero length hash chains.
 -----------------------------------------------------------------------------*/
-
-    tuplehash const retval = malloc(HASH_SIZE * sizeof(tupleint_list));
+    tuplehash retval;
     unsigned int i;
+
+    MALLOCARRAY_NOFAIL(retval, HASH_SIZE);
 
     for (i = 0; i < HASH_SIZE; ++i) 
         retval[i] = NULL;
@@ -94,9 +98,11 @@ allocTupleIntListItem(struct pam * const pamP) {
     */
     struct tupleint_list_item * retval;
 
-    retval = (struct tupleint_list_item *)
-        malloc(sizeof(*retval) - sizeof(retval->tupleint.tuple) 
-               + pamP->depth * sizeof(sample));
+    unsigned int const size = 
+        sizeof(*retval) - sizeof(retval->tupleint.tuple) 
+        + pamP->depth * sizeof(sample);
+
+    retval = (struct tupleint_list_item *) malloc(size);
 
     return retval;
 }
@@ -135,9 +141,11 @@ pnm_addtotuplehash(struct pam *   const pamP,
 
 
 void
-pnm_lookuptuple(struct pam * const pamP, const tuplehash tuplehash, 
-                const tuple searchval, 
-                int * const foundP, int * const retvalP) {
+pnm_lookuptuple(struct pam *    const pamP, 
+                const tuplehash       tuplehash, 
+                const tuple           searchval, 
+                int *           const foundP, 
+                int *           const retvalP) {
     
     unsigned int const hashvalue = pnm_hashtuple(pamP, searchval);
     struct tupleint_list_item * p;
@@ -337,12 +345,15 @@ pnm_freetupletable(struct pam * const pamP, tupletable const tupletable) {
 tupletable
 pnm_tuplehashtotable(const struct pam * const pamP,
                      tuplehash          const tuplehash,
-                     unsigned int       const maxsize) {
+                     unsigned int       const allocsize) {
 /*----------------------------------------------------------------------------
    Create a tuple table containing the info from a tuple hash.  Allocate
-   space in the table for 'maxsize' elements even if there aren't that
+   space in the table for 'allocsize' elements even if there aren't that
    many tuple values in the input hash.  That's so the caller has room
    for expansion.
+
+   Caller must ensure that 'allocsize' is at least as many tuple values
+   as there are in the input hash.
 
    We allocate new space for all the table contents; there are no pointers
    in the table to tuples or anything else in existing space.
@@ -350,7 +361,7 @@ pnm_tuplehashtotable(const struct pam * const pamP,
     tupletable tupletable;
     int i, j;
 
-    tupletable = pnm_alloctupletable(pamP, maxsize);
+    tupletable = pnm_alloctupletable(pamP, allocsize);
 
     if (tupletable == NULL)
         pm_error("out of memory generating tuple table");
@@ -361,6 +372,7 @@ pnm_tuplehashtotable(const struct pam * const pamP,
         /* Walk this hash chain */
         struct tupleint_list_item * p;
         for (p = tuplehash[i]; p; p = p->next) {
+            assert(j < allocsize);
             tupletable[j]->value = p->tupleint.value;
             pnm_assigntuple(pamP, tupletable[j]->tuple, p->tupleint.tuple);
             ++j;
@@ -409,7 +421,7 @@ pnm_computetuplefreqtable2(struct pam *   const pamP,
                            tuple **       const tupleArray,
                            unsigned int   const maxsize,
                            sample         const newMaxval,
-                           unsigned int * const sizeP) {
+                           unsigned int * const countP) {
 /*----------------------------------------------------------------------------
    Compute the a tuple frequency table from a PAM image.  This is an
    array that tells how many times each tuple value occurs in the
@@ -418,29 +430,39 @@ pnm_computetuplefreqtable2(struct pam *   const pamP,
    Except for the format of the output, this function is the same as
    computetuplefreqhash().
 
-   Return the array in newly malloc'ed storage.  Allocate space for 'maxsize'
-   entries even if there aren't that many colors in tupleArray[].  That's
-   so the caller has room for expansion.
-
-   Return the number of unique tuple values in tupleArray[][], which
-   is the size of the output array, as *sizeP.
-
    If there are more than 'maxsize' unique tuple values in tupleArray[][],
    give up.
+
+   Return the array in newly malloc'ed storage.  Allocate space for
+   'maxsize' entries even if there aren't that many distinct tuple
+   values in tupleArray[].  That's so the caller has room for
+   expansion.
+
+   If 'maxsize' is zero, allocate exactly as much space as there are
+   distinct tuple values in tupleArray[], and don't give up no matter
+   how many tuple value we find (except, of course, we abort if we
+   can't get enough memory).
+
+   Return the number of unique tuple values in tupleArray[][] as
+   *countP.
 
 -----------------------------------------------------------------------------*/
     tuplehash tuplefreqhash;
     tupletable tuplefreqtable;
+    unsigned int uniqueCount;
 
     tuplefreqhash = computetuplefreqhash(pamP, tupleArray, maxsize, 
-                                         newMaxval, sizeP);
-
+                                         newMaxval, &uniqueCount);
     if (tuplefreqhash == NULL)
         tuplefreqtable = NULL;
     else {
-        tuplefreqtable = pnm_tuplehashtotable(pamP, tuplefreqhash, maxsize);
+        unsigned int tableSize = (maxsize == 0 ? uniqueCount : maxsize);
+        assert(tableSize >= uniqueCount);
+        tuplefreqtable = pnm_tuplehashtotable(pamP, tuplefreqhash, tableSize);
         pnm_destroytuplehash(tuplefreqhash);
     }
+    *countP = uniqueCount;
+
     return tuplefreqtable;
 }
 

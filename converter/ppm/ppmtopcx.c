@@ -13,8 +13,11 @@
 ** 11/Dec/94: first version
 ** 12/Dec/94: added support for "packed" format (16 colors or less)
 */
+#include <assert.h>
+
 #include "ppm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 #define MAXCOLORS       256
 
@@ -33,8 +36,17 @@ struct cmdlineInfo {
     unsigned int planes;    /* zero means minimum */
     unsigned int packed;
     unsigned int verbose;
+    unsigned int stdpalette;
     int xpos;
     int ypos;
+};
+
+
+
+struct pcxCmapEntry {
+    unsigned char r;
+    unsigned char g;
+    unsigned char b;
 };
 
 
@@ -72,6 +84,8 @@ parseCommandLine ( int argc, char ** argv,
             &cmdlineP->packed,       0);
     OPTENT3(0, "verbose",   OPT_FLAG,   NULL,                  
             &cmdlineP->verbose,      0);
+    OPTENT3(0, "stdpalette", OPT_FLAG,  NULL,
+            &cmdlineP->stdpalette,   0);
     OPTENT3(0, "xpos",  OPT_INT, &cmdlineP->xpos, &xposSpec,   0);
     OPTENT3(0, "ypos",  OPT_INT, &cmdlineP->ypos, &yposSpec,   0);
 
@@ -161,27 +175,46 @@ static const unsigned char bitmask[] = {1, 2, 4, 8, 16, 32, 64, 128};
 
 
 static void
-ToPlanes(unsigned char * const rawrow, 
-         int             const width, 
-         unsigned char * const buf, 
-         int             const plane) {
+extractPlane(unsigned char * const rawrow, 
+             int             const cols, 
+             unsigned char * const buf, 
+             int             const plane) {
+/*----------------------------------------------------------------------------
+   From the image row 'rawrow', which is an array of 'cols' palette indices
+   (as unsigned 8 bit integers), extract plane number 'plane' and return
+   it at 'buf'.
 
-    int cbit, x, mask;
-    unsigned char *cp;
+   E.g. Plane 2 is all the 2nd bits from the palette indices, packed so
+   that each byte represents 8 columns.
+-----------------------------------------------------------------------------*/
+    unsigned int const planeMask = 1 << plane;
 
-    cp = buf - 1;  /* initial value */
+    unsigned int col;
+    int cbit;  /* Significance of bit representing current column in output */
+    unsigned char *cp;  /* Ptr to next output byte to fill */
+    unsigned char byteUnderConstruction;
+    
+    cp = buf;  /* initial value */
 
-    mask = 1 << plane;
-    cbit = -1;
-    for (x = 0; x < width; ++x) {
-        if (cbit < 0) {
-            cbit = 7;
-            *++cp = 0;
-        }
-        if (rawrow[x] & mask)
-            *cp |= bitmask[cbit];
+    cbit = 7;
+    byteUnderConstruction = 0x00;
+    for (col = 0; col < cols; ++col) {
+        if (rawrow[col] & planeMask)
+            byteUnderConstruction |= (1 << cbit);
+
         --cbit;
+        if (cbit < 0) {
+            /* We've filled a byte.  Output it and start the next */
+            *cp++ = byteUnderConstruction;
+            cbit = 7;
+            byteUnderConstruction = 0x00;
+        }
     }
+    if (cbit < 7)
+        /* A byte was partially built when we ran out of columns (the number
+           of columns is not a multiple of 8.  Output the partial byte.
+        */
+        *cp++ = byteUnderConstruction;
 }
 
 
@@ -210,14 +243,14 @@ PackBits(unsigned char * const rawrow,
 
 
 static void
-write_header(FILE *       const fp, 
-             int          const cols, 
-             int          const rows, 
-             int          const BitsPerPixel, 
-             int          const Planes, 
-             pixel *      const cmap16,
-             unsigned int const xPos, 
-             unsigned int const yPos) {
+write_header(FILE *              const fp, 
+             int                 const cols, 
+             int                 const rows, 
+             int                 const BitsPerPixel, 
+             int                 const Planes, 
+             struct pcxCmapEntry const cmap16[],
+             unsigned int        const xPos, 
+             unsigned int        const yPos) {
 
     int i, BytesPerLine;
 
@@ -237,9 +270,9 @@ write_header(FILE *       const fp,
     /* Write out the Color Map for images with 16 colors or less */
     if (cmap16)
         for (i = 0; i < 16; ++i) {
-            Putbyte(PPM_GETR(cmap16[i]), fp);
-            Putbyte(PPM_GETG(cmap16[i]), fp);
-            Putbyte(PPM_GETB(cmap16[i]), fp);
+            Putbyte(cmap16[i].r, fp);
+            Putbyte(cmap16[i].g, fp);
+            Putbyte(cmap16[i].b, fp);
         }
     else {
         unsigned int i;
@@ -305,19 +338,24 @@ PCXEncode(FILE *                const fp,
 
 
 static void
-ppm_to_16col_pcx(pixel **        const pixels, 
-                 int             const cols, 
-                 int             const rows, 
-                 pixel *         const cmap, 
-                 int             const colors, 
-                 colorhash_table const cht, 
-                 bool            const packbits,
-                 unsigned int    const planesRequested,
-                 unsigned int    const xPos,
-                 unsigned int    const yPos) {
+ppm_to_16col_pcx(pixel **            const pixels, 
+                 int                 const cols, 
+                 int                 const rows, 
+                 struct pcxCmapEntry const pcxcmap[], 
+                 int                 const colors, 
+                 colorhash_table     const cht, 
+                 bool                const packbits,
+                 unsigned int        const planesRequested,
+                 unsigned int        const xPos,
+                 unsigned int        const yPos) {
 
     int Planes, BytesPerLine, BitsPerPixel;
-    unsigned char *rawrow, *planesrow;
+    unsigned char *indexRow;  /* malloc'ed */
+        /* indexRow[x] is the palette index of the pixel at column x of
+           the row currently being processed
+        */
+    unsigned char *planesrow; /* malloc'ed */
+        /* This is the input for a single row to the compressor */
     int row;
 
     if (packbits) {
@@ -337,42 +375,55 @@ ppm_to_16col_pcx(pixel **        const pixels,
         }
     }
     BytesPerLine = ((cols * BitsPerPixel) + 7) / 8;
-    rawrow = (unsigned char *)pm_allocrow(cols, sizeof(unsigned char));
-    planesrow = (unsigned char *)
-        pm_allocrow(BytesPerLine, sizeof(unsigned char));
+    MALLOCARRAY_NOFAIL(indexRow, cols);
+    MALLOCARRAY_NOFAIL(planesrow, BytesPerLine);
 
-    write_header(stdout, cols, rows, BitsPerPixel, Planes, cmap, 
+    write_header(stdout, cols, rows, BitsPerPixel, Planes, pcxcmap, 
                  xPos, yPos);
     for (row = 0; row < rows; ++row) {
         int col;
-        for (col = 0; col < cols; ++col)
-            rawrow[col] = ppm_lookupcolor(cht, &pixels[row][col]) & 0x0f;
+        for (col = 0; col < cols; ++col) {
+            int const rc = ppm_lookupcolor(cht, &pixels[row][col]);
+            
+            if (rc < 0)
+                /* This can happen only with -stdpalette.  We need to make
+                   this more elegant.
+                */
+                pm_error("Image contains color which is not "
+                         "in the palette: %u/%u/%u", 
+                         PPM_GETR(pixels[row][col]),
+                         PPM_GETG(pixels[row][col]),
+                         PPM_GETB(pixels[row][col]));
+            
+            assert(rc < 16);
+            indexRow[col] = rc;
+        }
         if (packbits) {
-            PackBits(rawrow, cols, planesrow, BitsPerPixel);
+            PackBits(indexRow, cols, planesrow, BitsPerPixel);
             PCXEncode(stdout, planesrow, BytesPerLine);
         } else {
-            int col;
-            for (col = 0; col < Planes; ++col) {
-                ToPlanes(rawrow, cols, planesrow, col);
+            unsigned int plane;
+            for (plane = 0; plane < Planes; ++plane) {
+                extractPlane(indexRow, cols, planesrow, plane);
                 PCXEncode(stdout, planesrow, BytesPerLine);
             }
         }
     }
-    pm_freerow((char*)planesrow);
-    pm_freerow((char*)rawrow);
+    free(planesrow);
+    free(indexRow);
 }
 
 
 
 static void
-ppm_to_256col_pcx(pixel **        const pixels, 
-                  int             const cols, 
-                  int             const rows, 
-                  pixel *         const cmap, 
-                  int             const colors, 
-                  colorhash_table const cht,
-                  unsigned int    const xPos, 
-                  unsigned int    const yPos) {
+ppm_to_256col_pcx(pixel **            const pixels, 
+                  int                 const cols, 
+                  int                 const rows, 
+                  struct pcxCmapEntry const pcxcmap[], 
+                  int                 const colors, 
+                  colorhash_table     const cht,
+                  unsigned int        const xPos, 
+                  unsigned int        const yPos) {
 
     int row;
     unsigned int i;
@@ -384,15 +435,15 @@ ppm_to_256col_pcx(pixel **        const pixels,
     write_header(stdout, cols, rows, 8, 1, NULL, xPos, yPos);
     for (row = 0; row < rows; ++row) {
         int col;
-        for (col = 0; col < cols; ++col);
+        for (col = 0; col < cols; ++col)
             rawrow[col] = ppm_lookupcolor(cht, &pixels[row][col]);
         PCXEncode(stdout, rawrow, cols);
     }
     Putbyte(PCX_256_COLORS, stdout);
     for (i = 0; i < MAXCOLORS; ++i) {
-        Putbyte(PPM_GETR(cmap[i]), stdout);
-        Putbyte(PPM_GETG(cmap[i]), stdout);
-        Putbyte(PPM_GETB(cmap[i]), stdout);
+        Putbyte(pcxcmap[i].r, stdout);
+        Putbyte(pcxcmap[i].g, stdout);
+        Putbyte(pcxcmap[i].b, stdout);
     }
     pm_freerow((void*)rawrow);
 }
@@ -441,58 +492,244 @@ ppm_to_truecol_pcx(pixel **     const pixels,
 
 
 
-static void 
-ppm_to_palette_pcx(pixel **         const pixels, 
-                   int              const cols, 
-                   int              const rows,
-                   pixval           const maxval,
-                   unsigned int     const xPos, 
-                   unsigned int     const yPos,
-                   colorhist_vector const chv,
-                   int              const colors,
-                   bool             const packbits,
-                   unsigned int     const planes,
-                   bool             const use_8_bit) {
-    
-    pixel black_pixel, *cmap;
-    int colors2;
+static const struct pcxCmapEntry 
+stdPalette[] = {
+    {   0,   0,   0 },
+    {   0,   0, 170 },
+    {   0, 170,   0 },
+    {   0, 170, 170 },
+    { 170,   0,   0 },
+    { 170,   0, 170 },
+    { 170, 170,   0 },
+    { 170, 170, 170 },
+    {  85,  85,  85 },
+    {  85,  85, 255 },
+    {  85, 255,  85 },
+    {  85, 255, 255 },
+    { 255,  85,  85 },
+    { 255,  85, 255 },
+    { 255, 255,  85 },
+    { 255, 255, 255 }
+};
+
+
+
+static void
+putPcxColorInHash(colorhash_table const cht,
+                  pixel           const newPcxColor,
+                  unsigned int    const newColorIndex,
+                  pixval          const maxval) {
+
+    pixel ppmColor;
+        /* Same color as 'newPcxColor', but at the PPM image's color
+           resolution: 'maxval'
+        */
+    int rc;
+
+    PPM_DEPTH(ppmColor, newPcxColor, PCX_MAXVAL, maxval);
+        
+    rc = ppm_lookupcolor(cht, &ppmColor);
+
+    if (rc == -1)
+        /* This color is not in the hash yet, so we just add it */
+        ppm_addtocolorhash(cht, &ppmColor, newColorIndex);
+    else {
+        /* This color is already in the hash.  That's because the
+           subject image has less color resolution than PCX (i.e.
+           'maxval' is less than PCX_MAXVAL), and two distinct
+           colors in the standard palette are indistinguishable at
+           subject image color resolution.
+           
+           So we have to figure out wether color 'newPcxColor' or
+           'existingPcxColor' is a better match for 'ppmColor'.
+        */
+
+        unsigned int const existingColorIndex = rc;
+
+        pixel idealPcxColor;
+        pixel existingPcxColor;
+
+        PPM_DEPTH(idealPcxColor, ppmColor, maxval, PCX_MAXVAL);
+        
+        PPM_ASSIGN(existingPcxColor, 
+                   stdPalette[existingColorIndex].r,
+                   stdPalette[existingColorIndex].g,
+                   stdPalette[existingColorIndex].b);
+
+        if (PPM_DISTANCE(newPcxColor, idealPcxColor) <
+            PPM_DISTANCE(existingPcxColor, idealPcxColor)) {
+            /* The new PCX color is a better match.  Make it the new
+               translation of image color 'ppmColor'.
+            */
+            ppm_delfromcolorhash(cht, &ppmColor);
+            ppm_addtocolorhash(cht, &ppmColor, newColorIndex);
+        }
+    }
+}
+
+
+
+static void
+generateStandardPalette(struct pcxCmapEntry ** const pcxcmapP,
+                        pixval                 const maxval,
+                        colorhash_table *      const chtP,
+                        int *                  const colorsP) {
+
+    unsigned int const stdPaletteSize = 16;
+    unsigned int colorIndex;
+    struct pcxCmapEntry * pcxcmap;
     colorhash_table cht;
 
-    int i;
+    MALLOCARRAY_NOFAIL(pcxcmap, MAXCOLORS);
     
-    colors2 = colors;  /* initial value */
+    *pcxcmapP = pcxcmap;
 
-    /* Force black to slot 0 if possible. */
-    PPM_ASSIGN(black_pixel, 0, 0, 0);
-    ppm_addtocolorhist(chv, &colors2, MAXCOLORS, &black_pixel, 0, 0);
+    cht = ppm_alloccolorhash();
 
-    /* build colormap */
-    cmap = ppm_allocrow(MAXCOLORS);
-    for (i = 0; i < colors2; ++i) {
-        pixval r, g, b;
-        r = PPM_GETR(chv[i].color); 
-        g = PPM_GETG(chv[i].color); 
-        b = PPM_GETB(chv[i].color);
-        if( maxval != PCX_MAXVAL ) {
-            r = r * PCX_MAXVAL / maxval; 
-            g = g * PCX_MAXVAL / maxval; 
-            b = b * PCX_MAXVAL / maxval;
-        }
-        PPM_ASSIGN(cmap[i], r, g, b);
+    for (colorIndex = 0; colorIndex < stdPaletteSize; ++colorIndex) {
+        pixel pcxColor;
+            /* The color of this colormap entry, in PCX resolution */
+
+        pcxcmap[colorIndex] = stdPalette[colorIndex];
+        
+        PPM_ASSIGN(pcxColor, 
+                   stdPalette[colorIndex].r,
+                   stdPalette[colorIndex].g,
+                   stdPalette[colorIndex].b);
+
+        putPcxColorInHash(cht, pcxColor, colorIndex, maxval);
     }
-    for ( ; i < MAXCOLORS; i++ )
-        PPM_ASSIGN(cmap[i], 0,0,0);
 
-        /* make a hash table for fast color lookup */
-    cht = ppm_colorhisttocolorhash(chv, colors2);
-    ppm_freecolorhist( chv );
+    *chtP = cht;
+    *colorsP = stdPaletteSize;
+}
+    
 
+
+static void
+moveBlackToIndex0(colorhist_vector const chv,
+                  int              const colors) {
+/*----------------------------------------------------------------------------
+   If black is in the palette, make it at Index 0.
+-----------------------------------------------------------------------------*/
+    pixel blackPixel;
+    unsigned int i;
+    bool blackPresent;
+
+    PPM_ASSIGN(blackPixel, 0, 0, 0);
+
+    blackPresent = FALSE;  /* initial assumption */
+
+    for (i = 0; i < colors; ++i)
+        if (PPM_EQUAL(chv[i].color, blackPixel))
+            blackPresent = TRUE;
+            
+    if (blackPresent) {
+        /* We use a trick here.  ppm_addtocolorhist() always adds to the
+           beginning of the table and if the color is already elsewhere in
+           the table, removes it.
+        */
+        int colors2;
+        colors2 = colors;
+        ppm_addtocolorhist(chv, &colors2, MAXCOLORS, &blackPixel, 0, 0);
+        assert(colors2 == colors);
+    }
+}
+
+
+
+static void
+makePcxColormapFromImage(pixel **               const pixels,
+                         int                    const cols,
+                         int                    const rows,
+                         pixval                 const maxval,
+                         struct pcxCmapEntry ** const pcxcmapP,
+                         colorhash_table *      const chtP,
+                         int *                  const colorsP,
+                         bool *                 const tooManyColorsP) {
+/*----------------------------------------------------------------------------
+   Make a colormap (palette) for the PCX header that can be used
+   for the image described by 'pixels', 'cols', 'rows', and 'maxval'.
+
+   Return it in newly malloc'ed storage and return its address as
+   *pcxcmapP.
+
+   Also return a lookup hash to relate a color in the image to the
+   appropriate index in *pcxcmapP.  Return that in newly malloc'ed 
+   storage as *chtP.
+
+   Iff there are too many colors to do that (i.e. more than 256), 
+   return *tooManyColorsP == TRUE.
+-----------------------------------------------------------------------------*/
+    int colors;
+    colorhist_vector chv;
+
+    pm_message("computing colormap...");
+
+    chv = ppm_computecolorhist(pixels, cols, rows, MAXCOLORS, &colors);
+    if (chv == NULL)
+        *tooManyColorsP = TRUE;
+    else {
+        int i;
+        struct pcxCmapEntry * pcxcmap;
+
+        *tooManyColorsP = FALSE;
+
+        pm_message("%d colors found", colors);
+        
+        moveBlackToIndex0(chv, colors);
+
+        MALLOCARRAY_NOFAIL(pcxcmap, MAXCOLORS);
+
+        *pcxcmapP = pcxcmap;
+
+        for (i = 0; i < colors; ++i) {
+            pixel p;
+
+            PPM_DEPTH(p, chv[i].color, maxval, PCX_MAXVAL);
+
+            pcxcmap[i].r = PPM_GETR(p);
+            pcxcmap[i].g = PPM_GETG(p);
+            pcxcmap[i].b = PPM_GETB(p);
+        }
+
+        /* Fill it out with black */
+        for ( ; i < MAXCOLORS; ++i) {
+            pcxcmap[i].r = 0;
+            pcxcmap[i].g = 0;
+            pcxcmap[i].b = 0;
+        }
+
+        *chtP = ppm_colorhisttocolorhash(chv, colors);
+
+        *colorsP = colors;
+
+        ppm_freecolorhist(chv);
+    }
+}
+
+
+
+static void 
+ppm_to_palette_pcx(pixel **            const pixels, 
+                   int                 const cols, 
+                   int                 const rows,
+                   pixval              const maxval,
+                   unsigned int        const xPos, 
+                   unsigned int        const yPos,
+                   struct pcxCmapEntry const pcxcmap[],
+                   colorhash_table     const cht,
+                   int                 const colors,
+                   bool                const packbits,
+                   unsigned int        const planes,
+                   bool                const use_8_bit) {
+    
     /* convert image */
-    if( colors2 <= 16 && !use_8_bit )
-        ppm_to_16col_pcx(pixels, cols, rows, cmap, colors2, cht, 
+    if( colors <= 16 && !use_8_bit )
+        ppm_to_16col_pcx(pixels, cols, rows, pcxcmap, colors, cht, 
                          packbits, planes, xPos, yPos);
     else
-        ppm_to_256col_pcx(pixels, cols, rows, cmap, colors2, cht,
+        ppm_to_256col_pcx(pixels, cols, rows, pcxcmap, colors, cht,
                           xPos, yPos);
 }
 
@@ -503,11 +740,13 @@ main(int argc, char *argv[]) {
 
     struct cmdlineInfo cmdline;
     FILE* ifP;
-    int rows, cols, colors;
+    int rows, cols;
     pixval maxval;
     pixel **pixels;
-    colorhist_vector chv;
+    struct pcxCmapEntry * pcxcmap;
+    colorhash_table cht;
     bool truecolor;
+    int colors;
 
     ppm_init(&argc, argv);
 
@@ -520,31 +759,36 @@ main(int argc, char *argv[]) {
     if (cmdline.truecolor)
         truecolor = TRUE;
     else {
-        /* Figure out the colormap. */
-        pm_message("computing colormap...");
-        chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colors );
-        if (chv == NULL) {
-            pm_message("too many colors - writing a 24bit PCX file");
-            pm_message("if you want a non-24bit file, "
-                       " a \'pnmquant %d\'", MAXCOLORS);
-            truecolor = TRUE;
-        } else {
+        if (cmdline.stdpalette) {
             truecolor = FALSE;
-            pm_message("%d colors found", colors);
+            generateStandardPalette(&pcxcmap, maxval, &cht, &colors);
+        } else {
+            bool tooManyColors;
+            makePcxColormapFromImage(pixels, cols, rows, maxval,
+                                     &pcxcmap, &cht, &colors,
+                                     &tooManyColors);
+            
+            if (tooManyColors) {
+                pm_message("too many colors - writing a 24bit PCX file");
+                pm_message("if you want a non-24bit file, "
+                           " a 'pnmquant %d'", MAXCOLORS);
+                truecolor = TRUE;
+            } else
+                truecolor = FALSE;
         }
     }
-
-    if (maxval != PCX_MAXVAL)
-        pm_message("maxval is not %d - automatically rescaling colors", 
-                   PCX_MAXVAL);
 
     if (truecolor)
         ppm_to_truecol_pcx(pixels, cols, rows, maxval, 
                            cmdline.xpos, cmdline.ypos);
-    else 
+    else {
         ppm_to_palette_pcx(pixels, cols, rows, maxval, 
                            cmdline.xpos, cmdline.ypos,
-                           chv, colors, cmdline.packed, 
+                           pcxcmap, cht, colors, cmdline.packed, 
                            cmdline.planes, cmdline.use_8_bit);
+        
+        ppm_freecolorhash(cht);
+        free(pcxcmap);
+    }
     return 0;
 }

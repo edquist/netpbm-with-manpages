@@ -574,14 +574,19 @@ parseFilespecOnlyParms(int                   const argc,
 
 
 static void 
-parse_command_line(int argc, 
-                   char ** argv, 
-                   struct cmdlineInfo  * const cmdline_p) {
+parseCommandLine(int argc, 
+                 char ** argv, 
+                 struct cmdlineInfo  * const cmdlineP) {
 /* --------------------------------------------------------------------------
-   Note that the file spec array we return is stored in the storage that
-   was passed to us as the argv array.
+   Parse program command line described in Unix standard form by argc
+   and argv.  Return the information in the options as *cmdlineP.  
+
+   If command line is internally inconsistent (invalid options, etc.),
+   issue error message to stderr and abort program.
+
+   Note that the strings we return are stored in the storage that
+   was passed to us as the argv array.  We also trash *argv.
 --------------------------------------------------------------------------*/
-  
     optEntry *option_def = malloc( 100*sizeof( optEntry ) );
     /* Instructions to optParseOptions3 on how to parse our options. */
     optStruct3 opt;
@@ -606,11 +611,11 @@ parse_command_line(int argc,
     OPTENT3(0, "xysize",    OPT_FLAG,    NULL,       &xyfit,               0);
     OPTENT3(0, "xyfit",     OPT_FLAG,    NULL,       &xyfit,               0);
     OPTENT3(0, "xyfill",    OPT_FLAG,    NULL,       &xyfill,              0);
-    OPTENT3(0, "verbose",   OPT_FLAG,    NULL,       &cmdline_p->verbose,  0);
+    OPTENT3(0, "verbose",   OPT_FLAG,    NULL,       &cmdlineP->verbose,  0);
     OPTENT3(0, "filter",    OPT_STRING,  &filterOpt, &filterSpec,          0);
     OPTENT3(0, "window",    OPT_STRING,  &window,    &windowSpec,          0);
-    OPTENT3(0, "nomix",     OPT_FLAG,    NULL,       &cmdline_p->nomix,    0);
-    OPTENT3(0, "linear",    OPT_FLAG,    NULL,       &cmdline_p->linear,   0);
+    OPTENT3(0, "nomix",     OPT_FLAG,    NULL,       &cmdlineP->nomix,    0);
+    OPTENT3(0, "linear",    OPT_FLAG,    NULL,       &cmdlineP->linear,   0);
   
     /* Set the defaults. -1 = unspecified */
 
@@ -630,13 +635,13 @@ parse_command_line(int argc,
     opt.allowNegNum = FALSE;   /* We have no parms that are negative numbers */
 
     optParseOptions3( &argc, argv, opt, sizeof(opt), 0 );
-    /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+    /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
-    if (cmdline_p->nomix && filterSpec) 
+    if (cmdlineP->nomix && filterSpec) 
         pm_error("You cannot specify both -nomix and -filter.");
 
     processFilterOptions(filterSpec, filterOpt, windowSpec, window,
-                         cmdline_p);
+                         cmdlineP);
 
     if (xsize == 0)
         pm_error("-xsize/width must be greater than zero.");
@@ -675,31 +680,31 @@ parse_command_line(int argc,
     /* Get the program parameters */
 
     if (xyfit || xyfill) {
-        cmdline_p->scaleType = xyfit ? SCALE_BOXFIT : SCALE_BOXFILL;
-        parseXyParms(argc, argv, cmdline_p);
+        cmdlineP->scaleType = xyfit ? SCALE_BOXFIT : SCALE_BOXFILL;
+        parseXyParms(argc, argv, cmdlineP);
     } else if (reduce != -1) {
-        cmdline_p->scaleType = SCALE_SEPARATE;
-        parseFilespecOnlyParms(argc, argv, cmdline_p);
-        cmdline_p->xscale = cmdline_p->yscale = 
+        cmdlineP->scaleType = SCALE_SEPARATE;
+        parseFilespecOnlyParms(argc, argv, cmdlineP);
+        cmdlineP->xscale = cmdlineP->yscale = 
             ((double) 1.0) / ((double) reduce);
         pm_message("reducing by %d gives scale factor of %f.", 
-                   reduce, cmdline_p->xscale);
+                   reduce, cmdlineP->xscale);
     } else if (pixels != -1) {
-        cmdline_p->scaleType = SCALE_PIXELMAX;
-        parseFilespecOnlyParms(argc, argv, cmdline_p);
-        cmdline_p->pixels = pixels;
+        cmdlineP->scaleType = SCALE_PIXELMAX;
+        parseFilespecOnlyParms(argc, argv, cmdlineP);
+        cmdlineP->pixels = pixels;
     } else if (xsize == -1 && xscale == -1 && ysize == -1 && yscale == -1
                && pixels == -1 && reduce == -1) {
-        cmdline_p->scaleType = SCALE_SEPARATE;
-        parseScaleParms(argc, argv, cmdline_p);
-        cmdline_p->xsize = cmdline_p->ysize = 0;
+        cmdlineP->scaleType = SCALE_SEPARATE;
+        parseScaleParms(argc, argv, cmdlineP);
+        cmdlineP->xsize = cmdlineP->ysize = 0;
     } else {
-        cmdline_p->scaleType = SCALE_SEPARATE;
-        parseFilespecOnlyParms(argc, argv, cmdline_p);
-        cmdline_p->xsize = xsize == -1 ? 0 : xsize;
-        cmdline_p->ysize = ysize == -1 ? 0 : ysize;
-        cmdline_p->xscale = xscale == -1.0 ? 0.0 : xscale;
-        cmdline_p->yscale = yscale == -1.0 ? 0.0 : yscale;
+        cmdlineP->scaleType = SCALE_SEPARATE;
+        parseFilespecOnlyParms(argc, argv, cmdlineP);
+        cmdlineP->xsize = xsize == -1 ? 0 : xsize;
+        cmdlineP->ysize = ysize == -1 ? 0 : ysize;
+        cmdlineP->xscale = xscale == -1.0 ? 0.0 : xscale;
+        cmdlineP->yscale = yscale == -1.0 ? 0.0 : yscale;
     }
 }
 
@@ -1669,7 +1674,7 @@ main(int argc, char **argv ) {
 
     pnm_init(&argc, argv);
 
-    parse_command_line(argc, argv, &cmdline);
+    parseCommandLine(argc, argv, &cmdline);
 
     ifP = pm_openr(cmdline.input_filespec);
 

@@ -14,26 +14,27 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamcut pamdeinterlace pamdice \
-	       pamflip pamfunc pamoil pampop9 pamstretch \
+PORTBINARIES = pamcomp pamcut pamdeinterlace pamdice pamedge \
+	       pamflip pamfunc pamoil pamperspective pampop9 \
+	       pamscale pamstretch \
 	       pbmclean pbmlife pbmmask pbmpscale pbmreduce \
-	       pgmbentley pgmenhance pgmmorphconv \
+	       pgmabel pgmbentley pgmenhance pgmmorphconv \
 	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut pnmenlarge \
-	       pnmhisteq pnminvert pnmmontage pnmnorm pnmpad pnmpaste \
-	       pnmremap pnmsmooth pnmtile \
+	       pnmgamma \
+	       pnmhisteq pnminvert pnmmontage \
+	       pnmnlfilt pnmnorm pnmpad pnmpaste \
+	       pnmremap pnmrotate \
+	       pnmscale pnmscalefixed pnmshear pnmsmooth pnmstitch pnmtile \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
-	       ppmdim ppmdist ppmdither ppmflash ppmmix \
-	       ppmrelief ppmshift ppmspread ppmtv
-MATHBINARIES = pamcomp pamedge pamscale pgmabel \
-	       pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed \
-	       pnmshear pnmstitch ppmglobe ppmlabel ppmntsc 
+	       ppmdim ppmdist ppmdither ppmflash ppmglobe ppmlabel ppmmix \
+	       ppmntsc ppmrelief ppmshift ppmspread ppmtv
 
 # We don't include programs that have special library dependencies in the
 # merge scheme, because we don't want those dependencies to prevent us
 # from building all the other programs.
 
 NOMERGEBINARIES = 
-MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
+MERGEBINARIES = $(PORTBINARIES)
 
 
 BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES)

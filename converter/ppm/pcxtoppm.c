@@ -203,10 +203,9 @@ readPcxHeader(FILE *             const ifP,
          * get the 16-color color map
          */
         for (i = 0; i < 16; i++) {
-            int r, g, b;
-            r = GetByte(ifP);
-            g = GetByte(ifP);
-            b = GetByte(ifP);
+            unsigned int const r = GetByte(ifP);
+            unsigned int const g = GetByte(ifP);
+            unsigned int const b = GetByte(ifP);
             PPM_ASSIGN(pcxHeaderP->cmap16[i], r, g, b);
         }
     }
@@ -240,6 +239,36 @@ reportPcxHeader(struct pcxHeader const pcxHeader) {
     pm_message("Planes: %d    BytesPerLine: %d    PaletteInfo: %d", 
                pcxHeader.Planes, pcxHeader.BytesPerLine, 
                pcxHeader.PaletteInfo);
+    pm_message("Color map in image:  (index: r/g/b)");
+    if (pcxHeader.BitsPerPixel < 8) {
+        unsigned int colorIndex;
+        for (colorIndex = 0; colorIndex < 16; ++colorIndex) {
+            pixel const p = pcxHeader.cmap16[colorIndex];
+            pm_message("  %u: %u/%u/%u", colorIndex, 
+                       PPM_GETR(p), PPM_GETG(p), PPM_GETB(p));
+        }
+    }
+}
+
+
+
+static bool
+allBlackPalette(pixel cmap16[]) {
+
+    unsigned int colorIndex;
+    bool allBlack;
+
+    allBlack = TRUE;  /* initial assumption */
+    for (colorIndex = 0; colorIndex < 16; ++colorIndex) {
+        pixel const p = cmap16[colorIndex];
+
+        if (PPM_GETR(p) != 0 ||
+            PPM_GETG(p) != 0 ||
+            PPM_GETB(p) != 0)
+
+            allBlack = FALSE;
+    }
+    return allBlack;
 }
 
 
@@ -269,7 +298,7 @@ main(int argc, char *argv[]) {
     Width  = (pcxHeader.Xmax - pcxHeader.Xmin) + 1;
     Height = (pcxHeader.Ymax - pcxHeader.Ymin) + 1;
 
-    if (cmdline.stdpalette) 
+    if (cmdline.stdpalette || allBlackPalette(pcxHeader.cmap16))
         cmap16 = stdPalette;
     else
         cmap16 = pcxHeader.cmap16;

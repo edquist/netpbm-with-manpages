@@ -5,7 +5,7 @@
    that deal with the PAM (Portable Arbitrary Format) image format.
 -----------------------------------------------------------------------------*/
 
-/* See libpbm.c for the complicated explanation of this 32/64 bit file
+/* See libpm.c for the complicated explanation of this 32/64 bit file
    offset stuff.
 */
 #define _FILE_OFFSET_BITS 64
@@ -473,6 +473,17 @@ pnm_readpaminitrest(struct pam * const pamP) {
 
 
 
+unsigned int
+pnm_bytespersample(sample const maxval) {
+
+    if (maxval >> 8 == 0)       return 1;
+    else if (maxval >> 16 == 0) return 2;
+    else if (maxval >> 24 == 0) return 3;
+    else                        return 4;
+}
+
+
+
 void 
 pnm_readpaminit(FILE *file, struct pam * const pamP, const int size) {
     if (size < (char*)&pamP->tuple_type - (char*)pamP) 
@@ -528,10 +539,7 @@ pnm_readpaminit(FILE *file, struct pam * const pamP, const int size) {
         pm_error("bad magic number - not a PAM, PPM, PGM, or PBM file");
     }
     
-    if (pamP->maxval >> 8 == 0)       pamP->bytes_per_sample = 1;
-    else if (pamP->maxval >> 16 == 0) pamP->bytes_per_sample = 2;
-    else if (pamP->maxval >> 24 == 0) pamP->bytes_per_sample = 3;
-    else                              pamP->bytes_per_sample = 4;
+    pamP->bytes_per_sample = pnm_bytespersample(pamP->maxval);
 
     validateComputableSize(pamP);
 }

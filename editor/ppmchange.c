@@ -15,58 +15,68 @@
 
 #include "ppm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 #define TCOLS 256
 #define SQRT3 1.73205080756887729352
     /* The square root of 3 */
 
-struct cmdline_info {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
     const char *input_filespec;  /* Filespecs of input files */
     int ncolors;      /* Number of valid entries in color0[], color1[] */
-    char * colorname0[TCOLS];  /* colors user wants replaced */
-    char * colorname1[TCOLS];  /* colors with which he wants them replaced */
+    char * oldcolorname[TCOLS];  /* colors user wants replaced */
+    char * newcolorname[TCOLS];  /* colors with which he wants them replaced */
     int closeness;    
        /* -closeness option value.  Zero if no -closeness option */
     char * remainder_colorname;  
       /* Color user specified for -remainder.  Null pointer if he didn't
          specify -remainder.
-         */
+      */
+    unsigned int closeok;
 };
 
 
 
 static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdlineP) {
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo * const cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
-    optStruct *option_def = malloc(100*sizeof(optStruct));
-        /* Instructions to OptParseOptions2 on how to parse our options.
+    optEntry *option_def;
+        /* Instructions to OptParseOptions3 on how to parse our options.
          */
-    optStruct2 opt;
+    optStruct3 opt;
 
     unsigned int option_def_index;
+    unsigned int closenessSpec, remainderSpec;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
 
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0,   "closeness",     OPT_INT,    &cmdlineP->closeness,     0);
-    OPTENTRY(0,   "remainder",     OPT_STRING, 
-             &cmdlineP->remainder_colorname,         0);
-
-    /* Set the defaults */
-    cmdlineP->closeness = 0;
-    cmdlineP->remainder_colorname = NULL;
+    OPTENT3(0, "closeness",     OPT_UINT,
+            &cmdlineP->closeness,           &closenessSpec,     0);
+    OPTENT3(0, "remainder",     OPT_STRING,
+            &cmdlineP->remainder_colorname, &remainderSpec,     0);
+    OPTENT3(0, "closeok",       OPT_FLAG,
+            NULL,                           &cmdlineP->closeok, 0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = FALSE;  /* We may have parms that are negative numbers */
 
-    optParseOptions2(&argc, argv, opt, 0);
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+    if (!closenessSpec)
+        cmdlineP->remainder_colorname = NULL;
+
+    if (!closenessSpec)
+        cmdlineP->closeness = 0;
 
     if ((argc-1) % 2 == 0) 
         cmdlineP->input_filespec = "-";
@@ -79,8 +89,8 @@ parse_command_line(int argc, char ** argv,
         for (argn = 1; 
              argn+1 < argc && cmdlineP->ncolors < TCOLS; 
              argn += 2) {
-            cmdlineP->colorname0[cmdlineP->ncolors] = argv[argn];
-            cmdlineP->colorname1[cmdlineP->ncolors] = argv[argn+1];
+            cmdlineP->oldcolorname[cmdlineP->ncolors] = argv[argn];
+            cmdlineP->newcolorname[cmdlineP->ncolors] = argv[argn+1];
             cmdlineP->ncolors++;
         }
     }
@@ -88,22 +98,17 @@ parse_command_line(int argc, char ** argv,
 
 
 
-static int
-sqri(const int N) {
-    return N*N;
-}
-
-
 static double
-sqrf(const float F) {
+sqrf(float const F) {
     return F*F;
 }
 
 
 
 static int 
-colormatch(const pixel comparand, const pixel comparator, 
-           const float closeness) {
+colormatch(pixel const comparand, 
+           pixel const comparator, 
+           float const closeness) {
 /*----------------------------------------------------------------------------
    Return true iff 'comparand' matches 'comparator' in color within the
    fuzz factor 'closeness'.
@@ -112,21 +117,21 @@ colormatch(const pixel comparand, const pixel comparator,
     if (closeness == 0)
         return PPM_EQUAL(comparand, comparator);
 
-    return (sqri(PPM_GETR(comparand) - PPM_GETR(comparator)) +
-            sqri(PPM_GETG(comparand) - PPM_GETG(comparator)) +
-            sqri(PPM_GETB(comparand) - PPM_GETB(comparator)) 
-            <= sqrf(closeness)
-        );
+    return PPM_DISTANCE(comparand, comparator) <= sqrf(closeness);
 }
 
 
 
 static void
-change_row(const pixel * const inrow, pixel * const outrow, 
-           const int cols,
-           int ncolors, const pixel colorfrom[], const pixel colorto[],
-           const int remainder_specified, 
-           const pixel remainder_color, const float closeness) {
+changeRow(const pixel * const inrow, 
+          pixel *       const outrow, 
+          int           const cols,
+          int           const ncolors, 
+          const pixel         colorfrom[], 
+          const pixel         colorto[],
+          bool          const remainder_specified, 
+          pixel         const remainder_color, 
+          float         const closeness) {
 /*----------------------------------------------------------------------------
    Replace the colors in a single row.  There are 'ncolors' colors to 
    replace.  The to-replace colors are in the array colorfrom[], and the
@@ -141,7 +146,7 @@ change_row(const pixel * const inrow, pixel * const outrow,
 -----------------------------------------------------------------------------*/
     int col;
 
-    for ( col = 0; col < cols; ++col ) {
+    for (col = 0; col < cols; ++col) {
         int i;
         int have_match; /* logical: It's a color user said to change */
         pixel newcolor;  
@@ -150,9 +155,8 @@ change_row(const pixel * const inrow, pixel * const outrow,
         */
 
         have_match = FALSE;  /* haven't found a match yet */
-        for (i = 0; i < ncolors && !have_match; i++) {
-            have_match = 
-                colormatch(inrow[col], colorfrom[i], closeness);
+        for (i = 0; i < ncolors && !have_match; ++i) {
+            have_match = colormatch(inrow[col], colorfrom[i], closeness);
             newcolor = colorto[i];
         }
         if (have_match)
@@ -168,7 +172,7 @@ change_row(const pixel * const inrow, pixel * const outrow,
 
 int
 main(int argc, char *argv[]) {
-    struct cmdline_info cmdline;
+    struct cmdlineInfo cmdline;
     FILE* ifp;
     int format;
     int rows, cols;
@@ -178,28 +182,31 @@ main(int argc, char *argv[]) {
     pixel* inrow;
     pixel* outrow;
 
-    pixel color0[TCOLS];  /* colors user wants replaced */
-    pixel color1[TCOLS];  /* colors with which he wants them replaced */
+    pixel oldcolor[TCOLS];  /* colors user wants replaced */
+    pixel newcolor[TCOLS];  /* colors with which he wants them replaced */
     pixel remainder_color;
       /* Color user specified for -remainder.  Undefined if he didn't
          specify -remainder.
          */
 
-    ppm_init( &argc, argv );
+    ppm_init(&argc, argv);
 
-    parse_command_line(argc, argv, &cmdline);
-
+    parseCommandLine(argc, argv, &cmdline);
+    
     ifp = pm_openr(cmdline.input_filespec);
 
     ppm_readppminit(ifp, &cols, &rows, &maxval, &format);
 
     if (cmdline.remainder_colorname)
-        remainder_color = ppm_parsecolor(cmdline.remainder_colorname, maxval);
+        remainder_color = ppm_parsecolor2(cmdline.remainder_colorname, maxval,
+                                          cmdline.closeok);
     { 
         int i;
-        for (i = 0; i < cmdline.ncolors; i++) {
-            color0[i] = ppm_parsecolor(cmdline.colorname0[i], maxval);
-            color1[i] = ppm_parsecolor(cmdline.colorname1[i], maxval);
+        for (i = 0; i < cmdline.ncolors; ++i) {
+            oldcolor[i] = ppm_parsecolor2(cmdline.oldcolorname[i], maxval,
+                                          cmdline.closeok);
+            newcolor[i] = ppm_parsecolor2(cmdline.newcolorname[i], maxval,
+                                          cmdline.closeok);
         }
     }
     closeness = SQRT3 * maxval * cmdline.closeness/100;
@@ -212,9 +219,9 @@ main(int argc, char *argv[]) {
     for (row = 0; row < rows; row++) {
         ppm_readppmrow(ifp, inrow, cols, maxval, format);
 
-        change_row(inrow, outrow, cols, cmdline.ncolors, color0, color1,
-                   cmdline.remainder_colorname != NULL,
-                   remainder_color, closeness);
+        changeRow(inrow, outrow, cols, cmdline.ncolors, oldcolor, newcolor,
+                  cmdline.remainder_colorname != NULL,
+                  remainder_color, closeness);
 
         ppm_writeppmrow(stdout, outrow, cols, maxval, 0);
     }

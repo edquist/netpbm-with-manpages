@@ -14,7 +14,13 @@
  * Department of Computer Science
  * University of British Columbia
  *
- * $Id: picttoppm.c,v 1.7 1993/10/26 22:40:31 phillips Exp phillips $
+ *
+ * 2003-02:    Handling for DirectBitsRgn opcode (0x9b) added by 
+ *             kabe@sra-tohoku.co.jp.
+ *
+ * 2004-03-27: Several bugs fixed by Steve Summit, scs@eskimo.com.
+ *
+ * $Id$
  */
 
 #define _BSD_SOURCE 1
@@ -24,6 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
+#include <assert.h>
 
 #if defined(__MINGW32__) && !defined(__CYGWIN__)
 /* use libiberty replacement function */
@@ -181,9 +188,10 @@ static struct blit_info** last_bl = &blit_list;
 static FILE* ifp;
 static int align = 0;
 
+
+
 static byte
-read_byte()
-{
+read_byte(void) {
     int c;
 
     if ((c = fgetc(ifp)) == EOF)
@@ -193,9 +201,10 @@ read_byte()
     return c & 255;
 }
 
+
+
 static word
-read_word()
-{
+read_word(void) {
     byte b;
 
     b = read_byte();
@@ -203,47 +212,53 @@ read_word()
     return (b << 8) | read_byte();
 }
 
-static void read_point(p)
-struct Point* p;
-{
+
+
+static void read_point(struct Point * const p) {
     p->y = read_word();
     p->x = read_word();
 }
 
+
+
 static longword
-read_long()
-{
+read_long(void) {
     word i;
 
     i = read_word();
     return (i << 16) | read_word();
 }
 
+
+
 static signed_byte
-read_signed_byte()
-{
+read_signed_byte(void) {
     return (signed_byte)read_byte();
 }
 
-static void read_short_point(p)
-struct Point* p;
-{
+
+
+static void 
+read_short_point(struct Point * const p) {
     p->x = read_signed_byte();
     p->y = read_signed_byte();
 }
 
+
+
 static void
-skip(n)
-int n;
-{
+skip(int const byteCount) {
     static byte buf[1024];
+    int n;
 
-    align += n;
+    align += byteCount;
 
-    for (; n > 0; n -= 1024)
+    for (n = byteCount; n > 0; n -= 1024)
         if (fread(buf, n > 1024 ? 1024 : n, 1, ifp) != 1)
             pm_error("EOF / read error while %s", stage);
 }
+
+
 
 struct const_name {
     int value;
@@ -307,9 +322,10 @@ struct const_name ps_flip_name[] = {
     { -1,   0 }
 };
 
+
+
 static const char*
-const_name(const struct const_name * const table, int const ct)
-{
+const_name(const struct const_name * const table, int const ct) {
     static char numbuf[32];
     int i;
 
@@ -323,136 +339,169 @@ const_name(const struct const_name * const table, int const ct)
 
 
 
-static
-void picComment(word type, int length) {
+static void 
+picComment(word const type, 
+           int const length) {
+
+    unsigned int remainingLength;
+
     switch (type) {
     case 150:
         if (verbose) pm_message("TextBegin");
-        if (length < 6)
-            break;
-        ps_just = read_byte();
-        ps_flip = read_byte();
-        ps_rotation = read_word();
-        ps_linespace = read_byte();
-        length -= 5;
-        if (recognize_comment)
-            ps_text = 1;
-        ps_cent_set = 0;
-        if (verbose) {
-            pm_message("%s justification, %s flip, %d degree rotation, %d/2 linespacing",
-                const_name(ps_just_name, ps_just),
-                const_name(ps_flip_name, ps_flip),
-                ps_rotation, ps_linespace);
-        }
+        if (length >= 6) {
+            ps_just = read_byte();
+            ps_flip = read_byte();
+            ps_rotation = read_word();
+            ps_linespace = read_byte();
+            remainingLength = length - 5;
+            if (recognize_comment)
+                ps_text = 1;
+            ps_cent_set = 0;
+            if (verbose) {
+                pm_message("%s justification, %s flip, %d degree rotation, "
+                           "%d/2 linespacing",
+                           const_name(ps_just_name, ps_just),
+                           const_name(ps_flip_name, ps_flip),
+                           ps_rotation, ps_linespace);
+            }
+        } else
+            remainingLength = length;
         break;
     case 151:
         if (verbose) pm_message("TextEnd");
         ps_text = 0;
+        remainingLength = length;
         break;
     case 152:
         if (verbose) pm_message("StringBegin");
+        remainingLength = length;
         break;
     case 153:
         if (verbose) pm_message("StringEnd");
+        remainingLength = length;
         break;
     case 154:
         if (verbose) pm_message("TextCenter");
         if (length < 8)
-            break;
-        ps_cent_y = read_word();
-        if (ps_cent_y > 32767)
-            ps_cent_y -= 65536;
-        skip(2); /* ignore fractional part */
-        ps_cent_x = read_word();
-        if (ps_cent_x > 32767)
-            ps_cent_x -= 65536;
-        skip(2); /* ignore fractional part */
-        length -= 8;
-        if (verbose)
-            pm_message("offset %d %d", ps_cent_x, ps_cent_y);
+            remainingLength = length;
+        else {
+            ps_cent_y = read_word();
+            if (ps_cent_y > 32767)
+                ps_cent_y -= 65536;
+            skip(2); /* ignore fractional part */
+            ps_cent_x = read_word();
+            if (ps_cent_x > 32767)
+                ps_cent_x -= 65536;
+            skip(2); /* ignore fractional part */
+            remainingLength = length - 8;
+            if (verbose)
+                pm_message("offset %d %d", ps_cent_x, ps_cent_y);
+        }
         break;
     case 155:
         if (verbose) pm_message("LineLayoutOff");
+        remainingLength = length;
         break;
     case 156:
         if (verbose) pm_message("LineLayoutOn");
+        remainingLength = length;
         break;
     case 160:
         if (verbose) pm_message("PolyBegin");
+        remainingLength = length;
         break;
     case 161:
         if (verbose) pm_message("PolyEnd");
+        remainingLength = length;
         break;
     case 163:
         if (verbose) pm_message("PolyIgnore");
+        remainingLength = length;
         break;
     case 164:
         if (verbose) pm_message("PolySmooth");
+        remainingLength = length;
         break;
     case 165:
         if (verbose) pm_message("picPlyClo");
+        remainingLength = length;
         break;
     case 180:
         if (verbose) pm_message("DashedLine");
+        remainingLength = length;
         break;
     case 181:
         if (verbose) pm_message("DashedStop");
+        remainingLength = length;
         break;
     case 182:
         if (verbose) pm_message("SetLineWidth");
+        remainingLength = length;
         break;
     case 190:
         if (verbose) pm_message("PostScriptBegin");
+        remainingLength = length;
         break;
     case 191:
         if (verbose) pm_message("PostScriptEnd");
+        remainingLength = length;
         break;
     case 192:
         if (verbose) pm_message("PostScriptHandle");
+        remainingLength = length;
         break;
     case 193:
         if (verbose) pm_message("PostScriptFile");
+        remainingLength = length;
         break;
     case 194:
         if (verbose) pm_message("TextIsPostScript");
+        remainingLength = length;
         break;
     case 195:
         if (verbose) pm_message("ResourcePS");
+        remainingLength = length;
         break;
     case 200:
         if (verbose) pm_message("RotateBegin");
+        remainingLength = length;
         break;
     case 201:
         if (verbose) pm_message("RotateEnd");
+        remainingLength = length;
         break;
     case 202:
         if (verbose) pm_message("RotateCenter");
+        remainingLength = length;
         break;
     case 210:
         if (verbose) pm_message("FormsPrinting");
+        remainingLength = length;
         break;
     case 211:
         if (verbose) pm_message("EndFormsPrinting");
+        remainingLength = length;
         break;
     default:
         if (verbose) pm_message("%d", type);
+        remainingLength = length;
         break;
     }
-    if (length > 0)
-        skip(length);
+    if (remainingLength > 0)
+        skip(remainingLength);
 }
 
+
+
 static void
-ShortComment(version)
-int version;
-{
+ShortComment(int const version) {
     picComment(read_word(), 0);
 }
 
+
+
 static void
-LongComment(version)
-int version;
-{
+LongComment(int const version) {
     word type;
 
     type = read_word();
@@ -460,10 +509,9 @@ int version;
 }
 
 
+
 static void
-skip_poly_or_region(version)
-int version;
-{
+skip_poly_or_region(int const version) {
     stage = "skipping polygon or region";
     skip(read_word() - 2);
 }
@@ -495,8 +543,8 @@ static struct fontinfo** fontlist_ins = &fontlist;
 
 
 
-static int load_fontdir(const char * const dirfile)
-{
+static int 
+load_fontdir(const char * const dirfile) {
     FILE* fp;
     int n, nfont;
     char* arg[5], line[1024];
@@ -536,70 +584,72 @@ static int load_fontdir(const char * const dirfile)
 
 
 static void
-read_rect(struct Rect * const r)
-{
+read_rect(struct Rect * const r) {
     r->top = read_word();
     r->left = read_word();
     r->bottom = read_word();
     r->right = read_word();
 }
 
+
+
 static void
-dump_rect(const char * const s, struct Rect * const r)
-{
+dump_rect(const char * const s, struct Rect * const r) {
     pm_message("%s (%d,%d) (%d,%d)",
         s, r->left, r->top, r->right, r->bottom);
 }
 
+
+
 static int
-rectwidth(r)
-struct Rect* r;
-{
+rectwidth(struct Rect * const r) {
     return r->right - r->left;
 }
 
+
+
 static int
-rectheight(r)
-struct Rect* r;
-{
+rectheight(struct Rect * const r) {
     return r->bottom - r->top;
 }
 
+
+
 static int
-rectsamesize(r1, r2)
-struct Rect* r1;
-struct Rect* r2;
-{
+rectsamesize(struct Rect * const r1, 
+             struct Rect * const r2) {
     return r1->right - r1->left == r2->right - r2->left &&
            r1->bottom - r1->top == r2->bottom - r2->top ;
 }
 
+
+
 static void
-rectinter(r1, r2, r3)
-struct Rect* r1;
-struct Rect* r2;
-struct Rect* r3;
-{
+rectinter(struct Rect * const r1, 
+          struct Rect * const r2, 
+          struct Rect * const r3) {
     r3->left = MAX(r1->left, r2->left);
     r3->top = MAX(r1->top, r2->top);
     r3->right = MIN(r1->right, r2->right);
     r3->bottom = MIN(r1->bottom, r2->bottom);
 }
 
+
+
 static void
-rectscale(r, xscale, yscale)
-struct Rect* r;
-double       xscale;
-double       yscale;
-{
+rectscale(struct Rect * const r, 
+          double        const xscale, 
+          double        const yscale) {
     r->left *= xscale;
     r->right *= xscale;
     r->top *= yscale;
     r->bottom *= yscale;
 }
 
-static struct blit_info* add_blit_list()
-{
+
+
+static struct blit_info* 
+add_blit_list(void) {
     struct blit_info* bi;
 
     MALLOCVAR(bi);
@@ -609,9 +659,11 @@ static struct blit_info* add_blit_list()
     bi->next = 0;
     *last_bl = bi;
     last_bl = &(bi->next);
-
+    
     return bi;
 }
+
+
 
 /* Various transfer functions for blits.
  *
@@ -627,89 +679,97 @@ static struct blit_info* add_blit_list()
 #define rgb_is_white(x) rgb_all_same((x), 0xffff)
 #define rgb_is_black(x) rgb_all_same((x), 0)
 
-static void srcCopy(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
-    if (rgb_is_black(src))
+static void 
+srcCopy(struct RGBColour * const src, 
+        struct RGBColour * const dst) {
+        if (rgb_is_black(src))
         *dst = foreground;
     else
         *dst = background;
 }
 
-static void srcOr(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+srcOr(struct RGBColour * const src, 
+      struct RGBColour * const dst) {
     if (rgb_is_black(src))
         *dst = foreground;
 }
 
-static void srcXor(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+srcXor(struct RGBColour * const src, 
+       struct RGBColour * const dst) {
     dst->red ^= ~src->red;
     dst->green ^= ~src->green;
     dst->blue ^= ~src->blue;
 }
 
-static void srcBic(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+srcBic(struct RGBColour * const src, 
+       struct RGBColour * const dst) {
     if (rgb_is_black(src))
         *dst = background;
 }
 
-static void notSrcCopy(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+notSrcCopy(struct RGBColour * const src, 
+           struct RGBColour * const dst) {
     if (rgb_is_white(src))
         *dst = foreground;
     else if (rgb_is_black(src))
         *dst = background;
 }
 
-static void notSrcOr(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+notSrcOr(struct RGBColour * const src, 
+         struct RGBColour * const dst) {
     if (rgb_is_white(src))
         *dst = foreground;
 }
 
-static void notSrcBic(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+notSrcBic(struct RGBColour * const src, 
+          struct RGBColour * const dst) {
     if (rgb_is_white(src))
         *dst = background;
 }
 
-static void notSrcXor(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+notSrcXor(struct RGBColour * const src, 
+          struct RGBColour * const dst) {
     dst->red ^= src->red;
     dst->green ^= src->green;
     dst->blue ^= src->blue;
 }
 
-static void addOver(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+addOver(struct RGBColour * const src, 
+        struct RGBColour * const dst) {
     dst->red += src->red;
     dst->green += src->green;
     dst->blue += src->blue;
 }
 
-static void addPin(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+addPin(struct RGBColour * const src, 
+       struct RGBColour * const dst) {
     if ((long)dst->red + (long)src->red > (long)op_colour.red)
         dst->red = op_colour.red;
     else
@@ -726,20 +786,24 @@ struct RGBColour*   dst;
         dst->blue = dst->blue + src->blue;
 }
 
-static void subOver(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+subOver(struct RGBColour * const src, 
+        struct RGBColour * const dst) {
     dst->red -= src->red;
     dst->green -= src->green;
     dst->blue -= src->blue;
 }
 
+
+
 /* or maybe its src - dst; my copy of Inside Mac is unclear */
-static void subPin(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+subPin(struct RGBColour * const src, 
+       struct RGBColour * const dst) {
     if ((long)dst->red - (long)src->red < (long)op_colour.red)
         dst->red = op_colour.red;
     else
@@ -756,28 +820,31 @@ struct RGBColour*   dst;
         dst->blue = dst->blue - src->blue;
 }
 
-static void adMax(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+adMax(struct RGBColour * const src, 
+      struct RGBColour * const dst) {
     if (src->red > dst->red) dst->red = src->red;
     if (src->green > dst->green) dst->green = src->green;
     if (src->blue > dst->blue) dst->blue = src->blue;
 }
 
-static void adMin(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+adMin(struct RGBColour * const src, 
+      struct RGBColour * const dst) {
     if (src->red < dst->red) dst->red = src->red;
     if (src->green < dst->green) dst->green = src->green;
     if (src->blue < dst->blue) dst->blue = src->blue;
 }
 
-static void blend(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+blend(struct RGBColour * const src, 
+      struct RGBColour * const dst) {
 #define blend_component(cmp)    \
     ((long)src->cmp * (long)op_colour.cmp) / 65536 +    \
     ((long)dst->cmp * (long)(65536 - op_colour.cmp) / 65536)
@@ -787,10 +854,11 @@ struct RGBColour*   dst;
     dst->blue = blend_component(blue);
 }
 
-static void transparent(src, dst)
-struct RGBColour*   src;
-struct RGBColour*   dst;
-{
+
+
+static void 
+transparent(struct RGBColour * const src, 
+            struct RGBColour * const dst) {
     if (src->red != background.red || src->green != background.green ||
         src->blue != background.blue)
     {
@@ -798,9 +866,10 @@ struct RGBColour*   dst;
     }
 }
 
-static transfer_func transfer(mode)
-int mode;
-{
+
+
+static transfer_func 
+transfer(int const mode) {
     switch (mode) {
     case  0: return srcCopy;
     case  1: return srcOr;
@@ -832,19 +901,19 @@ unlink(p)
 {delete(p);}
 #endif
 
+
+
 static int
-blit(srcRect, srcBounds, srcwid, srcplane, pixSize, dstRect, dstBounds, dstwid, colour_map, mode)
-struct Rect* srcRect;
-struct Rect* srcBounds;
-int srcwid;
-byte* srcplane;
-int pixSize;
-struct Rect* dstRect;
-struct Rect* dstBounds;
-int dstwid;
-struct RGBColour* colour_map;
-int mode;
-{
+blit(struct Rect *      const srcRect, 
+     struct Rect *      const srcBounds, 
+     int                const srcwid, 
+     byte *             const srcplane, 
+     int                const pixSize, 
+     struct Rect *      const dstRect, 
+     struct Rect *      const dstBounds, 
+     int                const dstwid, 
+     struct RGBColour * const colour_map, 
+     int                const mode) {
 /* I can't tell what the result value of this function is supposed to mean,
    but I found several return statements that did not set it to anything,
    and several calls that examine it.  I'm guessing that "1" is the 
@@ -947,7 +1016,7 @@ int mode;
                 int ami_result;
                 tmpnam(ami_tmpfile);
                 if (!(pnmscale = fopen(ami_tmpfile, "wb")))
-                        pm_error("cannot create temporary file '%s'", ami_tmpfile);
+                    pm_error("cannot create temporary file '%s'", ami_tmpfile);
 #else /* AMIGA or VMS */
         strcpy(tmpfile, TMPFILE_TEMPLATE);
         fd = mkstemp(tmpfile);
@@ -1022,21 +1091,23 @@ int mode;
   #define AMI_OP ==
   #endif
 
-                if( fclose(pnmscale) != 0 ) {
-                    unlink(ami_tmpfile);
-                    pm_error("Error closing file.  fclose() returns "
-                             "errno %s (%d).", strerror(errno), errno);
-                }
-                sprintf(command, "pnmscale -xsize %d -ysize %d %s > %s",
-                        rectwidth(&clipdst), rectheight(&clipdst), ami_tmpfile, tmpfile);
-                pm_message("running 'pnmscale -xsize %d -ysize %d' on a %d x %d image",
-                        rectwidth(&clipdst), rectheight(&clipdst),
-                        rectwidth(&clipsrc), rectheight(&clipsrc), 0);
-                ami_result = system(command);
-                unlink(ami_tmpfile);
-                if( ami_result AMI_OP 0 ) {
-                    pm_error("pnmscale failed");
-                }
+        if( fclose(pnmscale) != 0 ) {
+            unlink(ami_tmpfile);
+            pm_error("Error closing file.  fclose() returns "
+                     "errno %s (%d).", strerror(errno), errno);
+        }
+        sprintf(command, "pnmscale -xsize %d -ysize %d %s > %s",
+                rectwidth(&clipdst), rectheight(&clipdst), 
+                ami_tmpfile, tmpfile);
+        pm_message("running 'pnmscale -xsize %d -ysize %d' "
+                   "on a %d x %d image",
+                   rectwidth(&clipdst), rectheight(&clipdst),
+                   rectwidth(&clipsrc), rectheight(&clipsrc), 0);
+        ami_result = system(command);
+        unlink(ami_tmpfile);
+        if( ami_result AMI_OP 0 ) {
+            pm_error("pnmscale failed");
+        }
 #else /* AMIGA or VMS */
         if (pclose(pnmscale)) {
             pm_error("pnmscale failed.  pclose() returned Errno %s (%d)",
@@ -1215,8 +1286,8 @@ int mode;
  * even only a bit, but that would require even more extra work).
  */
 
-static void alloc_planes()
-{
+static void 
+alloc_planes(void) {
     rowlen = picFrame.right - picFrame.left;
     collen = picFrame.bottom - picFrame.top;
 
@@ -1238,20 +1309,22 @@ static void alloc_planes()
     memset(blue, 255, planelen * sizeof(word));
 }
 
-static void
-compact_plane(plane, planelen)
-register word* plane;
-register int planelen;
-{
-    register byte* p;
 
-    for (p = (byte*)plane; planelen-- > 0; )
-        *p++ = (*plane++ >> 8) & 255;
+
+static void
+compact_plane(word * const plane, 
+              int    const planelen) {
+
+    unsigned int i;
+
+    for (i = 0; i < planelen; ++i)
+        plane[i] = (plane[i] >> 8) & 255;
 }
 
+
+
 static void
-do_blits()
-{
+do_blits(void) {
     struct blit_info* bi;
     int srcwidth, dstwidth, srcheight, dstheight;
     double  scale, scalelow, scalehigh;
@@ -1359,8 +1432,10 @@ do_blits()
     }
 }
 
+
+
 static void
-output_ppm(pixval red[], pixval grn[], pixval blu[]) {
+output_ppm(word red[], word grn[], word blu[]) {
     int width;
     int height;
     pixel* pixelrow;
@@ -1373,16 +1448,16 @@ output_ppm(pixval red[], pixval grn[], pixval blu[]) {
 
     width = picFrame.right - picFrame.left;
     height = picFrame.bottom - picFrame.top;
-    compact_plane((word*) red, width * height);
-    compact_plane((word*) grn, width * height);
-    compact_plane((word*) blu, width * height);
+    compact_plane(red, width * height);
+    compact_plane(grn, width * height);
+    compact_plane(blu, width * height);
 
     ppm_writeppminit(stdout, width, height, PPM_MAXMAXVAL, 0 );
     pixelrow = ppm_allocrow(width);
     for (row = 0; row < height; ++row) {
         unsigned int col;
         for (col = 0; col < width; ++col) 
-            PPM_ASSIGN(pixelrow[col], red[col], grn[col], blu[col]);
+            PPM_ASSIGN(pixelrow[col], *red++, *grn++, *blu++);
 
         ppm_writeppmrow(stdout, pixelrow, width, PPM_MAXMAXVAL, 0 );
     }
@@ -1396,9 +1471,7 @@ output_ppm(pixval red[], pixval grn[], pixval blu[]) {
  * is padded with a null.
  */
 static word
-get_op(version)
-int version;
-{
+get_op(int const version) {
     if ((align & 1) && version == 2) {
         stage = "aligning for opcode";
         read_byte();
@@ -1412,10 +1485,10 @@ int version;
         return read_word();
 }
 
+
+
 static void
-Clip(version)
-int version;
-{
+Clip(int const version) {
     word len;
 
     len = read_word();
@@ -1430,20 +1503,21 @@ int version;
         skip(len - 2);
 }
 
+
+
 static void
-OpColor(version)
-int version;
-{
+OpColor(int const version) {
     op_colour.red = read_word();
     op_colour.green = read_word();
     op_colour.blue = read_word();
 }
 
+
+
 static void
-read_pixmap(p, rowBytes)
-struct pixMap* p;
-word* rowBytes;
-{
+read_pixmap(struct pixMap * const p, 
+            word *          const rowBytes) {
+
     stage = "getting pixMap header";
 
     if (rowBytes != NULL)
@@ -1478,9 +1552,10 @@ word* rowBytes;
         pm_error("oops, pixelSize != cmpSize");
 }
 
+
+
 static struct RGBColour*
-read_colour_table()
-{
+read_colour_table(void) {
     longword ctSeed;
     word ctFlags;
     word ctSize;
@@ -1529,23 +1604,25 @@ read_colour_table()
     return colour_table;
 }
 
+
+
 static void
-read_n(n, buf)
-int n;
-char* buf;
-{
+read_n(int    const n, 
+       char * const buf) {
+
     align += n;
 
     if (fread(buf, n, 1, ifp) != 1)
         pm_error("EOF / read error while %s", stage);
 }
 
+
+
 static byte*
-expand_buf(buf, len, bits_per_pixel)
-byte* buf;
-int* len;
-int bits_per_pixel;
-{
+expand_buf(byte * const buf, 
+           int *  const len, 
+           int    const bits_per_pixel) {
+
     static byte pixbuf[256 * 8];
     register byte* src;
     register byte* dst;
@@ -1560,6 +1637,7 @@ int bits_per_pixel;
     case 32:
         return buf;
     case 4:
+        assert(*len * 2 <= sizeof(pixbuf));
         for (i = 0; i < *len; i++) {
             *dst++ = (*src >> 4) & 15;
             *dst++ = *src++ & 15;
@@ -1567,6 +1645,7 @@ int bits_per_pixel;
         *len *= 2;
         break;
     case 2:
+        assert(*len * 4 <= sizeof(pixbuf));
         for (i = 0; i < *len; i++) {
             *dst++ = (*src >> 6) & 3;
             *dst++ = (*src >> 4) & 3;
@@ -1576,6 +1655,7 @@ int bits_per_pixel;
         *len *= 4;
         break;
     case 1:
+        assert(*len * 8 <= sizeof(pixbuf));
         for (i = 0; i < *len; i++) {
             *dst++ = (*src >> 7) & 1;
             *dst++ = (*src >> 6) & 1;
@@ -1594,31 +1674,34 @@ int bits_per_pixel;
     return pixbuf;
 }
 
-#if __STDC__
+
+
 static byte*
-unpackbits( struct Rect* bounds, word rowBytes, int pixelSize )
-#else /*__STDC__*/
-static byte*
-unpackbits(bounds, rowBytes, pixelSize)
-struct Rect* bounds;
-word rowBytes;
-int pixelSize;
-#endif /*__STDC__*/
-{
+unpackbits(struct Rect* const bounds, 
+           word         const rowBytesArg, 
+           int          const pixelSize) {
+
     byte* linebuf;
     byte* pm;
     byte* pm_ptr;
     register int i,j,k,l;
     word pixwidth;
+    int llsize = 1;
     int linelen;
+    int uselen;
     int len;
     byte* bytepixels;
     int buflen;
     int pkpixsize;
     int rowsize;
+    word rowBytes;
 
     if (pixelSize <= 8)
-        rowBytes &= 0x7fff;
+        rowBytes = rowBytesArg & 0x7fff;
+    else
+        rowBytes = rowBytesArg;
+    if (rowBytes == 0)
+        rowBytes = pixwidth;
 
     stage = "unpacking packbits";
 
@@ -1628,16 +1711,29 @@ int pixelSize;
     if (pixelSize == 16) {
         pkpixsize = 2;
         pixwidth *= 2;
-    }
-    else if (pixelSize == 32)
+    } else if (pixelSize == 32)
         pixwidth *= 3;
     
-    if (rowBytes == 0)
-        rowBytes = pixwidth;
+    if (verbose)
+        pm_message("rowBytes = %d, pixelSize = %d", rowBytes, pixelSize);
+
+#ifdef OLD_WAY
+    if (rowBytes > 250 || pixelSize > 8)
+        llsize = 2;
+#endif
+
+#define TEMPORARY_JUST_MADE_THIS_UP
+#ifdef TEMPORARY_JUST_MADE_THIS_UP
+    if (rowBytes > 200)
+        llsize = 2;
+#endif
 
     rowsize = pixwidth;
     if (rowBytes < 8)
         rowsize = 8 * rowBytes; /* worst case expansion factor */
+
+    if (verbose)
+        pm_message("pixwidth: %d", pixwidth);
 
     /* we're sloppy and allocate some extra space because we can overshoot
      * by as many as 8 bytes when we unpack the raster lines.  Really, I
@@ -1669,7 +1765,7 @@ int pixelSize;
     else {
         for (i = 0; i < bounds->bottom - bounds->top; i++) {
             pm_ptr = pm + i * pixwidth;
-            if (rowBytes > 250 || pixelSize > 8)
+            if (llsize == 2)
                 linelen = read_word();
             else
                 linelen = read_byte();
@@ -1677,14 +1773,18 @@ int pixelSize;
             if (verbose > 1)
                 pm_message("linelen: %d", linelen);
 
+            uselen = linelen;
             if (linelen > rowBytes) {
                 pm_message("linelen > rowbytes! (%d > %d) at line %d",
                     linelen, rowBytes, i);
+                uselen = rowBytes;
             }
 
-            read_n(linelen, (char*) linebuf);
+            read_n(uselen, (char*) linebuf);
+            if(uselen < linelen)
+                skip(linelen - uselen);
 
-            for (j = 0; j < linelen; ) {
+            for (j = 0; j < uselen; ) {
                 if (linebuf[j] & 0x80) {
                     len = ((linebuf[j] ^ 255) & 255) + 2;
                     buflen = pkpixsize;
@@ -1705,6 +1805,10 @@ int pixelSize;
                     j += len * pkpixsize + 1;
                 }
             }
+
+            if (verbose > 1)
+                pm_message("row %d: got %d", 
+                           i, (int)(pm_ptr - (pm + i * pixwidth)));
         }
     }
 
@@ -1713,12 +1817,14 @@ int pixelSize;
     return pm;
 }
 
+
+
 /* this just skips over a version 2 pattern.  Probabaly will return
  * a pattern in the fabled complete version.
  */
 static void
-read_pattern()
-{
+read_pattern(void) {
+
     word PatType;
     word rowBytes;
     struct pixMap p;
@@ -1747,32 +1853,27 @@ read_pattern()
     }
 }
 
+
+
 /* these 3 do nothing but skip over their data! */
+
 static void
-BkPixPat(version)
-int version;
-{
+BkPixPat(int const version) {
     read_pattern();
 }
 
 static void
-PnPixPat(version)
-int version;
-{
+PnPixPat(int const version) {
     read_pattern();
 }
 
 static void
-FillPixPat(version)
-int version;
-{
+FillPixPat(int const version) {
     read_pattern();
 }
 
 static void
-read_8x8_pattern(pat)
-struct Pattern* pat;
-{
+read_8x8_pattern(struct Pattern * const pat) {
     byte buf[8], *exp;
     int len, i;
 
@@ -1788,36 +1889,42 @@ struct Pattern* pat;
         pat->pix[i] = *exp++;
 }
 
-static void BkPat(version)
-int version;
-{
+
+
+static void 
+BkPat(int const version) {
     read_8x8_pattern(&bkpat);
 }
 
-static void PnPat(version)
-int version;
-{
+
+
+static void 
+PnPat(int const version) {
     read_8x8_pattern(&pen_pat);
 }
 
-static void FillPat(version)
-int version;
-{
+
+
+static void 
+FillPat(int const version) {
     read_8x8_pattern(&fillpat);
 }
 
-static void PnSize(version)
-int version;
-{
+
+
+static void 
+PnSize(int const version) {
     pen_height = read_word();
     pen_width = read_word();
     if (verbose)
         pm_message("pen size %d x %d", pen_width, pen_height);
 }
 
-static void PnMode(version)
-int version;
-{
+
+
+static void 
+PnMode(int const version) {
+
     pen_mode = read_word();
 
     if (pen_mode >= 8 && pen_mode < 15)
@@ -1829,40 +1936,46 @@ int version;
     pen_trf = transfer(pen_mode);
 }
 
-static void read_rgb(rgb)
-struct RGBColour* rgb;
-{
+
+
+static void 
+read_rgb(struct RGBColour * const rgb) {
     rgb->red = read_word();
     rgb->green = read_word();
     rgb->blue = read_word();
 }
 
-static void RGBFgCol(v)
-int v;
-{
+
+
+static void 
+RGBFgCol(int const v) {
     read_rgb(&foreground);
     if (verbose)
         pm_message("foreground now [%d,%d,%d]", 
             foreground.red, foreground.green, foreground.blue);
 }
 
-static void RGBBkCol(v)
-int v;
-{
+
+
+static void 
+RGBBkCol(int const v) {
     read_rgb(&background);
     if (verbose)
         pm_message("background now [%d,%d,%d]", 
             background.red, background.green, background.blue);
 }
 
+
+
 #define PIXEL_INDEX(x,y) ((y) - picFrame.top) * rowlen + (x) - picFrame.left
 
-static void draw_pixel(x, y, clr, trf)
-int x, y;
-struct RGBColour* clr;
-transfer_func trf;
-{
-    register int i;
+static void 
+draw_pixel(int                const x, 
+           int                const y, 
+           struct RGBColour * const clr, 
+           transfer_func            trf) {
+
+    int i;
     struct RGBColour dst;
 
     if (x < clip_rect.left || x >= clip_rect.right ||
@@ -1881,14 +1994,18 @@ transfer_func trf;
     blue[i] = dst.blue;
 }
 
-static void draw_pen_rect(r)
-struct Rect* r;
-{
-    register int i = PIXEL_INDEX(r->left, r->top);
-    register int x, y;
-    struct RGBColour dst;
-    int rowadd = rowlen - (r->right - r->left);
 
+
+static void 
+draw_pen_rect(struct Rect * const r) {
+    int const rowadd = rowlen - (r->right - r->left);
+
+    int i;
+    int x, y;
+    struct RGBColour dst;
+
+    i = PIXEL_INDEX(r->left, r->top);  /* initial value */
+    
     for (y = r->top; y < r->bottom; y++) {
         for (x = r->left; x < r->right; x++) {
             dst.red = red[i];
@@ -1908,9 +2025,11 @@ struct Rect* r;
     }
 }
 
-static void draw_pen(x, y)
-int x, y;
-{
+
+
+static void 
+draw_pen(int const x, 
+         int const y) {
     struct Rect penrect;
 
     penrect.left = x;
@@ -1936,50 +2055,55 @@ int x, y;
  *
  * Paul Heckbert    3 Sep 85
  */
-static void scan_line(short x1, short y1, short x2, short y2) {
+static void 
+scan_line(short const x1, 
+          short const y1, 
+          short const x2, 
+          short const y2) {
     int d, x, y, ax, ay, sx, sy, dx, dy;
 
-    if (pen_width == 0 && pen_height == 0)
-        return;
+    if (!(pen_width == 0 && pen_height == 0)) {
 
-    dx = x2-x1;  ax = ABS(dx)<<1;  sx = SGN(dx);
-    dy = y2-y1;  ay = ABS(dy)<<1;  sy = SGN(dy);
+        dx = x2-x1;  ax = ABS(dx)<<1;  sx = SGN(dx);
+        dy = y2-y1;  ay = ABS(dy)<<1;  sy = SGN(dy);
 
-    x = x1;
-    y = y1;
-    if (ax>ay) {        /* x dominant */
-    d = ay-(ax>>1);
-    for (;;) {
-        draw_pen(x, y);
-        if (x==x2) return;
-        if ((x > rowlen) && (sx > 0)) return;
-        if (d>=0) {
-        y += sy;
-        d -= ax;
+        x = x1;
+        y = y1;
+        if (ax>ay) {        /* x dominant */
+            d = ay-(ax>>1);
+            for (;;) {
+                draw_pen(x, y);
+                if (x==x2) return;
+                if ((x > rowlen) && (sx > 0)) return;
+                if (d>=0) {
+                    y += sy;
+                    d -= ax;
+                }
+                x += sx;
+                d += ay;
+            }
         }
-        x += sx;
-        d += ay;
-    }
-    }
-    else {          /* y dominant */
-    d = ax-(ay>>1);
-    for (;;) {
-        draw_pen(x, y);
-        if (y==y2) return;
-        if ((y > collen) && (sy > 0)) return;
-        if (d>=0) {
-        x += sx;
-        d -= ay;
+        else {          /* y dominant */
+            d = ax-(ay>>1);
+            for (;;) {
+                draw_pen(x, y);
+                if (y==y2) return;
+                if ((y > collen) && (sy > 0)) return;
+                if (d>=0) {
+                    x += sx;
+                    d -= ay;
+                }
+                y += sy;
+                d += ax;
+            }
         }
-        y += sy;
-        d += ax;
-    }
     }
 }
 
-static void Line(v)
-     int v;
-{
+
+
+static void 
+Line(int const v) {
   struct Point p1;
   read_point(&p1);
   read_point(&current);
@@ -1989,9 +2113,10 @@ static void Line(v)
   scan_line(p1.x,p1.y,current.x,current.y);
 }
 
-static void LineFrom(v)
-     int v;
-{
+
+
+static void 
+LineFrom(int const v) {
   struct Point p1;
   read_point(&p1);
   if (verbose)
@@ -2005,9 +2130,10 @@ static void LineFrom(v)
   current.y = p1.y;
 }
 
-static void ShortLine(v)
-     int v;
-{
+
+
+static void 
+ShortLine(int const v) {
   struct Point p1;
   read_point(&p1);
   read_short_point(&current);
@@ -2021,9 +2147,10 @@ static void ShortLine(v)
       scan_line(p1.x,p1.y,current.x,current.y);
 }
 
-static void ShortLineFrom(v)
-     int v;
-{
+
+
+static void 
+ShortLineFrom(int const v) {
   struct Point p1;
   read_short_point(&p1);
   if (verbose)
@@ -2037,9 +2164,8 @@ static void ShortLineFrom(v)
   current.y = p1.y;
 }
 
-static void do_paintRect(prect)
-struct Rect* prect;
-{
+static void 
+do_paintRect(struct Rect * const prect) {
     struct Rect rect;
   
     if (fullres)
@@ -2053,23 +2179,26 @@ struct Rect* prect;
     draw_pen_rect(&rect);
 }
 
-static void paintRect(v)
-int v;
-{
+
+
+static void 
+paintRect(int const v) {
     read_rect(&cur_rect);
     do_paintRect(&cur_rect);
 }
 
-static void paintSameRect(v)
-int v;
-{
+
+
+static void 
+paintSameRect(int const v) {
     do_paintRect(&cur_rect);
 }
 
-static void do_frameRect(rect)
-struct Rect* rect;
-{
-    register int x, y;
+
+
+static void 
+do_frameRect(struct Rect * const rect) {
+    int x, y;
 
     if (fullres)
         return;
@@ -2091,25 +2220,27 @@ struct Rect* rect;
     }
 }
 
-static void frameRect(v)
-int v;
-{
+
+
+static void 
+frameRect(int const v) {
     read_rect(&cur_rect);
     do_frameRect(&cur_rect);
 }
 
-static void frameSameRect(v)
-int v;
-{
+
+
+static void 
+frameSameRect(int const v) {
     do_frameRect(&cur_rect);
 }
 
+
+
 /* a stupid shell sort - I'm so embarassed  */
 
-static void poly_sort(sort_index, points)
-     int sort_index;
-     struct Point points[];
-{
+static void 
+poly_sort(int const sort_index, struct Point points[]) {
   int d, i, j, temp;
 
   /* initialize and set up sort interval */
@@ -2137,12 +2268,13 @@ static void poly_sort(sort_index, points)
   }
 }
 
+
+
 /* Watch out for the lack of error checking in the next two functions ... */
 
-static void scan_poly(np, pts)
-     int np;
-     struct Point pts[];
-{
+static void 
+scan_poly(int          const np, 
+          struct Point       pts[]) {
   int dx,dy,dxabs,dyabs,i,scan_index,j,k,px,py;
   int sdx,sdy,x,y,toggle,old_sdy,sy0;
 
@@ -2239,10 +2371,10 @@ static void scan_poly(np, pts)
   }
 }
   
+
   
-static void paintPoly(v)
-     int v;
-{
+static void 
+paintPoly(int const v) {
   struct Rect bb;
   struct Point pts[100];
   int i, np = (read_word() - 10) >> 2;
@@ -2256,18 +2388,20 @@ static void paintPoly(v)
       scan_poly(np, pts);
 }
 
-static void PnLocHFrac(version)
-int version;
-{
+
+
+static void 
+PnLocHFrac(int const version) {
     word frac = read_word();
 
     if (verbose)
         pm_message("PnLocHFrac = %d", frac);
 }
 
-static void TxMode(version)
-int version;
-{
+
+
+static void 
+TxMode(int const version) {
     text_mode = read_word();
 
     if (text_mode >= 8 && text_mode < 15)
@@ -2280,50 +2414,56 @@ int version;
     text_trf = transfer(text_mode & ~64);
 }
 
-static void TxFont(version)
-int version;
-{
+
+
+static void 
+TxFont(int const version) {
     text_font = read_word();
     if (verbose)
         pm_message("text font %s", const_name(font_name, text_font));
 }
 
-static void TxFace(version)
-int version;
-{
+
+
+static void 
+TxFace(int const version) {
     text_face = read_byte();
     if (verbose)
         pm_message("text face %d", text_face);
 }
 
-static void TxSize(version)
-int version;
-{
+
+
+static void 
+TxSize(int const version) {
     text_size = read_word();
     if (verbose)
         pm_message("text size %d", text_size);
 }
 
+
+
 static void
-skip_text()
-{
+skip_text(void) {
     skip(read_byte());
 }
 
-static int abs_value(x)
-int x;
-{
+
+
+static int 
+abs_value(int const x) {
     if (x < 0)
         return -x;
     else
         return x;
 }
 
-static struct font* get_font(font, size, style)
-int font;
-int size;
-int style;
-{
+
+
+static struct font* 
+get_font(int const font, 
+         int const size, 
+         int const style) {
     int closeness, bestcloseness;
     struct fontinfo* fi, *best;
 
@@ -2350,12 +2490,13 @@ int style;
     return 0;
 }
 
+
+
 /* This only does 0, 90, 180 and 270 degree rotations */
 
-static void rotate(x, y)
-int *x;
-int *y;
-{
+static void 
+rotate(int * const x, 
+       int * const y) {
     int tmp;
 
     if (ps_rotation >= 315 || ps_rotation <= 45)
@@ -2381,15 +2522,11 @@ int *y;
     *y += ps_cent_y;
 }
 
+
+
 static void
-#ifdef __STDC__
-do_ps_text(word tx, word ty)
-#else
-do_ps_text(tx, ty)
-word tx;
-word ty;
-#endif
-{
+do_ps_text(word const tx, 
+           word const ty) {
     int len, width, i, w, h, x, y, rx, ry, o;
     byte str[256], ch;
     struct glyph* glyph;
@@ -2452,83 +2589,80 @@ word ty;
     }
 }
 
+
+
 static void
-#ifdef __STDC__
-do_text(word x, word y)
-#else
-do_text(x, y)
-word x;
-word y;
-#endif
-{
-    int len, dy, w, h;
-    struct glyph* glyph;
-
-    if (fullres) {
+do_text(word const startx, 
+        word const starty) {
+    if (fullres)
         skip_text();
-        return;
-    }
+    else {
+        if (!(tfont = get_font(text_font, text_size, text_face)))
+            tfont = pbm_defaultfont("bdf");
 
-    if (!(tfont = get_font(text_font, text_size, text_face)))
-        tfont = pbm_defaultfont("bdf");
+        if (ps_text)
+            do_ps_text(startx, starty);
+        else {
+            int len;
+            word x, y;
 
-    if (ps_text) {
-        do_ps_text(x, y);
-        return;
-    }
-
-    for (len = read_byte(); len > 0; len--) {
-        if (!(glyph = tfont->glyph[read_byte()]))
-            continue;
-        
-        dy = y - glyph->height - glyph->y;
-        for (h = 0; h < glyph->height; h++) {
-            for (w = 0; w < glyph->width; w++) {
-                if (glyph->bmap[h * glyph->width + w])
-                    draw_pixel(x + w + glyph->x, dy, &black, text_trf);
-                else
-                    draw_pixel(x + w + glyph->x, dy, &white, text_trf);
+            x = startx;
+            y = starty;
+            for (len = read_byte(); len > 0; --len) {
+                struct glyph* const glyph = tfont->glyph[read_byte()];
+                if (glyph) {
+                    int dy;
+                    int h;
+                    for (h = 0, dy = y - glyph->height - glyph->y;
+                         h < glyph->height; 
+                         ++h, ++dy) {
+                        int w;
+                        for (w = 0; w < glyph->width; ++w) {
+                            struct RGBColour * const colorP = 
+                                glyph->bmap[h * glyph->width + w] ?
+                                &black : &white;
+                            draw_pixel(x + w + glyph->x, dy, colorP, text_trf);
+                        }
+                    }
+                    x += glyph->xadd;
+                }
             }
-            dy++;
+            current.x = x;
+            current.y = y;
         }
-        x += glyph->xadd;
     }
-
-
-    current.x = x;
-    current.y = y;
 }
 
+
+
 static void
-LongText(version)
-int version;
-{
+LongText(int const version) {
     struct Point p;
 
     read_point(&p);
     do_text(p.x, p.y);
 }
 
+
+
 static void
-DHText(version)
-int version;
-{
+DHText(int const version) {
     current.x += read_byte();
     do_text(current.x, current.y);
 }
 
+
+
 static void
-DVText(version)
-int version;
-{
+DVText(int const version) {
     current.y += read_byte();
     do_text(current.x, current.y);
 }
 
+
+
 static void
-DHDVText(version)
-int version;
-{
+DHDVText(int const version) {
     byte dh, dv;
 
     dh = read_byte();
@@ -2542,12 +2676,15 @@ int version;
     do_text(current.x, current.y);
 }
 
+
+
 /*
  * This could use read_pixmap, but I'm too lazy to hack read_pixmap.
  */
 
 static void
-directBits(int const version, bool const skipRegion) {
+directBits(int const version, 
+           bool const skipRegion) {
 
     if (dump) {
         FILE *fp = fopen("data", "wb");
@@ -2574,7 +2711,7 @@ directBits(int const version, bool const skipRegion) {
         p.vRes = read_long();
         p.pixelType = read_word();
         p.pixelSize = read_word();
-        p.pixelSize = read_word();
+        p.pixelSize = read_word();    /* XXX twice??? */
         p.cmpCount = read_word();
         p.cmpSize = read_word();
         p.planeBytes = read_long();
@@ -2603,13 +2740,12 @@ directBits(int const version, bool const skipRegion) {
 
         pm = unpackbits(&p.Bounds, 0, p.pixelSize);
 
-        if (blit(&srcRect, &(p.Bounds), pixwidth, pm, p.pixelSize,
+        blit(&srcRect, &(p.Bounds), pixwidth, pm, p.pixelSize,
                  &dstRect, &picFrame, rowlen,
                  (struct RGBColour*)0,
-                 mode))
-        {
-            free(pm);
-        }
+                 mode);
+
+        free(pm);
     }
 }
 
@@ -2621,7 +2757,7 @@ directBits(int const version, bool const skipRegion) {
 static void
 DirectBitsRect(int const version) {
 
-    directBits(version, SKIP_REGION_TRUE);
+    directBits(version, SKIP_REGION_FALSE);
 }
 
 
@@ -2629,22 +2765,15 @@ DirectBitsRect(int const version) {
 static void
 DirectBitsRgn(int const version) {
 
-    directBits(version, SKIP_REGION_FALSE);
+    directBits(version, SKIP_REGION_TRUE);
 }
 
 
 
-#if __STDC__
 static void
-do_pixmap( int version, word rowBytes, int is_region )
-#else /*__STDC__*/
-static void
-do_pixmap(version, rowBytes, is_region)
-int version;
-word rowBytes;
-int is_region;
-#endif /*__STDC__*/
-{
+do_pixmap(int  const version, 
+          word const rowBytes, 
+          int  const is_region) {
     word mode;
     struct pixMap p;
     word pixwidth;
@@ -2685,28 +2814,28 @@ int is_region;
 
     pm = unpackbits(&p.Bounds, rowBytes, p.pixelSize);
 
-    if (blit(&srcRect, &(p.Bounds), pixwidth, pm, 8,
+    blit(&srcRect, &(p.Bounds), pixwidth, pm, 8,
          &dstRect, &picFrame, rowlen,
          colour_table,
-         mode))
-    {
-        free(colour_table);
-        free(pm);
-    }
+         mode);
+
+    free(colour_table);
+    free(pm);
 }
 
+
+
 static void
-do_bitmap(version, rowBytes, is_region)
-int version;
-int rowBytes;
-int is_region;
-{
+do_bitmap(int const version, 
+          int const rowBytes, 
+          int const is_region) {
     struct Rect Bounds;
     struct Rect srcRect;
     struct Rect dstRect;
     word mode;
     byte* pm;
-    static struct RGBColour colour_table[] = { {65535L, 65535L, 65535L}, {0, 0, 0} };
+    static struct RGBColour colour_table[] = { 
+        {65535L, 65535L, 65535L}, {0, 0, 0} };
 
     read_rect(&Bounds);
     read_rect(&srcRect);
@@ -2722,19 +2851,18 @@ int is_region;
 
     pm = unpackbits(&Bounds, rowBytes, 1);
 
-    if (blit(&srcRect, &Bounds, Bounds.right - Bounds.left, pm, 8,
+    blit(&srcRect, &Bounds, Bounds.right - Bounds.left, pm, 8,
          &dstRect, &picFrame, rowlen,
          colour_table,
-         mode))
-    {
-        free(pm);
-    }
+         mode);
+
+    free(pm);
 }
 
+
+
 static void
-BitsRect(version)
-int version;
-{
+BitsRect(int const version) {
     word rowBytes;
 
     stage = "Reading rowBytes for bitsrect";
@@ -2749,10 +2877,10 @@ int version;
         do_bitmap(version, rowBytes, 0);
 }
 
+
+
 static void
-BitsRegion(version)
-int version;
-{
+BitsRegion(int const version) {
     word rowBytes;
 
     stage = "Reading rowBytes for bitsregion";
@@ -2763,6 +2891,8 @@ int version;
     else
         do_bitmap(version, rowBytes, 1);
 }
+
+
 
  /*
   * See http://developer.apple.com/techpubs/mac/QuickDraw/QuickDraw-461.html
@@ -2939,9 +3069,10 @@ static struct opdef const optable[] = {
               "kind (word), size (word), data" }
 };
 
+
+
 static void
-interpret_pict()
-{
+interpret_pict(void) {
     byte ch;
     word picSize;
     word opcode;
@@ -3064,14 +3195,13 @@ interpret_pict()
         else
             pm_error("can't handle opcode of %x", opcode);
     }
-    output_ppm((pixval*)red, (pixval*)green, (pixval*)blue);
+    output_ppm(red, green, blue);
 }
 
+
+
 int
-main(argc, argv)
-int argc;
-char* argv[];
-{
+main(int argc, char * argv[]) {
     int argn;
     int header;
     const char* const usage =

@@ -36,8 +36,9 @@ ppm_init( argcP, argv )
     }
 
 void
-ppm_nextimage(FILE *file, int * const eofP) {
-    pm_nextimage(file, eofP);
+ppm_nextimage(FILE * const fileP, 
+              int *  const eofP) {
+    pm_nextimage(fileP, eofP);
 }
 
 
@@ -68,37 +69,36 @@ ppm_readppminitrest(FILE *   const file,
 
 
 void
-ppm_readppminit( file, colsP, rowsP, maxvalP, formatP )
-    FILE* file;
-    int* colsP;
-    int* rowsP;
-    int* formatP;
-    pixval* maxvalP;
-    {
+ppm_readppminit(FILE *   const fileP, 
+                int *    const colsP, 
+                int *    const rowsP, 
+                pixval * const maxvalP, 
+                int *    const formatP) {
     /* Check magic number. */
-    *formatP = pm_readmagicnumber( file );
-    switch ( PPM_FORMAT_TYPE(*formatP) )
-	{
+    *formatP = pm_readmagicnumber(fileP);
+    switch (PPM_FORMAT_TYPE(*formatP)) {
 	case PPM_TYPE:
-	ppm_readppminitrest( file, colsP, rowsP, maxvalP );
-	break;
+        ppm_readppminitrest(fileP, colsP, rowsP, maxvalP);
+        break;
 
 	case PGM_TYPE:
-	pgm_readpgminitrest( file, colsP, rowsP, maxvalP );
-	break;
+        pgm_readpgminitrest(fileP, colsP, rowsP, maxvalP);
+        break;
 
 	case PBM_TYPE:
-	pbm_readpbminitrest( file, colsP, rowsP );
-	*maxvalP = 1;
-	break;
+        pbm_readpbminitrest(fileP, colsP, rowsP);
+        *maxvalP = 1;
+        break;
 
 	default:
-	pm_error( "bad magic number - not a ppm, pgm, or pbm file" );
+        pm_error("bad magic number - not a ppm, pgm, or pbm file");
 	}
-    }
+}
+
+
 
 void
-ppm_readppmrow(FILE*  const file, 
+ppm_readppmrow(FILE*  const fileP, 
                pixel* const pixelrow, 
                int    const cols, 
                pixval const maxval, 
@@ -116,17 +116,17 @@ ppm_readppmrow(FILE*  const file,
 	case PPM_FORMAT:
         for ( col = 0, pP = pixelrow; col < cols; ++col, ++pP ) 
         {
-            r = pm_getuint( file );
+            r = pm_getuint( fileP );
 #ifdef DEBUG
             if ( r > maxval )
                 pm_error( "r value out of bounds (%u > %u)", r, maxval );
 #endif /*DEBUG*/
-            g = pm_getuint( file );
+            g = pm_getuint( fileP );
 #ifdef DEBUG
             if ( g > maxval )
                 pm_error( "g value out of bounds (%u > %u)", g, maxval );
 #endif /*DEBUG*/
-            b = pm_getuint( file );
+            b = pm_getuint( fileP );
 #ifdef DEBUG
             if ( b > maxval )
                 pm_error( "b value out of bounds (%u > %u)", b, maxval );
@@ -138,17 +138,17 @@ ppm_readppmrow(FILE*  const file,
 	case RPPM_FORMAT:
 	for ( col = 0; col < cols; ++col ) 
 	    {
-	    r = pgm_getrawsample( file, maxval );
+	    r = pgm_getrawsample( fileP, maxval );
 #ifdef DEBUG
 	    if ( r > maxval )
 		pm_error( "r value out of bounds (%u > %u)", r, maxval );
 #endif /*DEBUG*/
-	    g = pgm_getrawsample( file, maxval );
+	    g = pgm_getrawsample( fileP, maxval );
 #ifdef DEBUG
 	    if ( g > maxval )
 		pm_error( "g value out of bounds (%u > %u)", g, maxval );
 #endif /*DEBUG*/
-	    b = pgm_getrawsample( file, maxval );
+	    b = pgm_getrawsample( fileP, maxval );
 #ifdef DEBUG
 	    if ( b > maxval )
 		pm_error( "b value out of bounds (%u > %u)", b, maxval );
@@ -160,7 +160,7 @@ ppm_readppmrow(FILE*  const file,
 	case PGM_FORMAT:
 	case RPGM_FORMAT:
 	grayrow = pgm_allocrow( cols );
-	pgm_readpgmrow( file, grayrow, cols, maxval, format );
+	pgm_readpgmrow( fileP, grayrow, cols, maxval, format );
 	for ( col = 0, gP = grayrow, pP = pixelrow; col < cols; ++col, ++gP, ++pP )
 	    {
 	    r = *gP;
@@ -172,7 +172,7 @@ ppm_readppmrow(FILE*  const file,
 	case PBM_FORMAT:
 	case RPBM_FORMAT:
 	bitrow = pbm_allocrow( cols );
-	pbm_readpbmrow( file, bitrow, cols, format );
+	pbm_readpbmrow( fileP, bitrow, cols, format );
 	for ( col = 0, bP = bitrow, pP = pixelrow; col < cols; ++col, ++bP, ++pP )
 	    {
 	    r = ( *bP == PBM_WHITE ) ? maxval : 0;
@@ -186,31 +186,31 @@ ppm_readppmrow(FILE*  const file,
 	}
     }
 
+
+
 pixel**
-ppm_readppm( file, colsP, rowsP, maxvalP )
-    FILE* file;
-    int* colsP;
-    int* rowsP;
-    pixval* maxvalP;
-    {
+ppm_readppm(FILE *   const fileP, 
+            int *    const colsP, 
+            int *    const rowsP, 
+            pixval * const maxvalP) {
     pixel** pixels;
     int row;
     int format;
 
-    ppm_readppminit( file, colsP, rowsP, maxvalP, &format );
+    ppm_readppminit(fileP, colsP, rowsP, maxvalP, &format);
 
-    pixels = ppm_allocarray( *colsP, *rowsP );
+    pixels = ppm_allocarray(*colsP, *rowsP);
 
-    for ( row = 0; row < *rowsP; ++row )
-	ppm_readppmrow( file, pixels[row], *colsP, *maxvalP, format );
+    for (row = 0; row < *rowsP; ++row)
+        ppm_readppmrow(fileP, pixels[row], *colsP, *maxvalP, format);
 
     return pixels;
-    }
+}
 
 
 
 void
-ppm_check(FILE *               const file, 
+ppm_check(FILE *               const fileP, 
           enum pm_check_type   const check_type, 
           int                  const format, 
           int                  const cols, 
@@ -226,15 +226,15 @@ ppm_check(FILE *               const file,
     if (check_type != PM_CHECK_BASIC) {
         if (retval_p) *retval_p = PM_CHECK_UNKNOWN_TYPE;
     } else if (PPM_FORMAT_TYPE(format) == PBM_TYPE) {
-        pbm_check(file, check_type, format, cols, rows, retval_p);
+        pbm_check(fileP, check_type, format, cols, rows, retval_p);
     } else if (PPM_FORMAT_TYPE(format) == PGM_TYPE) {
-        pgm_check(file, check_type, format, cols, rows, maxval, retval_p);
+        pgm_check(fileP, check_type, format, cols, rows, maxval, retval_p);
     } else if (format != RPPM_FORMAT) {
         if (retval_p) *retval_p = PM_CHECK_UNCHECKABLE;
     } else {        
         pm_filepos const bytes_per_row = cols * 3 * (maxval > 255 ? 2 : 1);
         pm_filepos const need_raster_size = rows * bytes_per_row;
         
-        pm_check(file, check_type, need_raster_size, retval_p);
+        pm_check(fileP, check_type, need_raster_size, retval_p);
     }
 }

@@ -21,10 +21,12 @@
 
 #define _BSD_SOURCE    /* Make sure strcasecmp() is in string.h */
 #include <string.h>
+#include <math.h>
 
 #include "pam.h"
 #include "pm_gamma.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 enum horizPos {BEYONDLEFT, LEFT, CENTER, RIGHT, BEYONDRIGHT};
 enum vertPos {ABOVE, TOP, MIDDLE, BOTTOM, BELOW};
@@ -62,7 +64,7 @@ parseCommandLine(int                 argc,
    Note that the strings we return are stored in the storage that
    was passed to us as the argv array.  We also trash *argv.
 -----------------------------------------------------------------------------*/
-    optEntry *option_def = malloc(100*sizeof(optEntry));
+    optEntry *option_def;
         /* Instructions to optParseOptions3 on how to parse our options.
          */
     optStruct3 opt;
@@ -72,6 +74,8 @@ parseCommandLine(int                 argc,
     char *align, *valign;
     unsigned int xoffSpec, yoffSpec, alignSpec, valignSpec, opacitySpec,
         alphaSpec;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
 
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "invert",     OPT_FLAG,   NULL,                  

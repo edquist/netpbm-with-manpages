@@ -62,6 +62,19 @@
 #include "pngtxt.h"
 #include "mallocvar.h"
 
+struct zlib_compression {
+    /* These are parameters that describe a form of zlib compression. 
+       In each of them, -1 means "don't care," and a nonnegative value is
+       as defined by zlib.
+    */
+    int level;
+    int mem_level;
+    int strategy;
+    int window_bits;
+    int method;
+    int buffer_size;
+};
+
 struct chroma {
     float wx;
     float wy;
@@ -85,14 +98,6 @@ typedef cahitem ** coloralphahash_table;
 typedef struct _jmpbuf_wrapper {
   jmp_buf jmpbuf;
 } jmpbuf_wrapper;
-
-/* GRR 19991205:  this is used as a test for pre-1999 versions of netpbm and
- *   pbmplus vs. 1999 or later (in which pm_close was split into two) 
- */
-#ifdef PBMPLUS_RAWBITS
-#  define pm_closer pm_close
-#  define pm_closew pm_close
-#endif
 
 #ifndef TRUE
 #  define TRUE 1
@@ -122,6 +127,7 @@ static int verbose = FALSE;
 
 static jmpbuf_wrapper pnmtopng_jmpbuf_struct;
 static int errorlevel;
+
 
 
 static png_color_16
@@ -157,15 +163,11 @@ closestColorInPalette(pixel          const targetColor,
 
     bestMatch = UINT_MAX;
     for (paletteIndex = 0; paletteIndex < paletteSize; ++paletteIndex) {
-        pixel const thisColor = palette_pnm[paletteIndex];
+        unsigned int const dist = 
+            PPM_DISTANCE(palette_pnm[paletteIndex], targetColor);
 
-        unsigned int match = 
-            SQR(PPM_GETR(thisColor) - PPM_GETR(targetColor)) +
-            SQR(PPM_GETG(thisColor) - PPM_GETG(targetColor)) +
-            SQR(PPM_GETB(thisColor) - PPM_GETB(targetColor));
-
-        if (match < bestMatch) {
-            bestMatch = match;
+        if (dist < bestMatch) {
+            bestMatch = dist;
             bestIndex = paletteIndex;
         }
     }
@@ -1317,9 +1319,9 @@ convertpnm(FILE * const ifp,
            int    const mtime,
            char * const date_string,
            char * const time_string,
-           int    const filter,
-           int    const compression,
-           int    const force
+           int    const filterSet,
+           int    const force,
+           struct zlib_compression zlib_compression
     ) {
 
   xel p;
@@ -1830,15 +1832,15 @@ convertpnm(FILE * const ifp,
   }
 
   /* explicit filter-type (or none) required */
-  if ((filter >= 0) && (filter <= 4))
+  if (filterSet != 0)
   {
-    png_set_filter (png_ptr, 0, filter);
+    png_set_filter (png_ptr, 0, filterSet);
   }
 
   /* zlib compression-level (or none) required */
-  if ((compression >= 0) && (compression <= 9))
+  if (zlib_compression.level >= 0)
   {
-    png_set_compression_level (png_ptr, compression);
+    png_set_compression_level (png_ptr, zlib_compression.level);
   }
 
   /* write the png-info struct */
@@ -1966,7 +1968,7 @@ displayVersion() {
        compiled for a particular version just to find out what
        version it is! It's not worth having a link failure, much
        less a compile failure, if we choose wrong.
-       png_get_header_ver is no in anything older than libpng 1.0.2a
+       png_get_header_ver is not in anything older than libpng 1.0.2a
        (Dec 1998).  png_libpng_ver is not there in libraries built
        without USE_GLOBAL_ARRAYS.  Cygwin versions are normally built
        without USE_GLOBAL_ARRAYS.  -bjh 2002.06.17.
@@ -2007,24 +2009,23 @@ main(int argc, char *argv[]) {
   int mtime = FALSE;
   char *date_string;
   char *time_string;
-  int filter = -1;
-  int compression = -1;
   int force = FALSE;
+  int filterSet = 0;
+  struct zlib_compression zlib_compression;
 
   FILE *ifp, *tfp, *afp, *pfp;
   char *palette_file;
       /* Name of user-supplied palette, file; NULL if none */
   int argn, errorlevel=0;
 
-  const char * const usage = "[-verbose] [-downscale] [-interlace] [-force] [-alpha file] ...\n\
-             ... [-transparent color] [-background color] [-gamma value] ...\n\
-             ... [-hist] [-chroma wx wy rx ry gx gy bx by] [-phys x y unit] ...\n\
-             ... [-text file] [-ztxt file] [-time [yy]yy-mm-dd hh:mm:ss] ...\n\
-             ... [-palette file] [-filter 0..4] [-compression 0..9] [pnmfile]";
-
   pnm_init (&argc, argv);
   argn = 1;
 
+  zlib_compression.level = -1;  /* initial value */
+  /* TODO: switch this to shhopt, and make options for the rest of
+     zlib_compression.
+  */
+  
   palette_file = NULL;   /* Initial value */
 
   while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
@@ -2044,7 +2045,7 @@ main(int argc, char *argv[]) {
       if (++argn < argc)
         alpha_file = argv[argn];
       else
-        pm_usage (usage);
+        pm_error("-alpha requires a value");
     } else
     if (pm_keymatch (argv[argn], "-transparent", 3)) {
       if (alpha)
@@ -2053,20 +2054,20 @@ main(int argc, char *argv[]) {
       if (++argn < argc)
         transstring = argv[argn];
       else
-        pm_usage (usage);
+        pm_error("-transparent requires a value");
     } else
     if (pm_keymatch (argv[argn], "-background", 2)) {
       background = 1;
       if (++argn < argc)
         backstring = argv[argn];
       else
-        pm_usage (usage);
+        pm_error("-background requires a value");
     } else
     if (pm_keymatch (argv[argn], "-gamma", 2)) {
       if (++argn < argc)
         sscanf (argv[argn], "%f", &gamma);
       else
-        pm_usage (usage);
+        pm_error("-gamma requires a value");
     } else
     if (pm_keymatch (argv[argn], "-hist", 2)) {
       hist = TRUE;
@@ -2075,63 +2076,63 @@ main(int argc, char *argv[]) {
       if (++argn < argc)
         sscanf (argv[argn], "%f", &chroma.wx);
       else
-        pm_usage (usage);
+        pm_error("-chroma requires 6 values");
       if (++argn < argc)
         sscanf (argv[argn], "%f", &chroma.wy);
       else
-        pm_usage (usage);
+        pm_error("-chroma requires 6 values");
       if (++argn < argc)
         sscanf (argv[argn], "%f", &chroma.rx);
       else
-        pm_usage (usage);
+        pm_error("-chroma requires 6 values");
       if (++argn < argc)
         sscanf (argv[argn], "%f", &chroma.ry);
       else
-        pm_usage (usage);
+        pm_error("-chroma requires 6 values");
       if (++argn < argc)
         sscanf (argv[argn], "%f", &chroma.gx);
       else
-        pm_usage (usage);
+        pm_error("-chroma requires 6 values");
       if (++argn < argc)
         sscanf (argv[argn], "%f", &chroma.gy);
       else
-        pm_usage (usage);
+        pm_error("-chroma requires 6 values");
       if (++argn < argc)
         sscanf (argv[argn], "%f", &chroma.bx);
       else
-        pm_usage (usage);
+        pm_error("-chroma requires 6 values");
       if (++argn < argc)
         sscanf (argv[argn], "%f", &chroma.by);
       else
-        pm_usage (usage);
+        pm_error("-chroma requires 6 values");
     } else
     if (pm_keymatch (argv[argn], "-phys", 3)) {
       if (++argn < argc)
         sscanf (argv[argn], "%d", &phys_x);
       else
-        pm_usage (usage);
+        pm_error("-phys requires 3 values");
       if (++argn < argc)
         sscanf (argv[argn], "%d", &phys_y);
       else
-        pm_usage (usage);
+        pm_error("-phys requires 3 values");
       if (++argn < argc)
         sscanf (argv[argn], "%d", &phys_unit);
       else
-        pm_usage (usage);
+        pm_error("-phys requires 3 values");
     } else
     if (pm_keymatch (argv[argn], "-text", 3)) {
       text = TRUE;
       if (++argn < argc)
         text_file = argv[argn];
       else
-        pm_usage (usage);
+        pm_error("-text requires a value");
     } else
     if (pm_keymatch (argv[argn], "-ztxt", 2)) {
       ztxt = TRUE;
       if (++argn < argc)
         text_file = argv[argn];
       else
-        pm_usage (usage);
+        pm_error("-ztxt requires a value");
     } else
     if (pm_keymatch (argv[argn], "-time", 3)) {
       mtime = TRUE;
@@ -2140,48 +2141,68 @@ main(int argc, char *argv[]) {
         if (++argn < argc)
           time_string = argv[argn];
         else
-          pm_usage (usage);
+          pm_error("-time requires 2 values");
       } else {
-        pm_usage (usage);
+        pm_error("-time requires 2 values");
       }
     } else 
     if (pm_keymatch (argv[argn], "-palette", 3)) {
       if (++argn < argc)
         palette_file = argv[argn];
       else
-        pm_usage (usage);
+        pm_error("-palette requires a value");
     } else
     if (pm_keymatch (argv[argn], "-filter", 3)) {
       if (++argn < argc)
       {
+        int filter;
         sscanf (argv[argn], "%d", &filter);
         if ((filter < 0) || (filter > 4))
-        {
-          pm_message
-            ("filter must be 0 (none), 1 (sub), 2 (up), 3 (avg) or 4 (paeth)");
-          pm_usage (usage);
-        }
+          pm_error("-filter is obsolete.  Use -nofilter, -sub, -up, -avg, "
+                   "and -paeth options instead.");
+        else
+          switch (filter) {
+          case 0: filterSet = PNG_FILTER_NONE;  break;
+          case 1: filterSet = PNG_FILTER_SUB;   break;
+          case 2: filterSet = PNG_FILTER_UP;    break;
+          case 3: filterSet = PNG_FILTER_AVG;   break;
+          case 4: filterSet = PNG_FILTER_PAETH; break;
+          }
       }
       else
-        pm_usage (usage);
+        pm_error("-filter is obsolete.  Use -nofilter, -sub, -up, -avg, "
+                 "and -paeth options instead.");
     } else
+    if (pm_keymatch (argv[argn], "-nofilter", 4))
+      filterSet |= PNG_FILTER_NONE;
+    else if (pm_keymatch (argv[argn], "-sub", 3))
+      filterSet |= PNG_FILTER_SUB;
+    else if (pm_keymatch (argv[argn], "-up", 3))
+      filterSet |= PNG_FILTER_UP;
+    else if (pm_keymatch (argv[argn], "-avg", 3))
+      filterSet |= PNG_FILTER_AVG;
+    else if (pm_keymatch (argv[argn], "-paeth", 3))
+      filterSet |= PNG_FILTER_PAETH;
+    else
     if (pm_keymatch (argv[argn], "-compression", 3)) {
       if (++argn < argc)
       {
-        sscanf (argv[argn], "%d", &compression);
-        if ((compression < 0) || (compression > 9))
+        sscanf (argv[argn], "%d", &zlib_compression.level);
+        if ((zlib_compression.level < 0) || (zlib_compression.level > 9))
         {
-          pm_message ("zlib compression must be between 0 (none) and 9 (max)");
-          pm_usage (usage);
+          pm_error("zlib compression must be between 0 (none) and 9 (max)");
         }
       }
       else
-        pm_usage (usage);
+        pm_error("-compression requires a value");
     } else
     if (pm_keymatch (argv[argn], "-force", 3)) {
       force = TRUE;
-    } else 
+    } else
+    if (pm_keymatch (argv[argn], "-libversion", 3))
       displayVersion();  /* exits program */
+    else
+      pm_error("Unrecognized option: '%s'", argv[argn]);
     argn++;
   }
 
@@ -2197,7 +2218,7 @@ main(int argc, char *argv[]) {
   }
 
   if (argn != argc)
-    pm_usage (usage);
+    pm_error("Too many arguments.");
 
   if (alpha)
     afp = pm_openr (alpha_file);
@@ -2219,8 +2240,8 @@ main(int argc, char *argv[]) {
                           transstring, alpha, alpha_file, background,
                           backstring, hist, chroma, phys_x, phys_y,
                           phys_unit, text, ztxt, text_file, mtime,
-                          date_string, time_string, filter,
-                          compression, force);
+                          date_string, time_string, filterSet,
+                          force, zlib_compression);
 
   if (afp)
     pm_closer (afp);

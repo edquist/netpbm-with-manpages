@@ -114,13 +114,20 @@ pbm_readpbmrow( file, bitrow, cols, format )
 
 
 void
-pbm_readpbmrow_packed(FILE * const file, 
+pbm_readpbmrow_packed(FILE *          const file, 
                       unsigned char * const packed_bits,
-                      const int cols, const int format) {
+                      int             const cols, 
+                      int             const format) {
 
     switch(format) {
     case PBM_FORMAT: {
-        int col;
+        unsigned int col;
+        unsigned int byteIndex;
+
+        /* We first clear the return buffer, then set ones where needed */
+        for (byteIndex = 0; byteIndex < pbm_packed_bytes(cols); ++byteIndex)
+            packed_bits[byteIndex] = 0x00;
+
         for (col = 0; col < cols; ++col) {
             unsigned char mask;
             mask = getbit(file) << (7 - col % 8);

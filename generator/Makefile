@@ -14,7 +14,7 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamseq pbmmake pbmtext pbmtextps pbmupc pgmnoise \
+PORTBINARIES = pamseq pamstereogram pbmmake pbmtext pbmtextps pbmupc pgmnoise \
 	       ppmcolors ppmmake
 MATHBINARIES = pbmpage pgmcrater pgmkernel pgmramp \
 	       ppmcie ppmforge ppmpat ppmrough ppmwheel

@@ -10,73 +10,153 @@
 ** implied warranty.
 */
 
-/*
- * Changelog
- *
- * 2002/01/25 - Use pbm instead of ppm for alpha maps and fix alpha
- *      sense. (black = transparent, white = opaque).
- *      Option renamed to -andpbms; -andppms retained
- *      for compatibility.
- *      ppmtowinicon should now be the true reverse of winicontoppm.
- *      Filled some "ignored" fields in ICO output for maximum
- *      compatibility.  MVB.
- *
- * 2000/05/24 - using colorhash_table instead of a straight array search
- *              Though it's a little slower for files due to the low # of
- *              colors, its neater.  LAB.
- */
-
 #include <math.h>
 #include <string.h>
 
 #include "winico.h"
 #include "ppm.h"
 #include "mallocvar.h"
+#include "shhopt.h"
+#include "nstring.h"
 
 #define MAJVERSION 0
 #define MINVERSION 3
 
 #define MAXCOLORS 256
 
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    unsigned int iconCount;
+    const char **inputFilespec;  /* '-' if stdin; malloc'ed array */
+    const char **andpgmFilespec;    /* NULL if unspecified; malloc'ed array */
+    const char *output;     /* '-' if unspecified */
+    unsigned int truetransparent;
+    unsigned int verbose;
+};
 
-static int      verbose = 0;
-static int      readAndMaps = 0;
-static int      file_offset = 0;    /* not actually used, but useful for debug. */
-static int      readFromStdin = 0;
-static char     er_write[] = "%s: write error";
-static const char *   infname  = "";
-static const char *   outfname = "-";
+
+static bool verbose;
+
+static int      file_offset = 0; /* not actually used, but useful for debug. */
 static FILE *   ofp;
-static FILE *   ifp;
+
+static void
+parseCommandLine(int                 argc, 
+                 char **             argv,
+                 struct cmdlineInfo *cmdlineP ) {
+/*----------------------------------------------------------------------------
+   Parse program command line described in Unix standard form by argc
+   and argv.  Return the information in the options as *cmdlineP.  
+
+   If command line is internally inconsistent (invalid options, etc.),
+   issue error message to stderr and abort program.
+
+   Note that the strings we return are stored in the storage that
+   was passed to us as the argv array.  We also trash *argv.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def;
+        /* Instructions to optParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
+
+    unsigned int option_def_index;
+
+    unsigned int outputSpec, andpgms;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0, "output",     OPT_STRING, &cmdlineP->output,
+            &outputSpec,                   0);
+    OPTENT3(0, "andpgms",    OPT_FLAG,   NULL,
+            &andpgms,                      0);
+    OPTENT3(0, "truetransparent", OPT_FLAG,   NULL,
+            &cmdlineP->truetransparent,    0);
+    OPTENT3(0, "verbose",    OPT_STRING, NULL,
+            &cmdlineP->verbose,            0);
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    optParseOptions3( &argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+    if (!outputSpec)
+        cmdlineP->output = "-";
+
+
+    if (!andpgms) {
+        if (argc-1 == 0) {
+            cmdlineP->iconCount = 1;
+            MALLOCARRAY_NOFAIL(cmdlineP->inputFilespec, cmdlineP->iconCount);
+            cmdlineP->inputFilespec[0] = "-";
+        } else {
+            unsigned int iconIndex;
+
+            cmdlineP->iconCount = argc-1;
+            MALLOCARRAY_NOFAIL(cmdlineP->inputFilespec, cmdlineP->iconCount);
+            for (iconIndex = 0; iconIndex < cmdlineP->iconCount; ++iconIndex)
+                cmdlineP->inputFilespec[iconIndex] = argv[iconIndex+1];
+        }
+        {
+            unsigned int iconIndex;
+            MALLOCARRAY_NOFAIL(cmdlineP->andpgmFilespec, cmdlineP->iconCount);
+            for (iconIndex = 0; iconIndex < cmdlineP->iconCount; ++iconIndex)
+                cmdlineP->andpgmFilespec[iconIndex] = NULL;
+        }
+    } else {
+        if (argc-1 < 2)
+            pm_error("with -andpgms, you must specify at least two "
+                     "arguments: image file name and and mask file name.  "
+                     "You specified %d", argc-1);
+        else if ((argc-1)/2*2 != (argc-1))
+            pm_error("with -andpgms, you must specify an even number of "
+                     "arguments.  You specified %d", argc-1);
+        else {
+            unsigned int iconIndex;
+            cmdlineP->iconCount = (argc-1)/2;
+            MALLOCARRAY_NOFAIL(cmdlineP->inputFilespec, cmdlineP->iconCount);
+            MALLOCARRAY_NOFAIL(cmdlineP->andpgmFilespec, cmdlineP->iconCount);
+            for (iconIndex = 0; iconIndex < cmdlineP->iconCount; ++iconIndex) {
+                cmdlineP->inputFilespec[iconIndex] = argv[1 + iconIndex*2];
+                cmdlineP->andpgmFilespec[iconIndex] = argv[2 + iconIndex*2];
+            }
+        }
+    }
+
+}
+
+
 
 static void 
 PutByte(int const v) {
    
    if (putc(v, ofp) == EOF)
-     {
-    pm_error(er_write, outfname);
-     }
+       pm_error("Unable to write byte to output file.");
 }
    
+
+
 static void 
 PutShort(short const v) {
    
    if (pm_writelittleshort(ofp, v) == -1)
-     {
-    pm_error(er_write, outfname);
-     }
-   
+       pm_error("Unable to write short integer to output file");
 }
    
+
+
 static void 
 PutLong(long const v) {
    
    if (pm_writelittlelong(ofp, v) == -1)
-     {
-    pm_error(er_write, outfname);
-     }
-   
+       pm_error("Unable to write long integer to output file");
 }
+
+
    
 /*
  * These have no purpose but to wrapper the Byte, Short & Long 
@@ -104,10 +184,7 @@ static MS_Ico
 createIconFile (void) {
    MS_Ico MSIconData;
    
-   MALLOCVAR(MSIconData);
-
-   if (MSIconData == NULL)
-       pm_error("out of memory");
+   MALLOCVAR_NOFAIL(MSIconData);
 
    MSIconData->reserved     = 0;
    MSIconData->type         = 1;
@@ -131,18 +208,14 @@ createAndBitmap (gray ** const ba, int const cols, int const rows,
    int wt = cols;
    u1 ** rowData;
 
-   MALLOCVAR(icBitmap);
-   if (icBitmap == NULL)
-       pm_error("out of memory");
+   MALLOCVAR_NOFAIL(icBitmap);
 
    wt >>= 3;
    if (wt & 3) {
       wt = (wt & ~3) + 4;
    }
    xBytes = wt;
-   MALLOCARRAY(rowData, rows);
-   if (rowData == NULL)
-       pm_error("out of memory");
+   MALLOCARRAY_NOFAIL(rowData, rows);
    icBitmap->xBytes = xBytes;
    icBitmap->data   = rowData;
    icBitmap->size   = xBytes * rows;
@@ -151,9 +224,7 @@ createAndBitmap (gray ** const ba, int const cols, int const rows,
       int byteOn = 0;
       int bitOn = 128;
 
-      MALLOCARRAY(row, xBytes);
-      if (row == NULL)
-          pm_error("out of memory");
+      MALLOCARRAY_NOFAIL(row, xBytes);
 
       memset (row, 0, xBytes);
       rowData[rows-y-1] = row;
@@ -203,18 +274,14 @@ create1Bitmap (pixel ** const pa, int const cols, int const rows,
    int wt = cols;
    u1 ** rowData;
 
-   MALLOCVAR(icBitmap);
-   if (icBitmap != NULL)
-       pm_error("out of memory");
+   MALLOCVAR_NOFAIL(icBitmap);
    
    wt >>= 3;
    if (wt & 3) {
       wt = (wt & ~3) + 4;
    }
    xBytes = wt;
-   MALLOCARRAY(rowData, rows);
-   if (rowData == NULL)
-       pm_error("out of memory");
+   MALLOCARRAY_NOFAIL(rowData, rows);
    icBitmap->xBytes = xBytes;
    icBitmap->data   = rowData;
    icBitmap->size   = xBytes * rows;
@@ -224,9 +291,7 @@ create1Bitmap (pixel ** const pa, int const cols, int const rows,
       int bitOn = 128;
       int value;
       
-      MALLOCARRAY(row, xBytes);
-      if (row == NULL)
-          pm_error("out of memory");
+      MALLOCARRAY_NOFAIL(row, xBytes);
       memset (row, 0, xBytes);
       rowData[rows-y-1] = row;
       /* 
@@ -271,18 +336,14 @@ create4Bitmap (pixel ** const pa, int const cols, int const rows,
    int wt = cols;
    u1 ** rowData;
 
-   MALLOCVAR(icBitmap);
-   if (icBitmap == NULL)
-       pm_error("out of memory");
+   MALLOCVAR_NOFAIL(icBitmap);
 
    wt >>= 1;
    if (wt & 3) {
       wt = (wt & ~3) + 4;
    }
    xBytes = wt;
-   MALLOCARRAY(rowData, rows);
-   if (rowData == NULL)
-       pm_error("out of memory");
+   MALLOCARRAY_NOFAIL(rowData, rows);
    icBitmap->xBytes = xBytes;
    icBitmap->data   = rowData;
    icBitmap->size   = xBytes * rows;
@@ -293,9 +354,7 @@ create4Bitmap (pixel ** const pa, int const cols, int const rows,
       int nibble = 1;   /* high nibble = 1, low nibble = 0; */
       int value;
 
-      MALLOCARRAY(row, xBytes);
-      if (row == NULL)
-          pm_error("out of memory");
+      MALLOCARRAY_NOFAIL(row, xBytes);
 
       memset (row, 0, xBytes);
       rowData[rows-y-1] = row;
@@ -338,17 +397,13 @@ create8Bitmap (pixel ** const pa, int const cols, int const rows,
    int wt = cols;
    u1 ** rowData;
 
-   MALLOCVAR(icBitmap);
-   if (icBitmap == NULL)
-       pm_error("out of memory");
+   MALLOCVAR_NOFAIL(icBitmap);
 
    if (wt & 3) {
       wt = (wt & ~3) + 4;
    }
    xBytes = wt;
-   MALLOCARRAY(rowData, rows);
-   if (rowData == NULL)
-       pm_error("out of memory");
+   MALLOCARRAY_NOFAIL(rowData, rows);
    icBitmap->xBytes = xBytes;
    icBitmap->data   = rowData;
    icBitmap->size   = xBytes * rows;
@@ -356,9 +411,7 @@ create8Bitmap (pixel ** const pa, int const cols, int const rows,
    for (y=0;y<rows;y++) {
       u1 * row;
 
-      MALLOCARRAY(row, xBytes);
-      if (row == NULL)
-          pm_error("out of memory");
+      MALLOCARRAY_NOFAIL(row, xBytes);
       memset (row, 0, xBytes);
       rowData[rows-y-1] = row;
       /* 
@@ -380,10 +433,7 @@ createInfoHeader(IC_Entry const entry, ICON_bmp const xbmp,
                  ICON_bmp const abmp) {
    IC_InfoHeader ih;
    
-   MALLOCVAR(ih);
-
-   if (ih == NULL)
-       pm_error("out of memory");
+   MALLOCVAR_NOFAIL(ih);
 
    ih->size          = 40;
    ih->width         = entry->width;
@@ -406,13 +456,9 @@ createCleanPalette(void) {
    IC_Palette palette;
    int x;
    
-   MALLOCVAR(palette);
-   if (palette == NULL)
-       pm_error("out of memory");
+   MALLOCVAR_NOFAIL(palette);
 
-   MALLOCARRAY(palette->colors, MAXCOLORS);
-   if (palette->colors == NULL)
-       pm_error("out of memory");
+   MALLOCARRAY_NOFAIL(palette->colors, MAXCOLORS);
    for (x=0;x<MAXCOLORS;x++ ){
       palette->colors[x] = NULL;
    }
@@ -425,9 +471,7 @@ static void
 addColorToPalette(IC_Palette const palette, int const i,
                   int const r, int const g, int const b) {
 
-    MALLOCVAR(palette->colors[i]);
-    if (palette->colors[i] == NULL)
-        pm_error("out of memory");
+    MALLOCVAR_NOFAIL(palette->colors[i]);
 
     palette->colors[i]->red      = r;
     palette->colors[i]->green    = g;
@@ -462,85 +506,170 @@ createBitmap (int const bpp, pixel ** const pa,
 
 
 
-static void 
-addEntryToIcon (MS_Ico const MSIconData, const char * const xorPPM,
-                const char * const andPGM) {
-
-   IC_Entry entry;
-   FILE * xorfile;
-   FILE * andfile;
-   pixel ** xorPPMarray;
-   gray ** andPGMarray;
-   ICON_bmp xorBitmap;
-   ICON_bmp andBitmap;
-   int xorRows, xorCols, andRows, andCols;
-   int bpp, colors, i;
-   int entry_cols;
-   IC_Palette palette = createCleanPalette();
-   colorhist_vector xorChv;
-   colorhash_table  xorCht;
-   colorhash_table  andCht; 
-   
-   pixval xorMaxval;
-   gray andMaxval;
-
-   MALLOCVAR(entry);
-   if (entry == NULL)
-       pm_error("out of memory");
-
-   /*
-    * Read the xor PPM.
-    */
-   xorfile = pm_openr(xorPPM);
-   xorPPMarray = ppm_readppm( xorfile, &xorCols, &xorRows, &xorMaxval );
-   pm_close(xorfile);
-   /*
-    * Since the entry uses 1 byte to hold the width and height of the icon, the
-    * image can't be more than 256 x 256.
-    */
-   if (xorRows > 255 || xorCols > 255) {
-      pm_error("Max size for a icon is 255 x 255 (1 byte fields)\n%s is "
-               "%d x %d", xorPPM, xorCols, xorRows);
-   }
-   
-   if (verbose) pm_message("read PPM: maxval = %d", xorMaxval);
-
+static void
+makePalette(pixel **          const xorPPMarray,
+            int               const xorCols,
+            int               const xorRows,
+            pixval            const xorMaxval,
+            IC_Palette *      const paletteP,
+            colorhash_table * const xorChtP,
+            int *             const colorsP,
+            const char **     const errorP) {
    /*
     * Figure out the colormap and turn it into the appropriate GIF
     * colormap - this code's pretty much straight from ppmtobpm
     */
-   if (verbose) pm_message("computing colormap...");
-   xorChv = ppm_computecolorhist(xorPPMarray, xorCols, xorRows, MAXCOLORS, 
-                                 &colors);
-   if (xorChv == (colorhist_vector) 0)
-     pm_error("%s has too many colors - try doing a 'pnmquant %d'"
-          , xorPPM, MAXCOLORS);
-   if (verbose) pm_message("%d colors found", colors);
+    colorhist_vector xorChv;
+    unsigned int i;
+    int colors;
+    IC_Palette palette = createCleanPalette();
 
-   if (verbose && (xorMaxval > 255))
-       pm_message("maxval is not 255 - automatically rescaling colors");
-   for (i = 0; i < colors; ++i)
-     {
-    if (xorMaxval == 255)
-      {
-         addColorToPalette(palette,i,
-                   PPM_GETR(xorChv[i].color),
-                   PPM_GETG(xorChv[i].color),
-                   PPM_GETB(xorChv[i].color));
-      }
-    else
-      {
-         addColorToPalette(palette,i,
-                   PPM_GETR(xorChv[i].color) * 255 / xorMaxval,
-                   PPM_GETG(xorChv[i].color) * 255 / xorMaxval,
-                   PPM_GETB(xorChv[i].color) * 255 / xorMaxval);
-      }
-     }
+    if (verbose) pm_message("computing colormap...");
+    xorChv = ppm_computecolorhist(xorPPMarray, xorCols, xorRows, MAXCOLORS, 
+                                  &colors);
+    if (xorChv == NULL)
+        asprintfN(errorP,
+                  "image has too many colors - try doing a 'pnmquant %d'",
+                  MAXCOLORS);
+    else {
+        *errorP = NULL;
+
+        if (verbose) pm_message("%d colors found", colors);
+        
+        if (verbose && (xorMaxval > 255))
+            pm_message("maxval is not 255 - automatically rescaling colors");
+        for (i = 0; i < colors; ++i) {
+            if (xorMaxval == 255) {
+                addColorToPalette(palette,i,
+                                  PPM_GETR(xorChv[i].color),
+                                  PPM_GETG(xorChv[i].color),
+                                  PPM_GETB(xorChv[i].color));
+            } else {
+                addColorToPalette(palette,i,
+                                  PPM_GETR(xorChv[i].color) * 255 / xorMaxval,
+                                  PPM_GETG(xorChv[i].color) * 255 / xorMaxval,
+                                  PPM_GETB(xorChv[i].color) * 255 / xorMaxval);
+            }
+        }
+        
+        /* And make a hash table for fast lookup. */
+        *xorChtP = ppm_colorhisttocolorhash(xorChv, colors);
+        
+        ppm_freecolorhist(xorChv);
+        
+        *paletteP = palette;
+        *colorsP = colors;
+    }
+}
+
+
+
+static void
+getOrFakeAndMap(const char *      const andPgmFname,
+                int               const xorCols,
+                int               const xorRows,
+                gray ***          const andPGMarrayP,
+                pixval *          const andMaxvalP,
+                colorhash_table * const andChtP,
+                const char **     const errorP) {
+
+    int andRows, andCols;
+    
+    if (!andPgmFname) {
+        /* He's not supplying a bitmap for 'and'.  Fake the bitmap. */
+        *andPGMarrayP = NULL;
+        *andMaxvalP   = 1;
+        *andChtP      = NULL;
+        *errorP       = NULL;
+    } else {
+        FILE * andfile;
+        andfile = pm_openr(andPgmFname);
+        *andPGMarrayP = pgm_readpgm(andfile, &andCols, &andRows, andMaxvalP);
+        pm_close(andfile);
+
+        if ((andCols != xorCols) || (andRows != xorRows)) {
+            asprintfN(errorP,
+                      "And mask and image have different dimensions "
+                     "(%d x %d vs %d x %d).  Aborting.",
+                     andCols, xorCols, andRows, xorRows);
+        } else
+            *errorP = NULL;
+    }
+}
+
+
+
+static void
+blackenTransparentAreas(pixel ** const xorPPMarray,
+                        int      const cols,
+                        int      const rows,
+                        gray **  const andPGMarray,
+                        pixval   const andMaxval) {
+
+    unsigned int row;
+
+    if (verbose) pm_message("Setting transparent pixels to black");
+
+    for (row = 0; row < rows; ++row) {
+        unsigned int col;
+        for (col = 0; col < cols; ++col) {
+            if (andPGMarray[row][col] < andMaxval)
+                /* It's not opaque here; make it black */
+                PPM_ASSIGN(xorPPMarray[row][col], 0, 0, 0);
+        }
+    }
+}
+
+
+
+static void 
+addEntryToIcon(MS_Ico       const MSIconData, 
+               const char * const xorPpmFname,
+               const char * const andPgmFname,
+               bool         const trueTransparent) {
+
+    IC_Entry entry;
+    FILE * xorfile;
+    pixel ** xorPPMarray;
+    gray ** andPGMarray;
+    ICON_bmp xorBitmap;
+    ICON_bmp andBitmap;
+    int rows, cols;
+    int bpp, colors;
+    int entry_cols;
+    IC_Palette palette;
+    colorhash_table  xorCht;
+    colorhash_table  andCht; 
+    const char * error;
    
-   /* And make a hash table for fast lookup. */
-   xorCht = ppm_colorhisttocolorhash(xorChv, colors);
-   ppm_freecolorhist(xorChv);
+    pixval xorMaxval;
+    gray andMaxval;
+
+    MALLOCVAR_NOFAIL(entry);
+
+   /*
+    * Read the xor PPM.
+    */
+    xorfile = pm_openr(xorPpmFname);
+    xorPPMarray = ppm_readppm(xorfile, &cols, &rows, &xorMaxval);
+    pm_close(xorfile);
+    /*
+    * Since the entry uses 1 byte to hold the width and height of the icon, the
+    * image can't be more than 256 x 256.
+    */
+    if (rows > 255 || cols > 255) {
+        pm_error("Max size for a icon is 255 x 255 (1 byte fields).  "
+                 "%s is %d x %d", xorPpmFname, cols, rows);
+    }
    
+    if (verbose) pm_message("read PPM: %dw x %dh, maxval = %d", 
+                            cols, rows, xorMaxval);
+
+    makePalette(xorPPMarray, cols, rows, xorMaxval, 
+                &palette, &xorCht, &colors, &error);
+
+    if (error)
+        pm_error("Unable to make palette for '%s'.  %s", xorPpmFname, error);
    /*
     * All the icons I found seemed to pad the palette to the max entries
     * for that bitdepth.
@@ -548,77 +677,70 @@ addEntryToIcon (MS_Ico const MSIconData, const char * const xorPPM,
     * The spec indicates this isn't neccessary, but I'll follow this behaviour
     * just in case.
     */
-   if (colors < 3) {
-      bpp = 1;
-      entry_cols = 2;
-   } else if (colors < 17) {
-      bpp = 4;
-      entry_cols = 16;
-   } else {
-      bpp = 8;
-      entry_cols = 256;
-   }
-   if (!strlen (andPGM)) {
-      /* He's not supplying a bitmap for 'and'.  Fake the bitmap. */
-      andPGMarray = NULL;
-      andCols = xorCols;
-      andRows = xorRows;
-      andMaxval = 1;
-      andCht  = NULL;
+    if (colors < 3) {
+        bpp = 1;
+        entry_cols = 2;
+    } else if (colors < 17) {
+        bpp = 4;
+        entry_cols = 16;
+    } else {
+        bpp = 8;
+        entry_cols = 256;
+    }
 
-   } else {
-      andfile = pm_openr(andPGM);
-      andPGMarray = pgm_readpgm( andfile, &andCols, &andRows, &andMaxval );
-      pm_close(andfile);
+    getOrFakeAndMap(andPgmFname, cols, rows,
+                    &andPGMarray, &andMaxval, &andCht, &error);
+    if (error)
+        pm_error("Error in and map for '%s'.  %s", xorPpmFname, error);
 
-      if ((andCols != xorCols) || (andRows != xorRows)) {
-          pm_error("%s and %s have different dimensions.\nAborting.\n",
-                   xorPPM, andPGM);
-      }
-   }
-   if (verbose) pm_message ("Dimensions of ppms %d, %d\n",xorCols,xorRows);
-   xorBitmap = createBitmap(bpp,xorPPMarray,xorCols,xorRows,xorCht);
-   andBitmap = createAndBitmap(andPGMarray, andCols, andRows, andMaxval);
-   /*
-    * Fill in the entry data fields.
+    if (andPGMarray && trueTransparent)
+        blackenTransparentAreas(xorPPMarray, cols, rows, 
+                                andPGMarray, andMaxval);
+
+    xorBitmap = createBitmap(bpp, xorPPMarray, cols, rows, xorCht);
+    andBitmap = createAndBitmap(andPGMarray, cols, rows, andMaxval);
+    /*
+     * Fill in the entry data fields.
     */
-   entry->width         = xorCols;
-   entry->height        = xorRows;
-   entry->color_count   = entry_cols;
-   entry->reserved      = 0;
-   entry->planes        = 1;
-   /* 
+    entry->width         = cols;
+    entry->height        = rows;
+    entry->color_count   = entry_cols;
+    entry->reserved      = 0;
+    entry->planes        = 1;
+    /* 
     * all the icons I looked at ignored this value...
     */
-   entry->bitcount      = bpp;
-   entry->ih            = createInfoHeader(entry,xorBitmap,andBitmap);
-   entry->colors        = palette->colors;
-   entry->size_in_bytes = 
-       xorBitmap->size + andBitmap->size + 40 + (4 * entry->color_count);
-   if (verbose) 
-       pm_message ("entry->size_in_bytes = %d + %d + %d = %d\n",
+    entry->bitcount      = bpp;
+    entry->ih            = createInfoHeader(entry, xorBitmap, andBitmap);
+    entry->colors        = palette->colors;
+    entry->size_in_bytes = 
+        xorBitmap->size + andBitmap->size + 40 + (4 * entry->color_count);
+    if (verbose) 
+        pm_message("entry->size_in_bytes = %d + %d + %d = %d",
                    xorBitmap->size ,andBitmap->size, 
                    40, entry->size_in_bytes );
-   /*
+    /*
     * We don't know the offset ATM, set to 0 for now.
     * Have to calculate this at the end.
     */
-   entry->file_offset   = 0;
-   entry->xorBitmapOut  = xorBitmap->data;
-   entry->andBitmapOut  = andBitmap->data;
-   entry->xBytesXor     = xorBitmap->xBytes;
-   entry->xBytesAnd     = andBitmap->xBytes;  
-   /*
+    entry->file_offset   = 0;
+    entry->xorBitmapOut  = xorBitmap->data;
+    entry->andBitmapOut  = andBitmap->data;
+    entry->xBytesXor     = xorBitmap->xBytes;
+    entry->xBytesAnd     = andBitmap->xBytes;  
+    /*
     * Add the entry to the entries array.
     */
-   MSIconData->count++;
-   /* 
+    MSIconData->count++;
+    /* 
     * Perhaps I should use something that allocs a decent amount at start...
     */
-   MSIconData->entries = 
-       realloc (MSIconData->entries, MSIconData->count * sizeof(IC_Entry *));
-   MSIconData->entries[MSIconData->count-1] = entry;
+    MSIconData->entries = 
+        realloc (MSIconData->entries, MSIconData->count * sizeof(IC_Entry *));
+    MSIconData->entries[MSIconData->count-1] = entry;
 }
+
+
 
 static void 
 writeIC_Entry (IC_Entry const entry) {
@@ -686,104 +808,62 @@ writeBitmap(u1 ** const bitmap, int const xBytes, int const height) {
 
 
 static void 
-writeMS_Ico (MS_Ico const MSIconData, char * const outFname) {
-   int x,y;
-   if (!strcmp(outfname,"-")) {
-      ofp = stdout;
-   } else if (!(ofp = fopen (outfname,"wb"))) {
-      pm_error ("Failed to open file %s for writing.\n",outfname);
-   }
+writeMS_Ico(MS_Ico       const MSIconData, 
+            const char * const outFname) {
+    int x,y;
+   
+    ofp = pm_openw(outFname);
 
-   writeU2(MSIconData->reserved);
-   writeU2(MSIconData->type);
-   writeU2(MSIconData->count);
-   for (x=0;x<MSIconData->count;x++) writeIC_Entry(MSIconData->entries[x]);
-   for (x=0;x<MSIconData->count;x++) {
-      writeIC_InfoHeader(MSIconData->entries[x]->ih);
-      for (y=0;y<(MSIconData->entries[x]->color_count);y++) {
-     writeIC_Color(MSIconData->entries[x]->colors[y]);
-      }
-      if (verbose) pm_message("writing xor bitmap\n");
-      writeBitmap(MSIconData->entries[x]->xorBitmapOut,
-                  MSIconData->entries[x]->xBytesXor,
-                  MSIconData->entries[x]->height);
-      if (verbose) pm_message("writing and bitmap\n");
-      writeBitmap(MSIconData->entries[x]->andBitmapOut,
-                  MSIconData->entries[x]->xBytesAnd,
-                  MSIconData->entries[x]->height);
-   }
-   fclose (ofp);
+    writeU2(MSIconData->reserved);
+    writeU2(MSIconData->type);
+    writeU2(MSIconData->count);
+    for (x=0;x<MSIconData->count;x++) writeIC_Entry(MSIconData->entries[x]);
+    for (x=0;x<MSIconData->count;x++) {
+        writeIC_InfoHeader(MSIconData->entries[x]->ih);
+        for (y=0;y<(MSIconData->entries[x]->color_count);y++) {
+            writeIC_Color(MSIconData->entries[x]->colors[y]);
+        }
+        if (verbose) pm_message("writing xor bitmap");
+        writeBitmap(MSIconData->entries[x]->xorBitmapOut,
+                    MSIconData->entries[x]->xBytesXor,
+                    MSIconData->entries[x]->height);
+        if (verbose) pm_message("writing and bitmap");
+        writeBitmap(MSIconData->entries[x]->andBitmapOut,
+                    MSIconData->entries[x]->xBytesAnd,
+                    MSIconData->entries[x]->height);
+    }
+    fclose(ofp);
 }
 
 
 
 int 
 main(int argc, char ** argv) {
-    MS_Ico MSIconData = createIconFile();
-    int iconOn = 1;
-    int argn;
-    int offset;
-   
-    ppm_init ( &argc, argv);
-    /*
-     * Parse command line arguments.
-     */
-    argn = 1;
-    while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
-        if (pm_keymatch(argv[argn], "-verbose", 2))
-            verbose++;
-        else if (pm_keymatch(argv[argn], "-andpgms", 2) 
-                 || pm_keymatch(argv[argn], "-andppms", 2)) {
-            readAndMaps++;
-        }
-        else if (pm_keymatch(argv[argn], "-output", 2)) {
-            if (argc - argn > 1) {
-                outfname = argv[argn+1];
-                argn++;
-            } else {
-                pm_error ("-output must be supplied a filename");
-            }
-        }
-        else pm_error("Invalid option '%s'", argv[argn]);
-        ++argn;
-    }
-   
-    if (argn < argc) {
-        /*
-         * If there's cmd line args left over, fine. 
-         * Use them later.
-         */
-    } else {
-        ifp = stdin;
-        infname = "noname";
-        readFromStdin++;
-    }
 
+    struct cmdlineInfo cmdline;
+
+    MS_Ico const MSIconDataP = createIconFile();
+    unsigned int iconIndex;
+    unsigned int offset;
    
-    if (readFromStdin) {
-        addEntryToIcon(MSIconData, "-", "");
-        if (verbose) pm_message ("Added entry from stdin.\n");
-    } else {
-        /*
-         * If we're not using fake and maps, then we skip 1 each time.
-         */
-        for ( iconOn = argn; 
-              iconOn < argc ; 
-              iconOn += (readAndMaps ? 2 : 1) ) {
-            const char * xorPPM;
-            const char * andPPM;
-            xorPPM = argv[iconOn];
-            andPPM = (readAndMaps ? argv[iconOn+1] : "");
-            addEntryToIcon(MSIconData, xorPPM, andPPM);
-        }
+    ppm_init (&argc, argv);
+
+    parseCommandLine(argc, argv, &cmdline);
+
+    verbose = cmdline.verbose;
+
+    for (iconIndex = 0; iconIndex < cmdline.iconCount; ++iconIndex) {
+        addEntryToIcon(MSIconDataP, cmdline.inputFilespec[iconIndex],
+                       cmdline.andpgmFilespec[iconIndex], 
+                       cmdline.truetransparent);
     }
     /*
      * Now we have to go through and calculate the offsets.
      * The first infoheader starts at 6 + count*16 bytes.
      */
-    offset = (MSIconData->count * 16) + 6;
-    for ( iconOn = 0; iconOn < MSIconData->count; iconOn++ ) {
-        IC_Entry entry = MSIconData->entries[iconOn];
+    offset = (MSIconDataP->count * 16) + 6;
+    for (iconIndex = 0; iconIndex < MSIconDataP->count; ++iconIndex) {
+        IC_Entry entry = MSIconDataP->entries[iconIndex];
         entry->file_offset = offset;
         /* 
          * Increase the offset by the size of this offset & data.
@@ -794,6 +874,11 @@ main(int argc, char ** argv) {
     /*
      * And now, we have to actually SAVE the .ico!
      */
-    writeMS_Ico(MSIconData,argv[argc-1]);
+    writeMS_Ico(MSIconDataP, cmdline.output);
+
+    free(cmdline.inputFilespec);
+    free(cmdline.andpgmFilespec);
+
     return 0;
 }
+

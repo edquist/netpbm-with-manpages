@@ -37,9 +37,11 @@ ifneq ($(URTLIB),NONE)
   endif
 endif
 
-PORTBINARIES =  bmptopnm fitstopnm gemtopnm giftopnm hdifftopam \
-		pamtohdiff pamtohtmltbl pamtopnm pamtouil \
-		pbmtopgm pgmtopbm pgmtoppm ppmtopgm pnmtoddif pnmtofits \
+PORTBINARIES =  bmptopnm fitstopnm gemtopnm giftopnm hdifftopam infotopam \
+		pamtodjvurle \
+		pamtohdiff pamtohtmltbl pamtopfm pamtopnm pamtouil \
+		pbmtopgm pfmtopam \
+	        pgmtopbm pgmtoppm ppmtopgm pnmtoddif pnmtofits \
 		pnmtopclxl pnmtoplainpnm pnmtops \
 		pnmtosgi pnmtosir pamtotga pnmtoxwd pstopnm \
 		sgitopnm sirtopnm xwdtopnm zeisstopnm
@@ -92,7 +94,7 @@ endif
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h pam.h \
 	shhopt.h nstring.h bmp.h tga.h bitio.h ppmcmap.h pammap.h colorname.h \
-	mallocvar.h
+	mallocvar.h pm_gamma.h
 
 include $(SRCDIR)/Makefile.common
 
@@ -124,8 +126,8 @@ jpegtopnm: %: %.o jpegdatasource.o exif.o $(NETPBMLIB) $(LIBOPT)
 
 pnmtojpeg: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
-	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIB)` $(LDLIBS) \
-	   $(RPATH) $(LADD)
+	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIB)` \
+	  $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD)
 
 # If URTLIB is BUNDLED_URTLIB, then we're responsible for building it, which
 # means it needs to be a dependency:
@@ -135,12 +137,12 @@ endif
 
 rletopnm pnmtorle: %: %.o $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
-	  `$(LIBOPT) $(NETPBMLIB) $(URTLIB)` $(LDLIBS) \
+	  `$(LIBOPT) $(NETPBMLIB) $(URTLIB)` $(MATHLIB) $(LDLIBS) \
 	   $(RPATH) $(LADD)
 
 pnmtorast rasttopnm: %: %.o rast.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o rast.o \
-	  `$(LIBOPT) $(NETPBMLIB)` $(LDLIBS) \
+	  `$(LIBOPT) $(NETPBMLIB)` $(MATHLIB) $(LDLIBS) \
 	   $(RPATH) $(LADD)
 
 install.bin: install.bin.local

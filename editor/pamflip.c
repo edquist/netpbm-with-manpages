@@ -363,11 +363,21 @@ transformRowByRow(struct pam *       const inpamP,
 
 
 static void __inline__
-transformPoint( int const col, int const newcols,
-                int const row, int const newrows, 
-                struct xformMatrix const xform, 
-                int * const newcolP, int * const newrowP ) {
-    /* Transform a point:
+transformPoint(int                const col, 
+               int                const newcols,
+               int                const row, 
+               int                const newrows, 
+               struct xformMatrix const xform, 
+               int *              const newcolP, 
+               int *              const newrowP ) {
+/*----------------------------------------------------------------------------
+   Compute the location in the output of a pixel that is at row 'row',
+   column 'col' in the input.  Assume the output image is 'newcols' by
+   'newrows' and the transformation is as described by 'xform'.
+
+   Return the output image location of the pixel as *newcolP and *newrowP.
+-----------------------------------------------------------------------------*/
+    /* The transformation is:
     **
     **            [ a b 0 ]
     **  [ x y 1 ] [ c d 0 ] = [ x2 y2 1 ]
@@ -405,19 +415,19 @@ optimalSegmentSize(struct xformMatrix  const xform,
     unsigned int segmentSize;
 
     if (xform.b == 0)
-        segmentSize = UINT_MAX;
+        segmentSize = pam.width;
     else {
         unsigned int const otherNeeds = 200*1024;
             /* A wild guess at how much real memory is needed by the program
                for purposes other than the output tuple array.
             */
         if (otherNeeds > availableMemory)
-            segmentSize = UINT_MAX;  /* Can't prevent thrashing */
+            segmentSize = pam.width;  /* Can't prevent thrashing */
         else {
             unsigned int const availablePages = 
                 (availableMemory - otherNeeds) / pageSize;
             if (availablePages <= 1)
-                segmentSize = UINT_MAX; /* Can't prevent thrashing */
+                segmentSize = pam.width; /* Can't prevent thrashing */
             else {
                 unsigned int const bytesPerRow = 
                     pam.width * pam.depth * pam.bytes_per_sample;
@@ -593,18 +603,6 @@ main(int argc, char * argv[]) {
             pm_message("Transforming row by row");
         transformRowByRow(&inpam, &outpam, xform);
 	} else {
-        unsigned int const segmentSize = 
-            optimalSegmentSize(xform, outpam, 
-                               cmdline.availableMemory, cmdline.pageSize);
-    
-        if (cmdline.verbose) {
-            if (segmentSize < outpam.width)
-                pm_message("Transforming %u columns of %u total at a time", 
-                           segmentSize, outpam.width);
-            else
-                pm_message("Transforming entire image at once");
-        }
-
         /* Generic case.  Read in the image a line at a time and transform
            it into an in-memory array.
         */
@@ -612,9 +610,24 @@ main(int argc, char * argv[]) {
         case PBM_TYPE: 
             transformPbm(&inpam, &outpam, xform);
             break;
-        default:
-            transformNonPbm(&inpam, &outpam, xform, segmentSize, 
-                            cmdline.verbose);
+        default: {
+                unsigned int const segmentSize = 
+                    optimalSegmentSize(xform, outpam, 
+                                       cmdline.availableMemory, 
+                                       cmdline.pageSize);
+                
+                if (cmdline.verbose) {
+                    if (segmentSize < outpam.width)
+                        pm_message("Transforming %u columns of %u total "
+                                   "at a time", 
+                                   segmentSize, outpam.width);
+                    else
+                        pm_message("Transforming entire image at once");
+                }
+
+                transformNonPbm(&inpam, &outpam, xform, segmentSize, 
+                                cmdline.verbose);
+            }
             break;
         }
 	}
