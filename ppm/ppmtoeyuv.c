@@ -2,25 +2,25 @@
    mpeg-encode-1.5b-src under the name ppmtoeyuv.c on March 30, 2000.  
    The file was dated January 19, 1995.  
 
-   This program does not use the netpbm libraries.  If any work is
-   ever done on it (or, more to the point, any interest ever expressed
-   in it), it should be converted to do so instead of writing the ppm
-   output natively.
-
    Bryan changed the program to take an argument as the input filename
    and fixed a crash when the input image has an odd number of rows or 
    columns.
 
+   Then Bryan updated the program on March 15, 2001 to use the Netpbm
+   libraries to read the PPM input and handle multi-image PPM files
+   and arbitrary maxvals.
+
    There was no attached documentation except for this:  Encoder/Berkeley
    YUV format is merely the concatenation of Y, U, and V data in order.
-   Compare with Abekda YUV, which interlaces Y, U, and V data.
+   Compare with Abekda YUV, which interlaces Y, U, and V data. 
+
+   Future enhancement: It may be useful to have an option to do the
+   calculations without multiplication tables to save memory at the
+   expense of execution speed for large maxvals.  Actually, a large
+   maxval without a lot of colors might actually make the tables
+   slower.
+
 */
-/*===========================================================================*
- * ppm2eyuv.c								     *
- *									     *
- *	program to convert ppm file to yuv file				     *
- *									     *
- *===========================================================================*/
 
 /*
  * Copyright (c) 1995 The Regents of the University of California.
@@ -63,174 +63,103 @@
 
 #include "ppm.h"
 
-#define _ANSI_ARGS_(x)   x
-#define CONST const
-#define VARARGS ()
-
-
 typedef	unsigned char uint8;
-typedef char int8;
-typedef int boolean;
-#define TRUE 1
-#define FALSE 0
+
+/* Multiplication tables */
+
+#define YUVMAXVAL 255
+#define HALFYUVMAXVAL 128
+/* multXXX are multiplication tables used in RGB-YCC calculations for 
+   speed.  mult299[x] is x * .299, scaled to a maxval of 255.  These
+   are malloc'ed and essentially constant.
+
+   We use these tables because it is much faster to do a
+   multiplication once for each possible sample value than once for
+   each pixel in the image.  
+*/
+static float *mult299, *mult587, *mult114;
+static float *mult16874, *mult33126, *mult5;
+static float *mult41869, *mult08131;
+
+static __inline__ float
+luminance(const pixel p) {
+    return mult299[PPM_GETR(p)]
+        + mult587[PPM_GETG(p)] 
+        + mult114[PPM_GETB(p)]
+        ;
+}
+
+static __inline__ float
+chrominance_red(const pixel p) {
+    return mult5[PPM_GETR(p)] 
+        + mult41869[PPM_GETG(p)]
+        + mult08131[PPM_GETB(p)]
+        ;
+}
+
+static __inline__ float
+chrominance_blue(const pixel p) {
+    return mult16874[PPM_GETR(p)] 
+        + mult33126[PPM_GETG(p)]
+        + mult5[PPM_GETB(p)]
+        ;
+}
 
 
-int	    height, width;
-uint8   **ppm_data;
-uint8 **orig_y, **orig_cr, **orig_cb;
 
+static void
+create_multiplication_tables(const pixval maxval) {
 
-/*===============================*
- * INTERNAL PROCEDURE prototypes *
- *===============================*/
+    int index;
 
-static int  ReadNextInteger _ANSI_ARGS_((FILE *fpointer));
-static boolean	ReadPPM _ANSI_ARGS_((FILE *fpointer));
-static void WriteYUV _ANSI_ARGS_((FILE *fpointer));
-static void PPMtoYUV _ANSI_ARGS_((void));
+    mult299   = (float *) malloc(sizeof(float) * (maxval+1));
+    mult587   = (float *) malloc(sizeof(float) * (maxval+1));
+    mult114   = (float *) malloc(sizeof(float) * (maxval+1));
+    mult16874 = (float *) malloc(sizeof(float) * (maxval+1));
+    mult33126 = (float *) malloc(sizeof(float) * (maxval+1));
+    mult5     = (float *) malloc(sizeof(float) * (maxval+1));
+    mult41869 = (float *) malloc(sizeof(float) * (maxval+1));
+    mult08131 = (float *) malloc(sizeof(float) * (maxval+1));
 
-
-int
-main(int argc, char **argv)
-{
-    const char *input_filename;  /* NULL for stdin */
-    FILE * input_file;
-
-    ppm_init(&argc, argv);
-
-    if (argc > 2) {
-        fprintf(stderr, "ppmtoeyuv takes either one argument --\n"
-                "the input filename -- or no arguments (input is stdin)\n");
-        exit(1);
-    } else if (argc == 2)
-        input_filename = argv[1];
-    else input_filename = NULL;
-
-    if (input_filename == NULL) input_file = stdin;
-    else {
-        input_file = fopen(input_filename, "rb");
-        if (input_file == NULL) {
-            fprintf(stderr, 
-                    "ppmtoeyuv: Cannot open input file '%s'.\n", 
-                    input_filename);
-            exit(1);
+    if (maxval == YUVMAXVAL) {
+        /* fast path */
+        for ( index = 0; index <= maxval; index++ ) {
+            mult299[index]   =  0.29900*index;
+            mult587[index]   =  0.58700*index;
+            mult114[index]   =  0.11400*index;
+            mult5[index]     =  0.50000*index;
+            mult41869[index] = -0.41869*index;
+            mult08131[index] = -0.08131*index;
+            mult16874[index] = -0.16874*index;
+            mult33126[index] = -0.33126*index;
         }
+    } else {
+        for ( index = 0; index <= maxval; index++ ) {
+            mult299[index]   =  0.29900*index*(maxval/YUVMAXVAL);
+            mult587[index]   =  0.58700*index*(maxval/YUVMAXVAL);
+            mult114[index]   =  0.11400*index*(maxval/YUVMAXVAL);
+            mult5[index]     =  0.50000*index*(maxval/YUVMAXVAL);
+            mult41869[index] = -0.41869*index*(maxval/YUVMAXVAL);
+            mult08131[index] = -0.08131*index*(maxval/YUVMAXVAL);
+            mult16874[index] = -0.16874*index*(maxval/YUVMAXVAL);
+            mult33126[index] = -0.33126*index*(maxval/YUVMAXVAL);
+        }
+        
     }
-
-    if ( ! ReadPPM(input_file) )
-    {
-	fprintf(stderr, "ppmtoeyuv: Error reading PPM input file!!!\n");
-	exit(1);
-    }
-
-    if (height % 2 != 0) {
-        fprintf(stderr, 
-                "ppmtoeyuv: Input image has odd number of rows.  The bottom \n"
-                "row shall be omitted from the output.\n");
-    }
-
-    PPMtoYUV();
-    if (input_filename != NULL) 
-        fclose(input_file);
-
-    WriteYUV(stdout);
-
-    return 0;
 }
 
 
-static boolean	ReadPPM(FILE *fpointer)
-{
-    char    input[256];
-    uint8   junk[4096];
-    register int y;
-    int  maxVal;
 
-    if ( fread(input, sizeof(char), 2, fpointer) != 2 )
-	return FALSE;
-
-    if ( strncmp(input, "P6", 2) != 0 )	    /* magic number */
-	return FALSE;
-
-    width = ReadNextInteger(fpointer);
-    if ( width == -1 )
-        return FALSE;
-
-    height = ReadNextInteger(fpointer);
-    if ( height == -1 )
-	return FALSE;
-
-    maxVal = ReadNextInteger(fpointer);
-    if ( maxVal == -1 )
-	return FALSE;
-
-    if ( maxVal != 255 )
-    {
-	fprintf(stdout, "MAXVAL != 255!!!  Exiting!\n");
-	fprintf(stdout, "MAXVAL war %d\n",maxVal);
-	exit(1);
-    }
-
-    ppm_data = (uint8 **) malloc(sizeof(uint8 *) * height);
-
-    for ( y = 0; y < height; y++ )
-    {
-        ppm_data[y] = (uint8 *) malloc(3*sizeof(uint8) * width);
-    }
-
-    for ( y = 0; y < height; y++ )
-    {
-	fread(ppm_data[y], sizeof(char), 3*width, fpointer);
-
-	/* read the leftover stuff on the right side */
-	fread(junk, sizeof(char), 3*(width-width), fpointer);
-    }
-
-    return TRUE;
-}
-
-
-/*=====================*
- * INTERNAL PROCEDURES *
- *=====================*/
-
-static int	ReadNextInteger(FILE *fpointer)
-{
-    char    input[256];
-    int	    index;
-
-    /* skip whitespace */
-    while ( fgets(input, 2, fpointer) != NULL ) 
-    {
-	if ( isspace(input[0]) )
-	    continue;
-
-	if ( input[0]=='#' )	
-	/* read the comment lines from # to \n */
-	   {
-	      while ( fgets(input, 2, fpointer) != NULL )
-	       {
-		if(input[0]=='\n') 
-			break;
-	        }
-	     continue;
-	    }
-
-
-	/* read rest of integer */
-	index = 1;
-	while ( fgets(&input[index], 2, fpointer) != NULL )
-	{
-	    if ( isspace(input[index]) )
-		break;
-	    index++;
-	}
-	input[index] = '\0';
-
-	return atoi(input);
-    }
-
-    return -1;	    /* end of file reached */
+static void
+free_multiplication_tables(void) {
+    free(mult299   );
+    free(mult587   );
+    free(mult114   );
+    free(mult16874 );
+    free(mult33126 );
+    free(mult5     );
+    free(mult41869 );
+    free(mult08131 );
 }
 
 
@@ -248,124 +177,85 @@ static int	ReadNextInteger(FILE *fpointer)
  *
  * This function processes the input file in 4 pixel squares.  If the
  * Image does not have an even number of rows and columns, the rightmost
- * column or the bottom row gets ignored.
+ * column or the bottom row gets ignored and output has one fewer row
+ * or column than the input. 
  *
  *===========================================================================*/
-void PPMtoYUV()
+static void 
+PPMtoYUV(pixel ** const ppm_image, const int width, const int height,
+         uint8 *** const orig_yP, 
+         uint8 *** const orig_crP, 
+         uint8 *** const orig_cbP)
 {
-    register int x, y;
-    register uint8 *dy0, *dy1;
-    register uint8 *dcr, *dcb;
-    register int cdivisor;
-    static boolean  first = TRUE;
-    static float  mult299[1024], mult587[1024], mult114[1024];
-    static float  mult16874[1024], mult33126[1024], mult5[1024];
-    static float mult41869[1024], mult08131[1024];
+    int y;
+    uint8 ** orig_y;
+    uint8 ** orig_cr;
+    uint8 ** orig_cb;
 
-    if ( first )
-    {
-        register int index;
-        register int maxValue;
-
-        maxValue = 255;
-
-        for ( index = 0; index <= maxValue; index++ )
-        {
-            mult299[index] = index*0.29900;
-            mult587[index] = index*0.58700;
-            mult114[index] = index*0.11400;
-            mult16874[index] = -0.16874*index;
-            mult33126[index] = -0.33126*index;
-            mult5[index] = index*0.50000;
-            mult41869[index] = -0.41869*index;
-            mult08131[index] = -0.08131*index;
-        }
-	
-        first = FALSE;
-    }
-
-    orig_y = (uint8 **) malloc(sizeof(uint8 *) * height);
+    *orig_yP = (uint8 **) malloc(sizeof(uint8 *) * height);
+    orig_y = *orig_yP;
     for (y = 0; y < height; y++) {
         orig_y[y] = (uint8 *) malloc(sizeof(uint8) * width);
     }
 
-    orig_cr = (uint8 **) malloc(sizeof(int8 *) * height / 2);
+    *orig_crP = (uint8 **) malloc(sizeof(uint8 *) * height / 2);
+    orig_cr = *orig_crP;
     for (y = 0; y < height / 2; y++) {
-        orig_cr[y] = (uint8 *) malloc(sizeof(int8) * width / 2);
+        orig_cr[y] = (uint8 *) malloc(sizeof(uint8) * width / 2);
     }
 
-    orig_cb = (uint8 **) malloc(sizeof(int8 *) * height / 2);
+    *orig_cbP = (uint8 **) malloc(sizeof(uint8 *) * height / 2);
+    orig_cb = *orig_cbP;
     for (y = 0; y < height / 2; y++) {
-        orig_cb[y] = (uint8 *) malloc(sizeof(int8) * width / 2);
+        orig_cb[y] = (uint8 *) malloc(sizeof(uint8) * width / 2);
     }
-
-    /* assume ydivisor = 1, so cdivisor = 4 */
-    cdivisor = 4;
 
     for (y = 0; y + 1 < height; y += 2)
     {
-        uint8 *src0, *src1;
+        uint8 *dy0, *dy1;
+        uint8 *dcr, *dcb;
+        const pixel *src0, *src1;
           /* Pair of contiguous rows of the ppm input image we are
              converting */
+        int x;
 
-        src0 = ppm_data[y];
-        src1 = ppm_data[y + 1];
+        src0 = ppm_image[y];
+        src1 = ppm_image[y + 1];
 
         dy0 = orig_y[y];
         dy1 = orig_y[y + 1];
         dcr = orig_cr[y / 2];
         dcb = orig_cb[y / 2];
 
-        for ( x = 0; x + 1 < width; x += 2, dy0 += 2, dy1 += 2, dcr++,
-                  dcb++, src0 += 6, src1 += 6)
-        {
-            dy0[0] = (mult299[src0[0]] +
-                      mult587[src0[1]] +
-                      mult114[src0[2]]);
+        for ( x = 0; x + 1 < width; x += 2) {
+            dy0[x] = luminance(src0[x]);
+            dy1[x] = luminance(src1[x]);
 
-            dy1[0] = (mult299[src1[0]] +
-                      mult587[src1[1]] +
-                      mult114[src1[2]]);
+            dy0[x+1] = luminance(src0[x+1]);
+            dy1[x+1] = luminance(src1[x+1]);
 
-            dy0[1] = (mult299[src0[3]] +
-                      mult587[src0[4]] +
-                      mult114[src0[5]]);
+            dcr[x/2] = ((
+                chrominance_red(src0[x]) +
+                chrominance_red(src1[x]) +
+                chrominance_red(src0[x+1]) +
+                chrominance_red(src1[x+1]) 
+                ) / 4) + HALFYUVMAXVAL;
 
-            dy1[1] = (mult299[src1[3]] +
-                      mult587[src1[4]] +
-                      mult114[src1[5]]);
-
-            *dcb = ((mult16874[src0[0]] +
-                     mult33126[src0[1]] +
-                     mult5[src0[2]] +
-                     mult16874[src1[0]] +
-                     mult33126[src1[1]] +
-                     mult5[src1[2]] +
-                     mult16874[src0[3]] +
-                     mult33126[src0[4]] +
-                     mult5[src0[5]] +
-                     mult16874[src1[3]] +
-                     mult33126[src1[4]] +
-                     mult5[src1[5]]) / cdivisor) + 128;
-
-            *dcr = ((mult5[src0[0]] +
-                     mult41869[src0[1]] +
-                     mult08131[src0[2]] +
-                     mult5[src1[0]] +
-                     mult41869[src1[1]] +
-                     mult08131[src1[2]] +
-                     mult5[src0[3]] +
-                     mult41869[src0[4]] +
-                     mult08131[src0[5]] +
-                     mult5[src1[3]] +
-                     mult41869[src1[4]] +
-                     mult08131[src1[5]]) / cdivisor) + 128;
+            dcb[x/2] = ((
+                chrominance_blue(src0[x]) +
+                chrominance_blue(src1[x]) +
+                chrominance_blue(src0[x+1]) +
+                chrominance_blue(src1[x+1]) 
+                ) / 4) + HALFYUVMAXVAL;
         }
     }
 }
 
 
-static void WriteYUV(FILE *fpointer)
+
+static void 
+WriteYUV(FILE *fpointer, const int width, const int height,
+         uint8 ** const orig_y, uint8 ** const orig_cr, uint8 ** const orig_cb)
 {
     register int y;
 
@@ -379,3 +269,91 @@ static void WriteYUV(FILE *fpointer)
         fwrite(orig_cr[y], 1, width / 2, fpointer);
 }
 
+
+static void
+FreeYUV(const int width, const int height,
+        uint8 ** const orig_y, uint8 ** const orig_cr, uint8 ** const orig_cb){
+
+    int y;
+
+    for (y = 0; y < height; y++) {
+        free(orig_y[y]);
+    }
+    free(orig_y);
+
+    for (y = 0; y < height / 2; y++) {
+        free(orig_cr[y]);
+    }
+    free(orig_cr);
+
+    for (y = 0; y < height / 2; y++) {
+        free(orig_cb[y]);
+    }
+    free(orig_cr);
+}
+
+
+int
+main(int argc, char **argv)
+{
+    const char *input_filename;  /* NULL for stdin */
+    FILE * ifp;
+    int width, height;
+    pixval maxval;
+    pixel **ppm_image;   /* malloc'ed */
+    uint8 **orig_y, **orig_cr, **orig_cb;
+        /* orig_y is the height x width array of individual pixel luminances 
+           orig_cr and orig_cb are the height/2 x width/2 arrays of average
+           red and blue chrominance values over each 4 pixel square.
+        */
+    int eof;
+    pixval last_maxval;
+        /* The maxval of the image we processed before this one.  Zero
+           if there was no image before this one.
+           */
+
+    ppm_init(&argc, argv);
+
+    if (argc > 2) {
+        pm_error("Program takes either one argument -- "
+                "the input filename -- or no arguments (input is stdin)");
+        exit(1);
+    } else if (argc == 2)
+        input_filename = argv[1];
+    else input_filename = NULL;
+
+    if (input_filename == NULL) ifp = stdin;
+    else ifp = pm_openr((char *)input_filename);
+
+    eof = FALSE;
+    last_maxval = 0;  /* No previous maxval */
+    while (!eof) {
+        ppm_image = ppm_readppm(ifp, &width, &height, &maxval);
+
+        if (width % 2 != 0) 
+            pm_message("Input image has odd number of columns.  The rightmost "
+                       "column will be omitted from the output.");
+        if (height % 2 != 0) 
+            pm_message("Input image has odd number of rows.  The bottom "
+                       "row will be omitted from the output.");
+
+        if (maxval != last_maxval) {
+            /* We're going to need all new multiplication tables. */
+            free_multiplication_tables();
+            create_multiplication_tables(maxval);
+        }
+        last_maxval = maxval;
+        
+        PPMtoYUV(ppm_image, width, height, &orig_y, &orig_cr, &orig_cb);
+
+        WriteYUV(stdout, (width/2)*2, (height/2)*2, orig_y, orig_cr, orig_cb);
+
+        FreeYUV(width, height, orig_y, orig_cr, orig_cb);
+        ppm_freearray(ppm_image, height);
+        ppm_nextimage(ifp, &eof);
+    }
+    free_multiplication_tables();
+    pm_close(ifp);
+        
+    return 0;
+}

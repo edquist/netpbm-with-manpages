@@ -11,5 +11,5 @@ echo "  { if ( strcmp( cp, s ) == 0 ) exit( m( argc, argv ) ); }" >>merge.h
 echo "" >>merge.h
 
 for MERGE_BINARY in $*; do
-    echo "TRY( \"${MERGE_BINARY}\", ${MERGE_BINARY}_main );" >>merge.h
+    echo "TRY( \"${MERGE_BINARY}\", main_${MERGE_BINARY} );" >>merge.h
     done

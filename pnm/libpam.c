@@ -632,3 +632,24 @@ pnm_checkpam(struct pam *const pamP, const enum pm_check_type check_type,
         if (retval_p) *retval_p = PM_CHECK_UNCHECKABLE;
     }
 }
+
+
+
+void
+pnm_YCbCrtuple(const tuple tuple, 
+               double * const YP, double * const CbP, double * const CrP) {
+/*----------------------------------------------------------------------------
+   Assuming that the tuple 'tuple' is of tupletype RGB, return the 
+   Y/Cb/Cr representation of the color represented by the tuple.
+-----------------------------------------------------------------------------*/
+    const int red = tuple[PAM_RED_PLANE];
+    const int grn = tuple[PAM_GRN_PLANE];
+    const int blu = tuple[PAM_BLU_PLANE];
+    
+    *YP  = (+ 0.2989 * red + 0.5866 * grn + 0.1145 * blu);
+    *CbP = (- 0.1687 * red - 0.3312 * grn + 0.5000 * blu);
+    *CrP = (+ 0.5000 * red - 0.4183 * grn - 0.0816 * blu);
+}
+
+
+

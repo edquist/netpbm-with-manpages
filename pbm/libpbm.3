@@ -317,14 +317,19 @@ positions a PBM input file to the next image in it (so that a subsequent
 reads its header).
 
 Immediately before a call to 
-.BR pbm_readpbminit() , 
+.BR pbm_nextimage() , 
 the file must be positioned either at its beginning (i.e. nothing has
 been read from the file yet) or just after an image (i.e. as left by a
 .B pbm_readpbmrow() 
 of the last row in the image).
 
+In effect, then, all
+.B pbm_nextimage()
+does is test whether there is a next image or the file is positioned at
+end-of-file.
+
 If 
-.B pbm_readpbmrow() 
+.B pbm_nextimage() 
 successfully positions to the next image, it returns 
 .BI * eofP
 false (0).  If there is no next image in the file, it returns

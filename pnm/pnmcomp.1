@@ -63,6 +63,13 @@ The output image is always of the same dimensions as the underlying image.
 only uses parts of the overlay image that fit within the underlying
 image.
 
+The overlay and underlying images may be of different formats (e.g.
+overlaying a PBM text image over a full color PPM image) and have different
+maxvals.  The output image has the more general of the two input formats
+and a maxval that is the least common multiple the two maxvals (or the
+maximum maxval allowable by the format, if the LCM is more than that).
+
+
 .SH OPTIONS
 .TP
 .B -invert

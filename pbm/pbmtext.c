@@ -60,6 +60,7 @@ parse_command_line(int argc, char ** argv,
     cmdline_p->builtin = NULL;
     cmdline_p->dump = FALSE;
     cmdline_p->space = 0.0;
+    cmdline_p->width = 0;
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -141,7 +142,7 @@ get_line_dimensions(const char line[], const struct font * const font_p,
                 /* handle extra intercharacter space (-space option) */
                 int full_pixels;  /* integer part of accumulated_ics */
                 accumulated_ics += intercharacter_space;
-                full_pixels = (int) intercharacter_space;
+                full_pixels = (int) accumulated_ics;
                 if (full_pixels > 0) {
                     *bwid_p += full_pixels;
                     accumulated_ics -= full_pixels;
@@ -231,7 +232,7 @@ insert_characters(bit ** const bits, const char ** const lp, const int lines,
                     /* handle extra intercharacter space (-space option) */
                     int full_pixels;  /* integer part of accumulated_ics */
                     accumulated_ics += intercharacter_space;
-                    full_pixels = (int) intercharacter_space;
+                    full_pixels = (int) accumulated_ics;
                     if (full_pixels > 0) {
                         leftcol += full_pixels;
                         accumulated_ics -= full_pixels;

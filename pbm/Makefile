@@ -54,7 +54,7 @@ MERGENAME = pbmmerge
 INTERFACE_HEADERS = pbm.h
 
 .PHONY: all
-all:		$(BINARIES)
+all:	$(BINARIES)
 	$(MAKE) -C pbmtoppa all
 
 .PHONY: merge

@@ -5,7 +5,7 @@ include $(BUILDDIR)/Makefile.config
 LIBROOT = ppm
 LIBPPM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 11
+MIN = 12
 
 PGMDIR = $(BUILDDIR)/pgm
 LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
@@ -22,7 +22,7 @@ endif
 NETPBMLIBS = $(LIBPPM) $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
 LIBLIBS = $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
 
-PORTBINARIES =	bmptoppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
+PORTBINARIES =	411toppm bmptoppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
 		leaftoppm mtvtoppm pcxtoppm pgmtoppm pi1toppm picttoppm \
 		pjtoppm \
 		ppm3d ppmbrighten ppmchange ppmcolormask \
@@ -58,7 +58,8 @@ OBJECTS = $(patsubst %, %.o, $(BINARIES))
 
 MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
-LIBOBJECTS = libppm1.o libppm2.o libppm3.o libppm4.o libppm5.o bitio.o
+LIBOBJECTS = libppm1.o libppm2.o libppmcmap.o libppm4.o libppm5.o \
+	libppmfloyd.o bitio.o
 
 MANUALS1 = $(BINARIES) $(SCRIPTS)
 MANUALS3 = libppm
@@ -66,7 +67,7 @@ MANUALS5 = ppm
 
 MERGENAME= ppmmerge
 
-INTERFACE_HEADERS = ppm.h ppmcmap.h
+INTERFACE_HEADERS = ppm.h ppmcmap.h ppmfloyd.h
 
 .PHONY: all
 all:        $(BINARIES)

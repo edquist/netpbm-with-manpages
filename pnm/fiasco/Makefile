@@ -22,7 +22,7 @@ INCLUDE = -I$(SRCDIR)/shhopt -I. -Icodec -Iinput -Ioutput -Ilib
 NETPBMLIBS = $(PNMDIR)/$(LIBPNM) \
            $(PPMDIR)/$(LIBPPM) $(PGMDIR)/$(LIBPGM) $(PBMDIR)/$(LIBPBM) 
 
-BINARIES = pnmtofiasco fiascotopnm pnmpsnr
+BINARIES = pnmtofiasco fiascotopnm
 
 MANUALS1 = $(BINARIES)
 
@@ -30,9 +30,8 @@ all: $(BINARIES)
 
 pnmtofiasco_OBJECTS = binerror.o cwfa.o getopt.o getopt1.o params.o
 fiascotopnm_OBJECTS =  binerror.o dwfa.o getopt.o getopt1.o params.o
-pnmpsnr_OBJECTS =  pnmpsnr.o binerror.o
 
-OBJECTS = binerror.o cwfa.o getopt.o getopt1.o params.o dwfa.o pnmpsnr.o
+OBJECTS = binerror.o cwfa.o getopt.o getopt1.o params.o dwfa.o
 
 FIASCOLIBS = codec/libfiasco_codec.a input/libfiasco_input.a \
 	    output/libfiasco_output.a lib/libfiasco_lib.a 
@@ -47,12 +46,7 @@ fiascotopnm: $(fiascotopnm_OBJECTS) $(FIASCOLIBS) $(LIBOPT)
 	`$(LIBOPT) $(FIASCOLIBS)` \
 	 `$(LIBOPT) $(NETPBMLIBS)` -lm $(CDEBUG)
 
-pnmpsnr: $(pnmpsnr_OBJECTS) $(FIASCOLIBS) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o $@ $(pnmpsnr_OBJECTS) \
-	`$(LIBOPT) $(FIASCOLIBS)` \
-	 `$(LIBOPT) $(NETPBMLIBS)` -lm $(CDEBUG)
-
-$(pnmtofiasco_OBJECTS) $(fiascotopnm_OBJECTS) $(pnmpsnr_OBJECTS): \
+$(pnmtofiasco_OBJECTS) $(fiascotopnm_OBJECTS): \
 	fiasco.h config.h
 
 codec/libfiasco_codec.a: FORCE

@@ -52,7 +52,9 @@ ifeq ($(SHARED),1)
 	$(CC) -shared -Wl,-soname,$(LIBTARGETSOMAJ) -o $(LIBTARGET) $(LIBOBJS)
 else
 	ar rc $(LIBTARGET) $(LIBOBJS)
-	ranlib $(LIBTARGET) || true
+ifneq ($(RANLIB)x,x)
+	$(RANLIB) $(LIBTARGET) || true
+endif
 endif
 
 # Note that you may need GNU's -liberty if your libc lacks strtoul

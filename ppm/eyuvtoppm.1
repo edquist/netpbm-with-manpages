@@ -4,7 +4,13 @@
 eyuvtoppm - convert a Berkeley YUV file to a portable pixmap (ppm) file
 .SH SYNOPSIS
 .B eyuvtoppm
-.RI [ eyuvfile ]
+.RI [ eyuvfile " [" ppmfile ]]
+
+.B eyuvtoppm
+.I width height
+.RI [ eyuvfile " [" ppmfile ]]
+
+
 .SH DESCRIPTION
 Reads a Berkeley Encoder YUV (not the same as Abekas YUV) file as
 input and produces a portable pixmap (ppm) file on the Standard Output

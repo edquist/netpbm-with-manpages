@@ -86,6 +86,9 @@ ppm_check(FILE * file, const enum pm_check_type check_type,
           const int format, const int cols, const int rows, const int maxval,
           enum pm_check_code * const retval_p);
 
+void
+ppm_nextimage(FILE *file, int * const eofP);
+
 pixel ppm_parsecolor ARGS(( char* colorname, pixval maxval ));
 char* ppm_colorname ARGS(( pixel* colorP, pixval maxval, int hexok ));
 
@@ -104,8 +107,17 @@ extern pixval ppm_pbmmaxval;
 	( (int) PPM_GETB(p) * (newmaxval) + (oldmaxval) / 2 ) / (oldmaxval) )
 
 
-/* Luminance macro. */
+/* Luminance, Chrominance macros. */
 
-#define PPM_LUMIN(p) ( 0.299 * PPM_GETR(p) + 0.587 * PPM_GETG(p) + 0.114 * PPM_GETB(p) )
+#define PPM_LUMIN(p) ( 0.299 * PPM_GETR(p) \
+                       + 0.587 * PPM_GETG(p) \
+                       + 0.114 * PPM_GETB(p) )
+#define PPM_CHROM_R(p) ( 0.5 * PPM_GETR(p) \
+                         - 0.41869 * PPM_GETG(p) \
+                         - 0.08131 * PPM_GETB(p) )
+#define PPM_CHROM_B(p) ( -0.16874 * PPM_GETR(p) \
+                         - 0.33126 * PPM_GETG(p) \
+                         + 0.5 * PPM_GETB(p) )
 
 #endif /*_PPM_H_*/
+

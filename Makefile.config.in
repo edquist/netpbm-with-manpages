@@ -4,12 +4,10 @@
 # This file is meant to contain variable settings that customize the
 # build for a particular target system configuration.
 
-# The distribution contains the file Makefile.config.in and an exact
-# copy of it named Makefile.config.  You edit Makefile.config to fit
-# your system and leave Makefile.config.in alone.
-
-# As distributed, Makefile.config is complete and is what the
-# maintainer uses to build on his GNU/Linux/x86 system.
+# The distribution contains the file Makefile.config.in.  You edit
+# Makefile.config.in in ways relevant to your particular environment 
+# to create Makefile.config.  The "configure" program will do this
+# for you in simple cases.
 
 # Some of the variables that the including make file must set for this
 # file to work:
@@ -223,6 +221,13 @@ PNGHDR_DIR = /usr/include/png
 #PNGLIB_DIR = NONE
 #PNGHDR_DIR = NONE
 
+# Put the location of your zlib compression library here.  You need it
+# to build anything that needs the PNG library (see above).  If you 
+# selected NONE for the PNG library, it doesn't matter what you specify
+# here -- it won't get used.
+
+ZLIB_DIR = /lib
+ZHDR_DIR = /usr/include
 
 # And the Utah Raster Toolkit (aka URT aka RLE) library:
 

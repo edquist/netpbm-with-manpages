@@ -72,6 +72,16 @@ struct pam {
        PAM_PBM_BLACK.
     */
 
+#define PAM_RED_PLANE 0
+#define PAM_GRN_PLANE 1
+#define PAM_BLU_PLANE 2
+    /* These are plane numbers for the 3 planes of a PAM image that
+       represents an RGB image (tuple type is PAM_PPM_TUPLETYPE).  So
+       if 'pixel' is a tuple returned by pnmreadpamrow(), then
+       pixel[PAM_GRN_PLANE] is the value of the green sample in that
+       pixel.
+       */
+
 
 typedef sample *tuple;  
     /* A tuple in a PAM.  This is an array such that tuple[i-1] is the
@@ -134,4 +144,7 @@ void
 pnm_checkpam(struct pam * const pamP, const enum pm_check_type check_type, 
              enum pm_check_code * const retvalP);
 
+void
+pnm_YCbCrtuple(const tuple tuple, 
+               double * const YP, double * const CbP, double * const CrP);
 

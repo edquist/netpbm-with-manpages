@@ -154,6 +154,10 @@ pnm_freepamrow(tuplerow);
 .BI "const enum pm_check_type " check_type ,
 .BI "enum pm_check_code *" retvalP );
 
+.B void pnm_nextimage(
+.BI "FILE *" file ,
+.BI "int * const " eofP );
+
 .B void pnm_check(
 .BI "FILE * " file ,
 .BI "const enum pm_check_type " check_type , 
@@ -205,6 +209,11 @@ pnm_freepamrow(tuplerow);
 .BI "xelval " maxval , 
 .BI "int " format ); 
 
+.B void pnm_YCbCrtuple(
+.BI tuple tuple ,
+.BI "double *" YP ,
+.BI "double *" CrP ,
+.BI "double *" CbP );
 
 .B struct pam {
 .br
@@ -680,6 +689,15 @@ above.
 
 .SS MISCELLANEOUS
 
+.B pnm_nextimage()
+positions a PNM input file to the next image in it (so that a subsequent
+.B pnm_readpnminit()
+reads its header).
+
+.B pnm_nextimage()
+is identical to 
+.BR pbm_nextimage() .
+
 .B pam_check() 
 checks for the common file integrity error where the file is the wrong
 size to contain the raster, according to the information in the
@@ -736,6 +754,16 @@ does the same thing as
 except based on an entire image instead of just one row.  This tends
 to do a slightly better job than
 .BR pnmbackgroundxelrow() .
+
+.B pnm_YCbCrtuple()
+Returns the Y/Cb/Cr luminance/chrominance representation of the color
+represented by the input tuple, assuming that the tuple is an RGB
+color representation (which is the case if it was read from a PPM
+image).  The output components are based on the same scale (maxval) as
+the input tuple, but are floating point nonetheless to avoid losing
+information due to rounding.  Divide them by the maxval to get
+normalized [0..1] values.
+
 
 .SH "SEE ALSO"
 .BR pbm (5), 

@@ -14,7 +14,8 @@
 
    If we have to read the input into a regular file because it is not
    seekable (a pipe), find the borders as we do the copy, so that we
-   do 2 passes through the file instead of 3.
+   do 2 passes through the file instead of 3.  Also find the background
+   color in that pass to save yet another pass with -sides.
 */
 
 #include <sys/types.h>
@@ -24,7 +25,7 @@
 #include <errno.h>
 #include "pnm.h"
 
-enum bg_choice {BG_BLACK, BG_WHITE, BG_DEFAULT};
+enum bg_choice {BG_BLACK, BG_WHITE, BG_DEFAULT, BG_SIDES};
 
 struct cmdline_info {
     /* All the information the user supplied in the command line,
@@ -52,11 +53,12 @@ parse_command_line(int argc, char ** argv,
 
     unsigned int option_def_index;
 
-    int black_opt, white_opt;
+    int black_opt, white_opt, sides_opt;
     
     option_def_index = 0;   /* incremented by OPTENTRY */
     OPTENTRY(0,   "black",      OPT_FLAG,   &black_opt,                 0);
     OPTENTRY(0,   "white",      OPT_FLAG,   &white_opt,                 0);
+    OPTENTRY(0,   "sides",      OPT_FLAG,   &sides_opt,                 0);
     OPTENTRY(0,   "left",       OPT_FLAG,   &cmdline_p->left,           0);
     OPTENTRY(0,   "right",      OPT_FLAG,   &cmdline_p->right,          0);
     OPTENTRY(0,   "top",        OPT_FLAG,   &cmdline_p->top,            0);
@@ -69,6 +71,7 @@ parse_command_line(int argc, char ** argv,
     cmdline_p->verbose = FALSE;
     black_opt = FALSE;
     white_opt = FALSE;
+    sides_opt = FALSE;
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -87,10 +90,14 @@ parse_command_line(int argc, char ** argv,
 
     if (black_opt && white_opt)
         pm_error("You cannot specify both -black and -white");
+    else if (sides_opt &&( black_opt || white_opt ))
+        pm_error("You cannot specify both -sides and either -black or -white");
     else if (black_opt)
         cmdline_p->background = BG_BLACK;
     else if (white_opt)
         cmdline_p->background = BG_WHITE;
+    else if (sides_opt)
+        cmdline_p->background = BG_SIDES;
     else
         cmdline_p->background = BG_DEFAULT;
 
@@ -169,9 +176,81 @@ make_seekable_file(FILE *input_file, FILE **seekable_file_p) {
 
 
 static xel
+background_3_corners(FILE * image_file, const int rows, const int cols,
+                     const pixval maxval, const int format) {
+/*----------------------------------------------------------------------------
+  Read in the whole image, and check all the corners to determine the
+  background color.  This is a quite reliable way to determine the
+  background color.
+----------------------------------------------------------------------------*/
+    int filepos;
+    int seek_rc;
+    int row;
+    xel** xels;
+    xel background;   /* our return value */
+
+    filepos = ftell(image_file);
+    if (filepos < 0)
+        pm_error("ftell() was unable to tell the position of the file, "
+                 "for purposes of resetting after checking the "
+                 "background color.  Errno = %s (%d)",
+                 strerror(errno), errno);
+    xels = pnm_allocarray( cols, rows );
+    for ( row = 0; row < rows; ++row )
+        pnm_readpnmrow( image_file, xels[row], cols, maxval, format );
+    background = pnm_backgroundxel(xels, cols, rows, maxval, format);
+    pnm_freearray(xels, rows);
+    seek_rc = fseek(image_file, filepos, SEEK_SET);
+    if (seek_rc < 0)
+        pm_error("lseek() failed to reposition file after checking "
+                 "background color.  "
+                 "Errno = %s (%d)", strerror(errno), errno);
+
+    return background;
+}
+
+
+
+static xel
+background_2_corners(FILE * image_file, const int cols,
+                     const pixval maxval, const int format) {
+/*----------------------------------------------------------------------------
+  Look at just the top row of pixels and determine the background
+  color from the top corners; often this is enough to accurately
+  determine the background color.
+----------------------------------------------------------------------------*/
+    int filepos;
+    int seek_rc;
+    xel *xelrow;
+    xel background;   /* our return value */
+    
+    filepos = ftell(image_file);
+    if (filepos < 0)
+        pm_error("ftell() was unable to tell the position of the file, "
+                 "for purposes of resetting after checking the "
+                 "background color.  Errno = %s (%d)",
+                 strerror(errno), errno);
+    
+    xelrow = pnm_allocrow(cols);
+    pnm_readpnmrow(image_file, xelrow, cols, maxval, format);
+    background = pnm_backgroundxelrow(xelrow, cols, maxval, format);
+    pnm_freerow(xelrow);
+    
+    seek_rc = fseek(image_file, filepos, SEEK_SET);
+    if (seek_rc < 0) 
+        pm_error("lseek() failed to reposition file after checking "
+                 "background color.  "
+                 "Errno = %s (%d)", strerror(errno), errno);
+
+    return background;
+}
+
+
+
+static xel
 compute_background(const enum bg_choice background_choice,
-                   FILE * image_file, const int cols, 
-                   const xelval maxval, const int format) {
+                   FILE * image_file, const int cols, const int rows,
+                   const xelval maxval, const int format, const int verbose) {
 
     xel background;  /* Our return value */
     
@@ -182,32 +261,22 @@ compute_background(const enum bg_choice background_choice,
     case BG_BLACK:
 	    background = pnm_blackxel(maxval, format);
         break;
-    case BG_DEFAULT: {
-        int filepos;
-        int seek_rc;
-        xel *xelrow;
-
-        filepos = ftell(image_file);
-        if (filepos < 0)
-            pm_error("ftell() was unable to tell the position of the file, "
-                     "for purposes of resetting after checking the "
-                     "background color.  Errno = %s (%d)",
-                     strerror(errno), errno);
-
-        xelrow = pnm_allocrow(cols);
-        pnm_readpnmrow(image_file, xelrow, cols, maxval, format);
-        background = pnm_backgroundxelrow(xelrow, cols, maxval, format);
-        pnm_freerow(xelrow);
-
-        seek_rc = fseek(image_file, filepos, SEEK_SET);
-        if (seek_rc < 0) 
-            pm_error("lseek() failed to reposition file after checking "
-                     "background color.  "
-                     "Errno = %s (%d)", strerror(errno), errno);
-        
+    case BG_SIDES: 
+        background = 
+            background_3_corners(image_file, rows, cols, maxval, format);
         break;
+    case BG_DEFAULT: 
+        background = 
+            background_2_corners(image_file, cols, maxval, format);
+        break;
+    default:
+        pm_error("Internal error: impossible value for background_choice");
     }
-    }
+
+    if (verbose)
+        pm_message("Background color is %s", 
+                   ppm_colorname(&background, maxval, TRUE /*hexok*/));
+
     return(background);
 }
 
@@ -215,6 +284,7 @@ compute_background(const enum bg_choice background_choice,
 
 static void
 find_borders(FILE *image_file, const enum bg_choice background_choice, 
+             const int verbose, 
              int * const left_p, int * const right_p, 
              int * const top_p, int * const bottom_p) {
 /*----------------------------------------------------------------------------
@@ -245,7 +315,7 @@ find_borders(FILE *image_file, const enum bg_choice background_choice,
     pnm_readpnminit(image_file, &cols, &rows, &maxval, &format);
 
     background = compute_background(background_choice, image_file,
-                                    cols, maxval, format);
+                                    cols, rows, maxval, format, verbose);
 
     xelrow = pnm_allocrow(cols);
     
@@ -340,8 +410,8 @@ main(int argc, char *argv[]) {
 
     make_seekable_file(ifp, &image_file);
 
-    find_borders(image_file, cmdline.background, &left_border, &right_border, 
-                 &top_border, &bottom_border);
+    find_borders(image_file, cmdline.background, cmdline.verbose, 
+                 &left_border, &right_border, &top_border, &bottom_border);
 
     if (right_border == -1) {
         pm_error("The image is entirely background; "

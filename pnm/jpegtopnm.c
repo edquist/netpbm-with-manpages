@@ -70,6 +70,7 @@ enum colorspace {
        Unlike the JPEG library, this type distinguishes between the
        Adobe and non-Adobe style of CMYK samples.  
     */
+    GRAYSCALE_COLORSPACE,
     RGB_COLORSPACE, 
     CMYK_NORMAL_COLORSPACE, 
     CMYK_ADOBE_COLORSPACE
@@ -613,7 +614,9 @@ main(int argc, char **argv) {
 
   pnmbuffer = pnm_allocrow(cinfo.output_width);
 
-  if (cinfo.out_color_space == JCS_RGB)
+  if (cinfo.out_color_space == JCS_GRAYSCALE)
+      color_space = GRAYSCALE_COLORSPACE;
+  else if (cinfo.out_color_space == JCS_RGB)
       color_space = RGB_COLORSPACE;
   else if (cinfo.out_color_space == JCS_CMYK) {
       switch (cmdline.inklevel) {

@@ -1,15 +1,14 @@
 
                            N E T P B M
-                           Release 9.11
+                           Release 9.12
 
 Netpbm is a toolkit for conversion of images between a variety of
 different formats, as well as to allow a few basic image operations.
 The package is intended to be portable to many platforms. It has, at
-least at one time, been tested under various Unix-based systems, VMS
-and Amiga OS.  There are also compiler directives in it for MS-DOS.
-The maintainer uses and builds it on a platform that consists (in
-relevant part) mainly of GNU software (you probably know this kind of
-system by the name "Linux").
+least at one time, been tested under various Unix-based systems,
+Windows, VMS and Amiga OS.  The maintainer uses and builds it on a
+platform that consists (in relevant part) mainly of GNU software (you
+probably know this kind of system by the name "Linux").
 
 There are over 220 separate tools in the package.
 
@@ -52,7 +51,7 @@ DISTRIBUTION
 You'll find the latest release of Netpbm source code at
 <http://download.sourceforge.net/netpbm/>.
 
-A prebuilt version for Cygwin is at 
+A prebuilt version for Cygwin (Windows) is at 
   <ftp://ftp.franken.de/pub/win32/develop/gnuwin32/cygwin/porters>
 Contact Pierre A. Humblet <Pierre.Humblet@ieee.org>.
 
@@ -424,8 +423,6 @@ options.
     ppmtopcx      convert PPM to PC Paintbrush format
     ppmtopgm      convert PPM to portable graymap
     ppmtopuzz     convert PPM to X11 "puzzle" file
-    ppmtosixel    convert PPM to DEC sixel format
-    ppmtouil      convert PPM to Motif UIL icon file
     rasttopnm     convert Sun raster file to portable anymap
     pnmtorast     convert portable anymap to Sun raster file
     tifftopnm     convert TIFF file to portable anymap
@@ -438,6 +435,9 @@ options.
     pnmtoplainpnm convert a regular portable anymap into plain pnm format
     pbmtoepsi     convert a PBM image to encapsulated Postscript preview bitmap
     pbmtopgm      convert PBM file to PGM by averaging areas
+    411toppm      convert 411 (Sony Mavica) to PPM
+    ppmtosixel    convert PPM to DEC sixel format
+    ppmtouil      convert PPM to Motif UIL icon file
     sbigtopgm     convert Santa Barbara Instrument Group CCD file to PGM
     vidtoppm      convert Parallax XVideo JPEG to sequence of PPM files
     pnmtorle      convert PNM to Utah Raster Toolkit (urt/rle) file
@@ -578,7 +578,7 @@ have to pipeline many tools together.
 Here is an example of a shell command to convert all your of PNG files
 (named *.png) to JPEG files named *.jpg:
 
-  for i in *.png; do pngtopnm $i |ppmtojpeg >`basename $i .png`.jpg; done
+  for i in *.png; do pngtopnm $i | ppmtojpeg >`basename $i .png`.jpg; done
 
 Or you might just generate a stream of individual shell commands, one
 per file, with awk or perl.  Here's how to brighten 30 YUV images that
@@ -602,7 +602,7 @@ PNG file abc.png.  Try:
 
   printcmyk <({ pngtopnm abc.png | pnmtotiffcmyk ; })
 
-It works in the other direction too, if you have a program that has you
+It works in the other direction too, if you have a program that makes you
 name its output file and you want the output to go through a Netpbm tool.
 
 
@@ -611,8 +611,8 @@ SUPPORT
 
 The maintainer of Netpbm, since September 1999, is Bryan Henderson:
 bryanh@giraffe-data.com.  Or as a backup, giraffedata@yahoo.com.
-Bryan actively maintains the package and wants to know about any
-problems people have with Netpbm or suggestions for improvement.
+Bryan actively maintains the package and wants to know about any bugs
+or problems people have with Netpbm or suggestions for improvement.
 
 
 

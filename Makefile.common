@@ -108,12 +108,8 @@ pnm.h: $(SRCDIR)/pnm/pnm.h
 libpnm.h: $(SRCDIR)/pnm/libpnm.h
 	ln -s $< $@
 
-# The user should make his own Makefile.config, but in case he didn't,
-# we do a hail mary and make one for him.  Ordinarily, we would make
-# Makefile.config.in a dependency, but we don't want to risk wiping out
-# the user's Makefile.config under any circumstance.
-$(BUILDDIR)/Makefile.config:
-	cp $(SRCDIR)/Makefile.config.in $@
+$(BUILDDIR)/Makefile.config: $(BUILDDIR)/Makefile.config.in
+	$(MAKE) -C $(BUILDDIR) Makefile.config
 
 # Rule for objects.
 $(OBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
@@ -135,14 +131,14 @@ $(MATHBINARIES): %: %.o $(NETPBMLIBS) $(LIBOPT)
 
 # MERGE STUFF
 
-$(MERGE_OBJECTS): %.o2: $(SRCSUBDIR)/%.c
+$(MERGE_OBJECTS): %.o2: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c $(INCLUDE) $(CFLAGS) "-Dmain=$*_main" -o $@ $<
+	$(CC) -c $(INCLUDE) $(CFLAGS) "-Dmain=main_$*" -o $@ $<
 
 merge.h: 
 	$(SRCDIR)/make_merge.sh $(MERGEBINARIES)
 
-$(MERGENAME).o: $(SRCSUBDIR)/$(MERGENAME).c merge.h
+$(MERGENAME).o: $(SRCSUBDIR)/$(MERGENAME).c merge.h $(HEADERLINKS)
 	$(CC) $(CFLAGS) -Wno-implicit $(INCLUDE) -c -o $@ $<
 
 $(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS) $(LIBOPT)
@@ -178,7 +174,9 @@ lib$(LIBROOT).so.$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) \
 lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)
 	-rm -f $@
 	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
-	-ranlib $@
+ifneq ($(RANLIB)x,x)
+	-$(RANLIB) $@
+endif
 
 # INSTALLING
 

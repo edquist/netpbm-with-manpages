@@ -5,7 +5,7 @@ include $(BUILDDIR)/Makefile.config
 LIBROOT = pnm
 LIBPNM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 5
+MIN = 6
 
 PPMDIR = $(BUILDDIR)/ppm
 LIBPPM = libppm.$(NETPBMLIBSUFFIX)
@@ -28,6 +28,7 @@ ifneq ($(TIFFHDR_DIR),NONE)
 endif
 ifneq ($(PNGHDR_DIR),NONE)
   INCLUDE += -I$(PNGHDR_DIR)
+  INCLUDE += -I$(ZHDR_DIR)
 endif
 ifneq ($(JPEGHDR_DIR),NONE)
   INCLUDE += -I$(JPEGHDR_DIR)
@@ -63,7 +64,8 @@ PORTBINARIES =  fitstopnm gemtopnm giftopnm pamchannel pamcut \
 		pnmtoplainpnm pnmtops pnmtorast \
 		pnmtosgi pnmtosir pnmtoxwd pstopnm \
 		rasttopnm sgitopnm sirtopnm xwdtopnm zeisstopnm
-MATHBINARIES =	pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed pnmshear
+MATHBINARIES =	pnmgamma pnmnlfilt pnmpsnr pnmrotate \
+	pnmscale pnmscalefixed pnmshear
 
 # We don't include programs that have special library dependencies in the
 # merge scheme, because we don't want those dependencies to prevent us
@@ -142,7 +144,7 @@ tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o \
 
 pngtopnm pnmtopng: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
-	  -L$(PNGLIB_DIR) -lpng -lz -lm $(CDEBUG)
+	  -L$(ZLIB_DIR), -lz -L$(PNGLIB_DIR) -lpng -lm $(CDEBUG)
 
 jpegtopnm: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) \

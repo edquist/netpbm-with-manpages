@@ -106,6 +106,13 @@ main(int argc, char **argv)
       Usage();
     }
 
+    if (width %2 != 0)
+        pm_error("The wdith of an eyuv image must be an even number "
+                 "of columns.  You specified %d", width);
+    if (height %2 != 0)
+        pm_error("The height of an eyuv image must be an even number "
+                 "of rows.  You specified %d", height);
+
     AllocYCC();
 
     fprintf(stderr, "Reading (%dx%d):  %s\n", width, height, src);

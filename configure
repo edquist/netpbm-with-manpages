@@ -37,10 +37,11 @@ print("1) GNU/Linux\n");
 print("2) Solaris or SunOS\n");
 print("3) AIX\n");
 print("4) Tru64\n");
-print("5) Windows (Cygwin or DJGPP)\n");
-print("6) BeOS\n");
-print("7) NetBSD\n");
-print("8) none of these are even close\n");
+print("5) Irix\n");
+print("6) Windows (Cygwin or DJGPP)\n");
+print("7) BeOS\n");
+print("8) NetBSD\n");
+print("9) none of these are even close\n");
 print("\n");
 print("Your choice ==> ");
 
@@ -59,10 +60,11 @@ my %platform = (1 => "GNU",
                 2 => "SOLARIS",
                 3 => "AIX",
                 4 => "TRU64",
-                5 => "WINDOWS",
-                6 => "BEOS",
-                7 => "NETBSD",
-                8 => "NONE"
+                5 => "IRIX",
+                6 => "WINDOWS",
+                7 => "BEOS",
+                8 => "NETBSD",
+                9 => "NONE"
                 );
 
 my $platform = $platform{$platform_choice};
@@ -72,9 +74,11 @@ if (!defined($platform)) {
 }
 
 if ($platform eq "NONE") {
-    print("You will have to construct Makefile.config manually.  To do ");
+    print("You will have to construct Makefile.config manually.  To do \n");
     print("this, copy Makefile.config.in as Makefile.config, and then \n");
     print("edit it.  Follow the instructions and examples in the file. \n");
+    print("Please report your results to the Netpbm maintainer so he \n");
+    print("can improve the configure program. \n");
     exit;
 }
 
@@ -219,6 +223,14 @@ if ($platform eq "GNU") {
     push(@Makefile_config, "PNGLIB_DIR = /usr/local1/DEC/lib\n");
     push(@Makefile_config, "PNGHDR_DIR = /usr/local1/DEC/include\n");
     push(@Makefile_config, "NETWORKLD = NONE\n");
+} elsif ($platform eq "IRIX") {
+    push(@Makefile_config, "CC=cc\n");
+    push(@Makefile_config, "INSTALL = install\n");
+    push(@Makefile_config, 'MANCP = $(SRCDIR)/mantocat', "\n");
+    push(@Makefile_config, 'RANLIB =', "\n");
+    push(@Makefile_config, 'CFLAG = -n32', "\n");
+    push(@Makefile_config, 'LDFLAGS = -n32', "\n");
+    push(@Makefile_config, 'LDSHLIB = -shared -n32');
 } elsif ($platform eq "WINDOWS") {
     push(@Makefile_config, 'MANCP = $(SRCDIR)/mantocat', "\n");
     push(@Makefile_config, "EXE = .exe\n");
