@@ -1,9 +1,11 @@
-SRCDIR = ../..
-SRCSUBDIR = $(SRCDIR)/converter/pgm
-BUILDDIR = ../..
-include $(BUILDDIR)/Makefile.config
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = converter/pgm
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
-INCLUDE = -I$(SRCDIR)/util
+include $(BUILDDIR)/Makefile.config
 
 PORTBINARIES =	asciitopgm bioradtopgm fstopgm hipstopgm \
 		lispmtopgm pgmtofs pgmtolispm psidtopgm spottopgm sbigtopgm

@@ -2,6 +2,8 @@
 
 use strict;
 use English;
+use File::Basename;
+use Cwd 'abs_path';
 
 my ($TRUE, $FALSE) = (1,0);
 
@@ -334,7 +336,7 @@ sub help() {
 
 
 
-my $config_in_path;
+my $configInPathArg;
 if (@ARGV > 0) {
     if ($ARGV[0] =~ "^-") {
         if ($ARGV[0] eq "--help") {
@@ -344,9 +346,7 @@ if (@ARGV > 0) {
             die("Unrecognized option: $ARGV[0]");
         }
     } 
-    $config_in_path = $ARGV[0];
-} else {
-    $config_in_path = "Makefile.config.in";
+    $configInPathArg = $ARGV[0];
 }
 
 if (stat("Makefile.config")) {
@@ -667,7 +667,49 @@ print("\n");
 
 #******************************************************************************
 #
-#  BUILD THE FILE
+#  FIND THE NETPBM SOURCE TREE AND INITIALIZE BUILD TREE
+#
+#*****************************************************************************
+
+my $defaultConfigInPath;
+
+if (-f("GNUmakefile")) {
+    # He's apparently running us in the source tree or an already set up
+    # build directory.
+    $defaultConfigInPath = "Makefile.config.in";
+} else {
+    my $srcdir;
+    my $done;
+
+    $done = $FALSE;
+    while (!$done) {
+        print("Where is the Netpbm source code?\n");
+
+        $srcdir = prompt("Netpbm source directory", abs_path(dirname($0)));
+
+        if (-f("$srcdir/GNUmakefile")) {
+            $done = $TRUE;
+        } else {
+            print("That doesn't appear to contain Netpbm source code.\n");
+            print("There is no file named 'GNUmakefile' in it.\n");
+            print("\n");
+        }    
+    }
+    unlink("GNUmakefile");
+    symlink("$srcdir/GNUmakefile", "GNUmakefile");
+    unlink("Makefile");
+    symlink("$srcdir/Makefile", "Makefile");
+
+    open(SRCDIR, ">Makefile.srcdir");
+    print(SRCDIR "SRCDIR = $srcdir\n");
+    close(SRCDIR);
+    
+    $defaultConfigInPath = "$srcdir/Makefile.config.in";
+}
+
+#******************************************************************************
+#
+#  BUILD Makefile.config
 #
 #*****************************************************************************
 
@@ -677,8 +719,14 @@ my @Makefile_config;
 
 # First, we just read the 'Makefile.config.in' in
 
-open (CONFIG_IN,"<$config_in_path") or
-    die("Unable to open file '$config_in_path' for input.");
+my $configInPath;
+if (defined($configInPathArg)) {
+    $configInPath = $configInPathArg;
+} else {
+    $configInPath = $defaultConfigInPath;
+}
+open (CONFIG_IN,"<$configInPath") or
+    die("Unable to open file '$configInPath' for input.");
 
 @Makefile_config = <CONFIG_IN>;
 
@@ -785,7 +833,7 @@ if ($platform eq "GNU") {
     push(@Makefile_config, 'SYMLINK = ', symlink_command(), "\n");
     push(@Makefile_config, 'DLLVER=$(NETPBM_MAJOR_RELEASE)', "\n");
     push(@Makefile_config, "LDSHLIB = " . 
-         '-shared -Wl,--enable-auto-image-base', "\n");
+         '-shared -Wl,--image-base=0x10000000 -Wl,--enable-auto-import', "\n");
 } elsif ($platform eq "BEOS") {
     push(@Makefile_config, "LDSHLIB = -nostart\n");
 } elsif ($platform eq "NETBSD") {
@@ -895,14 +943,24 @@ close(MAKEFILE_CONFIG) or
     die("Error:  Close of Makefile.config failed.\n");
 
 print("\n");
-print("We have created the file 'Makefile.config'.  You can now \n");
-print("proceed to enter the 'make' command.\n");
+print("We have created the file 'Makefile.config'.  Note, however, that \n");
+print("we guessed a lot at your configuration and you may want to look \n");
+print("at Makefile.config and edit it to your requirements and taste \n");
+print("before doing the make.\n");
 print("\n");
-print("Note, however, that we guessed a lot at your configuration,\n");
-print("and you may want to look at Makefile.config and\n");
-print("edit it to your requirements and taste before doing the make. \n");
+
+
+print("Now you may proceed with 'make'\n");
+print("\n");
+
 
 exit 0;          
     
+
+
+
+
+
+
 
 

@@ -1,5 +1,10 @@
-SRCDIR = ..
-BUILDDIR = ..
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = generator
+VPATH=.:$(SRCDIR)/$(SUBDIR)
+
 include $(BUILDDIR)/Makefile.config
 
 # We tend to separate out the build targets so that we don't have
@@ -9,9 +14,9 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamseq pbmmake pbmpage pbmtext pbmtextps pgmnoise pgmramp \
+PORTBINARIES = pamseq pbmmake pbmtext pbmtextps pgmnoise pgmramp \
 	       ppmcolors ppmmake 
-MATHBINARIES = pgmcrater pgmkernel ppmcie ppmforge ppmpat 
+MATHBINARIES = pbmpage pgmcrater pgmkernel ppmcie ppmforge ppmpat 
 
 # We don't include programs that have special library dependencies in the
 # merge scheme, because we don't want those dependencies to prevent us

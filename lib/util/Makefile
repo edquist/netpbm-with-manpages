@@ -1,10 +1,13 @@
-SRCDIR = ../..
-SRCSUBDIR = $(SRCDIR)/lib/util
-BUILDDIR = ../..
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = lib/util
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
-include $(SRCDIR)/Makefile.config
+include $(BUILDDIR)/Makefile.config
 
-CCOPT		= $(CFLAGS) $(CFLAGS_SHLIB) $(CADD)
+CCOPT = $(CFLAGS) $(CFLAGS_SHLIB) $(CADD)
 
 # nstring is required for asprintf(), etc.  Also some systems don't have
 # snprintf(), e.g. Solaris 2.5.1.  2002.03.29.

@@ -1,9 +1,16 @@
-SRCDIR = ..
-SRCSUBDIR = $(SRCDIR)/lib
-BUILDDIR = ..
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = lib
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 include $(BUILDDIR)/Makefile.config
 
+ifeq ($(NETPBMLIBTYPE),unixstatic)
+LIBNETPBM = libnetpbm.$(STATICLIBSUFFIX)
+else
 LIBNETPBM = $(NETPBMSHLIBPREFIX)netpbm$(DLLVER).$(NETPBMLIBSUFFIX)
+endif
 
 ifeq ($(STATICLIB_TOO),y)
 EXTRA_STATICLIB = libnetpbm.$(STATICLIBSUFFIX)
@@ -46,12 +53,15 @@ all: $(LIBNETPBM) $(EXTRA_STATICLIB)
 # type, but request a static library in addition.
 #----------------------------------------------------------------------------
 
-$(LIBOBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
+INCLUDE = -I $(SRCDIR)/$(SUBDIR) -I.
+
+$(LIBOBJECTS): %.o: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
 	$(CC) -c $(INCLUDE) $(CFLAGS) $(CFLAGS_SHLIB) $(CADD) -o $@ $<
 
 SUBDIRS = util
 
+OMIT_LIBRARY_RULE = 1
 include $(SRCDIR)/Makefile.common
 
 MAJ = $(NETPBM_MAJOR_RELEASE)
@@ -96,7 +106,11 @@ libnetpbm.$(NETPBMLIBSUFFIX).$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBOBJECTS_X)
 endif
 
 ifeq ($(NETPBMLIBTYPE),dll)
+ifeq ($(STATICLIB_TOO),y)
+$(NETPBMSHLIBPREFIX)netpbm$(DLLVER).dll: $(LIBOBJECTS) $(LIBOBJECTS_X) libnetpbm.$(STATICLIBSUFFIX)
+else
 $(NETPBMSHLIBPREFIX)netpbm$(DLLVER).dll: $(LIBOBJECTS) $(LIBOBJECTS_X)
+endif
 	dlltool -z libnetpbm.def --export-all-symbols \
             $(LIBOBJECTS) $(LIBOBJECTS_X)
 	$(LD) $(LDSHLIB) \
@@ -158,7 +172,9 @@ compile.h:
 	$(SRCDIR)/buildtools/stamp-date >$@
 
 util/shhopt.o util/nstring.o:
-	$(MAKE) -C $(dir $@) $(notdir $@)
+	@if [ ! -d $(dir $@) ] ; then mkdir $(dir $@) ; fi
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+		SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
 
 # Install a shared library
 #
@@ -172,9 +188,6 @@ install.lib: $(PKGDIR)/lib $(PKGDIR)/link
 	cd $(PKGDIR)/lib/ ; \
           rm -f libnetpbm.$(NETPBMLIBSUFFIX).$(MAJ); \
           $(SYMLINK) libnetpbm.$(NETPBMLIBSUFFIX).$(MAJ).$(MIN) $(SONAME)
-	cd $(PKGDIR)/link ; \
-	  rm -f libnetpbm.$(NETPBMLIBSUFFIX); \
-	  $(SYMLINK) ../lib/$(SONAME) libnetpbm.$(NETPBMLIBSUFFIX) 
 endif
 ifeq ($(NETPBMLIBTYPE),dll)
 #install a Windows DLL shared library
@@ -191,9 +204,6 @@ install.lib: $(PKGDIR)/lib
 	cd $(PKGDIR)/lib ; rm -f libnetpbm.*.dylib
 	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) libnetpbm.$(MAJ).$(MIN).dylib \
 	   $(PKGDIR)/lib
-	cd $(PKGDIR)/lib/ ; \
-          rm -f libnetpbm.dylib; $(SYMLINK) libnetpbm.$(MAJ).$(MIN).dylib \
-	     libnetpbm.dylib
 	cd $(PKGDIR)/lib ; \
           rm -f libnetpbm.$(MAJ).dylib; \
           $(SYMLINK) libnetpbm.$(MAJ).$(MIN).dylib libnetpbm.$(MAJ).dylib
@@ -208,7 +218,7 @@ install.hdr: $(INTERFACE_HEADERS:%=%_installhdr)
 
 %_installhdr: $(PKGDIR)/include
 	$(INSTALL) -c -m $(INSTALL_PERM_HDR) \
-	  $(SRCSUBDIR)/$(@:%_installhdr=%) $(PKGDIR)/include/;
+	  $(SRCDIR)/lib/$(@:%_installhdr=%) $(PKGDIR)/include/;
 
 .PHONY: install.staticlib
 install.staticlib: $(PKGDIR)/link
@@ -221,13 +231,18 @@ install.staticlib: $(PKGDIR)/link
 install.sharedlibstub: $(PKGDIR)/link
 ifeq ($(NETPBMLIBTYPE),unixshared)
 # install the link-time (.so) links to the runtime libraries
-	cd $(INSTALLSTATICLIBS) ; \
+	cd $(PKGDIR)/link ; \
           rm -f libnetpbm.$(NETPBMLIBSUFFIX); \
-          $(SYMLINK) $(PKGDIR)/link/libnetpbm.$(NETPBMLIBSUFFIX).$(MAJ) \
+          $(SYMLINK) ../lib/libnetpbm.$(NETPBMLIBSUFFIX).$(MAJ) \
             libnetpbm.$(NETPBMLIBSUFFIX)
 endif
 ifeq ($(NETPBMLIBTYPE),dll)
 	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) libnetpbm.dll.a $(PKGDIR)/link
+endif
+ifeq ($(NETPBMLIBTYPE),dylib)
+	cd $(PKGDIR)/link/ ; \
+          rm -f libnetpbm.dylib; \
+	$(SYMLINK) ../lib/libnetpbm.$(MAJ).$(MIN).dylib libnetpbm.dylib
 endif
 
 clean: localclean

@@ -5,6 +5,8 @@ use English;
 
 my ($TRUE, $FALSE) = (1,0);
 
+my $cpCommand;
+#use vars qw($cpCommand);
 
 #******************************************************************************
 #
@@ -186,7 +188,6 @@ sub getBinDir($) {
 sub installProgram($$) {
 
     my ($pkgdir, $prefix) = @_;
-    our $cpCommand;
 
     my $binDir = getBinDir($prefix);
 
@@ -289,7 +290,6 @@ doLdconfig() {
 sub installSharedLib($$) {
 
     my ($pkgdir, $prefix) = @_;
-    our $cpCommand;
 
     if (-d("$pkgdir/lib")) {
         my $libDir = getLibDir($prefix);
@@ -352,7 +352,6 @@ sub getLinkDir($) {
 sub installStaticLib($$) {
 
     my ($pkgdir, $prefix) = @_;
-    our $cpCommand;
 
     if (-d("$pkgdir/link")) {
         my $linkDir = getLinkDir($prefix);
@@ -412,7 +411,6 @@ sub getHdrDir($) {
 sub installHeader($$) {
 
     my ($pkgdir, $prefix) = @_;
-    our $cpCommand;
 
     my $hdrDir = getHdrDir($prefix);
 
@@ -584,7 +582,6 @@ sub installManPage($$) {
 # Note: This installs the pointer man pages and the netpbm.url file for Manweb.
 
     my ($pkgdir, $prefix) = @_;
-    our $cpCommand;
 
     my $manDir = getManDir($prefix);
 
@@ -628,7 +625,7 @@ my $pkgdir = getPkgdir();
 
 my $prefix = getPrefix();
 
-our $cpCommand = getCpCommand();
+$cpCommand = getCpCommand();
 
 installProgram($pkgdir, $prefix);
 print("\n");

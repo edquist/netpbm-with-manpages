@@ -1,9 +1,11 @@
-SRCDIR = ../../..
-SRCSUBDIR = $(SRCDIR)/converter/ppm/hpcdtoppm
-BUILDDIR = $(SRCDIR)
-include $(BUILDDIR)/Makefile.config
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../../..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = converter/ppm/hpcdtoppm
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
-INCLUDE = -I$(SRCDIR)/util
+include $(BUILDDIR)/Makefile.config
 
 all: hpcdtoppm
 

@@ -1,6 +1,9 @@
-SRCDIR = ../..
-SRCSUBDIR = $(SRCDIR)/converter/other
-BUILDDIR = ../..
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = converter/other
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
@@ -9,7 +12,7 @@ ifneq ($(BUILD_FIASCO), N)
   SUBDIRS += fiasco
 endif
 
-INCLUDE = -I$(SRCDIR)/util
+INCLUDE = -I$(SRCDIR)/util 
 ifneq ($(TIFFLIB),NONE)
   ifneq ($(TIFFHDR_DIR)x,x)
     INCLUDE += -I$(TIFFHDR_DIR)

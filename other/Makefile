@@ -1,5 +1,10 @@
-SRCDIR = ..
-BUILDDIR = ..
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = other
+VPATH=.:$(SRCDIR)/$(SUBDIR)
+
 include $(BUILDDIR)/Makefile.config
 
 ifneq ($(LINUXSVGALIB),NONE)

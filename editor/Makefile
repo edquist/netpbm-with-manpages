@@ -1,5 +1,10 @@
-SRCDIR = ..
-BUILDDIR = ..
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = editor
+VPATH=.:$(SRCDIR)/$(SUBDIR)
+
 include $(BUILDDIR)/Makefile.config
 
 # We tend to separate out the build targets so that we don't have

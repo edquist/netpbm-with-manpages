@@ -1,10 +1,15 @@
-SRCDIR = ../../..
-SRCSUBDIR = $(SRCDIR)/converter/other/fiasco
-BUILDDIR = $(SRCDIR)
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../../..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = converter/other/fiasco
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-INCLUDE = -I$(SRCDIR)/util -I. -Icodec -Iinput -Ioutput -Ilib
+INCLUDE = \
+	-I$(SRCDIR)/$(SUBDIR)/codec -I$(SRCDIR)/$(SUBDIR)/input \
+	-I$(SRCDIR)/$(SUBDIR)/output -I$(SRCDIR)/$(SUBDIR)/lib \
 
 BINARIES = pnmtofiasco fiascotopnm
 
@@ -12,8 +17,10 @@ MERGEBINARIES = $(BINARIES)
 
 all: $(BINARIES)
 
-FIASCOLIBS = codec/libfiasco_codec.a input/libfiasco_input.a \
-	    output/libfiasco_output.a lib/libfiasco_lib.a 
+FIASCOLIBS = codec/libfiasco_codec.a \
+	     input/libfiasco_input.a \
+	     output/libfiasco_output.a \
+	     lib/libfiasco_lib.a 
 
 COMMON_OBJECTS = binerror.o getopt.o getopt1.o params.o
 
@@ -32,15 +39,19 @@ $(BINARIES):%:%.o $(COMMON_OBJECTS) $(FIASCOLIBS) $(NETPBMLIB) \
 	$(LD) $(LDFLAGS) -o $@ $< $(COMMON_OBJECTS) \
 	`$(LIBOPT) $(FIASCOLIBS) $(NETPBMLIB)` -lm $(CADD)
 
-codec/libfiasco_codec.a: FORCE
-	$(MAKE) -C codec libfiasco_codec.a
+codec/libfiasco_codec.a: $(BUILDDIR)/$(SUBDIR)/codec FORCE
+	$(MAKE) -C codec -f $(SRCDIR)/$(SUBDIR)/codec/Makefile \
+		libfiasco_codec.a SRCDIR=$(SRCDIR)
 
-input/libfiasco_input.a: FORCE
-	$(MAKE) -C input libfiasco_input.a
+input/libfiasco_input.a: $(BUILDDIR)/$(SUBDIR)/input FORCE
+	$(MAKE) -C input -f $(SRCDIR)/$(SUBDIR)/input/Makefile \
+		libfiasco_input.a SRCDIR=$(SRCDIR)
 
-output/libfiasco_output.a: FORCE
-	$(MAKE) -C output libfiasco_output.a
+output/libfiasco_output.a: $(BUILDDIR)/$(SUBDIR)/output FORCE
+	$(MAKE) -C output -f $(SRCDIR)/$(SUBDIR)/output/Makefile \
+		libfiasco_output.a SRCDIR=$(SRCDIR)
 
-lib/libfiasco_lib.a: FORCE
-	$(MAKE) -C lib libfiasco_lib.a
+lib/libfiasco_lib.a: $(BUILDDIR)/$(SUBDIR)/lib FORCE
+	$(MAKE) -C lib -f $(SRCDIR)/$(SUBDIR)/lib/Makefile \
+		libfiasco_lib.a SRCDIR=$(SRCDIR)
 

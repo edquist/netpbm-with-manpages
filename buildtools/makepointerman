@@ -58,7 +58,7 @@ if ($format eq "nroff") {
 print(MANPAGE "$filename is part of the Netpbm package.\n");
 print(MANPAGE "Netpbm documentation is kept in HTML format.\n");
 print(MANPAGE "\n");
-print(MANPAGE "Please refer to <$directoryURL/$filename>.\n\n");
+print(MANPAGE "Please refer to <$directoryURL/$filename.html>.\n\n");
 print(MANPAGE "If that doesn't work, also try " .
       "<http://netpbm.sourceforge.net> and\n");
 print(MANPAGE "emailing Bryan Henderson, bryanh\@giraffe-data.com.\n");

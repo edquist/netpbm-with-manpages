@@ -1,6 +1,10 @@
-SRCDIR = ../../..
-SRCSUBDIR = $(SRCDIR)/converter/ppm/ppmtompeg
-BUILDDIR = $(SRCDIR)
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../../..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = converter/ppm/ppmtompeg
+VPATH=.:$(SRCDIR)/$(SUBDIR)
+
 include $(BUILDDIR)/Makefile.config
 
 JPEGLD =
@@ -21,7 +25,8 @@ else
 endif
 
 # util is in the following for the benefit of make dep
-INCLUDE = -I. -Iheaders -I$(SRCDIR)/util
+INCLUDE = -I$(SRCDIR)/$(SUBDIR)/headers 
+
 ifneq ($(JPEGHDR_DIR),NONE)
   ifneq ($(JPEGHDR_DIR)x,x)
     INCLUDE += -I$(JPEGHDR_DIR)

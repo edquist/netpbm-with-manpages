@@ -1,6 +1,9 @@
-SRCDIR = ../..
-SRCSUBDIR = $(SRCDIR)/converter/pbm
-BUILDDIR = ../..
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = converter/pbm
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
@@ -30,11 +33,11 @@ OBJECTS = $(BINARIES:%=%.o)
 MERGEBINARIES = $(BINARIES)
 MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2)
 
+SUBDIRS=pbmtoppa
+
 .PHONY: all
-all:	$(BINARIES) pbmtoppa/all
+all: $(BINARIES) $(SUBDIRS:%=%/all)
 
 HEADERLINKS = pm_config.h pm.h pbm.h shhopt.h nstring.h
-
-SUBDIRS=pbmtoppa
 
 include $(SRCDIR)/Makefile.common

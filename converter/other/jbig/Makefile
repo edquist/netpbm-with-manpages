@@ -1,12 +1,15 @@
-SRCDIR = ../../..
-SRCSUBDIR = $(SRCDIR)/converter/other/jbig
-BUILDDIR = $(SRCDIR)
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../../..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = converter/other/jbig
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
 LIBJBIG_OBJECTS = jbig.o jbig_tab.o
 
-INCLUDE = -I$(SRCDIR)/util
+INCLUDE =
 ifneq ($(JBIGHDR_DIR),NONE)
   INCLUDE += -I$(JBIGHDR_DIR)
 endif

@@ -11,11 +11,11 @@
 #
 # SRCDIR: The top level directory of Netpbm source code.
 # BUILDDIR: The top level directory into which Netpbm is built (built,
-#   not installed).  Right now, this is always = SRCDIR, but some day, they
-#   may be separate.
-# SRCSUBDIR: The source directory that corresponds to the current directory
-#   Note that you make in the build directory, not the source directory.  So
-#   the current directory is in the build tree.
+#   not installed).
+# SUBDIR: The directory, relative to BUILDDIR, of the current directory.
+#   It is also the directory, relative to SRCDIR, of source directory that
+#   corresponds to the current directory.  Note that you build in the 
+#   current directory, using files from the source directory.
 # SUBDIRS: list of subdirectories in which certain targets (e.g. 'clean')
 #   should be made recursively.
 # OBJECTS: .o files to be built from .c files with the standard rule.
@@ -53,17 +53,11 @@
 NETPBM_MAJOR_RELEASE = 10
 NETPBM_MINOR_RELEASE = 0
 
-# Some day, SRCSUBDIR will be the subdirectory of the source tree that
-# corresponds to the current directory, which is a build subdirectory.
-# For example, the source might be in /usr/src/netpbm (so 
-# SRCDIR=/usr/src/netpbm) but the build directory might be /tmp/buildnetpbm
-# (so BUILDDIR=/tmp/buildnetpbm).  The current directory is 
-# /tmp/buildnetpbm/pgm and SRCSUBDIR=/usr/src/netpbm/pgm.
-ifeq ($(SRCSUBDIR)x,x)
-  SRCSUBDIR := $(CURDIR)
-endif
-
+ifeq ($(NETPBMLIBTYPE),unixstatic)
+NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
+else
 NETPBMLIBFNAME = $(NETPBMSHLIBPREFIX)netpbm$(DLLVER).$(NETPBMLIBSUFFIX)
+endif
 NETPBMLIB = $(BUILDDIR)/lib/$(NETPBMLIBFNAME)
 
 BUNDLED_URTLIB = $(BUILDDIR)/urt/librle.a
@@ -93,23 +87,41 @@ nstring.h shhopt.h:%:$(SRCDIR)/lib/util/%
 bmp.h:%:$(SRCDIR)/converter/%
 	$(SYMLINK) $< $@
 
+ifneq ($(OMIT_CONFIG_RULE),1)
 $(BUILDDIR)/Makefile.config: $(SRCDIR)/Makefile.config.in
-	cd $(BUILDDIR); configure
+	$(MAKE) -C $(dir $@) $(notdir $@)
+endif
 
 # Rule to make C source from lex source.
 %.c:%.l
 	$(LEX) -t $< >$@
 
 # Rule for objects.
-$(OBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
+$(OBJECTS): %.o: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c $(INCLUDE) $(CFLAGS) $(CADD) -o $@ $<
+	$(CC) -c -I $(SRCDIR)/$(SUBDIR) -I. $(INCLUDE) \
+	    $(CFLAGS) $(CADD) -o $@ $<
 
 # libopt is a utility program used in the make file below.
 LIBOPT = $(BUILDDIR)/buildtools/libopt
 
-$(LIBOPT) $(NETPBMLIB) $(BUNDLED_URTLIB): 
-	$(MAKE) -C $(dir $@) $(notdir $@)
+ifneq ($(OMIT_BUILDTOOL_RULE),1)
+$(LIBOPT): $(BUILDDIR)/buildtools
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/buildtools/Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+endif
+
+ifneq ($(OMIT_LIBRARY_RULE),1)
+$(NETPBMLIB): $(BUILDDIR)/lib
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/lib/Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+endif
+
+ifneq ($(OMIT_URT_RULE),1)
+$(BUNDLED_URTLIB): $(BUILDDIR)/urt
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/urt/Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+endif
 
 # Rules for conventional single-object file executables
 $(PORTBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
@@ -127,9 +139,10 @@ $(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # .o2 is our suffix for an object file that has had it's main() changed
 # to e.g. main_pamcut().  We use them for the merge build.
 
-%.o2: $(SRCSUBDIR)/%.c $(HEADERLINKS)
+%.o2: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c $(INCLUDE) $(CFLAGS) "-Dmain=main_$*" \
+	$(CC) -c -I $(SRCDIR)/$(SUBDIR) -I. $(INCLUDE) $(CFLAGS) \
+	  "-Dmain=main_$*" \
           $(CFLAGS_MERGE) $(CADD) -o $@ $<
 
 # The "merge try list" is a file full of TRY macro invocations, one for
@@ -143,9 +156,6 @@ mergetrylist: $(SUBDIRS:%=%/mergetrylist)
 	rm empty_file
 	$(SRCDIR)/buildtools/make_merge.sh $(MERGEBINARIES) >>$@
 
-%/mergetrylist: FORCE
-	$(MAKE) -C $(dir $@) $(notdir $@)
-
 # The "merge list" is a list of all the object files from this directory and
 # any subdirectories that have to be linked into the merged Netpbm program.
 # They are absolute paths.
@@ -155,9 +165,6 @@ mergelist: $(SUBDIRS:%=%/mergelist) $(MERGE_OBJECTS)
 	cat empty_file $(SUBDIRS:%=%/mergelist) >$@
 	rm empty_file
 	echo $(MERGE_OBJECTS:%=$(CURDIR)/%) >>$@
-
-%/mergelist: FORCE
-	$(MAKE) -C $(dir $@) $(notdir $@)
 
 
 ###########################################################################
@@ -199,13 +206,15 @@ install.bin: $(BINARIES:%=%_installbin) $(SCRIPTS:%=%_installscript) \
 # Note that on Cygwin, the executables are actually pbmmake.exe, etc.
 # Make and Install know that pbmmake.exe counts as pbmmake.
 
-%_installbin: $(PKGDIR)/bin
+INSTALLBIN_TARGETS = $(BINARIES:%=%_installbin) netpbm_installbin
+.PHONY: $(INSTALLBIN_TARGETS)
+$(INSTALLBIN_TARGETS): $(PKGDIR)/bin
 	$(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_BIN) \
 	  $(@:%_installbin=%) $<
 
-%_installscript: $(PKGDIR)/bin
+$(SCRIPTS:%=%_installscript): $(PKGDIR)/bin
 	$(INSTALL) -c -m $(INSTALL_PERM_BIN) \
-	  $(SRCSUBDIR)/$(@:%_installscript=%) $<
+	  $(SRCDIR)/$(SUBDIR)/$(@:%_installscript=%) $<
 
 .PHONY: install.man install.man1 install.man3 install.man5
 install.man: install.man1 install.man3 install.man5 \
@@ -255,28 +264,59 @@ dep: $(SUBDIRS:%=%/dep) $(HEADERLINKS)
 
 # If there are no C files in the directory, this fails -- ignore it.
 # I don't know an easy way to avoid this.	
-	-$(CC) -MM -MG $(INCLUDE) $(SRCSUBDIR)/*.c >Makefile.depend
+	-$(CC) -MM -MG -I $(BUILDDIR)/$(SUBDIR) -I. $(INCLUDE) \
+	    $(SUBDIR)/*.c >Makefile.depend
 
 # Note: if I stack all these subdirectory targets into one rule, I get
 # weird behavior where e.g. make install-nonmerge causes all the
 # %/install.bin makes to happen recursively, but then lib/install.lib
 # is considered up to date and doesn't get rebuilt.
 %/install.bin:
-	$(MAKE) -C $(dir $@) $(notdir $@)
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
 %/install.lib:
-	$(MAKE) -C $(dir $@) $(notdir $@)
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
 %/install.man:
-	$(MAKE) -C $(dir $@) $(notdir $@)
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
 %/install.merge:
-	$(MAKE) -C $(dir $@) $(notdir $@)
-%/all:
-	$(MAKE) -C $(dir $@) $(notdir $@)
-%/clean:
-	$(MAKE) -C $(dir $@) $(notdir $@)
-%/distclean:
-	$(MAKE) -C $(dir $@) $(notdir $@)
-%/dep:
-	$(MAKE) -C $(dir $@) $(notdir $@)
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+$(SUBDIRS:%=%/all): %/all: $(CURDIR)/%
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+$(SUBDIRS:%=%/mergetrylist): %/mergetrylist: $(CURDIR)/% FORCE
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+$(SUBDIRS:%=%/mergelist): %/mergelist: $(CURDIR)/% FORCE
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+$(SUBDIRS:%=%/clean): %/clean: $(CURDIR)/%
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+$(SUBDIRS:%=%/distclean): %/distclean: $(CURDIR)/%
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+$(SUBDIRS:%=%/dep): %/dep: $(CURDIR)/%
+	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
+
+#Here is the rule to create the subdirectories.  If you're building in the
+#source tree, they already exist, but in a separate build directory, they may
+#not.
+
+ifneq ($(SUBDIR)x,x)
+# This hack stops us from having a warning due to the same target twice
+# when we're in the top level directory (because buildtools, etc are in
+# SUBDIRS).
+  DIRS2 = $(BUILDDIR)/buildtools $(BUILDDIR)/lib $(BUILDDIR)/urt
+endif
+
+$(SUBDIRS:%=$(CURDIR)/%) $(DIRS2):
+	mkdir $@
+
+
 
 Makefile.depend:
 	echo -n >Makefile.depend

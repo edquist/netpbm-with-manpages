@@ -1,10 +1,11 @@
-SRCDIR = ../../..
-BUILDDIR = $(SRCDIR)
-SRCSUBDIR = $(SRCDIR)/converter/other/pnmtopalm
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../../..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = converter/other/pnmtopalm
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
-
-INCLUDE = -I$(SRCDIR)/util
 
 BINARIES = palmtopnm pnmtopalm
 OBJECTS = $(BINARIES:%=%.o) palmcolormap.o
@@ -21,7 +22,7 @@ $(BINARIES): %: %.o palmcolormap.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< palmcolormap.o `$(LIBOPT) $(NETPBMLIB)` \
 	  $(CADD)
 
-gen_palm_colormap : $(SRCSUBDIR)/gen_palm_colormap.c palmcolormap.o
+gen_palm_colormap : $(SUBDIR)/gen_palm_colormap.c palmcolormap.o
 	$(CC) $(INCLUDE) $(CFLAGS) $(LDFLAGS) -o $@ $< palmcolormap.o \
 	  `$(LIBOPT) $(NETPBMLIB)` $(CADD)
 
@@ -36,9 +37,13 @@ install.bin: install.bin.local
 .PHONY: install.bin.local
 install.bin.local: $(PKGDIR)/misc $(DATAFILE:%=%_installdata)
 
+install.merge: install.merge.local
+.PHONY: install.merge.local
+install.merge.local: $(PKGDIR)/misc $(DATAFILE:%=%_installdata)
+
 %_installdata:
 	$(INSTALL) -c -m $(INSTALL_PERM_DATA) \
-	  $(SRCSUBDIR)/$(@:%_installdata=%) $(PKGDIR)/misc;
+	  $(SRCDIR)/$(SUBDIR)/$(@:%_installdata=%) $(PKGDIR)/misc;
 
 
 clean: cleanspecial

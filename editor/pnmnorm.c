@@ -309,7 +309,7 @@ computeTransferFunction(xelval const bvalue,
         for (i = bvalue, val = maxval/2; 
              i <= wvalue; 
              ++i, val += maxval)
-            newIntensity[i] = val / range;
+            newIntensity[i] = min(val / range, maxval);
         }
     /* Map the highest intensities to maxval */
     for (i = wvalue+1; i <= maxval; ++i)

@@ -1,8 +1,11 @@
-SRCDIR = ..
-BUILDDIR = ..
-SRCSUBDIR = $(SRCDIR)/urt
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = urt
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
-include $(SRCDIR)/Makefile.config
+include $(BUILDDIR)/Makefile.config
 
 LIBOBJECTS = Runput.o cmd_name.o \
 	rle_addhist.o rle_error.o rle_getcom.o rle_getrow.o rle_getskip.o \
@@ -21,4 +24,5 @@ librle.a: $(LIBOBJECTS)
 $(LIBOBJECTS): %.o: %.c
 	$(CC) -c $(CFLAGS) -o $@ $<
 
+OMIT_URT_RULE = 1
 include $(SRCDIR)/Makefile.common

@@ -52,12 +52,10 @@ all package install:
 else
 
 
-ifeq ($(SRCDIR)x,x)
-  SRCDIR := $(CURDIR)
-endif
-BUILDDIR = .
-# Some day, we'll figure out how to make BUILDDIR != SRCDIR
-SRCSUBDIR = $(SRCDIR)
+include Makefile.srcdir
+BUILDDIR = $(CURDIR)
+SUBDIR = 
+VPATH=.:$(SRCDIR)
 
 include $(BUILDDIR)/Makefile.config
 
@@ -67,26 +65,21 @@ SUPPORT_SUBDIRS = urt buildtools
 SUBDIRS = $(PRODUCT_SUBDIRS) $(SUPPORT_SUBDIRS)
 
 SCRIPTS = manweb
-NOMERGEBINARIES = netpbm
 MANUALS1 = netpbm
+NOMERGEBINARIES = netpbm
+
+HEADERLINKS = pam.h pnm.h ppm.h pgm.h pbm.h pm.h
+OBJECTS = netpbm.o
 
 default: $(DEFAULT_TARGET)
 
 all: nonmerge
 
 .PHONY: nonmerge
-nonmerge: $(PRODUCT_SUBDIRS)
+nonmerge: $(PRODUCT_SUBDIRS:%=%/all)
 
-.PHONY: $(PRODUCT_SUBDIRS)
-$(PRODUCT_SUBDIRS):
-	$(MAKE) -C $@ -f $(SRCDIR)/$@/Makefile all
-
-.PHONY: config
-	$(SRCDIR)/configure $<
-	@echo
-	@echo
-
-include Makefile.common
+OMIT_CONFIG_RULE = 1
+include $(SRCDIR)/Makefile.common
 
 # Note that any time you do a make on a fresh Netpbm source tree,
 # Make notices that 'Makefile.config', which the make files include, does not
@@ -100,6 +93,9 @@ include Makefile.common
 .PHONY: config
 config:
 	@echo "To reconfigure the build, run 'configure'"
+
+$(BUILDDIR)/Makefile.config: $(SRCDIR)/Makefile.config.in
+	configure Makefile.config.in
 
 .PHONY: install
 install:
@@ -118,8 +114,10 @@ install:
 	@echo "dialog.  Or do it manually using simple copy commands and "
 	@echo "following instructions in the file DIR/README"
 
-.PHONY: package
-package: 
+.PHONY: package init_package advise_installnetpbm
+package: init_package install-run install-dev advise_installnetpbm
+
+init_package:
 	@if [ -d $(PKGDIR) ]; then \
 	  echo "Directory $(PKGDIR) already exists.  Please specify a "; \
 	  echo "directory that can be created fresh, like this: "; \
@@ -138,8 +136,8 @@ package:
 	    >>$(PKGDIR)/README
 	@echo "There's nothing fancy about it." \
 	    >>$(PKGDIR)/README
-	$(MAKE) install-run
-	$(MAKE) install-dev
+
+advise_installnetpbm:
 	@echo
 	@echo "Netpbm has been successfully packaged under directory"
 	@echo "$(PKGDIR).  Run 'installnetpbm' to install it on your system."
@@ -157,10 +155,7 @@ install-merge: install.merge install.lib install.manweb install.man
 install-nonmerge: install.bin install.lib install.manweb install.man
 
 .PHONY: merge
-merge:  netpbm
-
-netpbm.o: %.o: $(SRCSUBDIR)/%.c mergetrylist
-	$(CC) -c $(CFLAGS) -I$(SRCDIR)/lib -I$(BUILDDIR) $(CADD) -o $@ $<
+merge: netpbm
 
 MERGELIBS = 
 ifneq ($(PNGLIB),NONE)
@@ -206,7 +201,9 @@ netpbm:%:%.o mergelist $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
 	$(LD) -o $@ $< `cat mergelist` \
           $(LDFLAGS) `$(LIBOPT) $(NETPBMLIB) $(MERGELIBS)` -lm $(LADD)
 
-install.merge: local.install.merge
+netpbm.o: mergetrylist
+
+#install.merge: local.install.merge
 .PHONY: local.install.merge
 local.install.merge:
 	cd $(PKGDIR)/bin; $(SYMLINKEXE) netpbm pnmnoraw
@@ -237,7 +234,8 @@ install-dev: install.hdr install.staticlib install.lib install.sharedlibstub
 
 .PHONY: install.hdr
 install.hdr: $(PKGDIR)/include
-	$(MAKE) -C lib install.hdr
+	$(MAKE) -C lib -f $(SRCDIR)/lib/Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) install.hdr
 	$(INSTALL) -c -m $(INSTALL_PERM_HDR) \
 	    $(SRCDIR)/pm_config.h $(PKGDIR)/include
 
@@ -254,12 +252,14 @@ endif
 .PHONY: install.staticlib
 install.staticlib: 
 ifeq ($(BUILD_STATIC),y)
-	$(MAKE) -C lib install.staticlib
+	$(MAKE) -C lib -f $(SRCDIR)/lib/Makefile \
+	SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) install.staticlib 
 endif
 
 .PHONY: install.sharedlibstub
 install.sharedlibstub:
-	$(MAKE) -C lib install.sharedlibstub
+	$(MAKE) -C lib -f $(SRCDIR)/lib/Makefile \
+	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) install.sharedlibstub 
 
 clean: localclean
 

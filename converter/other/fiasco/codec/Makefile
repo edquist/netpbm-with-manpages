@@ -1,9 +1,15 @@
-SRCDIR=../../../..
-BUILDDIR = $(SRCDIR)
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../../../..
+  BUILDDIR = $(SRCDIR)
+endif
+FIASCOSUBDIR = converter/other/fiasco
+SUBDIR = $(FIASCOSUBDIR)/codec
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-INCLUDE = -I$(SRCDIR)/util -I. -I.. -I../lib -I../input -I../output
+INCLUDE = -I$(SRCDIR)/$(FIASCOSUBDIR) -I $(SRCDIR)/$(FIASCOSUBDIR)/lib \
+	-I$(SRCDIR)/$(FIASCOSUBDIR)/input -I$(SRCDIR)/$(FIASCOSUBDIR)/output 
 
 OBJECTS =  approx.o bintree.o coder.o coeff.o \
            control.o decoder.o dfiasco.o domain-pool.o ip.o motion.o mwfa.o \

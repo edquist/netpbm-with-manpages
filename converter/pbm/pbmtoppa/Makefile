@@ -1,10 +1,11 @@
-SRCDIR = ../../..
-SRCSUBDIR = $(SRCDIR)/converter/pbm/pbmtoppa
-BUILDDIR = ../../..
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../../..
+  BUILDDIR = $(SRCDIR)
+endif
+SUBDIR = converter/pbm/pbmtoppa
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
-
-INCLUDE = -I$(SRCDIR)/util
 
 all: pbmtoppa
 

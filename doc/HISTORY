@@ -80,7 +80,15 @@ of Netpbm it related to.  All documentation was converted to HTML.
 CHANGE HISTORY 
 --------------
 
-02.06.10 BJH  Release 10.1
+02.06.14 BJH  Release 10.2
+         
+              Works with separate build directory.
+
+              Pnmnorm: fix precision error causes whites to become black
+
+              Fix bug: Pbmpage needs math library
+
+02.06.07 BJH  Release 10.1
 
               ppmmake: add -maxval option
 

@@ -1,10 +1,18 @@
-SRCDIR = ../../../..
-BUILDDIR = $(SRCDIR)
+ifeq ($(SRCDIR)x,x)
+  SRCDIR = $(CURDIR)/../../../..
+  BUILDDIR = $(SRCDIR)
+endif
+FIASCOSUBDIR = converter/other/fiasco
+SUBDIR = $(FIASCOSUBDIR)/output
+VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
 OBJECTS =  matrices.o mc.o nd.o tree.o weights.o write.o
-INCLUDE = -I.. -I../lib -I../codec
+
+INCLUDE = -I$(SRCDIR)/$(FIASCOSUBDIR) \
+	  -I$(SRCDIR)/$(FIASCOSUBDIR)/lib \
+	  -I$(SRCDIR)/$(FIASCOSUBDIR)/codec 
 
 all: libfiasco_output.a
 
