@@ -2,11 +2,17 @@
 .IX tifftopnm
 .SH NAME
 tifftopnm \- convert a TIFF file into a portable anymap
+
 .SH SYNOPSIS
 .B tifftopnm
-\fR[\fB--alphaout=\fR{\fIalpha-filename\fR,\fB-\fR}]
-.RB [ --headerdump ]
+\fR[\fB-alphaout=\fR{\fIalpha-filename\fR,\fB-\fR}]
+.RB [ -headerdump ]
+.RB [ -respectfillorder ]
 .RI [ tiff-filename ]
+
+You may abbreviate any option to its shortest unique prefix.  You may use
+two hyphens instead of one in options.  You may separate an option and
+its value either by an equals sign or white space.
 
 .SH DESCRIPTION
 Reads a TIFF file as input.
@@ -62,14 +68,14 @@ means no pipe, but any regular file is fine.
 
 .SH OPTIONS
 .TP
-.BI --alphaout= alpha-filename
+.BI -alphaout= alpha-filename
 .B tifftopnm 
 creates a PGM (portable graymap) file containing the alpha channel
 values in the input image.  If the input image doesn't contain an
 alpha channel, the
 .I alpha-filename
 file contains all zero (transparent) alpha values.  If you don't specify
-.BR --alphaout ,
+.BR -alphaout ,
 .B tifftopnm
 does not generate an alpha file, and if the input image has an alpha channel,
 .B tifftopnm
@@ -85,11 +91,74 @@ See
 .BR pnmcomp (1)
 for one way to use the alpha output file.
 .TP
-.B --headerdump
+.B -respectfillorder
+By default, 
+.B tifftopnm 
+ignores the "fillorder" tag in the TIFF input, which means
+it may incorrectly interpret the image.  To make it follow the spec,
+use this option.  For a lengthy but engaging discussion of why
+.B tifftopnm
+works this way and how to use the 
+.B -respectfillorder
+option, see the note on fillorder below.
+
+.TP
+.B -headerdump
 Dump TIFF file information to stderr.  This information may be useful 
 in debugging TIFF file conversion problems.  
 .PP
 All options can be abbreviated to their shortest unique prefix.
+
+.SH NOTES
+.SS Fillorder
+
+There is a piece of information in the header of a TIFF image called
+"fillorder."  The TIFF specification quite clearly states that this value
+tells the order in which bits are arranged in a byte in the description
+of the image's pixels.  There are two options, assuming that the image has
+a format where more than one pixel can be represented by a single byte:
+1) the byte is filled from most signficant bit to least signficant bit
+going left to right in the image; and 2) the opposite.
+
+However, there is confusion in the world as to the meaning of
+fillorder.  Evidence shows that some people believe it has to do with
+byte order when a single value is represented by two bytes.
+
+These people cause TIFF images to be created that, while they use a 
+MSB-to-LSB fillorder, have a fillorder tag that says they used LSB-to-MSB.
+A program that properly interprets a TIFF image will not end up with the
+image that the author intended in this case.
+
+For a long time, 
+.B tifftopnm
+did not understand fillorder itself and assumed the fillorder was 
+MSB-to-LSB regardless of the fillorder tag in the TIFF header.  And as
+far as I know, there is no legitimate reason to use a fillorder other
+than MSB-to-LSB.  So users of
+.B tifftopnm
+were happily using those TIFF images that had incorrect fillorder tags.
+
+So that those users can continue to be happy, 
+.B tifftopnm
+today continues to ignore the fillorder tag unless you tell it not to.
+(It does, however, warn you when the fillorder tag does not say
+MSB-to-LSB that the tag is being ignored).
+
+If for some reason you have a TIFF image that actually has LSB-to-MSB 
+fillorder, and its fillorder tag correctly indicates that, you must use
+the 
+.B -respectfillorder
+option on
+.B tifftopnm
+to get proper results.
+
+Examples of incorrect TIFF images are at ftp://weather.noaa.gov.  They
+are apparently created by a program called 
+.BR faxtotiff .
+
+This note was written on January 1, 2002.
+
+
 .SH "SEE ALSO"
 .BR pnmtotiff (1), 
 .BR pnmtotiffcmyk (1), 

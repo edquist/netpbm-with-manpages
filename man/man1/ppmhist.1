@@ -1,21 +1,40 @@
 .TH ppmhist 1 "17 September 2000"
 .IX ppmhist
 .SH NAME
-ppmhist - print a histogram of a portable pixmap
+ppmhist - print a histogram of a PPM image
+
 .SH SYNOPSIS
 .B ppmhist
 .RB [ -hexcolor ]
 .RB [ -noheader ]
 .RB [ -map ]
 .RB [ -nomap ]
+.RB [ -sort= { frequency , rgb }]
 .RI [ ppmfile ]
+
 .SH DESCRIPTION
-Reads a portable pixmap as input.
-Generates a histogram of the colors in the pixmap.
+Reads a PPM image as input.  Generates a histogram of the colors in
+the image, i.e. a list of all the colors and how many pixels of each color
+are in the image.
 
 .SH OPTIONS
 
 .TP 
+.BR -sort= { frequency , rgb }
+The
+.B -sort
+option determines the order in which the colors are listed in the output.
+.B frequency 
+means to list them in order of how pixels in the input image have the color,
+with the most represented colors first.
+.B rgb
+means to sort them first by the intensity of the red component of the color,
+the of the green, then of the blue, with the least intense first.
+
+The default is 
+.BR frequency .
+
+.TP
 .B -hexcolor
 Print the color components in hexadecimal.  Default is decimal.
 .TP

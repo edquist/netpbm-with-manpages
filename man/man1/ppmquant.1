@@ -22,6 +22,12 @@ use either white space or equals signs between an option name and its
 value.
 
 .SH DESCRIPTION
+.B pnmquant 
+is a newer, more general program that is backward compatible with 
+.BR ppmquant .
+.B ppmquant
+may be faster, though.
+
 Reads a PPM image as input.  Chooses
 .I ncolors
 colors to best represent the image, maps the existing colors
@@ -80,7 +86,9 @@ means not to use the Floyd-Steinberg error diffusion.  This is the default.
 .SH REFERENCES
 "Color Image Quantization for Frame Buffer Display" by Paul Heckbert,
 SIGGRAPH '82 Proceedings, page 297.
+
 .SH "SEE ALSO"
+.BR pnmquant (1),
 .BR ppmquantall (1), 
 .BR pnmdepth (1), 
 .BR ppmdither (1), 
