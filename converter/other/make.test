@@ -1,0 +1,14 @@
+.PHONY: dep
+dep: Makefile.depend $(SUBDIRS:%=%.dep)
+
+.PHONY: $(SUBDIRS:%=%.dep)
+$(SUBDIRS:%=%.dep):
+	$(MAKE) -C $(@:%.dep=%) dep	
+
+Makefile.depend: $(HEADERLINKS) FORCE
+# We use -MG here because of ../compile.h.  It need not exist
+# before the first make after a clean.
+	$(CC) -MM -MG $(INCLUDE) $(SRCSUBDIR)/*.c >Makefile.depend
+
+include Makefile.depend
+

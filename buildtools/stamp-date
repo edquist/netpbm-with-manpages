@@ -9,12 +9,6 @@
 # documentation.  This software is provided "as is" without express or
 # implied warranty.
 #
-# This shell script creates a file called "compile_time.h" which holds
-# a define stating the compilation time. This is used for the -version
-# flag.
-#
-
-OUTFILE=compile.h
 DATE=`date`
 LOGNAME=${LOGNAME:-UNKNOWN}
 USER=${USER:-$LOGNAME}
@@ -22,7 +16,8 @@ if [ $USER = "UNKNOWN" ]; then
     USER=`whoami`
 fi
 
-echo "/* compile_time.h  This file tells the package when it was compiled */" > $OUTFILE
-echo "/* DO NOT EDIT - THIS FILE IS MAINTAINED AUTOMATICALLY              */" >> $OUTFILE
-echo "#define COMPILE_TIME \"$DATE\"" >> $OUTFILE
-echo "#define COMPILED_BY \"$USER\"" >> $OUTFILE
+echo "/* This file tells the package when it was compiled */"
+echo "/* DO NOT EDIT - THIS FILE IS MAINTAINED AUTOMATICALLY */"
+echo "/* Created by the program 'stamp-date'  */"
+echo "#define COMPILE_TIME \"$DATE\""
+echo "#define COMPILED_BY \"$USER\""

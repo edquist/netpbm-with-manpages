@@ -1,0 +1,149 @@
+SRCDIR = ../..
+SRCSUBDIR = $(SRCDIR)/converter/other
+BUILDDIR = ../..
+
+include $(BUILDDIR)/Makefile.config
+
+SUBDIRS = jbig pnmtopalm
+ifneq ($(BUILD_FIASCO), N)
+  SUBDIRS += fiasco
+endif
+
+INCLUDE = -I$(SRCDIR)/util
+ifneq ($(TIFFLIB),NONE)
+  ifneq ($(TIFFHDR_DIR)x,x)
+    INCLUDE += -I$(TIFFHDR_DIR)
+  endif
+endif
+ifneq ($(PNGLIB),NONE)
+  ifneq ($(PNGHDR_DIR)x,x)
+    INCLUDE += -I$(PNGHDR_DIR)
+  endif
+  ifneq ($(ZHDR_DIR)x,x)
+    INCLUDE += -I$(ZHDR_DIR)
+  endif
+endif
+ifneq ($(JPEGLIB),NONE)
+  ifneq ($(JPEGHDR_DIR)x,x)
+    INCLUDE += -I$(JPEGHDR_DIR)
+  endif
+endif
+ifneq ($(URTLIB),NONE)
+  ifneq ($(URTHDR_DIR)x,x)
+    INCLUDE += -I$(URTHDR_DIR)
+  endif
+endif
+
+LIBOPTOPT = 
+ifeq ($(NEED_RUNTIME_PATH),Y)
+  LIBOPTOPT += -runtime
+endif
+
+PORTBINARIES =  bmptopnm fitstopnm gemtopnm giftopnm hdifftopam \
+		pamtohdiff pamtopnm pamtouil \
+		pbmtopgm pgmtopbm pgmtoppm ppmtopgm \
+		pnmtoddif pnmtofits pnmtoplainpnm pnmtops \
+		pnmtosgi pnmtosir pnmtoxwd pstopnm \
+		sgitopnm sirtopnm xwdtopnm zeisstopnm
+
+BINARIES = $(PORTBINARIES) pnmtorast rasttopnm
+
+ifneq ($(PNGLIB),NONE)
+  ifneq ($(ZLIB),NONE)
+    BINARIES += pnmtopng pngtopnm
+  endif
+endif
+ifneq ($(JPEGLIB),NONE)
+  BINARIES += jpegtopnm pnmtojpeg
+endif
+ifneq ($(TIFFLIB),NONE)
+  BINARIES += tifftopnm pnmtotiff pnmtotiffcmyk
+endif
+ifneq ($(URTLIB),NONE)
+  BINARIES +=  rletopnm pnmtorle
+endif
+
+MERGEBINARIES = $(BINARIES)
+
+OBJECTS = $(BINARIES:%=%.o) exif.o rast.o
+MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2) rast.o exif.o
+
+SCRIPTS = anytopnm
+
+.PHONY: all
+all:	$(BINARIES) $(SUBDIRS:%=%/all)
+
+# The Tiff library references math functions.
+# Some Tiff libraries need the Z compression library.  See the TIFFLIB_LDFLAGS
+# variable in Makefile.config.
+# Some Tiff libraries need the JPEG library.  Others either don't do JPEG
+# compression or have the JPEG routines statically bound in.  We should fix
+# the following so that it doesn't include a -ljpeg option when the jpeg 
+# library isn't needed, because that can cause an unnecessary runtime
+# dependency.
+ifeq ($(JPEGLIB),NONE)
+  TIFFJPEGLIB = 
+else
+  TIFFJPEGLIB = $(JPEGLIB)
+endif
+
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h pam.h \
+	shhopt.h nstring.h bmp.h bitio.h ppmcmap.h pammap.h colorname.h
+
+include $(SRCDIR)/Makefile.common
+
+tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o \
+	  `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(TIFFLIB) $(TIFFJPEGLIB)` \
+	   -lm $(TIFFLIB_LDFLAGS) $(CADD)
+
+pngtopnm pnmtopng: %: %.o $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o \
+	  `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(PNGLIB) $(ZLIB)` \
+	  -lm $(CADD)
+
+jpegtopnm: %: %.o exif.o $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $< exif.o \
+	  `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(JPEGLIB)` \
+	  -lm $(CADD) 
+
+pnmtojpeg: %: %.o $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o \
+	  `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(JPEGLIB)` \
+	   $(CADD)
+
+# If URTLIB is BUNDLED_URTLIB, then we're responsible for building it, which
+# means it needs to be a dependency:
+ifeq ($(URTLIB), $(BUNDLED_URTLIB))
+  URTLIBDEP = $(URTLIB)
+endif
+
+rletopnm pnmtorle: %: %.o $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o \
+	  `$(LIBOPT) $(NETPBMLIB) $(URTLIB)` \
+	   $(CADD)
+
+pnmtorast rasttopnm: %: %.o rast.o $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o rast.o \
+	  `$(LIBOPT) $(NETPBMLIB)` \
+	   $(CADD)
+
+install.bin: install.bin.local
+.PHONY: install.bin.local
+install.bin.local: $(PKGDIR)/bin
+# Remember that $(SYMLINK) might just be a copy command.
+# backward compatibility: program used to be named pnmnoraw
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) pnmtoplainpnm$(EXE) pnmnoraw
+# backward compatibility: program used to be gemtopbm
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) gemtopnm$(EXE) gemtopbm
+# In October 2001, pnmtojpeg replaced ppmtojpeg
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) pnmtojpeg$(EXE) ppmtojpeg
+# In March 2002, bmptopnm replaced bmptoppm
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) bmptopnm$(EXE) bmptoppm
+# In May 2002, pamtouil replaced ppmtouil
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) pamtouil$(EXE) ppmtouil

@@ -30,10 +30,10 @@ BUILD_FIASCO = Y
 # do not get built into anything.
 
 # The C compiler (including macro preprocessor)
-#Tru64 (= Digital Unix):
-#CC = cc
 #CC = gcc
-CC = gcc
+# Note that 'cc' is usually an alias for whatever is the main compiler
+# on a system, e.g. the GNU Compiler on Linux.
+CC = cc
 
 # The linker.
 LD = $(CC)
@@ -73,22 +73,12 @@ SYMLINK = ln -s
 # links, but direct copies are usually a passable alternative.
 #SYMLINK = cp
 
-# Normally the man pages are installed using "install".  But via this
-# variable, you can use something else, for example a script that
-# calls compress or pack.  Mantocat, Mantocatgz, and Cpgz are build tools
-# in the Netpbm package that install in other ways.
-
-# This installation isn't really right -- where there is any transformation
-# necessary, we should do it as part of build, and then install with a normal
-# $(INSTALL) command.  But we're not going to put a lot of work into 
-# installing man pages since our goal is to replace them with HTML soon.
-# 2002.01.13.
-
-MANCP =	$(INSTALL) -c -m $(INSTALL_PERM_MAN)
-#DJGPP/Windows:
-#MANCP = $(SRCDIR)/buildtools/mantocat
-#MANCP = $(SRCDIR)/buildtools/mantocatgz
-#MANCP = $(SRCDIR)/buildtools/cpgz
+#MANPAGE_FORMAT is "nroff" or "cat".  It determines in what format the
+#pointer man pages are installed (ready to nroff, or ready to cat).  
+#A pointer man pages is just a single-paragraph pages that tells you there is
+#no man page for the program, to look at the HTML documentation instead.
+MANPAGE_FORMAT = nroff
+#MANPAGE_FORMAT = cat
 
 AR = ar
 RANLIB = ranlib
@@ -154,11 +144,11 @@ LDFLAGS =
 #HP-UX:
 #LDFLAGS = -Wl,+b,/usr/pubsw/lib
 
-ifeq ($(NEED_RUNTIME_PATH),Y)
+ifneq ($(NETPBMLIB_RUNTIME_PATH)x,x)
 #If the linker is gcc (e.g. NetBSD):
-#LDFLAGS += -Wl,--rpath,$(INSTALLLIBS)
+#LDFLAGS += -Wl,--rpath,$(NETPBMLIB_RUNTIME_PATH)
 #Any other linker:
-LDFLAGS += -R$(INSTALLLIBS)
+LDFLAGS += -R$(NETPBMLIB_RUNTIME_PATH)
 endif
 
 # Linker options for created Netpbm shared libraries.
@@ -179,12 +169,14 @@ LDSHLIB = -shared -Wl,-soname,$(SONAME)
 #LDSHLIB = -Wl,-B,dynamic,-G,-h,$(SONAME) 
 #Tru64:
 #LDSHLIB = -shared -expect_unresolved "*"
+#AIX:
+#LDSHLIB = ???
 
-ifeq ($(NEED_RUNTIME_PATH),Y)
+ifneq ($(NETPBMLIB_RUNTIME_DIR)x,x)
 #If the linker is gcc (e.g. NetBSD):
-#LDSHLIB += -Wl,--rpath,$(INSTALLLIBS)
+#LDSHLIB += -Wl,--rpath,$(NETPBMLIB_RUNTIME_DIR)
 #Any other linker:
-LDSHLIB += -R$(INSTALLLIBS)
+LDSHLIB += -R$(NETPBMLIB_RUNTIME_DIR)
 endif
 
 # On older systems, you have to make shared libraries out of position
@@ -209,30 +201,46 @@ CFLAGS_SHLIB =
 #CFLAGS_SHLIB = -Kpic
 #CFLAGS_SHLIB = -KPIC
 
-# The following variables tell where your various libraries on which 
-# Netpbm depends live.  The xxxHDR_DIR variable is the directory in which
-# the interface headers for the library live (e.g. /usr/include) and
-# xxxLIB_DIR is the directory in which the link library (not necessarily
-# the library used at run time) lives, e.g. /usr/lib.  If you don't have
-# the library in question, use a value of NONE and the build will simply
-# skip the programs that require that library.  If the library is in your
-# compiler's/linker's default search path, it doesn't matter what you put
-# here.
+# The following variables tell where your various libraries on which
+# Netpbm depends live.  The LIBxxx variable is a full file
+# specification of the link library (not necessarily the library used
+# at run time).  e.g. "/usr/local/lib/graphics/libpng.so".  It usually
+# doesn't matter if the library prefix and suffix are right -- you can
+# use "lib" and ".so" or ".a" regardless of what your system actually
+# uses because these just turn into "-L" and "-l" linker options
+# anyway.  ".a" implies a static library for some purposes, though.
+# If you don't have the library in question, use a value of NONE for
+# LIBxxx and the build will simply skip the programs that require that
+# library.  If the library is in your linker's (or the Netpbm build's)
+# default search path, leave off the directory part, e.g. "libpng.so".
+
+# The xxxHDR_DIR variable is the directory in which the interface
+# headers for the library live (e.g. /usr/include).  If they are in your
+# compiler's default search path, set this variable to null.
+
+# This is where the Netpbm shared libraries will reside when Netpbm is
+# fully installed.  In some configurations, the Netpbm builder builds
+# this information into the Netpbm executables.  This does NOT affect
+# where the Netpbm installer installs the libraries.  A null value
+# means the libraries are in a default search path used by the runtime
+# library loader.
+NETPBMLIB_RUNTIME_DIR = 
+#NETPBMLIB_RUNTIME_DIR = /usr/lib/netpbm
 
 # The TIFF library.  See above.  If you want to build the tiff
 # converters, you must have the tiff library already installed.
 
-TIFFLIB_DIR = /usr/lib
-TIFFHDR_DIR = /usr/include/libtiff
+TIFFLIB = NONE
+TIFFHDR_DIR =
+
+#TIFFLIB = libtiff.so
+#TIFFHDR_DIR = /usr/include/libtiff
 #NetBSD:
-#TIFFLIB_DIR = $(LOCALBASE)/lib
+#TIFFLIB = $(LOCALBASE)/lib/libtiff.so
 #TIFFHDR_DIR = $(LOCALBASE)/include
 # OSF, Tru64:
-#TIFFLIB_DIR = /usr/local1/DEC/lib
+#TIFFLIB = /usr/local1/DEC/lib/libtiff.so
 #TIFFHDR_DIR = /usr/local1/DEC/include
-
-#TIFFLIB_DIR = NONE
-#TIFFHDR_DIR = NONE
 
 # If your Tiff library depends on libraries other than libc and libm, 
 # put the required linker options here.
@@ -245,71 +253,73 @@ TIFFLIB_LDFLAGS =
 
 # Tiff files can use JPEG compression, so the Tiff library can reference
 # the JPEG library.  If your Tiff library references a dynamic JPEG 
-# library, you must specify at least JPEGLIB_DIR here, or the Tiff
+# library, you must specify at least JPEGLIB here, or the Tiff
 # converters will not build.  Note that your Tiff library may have the
 # JPEG stuff statically linked in, in which case you won't need 
-# JPEGLIB_DIR in order to build the Tiff converters.
+# JPEGLIB in order to build the Tiff converters.
 
-JPEGLIB_DIR = /usr/lib
-JPEGHDR_DIR = /usr/include/jpeg
+JPEGLIB = NONE
+JPEGHDR_DIR =
+#JPEGLIB = libjpeg.so
+#JPEGHDR_DIR = /usr/include/jpeg
 # Netbsd:
-#JPEGLIB_DIR = ${LOCALBASE}/lib
+#JPEGLIB = ${LOCALBASE}/lib/libjpeg.so
 #JPEGHDR_DIR = ${LOCALBASE}/include
 # OSF, Tru64:
-#JPEGLIB_DIR = /usr/local1/DEC/lib
+#JPEGLIB = /usr/local1/DEC/libjpeg.so
 #JPEGHDR_DIR = /usr/local1/DEC/include
 # Typical:
-#JPEGLIB_DIR = /usr/local/lib
+#JPEGLIB = /usr/local/lib/libjpeg.so
 #JPEGHDR_DIR = /usr/local/include
 # Don't build JPEG stuff:
-#JPEGLIB_DIR = NONE
-#JPEGHDR_DIR = NONE
+#JPEGLIB = NONE
 
 
 # The PNG library.  See above.  If you want to build the PNG
 # converters you must have the PNG library already installed.
 
-PNGLIB_DIR = /usr/lib
-PNGHDR_DIR = /usr/include/png
+# The PNG library, by convention starting around April 2002, gets installed
+# with names that include a version number, such as libpng10.a and header
+# files in /usr/include/libpng10.
+# option.
+PNGLIB = NONE
+PNGVER = 
+#PNGLIB = libpng$(PNGVER).so
+#PNGHDR_DIR = /usr/include/libpng$(PNGVER)
 # NetBSD:
-#PNGLIB_DIR = $(LOCALBASE)/lib
+#PNGLIB = $(LOCALBASE)/lib/libpng$(PNGVER).so
 #PNGHDR_DIR = $(LOCALBASE)/include
 # OSF/Tru64:
-#PNGLIB_DIR = /usr/local1/DEC/lib
+#PNGLIB = /usr/local1/DEC/lib/libpng$(PNGVER).so
 #PNGHDR_DIR = /usr/local1/DEC/include
-# Typical:
-#PNGLIB_DIR = /usr/local/lib
-#PNGHDR_DIR = /usr/local/include
-# No PNG:
-#PNGLIB_DIR = NONE
-#PNGHDR_DIR = NONE
 
 # The zlib compression library.  See above.  You need it to build
 # anything that needs the PNG library (see above).  If you selected
 # NONE for the PNG library, it doesn't matter what you specify here --
 # it won't get used.
 
-ZLIB_DIR = /usr/lib
-ZHDR_DIR = /usr/include
+ZLIB = NONE
+ZHDR_DIR = 
+#ZLIB = libz.so
 
 # The JBIG lossless image compression library (aka JBIG-KIT):
 
-JBIGHDR_DIR = $(SRCDIR)/pnm/jbig
-JBIGLIB_DIR = $(SRCDIR)/pnm/jbig
+JBIGLIB = $(BUILDDIR)/converter/other/jbig/libjbig.a
+JBIGHDR_DIR = $(BUILDDIR)/converter/other/jbig
 
 # And the Utah Raster Toolkit (aka URT aka RLE) library:
 
-URTHDR_DIR = $(SRCDIR)/urt
-URTLIB_DIR = $(SRCDIR)/urt
+URTLIB = $(BUILDDIR)/urt/librle.a
+URTHDR_DIR = $(BUILDDIR)/urt
 
 # The Linux SVGA library (Svgalib) is a facility for displaying graphics
 # on the Linux console.  It is required by Ppmsvgalib.
 
-LINUXSVGAHDR_DIR = NONE
-LINUXSVGALIB_DIR = NONE
+LINUXSVGALIB = NONE
+LINUXSVGAHDR_DIR = 
 
-#LINUXSVGALIB_DIR = /usr/lib
-#LINUXSVGAHDR_DIR = /usr/include/svgalib
+#LINUXSVGALIB_DIR = 
+#LINUXSVGAHDR_DIR = /usr/include/vgalib
 
 # These are -l options to link in the network libraries.  Often, these are
 # built into the standard C library, so this can be null.  If you don't 
@@ -334,9 +344,6 @@ VMS =
 # variants of it).  Paths here don't, for example, get built into any
 # programs.
 
-# EXCEPTION: If you used a -R $(INSTALL_LIBS) option above,
-# then INSTALL_LIBS gets built into your shared libraries.
-
 # File permissions for installed files.
 # Note that on some systems (e.g. Solaris), 'install' can't use the 
 # mnemonic permissions - you have to use octal.
@@ -354,58 +361,11 @@ INSTALL_PERM_MAN =  644       # u=rw,go=r
 # data files (pnmtopalm color maps, etc)
 INSTALL_PERM_DATA = 644       # u=rw,go=r
 
-# Everything except /etc/netpbm gets installed relative to directory
-# INSTALL_PREFIX.  If you're spreading Netpbm across your system, use
-# "/".
+# Specify the suffix that want the man pages to have.
 
-# DEC Tru64:
-#INSTALL_PREFIX = /usr/local1/DEC/packages/netpbm
-# DJGPP/Windows:
-#INSTALL_PREFIX = /djgpp
-# Typical:
-#INSTALL_PREFIX = /usr/local/
-INSTALL_PREFIX = /usr/local/netpbm
-
-# Specify the directory where you want the executables.
-# If you need scripts and binaries to be in different directories, you
-# can set that up too.
-
-INSTALLBINARIES = $(INSTALL_PREFIX)/bin
-#INSTALLBINARIES = /usr/local/bin/netpbm
-INSTALLSCRIPTS = $(INSTALLBINARIES)
-
-# Specify the directory where you want the shared libraries
-# installed.  For this to be effective, you must have set up this location
-# to be searched by your system's dynamic linker.
-
-INSTALLLIBS = $(INSTALL_PREFIX)/lib
-#INSTALLLIBS = /usr/local/lib/netpbm 
-
-# Specify the directory where you want the static libraries installed.
-INSTALLSTATICLIBS = $(INSTALL_PREFIX)/lib
-#INSTALLSTATICLIBS = /usr/local/lib/netpbm
-#INSTALLSTATICLIBS = /usr/local/link/netpbm
-
-# Specify the directories that you want the man page sources,
-# plus the suffix you want them to have.
-
-INSTALLMAN = $(INSTALL_PREFIX)/man
-INSTALLMANUALS1 =	$(INSTALLMAN)/man1
-SUFFIXMANUALS1 =	1
-INSTALLMANUALS3 =	$(INSTALLMAN)/man3
-SUFFIXMANUALS3 =	3
-INSTALLMANUALS5 =	$(INSTALLMAN)/man5
-SUFFIXMANUALS5 =	5
-
-# Specify the directory where you want the interface header files for
-# the Netpbm libraries installed.
-
-INSTALLHDRS = $(INSTALL_PREFIX)/include
-
-# Specify the directory where you want data files that the Netpbm programs
-# access to be installed
-
-INSTALLDATA = $(INSTALL_PREFIX)/lib
+SUFFIXMANUALS1 = 1
+SUFFIXMANUALS3 = 3
+SUFFIXMANUALS5 = 5
 
 #NETPBMLIBTYPE tells the kind of libraries that will get built to hold the
 #Netpbm library functions.  The value is used only in make file tests.
@@ -456,16 +416,26 @@ SHLIBPREFIXLIST = lib
 
 NETPBMSHLIBPREFIX = $(firstword $(SHLIBPREFIXLIST))
 
+#DLLVER is used to version the DLLs built on cygwin or other
+#windowsish platforms.  We can't add this to LIBROOT, or we'd
+#version the static libs (which is bad).  We can't add this
+#at the end of the name (like unix does with so numbers) because
+#windows will only load dlls whose name ends in "dll".  So,
+#we have this variable, which becomes the end of the library "root" name
+#for DLLs only.
+DLLVER =
+#Cygwin
+#DLLVER = $(NETPBM_MAJOR_RELEASE)
+
 #NETPBM_DOCURL is the URL of the main documentation page for Netpbm.
 #This is a directory which contains a file for each Netpbm program,
 #library, and file type.  E.g. The documentation for jpegtopnm might be in
-#http://netpbm.sourceforge.net/doc/jpegtopnm .  This value gets
-#installed in the /etc/netpbm file and in the man pages (which say no
-#more than to read the webpage).
+#http://netpbm.sourceforge.net/doc/jpegtopnm.html .  This value gets
+#installed in the man pages (which say no more than to read the webpage)
+#and in the Webman netpbm.url file.
 NETPBM_DOCURL = http://netpbm.sourceforge.net/doc
 #For a system with no web access, but a local copy of the doc:
 #NETPBM_DOCURL = file://usr/doc/netpbm
-NETPBM_PROGDOCURL = $(NETPBM_DOCURL)/program
-NETPBM_LIBDOCURL = $(NETPBM_DOCURL)/library
-NETPBM_FILEDOCURL = $(NETPBM_DOCURL)/fileformat
 
+# This is where everything goes when you do 'make package':
+PKGDIR = /tmp/netpbm

@@ -15,8 +15,14 @@
   the macro SHLIBPREFIXLIST (see below).
   
   There is no newline or null character or anything after the output.
+
+  If you specify the option "-runtime", the output includes a -R
+  option in addition, for every library after "-runtime" in the
+  arguments.  -R tells the buildtime linker to include the specified
+  library in the search path that the runtime linker uses to find
+  dynamically linked libraries.
 ------------------------------------------------------------------------------
-  Why would you want to use this?  
+  Why would you want to use this?
 
   On some systems, the -L/-l output of this program has exactly the
   same effect as the filepath input when used in the arguments to a
@@ -70,8 +76,8 @@
 #include <stdio.h>
 
 typedef unsigned char bool;
-#define true (1)
-#define false (0)
+#define TRUE (1)
+#define FALSE (0)
 
 static void
 parse_prefixlist(const char * const prefixlist, 
@@ -87,17 +93,17 @@ parse_prefixlist(const char * const prefixlist,
    there is guaranteed always to be one null string at the end of the
    array.
 
-   In case of error, return *errorP == true and don't allocate any
-   storage.  Otherwise, return *errorP = false.
+   In case of error, return *errorP == TRUE and don't allocate any
+   storage.  Otherwise, return *errorP = FALSE.
 -----------------------------------------------------------------------------*/
     char * prlist;
 
     prlist = strdup(prefixlist);
     if (prlist == NULL)
-        *errorP = true;
+        *errorP = TRUE;
     else {
         if (strlen(prlist) <= 0) 
-            *errorP = true;
+            *errorP = TRUE;
         else {
             /* NOTE: Mac OS X, at least, does not have strtok_r().
                2001.09.24
@@ -111,18 +117,18 @@ parse_prefixlist(const char * const prefixlist,
             }
             num_tokens = 0;
             token = strtok(prlist, " ");
-            *errorP = false;  /* initial value */
+            *errorP = FALSE;  /* initial value */
             while (token != NULL && num_tokens < MAX_PREFIXES && !*errorP) {
                 parsed_prefixes[num_tokens] = strdup (token);
                 if (parsed_prefixes[num_tokens] == NULL) 
-                    *errorP = true;
+                    *errorP = TRUE;
                 num_tokens++;
                 token = strtok(NULL, " ");
             }
             for (i = num_tokens; i < MAX_PREFIXES + 1 && !*errorP;  i++) {
                 parsed_prefixes[i] = strdup("");
                 if (parsed_prefixes[i] == NULL) 
-                    *errorP = true;
+                    *errorP = TRUE;
             }
         }
         if (*errorP) {
@@ -150,7 +156,7 @@ parse_prefix(const char * const filename,
    (The prefix always starts at the beginning of the filename).
 
    Iff we don't find a valid library name prefix, return *prefix_good_p
-   == false.  
+   == FALSE.  
 
    The list of valid prefixes is compiled in as the blank-delimited
    string which is the value of the SHLIBPREFIXLIST macro.
@@ -187,7 +193,7 @@ parse_prefix(const char * const filename,
         i = 0;  /* start with the first entry in shlibprefixlist[] */
         prefix_length = 0;  /* initial value */
         prefix = shlibprefixlist[i];
-        prefix_good = false;  /* initial value */
+        prefix_good = FALSE;  /* initial value */
         while ( (*prefix != '\0' ) && !prefix_good ) {
             /* stop condition: shlibprefixlist has MAX_PREFIXES+1 entries.
              * we only ever put tokens in the 0..MAX_PREFIXES-1 positions.
@@ -198,7 +204,7 @@ parse_prefix(const char * const filename,
              */
             prefix_length = strlen(prefix);
             if (strncmp(filename, prefix, prefix_length) == 0) {
-                prefix_good = true;
+                prefix_good = TRUE;
                 /* at this point, prefix is pointing to the correct
                  * entry, and prefix_length has the correct value.
                  * When we bail out of the while loop because of the
@@ -225,6 +231,7 @@ static void
 parse_filename(const char * const filename,
                char ** const libname_p,
                bool * const valid_library_p,
+               bool * const static_p,
                bool * const error_p) {
 /*----------------------------------------------------------------------------
    Extract the library name root component of the filename 'filename'.  This
@@ -234,13 +241,16 @@ parse_filename(const char * const filename,
    
    E.g. for "libxyz.so", return "xyz".
 
-   return *valid_library == true iff 'filename' validly names a library
+   return *valid_library == TRUE iff 'filename' validly names a library
    that can be expressed in a -l linker option.
 
-   return *error_p == true iff some error such as out of memory prevents
+   return *valid_library == TRUE iff 'filename' indicates a static library.
+   (but undefined if *valid_library != TRUE).
+
+   return *error_p == TRUE iff some error such as out of memory prevents
    parsing.
 
-   Do not allocate any memory if *error_p == true or *valid_library == false.
+   Do not allocate any memory if *error_p == TRUE or *valid_library == FALSE.
 -----------------------------------------------------------------------------*/
     char *lastdot;  
     /* Pointer to last period in 'filename'.  Null if none */
@@ -256,30 +266,36 @@ parse_filename(const char * const filename,
         /* This filename doesn't have any suffix, so we don't understand
            it as a library filename.
         */
-        *valid_library_p = false;
-        *error_p = false;
+        *valid_library_p = FALSE;
+        *error_p = FALSE;
     } else {
         unsigned int prefix_length;
         bool prefix_good;
+
+        if (strcmp(lastdot, "a") == 0)
+            *static_p = TRUE;
+        else
+            *static_p = FALSE;
+
         parse_prefix(filename, &prefix_good, &prefix_length, error_p);
         if (!*error_p) {
             if (!prefix_good) {
-                *valid_library_p = false;
+                *valid_library_p = FALSE;
             } else {
                 /* Extract everything between <prefix> and "." as 
                    the library name root. 
                 */
                 *libname_p = strdup(filename + prefix_length);
                 if (*libname_p == NULL)
-                    *error_p = true;
+                    *error_p = TRUE;
                 else {
                     (*libname_p)[lastdot - filename - prefix_length] = '\0';
                 
                     if (strlen(*libname_p) == 0) {
-                        *valid_library_p = false;
+                        *valid_library_p = FALSE;
                         free(*libname_p);
                     } else
-                        *valid_library_p = true;
+                        *valid_library_p = TRUE;
                 }
             }
         }
@@ -294,6 +310,8 @@ parse_filepath(const char * const filepath,
    Extract the directory and filename components of the filepath 
    'filepath' and return them in newly malloc'ed storage pointed to by
    '*directory_p' and '*filename_p'.
+
+   If there is no directory component, return a null string for it.
 -----------------------------------------------------------------------------*/
     char *lastslash; /* Pointer to last slash in 'filepath', or null if none */
 
@@ -305,14 +323,14 @@ parse_filepath(const char * const filepath,
         */
         *filename_p = strdup(filepath);
         if (*filename_p == NULL)
-            *error_p = true;
+            *error_p = TRUE;
         else {
             *directory_p = strdup("");
             if (*directory_p == NULL) {
-                *error_p = true;
+                *error_p = TRUE;
                 free(*filename_p);
             } else
-                *error_p = false;
+                *error_p = FALSE;
         }
     } else {
         /* Split the string at the slash we just found, into filename and 
@@ -320,17 +338,64 @@ parse_filepath(const char * const filepath,
            */
         *filename_p = strdup(lastslash+1);
         if (*filename_p == NULL)
-            *error_p = true;
+            *error_p = TRUE;
         else {
             *directory_p = strdup(filepath);
             if (*directory_p == NULL) {
-                *error_p = true;
+                *error_p = TRUE;
                 free(*filename_p);
             } else {
-                *error_p = false;
+                *error_p = FALSE;
                 (*directory_p)[lastslash - filepath] = '\0';
             }
         }
+    }
+}
+
+
+
+static void
+processOneLibrary(const char * const filepath, 
+                  bool         const runtime, 
+                  bool *       const errorP) {
+/*----------------------------------------------------------------------------
+   Process the library with filepath 'filepath' and write the resulting
+   linker options to standard output.
+-----------------------------------------------------------------------------*/
+    bool valid_library;  
+        /* Our argument is a valid library filepath that can be converted to
+           -l/-L notation.
+        */
+    bool staticlib;
+        /* Our argument appears to name a static library. */
+    char *directory = NULL;
+    /* Directory component of 'filepath' */
+    char *filename = NULL;
+    /* Filename component of 'filepath' */
+    char *libname = NULL;
+    /* Library name component of 'filename'.  e.g. xyz in libxyz.so */
+
+    parse_filepath(filepath, &directory, &filename, errorP);
+    if (!*errorP) {
+        parse_filename(filename, &libname, &valid_library, &staticlib, errorP);
+
+        if (!*errorP) {
+            if (valid_library) {
+                if (strlen(directory) == 0)
+                    fprintf(stdout, "-L. -l%s ", libname);
+                else {
+                    if (runtime && !staticlib)
+                        fprintf(stdout, "-L%s -l%s -R%s ", 
+                                directory, libname, directory);
+                    else
+                        fprintf(stdout, "-L%s -l%s ", directory, libname);
+                }
+                free(libname);
+            } else
+                fprintf(stdout, "%s ", filepath);
+        }
+        free(directory); 
+        free(filename);
     }
 }
 
@@ -340,42 +405,17 @@ int
 main(int argc, char **argv) {
 
     bool error;
+    bool runtime;  /* -runtime option has been seen */
     int retval;
     unsigned int arg;  /* Index into argv[] of argument we're processing */
 
-    error = false;  /* no error yet */
+    runtime = FALSE;
+    error = FALSE;  /* no error yet */
     for (arg = 1; arg < argc && !error; arg++) {
-        const char *filepath;  /* The argument we're processing */
-        bool valid_library;  
-          /* Our argument is a valid library filepath that can be converted to
-             -l/-L notation.
-          */
-        char *directory = NULL;
-          /* Directory component of 'filepath' */
-        char *filename = NULL;
-          /* Filename component of 'filepath' */
-        char *libname = NULL;
-          /* Library name component of 'filename'.  e.g. xyz in libxyz.so */
-
-        filepath = argv[arg];
-
-        parse_filepath(filepath, &directory, &filename, &error);
-        if (!error) {
-            parse_filename(filename, &libname, &valid_library, &error);
-
-            if (!error) {
-                if (valid_library) {
-                    if (strlen(directory) == 0)
-                        fprintf(stdout, "-L. -l%s ", libname);
-                    else
-                        fprintf(stdout, "-L%s -l%s ", directory, libname);
-                    free(libname);
-                } else
-                    fprintf(stdout, "%s ", filepath);
-            }
-            free(directory); 
-            free(filename);
-        }
+        if (strcmp(argv[arg], "-runtime") == 0)
+            runtime = TRUE;
+        else 
+            processOneLibrary(argv[arg], runtime, &error);
     }
     if (error) {
         fprintf(stderr, "serious libopt error prevented parsing library "
@@ -386,8 +426,3 @@ main(int argc, char **argv) {
 
     return retval;
 }
-
-
-
-
-

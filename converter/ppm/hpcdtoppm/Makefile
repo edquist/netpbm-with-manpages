@@ -1,0 +1,35 @@
+SRCDIR = ../../..
+SRCSUBDIR = $(SRCDIR)/converter/ppm/hpcdtoppm
+BUILDDIR = $(SRCDIR)
+include $(BUILDDIR)/Makefile.config
+
+INCLUDE = -I$(SRCDIR)/util
+
+all: hpcdtoppm
+
+NONMAINOBJ = output.o color.o format.o tools.o error.o \
+	ppm.o postscr.o const.o
+
+OBJECTS = hpcdtoppm.o $(NONMAINOBJ)
+MERGE_OBJECTS = hpcdtoppm.o2 $(NONMAINOBJ)
+
+hpcdtoppm: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o hpcdtoppm $(OBJECTS) `$(LIBOPT) $(NETPBMLIB)`
+
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h
+
+BINARIES = hpcdtoppm
+MERGEBINARIES = $(BINARIES)
+SCRIPTS = pcdovtoppm
+
+include $(SRCDIR)/Makefile.common
+
+install: install.bin.local
+.PHONY: install.bin.local
+install.bin.local: $(PKGDIR)/bin
+# In June 2002, pcdovtoppm replaced pcdindex
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) pcdindex$(EXE) pcdovtoppm
+
+
+FORCE:

@@ -8,8 +8,7 @@ use strict;
 # building everything and not modifying anything.
 
 # Developers should do 'make dep' to create real Makefile.depend files
-# before building (or just delete the empty Makefile.depend files and
-# they will rebuild themselves).
+# before building
 
 my $mf_list = `find . -name Makefile.depend`;
 my @mf_list = split(/\s/, $mf_list);

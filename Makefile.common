@@ -1,3 +1,4 @@
+# -*-makefile-*-    <-- an Emacs control
 # This is a make file inclusion, to be included in all the
 # Netpbm make files.
 
@@ -10,64 +11,36 @@
 #
 # SRCDIR: The top level directory of Netpbm source code.
 # BUILDDIR: The top level directory into which Netpbm is built (built,
-# not installed).  Right now, this is always = SRCDIR, but some day, they
-# may be separate.
+#   not installed).  Right now, this is always = SRCDIR, but some day, they
+#   may be separate.
+# SRCSUBDIR: The source directory that corresponds to the current directory
+#   Note that you make in the build directory, not the source directory.  So
+#   the current directory is in the build tree.
+# SUBDIRS: list of subdirectories in which certain targets (e.g. 'clean')
+#   should be made recursively.
 # OBJECTS: .o files to be built from .c files with the standard rule.
 # PORTBINARIES: list of conventional executables to be built with the standard
 #   rule
 # MATHBINARIES: list of conventional executables to be built with the standard
 #   rule, but that need math functions too.
-# LIBROOT: pbm, pgm, ppm, or pnm, whichever is the root of library names
-# for this build.
-# MAJ: major number of shared libraries
-# MIN: minor number of shared libraries
-#   The minor number in the filename corresponds to the point release of
-#   Netpbm at which the library last changed.  Do not change the major 
-#   number (and soname) unless the new library is not backward compatible.
-# LIBOBJECTS: list of the object files that make up the library, all of which
-#   are to be built with the standard rule for library objects.
-# LIBOBJECTS_X: same as LIBOBJECTS, but not built with standard rule
 # NETPBMLIBSUFFIX: the suffix, e.g. "so" for the main libraries we build,
 #   whatever type they may be.
 # STATICLIBSUFFIX: the suffix, e.g. "a" on a static library.  This need
 #   not be defined if the user doesn't want to build a static libraries in 
 #   addition to the main libraries.
 # BINARIES: list of all the executables that need to be installed.
-# MERGEBINARIES: subset of BINARIES that can be included in a merge build
-# NOMERGEBINARIES: subset of BINARIES that cannot be included in a merge build
-# INSTALLBINARIES: directory where binaries and Windows DLLs need to be 
-#   installed.
-# SCRIPTS: list of all the scripts that need to be installed
-# INSTALLSCRIPTS: directory where scripts need to be installed.
-# MANUALS1: list of all the topic names of Section 1 man pages that need
-# to be installed (e.g. "pnmtotiff" for the Pnmtotiff man page).
-# SUFFIXMANUALS1: suffix for Section 1 man pages (typically "1").
-# INSTALLMANUALS1: directory where Section 1 man pages need to go.
-# (Analogous variables for Sections 3 and 5)
-# INTERFACE_HEADERS: list of interface header (.h) files that need to be
-# installed.
-# INSTALLLIBS: directory where shared libraries (except Windows DLLs) and other
-#   data files need to be installed.
-# INSTALLSTATICLIBS: directory where link-time libraries (those used at
-#   link time but never run time -- i.e. static libraries and dynamic library
-#   stubs) need to be installed.
-# MANCP: command to use to copy man pages where they belong.  Typically "cp".
 # INSTALL: command to use to copy files to where they belong
 # INSTALL_PERM_BIN: file permissions for installed binaries
 # INSTALL_PERM_LIB: ...same for libraries
 # INSTALL_PERM_HDR: ...same for headers
 # INSTALL_PERM_MAN: ...same for man pages
-# MERGENAME: name of the merged executable (e.g. pbmmerge).
-# MERGE_OBJECTS: list of object files that make up the merged executable,
-#   not counting the master object (e.g. pbmmerge.o).  All of these are to
+# MERGE_OBJECTS: list of object files that go into the merged executable
+#   from the current directory (not subdirectories).  All of these are to
 #   be built with the standard rule for merged objects.
-# NETPBMLIBS: list of Netpbm libraries needed by the merged executable
-#   being built
-# LIBLIBS: list of Netpbm libraries needed by the Netpbm library being built.
-# CC: C compiler command for the merge main object
-# CFLAGS: C compiler general options for the merge main object
-# CFLAGS_SHLIB: Extra C compiler options for compiling a .o file that will
-#   be in a shared library.  (usually null or -fpic).
+# MERGEBINARIES: list of the programs that, in a merge build, are invoked
+#   via the merged Netpbm program
+# CC: C compiler command 
+# CFLAGS: C compiler general options
 # LD: linker command
 # LDFLAGS: linker options 
 # INCLUDE: Compiler option string to establish the search path for include
@@ -76,6 +49,9 @@
 #   files may be in any Netpbm source tree subdirectory, but only the 
 #   filename (no directory path) goes in this variable.  Each of these 
 #   files must be the target of a rule in Makefile.common.
+
+NETPBM_MAJOR_RELEASE = 10
+NETPBM_MINOR_RELEASE = 0
 
 # Some day, SRCSUBDIR will be the subdirectory of the source tree that
 # corresponds to the current directory, which is a build subdirectory.
@@ -87,41 +63,28 @@ ifeq ($(SRCSUBDIR)x,x)
   SRCSUBDIR := $(CURDIR)
 endif
 
+NETPBMLIBFNAME = $(NETPBMSHLIBPREFIX)netpbm$(DLLVER).$(NETPBMLIBSUFFIX)
+NETPBMLIB = $(BUILDDIR)/lib/$(NETPBMLIBFNAME)
+
+BUNDLED_URTLIB = $(BUILDDIR)/urt/librle.a
+
 # We build the symbolic links to header files in the current directory
 # just so the compile commands don't have to be littered with -I's.
-version.h: $(SRCDIR)/version.h
-	$(SYMLINK) $< $@
-pm_config.h: $(SRCDIR)/pm_config.h
-	$(SYMLINK) $< $@
-bmp.h: $(SRCDIR)/bmp.h
-	$(SYMLINK) $< $@
-pm.h: $(SRCDIR)/pbm/pm.h
-	$(SYMLINK) $< $@
-pbm.h: $(SRCDIR)/pbm/pbm.h
-	$(SYMLINK) $< $@
-libpbm.h: $(SRCDIR)/pbm/libpbm.h
-	$(SYMLINK) $< $@
-bitio.h: $(SRCDIR)/pbm/bitio.h
-	$(SYMLINK) $< $@
-pbmfont.h: $(SRCDIR)/pbm/pbmfont.h
-	$(SYMLINK) $< $@
-pgm.h: $(SRCDIR)/pgm/pgm.h
-	$(SYMLINK) $< $@
-libpgm.h: $(SRCDIR)/pgm/libpgm.h
-	$(SYMLINK) $< $@
-ppm.h: $(SRCDIR)/ppm/ppm.h
-	$(SYMLINK) $< $@
-libppm.h: $(SRCDIR)/ppm/libppm.h
-	$(SYMLINK) $< $@
-ppmcmap.h: $(SRCDIR)/ppm/ppmcmap.h
-	$(SYMLINK) $< $@
-pnm.h: $(SRCDIR)/pnm/pnm.h
-	$(SYMLINK) $< $@
-libpnm.h: $(SRCDIR)/pnm/libpnm.h
+version.h pm_config.h:%:$(SRCDIR)/%
 	$(SYMLINK) $< $@
 
-$(BUILDDIR)/Makefile.config: $(BUILDDIR)/Makefile.config.in
-	$(MAKE) -C $(BUILDDIR) Makefile.config
+pm.h pbm.h pgm.h ppm.h pnm.h pam.h bitio.h pbmfont.h ppmcmap.h \
+     pammap.h colorname.h ppmfloyd.h ppmdraw.h:%:$(SRCDIR)/lib/%
+	$(SYMLINK) $< $@
+
+nstring.h shhopt.h:%:$(SRCDIR)/lib/util/%
+	$(SYMLINK) $< $@
+
+bmp.h:%:$(SRCDIR)/converter/%
+	$(SYMLINK) $< $@
+
+$(BUILDDIR)/Makefile.config: $(SRCDIR)/Makefile.config.in
+	cd $(BUILDDIR); configure
 
 # Rule to make C source from lex source.
 %.c:%.l
@@ -130,134 +93,65 @@ $(BUILDDIR)/Makefile.config: $(BUILDDIR)/Makefile.config.in
 # Rule for objects.
 $(OBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c $(INCLUDE) $(CFLAGS) $(CDEBUG) -o $@ $<
+	$(CC) -c $(INCLUDE) $(CFLAGS) $(CADD) -o $@ $<
 
 # libopt is a utility program used in the make file below.
 LIBOPT = $(BUILDDIR)/buildtools/libopt
 
-$(LIBOPT): 
-	$(MAKE) -C $(@D) $(@F)
-
+$(LIBOPT) $(NETPBMLIB) $(BUNDLED_URTLIB): 
+	$(MAKE) -C $(dir $@) $(notdir $@)
 
 # Rules for conventional single-object file executables
-$(PORTBINARIES): %: %.o $(NETPBMLIBS) $(LIBOPT)
+$(PORTBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
-	$(LD) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` $(LDFLAGS) $(CDEBUG)
+	$(LD) -o $@ $@.o `$(LIBOPT) $(NETPBMLIB)` $(LDFLAGS) $(CADD)
 
 # Same as above, but needing math functions
-$(MATHBINARIES): %: %.o $(NETPBMLIBS) $(LIBOPT)
+$(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
-	$(LD) -o $@ $@.o -lm `$(LIBOPT) $(NETPBMLIBS)` $(LDFLAGS) $(CDEBUG)
+	$(LD) -o $@ $@.o -lm `$(LIBOPT) $(NETPBMLIB)` $(LDFLAGS) $(CADD)
 
 
 # MERGE STUFF
 
-$(MERGE_OBJECTS): %.o2: $(SRCSUBDIR)/%.c $(HEADERLINKS)
+# .o2 is our suffix for an object file that has had it's main() changed
+# to e.g. main_pamcut().  We use them for the merge build.
+
+%.o2: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
 	$(CC) -c $(INCLUDE) $(CFLAGS) "-Dmain=main_$*" \
-          $(CFLAGS_MERGE) $(CDEBUG) -o $@ $<
+          $(CFLAGS_MERGE) $(CADD) -o $@ $<
 
-merge.h: 
-	$(SRCDIR)/buildtools/make_merge.sh $(MERGEBINARIES)
+# The "merge try list" is a file full of TRY macro invocations, one for
+# each Netpbm program in this directory or any subdirectory that can be
+# invoked via the merged Netpbm program.  You will find it #included in
+# netpbm.c.
 
-$(MERGENAME).o: $(SRCSUBDIR)/$(MERGENAME).c merge.h $(HEADERLINKS)
-	$(CC) $(CFLAGS) -Wno-implicit $(INCLUDE) $(CDEBUG) -c -o $@ $<
+mergetrylist: $(SUBDIRS:%=%/mergetrylist) 
+	echo -n >empty_file
+	cat empty_file $(SUBDIRS:%=%/mergetrylist) >$@
+	rm empty_file
+	$(SRCDIR)/buildtools/make_merge.sh $(MERGEBINARIES) >>$@
 
-$(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS) $(LIBOPT)
-# Note that LDFLAGS might contain -L options, so order is important.
-	$(LD) -o $@ $< $(MERGE_OBJECTS) \
-          `$(LIBOPT) $(NETPBMLIBS)` -lm $(LDFLAGS) $(CDEBUG)
+%/mergetrylist: FORCE
+	$(MAKE) -C $(dir $@) $(notdir $@)
 
+# The "merge list" is a list of all the object files from this directory and
+# any subdirectories that have to be linked into the merged Netpbm program.
+# They are absolute paths.
 
-#############################################################################
-#  BUILDING THE LIBRARIES
-#############################################################################
+mergelist: $(SUBDIRS:%=%/mergelist) $(MERGE_OBJECTS)
+	echo -n >empty_file
+	cat empty_file $(SUBDIRS:%=%/mergelist) >$@
+	rm empty_file
+	echo $(MERGE_OBJECTS:%=$(CURDIR)/%) >>$@
 
-#----------------------------------------------------------------------------
-# Following are rules for building shared libraries.
-# Note that the user may specify a shared library as his "main" library
-# type, but request a static library in addition.
-#----------------------------------------------------------------------------
+%/mergelist: FORCE
+	$(MAKE) -C $(dir $@) $(notdir $@)
 
-$(LIBOBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
-# Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c $(INCLUDE) $(CFLAGS) $(CFLAGS_SHLIB) $(CDEBUG) -o $@ $<
-
-SONAME = lib$(LIBROOT).so.$(MAJ)
-
-ifeq ($(NETPBMLIBTYPE),unixshared)
-# The libxxx.so link is needed to link the executables.
-lib$(LIBROOT).$(NETPBMLIBSUFFIX): $(SONAME)
-	rm -f $@
-	$(SYMLINK) $< $@
-# The $(SONAME) link is only needed to test the programs without
-# installing the libraries (in that case, you also need to direct the 
-# dynamic linker to the source directories, e.g. set LD_LIBRARY_PATH).
-$(SONAME): lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ).$(MIN)
-	rm -f $@
-	$(SYMLINK) $< $@
-lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ).$(MIN): \
-    $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) $(LIBOPT)
-	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
-          `$(LIBOPT) $(LIBLIBS)` -lc $(CDEBUG)
-endif
-
-ifeq ($(NETPBMLIBTYPE),dll)
-$(NETPBMSHLIBPREFIX)$(LIBROOT).dll: $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) $(LIBOPT)
-	dlltool -z lib$(LIBROOT).def --export-all-symbols \
-            $(LIBOBJECTS) $(LIBOBJECTS_X)
-	$(LD) $(LDSHLIB) -Wl,-soname,$(NETPBMSHLIBPREFIX)$(LIBROOT).dll \
-            -Wl,--out-implib,lib$(LIBROOT).dll.a -o $@ lib$(LIBROOT).def \
-            $(LIBOBJECTS) $(LIBOBJECTS_X) `$(LIBOPT) $(LIBLIBS)` $(CDEBUG)
-endif
-
-ifeq ($(NETPBMLIBTYPE),dylib)
-lib$(LIBROOT).dylib: lib$(LIBROOT).$(MAJ).dylib
-	rm -f $@
-	$(SYMLINK) $< $@
-
-lib$(LIBROOT).$(MAJ).dylib: lib$(LIBROOT).$(MAJ).$(MIN).dylib
-	rm -f $@
-	$(SYMLINK) $< $@
-
-lib$(LIBROOT).$(MAJ).$(MIN).dylib: $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) \
-                                   $(LIBOPT)
-	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
-          `$(LIBOPT) $(LIBLIBS)` -lc $(CDEBUG)
-endif
-
-#--------------------------------------------------------------------------
-# The rule for building a static library is below (if needed).  This is
-# tricky because the user can be building the static library as his main
-# library or in addition to some other kind of main library.  In fact,
-# he may have specified it both as the main library type and an 
-# additional library type.  In that case, NETPBMLIBSUFFIX and 
-# STATICLIBSUFFIX are redundant -- we hope they're the same.
-# 
-# We must not include a rule for static libraries if he doesn't want us
-# to build any.  The library name we come up with might conflict with 
-# the name of the library he actually is building.  In fact, in that case
-# STATICLIB_SUFFIX may just be arbitrary.
-#-----------------------------------------------------------------------------
-ifeq ($(NETPBMLIBTYPE),unixstatic)
-  BUILD_STATICLIB = y
-else
-  ifeq ($(STATICLIB_TOO),y)
-    BUILD_STATICLIB = y
-  else
-    BUILD_STATICLIB = n
-  endif
-endif
-
-ifeq ($(BUILD_STATICLIB),y)
-lib$(LIBROOT).$(STATICLIBSUFFIX): $(LIBOBJECTS) $(LIBOBJECTS_X)
-	-rm -f $@
-	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
-	-$(RANLIB) $@
-endif
 
 ###########################################################################
-# INSTALLING
+# PACKAGING / INSTALLING
 ###########################################################################
 
 # Some maintenance notes about $(INSTALL): Some install programs can
@@ -278,186 +172,101 @@ ifeq ($(SYMLINKEXE)x,x)
   SYMLINKEXE := $(SYMLINK)
 endif
 
+$(PKGDIR)/%:
+	$(SRCDIR)/buildtools/mkinstalldirs $@
 
-# Before Netpbm 8.4, we did hard links instead of symbolic.  A user
-# requested symbolic, and I couldn't see a reason for hard (original reason
-# may have been lack of symbolic capability), so I changed it.  -Bryan
-.PHONY: install.merge.common
-install.merge.common: $(MERGENAME) $(NOMERGEBINARIES) install.script
-	cd $(INSTALLBINARIES) ; rm -f $(BINARIES) $(MERGE_ALIASES)
-ifneq ($(MERGENAME)x,x)
-	$(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_BIN) \
-            $(MERGENAME) $(INSTALLBINARIES)
-	cd $(INSTALLBINARIES) ; \
-	   for i in $(MERGEBINARIES) $(MERGE_ALIASES) ; \
-             do $(SYMLINKEXE) $(MERGENAME)$(EXE) $$i ; \
-             done
-endif
-ifneq ($(NOMERGEBINARIES)x,x)
-	for x in $(NOMERGEBINARIES); \
-        do \
-           $(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_BIN) \
-               $$x $(INSTALLBINARIES); \
-	done
-endif
+.PHONY: install.merge
+install.merge: $(NOMERGEBINARIES:%=%_installbin) $(SCRIPTS:%=%_installscript) \
+	$(MERGEBINARIES:%=%_installmerge) $(SUBDIRS:%=%/install.merge)
 
-.PHONY: install.bin.common
-install.bin.common: $(BINARIES) install.script
+%_installmerge: $(PKGDIR)
+	cd $(PKGDIR)/bin ; rm -f $(@:%_installmerge=%)
+	cd $(PKGDIR)/bin ; $(SYMLINKEXE) netpbm$(EXE) $(@:%_installmerge=%)
+
+.PHONY: install.bin
+install.bin: $(BINARIES:%=%_installbin) $(SCRIPTS:%=%_installscript) \
+	$(SUBDIRS:%=%/install.bin)
 # Note that on Cygwin, the executables are actually pbmmake.exe, etc.
 # Make and Install know that pbmmake.exe counts as pbmmake.
-	for x in $(BINARIES); \
-	do \
-	   $(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_BIN) \
-               $$x $(INSTALLBINARIES); \
-	done
 
-.PHONY: install.script
-install.script: $(SCRIPTS)
-ifneq ($(SCRIPTS)x,x)
-	for x in $(SCRIPTS); \
-	do \
-	   $(INSTALL) -c -m $(INSTALL_PERM_BIN) $(SRCSUBDIR)/$$x \
-               $(INSTALLSCRIPTS); \
-	done
-endif
+%_installbin: $(PKGDIR)/bin
+	$(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_BIN) \
+	  $(@:%_installbin=%) $<
 
-.PHONY: install.man.common
-install.man.common:
-ifneq ($(MANUALS1)x,x)
-	for i in $(MANUALS1) ; do \
-	    rm -f $(INSTALLMANUALS1)/$$i.$(SUFFIXMANUALS1) ; \
-	    $(MANCP) $(SRCSUBDIR)/$$i.1 \
-                $(INSTALLMANUALS1)/$$i.$(SUFFIXMANUALS1) ; \
-	done
-endif
-ifneq ($(MANUALS3)x,x)
-	for i in $(MANUALS3) ; do \
-	    rm -f $(INSTALLMANUALS3)/$$i.$(SUFFIXMANUALS3) ; \
-	    $(MANCP) $(SRCSUBDIR)/$$i.3 \
-                $(INSTALLMANUALS3)/$$i.$(SUFFIXMANUALS3) ; \
-	done
-endif
-ifneq ($(MANUALS5)x,x)
-	for i in $(MANUALS5) ; do \
-	    rm -f $(INSTALLMANUALS5)/$$i.$(SUFFIXMANUALS5) ; \
-	    $(MANCP) $(SRCSUBDIR)/$$i.5 \
-                $(INSTALLMANUALS5)/$$i.$(SUFFIXMANUALS5) ; \
-	done
-endif
+%_installscript: $(PKGDIR)/bin
+	$(INSTALL) -c -m $(INSTALL_PERM_BIN) \
+	  $(SRCSUBDIR)/$(@:%_installscript=%) $<
 
-# Rename this to install.man.common when ready to switch to pointer man pgs
-.PHONY: install.pointerman.common
-install.pointerman.common:
-ifneq ($(MANUALS1)x,x)
-	for i in $(MANUALS1) ; do \
-	    perl -w $(SRCDIR)/buildtools/makepointerman netpbm \
-                $(NETPBM_PROGDOCURL) \
-                $(INSTALLMANUALS1)/$$i.$(SUFFIXMANUALS1) 1 \
-	        $(INSTALL_PERM_MAN) ; \
-	done
-endif
-ifneq ($(MANUALS3)x,x)
-	for i in $(MANUALS3) ; do \
-	    perl -w $(SRCDIR)/buildtools/makepointerman netpbm \
-                $(NETPBM_LIBDOCURL) \
-                $(INSTALLMANUALS3)/$$i.$(SUFFIXMANUALS3) 3 \
-	        $(INSTALL_PERM_MAN) ; \
-	done
-endif
-ifneq ($(MANUALS5)x,x)
-	for i in $(MANUALS5) ; do \
-	    perl -w $(SRCDIR)/buildtools/makepointerman netpbm \
-                $(NETPBM_FILEDOCURL) \
-                $(INSTALLMANUALS5)/$$i.$(SUFFIXMANUALS5) 5 \
-	        $(INSTALL_PERM_MAN) ; \
-	done
-endif
+.PHONY: install.man install.man1 install.man3 install.man5
+install.man: install.man1 install.man3 install.man5 \
+	$(SUBDIRS:%=%/install.man)
 
-.PHONY: install.hdr
-install.hdr:
-# You need to install the interface header files only if you are going to
-# compile programs that use the Netpbm libraries.  Alternatively, you may
-# prefer not to "install" them, but just to access the Netpbm source
-# directory when you compile your programs.
-	for x in $(INTERFACE_HEADERS); \
-	do \
-	   $(INSTALL) -c -m $(INSTALL_PERM_HDR) $(SRCSUBDIR)/$$x \
-               $(INSTALLHDRS); \
-	done
+MANUALS1 = $(BINARIES) $(SCRIPTS)
 
-# Install a static library 
-#
-.PHONY: install.staticlib
-install.staticlib: lib$(LIBROOT).$(STATICLIBSUFFIX) 
-	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) $< $(INSTALLSTATICLIBS)/$<
+install.man1: $(PKGDIR)/man/man1 $(MANUALS1:%=%_installman1)
 
-# Install a shared library stub -- the ".so" file used at link time to
-# prepare a program for dynamically linking a library at run time 
-.PHONY: install.sharedlibstub
-install.sharedlibstub: 
-ifeq ($(NETPBMLIBTYPE),unixshared)
-# install the link-time (.so) links to the runtime libraries
-	cd $(INSTALLSTATICLIBS) ; \
-          rm -f lib$(LIBROOT).$(NETPBMLIBSUFFIX); \
-          $(SYMLINK) $(INSTALLLIBS)/lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ) \
-            lib$(LIBROOT).$(NETPBMLIBSUFFIX)
-endif
-ifeq ($(NETPBMLIBTYPE),dll)
-	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) \
-          lib$(LIBROOT).dll.a $(INSTALLSTATICLIBS)
-endif
+install.man3: $(PKGDIR)/man/man3 $(MANUALS3:%=%_installman3)
 
-# Install a shared library
-#
-.PHONY: install.lib.common
-ifeq ($(NETPBMLIBTYPE),unixshared)
-# install a Unix-style shared library
-install.lib.common: lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ).$(MIN) 
-	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ).*
-	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
-	cd $(INSTALLLIBS) ; \
-          rm -f lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ); \
-          $(SYMLINK) $< lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ)
-endif
-ifeq ($(NETPBMLIBTYPE),dll)
-#install a Windows DLL shared library
-#Note that unlike Unix libraries, a Windows DLL must go into a directory
-#that is in the PATH, so we use INSTALLBINARIES instead of INSTALLLIBS.
-install.lib.common: $(NETPBMSHLIBPREFIX)$(LIBROOT).dll
-	( cd $(INSTALLBINARIES) ; rm -f $(NETPBMSHLIBPREFIX)$(LIBROOT).dll )
-	$(INSTALL) -c $(STRIPFLAG) -m $(INSTALL_PERM_LIBD) \
-          $< $(INSTALLBINARIES)
-endif
-ifeq ($(NETPBMLIBTYPE),dylib)
-# install a Darwin-style shared library
-install.lib.common: lib$(LIBROOT).$(MAJ).$(MIN).dylib
-	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).*.dylib
-	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
-	cd $(INSTALLLIBS) ; \
-          rm -f lib$(LIBROOT).dylib; $(SYMLINK) $< lib$(LIBROOT).dylib
-	cd $(INSTALLLIBS) ; \
-          rm -f lib$(LIBROOT).$(MAJ).dylib; \
-          $(SYMLINK) $< lib$(LIBROOT).$(MAJ).dylib
-endif
+install.man5: $(PKGDIR)/man/man5 $(MANUALS5:%=%_installman5)
 
-.PHONY: clean.common
+%_installman1: $(PKGDIR)/man/man1
+	perl -w $(SRCDIR)/buildtools/makepointerman $(@:%_installman1=%) \
+          $(NETPBM_DOCURL) $< 1 $(MANPAGE_FORMAT) $(INSTALL_PERM_MAN)
+
+%_installman3: $(PKGDIR)/man/man3
+	perl -w $(SRCDIR)/buildtools/makepointerman $(@:%_installman3=%) \
+          $(NETPBM_DOCURL) $< 3 $(MANPAGE_FORMAT) $(INSTALL_PERM_MAN)
+
+%_installman5: $(PKGDIR)/man/man5
+	perl -w $(SRCDIR)/buildtools/makepointerman $(@:%_installman5=%) \
+          $(NETPBM_DOCURL) $< 5 $(MANPAGE_FORMAT) $(INSTALL_PERM_MAN)
+
+.PHONY: clean
+
 ifneq ($(EXE)x,x)
 EXEPATTERN = *$(EXE)
 else
 EXEPATTERN = 
 endif
-clean.common:
+clean: $(SUBDIRS:%=%/clean)
 	-rm -f *.o *.o2 *.a *.so *.so.* *.dll *.dylib *.cat *~ *.i *.s \
-          $(EXEPATTERN) \
-	  merge.h compile.h *.def *.lnk \
-	  core *.core \
-          $(BINARIES) $(MERGENAME) $(HEADERLINKS)
+	  $(EXEPATTERN) *.def *.lnk \
+	  core *.core empty_file mergelist mergetrylist \
+	  $(BINARIES) $(HEADERLINKS)
+
+.PHONY: distclean
+distclean: $(SUBDIRS:%=%/distclean)
+	echo -n >Makefile.depend
 
 .PHONY: dep
-dep: $(HEADERLINKS)
+dep: $(SUBDIRS:%=%/dep) $(HEADERLINKS)
 # We use -MG here because of ../compile.h.  It need not exist
 # before the first make after a clean.
 	$(CC) -MM -MG $(INCLUDE) $(SRCSUBDIR)/*.c >Makefile.depend
+
+# Note: if I stack all these subdirectory targets into one rule, I get
+# weird behavior where e.g. make install-nonmerge causes all the
+# %/install.bin makes to happen recursively, but then lib/install.lib
+# is considered up to date and doesn't get rebuilt.
+%/install.bin:
+	$(MAKE) -C $(dir $@) $(notdir $@)
+%/install.lib:
+	$(MAKE) -C $(dir $@) $(notdir $@)
+%/install.man:
+	$(MAKE) -C $(dir $@) $(notdir $@)
+%/install.merge:
+	$(MAKE) -C $(dir $@) $(notdir $@)
+%/all:
+	$(MAKE) -C $(dir $@) $(notdir $@)
+%/clean:
+	$(MAKE) -C $(dir $@) $(notdir $@)
+%/distclean:
+	$(MAKE) -C $(dir $@) $(notdir $@)
+%/dep:
+	$(MAKE) -C $(dir $@) $(notdir $@)
+
+Makefile.depend:
+	echo -n >Makefile.depend
 
 # The automatic dependency generation is a pain in the butt and
 # totally unnecessary for people just installing the distributed code,
@@ -467,3 +276,4 @@ dep: $(HEADERLINKS)
 # dependencies.
 include Makefile.depend
 
+FORCE:

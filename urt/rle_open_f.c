@@ -12,7 +12,6 @@
 #include <stdio.h>
 #include <unistd.h>
 
-#ifndef NO_OPEN_PIPES
 /* Need to have a SIGCLD signal catcher. */
 #include <signal.h>
 #include <sys/wait.h>
@@ -24,7 +23,6 @@ static int catching_children = 0;
 static int pids[MAX_CHILDREN];
 
 static FILE *my_popen();
-#endif /* !NO_OPEN_PIPES */
 
 
 /* 
@@ -58,152 +56,153 @@ rle_open_f_noexit(const char * prog_name, const char * file_name,
     const char *cp;
     char *combuf;
 
-/* In the original code, the code to add of the "b" was conditionally included
-   only if the macro STDIO_NEEDS_BINARY was defined.  But for Netpbm, there
-   is no need make a distinction; we always add the "b".  -BJH 2000.07.20.
-*/
-    char mode_string[32];	/* Should be enough. */
-
-    /* Concatenate a 'b' onto the mode. */
-    mode_string[0] = mode[0];
-    mode_string[1] = 'b';
-    strcpy( mode_string + 2, mode + 1 );
-    mode = mode_string;
-
     if ( *mode == 'w' || *mode == 'a' )
-	fp = stdout;     /* Set the default value */
+        fp = stdout;     /* Set the default value */
     else
-	fp = stdin;
+        fp = stdin;
     
     if ( file_name != NULL && strcmp( file_name, "-" ) != 0 )
     {
-#ifndef	NO_OPEN_PIPES
-	/* Check for dead children. */
-	if ( catching_children > 0 )
-	{
-	    int i, j;
+        /* Check for dead children. */
+        if ( catching_children > 0 )
+        {
+            int i, j;
 
-	    /* Check all children to see if any are dead, reap them if so. */
-	    for ( i = 0; i < catching_children; i++ )
-	    {
-		/* The assumption here is that if it's dead, the kill
-		 * will fail, but, because we haven't waited for
-		 * it yet, it's a zombie.
-		 */
-		if (kill(pids[i], 0) < 0) {
-		    int opid = pids[i], pid = 0;
-		    /* Wait for processes & delete them from the list,
-		     * until we get the one we know is dead.
-		     * When removing one earlier in the list than
-		     * the one we found, decrement our loop index.
-		     */
-		    while (pid != opid) {
-			pid = wait( NULL );
-			for ( j = 0;
-			      j < catching_children && pids[j] != pid;
-			      j++ )
-			    ;
+            /* Check all children to see if any are dead, reap them if so. */
+            for ( i = 0; i < catching_children; i++ )
+            {
+                /* The assumption here is that if it's dead, the kill
+                 * will fail, but, because we haven't waited for
+                 * it yet, it's a zombie.
+                 */
+                if (kill(pids[i], 0) < 0) {
+                    int opid = pids[i], pid = 0;
+                    /* Wait for processes & delete them from the list,
+                     * until we get the one we know is dead.
+                     * When removing one earlier in the list than
+                     * the one we found, decrement our loop index.
+                     */
+                    while (pid != opid) {
+                        pid = wait( NULL );
+                        for ( j = 0;
+                              j < catching_children && pids[j] != pid;
+                              j++ )
+                            ;
 #ifdef DEBUG
-			fprintf( stderr, "Reaping %d at %d for %d at %d\n",
-				 pid, j, opid, i );
-			fflush( stderr );
+                        fprintf( stderr, "Reaping %d at %d for %d at %d\n",
+                                 pid, j, opid, i );
+                        fflush( stderr );
 #endif
-			if ( pid < 0 )
-			    break;
-			if ( j < catching_children ) {
-			    if ( i >= j )
-				i--;
-			    for ( j++; j < catching_children; j++ )
-				pids[j-1] = pids[j];
-			    catching_children--;
-			}
-		    }
-		}
-	    }
-	}
+                        if ( pid < 0 )
+                            break;
+                        if ( j < catching_children ) {
+                            if ( i >= j )
+                                i--;
+                            for ( j++; j < catching_children; j++ )
+                                pids[j-1] = pids[j];
+                            catching_children--;
+                        }
+                    }
+                }
+            }
+        }
 
-	/*  Real file, not stdin or stdout.  If name ends in ".Z",
-	 *  pipe from/to un/compress (depending on r/w mode).
-	 *  
-	 *  If it starts with "|", popen that command.
-	 */
+        /*  Real file, not stdin or stdout.  If name ends in ".Z",
+         *  pipe from/to un/compress (depending on r/w mode).
+         *  
+         *  If it starts with "|", popen that command.
+         */
 	    
-	cp = file_name + strlen( (char*) file_name ) - 2;
-	/* Pipe case. */
-	if ( *file_name == '|' )
-	{
-	    int thepid;		/* PID from my_popen */
-	    if ( (fp = my_popen( file_name + 1, mode, &thepid )) == NULL )
-	    {
-		err_str = "%s: can't invoke <<%s>> for %s: ";
-		goto err;
-	    }
-	    /* One more child to catch, eventually. */
-	    if (catching_children < MAX_CHILDREN) {
+        cp = file_name + strlen( (char*) file_name ) - 2;
+        /* Pipe case. */
+        if ( *file_name == '|' )
+        {
+            int thepid;		/* PID from my_popen */
+            if ( (fp = my_popen( file_name + 1, mode, &thepid )) == NULL )
+            {
+                err_str = "%s: can't invoke <<%s>> for %s: ";
+                goto err;
+            }
+            /* One more child to catch, eventually. */
+            if (catching_children < MAX_CHILDREN) {
 #ifdef DEBUG
-		fprintf( stderr, "Forking %d at %d\n",
-			 thepid, catching_children );
-		fflush( stderr );
+                fprintf( stderr, "Forking %d at %d\n",
+                         thepid, catching_children );
+                fflush( stderr );
 #endif
-		pids[catching_children++] = thepid;
-	    }
-	}
+                pids[catching_children++] = thepid;
+            }
+        }
 
-	/* Compress case. */
-	else if ( cp > file_name && *cp == '.' && *(cp + 1) == 'Z' )
-	{
-	    int thepid;		/* PID from my_popen. */
-	    combuf = (char *)malloc( 20 + strlen( file_name ) );
-	    if ( combuf == NULL )
-	    {
-		err_str = "%s: out of memory opening (compressed) %s for %s";
-		goto err;
-	    }
+        /* Compress case. */
+        else if ( cp > file_name && *cp == '.' && *(cp + 1) == 'Z' )
+        {
+            int thepid;		/* PID from my_popen. */
+            combuf = (char *)malloc( 20 + strlen( file_name ) );
+            if ( combuf == NULL )
+            {
+                err_str = "%s: out of memory opening (compressed) %s for %s";
+                goto err;
+            }
 
-	    if ( *mode == 'w' )
-		sprintf( combuf, "compress > %s", file_name );
-	    else if ( *mode == 'a' )
-		sprintf( combuf, "compress >> %s", file_name );
-	    else
-		sprintf( combuf, "compress -d < %s", file_name );
+            if ( *mode == 'w' )
+                sprintf( combuf, "compress > %s", file_name );
+            else if ( *mode == 'a' )
+                sprintf( combuf, "compress >> %s", file_name );
+            else
+                sprintf( combuf, "compress -d < %s", file_name );
 
-	    fp = my_popen( combuf, mode, &thepid );
-	    free( combuf );
+            fp = my_popen( combuf, mode, &thepid );
+            free( combuf );
 
-	    if ( fp == NULL )
-	    {
-		err_str =
-    "%s: can't invoke 'compress' program, trying to open %s for %s";
-		goto err;
-	    }
-	    /* One more child to catch, eventually. */
-	    if (catching_children < MAX_CHILDREN) {
+            if ( fp == NULL )
+            {
+                err_str =
+                    "%s: can't invoke 'compress' program, "
+                    "trying to open %s for %s";
+                goto err;
+            }
+            /* One more child to catch, eventually. */
+            if (catching_children < MAX_CHILDREN) {
 #ifdef DEBUG
-		fprintf( stderr, "Forking %d at %d\n", thepid, catching_children );
-		fflush( stderr );
+                fprintf( stderr, "Forking %d at %d\n", thepid, catching_children );
+                fflush( stderr );
 #endif
-		pids[catching_children++] = thepid;
-	    }
-	}
+                pids[catching_children++] = thepid;
+            }
+        }
+        else
+        {
+            /* Ordinary, boring file case. */
+            /* In the original code, the code to add of the "b" was
+               conditionally included only if the macro STDIO_NEEDS_BINARY was
+               defined.  But for Netpbm, there is no need make a distinction;
+               we always add the "b".  -BJH 2000.07.20.  
+            */
+            char mode_string[32];	/* Should be enough. */
 
-	/* Ordinary, boring file case. */
-	else
-#endif /* !NO_OPEN_PIPES */
-	    if ( (fp = fopen(file_name, mode)) == NULL )
-	    {
-		err_str = "%s: can't open %s for %s: ";
-		goto err;
-	    }
+            /* Concatenate a 'b' onto the mode. */
+            mode_string[0] = mode[0];
+            mode_string[1] = 'b';
+            strcpy( mode_string + 2, mode + 1 );
+            mode = mode_string;
+        
+            if ( (fp = fopen(file_name, mode)) == NULL )
+            {
+                err_str = "%s: can't open %s for %s: ";
+                goto err;
+            }
+        }
     }
 
     return fp;
 
-err:
+ err:
 	fprintf( stderr, err_str,
-		 prog_name, file_name,
-		 (*mode == 'w') ? "output" :
-		 (*mode == 'a') ? "append" :
-		 "input" );
+             prog_name, file_name,
+             (*mode == 'w') ? "output" :
+             (*mode == 'a') ? "append" :
+             "input" );
 	perror( "" );
 	return NULL;
 
@@ -247,7 +246,6 @@ FILE *fd;
 }
 
 
-#ifndef NO_OPEN_PIPES
 FILE *
 my_popen( cmd, mode, pid )
 char *cmd, *mode;
@@ -318,4 +316,3 @@ int *pid;
 
     return retfile;
 }
-#endif /* !NO_OPEN_PIPES */

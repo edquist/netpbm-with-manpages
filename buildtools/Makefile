@@ -10,9 +10,10 @@ libopt.o: $(SRCSUBDIR)/libopt.c
 	$(CC_FOR_BUILD) -c -DSHLIBPREFIXLIST="\"$(SHLIBPREFIXLIST)\"" -o $@ $<
 
 
+include $(SRCDIR)/Makefile.common
 
 
-
-.PHONY: clean
-clean:
-	rm -f libopt libopt.o
+clean: cleanlocal
+.PHONY: cleanlocal
+cleanlocal:
+	rm -f libopt
