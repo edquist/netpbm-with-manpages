@@ -7,6 +7,10 @@
   Each argument is a library filepath.  The option string to identify
   all of those library filepaths goes to Standard Output.
 
+  If there is no slash in the library filepath, we assume it is just a
+  filename to be searched for in the linker's default search path, and
+  generate a -l option, but no -L.
+
   If an argument doesn't make sense as a library filespec, it is
   copied verbatim, blank delimited, to the output string.
 
@@ -21,6 +25,11 @@
   arguments.  -R tells the buildtime linker to include the specified
   library in the search path that the runtime linker uses to find
   dynamically linked libraries.
+
+  But if you compile this program with the EXPLICIT macro defined, and
+  a library filepath contains a slash, then it skips all that -L/-l
+  nonsense and just outputs the input library filepath verbatim (plus
+  any -R option).
 ------------------------------------------------------------------------------
   Why would you want to use this?
 
@@ -37,7 +46,7 @@
   LD_LIBRARY_PATH environment variable at run time).
 
   In a make file, it is nice to use the same variable as the
-  dependency of rule that builds an executable and as the thing that
+  dependency of a rule that builds an executable and as the thing that
   the rule's command uses to identify its input.  Here is an example
   of using libopt for that:
 
@@ -51,6 +60,9 @@
   searched for in all of the -L directories.  So you just might get a
   different library with the -L/-l version than if you specify the
   library file explicitly.
+
+  That's why you should compile with -DEXPLICIT if your linker can
+  handle explicit file names.
 
 -----------------------------------------------------------------------------*/
 #define _BSD_SOURCE 1
@@ -88,6 +100,20 @@ static const char * dllverstr = DLLVERSTR;
 #else
 static const char * dllverstr = "";
 #endif
+
+bool const explicit = 
+#ifdef EXPLICIT
+TRUE
+#else
+FALSE
+#endif
+;
+
+static void
+strfree(const char * const arg) {
+    free((void*) arg);
+}
+
 
 static void
 parse_prefixlist(const char * const prefixlist, 
@@ -238,11 +264,11 @@ parse_prefix(const char * const filename,
 
 
 static void
-parse_filename(const char * const filename,
-               char ** const libname_p,
-               bool * const valid_library_p,
-               bool * const static_p,
-               bool * const error_p) {
+parse_filename(const char *  const filename,
+               const char ** const libname_p,
+               bool *        const valid_library_p,
+               bool *        const static_p,
+               bool *        const error_p) {
 /*----------------------------------------------------------------------------
    Extract the library name root component of the filename 'filename'.  This
    is just a filename, not a whole pathname.
@@ -296,35 +322,39 @@ parse_filename(const char * const filename,
                 /* Extract everything between <prefix> and "." as 
                    the library name root. 
                 */
-                *libname_p = strdup(filename + prefix_length);
-                if (*libname_p == NULL)
+                char * libname;
+
+                libname = strdup(filename + prefix_length);
+                if (libname == NULL)
                     *error_p = TRUE;
                 else {
-                    (*libname_p)[lastdot - filename - prefix_length] = '\0';
+                    libname[lastdot - filename - prefix_length] = '\0';
                     if (strlen(dllverstr) > 0) {
-                        p = strstr(*libname_p, dllverstr);
+                        p = strstr(libname, dllverstr);
                         if (p) {
-                            if (*libname_p + strlen(*libname_p) 
+                            if (libname + strlen(libname) 
                                 - strlen(dllverstr) == p) {
                                 *p = '\0';
                             }
                         }
                     }
-                    if (strlen(*libname_p) == 0) {
+                    if (strlen(libname) == 0) {
                         *valid_library_p = FALSE;
-                        free(*libname_p);
+                        strfree(libname);
                     } else
                         *valid_library_p = TRUE;
                 }
+                *libname_p = libname;
             }
         }
     }
 }   
 
 static void
-parse_filepath(const char * const filepath,
-               char ** const directory_p, char ** const filename_p,
-               bool * const error_p) {
+parse_filepath(const char *  const filepath,
+               const char ** const directory_p, 
+               const char ** const filename_p,
+               bool *        const error_p) {
 /*----------------------------------------------------------------------------
    Extract the directory and filename components of the filepath 
    'filepath' and return them in newly malloc'ed storage pointed to by
@@ -332,6 +362,7 @@ parse_filepath(const char * const filepath,
 
    If there is no directory component, return a null string for it.
 -----------------------------------------------------------------------------*/
+    char *directory;
     char *lastslash; /* Pointer to last slash in 'filepath', or null if none */
 
     lastslash = strrchr(filepath, '/');
@@ -344,10 +375,10 @@ parse_filepath(const char * const filepath,
         if (*filename_p == NULL)
             *error_p = TRUE;
         else {
-            *directory_p = strdup("");
-            if (*directory_p == NULL) {
+            directory = strdup("");
+            if (directory == NULL) {
                 *error_p = TRUE;
-                free(*filename_p);
+                strfree(*filename_p);
             } else
                 *error_p = FALSE;
         }
@@ -359,63 +390,100 @@ parse_filepath(const char * const filepath,
         if (*filename_p == NULL)
             *error_p = TRUE;
         else {
-            *directory_p = strdup(filepath);
-            if (*directory_p == NULL) {
+            directory = strdup(filepath);
+            if (directory == NULL) {
                 *error_p = TRUE;
-                free(*filename_p);
+                strfree(*filename_p);
             } else {
                 *error_p = FALSE;
-                (*directory_p)[lastslash - filepath] = '\0';
+                directory[lastslash - filepath] = '\0';
             }
         }
     }
+    *directory_p = directory;
 }
 
 
 
 static void
-processOneLibrary(const char * const filepath, 
-                  bool         const runtime, 
-                  char *       const options,
-                  bool *       const errorP) {
+doOptions(const char *  const filepath, 
+          const char *  const directory,
+          const char *  const libname,
+          bool          const runtime,
+          bool          const explicit,
+          bool          const staticlib,
+          const char ** const optionsP) {
+
+    char * options;
+    char * linkopt;
+
+    if (strlen(directory) == 0) {
+        linkopt = malloc(strlen(libname) + 10);
+        sprintf(linkopt, "-l%s", libname);
+    } else {
+        if (explicit)
+            linkopt = strdup(filepath);
+        else {
+            linkopt = malloc(strlen(directory) + strlen(libname) + 10);
+            sprintf(linkopt, "-L%s -l%s", directory, libname);
+        }
+    }
+    if (runtime && !staticlib && strlen(directory) > 0) {
+        options = malloc(strlen(linkopt) + strlen(directory) + 10);
+        sprintf(options, "%s -R%s", linkopt, directory); 
+    } else
+        options = strdup(linkopt);
+    
+    strfree(linkopt);
+    
+    *optionsP = options;
+}
+
+
+
+static void
+processOneLibrary(const char *  const filepath, 
+                  bool          const runtime, 
+                  bool          const explicit,
+                  const char ** const optionsP,
+                  bool *        const errorP) {
 /*----------------------------------------------------------------------------
-   Process the library with filepath 'filepath' and write the resulting
-   linker options to standard output.
+   Process the library with filepath 'filepath'.  Return the resulting
+   linker option string as a newly malloced null-terminated string at
+   *optionsP.
 -----------------------------------------------------------------------------*/
-    bool valid_library;  
-        /* Our argument is a valid library filepath that can be converted to
-           -l/-L notation.
-        */
-    bool staticlib;
-        /* Our argument appears to name a static library. */
-    char *directory = NULL;
-    /* Directory component of 'filepath' */
-    char *filename = NULL;
-    /* Filename component of 'filepath' */
-    char *libname = NULL;
-    /* Library name component of 'filename'.  e.g. xyz in libxyz.so */
+    unsigned int const MAX_OPT_SIZE = 1024;
+
+    const char *directory;
+        /* Directory component of 'filepath' */
+    const char *filename;
+        /* Filename component of 'filepath' */
 
     parse_filepath(filepath, &directory, &filename, errorP);
     if (!*errorP) {
-        parse_filename(filename, &libname, &valid_library, &staticlib, errorP);
+        const char *libname;
+            /* Library name component of 'filename'.  e.g. xyz in
+               libxyz.so 
+            */
+        bool valid_library;  
+            /* Our argument is a valid library filepath that can be
+               converted to -l/-L notation.  
+            */
+        bool staticlib;
+            /* Our argument appears to name a static library. */
 
+        parse_filename(filename, 
+                       &libname, &valid_library, &staticlib, errorP);
+        
         if (!*errorP) {
-            if (valid_library) {
-                if (strlen(directory) == 0)
-                    sprintf(options, "-L. -l%s ", libname);
-                else {
-                    if (runtime && !staticlib)
-                        sprintf(options, "-L%s -l%s -R%s ", 
-                                directory, libname, directory);
-                    else
-                        sprintf(options, "-L%s -l%s ", directory, libname);
-                }
-                free(libname);
-            } else
-                sprintf(options, "%s ", filepath);
+            if (valid_library) 
+                doOptions(filepath, directory, libname, 
+                          runtime, explicit, staticlib, optionsP);
+            
+            strfree(libname);
         }
-        free(directory); 
-        free(filename);
+        strfree(directory); 
+        strfree(filename);
     }
 }
 
@@ -440,13 +508,17 @@ main(int argc, char **argv) {
             if (strlen(argv[arg]) > 200)
                 error = TRUE;
             else {
-                char options[1024];
-                processOneLibrary(argv[arg], runtime, options, &error);
-                if (strlen(outputLine) + strlen(options) + 1 > 
+                const char * options;
+                processOneLibrary(argv[arg], runtime, explicit, 
+                                  &options, &error);
+                if (strlen(outputLine) + strlen(options) + 1 + 1 > 
                     sizeof(outputLine))
                     error = TRUE;
-                else
+                else {
+                    strcat(outputLine, " ");
                     strcat(outputLine, options);
+                }
+                strfree(options);
             }
         }
     }
@@ -461,5 +533,3 @@ main(int argc, char **argv) {
     }
     return retval;
 }
-
-

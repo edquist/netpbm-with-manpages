@@ -37,7 +37,7 @@ include $(SRCDIR)/Makefile.common
 
 $(BINARIES): %: %.o $(JBIGLIB_DEP) $(NETPBMLIB) $(LIBOPT) $(JBIGLIB)
 	$(LD) $(LDFLAGS) -o $@ $< \
-	 `$(LIBOPT) $(NETPBMLIB) $(JBIGLIB)` \
+	 `$(LIBOPT) $(NETPBMLIB) $(JBIGLIB)` $(LDLIBS) \
 	  $(RPATH) $(LADD)
 
 

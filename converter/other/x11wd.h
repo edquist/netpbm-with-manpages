@@ -28,6 +28,7 @@ enum visualclass {StaticGray=0,GrayScale=1,StaticColor=2,PseudoColor=3,
 */
 
 typedef uint32n xwdval;
+#define XWDVAL_MAX ((xwdval)(-1))
 #define X11WD_FILE_VERSION 7
 typedef struct {
     xwdval header_size;     /* Size of the entire file header (bytes). */

@@ -42,9 +42,10 @@ HEADERLINKS = pm_config.h pm.h pbm.h shhopt.h nstring.h
 
 include $(SRCDIR)/Makefile.common
 
-
+ifneq ($(LEX)x,x)
 thinkjettopbm.c1:%.c1:%.l
-	$(LEX) -t $< >$(notdir $@)
+	$(LEX) -t $< >$@
+endif
 
 thinkjettopbm.c:%.c:%.c1 $(SRCDIR)/lib/util/lexheader
 # Different versions of Lex produce subtly different output, from the

@@ -470,24 +470,30 @@ main(int argc, char **argv) {
     }
 
     if ( childProcess ) {
-        while ( NotifyMasterDone(hostName, portNumber, machineNumber,
-                                 totalTime,
-                                 &frameStart, &frameEnd) ) {
-            /* do more frames */
-            time(&framesTimeStart);
-            totalTime = GenMPEGStream(-1, frameStart, frameEnd,
-                                      customQtable, customNIQtable,
-                                      numInputFiles, NULL,
-                                      outputFileName);
-            time(&framesTimeEnd);
+        bool moreWorkToDo;
 
-            if (! realQuiet) {
-                fprintf(stdout, "%s:  FRAMES %d-%d (%d seconds)\n",
-                        getenv("HOST"), frameStart, frameEnd,
-                        (int) (framesTimeEnd-framesTimeStart));
-                fflush(stdout);
+        moreWorkToDo = TRUE;  /* initial assumption */
+        while (moreWorkToDo) {
+            NotifyMasterDone(hostName, portNumber, machineNumber, totalTime,
+                             &frameStart, &frameEnd);
+            if (frameStart < 0)
+                moreWorkToDo = FALSE;
+            else {
+                /* do more frames */
+                time(&framesTimeStart);
+                totalTime = GenMPEGStream(-1, frameStart, frameEnd,
+                                          customQtable, customNIQtable,
+                                          numInputFiles, NULL,
+                                          outputFileName);
+                time(&framesTimeEnd);
+                
+                if (! realQuiet) {
+                    fprintf(stdout, "%s:  FRAMES %d-%d (%d seconds)\n",
+                            getenv("HOST"), frameStart, frameEnd,
+                            (int) (framesTimeEnd-framesTimeStart));
+                    fflush(stdout);
+                }
             }
-
         }
     }
 

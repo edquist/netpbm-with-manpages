@@ -33,7 +33,7 @@
 
    This shouldn't cause I/O delays because the entire image ought to fit
    in the system's I/O cache (remember that the file is a lot smaller than
-   the xel array you'd get by doing a pnm_pnmread() of it).
+   the xel array you'd get by doing a pnm_readpnm() of it).
 
    However, it does introduce some delay because of all the system calls 
    required to read the file.  A future enhancement might read the entire
@@ -59,6 +59,7 @@
 #include <png.h>	/* includes zlib.h and setjmp.h */
 #define VERSION "2.37.6 (21 July 2001) +netpbm"
 #include "pnm.h"
+#include "pngtxt.h"
 
 typedef struct cahitem {
     xel color;
@@ -91,7 +92,6 @@ typedef struct _jmpbuf_wrapper {
 #  define NONE 0
 #endif
 #define MAXCOLORS 256
-#define MAXCOMMENTS 256
 
 /* PALETTEMAXVAL is the maxval used in a PNG palette */
 #define PALETTEMAXVAL 255
@@ -99,11 +99,8 @@ typedef struct _jmpbuf_wrapper {
 #define PALETTEOPAQUE 255
 #define PALETTETRANSPARENT 0
 
-#define SQR(a) ((a)*(a))
-
 /* function prototypes */
 #ifdef __STDC__
-static void read_text (png_info *info_ptr, FILE *tfp);
 static void pnmtopng_error_handler (png_structp png_ptr, png_const_charp msg);
 int main (int argc, char *argv[]);
 #endif
@@ -279,98 +276,6 @@ lookupColorAlpha(coloralphahash_table const caht,
 }
 
 
-
-
-
-#ifdef __STDC__
-static void read_text (png_info *info_ptr, FILE *tfp)
-#else
-static void read_text (info_ptr, tfp)
-png_info *info_ptr;
-FILE *tfp;
-#endif
-{
-  char textline[256];
-  int textpos;
-  int i, j;
-  int c;
-  char *cp;
-  const char * const texterr = 
-      "pnmtopng:  unable to allocate memory for text chunks\n";
-
-  info_ptr->text = (png_text *)malloc(MAXCOMMENTS * sizeof (png_text));
-  if (!info_ptr->text) {
-    fprintf(stderr, texterr);
-    fflush(stderr);
-    return;   /* not much else can do */
-  }
-  j = 0;
-  textpos = 0;
-  while ((c = getc (tfp)) != EOF) {
-    if (c != '\n' && c != EOF) {
-      textline[textpos++] = c;
-    } else {
-      textline[textpos++] = '\0';
-      if (textline[0] == '\0') {   /* check for keyword-on-own-line case */
-        textpos = 0;
-        continue;
-      }
-      if ((textline[0] != ' ') && (textline[0] != '\t')) {
-        /* the following is a not that accurate check on Author or Title */
-        if ((!ztxt) || (textline[0] == 'A') || (textline[0] == 'T'))
-          info_ptr->text[j].compression = -1;
-        else
-          info_ptr->text[j].compression = 0;
-        cp = malloc (textpos);
-        if (!cp) {
-          fprintf(stderr, texterr);
-          fflush(stderr);
-          return;   /* not much else can do */
-        }
-        info_ptr->text[j].key = cp;
-        i = 0;
-        if (textline[0] == '"') {
-          i++;
-          while (textline[i] != '"' && textline[i] != '\n' &&
-                 textline[i] != '\0')
-            *(cp++) = textline[i++];
-          i++;
-        } else {
-          while (textline[i] != ' '  && textline[i] != '\t' &&
-                 textline[i] != '\n' && textline[i] != '\0')
-            *(cp++) = textline[i++];
-        }
-        *(cp++) = '\0';
-        cp = malloc (textpos);
-        if (!cp) {
-          fprintf(stderr, texterr);
-          fflush(stderr);
-          return;   /* not much else can do */
-        }
-        info_ptr->text[j].text = cp;
-        while (textline[i] == ' ' || textline[i] == '\t')
-          i++;
-        strcpy (cp, &textline[i]);
-        info_ptr->text[j].text_length = strlen (cp);
-        j++;
-      } else {
-        j--;
-        cp = malloc (info_ptr->text[j].text_length + textpos);
-        strcpy (cp, info_ptr->text[j].text);
-        strcat (cp, "\n");
-        info_ptr->text[j].text = cp;
-        i = 0;
-        while (textline[i] == ' ' || textline[i] == '\t')
-        i++;
-        strcat (cp, &textline[i]);
-        info_ptr->text[j].text_length = strlen (cp);
-        j++;
-      }
-      textpos = 0;
-    }
-  } /* end while */
-  info_ptr->num_text = j;
-}
 
 #ifdef __STDC__
 static void pnmtopng_error_handler (png_structp png_ptr, png_const_charp msg)
@@ -1819,7 +1724,7 @@ convertpnm (FILE * const ifp,
 
   /* tEXT and zTXT chunks */
   if ((text) || (ztxt)) {
-    read_text (info_ptr, tfp);
+    pnmpng_read_text (info_ptr, tfp, ztxt, verbose);
   }
 
   /* tIME chunk */

@@ -15,7 +15,7 @@ The parts to be installed are:
 
   Executables 
 
-    These are the basic Netpbm programs, just as 'jpegtopnm'.
+    These are the basic Netpbm programs, such as 'jpegtopnm'.
     You will find these in the 'bin' subdirectory of the package directory.
 
     You normally want to copy all of these into a directory that is in your
@@ -76,7 +76,7 @@ The parts to be installed are:
     are in the 'data' subdirectory of the package directory.
    
     Put these somewhere that users will be able to find them.
-    /usr/lib/netpbm is a typical choice.
+    /usr/lib/netpbm and /usr/share/netpbm are typical choices.
 
   Man Pages
 

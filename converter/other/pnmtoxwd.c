@@ -115,7 +115,10 @@ main( argc, argv )
 	}
 
     /* Set up the header. */
-    h11.header_size = sizeof(h11) + strlen( dumpname ) + 1;
+    if (strlen(dumpname) > XWDVAL_MAX - sizeof(h11) - 1)
+        pm_error("dumpname is ridiculously long.");
+
+    h11.header_size = sizeof(h11) + (xwdval) strlen(dumpname) + 1;
     h11.file_version = X11WD_FILE_VERSION;
     h11.pixmap_format = ZPixmap;
     h11.pixmap_width = cols;

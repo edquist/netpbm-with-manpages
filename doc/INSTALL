@@ -51,6 +51,31 @@ and it will attempt to build whatever it hasn't successfully built
 yet.
 
 
+AUTOMATING THE BUILD
+--------------------
+
+The build is already as automatic as Netpbm developers know how to make
+it without sacrificing your ability to build it a wide variety of ways.
+But if you're building for a specific range of applications, e.g. a
+particular standard system configuration, then you may want to write 
+programs to automate the build further.
+
+PLEASE don't do this by writing a program that invokes Netpbm's Configure
+program and tries to maintain a dialogue with Configure.  This is more work
+than you need to do and you will be disappointed with Configure's 
+unpredictability, especially from one release to the next.  Configure is
+specifically intended to talk to an intelligent human being.
+
+Rather, just write a program to generate the file Makefile.config.  That's
+all Configure does in the end anyway.  Like Configure, your program can
+simply copy Makefile.config.in and add overrides to the bottom.  Or you
+can just package up a complete Makefile.config and not run any program at
+all at build time.  Comments in Makefile.config.in explain the entire
+contents.  You can also run Configure interactively and uses its output
+as an example.
+
+
+
 INSTALLATION - CYGWIN
 ---------------------
 
@@ -160,11 +185,23 @@ programs.  But if you want to fine tune things, read up on ld-linux.so
 'ldd' to see if you have a shared library issue.  If it shows any
 shared library as "not found", you've got library trouble.
 
+On a Solaris system, use 'crle' to set the default search path for shared
+libraries.  Make sure that path includes the directory in which you 
+installed the Netpbm shared library.
+
 Besides the Netpbm shared library, libnetpbm, several of the converter
 programs, e.g. Jpegtopnm, use separately distributed libraries that
 understand the graphics format involved.  You need to make sure your
 system knows how to find those libraries at run time too (or cause the
 Netpbm build to statically bind the libraries into the Netpbm programs).
+
+Another thing you can do is forget about library search paths and just
+build into each Netpbm executable the location of the Netpbm shared
+library.  (I'm talking about the classic -R linker option) You set
+this up with variables in Makefile.config.  If you use Configure to
+build Makefile.config, then for some platforms where this method is
+common, the Configure dialog asks you what directory, if any, you want
+built into Netpbm executables.
 
 One final note: New Netpbm executables often can run OK with an old
 Netpbm shared library.  This means if you don't correctly install

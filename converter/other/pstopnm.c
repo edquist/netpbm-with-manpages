@@ -270,7 +270,7 @@ language_declaration(const char input_filespec[], int const verbose) {
     else {
         const char eps_header[] = "%!PS-Adobe EPSF-3.0";
 
-        if (strncmp(line, eps_header, sizeof(eps_header)))
+        if (strncmp(line, eps_header, sizeof(eps_header)) == 0)
             language = ENCAPSULATED_POSTSCRIPT;
         else
             language = COMMON_POSTSCRIPT;
@@ -406,7 +406,13 @@ static struct box
 add_borders(const struct box input_box, 
             const float xborder_scale, float yborder_scale,
             const int verbose) {
+/*----------------------------------------------------------------------------
+   Return a box which is 'input_box' plus some borders.
 
+   Add left and right borders that are the fraction 'xborder_scale' of the
+   width of the input box; likewise for top and bottom borders with 
+   'yborder_scale'.
+-----------------------------------------------------------------------------*/
     struct box retval;
 
     const int left_right_border_size = 

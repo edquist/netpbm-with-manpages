@@ -37,7 +37,8 @@ include $(SRCDIR)/Makefile.common
 $(BINARIES):%:%.o $(COMMON_OBJECTS) $(FIASCOLIBS) $(NETPBMLIB) \
    $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< $(COMMON_OBJECTS) \
-	`$(LIBOPT) $(FIASCOLIBS) $(NETPBMLIB)` $(MATHLIB) $(RPATH) $(LADD)
+	`$(LIBOPT) $(FIASCOLIBS) $(NETPBMLIB)` $(MATHLIB) $(LDLIBS) \
+	$(RPATH) $(LADD)
 
 codec/libfiasco_codec.a: $(BUILDDIR)/$(SUBDIR)/codec FORCE
 	$(MAKE) -C codec -f $(SRCDIR)/$(SUBDIR)/codec/Makefile \

@@ -1,8 +1,11 @@
 Since May 2002, Netpbm does not have traditional man pages for
-documentation.  Netpbm's maintainer believes man pages are obsolete
-and too limiting.  Instead, the Netpbm documentation is available as
-HTML, with one HTML file per program, plus some others.  The current
-user manual is accessible on the World Wide Web at
+documentation.  BUT YOU CAN CONFIGURE NETPBM, IF YOU WANT, SO YOU GET
+ESSENTIALLY THE SAME 'MAN' FUNCTION AS WITH A TRADITIONAL UNIX PACKAGE.
+
+Netpbm's maintainer believes man pages are obsolete and too limiting.
+Instead, the Netpbm documentation is available as HTML, with one HTML
+file per program, plus some others.  The current user manual is
+accessible on the World Wide Web at
 <http://netpbm.sourceforge.net/doc>, and if it's practical for you,
 you should access it there instead of making a local copy.  This
 manual is always up to date.  It is not maintained on a release
@@ -45,7 +48,7 @@ to go straight to the Pnmtogif documentation.
 Installnetpbm normally installs Manweb and the netpbm.url file that
 Manweb needs to find the Netpbm documentation.  Through the Configure
 dialog, or editing Makefile.config, you determine whether Manweb
-accesses the master web copy or a local copy.  
+accesses the master web copy or a local copy you installed.
 
 Installnetpbm installs the program as 'manweb'.  If you want to invoke
 it as 'man', you'll have to set that up yourself.  Perhaps with a

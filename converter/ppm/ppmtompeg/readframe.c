@@ -170,7 +170,11 @@ time(&diskStartTime);
       char *commandPtr, *charPtr;
 
       if ( stdinUsed ) {
-        fprintf(stderr, "ERROR : cannot use stdin with INPUT_CONVERT.\n");
+        fprintf(stderr, "ERROR : You cannot use a converter on frames when "
+                "you supply them as Standard Input.  Either specify "
+                "INPUT_CONVERTER * in the parameter file or supply the "
+                "frames in files by specifying a directory with "
+                "INPUT_DIRECTORY in the parameter file.\n");
         exit(1);
       }
 

@@ -50,6 +50,16 @@ LINKERISCOMPILER=Y
 #If $(LD) is 'ld':
 #LINKERISCOMPILER=N
 
+#LINKER_CAN_DO_EXPLICIT_LIBRARY means the linker specified above can
+#take a library as just another link object argument, as in 'ld
+#pnmtojpeg.o /usr/local/lib/libjpeg.so ...'  as opposed to requiring a
+#-l option as in 'ld pnmtojpeg.o -L/usr/local/lib -l jpeg'.
+#This variable controls how 'libopt' gets built.
+
+LINKER_CAN_DO_EXPLICIT_LIBRARY=N
+#GNU:
+#LINKER_CAN_DO_EXPLICIT_LIBRARY=Y
+
 # CC and LD are for building the Netpbm programs, which are not necessarily
 # intended to run on the same system on which Make is running.  But when we 
 # build a build tool such as Libopt, it is meant to run only on the same 
@@ -466,6 +476,9 @@ STATICLIBSUFFIX = a
 #prefixes are used when multiple alternative forms of a library are
 #available.  The first prefix in this list is what we use to name the
 #Netpbm shared libraries.
+#
+# This variable controls how 'libopt' gets built.
+#
 SHLIBPREFIXLIST = lib
 #Cygwin:
 #SHLIBPREFIXLIST = cyg lib
@@ -479,6 +492,9 @@ NETPBMSHLIBPREFIX = $(firstword $(SHLIBPREFIXLIST))
 #windows will only load dlls whose name ends in "dll".  So,
 #we have this variable, which becomes the end of the library "root" name
 #for DLLs only.
+#
+# This variable controls how 'libopt' gets built.
+#
 DLLVER =
 #Cygwin
 #DLLVER = $(NETPBM_MAJOR_RELEASE)

@@ -1222,22 +1222,23 @@ char *outputFileName;
  *
  * NotifyMasterDone
  *
- *  called by a slave process; tells the master process it is done
+ *  called by a slave process; tells the master process it is done and
+ *  gets next assignment.
  *
- * RETURNS: nothing
+ * RETURNS: *frameStartP, *frameEndP: Next range of frames this client
+ *          should process.  *frameStartP == -1 means no more work for
+ *          this client.
  *
  * SIDE EFFECTS:    none
  *
  *===========================================================================*/
-boolean
-  NotifyMasterDone(hostName, portNum, machineNumber, seconds, frameStart,
-           frameEnd)
-char *hostName;
-int portNum;
-int machineNumber;
-int seconds;
-int *frameStart;
-int *frameEnd;
+void
+NotifyMasterDone(const char * const hostName, 
+                 int          const portNum, 
+                 int          const machineNumber, 
+                 int          const seconds, 
+                 int *        const frameStartP,
+                 int *        const frameEndP)
 {
   int   clientSocket;
   int32   buffer[8];
@@ -1253,15 +1254,13 @@ int *frameEnd;
   SafeWrite(clientSocket, (char *)buffer, 8);
 
   SafeRead(clientSocket, (char *)buffer, 8);
-  *frameStart = ntohl(buffer[0]);
-  *frameEnd = ntohl(buffer[1]);
+  *frameStartP = ntohl(buffer[0]);
+  *frameEndP = ntohl(buffer[1]);
 
   close(clientSocket);
 
   time(&tempTimeEnd);
   IOtime += (tempTimeEnd-tempTimeStart);
-
-  return ((*frameStart) >= 0);
 }
 
 

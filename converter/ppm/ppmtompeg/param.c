@@ -905,25 +905,29 @@ int function;
                         &qtable[row*8+2],  &qtable[row*8+3],
                         &qtable[row*8+4],  &qtable[row*8+5],
                         &qtable[row*8+6],  &qtable[row*8+7])) {
-            fprintf(stderr, "Line %d of IQTABLE doesn't have 8 elements!\n", row);
+            fprintf(stderr, "Line %d of IQTABLE doesn't have 8 elements!\n", 
+                    row);
             exit(1);
           }
           for ( col = 0; col < 8; col ++ ) {
             if ((qtable[row*8+col]<1) || (qtable[row*8+col]>255)) {
               fprintf(stderr,
-                      "Warning:  IQTable Element %1d,%1d (%d) corrected to 1-255.\n",
+                      "Warning:  IQTable Element %1d,%1d (%d) "
+                      "corrected to 1-255.\n",
                       row+1, col+1, qtable[row*8+col]);
               qtable[row*8+col] = (qtable[row*8+col]<1)?1:255;
             }}
         }
 
         if ( qtable[0] != 8 ) {
-          fprintf(stderr, "Warning:  IQTable Element 1,1 reset to 8, since it must be 8.\n");
+          fprintf(stderr, "Warning:  IQTable Element 1,1 reset to 8, "
+                  "since it must be 8.\n");
           qtable[0] = 8;
         }
         customQtable = qtable;
         optionSeen[OPTION_IQTABLE] = TRUE;
-      } else if ( strncmp(input, "INPUT", 5) == 0 ) { /* handle spaces after input */
+      } else if ( strncmp(input, "INPUT", 5) == 0 ) { 
+        /* handle spaces after input */
         log(10.0);
         charPtr = SkipSpacesTabs(&input[5]);
         if ( function == ENCODE_FRAMES && *charPtr==0) {
@@ -943,13 +947,15 @@ int function;
                         &niqtable[row*8+2],  &niqtable[row*8+3],
                         &niqtable[row*8+4],  &niqtable[row*8+5],
                         &niqtable[row*8+6],  &niqtable[row*8+7])) {
-            fprintf(stderr, "Line %d of NIQTABLE doesn't have 8 elements!\n", row);
+            fprintf(stderr, "Line %d of NIQTABLE doesn't have 8 elements!\n", 
+                    row);
             exit(1);
           }
           for ( col = 0; col < 8; col++ ) {
             if ((niqtable[row*8+col]<1) || (niqtable[row*8+col]>255)) {
               fprintf(stderr,
-                      "Warning:  NIQTable Element %1d,%1d (%d) corrected to 1-255.\n",
+                      "Warning:  NIQTable Element %1d,%1d (%d) "
+                      "corrected to 1-255.\n",
                       row+1, col+1, niqtable[row*8+col]);
               niqtable[row*8+col]=(niqtable[row*8+col]<1)?1:255;
             }}

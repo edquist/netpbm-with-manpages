@@ -46,11 +46,14 @@ struct cmdline_info {
        in a form easy for the program to use.
     */
     const char *input_filespec;  /* Filespecs of input files */
-    int verbose;    /* -verbose option */
-    int comments;   /* -comments option */
-    int image_no;   /* image number he wants from input */
+    unsigned int verbose;    /* -verbose option */
+    unsigned int comments;   /* -comments option */
+    bool all_images;  /* He wants all the images */
+    unsigned int image_no;
+        /* image number he wants from input, starting at 0.  Undefined
+           if all_images is TRUE
+        */
     const char *alpha_filename;
-    int alpha_stdout;
 };
 
 
@@ -61,35 +64,58 @@ parse_command_line(int argc, char ** argv,
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
-    optStruct *option_def = malloc(100*sizeof(optStruct));
-        /* Instructions to OptParseOptions2 on how to parse our options.
+    optEntry *option_def = malloc(100*sizeof(optEntry));
+        /* Instructions to optParseOptions3 on how to parse our options.
          */
-    optStruct2 opt;
+    optStruct3 opt;
+    
+    unsigned int alphaSpec, imageSpec;
+    const char * image;
 
     unsigned int option_def_index;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0,   "verbose",     OPT_FLAG,   &cmdlineP->verbose,         0);
-    OPTENTRY(0,   "comments",    OPT_FLAG,   &cmdlineP->comments,        0);
-    OPTENTRY(0,   "image",       OPT_UINT,   &cmdlineP->image_no,        0);
-    OPTENTRY(0,   "alphaout",    OPT_STRING, &cmdlineP->alpha_filename, 0);
-
-    /* Set the defaults */
-    cmdlineP->verbose = FALSE;
-    cmdlineP->comments = FALSE;
-    cmdlineP->image_no = 1;
-    cmdlineP->alpha_filename = NULL;
+    OPTENT3(0, "verbose",     OPT_FLAG, NULL, 
+            &cmdlineP->verbose,         0);
+    OPTENT3(0, "comments",    OPT_FLAG, NULL,
+            &cmdlineP->comments,        0);
+    OPTENT3(0, "image",       OPT_STRING, &image,
+            &imageSpec,                  0);
+    OPTENT3(0, "alphaout",    OPT_STRING, &cmdlineP->alpha_filename, 
+            &alphaSpec,                 0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
-    optParseOptions2(&argc, argv, opt, 0);
+    optParseOptions3( &argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
-    if (cmdlineP->image_no < 1)
-        pm_error("Invalid -image option: %d.  Must be at least 1.",
-                 cmdlineP->image_no);
+    if (!imageSpec) {
+        cmdlineP->image_no = 0;
+        cmdlineP->all_images = FALSE;
+    } else {
+        if (strcasecmp(image, "all") == 0) 
+            cmdlineP->all_images = TRUE;
+        else {
+            char * tailptr;
+
+            long const imageNo = strtol(image, &tailptr, 10);
+
+            if (*tailptr != '\0')
+                pm_error("Invalid value for '-image' option.  Must be either "
+                         "a number or 'all'.  You specified '%s'", image);
+            else if (imageNo < 0)
+                pm_error("Invalid value for '-image' option.  Must be "
+                         "positive.  You specified %ld", imageNo);
+            else if (imageNo == 0)
+                pm_error("Invalid value for 'image' option.  You specified "
+                         "zero.  The first image is 1.");
+
+            cmdlineP->all_images = FALSE;
+            cmdlineP->image_no = (unsigned int) imageNo - 1;
+        }
+    }
     
     if (argc-1 == 0) 
         cmdlineP->input_filespec = "-";
@@ -99,11 +125,8 @@ parse_command_line(int argc, char ** argv,
     else
         cmdlineP->input_filespec = argv[1];
 
-    if (cmdlineP->alpha_filename && 
-        strcmp(cmdlineP->alpha_filename, "-") == 0 )
-        cmdlineP->alpha_stdout = 1;
-    else 
-        cmdlineP->alpha_stdout = 0;
+    if (!alphaSpec) 
+        cmdlineP->alpha_filename = NULL;
 }
 
 
@@ -933,6 +956,12 @@ static void
 writePnm(FILE *outfile, xel ** const xels, 
          const int cols, const int rows,
          const int hasGray, const int hasColor) {
+/*----------------------------------------------------------------------------
+   Write a PNM image to the current position of file 'outfile' with
+   dimensions 'cols' x 'rows' and raster 'xels'.
+   
+   Make it PBM, PGM, or PBM according to 'hasGray' and 'hasColor'.
+-----------------------------------------------------------------------------*/
     int format;
     const char *format_name;
            
@@ -1154,7 +1183,13 @@ convertImage(FILE *           const ifP,
              FILE *           const alphafile, 
              struct gifScreen       gifScreen,
              struct gif89     const gif89) {
+/*----------------------------------------------------------------------------
+   Read a single GIF image from the current position of file 'ifP'.
 
+   If 'skipIt' is TRUE, don't do anything else.  Otherwise, write the
+   image to the current position of files 'imageout_file' and 'alphafile'.
+   If 'alphafile' is NULL, though, don't write any alpha information.
+-----------------------------------------------------------------------------*/
     unsigned char buf[16];
     bool useGlobalColormap;
     xel **xels;  /* The image raster, in libpnm format */
@@ -1208,10 +1243,21 @@ convertImage(FILE *           const ifP,
 
 static void
 convertImages(FILE * const ifP, 
+              bool   const allImages,
               int    const requestedImageSeq, 
               FILE * const imageout_file, 
               FILE * const alphafile) {
+/*----------------------------------------------------------------------------
+   Read a GIF stream from file 'ifP' and write one or more images from
+   it as PNM images to file 'imageout_file'.  If the images have transparency
+   and 'alphafile' is non-NULL, write PGM alpha masks to file 'alphafile'.
 
+   'allImages' means Caller wants all the images in the stream.  
+
+   'requestedImageSeq' is meaningful only when 'allImages' is FALSE.  It 
+   is the sequence number of the one image Caller wants from the stream,
+   with the first image being 0.
+-----------------------------------------------------------------------------*/
     int imageSeq;
         /* Sequence within GIF stream of image we are currently processing.
            First is 0.
@@ -1231,14 +1277,16 @@ convertImages(FILE * const ifP,
 
         if (eod) {
             /* GIF stream ends before image with sequence imageSeq */
-            if (imageSeq <= requestedImageSeq)
+            if (!allImages && (imageSeq <= requestedImageSeq))
                 pm_error("You requested Image %d, but "
                          "only %d image%s found in GIF stream",
                          requestedImageSeq+1,
                          imageSeq, imageSeq>1?"s":"" );
-        } else 
-            convertImage(ifP, imageSeq != requestedImageSeq, 
+        } else {
+            pm_message("Reading Image Sequence %d", imageSeq);
+            convertImage(ifP, !allImages && (imageSeq != requestedImageSeq), 
                          imageout_file, alphafile, gifScreen, gif89);
+        }
     }
 }
 
@@ -1259,20 +1307,18 @@ main(int argc, char **argv) {
    
     ifP = pm_openr(cmdline.input_filespec);
 
-    if (cmdline.alpha_stdout)
-        alpha_file = stdout;
-    else if (cmdline.alpha_filename == NULL) 
+    if (cmdline.alpha_filename == NULL)
         alpha_file = NULL;
-    else {
+    else
         alpha_file = pm_openw(cmdline.alpha_filename);
-    }
 
-    if (cmdline.alpha_stdout) 
+    if (alpha_file && strcmp(cmdline.alpha_filename, "-") == 0)
         imageout_file = NULL;
     else
         imageout_file = stdout;
 
-    convertImages(ifP, cmdline.image_no-1, imageout_file, alpha_file);
+    convertImages(ifP, cmdline.all_images, cmdline.image_no, 
+                  imageout_file, alpha_file);
 
     pm_close(ifP);
     if (imageout_file != NULL) 

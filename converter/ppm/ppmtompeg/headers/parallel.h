@@ -1,8 +1,8 @@
 /*===========================================================================*
- * parallel.h								     *
- *									     *
- *	parallel encoding						     *
- *									     *
+ * parallel.h                                    *
+ *                                       *
+ *  parallel encoding                            *
+ *                                       *
  *===========================================================================*/
 
 /*
@@ -60,34 +60,65 @@
  * EXTERNAL PROCEDURE prototypes *
  *===============================*/
 
-extern void StartMasterServer _ANSI_ARGS_((int numInputFiles,
-					     char *paramFile,
-					     char *outputFileName));
-extern boolean	NotifyMasterDone _ANSI_ARGS_((char *hostName, int portNum,
-					      int machineNumber,
-					      int seconds,
-					      int *frameStart, int *frameEnd));
-extern void	StartIOServer _ANSI_ARGS_((int numInputFiles,
-					   char *hostName, int portNum));
-extern void	StartCombineServer _ANSI_ARGS_((int numInputFiles,
-					       char *outputFileName,
-					       char *hostName, int portNum));
-extern void	StartDecodeServer _ANSI_ARGS_((int numInputFiles,
-					       char *outputFileName,
-					       char *hostName, int portNum));
-extern void	WaitForOutputFile _ANSI_ARGS_((int number));
-extern void	GetRemoteFrame _ANSI_ARGS_((MpegFrame *frame, int frameNumber));
-extern void	SendRemoteFrame _ANSI_ARGS_((int frameNumber, BitBucket *bb));
-extern void	NoteFrameDone _ANSI_ARGS_((int frameStart, int frameEnd));
-extern void	SetIOConvert _ANSI_ARGS_((boolean separate));
+void 
+StartMasterServer(int numInputFiles,
+                  char *paramFile,
+                  char *outputFileName);
+
+void
+NotifyMasterDone(const char * const hostName, 
+                 int          const portNum, 
+                 int          const machineNumber, 
+                 int          const seconds, 
+                 int *        const frameStartP,
+                 int *        const frameEndP);
+
+void 
+StartIOServer(int numInputFiles,
+              char *hostName, int portNum);
+void 
+StartCombineServer(int numInputFiles,
+                   char *outputFileName,
+                   char *hostName, int portNum);
+
+void 
+StartDecodeServer(int numInputFiles,
+                  char *outputFileName,
+                  char *hostName, int portNum);
+
+void
+WaitForOutputFile(int number);
+
+void
+GetRemoteFrame(MpegFrame *frame, int frameNumber);
+
+void
+SendRemoteFrame(int frameNumber, BitBucket *bb);
+
+void
+NoteFrameDone(int frameStart, int frameEnd);
+
+void
+SetIOConvert(boolean separate);
+
 void
 SetRemoteShell(const char * const shell);
-extern void	NotifyDecodeServerReady _ANSI_ARGS_((int id));
-extern void	WaitForDecodedFrame _ANSI_ARGS_((int id));
-extern void	SendDecodedFrame _ANSI_ARGS_((MpegFrame *frame));
-extern void	GetRemoteDecodedRefFrame _ANSI_ARGS_((MpegFrame *frame,
-						      int frameNumber));
-extern void	SetParallelPerfect _ANSI_ARGS_((boolean val));
+
+void 
+NotifyDecodeServerReady(int id);
+
+void 
+WaitForDecodedFrame(int id);
+
+void 
+SendDecodedFrame(MpegFrame *frame);
+
+void 
+GetRemoteDecodedRefFrame(MpegFrame *frame,
+                         int frameNumber);
+
+void 
+SetParallelPerfect(boolean val);
 
 
 /*==================*
@@ -102,9 +133,16 @@ extern int ioPortNumber;
 extern int combinePortNumber;
 extern int decodePortNumber;
 
-extern boolean	ioServer;
-extern boolean	niceProcesses;
-extern boolean	forceIalign;
+extern boolean  ioServer;
+extern boolean  niceProcesses;
+extern boolean  forceIalign;
 extern int    machineNumber;
 extern boolean remoteIO;
-extern boolean	separateConversion;
+extern boolean  separateConversion;
+
+
+
+
+
+
+

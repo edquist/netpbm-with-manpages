@@ -64,6 +64,32 @@ sub prompt($$) {
 
 
 
+sub displayIntroduction() {
+    print("This is the Netpbm configurator.  It is an interactive dialog " .
+          "that\n");
+    print("helps you build the file 'Makefile.config' and prepare to build ");
+    print("Netpbm.\n");
+    print("\n");
+
+    print("Do not be put off by all the questions.  Configure gives you " .
+          "the \n");
+    print("opportunity to make a lot of choices, but you don't have to.  " .
+          "If \n");
+    print("you don't have reason to believe you're smarter than Configure,\n");
+    print("Just take the defaults (hit ENTER) and don't sweat it.\n");
+    print("\n");
+
+    print("If you are considering having a program feed answers to the " .
+          "questions\n");
+    print("below, please read doc/INSTALL, because that's probably the " .
+          "wrong thing to do.\n");
+    print("\n");
+
+    print("Hit ENTER to begin.\n");
+    my $response = <STDIN>;
+}
+
+
 sub askAboutCygwin() {
 
     print("Are you building in/for the Cygwin environment?\n");
@@ -944,18 +970,22 @@ sub testJpegHdr($$$) {
 
         my $cflags;
 
-        if ($ENV{"CFLAGS"}) {
-            $cflags = $ENV{"CFLAGS"};
+        if ($ENV{"CPPFLAGS"}) {
+            $cflags = $ENV{"CPPFLAGS"};
         } else {
             $cflags = "";
         }
 
+        if ($ENV{"CFLAGS"}) {
+            $cflags .= " " . $ENV{"CFLAGS"};
+        }
+
         if (defined($jpeg_hdr_dir)) {
-            $cflags .= "-I$jpeg_hdr_dir";
+            $cflags .= " -I$jpeg_hdr_dir";
         }
 
         if ($needLocal) {
-            $cflags .= "-I/usr/local/include";
+            $cflags .= " -I/usr/local/include";
         }
         
         my $success = testCompileJpeglibH($cc, $cflags);
@@ -980,10 +1010,17 @@ sub testJpegHdr($$$) {
 sub testConfiguration($$$$) {
 
     my ($compiler, $needLocal, $jpeglib, $jpeg_hdr_dir) = @_;
-    
+
     if (defined($jpeglib)) {
         testJpegHdr($compiler, $needLocal, $jpeg_hdr_dir);
     }
+
+    # TODO: We ought to validate other libraries too.  But this is
+    # still rather experimental.  Besides, in the vast majority of
+    # cases where the user incorrectly identifies any library, it
+    # affects all the libraries and if the user can get a handle on the
+    # JPEG library problem, he will also solve problems with any other
+    # library.
 }
 
 
@@ -1025,16 +1062,7 @@ if (stat("Makefile.config")) {
 
 print("\n");
 
-print("This is the Netpbm configurator.  It is an interactive dialog that\n");
-print("helps you build the file 'Makefile.config' and prepare to build ");
-print("Netpbm.\n");
-print("\n");
-print("Do not be put off by all the questions.  Configure gives you the \n");
-print("opportunity to make a lot of choices, but you don't have to.  If \n");
-print("you don't have reason to believe you're smarter than Configure,\n");
-print("Just take the defaults (hit ENTER) and don't sweat it.\n");
-
-print("\n");
+displayIntroduction();
 
 my ($platform, $subplatform) = getPlatform();
 
@@ -1378,6 +1406,7 @@ if ($platform eq "GNU") {
 # which would cause a warning with -Wmissing-declarations
     push(@Makefile_config, "CFLAGS_MERGE = -Wno-missing-declarations\n");
     push(@Makefile_config, "LDRELOC = ld --relocateable\n");
+    push(@Makefile_config, "LINKER_CAN_DO_EXPLICIT_LIBRARY=Y\n");
 } elsif ($platform eq "SOLARIS") {
     push(@Makefile_config, 'LDSHLIB = -Wl,-Bdynamic,-G,-h,$(SONAME)', "\n");
 
@@ -1415,6 +1444,7 @@ if ($platform eq "GNU") {
         push(@Makefile_config, "LDSHLIB = -shared\n");
     }
     push(@Makefile_config, "OMIT_NETWORK = y\n");
+    push(@Makefile_config, "LINKER_CAN_DO_EXPLICIT_LIBRARY=Y\n");
 } elsif ($platform eq "IRIX") {
 #    push(@Makefile_config, "INSTALL = install\n");
     push(@Makefile_config, "MANPAGE_FORMAT = cat\n");
@@ -1491,7 +1521,7 @@ if (needLocal($platform)) {
     push(@Makefile_config, "LDFLAGS += -L/usr/local/lib");
 }
 
-if ($linker eq "SUNVIACOMPILER") {
+if (defined($linker) && $linker eq "SUNVIACOMPILER") {
     push(@Makefile_config, "LINKERISCOMPILER = Y");
     push(@Makefile_config, "RPATHOPTNAME = -R");
 }

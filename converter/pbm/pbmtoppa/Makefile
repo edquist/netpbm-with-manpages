@@ -21,6 +21,7 @@ HEADERLINKS = pm_config.h pm.h pbm.h
 include $(SRCDIR)/Makefile.common
 
 pbmtoppa: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o pbmtoppa $(OBJECTS) `$(LIBOPT) $(NETPBMLIB)` \
+	$(LD) $(LDFLAGS) -o pbmtoppa $(OBJECTS) \
+	  `$(LIBOPT) $(NETPBMLIB)` $(LDLIBS) \
 	  $(RPATH) $(LADD)
 

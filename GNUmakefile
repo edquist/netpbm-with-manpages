@@ -6,7 +6,7 @@
 #
 #   nonmerge:     Build everything, in the source directory.
 #   merge:        Build everything as merged executables, in the source dir
-#   package:      Issue instructions on how to install.
+#   package:      Make a package of Netpbm files ready to install
 #   
 #   The default target is either "merge" or "nonmerge", as determined by
 #   the DEFAULT_TARGET variable set by Makefile.config.
@@ -72,6 +72,8 @@ HEADERLINKS = pam.h pnm.h ppm.h pgm.h pbm.h pm.h ppmcmap.h
 OBJECTS = netpbm.o
 
 default: $(DEFAULT_TARGET)
+	echo "EXISTENCE OF THIS FILE MEANS NETPBM HAS BEEN BUILT." \
+	  >build_complete
 	@echo ""
 	@echo "Netpbm is built.  The next step is normally to package it "
 	@echo "for installation by running "
@@ -109,8 +111,25 @@ install:
 	@echo "dialog.  Or do it manually using simple copy commands and "
 	@echo "following instructions in the file DIR/README"
 
-.PHONY: package init_package advise_installnetpbm
-package: init_package install-run install-dev advise_installnetpbm
+.PHONY: package package_build init_package advise_installnetpbm
+package: build_complete package_build advise_installnetpbm
+
+build_complete:
+# The regular build creates this file as its last act, so if it doesn't exist,
+# that means either the user skipping the build step, or the build failed.
+	@echo "You must build Netpbm before you can package Netpbm. "
+	@echo "The usual way to do this is to type 'make' with no arguments."
+	@echo "If you did that, then the build apparently failed.  There "
+	@echo "should have been error messages indicating why.  If you "
+	@echo "can't fix the build problem, you can do 'make --keep-going' "
+	@echo "to force the build to continue with other parts that "
+	@echo "it may be able to build successfully, then do "
+	@echo "'make package --keep-going' to package whatever was "
+	@echo "successfully built."
+	@echo
+	@false;
+
+package_build: init_package install-run install-dev 
 
 init_package:
 	@if [ -d $(PKGDIR) ]; then \
@@ -123,6 +142,8 @@ init_package:
 	echo "Netpbm install package made by 'make package'" \
 	    >$(PKGDIR)/pkginfo
 	date >>$(PKGDIR)/pkginfo
+	echo Netpbm $(NETPBM_MAJOR_RELEASE).$(NETPBM_MINOR_RELEASE) \
+	    >$(PKGDIR)/VERSION
 	$(INSTALL) -c -m 664 $(SRCDIR)/buildtools/README.pkg $(PKGDIR)/README
 
 advise_installnetpbm:
@@ -281,7 +302,7 @@ clean: localclean
 
 .PHONY: localclean
 localclean:
-	rm -f netpbm
+	rm -f netpbm build_started build_complete
 
 # Note that removing Makefile.config must be the last thing we do,
 # because no other makes will work after that is done.

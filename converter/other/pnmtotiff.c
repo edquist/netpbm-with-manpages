@@ -64,6 +64,7 @@ struct cmdline_info {
     unsigned int color;        /* logical: assume not grayscale */
     float xresolution; /* XRESOLUTION Tiff tag value or -1 for none */
     float yresolution; /* YRESOLUTION Tiff tag value or -1 for none */
+    int resolutionUnit;  /* RESOLUTIONUNIT Tiff tag value */
     struct sizeset indexsizeAllowed;
         /* Which bit widths are allowable in a raster of palette indices */
 };
@@ -84,9 +85,10 @@ parse_command_line(int argc, char ** argv,
     unsigned int none, packbits, lzw, g3, g4, msb2lsb, lsb2msb, opt_2d, fill;
     unsigned int flate, adobeflate;
     char * indexbits;
+    char * resolutionUnit;
 
     unsigned int predictorSpec, rowsperstripSpec, xresolutionSpec,
-                 yresolutionSpec, indexbitsSpec;
+                 yresolutionSpec, indexbitsSpec, resolutionUnitSpec;
 
     unsigned int option_def_index;
 
@@ -116,6 +118,8 @@ parse_command_line(int argc, char ** argv,
             &xresolutionSpec,  0);
     OPTENT3(0, "yresolution",  OPT_FLOAT,  &cmdline_p->yresolution,  
             &yresolutionSpec,  0);
+    OPTENT3(0, "resolutionunit", OPT_STRING, &resolutionUnit,
+            &resolutionUnitSpec,    0);
     OPTENT3(0, "indexbits",    OPT_STRING, &indexbits, 
             &indexbitsSpec,    0);
 
@@ -196,7 +200,27 @@ parse_command_line(int argc, char ** argv,
                      cmdline_p->yresolution);
     } else
         cmdline_p->yresolution = -1;
-    
+
+    if (resolutionUnitSpec) {
+        if (strcmp(resolutionUnit, "inch") == 0)
+            cmdline_p->resolutionUnit = RESUNIT_INCH;
+        else if (strcmp(resolutionUnit, "in") == 0)
+            cmdline_p->resolutionUnit = RESUNIT_INCH;
+        else if (strcmp(resolutionUnit, "centimeter") == 0)
+            cmdline_p->resolutionUnit = RESUNIT_CENTIMETER;
+        else if (strcmp(resolutionUnit, "cm") == 0)
+            cmdline_p->resolutionUnit = RESUNIT_CENTIMETER;
+        else if (strcmp(resolutionUnit, "none") == 0)
+            cmdline_p->resolutionUnit = RESUNIT_NONE;
+        else if (strcmp(resolutionUnit, "no") == 0)
+            cmdline_p->resolutionUnit = RESUNIT_NONE;
+        else
+            pm_error("The only acceptable values for -resolutionunit are "
+                     "inch, centimeter, none, in, cm, and no.  "
+                     "You specified '%s'.", resolutionUnit);
+    } else
+        cmdline_p->resolutionUnit = RESUNIT_INCH;
+
     if (indexbitsSpec) {
         if (strstr(indexbits, "1"))
             cmdline_p->indexsizeAllowed.b1 = TRUE;
@@ -729,7 +753,7 @@ main(int argc, char *argv[]) {
         TIFFSetField( tifP, TIFFTAG_XRESOLUTION, cmdline.xresolution );
     if ( cmdline.yresolution != -1 )
         TIFFSetField( tifP, TIFFTAG_YRESOLUTION, cmdline.yresolution );
-    TIFFSetField( tifP, TIFFTAG_RESOLUTIONUNIT, RESUNIT_INCH);
+    TIFFSetField( tifP, TIFFTAG_RESOLUTIONUNIT, cmdline.resolutionUnit);
     /* TIFFSetField( tifP, TIFFTAG_STRIPBYTECOUNTS, rows / rowsperstrip ); */
     TIFFSetField( tifP, TIFFTAG_PLANARCONFIG, PLANARCONFIG_CONTIG );
 

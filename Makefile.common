@@ -42,11 +42,13 @@
 # MERGEBINARIES: list of the programs that, in a merge build, are invoked
 #   via the merged Netpbm program
 # CC: C compiler command 
+# CPPFLAGS: C preprocessor options
 # CFLAGS: C compiler general options
 # LD: linker command
 # LINKERISCOMPILER: 'Y' if the linker invoked by LD is actually a compiler
 #   front end, so takes linker options in a different format
 # LDFLAGS: linker options 
+# LIBS or LOADLIBES: names of libraries to be added to all links
 # INCLUDES: Compiler option string to establish the search path for include
 #   files when compiling things or computing dependencies (make dep).
 # HEADERLINKS: list of Netpbm header files that compiles may use.  These
@@ -55,7 +57,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 15
+NETPBM_MINOR_RELEASE = 16
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -65,6 +67,12 @@ endif
 NETPBMLIB = $(BUILDDIR)/lib/$(NETPBMLIBFNAME)
 
 BUNDLED_URTLIB = $(BUILDDIR)/urt/librle.a
+
+# LIBS and LOADLIBES are commonly set as environment variables.
+# LOADLIBES is used by GNU Make's implicit .c->.o rule.  LIBS is used by
+# GNU Autoconf.
+
+LD_LIBS = $(LOADLIBES) $(LIBS)
 
 # 'pkgdir' is meant to be set on the make command line.  Results are
 # disastrous if PKGDIR is a relative directory, and I don't know any
@@ -115,10 +123,10 @@ config:
 
 # Rule for objects.
 $(OBJECTS): %.o: %.c $(HEADERLINKS)
-# Note that the user may have configured -I options into CFLAGS.
+# Note that the user may have configured -I options into CFLAGS or CPPFLAGS.
 # -I. is needed when builddir != srcdir
 	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDES) \
-	    $(CFLAGS) $(CADD) -o $@ $<
+	    $(CPPFLAGS) $(CFLAGS) $(CADD) -o $@ $<
 
 # libopt is a utility program used in the make file below.
 LIBOPT = $(BUILDDIR)/buildtools/libopt
@@ -177,15 +185,16 @@ endif
 # Rules for conventional single-object file executables
 $(PORTBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
+# LDFLAGS is commonly set as an environment variable.
 	$(LD) -o $@ $@.o `$(LIBOPT) $(NETPBMLIB)` \
-	  $(LDFLAGS) $(RPATH) $(CADD)
+	  $(LDFLAGS) $(LDLIBS) $(RPATH) $(LADD)
 
 MATHLIB ?= -lm
 # Same as above, but needing math functions
 $(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
 	$(LD) -o $@ $@.o $(MATHLIB) `$(LIBOPT) $(NETPBMLIB)` \
-	  $(LDFLAGS) $(RPATH) $(CADD)
+	  $(LDFLAGS) $(LDLIBS) $(RPATH) $(LADD)
 
 
 # MERGE STUFF

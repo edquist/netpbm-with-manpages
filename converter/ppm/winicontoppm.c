@@ -19,22 +19,96 @@
 #include <assert.h>
 
 #include "ppm.h"
+#include "shhopt.h"
+#include "nstring.h"
 #include "winico.h"
 
 #define MAJVERSION 0
 #define MINVERSION 4
 
-static int      writeToFile = 0;
-static int      verbose = 0;
-static int      allicons = 0;
-static int      writeands = 0;
-static int      bestqual = 0;
-static int      multippm = 0;
-static int      file_offset = 0;    /* not actually used, but useful for debug */
+static int file_offset = 0;    /* not actually used, but useful for debug */
 static const char     er_read[] = "%s: read error";
 static const char *   infname;
-static const char *   outfname;
 static FILE *   ifp;
+
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    const char * inputFilespec;
+    const char * outputFilespec;
+    unsigned int allicons;
+    unsigned int bestqual;
+    unsigned int writeands;
+    unsigned int multippm;
+    unsigned int verbose;
+};
+
+
+
+
+static void
+parseCommandLine ( int argc, char ** argv,
+                   struct cmdlineInfo *cmdlineP ) {
+/*----------------------------------------------------------------------------
+   parse program command line described in Unix standard form by argc
+   and argv.  Return the information in the options as *cmdlineP.  
+
+   If command line is internally inconsistent (invalid options, etc.),
+   issue error message to stderr and abort program.
+
+   Note that the strings we return are stored in the storage that
+   was passed to us as the argv array.  We also trash *argv.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def = malloc(100*sizeof(optEntry));
+        /* Instructions to optParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
+
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0, "allicons",     OPT_FLAG,   NULL,                  
+            &cmdlineP->allicons,       0 );
+    OPTENT3(0, "bestqual",     OPT_FLAG,   NULL,                  
+            &cmdlineP->bestqual,       0 );
+    OPTENT3(0, "writeands",    OPT_FLAG,   NULL,                  
+            &cmdlineP->writeands,      0 );
+    OPTENT3(0, "multippm",     OPT_FLAG,   NULL,                  
+            &cmdlineP->multippm,       0 );
+    OPTENT3(0, "verbose",      OPT_FLAG,   NULL,                  
+            &cmdlineP->verbose,        0 );
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    optParseOptions3( &argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+
+    if (argc-1 < 1) 
+        cmdlineP->inputFilespec = "-";
+    else
+        cmdlineP->inputFilespec = argv[1];
+
+    if (argc-1 < 2) {
+        cmdlineP->outputFilespec = "-";
+        
+        if (cmdlineP->writeands || cmdlineP->allicons)
+            pm_error("If you specify the -writeands or -allicons option, "
+                     "you must also specify an output file name argument.");
+    } else
+        cmdlineP->outputFilespec = argv[2];
+
+    if (argc-1 > 2)
+        pm_error("Too many arguments (%d).  Input filespec and "
+                 "output filespec are the only possible arguments.",
+                 argc-1);
+}
+
+
+
 
 static int 
 GetByte(void) {
@@ -149,7 +223,7 @@ readInfoHeader (IC_Entry entry)
     if (entry->color_count == 0 && 
         entry->bitcount <= 8) entry->color_count = 256;
     if (ih->compression) {
-        pm_error("Can't handle compressed icons\n");    
+        pm_error("Can't handle compressed icons");
     }
     return ih;
 }
@@ -302,8 +376,7 @@ readXBitmap (int width, int height, int bpp)
 }
 
 static MS_Ico 
-readIconFile (void) 
-{
+readIconFile (bool const verbose) {
     int iter,iter2;
 
     MS_Ico MSIconData= malloc( sizeof (* MSIconData) );
@@ -408,7 +481,7 @@ readIconFile (void)
                                 MSIconData->entries[iter]->height,bpp);
                 break;
             default:
-                pm_error("Uncatered bit depth %d\n",bpp);
+                pm_error("Uncatered bit depth %d",bpp);
             }
             /*
              * Read AND Bitmap
@@ -425,7 +498,7 @@ readIconFile (void)
 
 
 static char * 
-trimOutputName (char * inputName)
+trimOutputName(const char inputName[])
 {
     /*
      * Just trim off the final ".ppm", if there is one, else return as is.
@@ -465,9 +538,12 @@ getBestQualityIcon(MS_Ico MSIconData)
 }
 
 static void
-writeXors(bool const writeToFile, FILE * const multiOutF,
-          char outputFileBase[], IC_Entry const entry,
-          int const entryNum, bool const multiple, bool const xor) {
+writeXors(FILE *   const multiOutF,
+          char           outputFileBase[], 
+          IC_Entry const entry,
+          int      const entryNum,
+          bool     const multiple, 
+          bool     const xor) {
 /*----------------------------------------------------------------------------
    Write an "xor" image (i.e. the main image) out.
 
@@ -486,26 +562,24 @@ writeXors(bool const writeToFile, FILE * const multiOutF,
     pixel ** ppm_array;
     int row;
     int pel_size;
-    char *outputFile;
+    const char *outputFile;
     int maxval;
     int forcetext;
 
-    outputFile = malloc(sizeof(char) * (outputFileBase ? 
-                                        (strlen (outputFileBase) + 20) : 20));
-
-    if (multiOutF)
+    if (multiOutF) {
         outF = multiOutF;
-    else {
-        if (writeToFile) {
+        outputFile = strdup("");
+    } else {
+        if (outputFileBase) {
             if (multiple) {
-                sprintf(outputFile, "%s%s_%d.ppm",
-                        outputFileBase,(xor ? "_xor" : ""), entryNum);
+                asprintfN(&outputFile, "%s%s_%d.ppm",
+                          outputFileBase,(xor ? "_xor" : ""), entryNum);
             } else { 
-                sprintf(outputFile, "%s%s.ppm",
-                        outputFileBase,(xor ? "_xor" : ""));
+                asprintfN(&outputFile, "%s%s.ppm",
+                          outputFileBase,(xor ? "_xor" : ""));
             }
         } else
-            strcpy(outputFile, "-");
+            outputFile = strdup("-");
         
         outF = pm_openw(outputFile);
     }
@@ -549,7 +623,7 @@ writeXors(bool const writeToFile, FILE * const multiOutF,
                  (pixval) maxval, forcetext);
     ppm_freearray(ppm_array,entry->height);
 
-    free(outputFile);
+    strfree(outputFile);
     
     if (!multiOutF) 
         pm_close(outF);
@@ -562,7 +636,7 @@ writeAnds(FILE * const multiOutF,
           char outputFileBase[], IC_Entry const entry, int const entryNum, 
           bool multiple) {
 /*----------------------------------------------------------------------------
-   Write an "and" image (i.e. the alpha mask) out.
+   Write the "and" image (i.e. the alpha mask) of the image 'IC_Entry' out.
 
    'multiple' means this is one of multiple images that are being written.
    'entryNum' is the sequence number within the winicon file of the image
@@ -581,17 +655,16 @@ writeAnds(FILE * const multiOutF,
     if (multiOutF)
         outF = multiOutF;
     else {
-        char *outputFile;
+        const char *outputFile;
 
-    assert(outputFileBase);
-        outputFile = malloc ( sizeof (char) * (strlen (outputFileBase) + 20));
+        assert(outputFileBase);
 
-        if (allicons) 
-            sprintf(outputFile, "%s_and_%d.pbm", outputFileBase, entryNum);
+        if (multiple) 
+            asprintfN(&outputFile, "%s_and_%d.pbm", outputFileBase, entryNum);
         else 
-            sprintf(outputFile, "%s_and.pbm", outputFileBase);
+            asprintfN(&outputFile, "%s_and.pbm", outputFileBase);
         outF = pm_openw(outputFile);
-        free(outputFile);
+        strfree(outputFile);
     }
     pbm_array = pbm_allocarray(entry->width, entry->height);
     for (row=0; row < entry->height; row++) {
@@ -613,22 +686,24 @@ writeAnds(FILE * const multiOutF,
 
 
 static void
-openMultiXor(char outputFileBase[], FILE ** const multiOutFP) {
+openMultiXor(char          outputFileBase[], 
+             bool    const writeands,
+             FILE ** const multiOutFP) {
 
-    char *outputFile;
+    const char *outputFile;
 
-    outputFile =  malloc ( sizeof (char) * (strlen (outputFileBase) + 20));
+    if (outputFileBase) {
+        asprintfN(&outputFile, "%s%s.ppm",
+                  outputFileBase, (writeands ? "_xor" : ""));
+    } else
+        outputFile = strdup("-");
+
     /*
      * Open the output file now, it'll stay open the whole time.
      */
-    if (writeToFile) {
-        sprintf(outputFile, "%s%s.ppm",
-                outputFileBase, (writeands ? "_xor" : ""));
-    } else {
-        sprintf(outputFile,"-");
-    }
     *multiOutFP = pm_openw(outputFile);
-    free(outputFile);
+
+    strfree(outputFile);
 }
 
 
@@ -636,14 +711,15 @@ openMultiXor(char outputFileBase[], FILE ** const multiOutFP) {
 static void
 openMultiAnd(char outputFileBase[], FILE ** const multiAndOutFP) {
 
-    char *outputFile;
+    const char *outputFile;
 
-    outputFile =  malloc ( sizeof (char) * (strlen (outputFileBase) + 20));
-    
-    sprintf(outputFile, "%s_and.pbm", outputFileBase);
+    assert(outputFileBase);
+
+    asprintfN(&outputFile, "%s_and.pbm", outputFileBase);
     
     *multiAndOutFP = pm_openw(outputFile);
-    free(outputFile);
+
+    strfree(outputFile);
 }
 
 static void free_iconentry(IC_Entry entry) {
@@ -668,73 +744,34 @@ static void free_icondata(MS_Ico MSIconData)
 }
 
 
-int main (int argc, char *argv[]) {
+int 
+main(int argc, char *argv[]) {
 
-    int argn;
+    struct cmdlineInfo cmdline;
     int startEntry, endEntry;
-    const char * const usage = 
-        "[-writeands] [-allicons|-bestqual] [-multippm] "
-        "[-verbose] [iconfile] [ppmdestfile]";
     MS_Ico MSIconData;
     char * outputFileBase;
-    char * outputFile;
     FILE * multiOutF;
     FILE * multiAndOutF;
    
     ppm_init (&argc, argv);
-    /*
-     * Parse command line arguments.
-     */
-    argn = 1;
-    while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
-        if (pm_keymatch(argv[argn], "-verbose", 2))
-            verbose++;
-        else if (pm_keymatch(argv[argn], "-allicons", 2))
-            allicons++;
-        else if (pm_keymatch(argv[argn], "-bestqual", 2))
-            bestqual++;
-        else if (pm_keymatch(argv[argn], "-writeands", 2))
-            writeands++;
-        else if (pm_keymatch(argv[argn], "-multippm", 2))
-            multippm++;
-        else pm_usage(usage);
-        ++argn;
-    }
+
+    parseCommandLine(argc, argv, &cmdline);
+
+    if (cmdline.bestqual && cmdline.allicons)
+        pm_message("-bestqual doesn't make sense with -allicons.  "
+                   "Ignoring -bestqual.");
    
-    if (bestqual && allicons) {
-        pm_message ("bestqual flag ignored.");
-        bestqual--;
-    }
-   
-    if (argn < argc) {
-        ifp = pm_openr(argv[argn]);
-        infname = argv[argn];
-        ++argn;
-    } else {
-        ifp = stdin;
-        infname = "noname";
-    }
-   
-    if (argn < argc && strcmp(argv[argn],"-")) {
-        outputFileBase = trimOutputName(argv[argn]);
-        outfname = argv[argn];
-        outputFile =  malloc ( sizeof (char) * (strlen (outputFileBase) + 20));
-        writeToFile++;
-        ++argn;
-    } else {
-    outputFileBase = NULL;
-        outfname = "noname";
-        if (allicons || writeands) {
-            pm_error("When using -allicons or -writeands, "
-                     "please supply an output filename.\n");
-        }
-        if (argn < argc) argn++;
-    }
-   
-    if (argn != argc)
-        pm_usage(usage);
-   
-    MSIconData = readIconFile ();
+    if (strcmp(cmdline.outputFilespec, "-") == 0)
+        outputFileBase = NULL;
+    else
+        outputFileBase = trimOutputName(cmdline.outputFilespec);
+
+    ifp = pm_openr(cmdline.inputFilespec);
+
+    infname = cmdline.inputFilespec;
+
+    MSIconData = readIconFile(cmdline.verbose);
     /*
      * Now we've read the icon file in (Hopefully! :)
      * Go through each of the entries, and write out files of the
@@ -749,7 +786,7 @@ int main (int argc, char *argv[]) {
      * If allicons is set, we want everything, if not, just go through once.
      */
     startEntry = 0;
-    if (allicons) {
+    if (cmdline.allicons) {
         endEntry = MSIconData->count;
     } else {
         endEntry = 1;
@@ -757,17 +794,17 @@ int main (int argc, char *argv[]) {
     /*
      * If bestqual is set, find the icon with highest size & bpp.
      */
-    if (bestqual) {
+    if (cmdline.bestqual) {
         startEntry = getBestQualityIcon(MSIconData);
         endEntry = startEntry+1;
     }
    
-    if (multippm) 
-        openMultiXor(outputFileBase, &multiOutF);
+    if (cmdline.multippm) 
+        openMultiXor(outputFileBase, cmdline.writeands, &multiOutF);
     else
         multiOutF = NULL;
 
-    if (writeands && multippm) 
+    if (cmdline.writeands && cmdline.multippm) 
         openMultiAnd(outputFileBase, &multiAndOutF);
     else
         multiAndOutF = NULL;
@@ -778,11 +815,11 @@ int main (int argc, char *argv[]) {
         for (entryNum = startEntry ; entryNum < endEntry ; entryNum++ ) {
             IC_Entry const entry = MSIconData->entries[entryNum];
 
-            writeXors(writeToFile, multiOutF, outputFileBase, entry, entryNum, 
-                      allicons, writeands);
-            if (writeands)
+            writeXors(multiOutF, outputFileBase, entry, entryNum, 
+                      cmdline.allicons, cmdline.writeands);
+            if (cmdline.writeands)
                 writeAnds(multiAndOutF, outputFileBase, 
-                          entry, entryNum, allicons);
+                          entry, entryNum, cmdline.allicons);
         }
     }
     if (multiOutF)

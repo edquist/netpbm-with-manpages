@@ -22,7 +22,7 @@ PORTBINARIES = pamcut pamdeinterlace pamdice \
 	       pnmhisteq pnminvert pnmmontage pnmnorm pnmpad pnmpaste \
 	       pnmremap pnmsmooth pnmtile \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
-	       ppmdim ppmdist ppmdither ppmflash  ppmmix \
+	       ppmdim ppmdist ppmdither ppmflash ppmglobe ppmmix \
 	       ppmquant ppmrelief ppmshift ppmspread ppmtv
 MATHBINARIES = pgmabel pamedge \
 	       pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed \

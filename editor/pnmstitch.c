@@ -138,20 +138,44 @@ typedef struct stitcher {
     /* methods */
     bool      (* Alloc)(struct stitcher *me);
     void      (* DeAlloc)(struct stitcher *me);
-    /* Inform transformation parameter routines about constraints */
     void      (* Constrain)(struct stitcher *me, int x, int y,
                             int width, int height);
-    /* transformation parameter determination */
+        /* Set transformation parameter constraints.  This affects the
+           function of a future 'Match' method execution.
+        */
     bool      (* Match)(struct stitcher *me, Image * Left, Image * Right);
-    /* transformation methods */
+        /* Determine the transformation parameters for the stitching.
+           I.e. determine the parameters that affect future invocations
+           of the transformation methods below.  You must execute a 
+           'Match' before executing any of the transformation methods.
+        */
+    /*-----------------------------------------------------------------------
+      The transformation methods answer the question, "Which pixel in the left
+      image and which pixel in the right image contribute to the pixel at
+      Column X, Column Y of the output?
+
+      If there is no pixel in the left image that contributes to the output
+      pixel in question, the methods return column or row numbers outside
+      the bounds of the left image (possibly negative).  Likewise for the 
+      right image.
+    */
     float     (* XLeft)(struct stitcher *me, int x, int y);
+        /* column number of the pixel from the left image */
     float     (* YLeft)(struct stitcher *me, int x, int y);
+        /* row number of the pixel from the left image */
     float     (* XRight)(struct stitcher *me, int x, int y);
+        /* column number of the pixel from the right image */
     float     (* YRight)(struct stitcher *me, int x, int y);
+        /* row number of the pixel from the left image */
+    /*----------------------------------------------------------------------*/
     /* Output methods */
     void      (* Output)(struct stitcher *me, FILE * fp);
-    /* data */
+    /* private data */
     int          x, y, width, height;
+    /* For a Linear Sliver stitcher, 'x' and 'y' are simply the offset you
+       add to an output location to get the location in the right image of the
+       pixel that corresponds to that output pixel.
+    */
     float      * parms;
 } Stitcher;
 
@@ -356,7 +380,8 @@ free_image(Image * image)
 
 
 /*
- *  Initialize a tuple array with the contents of the image file.
+ *  Create an image object for the PNM/PAM image in the file name 'name'
+ *  This includes reading the entire image.
  */
 static Image *
 readinit(const char * const name)
@@ -438,41 +463,50 @@ writeinit(Image * image)
  *  Compare a subimage to an image.
  *  The most time consuming actions surround this subroutine.
  *  Return the magnitude of the difference between the specified region
- *  in the left image and the specified region in the right image.
+ *  in image 'left' and the specified region in image 'right'.
  *  The magnitude is defined as the sum of the squares of the differences
  *  between intensities of each of the 3 colors over all the pixels.
+ *
+ *  The region in the left image is the rectangle with top left corner at
+ *  Column 'lx', Row 'ly', with dimensions 'width' columns by 'height'
+ *  rows.  The region in the right image is a rectangle the same dimensions
+ *  with upper left corner at Column 'rx', Row 'ry'.
+ *
+ *  Caller must ensure that the regions indicated are entirely within the
+ *  their respective images.
  */
 static unsigned long
-sub_tuple(Image * left,
-          int     lx,
-          int     ly,
-          Image * right,
-          int     rx,
-          int     ry,
-          int     width,
-          int     height)
+regionDifference(Image * left,
+                 int     lx,
+                 int     ly,
+                 Image * right,
+                 int     rx,
+                 int     ry,
+                 int     width,
+                 int     height)
 {
-    unsigned long total = 0;
-    tuple      ** lROW = &(left->tuple)[ly];
-    tuple      ** rROW = &(right->tuple)[ry];
-    unsigned      row = 0;
+    unsigned long total;
+    unsigned      row;
+    
+    total = 0;  /* initial value */
 
-    for (; row < height; ++row) {
-        tuple * lCOLUMN = &(*(lROW++))[lx];
-        tuple * rCOLUMN = &(*(rROW++))[rx];
+    for (row = 0; row < height; ++row) {
         unsigned column;
+
         for (column = 0; column < width; ++column) {
-            tuple lPLANE = &(*(lCOLUMN++))[0];
-            tuple rPLANE = &(*(rCOLUMN++))[0];
             unsigned plane;
+
             for (plane = 0; plane < left->pam.depth; ++plane) {
-                long difference = *(lPLANE++) - *(rPLANE++);
-                total += (unsigned long)(difference * difference);
+                sample const leftSample = left->tuple[row][column][plane];
+                sample const rightSample = right->tuple[row][column][plane];
+                total += SQR(leftSample - rightSample);
             }
         }
     }
     return total;
-} /* sub_tuple() - end */
+}
+
+
 
 /*
  *  Generate a recent sorted histogram of best matches.
@@ -763,84 +797,79 @@ printPlan(int xp[], int yp[], Image * Left, Image * Right)
       W, H, X, Y);
 } /* printPlan() - end */
 
-static int
-pnmstitch(const char * const left,
-          const char * const right,
-          const char * const out,
-          int          const reqx,
-          int          const reqy,
-          int          const reqWidth,
-          int          const reqHeight,
-          const char * const stitcher,
-          const char * const filter)
-{
-    Image    * Left;
-    Image    * Right;
-    Stitcher * Stitch = findObject(stitcher, &StitcherMethods[0],
-                                   sizeof(StitcherMethods[0]));
-    Output   * Out    = findObject(filter, &OutputMethods[0],
-                                   sizeof(OutputMethods[0]));
-    unsigned   row;
-    int        xp[8], yp[8], x, y, width, height;
 
-    if ((Stitch == (Stitcher *)NULL) || (Stitch->Name == (char *)NULL)) {
-        return -1;
-    }
-    if ((Out == (Output *)NULL) || (Out->Name == (char *)NULL)) {
-        return -2;
-    }
-    if (verbose) {
-        fprintf (stderr, "Selected %s stitcher algorithm\n",
-          Stitch->Name);
-        fprintf (stderr, "Selected %s output filter algorithm\n",
-          Out->Name);
-    }
-    /* Left hand image read into memory */
-    if ((Left = readinit(left)) == (Image *)NULL) {
-        return -3;
-    }
-    /* Right hand image read into memory */
-    if ((Right = readinit(right)) == (Image *)NULL) {
-        return -4;
-    }
-    if (Left->pam.depth != Right->pam.depth) {
-        fprintf (stderr, "Images should have matching depth\n");
-        return -5;
-    }
-    if (Left->pam.maxval != Right->pam.maxval) {
-        fprintf (stderr,
-          "Images should have matching luminance resolution\n");
-        return -6;
-    }
-    if ((*(Stitch->Alloc))(Stitch) == FALSE) {
-        return -7;
-    }
-    (*(Stitch->Constrain))(Stitch, reqx, reqy, reqWidth, reqHeight);
-    if ((*(Stitch->Match))(Stitch, Left, Right) == FALSE) {
-        return -8;
-    }
 
-    /* Determine the mask corners for both Left and Right images */
-    determineMaskCorners(Stitch, Left, Right, xp, yp);
+static void
+stitchOnePixel(Image *    const Left,
+               Image *    const Right,
+               struct pam const outpam,
+               int        const row,
+               int        const column,
+               int        const y,
+               int        const right_row,
+               int        const right_column,
+               unsigned * const firstRightP,
+               tuple      const outPixel) {
+               
+    unsigned plane;
 
-    /* Output the combined images */
-
-    /* Calculate generic x,y left top corner, and the width and height */
-    calculateXyWidthHeight(xp, yp, &x, &y, &width, &height);
-
-    if (verbose) {
-        printPlan(xp, yp, Left, Right);
+    for (plane = 0; plane < outpam.depth; ++plane) {
+        sample leftPixel, rightPixel;
+        /* Left `mix' is easy to find */
+        leftPixel = (column < Left->pam.width)
+                    ? (y < 0)
+                        ? ((row < -y) || (row >= (Left->pam.height - y)))
+                           ? 0
+                           : Left->tuple[row + y][column][plane]
+                        : (row < Left->pam.height)
+                          ? Left->tuple[row][column][plane]
+                          : 0
+                     : 0;
+        rightPixel = 0;
+        if (right_column >= 0) {
+            rightPixel = Right->tuple[right_row][right_column][plane];
+            if ((rightPixel > 0) && (*firstRightP == 0)) 
+                *firstRightP = column;
+        }
+        if (leftPixel == 0) {
+            leftPixel = rightPixel;
+        } else if ((*firstRightP <= column)
+                   && (column < Left->pam.width)
+                   && (rightPixel > 0)) {
+            /* blend 7/8 over half of stitch */
+            int const w = Left->pam.width - *firstRightP;
+            if (column < (*firstRightP + w/2)) {
+                int const v = (w * 4) / 7;
+                leftPixel = (sample)(
+                    ((leftPixel
+                      * (unsigned long)(*firstRightP + v - column))
+                     + (rightPixel
+                        * (unsigned long)(column - *firstRightP)))
+                    / (unsigned long)v);
+            } else {
+                int const v = w * 4;
+                leftPixel = (sample)(
+                    ((leftPixel 
+                      * (unsigned long)(Left->pam.width - column))
+                     + (rightPixel
+                        * (unsigned long)(column - Left->pam.width + v)))
+                    / (unsigned long)v);
+            }
+        }
+        outPixel[plane] = leftPixel;
     }
+}
 
-    if ((*(Out->Alloc))(Out, out, width, height, &Left->pam) == FALSE) {
-        return -9;
-    }
-    if (verbose) {
-        fprintf (stderr,
-          "=%s[%u,%u=>%d,%d](%d,%d)\n",
-          Out->image->name, Out->image->pam.width,
-          Out->image->pam.height, width, height, x, y);
-    }
+
+
+static void
+stitchOneRow(Image *    const Left,
+             Image *    const Right,
+             Output *   const Out,
+             Stitcher * const Stitch,
+             int        const row,
+             int        const y) {
+
     /*
      *  We scale the overlap of the left and right images, we need to
      * discover and hold on to the left edge of the right image to
@@ -859,90 +888,164 @@ pnmstitch(const char * const left,
      * transformation algorithm was in reference to the right
      * hand side of the left hand image before.
      */
-    for (row = 0; row < Out->image->pam.height; row++) {
-        unsigned column, firstRight = 0;
-        tuple * Row = (*(Out->Row))(Out,row);
-        for (column = 0; column < Out->image->pam.width; ++column) {
-            unsigned plane;
-            int      right_row = -1, right_column;
-            right_column = (*(Stitch->XRight))(Stitch,column,
-              (y < 0) ? (row + y) : row) + 0.5;
-            if ((0 <= right_column)
-             && (right_column < Right->pam.width)) {
-                right_row = (*(Stitch->YRight))(Stitch,column,
-                  (y < 0) ? (row + y) : row) + 0.5;
-                if ((right_row < 0)
-                 || (Right->pam.height <= right_row)) {
-                    right_column = -1;
-                    right_row    = -1;
-                }
-            } else {
+    tuple * const Row = (*(Out->Row))(Out,row);
+
+    unsigned column, firstRight;
+
+    firstRight = 0;  /* initial value */
+
+    for (column = 0; column < Out->image->pam.width; ++column) {
+        int right_row, right_column;
+
+        right_row = -1;
+        right_column = (*(Stitch->XRight))(Stitch, column,
+                                           (y < 0) ? (row + y) : row) + 0.5;
+        if ((0 <= right_column)
+            && (right_column < Right->pam.width)) {
+            right_row = (*(Stitch->YRight))(Stitch, column,
+                                            (y < 0) ? (row + y) : row) + 0.5;
+            if ((right_row < 0)
+                || (Right->pam.height <= right_row)) {
                 right_column = -1;
+                right_row    = -1;
             }
-            for (plane = 0; plane < Out->image->pam.depth; ++plane) {
-                sample leftPixel, rightPixel;
-                /* Left `mix' is easy to find */
-                leftPixel = (column < Left->pam.width)
-                  ? (y < 0)
-                    ? ((row < -y) || (row >= (Left->pam.height - y)))
-                      ? 0
-                      : Left->tuple[row + y][column][plane]
-                    : (row < Left->pam.height)
-                      ? Left->tuple[row][column][plane]
-                      : 0
-                  : 0;
-                rightPixel = 0;
-                if (right_column >= 0) {
-                    rightPixel = Right->tuple[right_row][right_column][plane];
-                    if ((rightPixel > 0)
-                     && (firstRight == 0)) {
-                        firstRight = column;
-                    }
-                }
-                if (leftPixel == 0) {
-                    leftPixel = rightPixel;
-                } else if ((firstRight <= column)
-                 && (column < Left->pam.width)
-                 && (rightPixel > 0)) {
-                    /* blend 7/8 over half of stitch */
-                    int w = Left->pam.width - firstRight;
-                    if (column < (firstRight + w/2)) {
-                        w = (w * 4) / 7;
-                        leftPixel = (sample)(
-                            ((leftPixel
-                              * (unsigned long)(
-                            firstRight + w
-                                - column))
-                            + (rightPixel
-                              * (unsigned long)(column
-                                - firstRight)))
-                          / (unsigned long)w);
-                    } else {
-                        w *= 4;
-                        leftPixel = (sample)(
-                            ((leftPixel
-                              * (unsigned long)(
-                            Left->pam.width
-                                - column))
-                            + (rightPixel
-                              * (unsigned long)(column
-                            - Left->pam.width + w)))
-                          / (unsigned long)w);
-                    }
-                }
+        } else 
+            right_column = -1;
 
-                Row[column][plane] = leftPixel;
-            }
-        }
-        (*(Out->FlushRow))(Out,row);
+        /* Create the pixel at column 'column' of row 'row' of the
+           output 'Out': Row[column].
+        */
+        stitchOnePixel(Left, Right, Out->image->pam, row, column, y, 
+                       right_row, right_column, &firstRight, Row[column]);
     }
-    free_image (Left);
-    free_image (Right);
-    (*(Out->FlushImage))(Out);
-    (*(Out->DeAlloc))(Out);
+}
 
-    return 0;
-} /* pnmstitch() - end */
+
+
+static void 
+stitchit(Image *      const Left, 
+         Image *      const Right, 
+         const char * const outfilename,
+         const char * const filter,
+         Stitcher *   const Stitch,
+         int *        const retvalP) {
+
+    Output * const Out = findObject(filter, &OutputMethods[0],
+                                    sizeof(OutputMethods[0]));
+    unsigned   row;
+    int        xp[8], yp[8], x, y, width, height;
+    
+    if ((Out == (Output *)NULL) || (Out->Name == (char *)NULL)) 
+        *retvalP = -2;
+    else {
+        if (verbose)
+            fprintf (stderr, "Selected %s output filter algorithm\n",
+                     Out->Name);
+
+        /* Determine the mask corners for both Left and Right images */
+        determineMaskCorners(Stitch, Left, Right, xp, yp);
+
+        /* Output the combined images */
+                
+        /* Calculate generic x,y left top corner, and the width and height */
+        calculateXyWidthHeight(xp, yp, &x, &y, &width, &height);
+                
+        if (verbose) 
+            printPlan(xp, yp, Left, Right);
+    
+        if (!(*(Out->Alloc))(Out, outfilename, width, height, &Left->pam))
+            *retvalP = -9;
+        else {
+            if (verbose) {
+                fprintf (stderr,
+                         "=%s[%u,%u=>%d,%d](%d,%d)\n",
+                         Out->image->name, Out->image->pam.width,
+                         Out->image->pam.height, width, height, x, y);
+            }
+            for (row = 0; row < Out->image->pam.height; row++) {
+                /* Generate row number 'row' of the output image 'Out' */
+                stitchOneRow(Left, Right, Out, Stitch, row, y);
+                (*(Out->FlushRow))(Out,row);
+            }
+            (*(Out->FlushImage))(Out);
+            (*(Out->DeAlloc))(Out);
+        
+            *retvalP = 0;
+        }
+    }
+}
+
+
+
+static int
+pnmstitch(const char * const leftfilename,
+          const char * const rightfilename,
+          const char * const outfilename,
+          int          const reqx,
+          int          const reqy,
+          int          const reqWidth,
+          int          const reqHeight,
+          const char * const stitcher,
+          const char * const filter)
+{
+    Stitcher * const Stitch = findObject(stitcher, &StitcherMethods[0],
+                                         sizeof(StitcherMethods[0]));
+    Image    * Left;
+    Image    * Right;
+    int        retval;
+
+    if ((Stitch == (Stitcher *)NULL) || (Stitch->Name == (char *)NULL)) 
+        retval = -1;
+    else {
+        if (verbose) 
+            fprintf (stderr, "Selected %s stitcher algorithm\n",
+                     Stitch->Name);
+
+        /* Left hand image read into memory */
+        Left = readinit(leftfilename);
+        if (Left == NULL)
+            retval = -3;
+        else {
+            /* Right hand image read into memory */
+            Right = readinit(rightfilename);
+            if (Right == NULL)
+                retval = -4;
+            else {
+                if (Left->pam.depth != Right->pam.depth) {
+                    fprintf(stderr, "Images should have matching depth.  "
+                            "The left image has depth %d, "
+                            "while the right has depth %d.", 
+                            Left->pam.depth, Right->pam.depth);
+                    retval = -5;
+                } else if (Left->pam.maxval != Right->pam.maxval) {
+                    fprintf (stderr,
+                             "Images should have matching maxval.  "
+                             "The left image has maxval %u, "
+                             "whil the right has maxval %u.",
+                             (unsigned)Left->pam.maxval, 
+                             (unsigned)Right->pam.maxval);
+                    retval = -6;
+                } else if ((*(Stitch->Alloc))(Stitch) == FALSE) 
+                    retval = -7;
+                else {
+                    (*(Stitch->Constrain))(Stitch, reqx, reqy, 
+                                           reqWidth, reqHeight);
+
+                    if ((*(Stitch->Match))(Stitch, Left, Right) == FALSE) 
+                        retval = -8;
+                    else 
+                        stitchit(Left, Right, outfilename, filter, Stitch, 
+                                 &retval);
+                }
+                free_image(Right);
+            }
+            free_image(Left);
+        }
+    }
+    return retval;
+}
+
+
 
 /* Output Methods */
 
@@ -1328,6 +1431,130 @@ LinearConstrain(Stitcher * me, int x, int y, int width, int height)
 #define Sliver_xpp 6
 #define Sliver_ypp 7
 
+/* Following global variables are for use by SliverMatch() */
+static unsigned long starPeriod;
+    /* The number of events between printing of a "*" progress
+       indicator.  
+    */
+static unsigned long starCount;
+    /* The number of events until the next * progress indicator needs to be
+       printed.
+    */
+
+static void
+starEvent() {
+    
+    if (--starCount == 0) {
+        starCount = starPeriod;
+        fprintf (stderr, "*");
+    }
+}
+
+
+static void
+starInit(unsigned long const period) {
+    starPeriod = period;
+    starCount = period;
+}
+
+
+static void
+starResetPeriod(unsigned long const period) {
+    starPeriod = period;
+    if (starCount > period)
+        starCount = period;
+}
+
+static void
+findBestMatches(Image *  const Left,
+                Image *  const Right,
+                int      const x,
+                int      const y,
+                int      const width,
+                int      const height,
+                int      const offY,
+                unsigned const Xmin,
+                unsigned const Xmax,
+                int      const Ymin,
+                int      const Ymax,
+                Best           best[NUM_BEST]) { 
+/*----------------------------------------------------------------------------
+  Compare the rectangle 'width' columns by 'height' rows with upper
+  left corner at Column 'x', Row y+offY in image 'Right' to a bunch of
+  rectangles of the same size in image 'Left' and generate a list of the
+  rectangles in 'Left' that best match the one in 'Right'.
+
+  The specific rectangles in 'Left' we examine are those with upper left
+  corner (X,Y+offY) where X is in [Xmin, Xmax) and Y is in [Ymin, Ymax).
+
+  We return the ordered list of best matches as best[].
+
+  Caller must ensure that each of the rectangles in question is fully
+  contained with its respective image.
+-----------------------------------------------------------------------------*/
+    unsigned X, Y;
+    /* Exhaustively find the best match */
+    for (X = Xmin; X < Xmax; ++X) {
+        int const widthOfOverlap = X - Left->pam.width;
+        for (Y = Ymin; Y < Ymax; ++Y) {
+            unsigned long difference = regionDifference(
+                Left, X, Y + offY,
+                Right, x, y + offY,
+                width, height);
+            update_best(best, difference, widthOfOverlap, Y + offY);
+            starEvent();
+        }
+    }
+}
+
+
+
+static void
+allocate_best_array(Best *** const bestP, unsigned const bestSize) {
+
+    Best ** best;
+    unsigned int i;
+    best = (Best **)malloc(bestSize * sizeof(Best *));
+    if (best == NULL)
+        pm_error("No memory for Best array");
+    
+    for (i = 0; i < bestSize; ++i) 
+        best[i] = allocate_best();
+    *bestP = best;
+}
+
+
+
+static void determineXYRange(Stitcher * const me,
+                             Image *    const Left,
+                             Image *    const Right,
+                             unsigned * const XminP,
+                             unsigned * const XmaxP,
+                             int *      const YminP,
+                             int *      const YmaxP) {
+    
+    if (me->x == INT_MAX) {
+        *XmaxP = Left->pam.width - me->width;
+        /* I can't bring myself to go half way */
+        *XminP = Left->pam.width - (7 * Right->pam.width / 16);
+    } else {
+        *XminP = me->x;
+        *XmaxP = me->x + 1;
+    }
+    if (me->y == INT_MAX) {
+        /* Middle 1/4 */
+        *YminP = Left->pam.height * 3 / 8;
+        *YmaxP = Left->pam.height - (*YminP) - me->height;
+    } else {
+        *YminP = me->y;
+        *YmaxP = me->y + 1;
+    }
+    if (verbose) 
+        pm_message("Test %d<x<%d %d<y<%d", *XminP, *XmaxP, *YminP, *YmaxP);
+}
+
+
+
 /*
  *  Find the weighted best line fit using the left hand margin of the
  * right hand image.
@@ -1337,17 +1564,14 @@ SliverMatch(Stitcher * me, Image * Left, Image * Right,
             unsigned image_portion, unsigned skip_sliver)
 {
     /* up/down 3/10, make sure has an odd number of members */
-    int const    bestSize = 1 + 2 * ((image_portion * 3) / (10 * skip_sliver));
+    unsigned const bestSize = 
+        1 + 2 * ((image_portion * 3) / (10 * skip_sliver));
     Best       ** best; /* malloc'ed array of Best * */
     float         sumydotx, sumx, sumydot, sum;
     float         sumydoty, sumy, sumydotydot;
     int           yDiff;
     unsigned      X, Xmin, Xmax, num, xmin, xmax;
     int           x, y, Y, Ymin, Ymax, in, ymin, ymax;
-    unsigned long XYcounter;
-    unsigned long XYinit;
-
-    best = (Best **)malloc(bestSize * sizeof(Best *));
 
     /* Harry Sticks Geeses */
     if (me->width == INT_MAX) {
@@ -1366,305 +1590,93 @@ SliverMatch(Stitcher * me, Image * Left, Image * Right,
         pm_error ("stitch sample too high %d\n", me->height);
         /* NOTREACHED */
     }
-    /* Calculate overlap position, if not overriden */
-    if ((me->x == INT_MAX) || (me->y == INT_MAX)) {
-        yDiff = (Right->pam.height * skip_sliver) / image_portion;
-        XYinit = XYcounter = (unsigned long)-1L;
+    yDiff = (Right->pam.height * skip_sliver) / image_portion;
+    starInit((unsigned long)-1L);
 
-        /* Allocate */
-        for (X = 0; X < bestSize; ++X) {
-            best[X] = allocate_best();
-        }
-        /* Constrain loop */
-        if (me->x == INT_MAX) {
-            Xmax = Left->pam.width - me->width;
-            /* I can't bring myself to go half way */
-            Xmin = Left->pam.width - (7 * Right->pam.width / 16);
-        } else {
-            Xmin = Xmax = me->x;
-            ++Xmax;
-        }
-        if (me->y == INT_MAX) {
-            /* Middle 1/4 */
-            Ymin = Y = Left->pam.height * 3 / 8;
-            Ymax = Left->pam.height - Y - me->height;
-        } else {
-            Ymax = Ymin = me->y;
-            ++Ymax;
-        }
-        /* Find the best */
-        if (verbose) {
-            fprintf (stderr, "Test %d<x<%d %d<y<%d\n",
-              Xmin, Xmax, Ymin, Ymax);
-            if ((verbose == 1) || (verbose == 2)) {
-                fprintf (stderr, "%79s|\r|", "");
-                XYinit = (unsigned long)(
-                  (
-                    (unsigned long)(Xmax - Xmin)
-                      * (unsigned long)(Ymax - Ymin)
-                  ) * (unsigned long)bestSize
-                        / 78L);
-                XYcounter = XYinit;
-            }
-        }
-        /* A point in the middle of the right image */
-        x = 0;
-        y = (Right->pam.height - me->height) / 2;
-        /*
-         *  Exhaustively search for the best match, improvements
-         * in the algorithm here, if any, would give us the best
-         * bang for the buck when it comes to improving performance.
+    allocate_best_array(&best, bestSize);
+
+    determineXYRange(me, Left, Right, &Xmin, &Xmax, &Ymin, &Ymax);
+
+    /* Find the best */
+    if ((verbose == 1) || (verbose == 2)) {
+        fprintf (stderr, "%79s|\r|", "");
+        starInit((unsigned long)
+                 (
+                     (unsigned long)(Xmax - Xmin)
+                     * (unsigned long)(Ymax - Ymin)
+                     ) * (unsigned long)bestSize
+                 / 78L);
+    }
+
+    /* A point in the middle of the right image */
+    x = 0;
+    y = (Right->pam.height - me->height) / 2;
+    /*
+     *  Exhaustively search for the best match, improvements
+     * in the algorithm here, if any, would give us the best
+     * bang for the buck when it comes to improving performance.
          */
         /*
          *  First pass through the right hand images to determine
          * which are good candidate (top 90 percentile) for content of
          * features that we may have a chance of testing with.
          */
-        {
-            float   minf, maxf;
-            float * features = (float *)malloc(bestSize * sizeof(float));
-            minf = maxf = 0.0;
-            for (in = 0; in < bestSize; ++in) {
-                int offY = yDiff * (in - (bestSize/2));
-                float SUM[3], SUMSQ[3];
-                int plane;
-                for (plane = 0; plane < MIN(Right->pam.depth,3); ++plane) {
-                    SUM[plane] = SUMSQ[plane] = 0.0;
-                }
-                for (X = x; X < (x + me->width); ++X) {
-                    for (Y = y + offY; Y < (y + offY + me->height); ++Y) {
-                        for (plane = 0; 
-                             plane < MIN(Right->pam.depth,3); 
-                             ++plane) {
-                            sample point = Right->tuple[Y][X][plane];
-                            SUM[plane]   += point;
-                            SUMSQ[plane] += point * point;
-                        }
+    {
+        float   minf, maxf;
+        float * features = (float *)malloc(bestSize * sizeof(float));
+        minf = maxf = 0.0;
+        for (in = 0; in < bestSize; ++in) {
+            int const offY = yDiff * (in - (bestSize/2));
+            float SUM[3], SUMSQ[3];
+            int plane;
+            for (plane = 0; plane < MIN(Right->pam.depth,3); ++plane) {
+                SUM[plane] = SUMSQ[plane] = 0.0;
+            }
+            for (X = x; X < (x + me->width); ++X) {
+                for (Y = y + offY; Y < (y + offY + me->height); ++Y) {
+                    for (plane = 0; 
+                         plane < MIN(Right->pam.depth,3); 
+                         ++plane) {
+                        sample point = Right->tuple[Y][X][plane];
+                        SUM[plane]   += point;
+                        SUMSQ[plane] += point * point;
                     }
                 }
-                /* How many features */
-                features[in] = 0.0;
-                for (plane = 0; plane < MIN(Right->pam.depth,3); ++plane) {
-                    features[in] += SUMSQ[plane] - 
-                        (SUM[plane]*SUM[plane]/(float)(me->width*me->height));
-                }
-                if ((minf == 0.0) || (features[in] < minf)) {
-                    minf = features[in];
-                }
-                if ((maxf == 0.0) || (features[in] > maxf)) {
-                    maxf = features[in];
-                }
             }
-            /* Select 90% in the contrast range */
-            minf = (minf + maxf) / 10;
-            for (in = 0; in < bestSize; ++in) {
-                if (features[in] < minf) {
-                    free_best(best[in]);
-                    best[in] = (Best *)NULL;
-                }
+            /* How many features */
+            features[in] = 0.0;
+            for (plane = 0; plane < MIN(Right->pam.depth,3); ++plane) {
+                features[in] += SUMSQ[plane] - 
+                    (SUM[plane]*SUM[plane]/(float)(me->width*me->height));
+            }
+            if ((minf == 0.0) || (features[in] < minf)) {
+                minf = features[in];
+            }
+            if ((maxf == 0.0) || (features[in] > maxf)) {
+                maxf = features[in];
             }
         }
-        /* Loop through the constraints to find the best match */
-        sumydotx=sumx=sumydot=sumydotydot=sum=sumydoty=sumy=0.0;
-        xmin = UINT_MAX;
-        xmax = 0;
-        ymin = INT_MAX;
-        ymax = INT_MIN;
-        in = num = 0;
-        for (;;) {
-            float w;
-            int offY = yDiff * (in - (bestSize/2));
-            /* See if this one to be skipped because of too few features */
-            if (best[in] == (Best *)NULL) {
-                if (in > (bestSize/2)) {
-                    in = bestSize - in;
-                } else if (in < (bestSize/2)) {
-                    in = (bestSize-1) - in;
-                } else {
-                    break;
-                }
-                if ((verbose == 1) || (verbose == 2))
-                for (X = Xmin; X < Xmax; ++X) {
-                    for (Y = Ymin; Y < Ymax; ++Y) {
-                        if (--XYcounter == 0) {
-                            XYcounter = XYinit;
-                            fprintf (stderr, "*");
-                        }
-                    }
-                }
-                continue;
+        /* Select 90% in the contrast range */
+        minf = (minf + maxf) / 10;
+        for (in = 0; in < bestSize; ++in) {
+            if (features[in] < minf) {
+                free_best(best[in]);
+                best[in] = (Best *)NULL;
             }
-            /* Exhaustively find the best match */
-            for (X = Xmin; X < Xmax; ++X) {
-                int theX = X - Left->pam.width;
-                for (Y = Ymin; Y < Ymax; ++Y) {
-                    unsigned long total = sub_tuple(
-                      Left, X, Y + offY,
-                      Right, x, y + offY,
-                      me->width, me->height);
-                    update_best(best[in], total, theX, Y + offY);
-                    if (--XYcounter == 0) {
-                        XYcounter = XYinit;
-                        fprintf (stderr, "*");
-                    }
-                }
-            }
-            /* slop (noise in NUM_BEST) */
-            {
-                float SUMx, SUMxx, SUMy, SUMyy, SUMw;
-                SUMx = SUMxx = SUMy = SUMyy = SUMw = 0.0;
-                for (X = 0; X < NUM_BEST; ++X) {
-                    float const w2 = (best[in][X].total > 0)
-                                   ? (1.0 / (float)best[in][X].total)
-                                   : 1.0;
-                    SUMx  += w2 * best[in][X].x;
-                    SUMy  += w2 * best[in][X].y;
-                    SUMxx += w2 * (best[in][X].x * best[in][X].x);
-                    SUMyy += w2 * (best[in][X].y * best[in][X].y);
-                    SUMw  += w2;
-                }
-                /* Find our weighted error */
-                w = SUMw
-                  / ((SUMxx - (SUMx*SUMx)/SUMw) + (SUMyy - (SUMy*SUMy)/SUMw));
-            }
-            /* magnify slop */
-            w *= w;
-            Y = y + offY;
-            sumy        += w * best[in][0].y;
-            sumx        += w * best[in][0].x;
-            sum         += w;
-            sumydot     += w * Y;
-            sumydotydot += w * Y * Y;
-            sumydoty    += w * Y * best[in][0].y;
-            sumydotx    += w * Y * best[in][0].x;
-            /* Calculate the best fit line for these matches */
-            me->parms[Sliver_C] = ((sumydotydot * sum)
-                        - (sumydot * sumydot));
-            if (me->parms[Sliver_C] == 0.0) {
-                me->parms[Sliver_A] = 0.0;
-            } else {
-                me->parms[Sliver_A] = ((sumydotx * sum)
-                            - (sumx * sumydot))
-                                    / me->parms[Sliver_C];
-                me->parms[Sliver_C] = ((sumydoty * sum)
-                            - (sumy * sumydot))
-                                    / me->parms[Sliver_C];
-            }
-            if (sum == 0.0) {
-                me->parms[Sliver_B] = me->parms[Sliver_D] = 0;
-            } else {
-                me->parms[Sliver_B] = (sumx
-                            - (me->parms[Sliver_A] * sumydot))
-                                    / sum;
-                me->parms[Sliver_D] = (sumy
-                            - (me->parms[Sliver_C] * sumydot))
-                                    / sum;
-            }
-            if (verbose > 2) {
-                fprintf (stderr, "%.4g*(%d,%d)@(%d,%d)\n",
-                  w, best[in][0].x + Left->pam.width, best[in][0].y,
-                  me->width / 2, Y);
-            }
-            /* Record history of limits */
-            if ((best[in][0].x + Left->pam.width) < xmin) {
-                xmin = best[in][0].x + Left->pam.width;
-            }
-            if (xmax < (best[in][0].x + Left->pam.width)) {
-                xmax = best[in][0].x + Left->pam.width;
-            }
-            if ((best[in][0].y - offY) < ymin) {
-                ymin = best[in][0].y - offY;
-            }
-            if (ymax < (best[in][0].y - offY)) {
-                ymax = best[in][0].y - offY;
-            }
-            /* Lets restrict the search a bit now */
-            if (++num > 1) {
-                if (me->x == INT_MAX) {
-                    int newXmin, newXmax, hold;
-                    /* Use the formula to determine the bounds */
-                    newXmin = (int)(me->parms[Sliver_B] + 0.5)
-                            + Left->pam.width;
-                    newXmax = (int)((me->parms[Sliver_A]
-                            * (float)Left->pam.height)
-                            + me->parms[Sliver_B] + 0.5)
-                            + Left->pam.width;
-                    if (newXmax < newXmin) {
-                        hold = newXmin;
-                        newXmin = newXmax;
-                        newXmax = hold;
-                    }
-                    /* Trust little ... */
-                    hold = (3 * newXmin - newXmax) / 2;
-                    newXmax = (3 * newXmax - newXmin) / 2;
-                    newXmin = hold;
-                    /* Don't go inside history */
-                    if (xmin < newXmin) {
-                        newXmin = xmin + Left->pam.width;
-                    }
-                    if (newXmax < xmax) {
-                        newXmax = xmax + Left->pam.width;
-                    }
-                    /* If it is `wacky' drop it */
-                    if ((newXmax - Xmax) < (Right->pam.width / 3)) {
-                        /* Now upgrade new minimum and maximum */
-                        hold = Xmin;
-                        if ((Xmin < newXmin) && (newXmin < Xmax)) {
-                            hold = newXmin;
-                        }
-                        if ((Xmin < newXmax) && (newXmax < Xmax)) {
-                            Xmax = newXmax;
-                        }
-                        Xmin = hold;
-                    }
-                }
-                if (me->y == INT_MAX) {
-                    int newYmin, newYmax, hold;
-                    float tmp;
-                    /* Use the formula to determine the bounds */
-                    newYmin = tmp = me->parms[Sliver_D]
-                                  + ((float)(Left->pam.height + 1))
-                                  / 2;
-                    newYmax = (int)((me->parms[Sliver_C]
-                            * (float)Left->pam.height)
-                        + tmp) - Left->pam.height;
-                    if (newYmax < newYmin) {
-                        hold = newYmin;
-                        newYmin = newYmax;
-                        newYmax = hold;
-                    }
-                    /* Trust little ... */
-                    hold = (3 * newYmin - newYmax) / 2;
-                    newYmax = (3 * newYmax - newYmin) / 2;
-                    newYmin = hold;
-                    /* Don't go inside history */
-                    if (ymin < newYmin) {
-                        newYmin = ymin;
-                    }
-                    if (newYmax < ymax) {
-                        newYmax = ymax;
-                    }
-                    /* Now upgrade new minimum and maximum */
-                    hold = Ymin;
-                    if ((Ymin < newYmin) && (newYmin < Ymax)) {
-                        hold = newYmin;
-                    }
-                    if ((Ymin < newYmax) && (newYmax < Ymax)) {
-                        Ymax = newYmax;
-                    }
-                    Ymin = hold;
-                }
-                if ((verbose == 1) || (verbose == 2)) {
-                    XYinit = (unsigned long)((
-                      (unsigned long)(Xmax - Xmin)
-                     * (unsigned long)(Ymax - Ymin))
-                         * (unsigned long)bestSize
-                            / 78L);
-                    if (XYcounter > XYinit) {
-                        XYcounter = XYinit;
-                    }
-                }
-            }
+        }
+    }
+    /* Loop through the constraints to find the best match */
+    sumydotx=sumx=sumydot=sumydotydot=sum=sumydoty=sumy=0.0;
+    xmin = UINT_MAX;
+    xmax = 0;
+    ymin = INT_MAX;
+    ymax = INT_MIN;
+    in = num = 0;
+    for (;;) {
+        float w;
+        int offY = yDiff * (in - (bestSize/2));
+        /* See if this one to be skipped because of too few features */
+        if (best[in] == (Best *)NULL) {
             if (in > (bestSize/2)) {
                 in = bestSize - in;
             } else if (in < (bestSize/2)) {
@@ -1672,62 +1684,236 @@ SliverMatch(Stitcher * me, Image * Left, Image * Right,
             } else {
                 break;
             }
+            if ((verbose == 1) || (verbose == 2))
+                for (X = Xmin; X < Xmax; ++X) {
+                    for (Y = Ymin; Y < Ymax; ++Y) 
+                        starEvent();
+                }
+            continue;
         }
-        if ((verbose == 1) || (verbose == 2)) {
-            fprintf (stderr, "\n");
+        findBestMatches(Left, Right, x, y, me->width, me->height, 
+                        offY, Xmin, Xmax, Ymin, Ymax,
+                        best[in]);
+        /* slop (noise in NUM_BEST) */
+        {
+            float SUMx, SUMxx, SUMy, SUMyy, SUMw;
+            unsigned i;
+            SUMx = SUMxx = SUMy = SUMyy = SUMw = 0.0;
+            for (i = 0; i < NUM_BEST; ++i) {
+                /* best[in][i] describes the ith closest region in the right
+                   image to the region in the left image whose top corner is
+                   at (x, y+offY).
+                */
+                float const w2 = (best[in][i].total > 0)
+                    ? (1.0 / (float)best[in][i].total)
+                    : 1.0;
+                SUMx  += w2 * best[in][i].x;
+                SUMy  += w2 * best[in][i].y;
+                SUMxx += w2 * (best[in][i].x * best[in][i].x);
+                SUMyy += w2 * (best[in][i].y * best[in][i].y);
+                SUMw  += w2;
+            }
+            /* Find our weighted error */
+            w = SUMw
+                / ((SUMxx - (SUMx*SUMx)/SUMw) + (SUMyy - (SUMy*SUMy)/SUMw));
+        }
+        /* magnify slop */
+        w *= w;
+        Y = y + offY;
+        sumy        += w * best[in][0].y;
+        sumx        += w * best[in][0].x;
+        sum         += w;
+        sumydot     += w * Y;
+        sumydotydot += w * Y * Y;
+        sumydoty    += w * Y * best[in][0].y;
+        sumydotx    += w * Y * best[in][0].x;
+        /* Calculate the best fit line for these matches */
+        me->parms[Sliver_C] = ((sumydotydot * sum)
+                               - (sumydot * sumydot));
+        if (me->parms[Sliver_C] == 0.0) {
+            me->parms[Sliver_A] = 0.0;
+        } else {
+            me->parms[Sliver_A] = ((sumydotx * sum)
+                                   - (sumx * sumydot))
+                / me->parms[Sliver_C];
+            me->parms[Sliver_C] = ((sumydoty * sum)
+                                   - (sumy * sumydot))
+                / me->parms[Sliver_C];
+        }
+        if (sum == 0.0) {
+            me->parms[Sliver_B] = me->parms[Sliver_D] = 0;
+        } else {
+            me->parms[Sliver_B] = (sumx
+                                   - (me->parms[Sliver_A] * sumydot))
+                / sum;
+            me->parms[Sliver_D] = (sumy
+                                   - (me->parms[Sliver_C] * sumydot))
+                / sum;
         }
         if (verbose > 2) {
-            fprintf (stderr, "Up  ");
-            pr_best(best[bestSize-1]);
-            fprintf (stderr, "\nMid ");
-            pr_best(best[bestSize/2]);
-            fprintf (stderr, "\nDown");
-            pr_best(best[0]);
-            fprintf (stderr, "\n");
+            fprintf (stderr, "%.4g*(%d,%d)@(%d,%d)\n",
+                     w, best[in][0].x + Left->pam.width, best[in][0].y,
+                     me->width / 2, Y);
         }
-
-        if (verbose) {
-            if (verbose > 1) {
-                fprintf (stderr,
-                  "[y=%.4g [x=%.4g [=%.4g [y.=%.4g "
-                  "[y.y.=%.4g [y.y=%.4g [y.x=%.4g\n",
-                  sumy, sumx, sum, sumydot, sumydotydot,
-                  sumydoty, sumydotx);
+        /* Record history of limits */
+        if ((best[in][0].x + Left->pam.width) < xmin) {
+            xmin = best[in][0].x + Left->pam.width;
+        }
+        if (xmax < (best[in][0].x + Left->pam.width)) {
+            xmax = best[in][0].x + Left->pam.width;
+        }
+        if ((best[in][0].y - offY) < ymin) {
+            ymin = best[in][0].y - offY;
+        }
+        if (ymax < (best[in][0].y - offY)) {
+            ymax = best[in][0].y - offY;
+        }
+        /* Lets restrict the search a bit now */
+        if (++num > 1) {
+            if (me->x == INT_MAX) {
+                int newXmin, newXmax, hold;
+                /* Use the formula to determine the bounds */
+                newXmin = (int)(me->parms[Sliver_B] + 0.5)
+                    + Left->pam.width;
+                newXmax = (int)((me->parms[Sliver_A]
+                                 * (float)Left->pam.height)
+                                + me->parms[Sliver_B] + 0.5)
+                    + Left->pam.width;
+                if (newXmax < newXmin) {
+                    hold = newXmin;
+                    newXmin = newXmax;
+                    newXmax = hold;
+                }
+                /* Trust little ... */
+                hold = (3 * newXmin - newXmax) / 2;
+                newXmax = (3 * newXmax - newXmin) / 2;
+                newXmin = hold;
+                /* Don't go inside history */
+                if (xmin < newXmin) {
+                    newXmin = xmin + Left->pam.width;
+                }
+                if (newXmax < xmax) {
+                    newXmax = xmax + Left->pam.width;
+                }
+                /* If it is `wacky' drop it */
+                if ((newXmax - Xmax) < (Right->pam.width / 3)) {
+                    /* Now upgrade new minimum and maximum */
+                    hold = Xmin;
+                    if ((Xmin < newXmin) && (newXmin < Xmax)) {
+                        hold = newXmin;
+                    }
+                    if ((Xmin < newXmax) && (newXmax < Xmax)) {
+                        Xmax = newXmax;
+                    }
+                    Xmin = hold;
+                }
             }
-            fprintf (stderr, "x=%.4gY%+.4g\ny=%.4gY%+.4g\n",
-              me->parms[Sliver_A], me->parms[Sliver_B],
-              me->parms[Sliver_C], me->parms[Sliver_D]);
+            if (me->y == INT_MAX) {
+                int newYmin, newYmax, hold;
+                float tmp;
+                /* Use the formula to determine the bounds */
+                newYmin = tmp = me->parms[Sliver_D]
+                    + ((float)(Left->pam.height + 1))
+                    / 2;
+                newYmax = (int)((me->parms[Sliver_C]
+                                 * (float)Left->pam.height)
+                                + tmp) - Left->pam.height;
+                if (newYmax < newYmin) {
+                    hold = newYmin;
+                    newYmin = newYmax;
+                    newYmax = hold;
+                }
+                /* Trust little ... */
+                hold = (3 * newYmin - newYmax) / 2;
+                newYmax = (3 * newYmax - newYmin) / 2;
+                newYmin = hold;
+                /* Don't go inside history */
+                if (ymin < newYmin) {
+                    newYmin = ymin;
+                }
+                if (newYmax < ymax) {
+                    newYmax = ymax;
+                }
+                /* Now upgrade new minimum and maximum */
+                hold = Ymin;
+                if ((Ymin < newYmin) && (newYmin < Ymax)) {
+                    hold = newYmin;
+                }
+                if ((Ymin < newYmax) && (newYmax < Ymax)) {
+                    Ymax = newYmax;
+                }
+                Ymin = hold;
+            }
+            if ((verbose == 1) || (verbose == 2)) {
+                starResetPeriod((unsigned long)(
+                    ((unsigned long)(Xmax - Xmin)
+                    * (unsigned long)(Ymax - Ymin))
+                                * (unsigned long)bestSize
+                                / 78L));
+            }
         }
-        /*
+        if (in > (bestSize/2)) {
+            in = bestSize - in;
+        } else if (in < (bestSize/2)) {
+            in = (bestSize-1) - in;
+        } else {
+            break;
+        }
+    }
+    if ((verbose == 1) || (verbose == 2)) {
+        fprintf (stderr, "\n");
+    }
+    if (verbose > 2) {
+        fprintf (stderr, "Up  ");
+        pr_best(best[bestSize-1]);
+        fprintf (stderr, "\nMid ");
+        pr_best(best[bestSize/2]);
+        fprintf (stderr, "\nDown");
+        pr_best(best[0]);
+        fprintf (stderr, "\n");
+    }
+
+    if (verbose) {
+        if (verbose > 1) {
+            fprintf (stderr,
+                     "[y=%.4g [x=%.4g [=%.4g [y.=%.4g "
+                     "[y.y.=%.4g [y.y=%.4g [y.x=%.4g\n",
+                     sumy, sumx, sum, sumydot, sumydotydot,
+                     sumydoty, sumydotx);
+        }
+        fprintf (stderr, "x=%.4gY%+.4g\ny=%.4gY%+.4g\n",
+                 me->parms[Sliver_A], me->parms[Sliver_B],
+                 me->parms[Sliver_C], me->parms[Sliver_D]);
+    }
+    /*
          *  Free up resources
          */
-        for (in = 0; in < bestSize; ++in) {
-            if (best[in] != (Best *)NULL) {
-                free_best (best[in]);
-                best[in] = (Best *)NULL;
-            }
+    for (in = 0; in < bestSize; ++in) {
+        if (best[in] != (Best *)NULL) {
+            free_best (best[in]);
+            best[in] = (Best *)NULL;
         }
-        free(best);
+    }
+    free(best);
 
         /* Calculate x',y' and x",y" from best fit line formula */
-        sum = (float)(Right->pam.width * Right->pam.height)
-          / (float)(2 * Right->pam.width - me->width);
-        me->parms[Sliver_xpp] = me->parms[Sliver_A] * sum;
-        me->parms[Sliver_ypp] = me->parms[Sliver_C] * sum;
-        sumx = me->parms[Sliver_A] * (Right->pam.height / 2)
-            + me->parms[Sliver_B];
-        sumx += Left->pam.width;
-        sumy = me->parms[Sliver_C] * (Right->pam.height / 2)
-            + me->parms[Sliver_D];
-        me->parms[Sliver_xp] = sumx - me->parms[Sliver_xpp];
-        me->parms[Sliver_yp] = sumy - me->parms[Sliver_ypp];
-        me->parms[Sliver_xpp] += sumx;
-        me->parms[Sliver_ypp] += sumy;
-        if (verbose > 1) {
-            fprintf (stderr, "x',y'=%.4g,%.4g x\",y\"=%.4g,%.4g\n",
-              me->parms[Sliver_xp], me->parms[Sliver_yp],
-              me->parms[Sliver_xpp], me->parms[Sliver_ypp]);
-        }
+    sum = (float)(Right->pam.width * Right->pam.height)
+        / (float)(2 * Right->pam.width - me->width);
+    me->parms[Sliver_xpp] = me->parms[Sliver_A] * sum;
+    me->parms[Sliver_ypp] = me->parms[Sliver_C] * sum;
+    sumx = me->parms[Sliver_A] * (Right->pam.height / 2)
+        + me->parms[Sliver_B];
+    sumx += Left->pam.width;
+    sumy = me->parms[Sliver_C] * (Right->pam.height / 2)
+        + me->parms[Sliver_D];
+    me->parms[Sliver_xp] = sumx - me->parms[Sliver_xpp];
+    me->parms[Sliver_yp] = sumy - me->parms[Sliver_ypp];
+    me->parms[Sliver_xpp] += sumx;
+    me->parms[Sliver_ypp] += sumy;
+    if (verbose > 1) {
+        fprintf (stderr, "x',y'=%.4g,%.4g x\",y\"=%.4g,%.4g\n",
+                 me->parms[Sliver_xp], me->parms[Sliver_yp],
+                 me->parms[Sliver_xpp], me->parms[Sliver_ypp]);
     }
     return TRUE;
 } /* SliverMatch() - end */
@@ -1753,13 +1939,19 @@ LinearMatch(Stitcher * me, Image * Left, Image * Right)
     me->y = - (me->parms[Sliver_yp] + me->parms[Sliver_ypp]
           + (1 - Left->pam.height)) / 2;
 
+    if (verbose) 
+        pm_message("LinearMatch translation parameters are (%d,%d)",
+                   me->x, me->y);
+
     return TRUE;
 } /* LinearMatch() - end */
 
 /*
  *  Transformation parameters
- *      x`=x
- *      y`=y
+ *      left  x' = x
+ *      left  y' = y
+ *      right x' = x + me->x
+ *      right y' = y + me->y
  */
 static float
 LinearXLeft(Stitcher * me, int x, int y)
@@ -1775,11 +1967,6 @@ LinearYLeft(Stitcher * me, int x, int y)
     return y;
 } /* LinearYLeft() - end */
 
-/*
- *  Transformation parameters
- *      x`=x+me->x
- *      y`=y+me->y
- */
 static float
 LinearXRight(Stitcher * me, int x, int y)
 {
@@ -2171,4 +2358,3 @@ Stitcher StitcherMethods[] = {
       LinearYRight, LinearOutput },
     { (char *)NULL }
 };
-

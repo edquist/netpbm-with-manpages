@@ -35,6 +35,18 @@ struct cmdlineInfo {
 };
 
 
+enum rotationDirection {CLOCKWISE, COUNTERCLOCKWISE};
+
+struct shearParm {
+    /* These numbers tell how to shear a pixel, but I haven't figured out 
+       yet exactly what each means.
+    */
+    long fracnew0;
+    long omfracnew0;
+    int intnew0;
+};
+
+
 
 static void
 parseCommandLine(int argc, char ** const argv,
@@ -251,98 +263,142 @@ shearX(xel * const inRow,
 
 
 
-static void
-shearY(xel ** const inxels, 
-       xel ** const outxels,
-       int    const col,
-       int    const inrows,
-       int    const outrows,
-       int    const format,
-       xel    const bgxel,
-       bool   const antialias,
-       float  const new0,
-       int    const yshearjunk) {
-/*-----------------------------------------------------------------------------
-  Shear a column vertically.
+static void 
+shearYNoAntialias(xel **           const inxels,
+                  xel **           const outxels,
+                  int              const cols,
+                  int              const inrows,
+                  int              const outrows,
+                  int              const format,
+                  xel              const bgxel,
+                  struct shearParm const shearParm[]) {
+/*----------------------------------------------------------------------------
+   Shear the image in 'inxels' ('cols' x 'inrows') vertically into
+   'outxels' ('cols' x 'outrows'), both format 'format'.  shearParm[X]
+   tells how much to shear pixels in Column X and 'bgxel' is what to
+   use for background where there is none of the input in the output.
+
+   We do not do any antialiasing.  We simply move whole pixels.
+
+   We go row by row instead of column by column to save real memory.  Going
+   row by row, the working set is only a few pages, whereas going row by
+   row, it would be one page per output row plus one page per input row.
 -----------------------------------------------------------------------------*/
-    long const fracnew0 = ( new0 - (int) new0 ) * SCALE;
-    long const omfracnew0 = SCALE - fracnew0;
-    int  const intnew0 = (int) new0 - yshearjunk;
-        
-    int outrow;
+    int inrow;
 
-    /* Initialize everything to background color */
-    for (outrow = 0; outrow < outrows; ++outrow)
-        outxels[outrow][col] = bgxel;
-        
-    if (antialias) {
-        xel prevxel;
-        int inrow;
-        
-        prevxel = bgxel;
-        for (inrow = 0; inrow < inrows; ++inrow) {
-            int const outrow = inrow + intnew0;
-
-            if (outrow >= 0 && outrow < outrows) {
-                xel * const nxP = &(outxels[outrow][col]);
-                xel const x = inxels[inrow][col];
-                switch ( PNM_FORMAT_TYPE(format) ) {
-                case PPM_TYPE:
-                    PPM_ASSIGN(*nxP,
-                               (fracnew0 * PPM_GETR(prevxel) 
-                                + omfracnew0 * PPM_GETR(x) 
-                                + HALFSCALE) / SCALE,
-                               (fracnew0 * PPM_GETG(prevxel) 
-                                + omfracnew0 * PPM_GETG(x) 
-                                + HALFSCALE) / SCALE,
-                               (fracnew0 * PPM_GETB(prevxel) 
-                                + omfracnew0 * PPM_GETB(x) 
-                                + HALFSCALE) / SCALE );
-                    break;
-                        
-                default:
-                    PNM_ASSIGN1(*nxP,
-                                (fracnew0 * PNM_GET1(prevxel) 
-                                 + omfracnew0 * PNM_GET1(x) 
-                                 + HALFSCALE) / SCALE );
-                    break;
-                }
-                prevxel = x;
-            }
-        }
-        if (fracnew0 > 0 && intnew0 + inrows < outrows) {
-            xel * const nxP = &(outxels[intnew0 + inrows][col]);
-            switch (PNM_FORMAT_TYPE(format)) {
-            case PPM_TYPE:
-                PPM_ASSIGN(*nxP,
-                           (fracnew0 * PPM_GETR(prevxel) 
-                            + omfracnew0 * PPM_GETR(bgxel) 
-                            + HALFSCALE) / SCALE,
-                           (fracnew0 * PPM_GETG(prevxel) 
-                            + omfracnew0 * PPM_GETG(bgxel) 
-                            + HALFSCALE) / SCALE,
-                           (fracnew0 * PPM_GETB(prevxel) 
-                            + omfracnew0 * PPM_GETB(bgxel) 
-                            + HALFSCALE) / SCALE);
-                break;
-                
-            default:
-                PNM_ASSIGN1(*nxP,
-                            (fracnew0 * PNM_GET1(prevxel) 
-                             + omfracnew0 * PNM_GET1(bgxel) 
-                             + HALFSCALE) / SCALE);
-                break;
-            }
-        }
-    } else {
-        int inrow;
-        for (inrow = 0; inrow < inrows; ++inrow) {
-            int const outrow = inrow + intnew0;
+    for (inrow = 0; inrow < inrows; ++inrow) {
+        int col;
+        for (col = 0; col < cols; ++col) {
+            int const outrow = inrow + shearParm[col].intnew0;
             if (outrow >= 0 && outrow < outrows)
                 outxels[outrow][col] = inxels[inrow][col];
         }
     }
+    {
+        /* Now fill in the pixels that we didn't fill above, with background */
+        int col;
+        for (col = 0; col < cols; ++col) {
+            int startBgRow, endBgRow;
+            int outrow;
+            
+            if (shearParm[col].intnew0 > 0 ) {
+                startBgRow = 0;
+                endBgRow   = shearParm[col].intnew0;
+            } else {
+                startBgRow = outrows + shearParm[col].intnew0;
+                endBgRow   = outrows;
+            }
+            for (outrow = startBgRow; outrow < endBgRow; ++outrow)
+                outxels[outrow][col] = bgxel;
+        }
+    }
 }
+
+
+
+static void
+shearYColAntialias(xel ** const inxels, 
+                   xel ** const outxels,
+                   int    const col,
+                   int    const inrows,
+                   int    const outrows,
+                   int    const format,
+                   xel    const bgxel,
+                   struct shearParm shearParm[]) {
+/*-----------------------------------------------------------------------------
+  Shear a column vertically.
+-----------------------------------------------------------------------------*/
+    long const fracnew0   = shearParm[col].fracnew0;
+    long const omfracnew0 = shearParm[col].omfracnew0;
+    int  const intnew0    = shearParm[col].intnew0;
+        
+    int outrow;
+
+    xel prevxel;
+    int inrow;
+        
+    /* Initialize everything to background color */
+    for (outrow = 0; outrow < outrows; ++outrow)
+        outxels[outrow][col] = bgxel;
+
+pm_message("outrows=%d bgxel red=%d", outrows, PPM_GETR(bgxel));
+pm_message("top left pixel red = %d", PPM_GETR(outxels[0][0]));        
+    prevxel = bgxel;
+    for (inrow = 0; inrow < inrows; ++inrow) {
+        int const outrow = inrow + intnew0;
+
+        if (outrow >= 0 && outrow < outrows) {
+            xel * const nxP = &(outxels[outrow][col]);
+            xel const x = inxels[inrow][col];
+            switch ( PNM_FORMAT_TYPE(format) ) {
+            case PPM_TYPE:
+                PPM_ASSIGN(*nxP,
+                           (fracnew0 * PPM_GETR(prevxel) 
+                            + omfracnew0 * PPM_GETR(x) 
+                            + HALFSCALE) / SCALE,
+                           (fracnew0 * PPM_GETG(prevxel) 
+                            + omfracnew0 * PPM_GETG(x) 
+                            + HALFSCALE) / SCALE,
+                           (fracnew0 * PPM_GETB(prevxel) 
+                            + omfracnew0 * PPM_GETB(x) 
+                            + HALFSCALE) / SCALE );
+                break;
+                        
+            default:
+                PNM_ASSIGN1(*nxP,
+                            (fracnew0 * PNM_GET1(prevxel) 
+                             + omfracnew0 * PNM_GET1(x) 
+                             + HALFSCALE) / SCALE );
+                break;
+            }
+            prevxel = x;
+        }
+    }
+    if (fracnew0 > 0 && intnew0 + inrows < outrows) {
+        xel * const nxP = &(outxels[intnew0 + inrows][col]);
+        switch (PNM_FORMAT_TYPE(format)) {
+        case PPM_TYPE:
+            PPM_ASSIGN(*nxP,
+                       (fracnew0 * PPM_GETR(prevxel) 
+                        + omfracnew0 * PPM_GETR(bgxel) 
+                        + HALFSCALE) / SCALE,
+                       (fracnew0 * PPM_GETG(prevxel) 
+                        + omfracnew0 * PPM_GETG(bgxel) 
+                        + HALFSCALE) / SCALE,
+                       (fracnew0 * PPM_GETB(prevxel) 
+                        + omfracnew0 * PPM_GETB(bgxel) 
+                        + HALFSCALE) / SCALE);
+            break;
+                
+        default:
+            PNM_ASSIGN1(*nxP,
+                        (fracnew0 * PNM_GET1(prevxel) 
+                         + omfracnew0 * PNM_GET1(bgxel) 
+                         + HALFSCALE) / SCALE);
+            break;
+        }
+    }
+} 
 
 
 
@@ -436,6 +492,50 @@ shearFinal(xel * const inRow,
 
 
 
+static void
+shearImageY(xel ** const inxels,
+            xel ** const outxels,
+            int    const cols,
+            int    const inrows,
+            int    const outrows,
+            int    const format,
+            xel    const bgxel,
+            bool   const antialias,
+            enum rotationDirection const direction,
+            float  const yshearfac,
+            int    const yshearjunk) {
+    
+    struct shearParm * shearParm;  /* malloc'ed */
+    int col;
+
+    shearParm = malloc(cols * sizeof(shearParm[0]));
+    if (shearParm == NULL)
+        pm_error("Unable to allocate memory for shearParm");
+
+    for ( col = 0; col < cols; ++col ) {
+        float const new0 = yshearfac * 
+            (direction == CLOCKWISE ? col : cols - col);
+
+        shearParm[col].fracnew0   = ( new0 - (int) new0 ) * SCALE;
+        shearParm[col].omfracnew0 = SCALE - shearParm[col].fracnew0;
+        shearParm[col].intnew0    = (int) new0 - yshearjunk;
+    }
+    if (!antialias)
+        shearYNoAntialias(inxels, outxels, cols, inrows, outrows, format,
+                          bgxel, shearParm);
+    else {
+        /* TODO: do this row-by-row, same as for noantialias, to save
+           real memory.
+        */
+        for ( col = 0; col < cols; ++col) 
+            shearYColAntialias(inxels, outxels, col, inrows, outrows, format, 
+                               bgxel, shearParm);
+    }
+    free(shearParm);
+}
+
+
+
 int
 main(int argc, char *argv[]) { 
     struct cmdlineInfo cmdline;
@@ -449,9 +549,10 @@ main(int argc, char *argv[]) {
     int newformat, newrows;
     int tempcols, newcols;
     int yshearjunk, x2shearjunk;
-    int row, col;
+    int row;
     xelval maxval, newmaxval;
     float xshearfac, yshearfac;
+    enum rotationDirection direction;
 
     pnm_init( &argc, argv );
 
@@ -477,6 +578,7 @@ main(int argc, char *argv[]) {
     x2shearjunk = ( newrows - rows - yshearjunk ) * xshearfac;
     newrows -= 2 * yshearjunk;
     newcols = newrows * xshearfac + tempcols + 0.999999 - 2 * x2shearjunk;
+    direction = cmdline.angle > 0 ? COUNTERCLOCKWISE : CLOCKWISE;
 
     /* First shear X from input file into temp1xels. */
     temp1xels = pnm_allocarray( tempcols, rows );
@@ -506,15 +608,9 @@ main(int argc, char *argv[]) {
   
     /* Now inverse shear Y from temp1xels into temp2xels. */
     temp2xels = pnm_allocarray( tempcols, newrows );
+    shearImageY(temp1xels, temp2xels, tempcols, rows, newrows, newformat,
+                bgxel, !cmdline.noantialias, direction, yshearfac, yshearjunk);
 
-    for ( col = 0; col < tempcols; ++col ) {
-        float const new0 = 
-            yshearfac * (cmdline.angle > 0 ? tempcols - col : col);
-
-        shearY(temp1xels, temp2xels, col, rows, newrows, newformat, bgxel, 
-               !cmdline.noantialias, new0, yshearjunk);
-    
-    }
     pnm_freearray( temp1xels, rows );
 
     if (cmdline.debugStage2) {
@@ -536,6 +632,7 @@ main(int argc, char *argv[]) {
     }
 
     pnm_freerow( newxelrow );
+    pnm_freearray( temp2xels, rows );
     pm_close( stdout );
     
     exit( 0 );

@@ -21,11 +21,11 @@ include $(SRCDIR)/Makefile.common
 
 $(BINARIES): %: %.o palmcolormap.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< palmcolormap.o `$(LIBOPT) $(NETPBMLIB)` \
-	  $(RPATH) $(LADD)
+	  $(LDLIBS) $(RPATH) $(LADD)
 
 gen_palm_colormap : $(SUBDIR)/gen_palm_colormap.c palmcolormap.o
 	$(CC) $(INCLUDES) $(CFLAGS) $(LDFLAGS) -o $@ $< palmcolormap.o \
-	  `$(LIBOPT) $(NETPBMLIB)` $(CADD)
+	  `$(LIBOPT) $(NETPBMLIB)` $(LDLIBS) $(LADD)
 
 
 clean: cleanspecial

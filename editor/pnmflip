@@ -8,7 +8,7 @@
 #  if you modify an old use, you should upgrade it to use Pamflip.
 #
 #  The one way that Pamflip is not backward compatible with Pnmflip is
-#  that with Pnmflip, you can do this;
+#  that with Pnmflip, you can do this:
 #
 #     pnmflip -xy -tb
 #
@@ -40,9 +40,9 @@ foreach (@ARGV) {
             $xformOpt .= "transpose,";
         } elsif (/^-r9.*$/ || /^-rotate9.*$/ || /^-cc.*$/) {
             $xformOpt .= "transpose,topbottom";
-        } elsif (/^-r1$/ || /^-rotate1.*$/) {
+        } elsif (/^-r1.*$/ || /^-rotate1.*$/) {
             $xformOpt .= "leftright,topbottom";
-        } elsif (/^-r2$/ || /^-rotate2.*$/ || /^-cw$/) {
+        } elsif (/^-r2.*$/ || /^-rotate2.*$/ || /^-cw$/) {
             $xformOpt .= "transpose,leftright";
         }
     } else {

@@ -85,9 +85,10 @@ libnetpbm.$(NETPBMLIBSUFFIX): $(SONAME)
 $(SONAME): \
     $(LIBOBJECTS) $(LIBOBJECTS_X) 
 	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
-          -lc $(LADD) \
+          -lc \
 	  -soname libnetpbm.$(NETPBMLIBSUFFIX) \
-	  -set_version `perl -e 'print "sgi$(MAJ).".join(":sgi$(MAJ).",(0..$(MIN)))."\n"'`
+	  -set_version `perl -e 'print "sgi$(MAJ).".join(":sgi$(MAJ).",(0..$(MIN)))."\n"'` \
+	  $(LADD)
 endif
 
 ifeq ($(NETPBMLIBTYPE),unixshared)
@@ -114,8 +115,8 @@ $(NETPBMSHLIBPREFIX)netpbm$(DLLVER).dll: $(LIBOBJECTS) $(LIBOBJECTS_X)
 endif
 	$(LD) $(LDSHLIB) -Wl,--export-all-symbols \
             -Wl,-soname,$(NETPBMSHLIBPREFIX)netpbm$(DLLVER).dll \
-            -Wl,--out-implib,libnetpbm.dll.a -o $@ \
-            $(LIBOBJECTS) $(LIBOBJECTS_X) $(LADD) $(LDFLAGS)
+            -Wl,--out-implib,libnetpbm.dll.a -o $@ $(LDFLAGS) \
+            $(LIBOBJECTS) $(LIBOBJECTS_X) $(LDLIBS) $(LADD) 
 endif
 
 ifeq ($(NETPBMLIBTYPE),dylib)

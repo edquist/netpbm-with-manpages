@@ -218,17 +218,16 @@ StartMasterServer(numInputFiles, paramFile, outputFileName)
 
 /* NotifyMasterDone
  */
-boolean
-NotifyMasterDone(hostName, portNum, machineNumber, seconds, frameStart,
-		 frameEnd)
-    char *hostName;
-    int portNum;
-    int machineNumber;
-    int seconds;
-    int *frameStart;
-    int *frameEnd;
+void
+NotifyMasterDone(const char * const hostName, 
+                 int          const portNum, 
+                 int          const machineNumber, 
+                 int          const seconds, 
+                 int *        const frameStartP,
+                 int *        const frameEndP)
 {
-    fprintf(stdout, "ERROR:  (NotifyMasterDone) This machine can NOT run parallel version\n");
+    fprintf(stdout, "ERROR:  (NotifyMasterDone) "
+            "This machine can NOT run parallel version\n");
     exit(1);
 }
 

@@ -63,8 +63,8 @@ endif
 
 MERGEBINARIES = $(BINARIES)
 
-OBJECTS = $(BINARIES:%=%.o) exif.o rast.o
-MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2) exif.o rast.o
+OBJECTS = $(BINARIES:%=%.o) exif.o rast.o pngtxt.o
+MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2) exif.o rast.o pngtxt.o
 ifneq ($(JPEGLIB),NONE)
   OBJECTS += jpegdatasource.o
   MERGE_OBJECTS += jpegdatasource.o
@@ -104,21 +104,26 @@ endif
 tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(TIFFLIB) $(TIFFJPEGLIB)` \
-	   $(MATHLIB) $(TIFFLIB_LDFLAGS) $(RPATH) $(LADD)
+	   $(MATHLIB) $(TIFFLIB_LDFLAGS) $(LDLIBS) $(RPATH) $(LADD)
 
-pngtopnm pnmtopng: %: %.o $(NETPBMLIB) $(LIBOPT)
+pngtopnm: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(PNGLIB) $(ZLIB)` \
-	  $(MATHLIB) $(RPATH) $(LADD)
+	  $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD)
+
+pnmtopng: %: %.o pngtxt.o $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o pngtxt.o \
+	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(PNGLIB) $(ZLIB)` \
+	  $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD)
 
 jpegtopnm: %: %.o jpegdatasource.o exif.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< jpegdatasource.o exif.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIB)` \
-	  $(MATHLIB) $(RPATH) $(LADD) 
+	  $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD) 
 
 pnmtojpeg: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
-	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIB)` \
+	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIB)` $(LDLIBS) \
 	   $(RPATH) $(LADD)
 
 # If URTLIB is BUNDLED_URTLIB, then we're responsible for building it, which
@@ -129,12 +134,12 @@ endif
 
 rletopnm pnmtorle: %: %.o $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
-	  `$(LIBOPT) $(NETPBMLIB) $(URTLIB)` \
+	  `$(LIBOPT) $(NETPBMLIB) $(URTLIB)` $(LDLIBS) \
 	   $(RPATH) $(LADD)
 
 pnmtorast rasttopnm: %: %.o rast.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o rast.o \
-	  `$(LIBOPT) $(NETPBMLIB)` \
+	  `$(LIBOPT) $(NETPBMLIB)` $(LDLIBS) \
 	   $(RPATH) $(LADD)
 
 install.bin: install.bin.local

@@ -39,7 +39,8 @@
 #define ROUND(X) (((X) >= 0) ? (int)((X)+0.5) : (int)((X)-0.5))
 #undef ROUNDU
 #define ROUNDU(X) ((unsigned int)((X)+0.5))
-
+#undef SQR
+#define SQR(a) ((a)*(a))
 
 /* Definitions to make Netpbm programs work with either ANSI C or C
    Classic.
