@@ -13,19 +13,6 @@ on SBIG cameras and documentation of the file format is available
 at the Web site:
 .ce 1
 .B http://www.sbig.com/
-.SH BUGS
-All SBIG CCD cameras have 14 or 16 bits per pixel; PBMPLUS must be compiled with
-.B BIGGRAYS
-defined in
-.B pbmplus.h
-or this program will fail.  When
-.B BIGGRAYS
-is defined, raw format output is disabled for
-.B pgm
-and
-.B ppm
-files; the resulting ASCII files are much larger and take
-far more time to read and write.
 .SH "SEE ALSO"
 .BR pgm (5)
 .SH AUTHOR

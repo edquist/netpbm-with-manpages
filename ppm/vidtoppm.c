@@ -192,7 +192,7 @@ char **argv;
   XPlxPutTable(dpy, win, gc, qTable, size, 1);
   XPlxVideoTag (dpy, win, gc, PLX_VIDEO);
   
-  inFile = fopen(filename, "r");
+  inFile = fopen(filename, "rb");
   if (inFile == NULL) {
     perror (filename);
     exit (1);
@@ -241,7 +241,7 @@ char **argv;
 
 
     sprintf(ofname, "%s%d.ppm", obase, i);
-    outFile = fopen("/tmp/foobar", "w");
+    outFile = fopen("/tmp/foobar", "wb");
     if (!outFile) {
       perror("Couldn't open output file.");
     }

@@ -77,7 +77,7 @@ char *argv[];
 
 	/* get time of day to feed the random number generator */
 	timenow = time(NULL);
-	srandom(timenow);
+	srand(timenow);
 
 	/** now do the shifting **/
 	/* the range by which a line is shifted lays in the range from */
@@ -86,7 +86,7 @@ char *argv[];
 	for (i = 0; i < rows; i++)
 	{
 		if (shift != 0)
-			nowshift = (random() % (shift+1)) - ((shift+1) / 2);
+			nowshift = (rand() % (shift+1)) - ((shift+1) / 2);
 		else
 			nowshift = 0;
 

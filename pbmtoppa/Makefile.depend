@@ -1,0 +1,4 @@
+cutswath.o: cutswath.c ppa.h pbm.h
+pbm.o: pbm.c pbm.h
+pbmtoppa.o: pbmtoppa.c pbm.h ppa.h defaults.h
+ppa.o: ppa.c ppa.h

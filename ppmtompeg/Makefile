@@ -3,19 +3,19 @@ include $(SRCDIR)/Makefile.config
 
 PNMDIR = $(SRCDIR)/pnm
 INCLUDEPNM = -I$(PNMDIR)
-LIBPNM = libpnm.so
+LIBPNM = libpnm.$(NETPBMLIBSUFFIX)
 
 PPMDIR = $(SRCDIR)/ppm
 INCLUDEPPM = -I$(PPMDIR)
-LIBPPM = libppm.so
+LIBPPM = libppm.$(NETPBMLIBSUFFIX)
 
 PGMDIR = $(SRCDIR)/pgm
 INCLUDEPGM = -I$(PGMDIR)
-LIBPGM = libpgm.so
+LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 
 PBMDIR = $(SRCDIR)/pbm
 INCLUDEPBM = -I$(PBMDIR)
-LIBPBM = libpbm.so
+LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
 NETPBMLIBS = $(PNMDIR)/$(LIBPNM) \
            $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM) $(PPMDIR)/$(LIBPPM)
@@ -51,19 +51,15 @@ endif
 #
 
 MP_BASE_OBJS = mfwddct.o postdct.o huff.o bitio.o mheaders.o
-MP_BASE_SRCS = mfwddct.c postdct.c huff.c bitio.c mheaders.c
 MP_ENCODE_OBJS = iframe.o pframe.o bframe.o psearch.o bsearch.o block.o 
-MP_ENCODE_SRCS = iframe.c pframe.c bframe.c psearch.c bsearch.c block.c 
 MP_OTHER_OBJS = mpeg.o subsample.o param.o rgbtoycc.o \
 	readframe.o combine.o jrevdct.o frame.o fsize.o frametype.o \
 	specifics.o rate.o opts.o
-MP_OTHER_SRCS = mpeg.c subsample.c param.c rgbtoycc.c \
-	readframe.c combine.c jrevdct.c frame.c fsize.c frametype.c \
-	specifics.c rate.c opts.c
-MP_PARALLEL_OBJS = parallel.o
-MP_PARALLEL_SRCS = parallel.c
-MP_ALL_SRCS = $(MP_BASE_SRCS) $(MP_OTHER_SRCS) $(MP_ENCODE_SRCS) \
-	      $(MP_PARALLEL_SRCS) $(JPEG_MODULE).c main.c
+ifeq ($(NETWORKLD),NONE)
+  MP_PARALLEL_OBJS = noparallel.o
+else
+  MP_PARALLEL_OBJS = parallel.o
+endif
 MP_ALL_OBJS = $(MP_BASE_OBJS) $(MP_OTHER_OBJS) $(MP_ENCODE_OBJS) \
 	      $(MP_PARALLEL_OBJS) $(JPEG_MODULE).o main.o
 MP_INCLUDE = mproto.h mtypes.h huff.h bitio.h
@@ -72,17 +68,28 @@ MP_MISC = Makefile huff.table parse_huff.pl
 .PHONY: all merge
 all merge: ppmtompeg
 
-ppmtompeg: $(MP_ALL_OBJS)
+ppmtompeg: $(MP_ALL_OBJS) $(NETPBMLIBS)
 	$(LD) -o $@ $(LDFLAGS) $(INCLUDE) \
-	  $(MP_ALL_OBJS) -lm $(NETPBMLIBS) $(JPEGLD)
+	  $(MP_ALL_OBJS) -lm $(NETPBMLIBS) $(JPEGLD) $(NETWORKLD)
 
-profile: $(MP_ALL_OBJS)
+profile: $(MP_ALL_OBJS) $(NETPBMLIBS)
 	$(LD) -o $@ -Bstatic -pg $(LDFLAGS) $(INCLUDE) \
-	  $(MP_ALL_OBJS) -lm $(NETPBMLIBS) $(JPEGLD)
+	  $(MP_ALL_OBJS) -lm $(NETPBMLIBS) $(JPEGLD) $(NETWORKLD)
 
 
 $(MP_ALL_OBJS) headers.o:%.o:%.c
 	$(CC) -c $< -o $@ $(CFLAGS) $(INCLUDE)
+
+# And libraries.
+$(PBMDIR)/$(LIBPBM): FORCE
+	cd $(PBMDIR) ; make $(LIBPBM)
+$(PGMDIR)/$(LIBPGM): FORCE
+	cd $(PGMDIR) ; make $(LIBPGM)
+$(PPMDIR)/$(LIBPPM): FORCE
+	cd $(PPMDIR) ; make $(LIBPPM)
+$(PNMDIR)/$(LIBPNM): FORCE
+	cd $(PNMDIR) ; make $(LIBPNM)
+
 
 BINARIES = ppmtompeg
 NOMERGEBINARIES = ppmtompeg
@@ -114,6 +121,8 @@ PERL = perl
 # huff.c: parse_huff.pl huff.table
 #	$(PERL) parse_huff.pl huff.table
 
+MP_ALL_SRCS = $(patsubst %.o, %.c, $(MP_ALL_OBJS))
+
 depend: huff.c
 	makedepend -- $(CFLAGS) $(INCLUDE) -- $(MP_ALL_SRCS)
 
@@ -128,7 +137,7 @@ new:    clean
 	$(MAKE) tags
 
 clean:
-	-rm -f ppmtompeg *.o core *~ gmon.out 
+	-rm -f ppmtompeg *.o *.s *.i core *~ gmon.out 
 
 #
 # WARNING: this assumes you're using GNU indent...
@@ -138,6 +147,7 @@ indent:;	indent -T FILE -T int8 -T int16 -T int32 -T uint8 -T uint16 -T uint32  
 spotless: clean	
 	rm -f huff.c huff.h *.pure.a
 
+FORCE:
 
 # 
 # Copyright (c) 1995 The Regents of the University of California.

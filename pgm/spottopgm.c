@@ -201,7 +201,7 @@ main(argc, argv)
       argv++;
     case 2:
 openfile:
-      spotfile = fopen(argv[1], "r");	/* Open the input file */
+      spotfile = fopen(argv[1], "rb");	/* Open the input file */
       if (spotfile == NULL) { perror("fopen"); exit(1); }
       break;
     default:

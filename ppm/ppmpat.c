@@ -142,7 +142,7 @@ main( argc, argv )
     if ( argn != argc )
 	pm_usage( usage);
 
-    srandom( (int) ( time( 0 ) ^ getpid( ) ) );
+    srand( (int) ( time( 0 ) ^ getpid( ) ) );
     pixels = ppm_allocarray( cols, rows );
 
     switch ( pattern )
@@ -206,8 +206,8 @@ random_color( maxval )
     pixel p;
 
     PPM_ASSIGN(
-	p, random() % ( maxval + 1 ), random() % ( maxval + 1 ),
-	random() % ( maxval + 1 ) );
+	p, rand() % ( maxval + 1 ), rand() % ( maxval + 1 ),
+	rand() % ( maxval + 1 ) );
 
     return p;
     }
@@ -607,8 +607,8 @@ poles( pixels, cols, rows, maxval )
     /* Place and color poles randomly. */
     for ( i = 0; i < poles; ++i )
 	{
-	xs[i] = random() % cols;
-	ys[i] = random() % rows;
+	xs[i] = rand() % cols;
+	ys[i] = rand() % rows;
 	colors[i] = random_bright_color( maxval );
 	}
 
@@ -727,16 +727,16 @@ squig( pixels, cols, rows, maxval )
 	sq_assign_colors( sq_circlecount, maxval, sq_colors );
 
 	/* Choose wrap-around point. */
-	switch ( random() % 4 )
+	switch ( rand() % 4 )
 	    {
 	    case 0:
-	    x1 = random() % cols;
+	    x1 = rand() % cols;
 	    y1 = 0;
 	    if ( x1 < cols / 2 )
-		xc[0] = random() % ( x1 * 2 );
+		xc[0] = rand() % ( x1 * 2 );
 	    else
-		xc[0] = cols - 1 - random() % ( ( cols - x1 ) * 2 );
-	    yc[0] = random() % rows;
+		xc[0] = cols - 1 - rand() % ( ( cols - x1 ) * 2 );
+	    yc[0] = rand() % rows;
 	    x2 = x1;
 	    y2 = rows - 1;
 	    xc[SQ_POINTS - 1] = 2 * x2 - xc[0];
@@ -748,13 +748,13 @@ squig( pixels, cols, rows, maxval )
 	    break;
 
 	    case 1:
-	    x2 = random() % cols;
+	    x2 = rand() % cols;
 	    y2 = 0;
 	    if ( x2 < cols / 2 )
-		xc[SQ_POINTS - 1] = random() % ( x2 * 2 );
+		xc[SQ_POINTS - 1] = rand() % ( x2 * 2 );
 	    else
-		xc[SQ_POINTS - 1] = cols - 1 - random() % ( ( cols - x2 ) * 2 );
-	    yc[SQ_POINTS - 1] = random() % rows;
+		xc[SQ_POINTS - 1] = cols - 1 - rand() % ( ( cols - x2 ) * 2 );
+	    yc[SQ_POINTS - 1] = rand() % rows;
 	    x1 = x2;
 	    y1 = rows - 1;
 	    xc[0] = 2 * x1 - xc[SQ_POINTS - 1];
@@ -767,12 +767,12 @@ squig( pixels, cols, rows, maxval )
 
 	    case 2:
 	    x1 = 0;
-	    y1 = random() % rows;
-	    xc[0] = random() % cols;
+	    y1 = rand() % rows;
+	    xc[0] = rand() % cols;
 	    if ( y1 < rows / 2 )
-		yc[0] = random() % ( y1 * 2 );
+		yc[0] = rand() % ( y1 * 2 );
 	    else
-		yc[0] = rows - 1 - random() % ( ( rows - y1 ) * 2 );
+		yc[0] = rows - 1 - rand() % ( ( rows - y1 ) * 2 );
 	    x2 = cols - 1;
 	    y2 = y1;
 	    xc[SQ_POINTS - 1] = x2 - xc[0];
@@ -785,12 +785,12 @@ squig( pixels, cols, rows, maxval )
 
 	    case 3:
 	    x2 = 0;
-	    y2 = random() % rows;
-	    xc[SQ_POINTS - 1] = random() % cols;
+	    y2 = rand() % rows;
+	    xc[SQ_POINTS - 1] = rand() % cols;
 	    if ( y2 < rows / 2 )
-		yc[SQ_POINTS - 1] = random() % ( y2 * 2 );
+		yc[SQ_POINTS - 1] = rand() % ( y2 * 2 );
 	    else
-		yc[SQ_POINTS - 1] = rows - 1 - random() % ( ( rows - y2 ) * 2 );
+		yc[SQ_POINTS - 1] = rows - 1 - rand() % ( ( rows - y2 ) * 2 );
 	    x1 = cols - 1;
 	    y1 = y2;
 	    xc[0] = x1 - xc[SQ_POINTS - 1];
@@ -804,8 +804,8 @@ squig( pixels, cols, rows, maxval )
 
 	for ( j = 1; j < SQ_POINTS - 1; ++j )
 	    {
-	    xc[j] = ( random() % ( cols - 2 * sq_radius ) ) + sq_radius;
-	    yc[j] = ( random() % ( rows - 2 * sq_radius ) ) + sq_radius;
+	    xc[j] = ( rand() % ( cols - 2 * sq_radius ) ) + sq_radius;
+	    yc[j] = ( rand() % ( rows - 2 * sq_radius ) ) + sq_radius;
 	    }
 
 	ppmd_line(
@@ -899,23 +899,23 @@ random_camo_color( maxval )
     v2 = ( (int) maxval + 1 ) / 4;
     v3 = ( (int) maxval + 1 ) / 2;
 
-    switch ( random() % 10 )
+    switch ( rand() % 10 )
 	{
 	case 0:	case 1: case 2: /* light brown */
 	PPM_ASSIGN(
-	    p, random() % v3 + v3, random() % v3 + v2, random() % v3 + v2 );
+	    p, rand() % v3 + v3, rand() % v3 + v2, rand() % v3 + v2 );
 	break;
 
 	case 3:	case 4: case 5: /* dark green */
-	PPM_ASSIGN( p, random() % v2, random() % v2 + 3 * v1, random() % v2 );
+	PPM_ASSIGN( p, rand() % v2, rand() % v2 + 3 * v1, rand() % v2 );
 	break;
 
 	case 6:	case 7: /* brown */
-	PPM_ASSIGN( p, random() % v2 + v2, random() % v2, random() % v2 );
+	PPM_ASSIGN( p, rand() % v2 + v2, rand() % v2, rand() % v2 );
 	break;
 
 	case 8:	case 9: /* dark brown */
-	PPM_ASSIGN( p, random() % v1 + v1, random() % v1, random() % v1 );
+	PPM_ASSIGN( p, rand() % v1 + v1, rand() % v1, rand() % v1 );
 	break;
 	}
 
@@ -938,30 +938,30 @@ random_anticamo_color( maxval )
     v2 = ( (int) maxval + 1 ) / 2;
     v3 = 3 * v1;
 
-    switch ( random() % 15 )
+    switch ( rand() % 15 )
 	{
 	case 0: case 1:
-	PPM_ASSIGN( p, random() % v1 + v3, random() % v2, random() % v2 );
+	PPM_ASSIGN( p, rand() % v1 + v3, rand() % v2, rand() % v2 );
 	break;
 
 	case 2: case 3:
-	PPM_ASSIGN( p, random() % v2, random() % v1 + v3, random() % v2 );
+	PPM_ASSIGN( p, rand() % v2, rand() % v1 + v3, rand() % v2 );
 	break;
 
 	case 4: case 5:
-	PPM_ASSIGN( p, random() % v2, random() % v2, random() % v1 + v3 );
+	PPM_ASSIGN( p, rand() % v2, rand() % v2, rand() % v1 + v3 );
 	break;
 
 	case 6: case 7: case 8:
-	PPM_ASSIGN( p, random() % v2, random() % v1 + v3, random() % v1 + v3 );
+	PPM_ASSIGN( p, rand() % v2, rand() % v1 + v3, rand() % v1 + v3 );
 	break;
 
 	case 9: case 10: case 11:
-	PPM_ASSIGN( p, random() % v1 + v3, random() % v2, random() % v1 + v3 );
+	PPM_ASSIGN( p, rand() % v1 + v3, rand() % v2, rand() % v1 + v3 );
 	break;
 
 	case 12: case 13: case 14:
-	PPM_ASSIGN( p, random() % v1 + v3, random() % v1 + v3, random() % v2 );
+	PPM_ASSIGN( p, rand() % v1 + v3, rand() % v1 + v3, rand() % v2 );
 	break;
 
 	}
@@ -972,7 +972,7 @@ random_anticamo_color( maxval )
 static float
 rnduni( )
     {
-    return random() % 32767 / 32767.0;
+    return rand() % 32767 / 32767.0;
     }
 
 #define BLOBRAD 50
@@ -1016,10 +1016,10 @@ camo( pixels, cols, rows, maxval, antiflag )
 	int points, p, xs[MAX_POINTS], ys[MAX_POINTS], x0, y0;
 	float a, b, c, theta, tang, tx, ty;
 
-	cx = random() % cols;
-	cy = random() % rows;
+	cx = rand() % cols;
+	cy = rand() % rows;
 
-	points = random() % ( MAX_POINTS - MIN_POINTS + 1 ) + MIN_POINTS;
+	points = rand() % ( MAX_POINTS - MIN_POINTS + 1 ) + MIN_POINTS;
 	a = rnduni() * ( MAX_ELLIPSE_FACTOR - MIN_ELLIPSE_FACTOR ) +
 	    MIN_ELLIPSE_FACTOR;
 	b = rnduni() * ( MAX_ELLIPSE_FACTOR - MIN_ELLIPSE_FACTOR ) +

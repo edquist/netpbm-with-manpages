@@ -121,9 +121,9 @@ main( argc, argv )
 	    /* Initialize Floyd-Steinberg error vectors. */
 	    thiserr = (long*) pm_allocrow( cols + 2, sizeof(long) );
 	    nexterr = (long*) pm_allocrow( cols + 2, sizeof(long) );
-	    srandom( (int) ( time( 0 ) ^ getpid( ) ) );
+	    srand( (int) ( time( 0 ) ^ getpid( ) ) );
 	    for ( col = 0; col < cols + 2; ++col )
-		thiserr[col] = ( random( ) % FS_SCALE - HALF_FS_SCALE ) / 4;
+		thiserr[col] = ( rand( ) % FS_SCALE - HALF_FS_SCALE ) / 4;
 	    /* (random errors in [-FS_SCALE/8 .. FS_SCALE/8]) */
 	    fs_direction = 1;
 	    threshval = fthreshval * FS_SCALE;

@@ -38,9 +38,8 @@ again:
 
 #define TRY(s,m) { if ( strcmp( cp, s ) == 0 ) exit( m( argc, argv ) ); }
 
-    TRY("ppmcie", ppmcie_main);
-    TRY("ppmlabel", ppmlabel_main);
     TRY("bmptoppm", bmptoppm_main);
+    TRY("eyuvtoppm", eyuvtoppm_main);
     TRY("gouldtoppm", gouldtoppm_main);
     TRY("ilbmtoppm", ilbmtoppm_main);
     TRY("imgtoppm", imgtoppm_main);
@@ -54,12 +53,15 @@ again:
     TRY("ppm3d", ppm3d_main);
     TRY("ppmbrighten", ppmbrighten_main);
     TRY("ppmchange", ppmchange_main);
+    TRY("ppmcie", ppmcie_main);
+    TRY("ppmcolormask", ppmcolormask_main);
     TRY("ppmdim", ppmdim_main);
     TRY("ppmdist", ppmdist_main);
     TRY("ppmdither", ppmdither_main);
     TRY("ppmflash", ppmflash_main);
     TRY("ppmforge", ppmforge_main);
     TRY("ppmhist", ppmhist_main);
+    TRY("ppmlabel", ppmlabel_main);
     TRY("ppmmake", ppmmake_main);
     TRY("ppmmix", ppmmix_main);
     TRY("ppmnorm", ppmnorm_main);
@@ -72,6 +74,7 @@ again:
     TRY("ppmspread", ppmspread_main);
     TRY("ppmtoacad", ppmtoacad_main);
     TRY("ppmtobmp", ppmtobmp_main);
+    TRY("ppmtoeyuv", ppmtoeyuv_main);
     TRY("ppmtogif", ppmtogif_main);
     TRY("ppmtoicr", ppmtoicr_main);
     TRY("ppmtoilbm", ppmtoilbm_main);
@@ -91,6 +94,7 @@ again:
     TRY("ppmtoxpm", ppmtoxpm_main);
     TRY("ppmtoyuv", ppmtoyuv_main);
     TRY("ppmtoyuvsplit", ppmtoyuvsplit_main);
+    TRY("ppmtv", ppmtv_main);
     TRY("qrttoppm", qrttoppm_main);
     TRY("rawtoppm", rawtoppm_main);
     TRY("rgb3toppm", rgb3toppm_main);

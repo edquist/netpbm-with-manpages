@@ -15,7 +15,7 @@
 #include "pbm.h"
 #include "pbmfont.h"
 
-static void fix_control_chars ARGS(( char* buf ));
+static void fix_control_chars ARGS(( char* buf, struct font* fn ));
 static void fill_rect ARGS(( bit** bits, int row0, int col0, int height, int width, bit color ));
 
 int
@@ -95,7 +95,7 @@ main( argc, argv )
 	    (void) strcat( buf, argv[argn] );
 	    ++argn;
 	    }
-	fix_control_chars( buf );
+	fix_control_chars( buf, fn );
 	lp[0] = buf;
 	lines = 1;
 	}
@@ -106,7 +106,7 @@ main( argc, argv )
 	    {
 	    int l;
         
-	    fix_control_chars( buf );
+	    fix_control_chars( buf, fn );
 	    l = strlen( buf );
 	    if ( lines >= maxlines )
 		{
@@ -149,21 +149,22 @@ main( argc, argv )
     isfirst = 1;   /* initial assumption */
 
 	for ( lastch = *(cp = lp[line]); *cp != '\0'; lastch=*(cp++) ) {
-	    if (fn->glyph[(int)lastch]) {
+	    if (fn->glyph[(unsigned char)lastch]) {
             if (isfirst) {
                 isfirst = 0;
-                if (fn->glyph[(int)lastch]->x < 0) 
-                  x = -fn->glyph[(int)lastch]->x;
+                if (fn->glyph[(unsigned char)lastch]->x < 0) 
+                  x = -fn->glyph[(unsigned char)lastch]->x;
                 else
-                  bwid += fn->glyph[(int)lastch]->x;
+                  bwid += fn->glyph[(unsigned char)lastch]->x;
                 bwid += x;
             }
-            bwid += fn->glyph[(int)lastch]->xadd;
+            bwid += fn->glyph[(unsigned char)lastch]->xadd;
         }
 	}
 	if (!isfirst) {
-	    bwid -= fn->glyph[(int)lastch]->xadd;
-	    bwid += fn->glyph[(int)lastch]->width + fn->glyph[(int)lastch]->x;
+	    bwid -= fn->glyph[(unsigned char)lastch]->xadd;
+	    bwid += fn->glyph[(unsigned char)lastch]->width + 
+            fn->glyph[(unsigned char)lastch]->x;
 	}
 
 	if (bwid > maxwidth)
@@ -187,7 +188,7 @@ main( argc, argv )
 	    {
 	    int h, w, y;
 
-	    if (!(glyph = fn->glyph[(int)*cp]))
+	    if (!(glyph = fn->glyph[(unsigned char)*cp]))
 		continue;
 
 	    y = row + fn->maxheight + fn->y - glyph->height - glyph->y;
@@ -211,8 +212,9 @@ main( argc, argv )
     }
 
 static void
-fix_control_chars( buf )
+fix_control_chars( buf, fn )
     char* buf;
+    struct font* fn;
     {
     int i, j, n, l;
 
@@ -232,8 +234,8 @@ fix_control_chars( buf )
 		buf[i] = ' ';
 	    --i;
 	    }
-	else if ( buf[i] < ' ' || buf[i] > '~' )
-	    /* Turn other control chars into a single space. */
+	else if ( !fn->glyph[(unsigned char)buf[i]] )
+	    /* Turn unknown chars into a single space. */
 	    buf[i] = ' ';
 	}
     }

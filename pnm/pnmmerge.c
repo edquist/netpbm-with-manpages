@@ -40,6 +40,8 @@ again:
 #define TRY(s,m) { if ( strcmp( cp, s ) == 0 ) exit( m( argc, argv ) ); }
 
     TRY("fitstopnm", fitstopnm_main);
+    TRY("gemtopbm", gemtopnm_main);
+    TRY("gemtopnm", gemtopnm_main);
     TRY("giftopnm", giftopnm_main);
     TRY("pnmalias", pnmalias_main);
     TRY("pnmarith", pnmarith_main);

@@ -105,7 +105,7 @@ main(int argc, char **argv)
     AllocYCC();
 
     fprintf(stderr, "Reading (%dx%d):  %s\n", width, height, src);
-    fpointer = fopen(src, "r");
+    fpointer = fopen(src, "rb");
     ReadYUV(fpointer);
     fclose(fpointer);
 

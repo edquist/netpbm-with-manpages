@@ -2,21 +2,21 @@ SRCDIR = ..
 include $(SRCDIR)/Makefile.config
 
 LIBROOT = pnm
-LIBPNM = lib$(LIBROOT).so
+LIBPNM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
 MIN = 0
 
 PPMDIR = $(SRCDIR)/ppm
-LIBPPM = libppm.so
+LIBPPM = libppm.$(NETPBMLIBSUFFIX)
 
 PGMDIR = $(SRCDIR)/pgm
-LIBPGM = libpgm.so
+LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 
 PBMDIR = $(SRCDIR)/pbm
-LIBPBM = libpbm.so
+LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
 TIFFDIR = ../libtiff
-LIBTIFF = libtiff.so
+LIBTIFF = libtiff.$(LIBTIFFSUFFIX)
 
 INCLUDE = -I$(SRCDIR) -I$(PPMDIR) -I$(PGMDIR) -I$(PBMDIR) \
           -I$(SRCDIR)/shhopt
@@ -33,9 +33,10 @@ ifneq ($(URTHDR_DIR),NONE)
   INCLUDE += -I$(URTHDR_DIR)
 endif
 
+# The order of these libraries is important for static library build
 NETPBMLIBS = $(LIBPNM) \
-           $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM) $(PPMDIR)/$(LIBPPM)
-LIBLIBS =  $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM) $(PPMDIR)/$(LIBPPM)
+           $(PPMDIR)/$(LIBPPM) $(PGMDIR)/$(LIBPGM) $(PBMDIR)/$(LIBPBM) 
+LIBLIBS =  $(PPMDIR)/$(LIBPPM) $(PGMDIR)/$(LIBPGM) $(PBMDIR)/$(LIBPBM) 
 
 ifeq ($(JPEGLIB_DIR),NONE)
   JPEGLD =
@@ -50,7 +51,7 @@ endif
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = fitstopnm giftopnm \
+PORTBINARIES = fitstopnm gemtopnm giftopnm \
 		pnmalias pnmarith pnmcat pnmcomp pnmconvol pnmcrop \
 		pnmcut pnmdepth pnmenlarge pnmfile pnmflip pnmhisteq \
 		pnmhistmap pnminvert pnmpad pnmpaste \
@@ -94,7 +95,7 @@ SCRIPTS = anytopnm pnmindex pnmmargin pstopnm
 # MERGE_ALIASES is additional names to be linked to the merge binary which are
 # alternate names for a program whose source is called something else.
 # Every name here must be referenced in pnmmerge.c.
-MERGE_ALIASES = pnmnoraw
+MERGE_ALIASES = pnmnoraw gemtopbm
 
 OBJECTS = $(patsubst %, %.o, $(BINARIES))
 
@@ -115,11 +116,17 @@ all:      $(BINARIES)
 PHONY: merge
 merge:    $(MERGENAME) $(NOMERGEBINARIES)
 
-tifftopnm pnmtotiff:  %: %.o $(NETPBMLIBS) $(TIFFLIB_DIR)/libtiff.so 
-	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) -L$(TIFFLIB_DIR) -ltiff \
-	  $(JPEGLD) $(CDEBUG)
+ifeq ($(TIFFLIB_DIR),$(TIFFDIR))
+# We're using the internal Tiff library, so make sure it's built
+TIFFLIB_DEP = $(TIFFDIR)/$(LIBTIFF)
+else
+# It's user's own Tiff library, so if it isn't built -- too bad.
+TIFFLIB_DEP = 
+endif
 
-pnmtotiffcmyk: %: %.o $(NETPBMLIBS) $(TIFFLIB_DIR)/libtiff.so
+# The Tiff library references math functions.
+tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o \
+  $(NETPBMLIBS) $(TIFFLIB_DIR)/libtiff.$(LIBTIFFSUFFIX)
 	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) -lm -L$(TIFFLIB_DIR) -ltiff \
 	  $(JPEGLD) $(CDEBUG)
 
@@ -136,41 +143,40 @@ pngtopnm pnmtopng: %: %.o $(NETPBMLIBS)
 	  -L$(PNGLIB_DIR) -lpng -lz -lm $(CDEBUG)
 
 jpegtopnm: %: %.o $(NETPBMLIBS)
-	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) $(JPEGLD) -lm $(CDEBUG)
+	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) $(JPEGLD)  $(CDEBUG)
 
 rletopnm pnmtorle: %: %.o $(NETPBMLIBS)
 	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) \
 	  -L$(URTLIB_DIR) -lrle $(CDEBUG)
 
-# Rule for objects.
-$(OBJECTS) $(LIBOBJECTS): %.o: %.c
-	$(CC) -c $(CFLAGS) $(INCLUDE) -o $@ $<
-
-$(MERGE_OBJECTS): %.o2: %.c
-	$(CC) -c $(CFLAGS) $(INCLUDE) "-Dmain=$*_main" -o $@ $<
-
 # And libraries.
 $(PBMDIR)/$(LIBPBM): FORCE
-	cd $(PBMDIR) ; make $(LIBPBM)
+	cd $(PBMDIR) ; $(MAKE) $(LIBPBM)
 $(PGMDIR)/$(LIBPGM): FORCE
-	cd $(PGMDIR) ; make $(LIBPGM)
+	cd $(PGMDIR) ; $(MAKE) $(LIBPGM)
 $(PPMDIR)/$(LIBPPM): FORCE
-	cd $(PPMDIR) ; make $(LIBPPM)
+	cd $(PPMDIR) ; $(MAKE) $(LIBPPM)
 $(TIFFDIR)/$(LIBTIFF): FORCE
-	cd $(TIFFDIR) ; make $(LIBTIFF)
+	cd $(TIFFDIR) ; $(MAKE) $(LIBTIFF)
 
 include $(SRCDIR)/Makefile.common
 
 .PHONY: install.bin
 install.bin: install.bin.common
 # backward compatibility: program used to be named pnmnoraw
-	ln -sf $(INSTALLBINARIES)/pnmtoplainpnm $(INSTALLBINARIES)/pnmnoraw
+	rm -f $(INSTALLBINARIES)/pnmnoraw
+	ln -s $(INSTALLBINARIES)/pnmtoplainpnm$(EXE) \
+	  $(INSTALLBINARIES)/pnmnoraw
+# backward compatibility: program used to be gemtopbm
+	rm -f $(INSTALLBINARIES)/gemtopbm
+	ln -s $(INSTALLBINARIES)/gemtopnm$(EXE) $(INSTALLBINARIES)/gemtopbm
 
 .PHONY: install.lib
 install.lib: install.lib.common
 
 .PHONY: clean
 clean:
-	-rm -f *.o *.o2 *.a *.so* *.cat *~ core *.core $(BINARIES) $(MERGENAME)
+	-rm -f *.o *.o2 *.a *.so* *.i *.s *.cat *~ core *.core \
+	$(BINARIES) $(MERGENAME)
 
 FORCE:

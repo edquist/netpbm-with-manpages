@@ -455,7 +455,7 @@ char *argv[];
   if (argn == argc - 2) {
     ifd = pm_openr(argv[argn]);
     outfile = argv[argn+1];
-    if (!(ofd = fopen(outfile,"w"))) {
+    if (!(ofd = fopen(outfile,"wb"))) {
       perror(outfile);
       exit(1);
     }

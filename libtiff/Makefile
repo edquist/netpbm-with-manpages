@@ -5,7 +5,7 @@ NULL=
 
 # For netpbm, we're going to forego all the code integrity options because 
 # the code imported from the libtiff generates too many warnings.
-CFLAGS = -O2 $(IPATH) $(CDEBUG)
+CFLAGS = $(CFLAGS_SHLIB) -O2 $(IPATH) $(CDEBUG)
 
 ifneq ($(JPEGHDR_DIR), NONE)
   IPATH+= -I$(JPEGHDR_DIR)
@@ -97,7 +97,8 @@ libtiff.a: ${OBJS}
 # We need the symbolic link in this directory so that programs in the
 # other netpbm source directories can compile against it.
 libtiff.so: libtiff.so.3.5.4
-	ln -sf $< $@
+	rm -f $@
+	ln -s $< $@
 libtiff.so.3.5.4: ${OBJS}
 	$(LD) $(LDSHLIB) -Wl,-soname,libtiff.so.3 -o $@ -lm ${OBJS}
 

@@ -235,7 +235,7 @@ char **argv;
       }
    else {
       strcpy(filename, pnmname);
-      if (!(fp = fopen(filename, "r"))) {
+      if (!(fp = fopen(filename, "rb"))) {
          fprintf(stderr, "%s: Cannot open %s for reading.\n",
 		 hdr.cmd, filename);
          exit(-1);

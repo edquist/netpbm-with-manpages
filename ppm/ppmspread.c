@@ -73,7 +73,7 @@ char *argv[];
 	/* set seed for random number generator */
 	/* get time of day to feed the random number generator */
 	timenow = time(NULL);
-	srandom(timenow);
+	srand(timenow);
 
 	/* start displacing pixels */
 	for (i = 0; i < rows; i++)
@@ -82,8 +82,8 @@ char *argv[];
 
 		for (j = 0; j < cols; j++)
 		{
-			xdis = (random() % (amount+1)) - ((amount+1) / 2);
-			ydis = (random() % (amount+1)) - ((amount+1) / 2);
+			xdis = (rand() % (amount+1)) - ((amount+1) / 2);
+			ydis = (rand() % (amount+1)) - ((amount+1) / 2);
 
 			xnew = j + xdis;
 			ynew = i + ydis;

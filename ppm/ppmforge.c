@@ -77,7 +77,7 @@
 /* Definition for obtaining random numbers. */
 
 #define nrand 4 		      /* Gauss() sample count */
-#define Cast(low, high) ((low)+(((high)-(low)) * ((random() & 0x7FFF) / arand)))
+#define Cast(low, high) ((low)+(((high)-(low)) * ((rand() & 0x7FFF) / arand)))
 
 /* Utility definition to get an  array's  element  count  (at  compile
    time).   For  example:  
@@ -239,7 +239,7 @@ static void initgauss(seed)
     arand = pow(2.0, 15.0) - 1.0;
     gaussadd = sqrt(3.0 * nrand);
     gaussfac = 2 * gaussadd / (nrand * arand);
-    srandom(seed);
+    srand(seed);
 }
 
 /*  GAUSS  --  Return a Gaussian random number.  As given in Peitgen
@@ -251,7 +251,7 @@ static double gauss()
     double sum = 0.0;
 
     for (i = 1; i <= nrand; i++) {
-	sum += (random() & 0x7FFF);
+	sum += (rand() & 0x7FFF);
     }
     return gaussfac * sum - gaussadd;
 }
@@ -281,7 +281,7 @@ static void spectralsynth(x, n, h)
 
     for (i = 0; i <= n / 2; i++) {
 	for (j = 0; j <= n / 2; j++) {
-	    phase = 2 * M_PI * ((random() & 0x7FFF) / arand);
+	    phase = 2 * M_PI * ((rand() & 0x7FFF) / arand);
 	    if (i != 0 || j != 0) {
 		rad = pow((double) (i * i + j * j), -(h + 1) / 2) * gauss();
 	    } else {
@@ -302,7 +302,7 @@ static void spectralsynth(x, n, h)
     Imag(a, n / 2, n / 2) = 0;
     for (i = 1; i <= n / 2 - 1; i++) {
 	for (j = 1; j <= n / 2 - 1; j++) {
-	    phase = 2 * M_PI * ((random() & 0x7FFF) / arand);
+	    phase = 2 * M_PI * ((rand() & 0x7FFF) / arand);
 	    rad = pow((double) (i * i + j * j), -(h + 1) / 2) * gauss();
 	    rcos = rad * cos(phase);
 	    rsin = rad * sin(phase);
@@ -323,10 +323,10 @@ static void spectralsynth(x, n, h)
 static void initseed()
 {
     int i = time((long *) 0) ^ 0xF37C;
-    V srandom(i);
+    V srand(i);
     for (i = 0; i < 7; i++)
-	V random();
-    rseed = random();
+	V rand();
+    rseed = rand();
 }
 
 /*  TEMPRGB  --  Calculate the relative R, G, and B components	for  a
@@ -366,7 +366,7 @@ static void temprgb(temp, r, g, b)
 static void etoile(pix)
   pixel *pix;
 {
-    if ((random() % 1000) < starfraction) {
+    if ((rand() % 1000) < starfraction) {
 #define StarQuality	0.5	      /* Brightness distribution exponent */
 #define StarIntensity	8	      /* Brightness scale factor */
 #define StarTintExp	0.5	      /* Tint distribution exponent */
@@ -392,7 +392,7 @@ static void etoile(pix)
 	} else {
 	    temp = 5500 + starcolour *
 			  pow(1 / (1 - Cast(0, 0.9999)), StarTintExp) *
-			      ((random() & 7) ? -1 : 1);
+			      ((rand() & 7) ? -1 : 1);
 	    /* Constrain temperature to a reasonable value: >= 2600K 
 	       (S Cephei/R Andromedae), <= 28,000 (Spica). */
 	    temp = max(2600, min(28000, temp));
@@ -457,7 +457,7 @@ static void genplanet(a, n)
 
 	/* Allow only 25% of random pictures to be crescents */
 
-	if (!hourspec && ((random() % 100) < 75)) {
+	if (!hourspec && ((rand() % 100) < 75)) {
 	    flipped = sunvec[Z] < 0 ? TRUE : FALSE;
 	    sunvec[Z] = abs(sunvec[Z]);
 	}

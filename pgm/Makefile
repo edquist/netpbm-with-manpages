@@ -2,13 +2,13 @@ SRCDIR = ..
 include $(SRCDIR)/Makefile.config
 
 LIBROOT = pgm
-LIBPGM = lib$(LIBROOT).so
+LIBPGM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
 MIN = 0
 
 PBMDIR = $(SRCDIR)/pbm
 INCLUDEPBM = -I$(PBMDIR)
-LIBPBM = libpbm.so
+LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
 INCLUDE = -I$(SRCDIR) $(INCLUDEPBM) -I$(SRCDIR)/shhopt
 
@@ -48,16 +48,9 @@ $(PORTBINARIES): %: %.o $(NETPBMLIBS)
 $(MATHBINARIES): %: %.o $(NETPBMLIBS)
 	$(LD) $(LDFLAGS) -o $@ $@.o -lm $(NETPBMLIBS) $(CDEBUG)
 
-# Rule for objects.
-$(OBJECTS) $(LIBOBJECTS): %.o: %.c
-	$(CC) -c $(CFLAGS) $(INCLUDE) -o $@ $<
-
-$(MERGE_OBJECTS): %.o2: %.c
-	$(CC) -c $(CFLAGS) $(INCLUDE) "-Dmain=$*_main" -o $@ $<
-
 # And libraries.
 $(PBMDIR)/$(LIBPBM): FORCE
-	cd $(PBMDIR) ; make $(LIBPBM)
+	cd $(PBMDIR) ; $(MAKE) $(LIBPBM)
 
 .PHONY: install.bin
 install.bin: install.bin.common

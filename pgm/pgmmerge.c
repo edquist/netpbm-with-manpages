@@ -38,7 +38,6 @@ again:
 
 #define TRY(s,m) { if ( strcmp( cp, s ) == 0 ) exit( m( argc, argv ) ); }
 
-    TRY("sbigtopgm", sbigtopgm_main);
     TRY("bioradtopgm", bioradtopgm_main);
     TRY("fstopgm", fstopgm_main);
     TRY("hipstopgm", hipstopgm_main);
@@ -60,6 +59,7 @@ again:
     TRY("pgmtolispm", pgmtolispm_main);
     TRY("psidtopgm", psidtopgm_main);
     TRY("rawtopgm", rawtopgm_main);
+    TRY("sbigtopgm", sbigtopgm_main);
     TRY("spottopgm", spottopgm_main);
 
     (void) fprintf(

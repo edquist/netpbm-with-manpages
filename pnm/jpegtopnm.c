@@ -461,7 +461,7 @@ main(int argc, char **argv) {
   if (cmdline.input_filename == NULL) 
       input_file = stdin;
   else {
-      if ((input_file = fopen(cmdline.input_filename, "r")) == NULL) 
+      if ((input_file = fopen(cmdline.input_filename, "rb")) == NULL) 
           pm_error("Can't open %s.  Errno=%s(%d).", 
                    cmdline.input_filename, strerror(errno), errno);
       free(cmdline.input_filename);

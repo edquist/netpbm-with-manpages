@@ -57,7 +57,7 @@ static void initseed ARGS((void));
 
 /* Definitions for obtaining random numbers. */
 
-#define Cast(low, high) ((low)+((high)-(low)) * ((random() & 0x7FFF) / arand))
+#define Cast(low, high) ((low)+((high)-(low)) * ((rand() & 0x7FFF) / arand))
 
 /*  Data types	*/
 
@@ -92,9 +92,9 @@ static void initseed()
     int i;
 
     i = time((long *) 0) * 0xF37C;
-    srandom(i);
+    srand(i);
     for (i = 0; i < 7; i++) {
-	V random();
+	V rand();
     }
 }
 
@@ -172,7 +172,7 @@ static void gencraters()
 
 	    /* Perturb the mean elevation by a small random factor. */
 
-	    x = (g >= 1) ? ((random() >> 8) & 3) - 1 : 0;
+	    x = (g >= 1) ? ((rand() >> 8) & 3) - 1 : 0;
 	    *Auxadr(cx, cy) = axelev + x;
 
 	    /* Jam repaint sizes to correct patch. */

@@ -129,7 +129,7 @@ main(const int argc, char ** argv) {
   if (cmdline.input_filename == NULL) 
     input_file = stdin;
   else {
-    if ((input_file = fopen(cmdline.input_filename, "r")) == NULL)
+    if ((input_file = fopen(cmdline.input_filename, "rb")) == NULL)
       pm_error("can't open %s.  Errno=%s(%d).\n", 
                cmdline.input_filename, strerror(errno), errno);
     free(cmdline.input_filename);
@@ -582,7 +582,7 @@ read_quant_tables (j_compress_ptr cinfo, char * filename,
   long val;
   unsigned int table[DCTSIZE2];
 
-  if ((fp = fopen(filename, "r")) == NULL) {
+  if ((fp = fopen(filename, "rb")) == NULL) {
     fprintf(stderr, "%s: Can't open table file %s\n", progname, filename);
     return FALSE;
   }
@@ -672,7 +672,7 @@ read_scan_script (j_compress_ptr cinfo, char * filename)
 #define MAX_SCANS  100		/* quite arbitrary limit */
   jpeg_scan_info scans[MAX_SCANS];
 
-  if ((fp = fopen(filename, "r")) == NULL) {
+  if ((fp = fopen(filename, "rb")) == NULL) {
     fprintf(stderr, "%s: Can't open scan definition file %s\n", 
             progname, filename);
     return FALSE;

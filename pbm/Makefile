@@ -8,33 +8,36 @@ INCLUDE = -I$(SRCDIR) -I$(SRCDIR)/shhopt
 
 # Shared library naming
 LIBROOT = pbm
-LIBPBM = lib$(LIBROOT).so
+LIBPBM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 0
+MIN = 1
 
-LIBLIBS = $(SRCDIR)/shhopt/libshhopt.a
+LIBLIBS = 
 NETPBMLIBS = $(LIBPBM)
 
 PORTBINARIES =	atktopbm brushtopbm cmuwmtopbm g3topbm \
-		icontopbm gemtopbm macptopbm mgrtopbm \
+		icontopbm macptopbm mdatopbm mgrtopbm \
 		pbmclean pbmlife pbmmake pbmmask pbmpscale \
 		pbmreduce pbmtext \
 		pbmto10x pbmto4425 pbmtoascii pbmtoatk \
 		pbmtobbnbg pbmtocmuwm \
 		pbmtoepsi pbmtoepson \
 		pbmtog3 pbmtogem pbmtogo pbmtoicon pbmtolj \
-		pbmtoln03 pbmtolps pbmtomacp pbmtomgr \
+		pbmtoln03 pbmtolps pbmtomacp pbmtomda pbmtomgr \
 		pbmtopi3 pbmtoplot pbmtoptx \
 		pbmtox10bm pbmtoxbm pbmtoybm pbmtozinc \
 		pbmupc pi3topbm pktopbm xbmtopbm ybmtopbm
-MATHBINARIES =	pbmtopk
+MATHBINARIES =	pbmpage pbmtopk
 BINARIES =	$(PORTBINARIES) $(MATHBINARIES)
 
 OBJECTS = $(patsubst %, %.o, $(BINARIES))
 
 MERGE_OBJECTS = $(patsubst %,%.o2, $(BINARIES))
 
-LIBOBJECTS = libpbm1.o libpbm2.o libpbm3.o libpbm4.o libpbm5.o
+# Library objects to be built and linked by Makefile.common:
+LIBOBJECTS = libpbm1.o libpbm2.o libpbm3.o libpbm4.o libpbm5.o 
+# Library objects to be linked but not built by Makefile.common:
+LIBOBJECTS_X = $(SRCDIR)/shhopt/shhopt.o
 
 MANUALS1 =	$(BINARIES)
 MANUALS3 =	libpbm
@@ -58,13 +61,6 @@ $(PORTBINARIES): %: %.o $(NETPBMLIBS)
 $(MATHBINARIES): %: %.o $(NETPBMLIBS)
 	$(LD) $(LDFLAGS) -o $@ $@.o -lm $(NETPBMLIBS) $(CDEBUG)
 
-# Rule for objects.
-$(OBJECTS) $(LIBOBJECTS): %.o: %.c
-	$(CC) -c $(CFLAGS) $(INCLUDE) -o $@ $<
-
-$(MERGE_OBJECTS): %.o2: %.c
-	$(CC) -c $(CFLAGS) $(INCLUDE) "-Dmain=$*_main" -o $@ $<
-
 .PHONY: install.bin
 install.bin: install.bin.common
 
@@ -73,10 +69,13 @@ install.lib: install.lib.common
 
 include $(SRCDIR)/Makefile.common
 
+# Don't use $(SRCDIR) in the target below because Makefile.dep doesn't !
 ../compile.h: 
 	$(MAKE) -C $(SRCDIR) compile.h
 
-../shhopt/libshhopt.a:
+$(SRCDIR)/shhopt/shhopt.o:
+	cd ../shhopt; $(MAKE) shhopt.o
+$(SRCDIR)/shhopt/libshhopt.a:
 	cd ../shhopt; $(MAKE) libshhopt.a
 
 .PHONY: clean

@@ -952,7 +952,7 @@ char* name;
 	struct font* font;
 	struct glyph* glyph;
 
-	if (!(fp = fopen(name, "r")))
+	if (!(fp = fopen(name, "rb")))
 		return 0;
 
 	expect("STARTFONT");

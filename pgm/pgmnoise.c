@@ -58,13 +58,13 @@ char *argv[];
 
 	/* get time of day to feed the random number generator */
 	timenow = time(NULL);
-	srandom(timenow);
+	srand(timenow);
 
 	/* create the (gray) noise */
 	for (i = 0; i < rows; i++)
 	{
 		for (j = 0; j < cols; j++)
-			destrow[j] = random() % PGM_MAXMAXVAL;
+			destrow[j] = rand() % PGM_MAXMAXVAL;
 
 		/* write out one line of graphic data */
 		pgm_writepgmrow(stdout, destrow, cols, PGM_MAXMAXVAL, 0);

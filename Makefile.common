@@ -8,15 +8,17 @@
 # The following variables must be set in any make file that uses these
 # rules:
 #
+# OBJECTS: .o files to be built from .c files with the standard rule.
 # LIBROOT: pbm, pgm, ppm, or pnm, whichever is the root of library names
 # for this build.
 # MAJ: major number of shared libraries
 # MIN: minor number of shared libraries
-# LIBOBJECTS: list of the object files that make up the library
-#
 #   The minor number in the filename corresponds to the point release of
 #   Netpbm at which the library last changed.  Do not change the major 
 #   number (and soname) unless the new library is not backward compatible.
+# LIBOBJECTS: list of the object files that make up the library, all of which
+#   are to be built with the standard rule for library objects.
+# LIBOBJECTS_X: same as LIBOBJECTS, but not built with standard rule
 # BINARIES: list of all the executables that need to be installed.
 # INSTALLBINARIES: directory where they need to be installed.
 # SCRIPTS: list of all the scripts that need to be installed
@@ -30,9 +32,15 @@
 # installed.
 # INSTALLLIBS: directory where they need to be installed.
 # MANCP: command to use to copy man pages where they belong.  Typically "cp".
+# INSTALL: command to use to copy files to where they belong
+# INSTALL_PERM_BIN: file permissions for installed binaries
+# INSTALL_PERM_LIB: ...same for libraries
+# INSTALL_PERM_HDR: ...same for headers
+# INSTALL_PERM_MAN: ...same for man pages
 # MERGENAME: name of the merged executable (e.g. pbmmerge).
 # MERGE_OBJECTS: list of object files that make up the merged executable,
-#   not counting the master object (e.g. pbmmerge.o)
+#   not counting the master object (e.g. pbmmerge.o).  All of these are to
+#   be built with the standard rule for merged objects.
 # NOMERGEBINARIES: list of executables that stand on their own even in a 
 #   "merge" build.
 # NETPBMLIBS: list of Netpbm libraries needed by the merged executable
@@ -40,10 +48,21 @@
 # LIBLIBS: list of Netpbm libraries needed by the Netpbm library being built.
 # CC: C compiler command for the merge main object
 # CFLAGS: C compiler general options for the merge main object
+# CFLAGS_SHLIB: Extra C compiler options for compiling a .o file that will
+#   be in a shared library.  (usually null or -fpic).
 # LD: linker command for the merged executable
 # LDFLAGS: linker options for the merged executable
 # INCLUDE: For the case of a "make dep" only, this is the list of header
 #   directories in which to resolve inclusions by C files.
+
+# Rule for objects.
+$(OBJECTS): %.o: %.c
+	$(CC) -c $(CFLAGS) $(INCLUDE) -o $@ $<
+$(LIBOBJECTS): %.o: %.c
+	$(CC) -c $(CFLAGS) $(CFLAGS_SHLIB) $(INCLUDE) -o $@ $<
+
+$(MERGE_OBJECTS): %.o2: %.c
+	$(CC) -c $(CFLAGS) $(INCLUDE) "-Dmain=$*_main" -o $@ $<
 
 $(MERGENAME).o: $(MERGENAME).c
 	$(CC) $(CFLAGS) -Wno-implicit -c -o $@ $<
@@ -56,33 +75,29 @@ $(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS)
 # may have been lack of symbolic capability), so I changed it.  -Bryan
 .PHONY: install.merge
 install.merge: $(MERGENAME) $(NOMERGEBINARIES) install.script
-	cd $(INSTALLBINARIES) ; rm -f $(BINARIES)
+	cd $(INSTALLBINARIES) ; rm -f $(BINARIES) $(MERGE_ALIASES)
 ifneq ($(MERGENAME)x,x)
-	cp $(MERGENAME) $(INSTALLBINARIES)
-	strip $(INSTALLBINARIES)/$(MERGENAME)
+	$(INSTALL) -s -m$(INSTALL_PERM_BIN) $(MERGENAME) $(INSTALLBINARIES)
 	cd $(INSTALLBINARIES) ; \
 	   for i in $(BINARIES) $(MERGE_ALIASES) ; \
-             do ln -s $(MERGENAME) $$i ; \
+             do ln -s $(MERGENAME)$(EXE) $$i ; \
              done
 endif
 ifneq ($(NOMERGEBINARIES)x,x)
-	cd $(INSTALLBINARIES) ; rm -f $(NOMERGEBINARIES)
-	cp $(NOMERGEBINARIES) $(INSTALLBINARIES)
-	cd $(INSTALLBINARIES) ; strip $(NOMERGEBINARIES)
+	$(INSTALL) -s -m$(INSTALL_PERM_BIN) \
+	  $(NOMERGEBINARIES) $(INSTALLBINARIES)
 endif
 
 .PHONY: install.bin.common
 install.bin.common: $(BINARIES) install.script
-	cd $(INSTALLBINARIES) ; rm -f $(BINARIES)
-	cp $(BINARIES) $(INSTALLBINARIES)
-	cd $(INSTALLBINARIES) ; strip $(BINARIES)
+# Note that on Cygwin, the executables are actually pbmmake.exe, etc.
+# Make and Install know that pbmmake.exe counts as pbmmake.
+	$(INSTALL) -s -m$(INSTALL_PERM_BIN) $(BINARIES) $(INSTALLBINARIES)
 
 .PHONY: install.script
 install.script: $(SCRIPTS)
 ifneq ($(SCRIPTS)x,x)
-	cd $(INSTALLSCRIPTS) ; rm -f $(SCRIPTS)
-	cp $(SCRIPTS) $(INSTALLSCRIPTS)
-	cd $(INSTALLSCRIPTS) ; chmod +x $(SCRIPTS)
+	$(INSTALL) -m$(INSTALL_PERM_BIN) $(SCRIPTS) $(INSTALLSCRIPTS)
 endif
 
 .PHONY: install.man
@@ -112,33 +127,43 @@ install.hdr:
 # compile programs that use the Netpbm libraries.  Alternatively, you may
 # prefer not to "install" them, but just to access the Netpbm source
 # directory when you compile your programs.
-	cd $(INSTALLHDRS) ; rm -f $(INTERFACE_HEADERS)
-	cp $(INTERFACE_HEADERS) $(INSTALLHDRS)
+	$(INSTALL) -m$(INSTALL_PERM_HDR) \
+	  $(INTERFACE_HEADERS) $(INSTALLHDRS)
 
 # The libxxx.so link is needed to link the executables.
 lib$(LIBROOT).so: lib$(LIBROOT).so.$(MAJ)
-	ln -sf $< $@
+	rm -f $@
+	ln -s $< $@
 # The libxxx.so.MAJ link is only needed to test the programs without
 # installing the libraries (in that case, you also need to direct the 
 # dynamic linker to the source directories, e.g. set LD_LIBRARY_PATH).
 lib$(LIBROOT).so.$(MAJ): lib$(LIBROOT).so.$(MAJ).$(MIN)
-	ln -sf $< $@
-lib$(LIBROOT).so.$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBLIBS)
+	rm -f $@
+	ln -s $< $@
+lib$(LIBROOT).so.$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS)
 	$(LD) $(LDSHLIB) -Wl,-soname,lib$(LIBROOT).so.$(MAJ) -o $@ \
-          $(LIBOBJECTS) $(LIBLIBS) -lc
+          $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) -lc
 
-lib$(LIBROOT).a: $(LIBOBJECTS)
+# Static library.  Unused by default, but with a small change to make files...
+lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)
 	-rm -f $@
-	ar rc $@ $(LIBOBJECTS)
+	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
 	-ranlib $@
 
 
 .PHONY: install.lib.common
+ifeq ($(NETPBMLIBSUFFIX),so)
+# install a shared library
 install.lib.common: lib$(LIBROOT).so.$(MAJ).$(MIN) 
 	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so.$(MAJ).*
-	cp $< $(INSTALLLIBS)
-	cd $(INSTALLLIBS) ; ln -sf $< lib$(LIBROOT).so
-	cd $(INSTALLLIBS) ; ln -sf $< lib$(LIBROOT).so.$(MAJ)
+	$(INSTALL) -m$(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
+	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so; ln -s $< lib$(LIBROOT).so
+	cd $(INSTALLLIBS) ; rm -f; ln -s $< lib$(LIBROOT).so.$(MAJ)
+else
+# install a static library
+install.lib.common: lib$(LIBROOT).a
+	$(INSTALL) -m$(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
+endif
 
 .PHONY: dep
 dep Makefile.depend:

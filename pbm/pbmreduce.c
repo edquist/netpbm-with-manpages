@@ -97,9 +97,9 @@ main( argc, argv )
         if ( thiserr == 0 || nexterr == 0 )
           pm_error( "out of memory" );
 
-        srandom( (int) ( time( 0 ) ^ getpid( ) ) );
+        srand( (int) ( time( 0 ) ^ getpid( ) ) );
         for ( col = 0; col < newcols + 2; ++col )
-          thiserr[col] = ( random( ) % SCALE - HALFSCALE ) / 4;
+          thiserr[col] = ( rand( ) % SCALE - HALFSCALE ) / 4;
 	    /* (random errors in [-SCALE/8 .. SCALE/8]) */
 	} else {
         /* These variables are meaningless in this case, and the values

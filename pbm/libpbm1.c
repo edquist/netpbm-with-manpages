@@ -287,9 +287,6 @@ pm_init( argcP, argv )
 #ifdef PBMPLUS_BROKENPUTC2
             pm_message( "PBMPLUS_BROKENPUTC2 defined" );
 #endif /*PBMPLUS_BROKENPUTC2*/
-#ifdef PGM_BIGGRAYS
-            pm_message( "PGM_BIGGRAYS defined" );
-#endif /*PGM_BIGGRAYS*/
 #ifdef PPM_PACKCOLORS
             pm_message( "PPM_PACKCOLORS defined" );
 #endif /*PPM_PACKCOLORS*/
@@ -320,6 +317,15 @@ pm_init( argcP, argv )
             argv[i - 1] = argv[i];
         --(*argcP);
         }
+/* Set the stdin and stdout mode to binary.  This means nothing on Unix,
+   but matters on cygwin.
+*/
+#ifdef O_BINARY
+#ifdef HAVE_SETMODE
+    setmode(0,O_BINARY);  /* Standard Input */
+    setmode(1,O_BINARY);  /* Standard Output */
+#endif /* HAVE_SETMODE */
+#endif /* O_BINARY */
     }
 
 void
@@ -600,15 +606,11 @@ pm_openr( name )
         f = stdin;
     else
         {
-#ifdef MSDOS
-        f = fopen( name, "rb" );
-#else /*MSDOS*/
 #ifndef VMS
-  	f = fopen( name, "r" );
+  	f = fopen( name, "rb" );
 #else
 	f = fopen ( name, "r", "ctx=stm" );
 #endif
-#endif /*MSDOS*/
         if ( f == NULL )
             {
             pm_perror( name );
@@ -624,15 +626,11 @@ pm_openw( name )
     {
     FILE* f;
 
-#ifdef MSDOS
-    f = fopen( name, "wb" );
-#else /*MSDOS*/
 #ifndef VMS
-    f = fopen( name, "w" );
+    f = fopen( name, "wb" );
 #else
     f = fopen ( name, "w", "mbc=32", "mbf=2" );  /* set buffer factors */
 #endif
-#endif /*MSDOS*/
     if ( f == NULL )
         {
         pm_perror( name );

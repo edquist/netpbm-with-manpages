@@ -30,7 +30,7 @@
 SRCDIR = .
 include $(SRCDIR)/Makefile.config
 
-SUBDIRS =	pbm pgm ppm pnm ppmtompeg
+SUBDIRS =	pbm pgm ppm pnm ppmtompeg pbmtoppa
 
 # Note that the Tiff library, from the libtiff subdirectory, only gets built
 # if you specify the homegrown libtiff as $(TIFFLIB), in which case it is
@@ -68,21 +68,21 @@ merge:  compile.h
 
 .PHONY: install.bin
 install.bin:
-	-mkdir -p $(INSTALLBINARIES)
+	$(INSTALL) -d -mu=rwx,go=rx $(INSTALLBINARIES)
 	for i in $(SUBDIRS) ; do \
 	    ( echo install.bin.$$i ; cd $$i ; $(MAKE) install.bin ); \
 	done
 
 .PHONY: install-merge
 install.merge:
-	-mkdir -p $(INSTALLBINARIES)
+	$(INSTALL) -d -mu=rwx,go=rx $(INSTALLBINARIES)
 	for i in $(SUBDIRS) ; do \
 	    ( echo install.merge.$$i ; cd $$i ; $(MAKE) install.merge ); \
 	done
 
 .PHONY: install.lib
 install.lib:
-	-mkdir -p $(INSTALLLIBS)
+	$(INSTALL) -d -mu=rwx,go=rx $(INSTALLLIBS)
 	for i in $(SUBDIRS) ; do \
 	    ( echo install.lib.$$i ; cd $$i ; $(MAKE) install.lib ); \
 	done
@@ -93,9 +93,8 @@ endif
 
 .PHONY: install.man
 install.man:
-	-mkdir -p $(INSTALLMANUALS1)
-	-mkdir -p $(INSTALLMANUALS3)
-	-mkdir -p $(INSTALLMANUALS5)
+	$(INSTALL) -d -mu=rwx,go=rx \
+	    $(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5)
 	for i in $(SUBDIRS) ; do \
 	    ( echo install.man.$$i ; cd $$i ; $(MAKE) install.man ); \
 	done

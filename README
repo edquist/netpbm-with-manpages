@@ -1,5 +1,5 @@
                            N E T P B M
-                           Release 9.0
+                           Release 9.1
 
 Netpbm is a toolkit for conversion of images between a variety of
 different formats, as well as to allow a few basic image operations.
@@ -48,13 +48,8 @@ Netpbm maintainer.
 DISTRIBUTION
 ------------
 
-You'll find the latest release of Netpbm at metalab.unc.edu, in the
-FTP directory /pub/Linux/apps/graphics/convert.  Don't let the
-directory name fool you -- There are no Netpbm releases specific to
-Linux.  If you have a problem with a recently released version, also
-check /pub/Linux/incoming, because it might have been followed
-immediately by a fixed release, which isn't yet installed in the
-regular directory.
+You'll find the latest release of Netpbm at
+<http://download.sourceforge.net/netpbm/>.
 
 
 PREREQUISITES
@@ -82,7 +77,8 @@ http://www.libtiff.org.
 To build ppmtojpeg or jpegtoppm, you need the JPEG/JFIF library from
 the Independent JPEG Group (IJG).  You can get it at
 ftp://ftp.uu.net/graphics/jpeg.  See http://www.ijg.org for more
-information.
+information.  You need Release 6 or better.  With Release 5, you get
+Netpbm build fails with undefined jpeg symbols.
 
 If you want the tiff programs to be able to deal with JPEG-compressed
 tiff files, you need the jpeg library (above).  If you don't have the
@@ -132,6 +128,10 @@ that are part of Netpbm.  'make install' copies them into place, but that
 may not be enough.  If you get mysterious "file not found" kinds of 
 errors and are not an expert with shared libraries, see the section
 "SHARED LIBRARIES" below.
+
+You may want to append the contents of the file 'magic' to your 'file'
+database (typically /etc/magic).  This allows the 'file' program to recognize
+a bunch of file formats, including the Netpbm formats.
 
 If you want to install manually, you can use
 
@@ -269,6 +269,8 @@ options.
     ppmtogif      convert portable pixmap to GIF
     pnmtopng      convert portable anymap to Portable Network Graphics
     pngtopnm      convert Portable Network Graphics to portable anymap.
+    pbmtomda      convert from PBM to Microdesign (for Amstrad PCWs)
+    mdatopbm      convert from Microdesign (for Amstrad PCWs) to PBM
     atktopbm      convert Andrew Toolkit raster object to portable bitmap
     pbmtoatk      convert portable bitmap to Andrew Toolkit raster object
     brushtopbm    convert Xerox doodle brushes to portable bitmap
@@ -277,7 +279,7 @@ options.
     pbmtog3       convert portable bitmap to Group 3 FAX
     icontopbm     convert Sun icon to portable bitmap
     pbmtoicon     convert portable bitmap to Sun icon
-    gemtopbm      convert GEM .img format to portable bitmap
+    gemtopnm      convert GEM .img format to portable bitmap or pixmap
     macptopbm     convert MacPaint to portable bitmap
     pbmtomacp     convert portable bitmap to MacPaint
     mgrtopbm      convert MGR format to portable bitmap
@@ -378,6 +380,7 @@ options.
     pbmtext       render text into a portable bitmap image
     pbmupc        create a Universal Product Code portable bitmap image
     ppmcie        generate a CIE color map image
+    pbmpage       create a printer test pattern page.
 
 
   IMAGE EDITORS
@@ -421,6 +424,7 @@ options.
     ppmspread     move pixels of PPM image a random amount
     pbmlife       apply Conway's rules of Life to a portable bitmap image
     ppmdist       map colors to high contrast grayscales arbitrarily
+    ppmntsc       adjust colors so they are legal for NTSC or PAL television
 
 
   IMAGE ANALYZERS
@@ -441,7 +445,8 @@ options.
     ppmforge      fractal forgeries of clouds, planets, and starry skies
     pnmindex      build a visual index of a bunch of anymaps
     pgmkernel     generate a convolution kernel
-
+    ppmtv         Make an image lined so it looks like an old TV
+    
 
 
   UNCATALOGUED AS YET
@@ -461,7 +466,6 @@ options.
     pnmtosir
     ppm3d
     ppmflash
-    ppmntsc
     ppmqvga
     ppmtomitsu
     ppmtopjxl
@@ -559,6 +563,12 @@ directly on non-Netpbm format images, so they aren't included in the
 Netpbm package.  However, you can use them with any image format by
 using the Netpbm format converters.
 
+
+pnm2ppa converts to HP's "Winprinter" format (for HP 710, 720, 820,
+1000, etc).  It is a superset of Netpbm's pbmtoppa and handles,
+notably, color.  However, it is more of a printer driver than a
+Netpbm-style primitive graphics building block.  See
+<http://sourceforge.net/project/?group_id=1322>.
 
 
 HISTORY

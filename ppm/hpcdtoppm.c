@@ -408,7 +408,7 @@ main(argc,argv)
 
 
 
-  if(!(fin=fopen(pcdname,"r"))) error(E_READ);
+  if(!(fin=fopen(pcdname,"rb"))) error(E_READ);
 
   if(do_info || (turn==T_AUTO)) 
    { SEEK(1);
@@ -458,7 +458,7 @@ main(argc,argv)
 
                    if(!ppmname) fout=stdout;
                    else
-                    {if (!(fout=fopen(ppmname,"w"))) error(E_WRITE);
+                    {if (!(fout=fopen(ppmname,"wb"))) error(E_WRITE);
 		    }
                    writepicture(w,h,&Luma,&Chroma1,&Chroma2,turn);
 
@@ -489,7 +489,7 @@ main(argc,argv)
 
                    if(!ppmname) fout=stdout;
                    else
-                    {if (!(fout=fopen(ppmname,"w"))) error(E_WRITE);
+                    {if (!(fout=fopen(ppmname,"wb"))) error(E_WRITE);
 		    }
                    writepicture(w,h,&Luma,&Chroma1,&Chroma2,turn);
 
@@ -531,7 +531,7 @@ main(argc,argv)
 
                    if(!ppmname) fout=stdout;
                    else
-                    {if (!(fout=fopen(ppmname,"w"))) error(E_WRITE);
+                    {if (!(fout=fopen(ppmname,"wb"))) error(E_WRITE);
 		    }
                    writepicture(w,h,&Luma,&Chroma1,&Chroma2,turn);
 
@@ -582,7 +582,7 @@ main(argc,argv)
 
                    if(!ppmname) fout=stdout;
                    else
-                    {if (!(fout=fopen(ppmname,"w"))) error(E_WRITE);
+                    {if (!(fout=fopen(ppmname,"wb"))) error(E_WRITE);
 		    }
                    writepicture(w,h,&Luma,&Chroma1,&Chroma2,turn);
 
@@ -622,7 +622,7 @@ main(argc,argv)
 
                    if(!ppmname) fout=stdout;
                    else
-                    {if (!(fout=fopen(ppmname,"w"))) error(E_WRITE);
+                    {if (!(fout=fopen(ppmname,"wb"))) error(E_WRITE);
 		    }
                    writepicture(w,h,&Luma,&Chroma1,&Chroma2,turn);
 
@@ -650,7 +650,7 @@ main(argc,argv)
 		       /* Now Luma holds red, Chroma1 hold green, Chroma2 holds blue */
     
                        sprintf(nbuf,"%s%04d",ppmname,bildnr+1);
-		       if (!(fout=fopen(nbuf,"w"))) error(E_WRITE);
+		       if (!(fout=fopen(nbuf,"wb"))) error(E_WRITE);
 		       writepicture(w,h,&Luma,&Chroma1,&Chroma2,turn);
 		     }
                    break;

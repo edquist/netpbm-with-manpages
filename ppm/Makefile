@@ -2,15 +2,15 @@ SRCDIR = ..
 include $(SRCDIR)/Makefile.config
 
 LIBROOT = ppm
-LIBPPM = lib$(LIBROOT).so
+LIBPPM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 0
+MIN = 1
 
 PGMDIR = $(SRCDIR)/pgm
-LIBPGM = libpgm.so
+LIBPGM = libpgm.$(NETPBMLIBSUFFIX)
 
 PBMDIR = $(SRCDIR)/pbm
-LIBPBM = libpbm.so
+LIBPBM = libpbm.$(NETPBMLIBSUFFIX)
 
 INCLUDE= -I$(SRCDIR) -I$(PGMDIR) -I$(PBMDIR) -I$(SRCDIR)/shhopt
 
@@ -27,13 +27,12 @@ PORTBINARIES =	bmptoppm eyuvtoppm gouldtoppm hpcdtoppm ilbmtoppm imgtoppm \
 		ppm3d ppmbrighten ppmchange ppmcolormask \
 		ppmdim ppmdist ppmdither \
 		ppmflash ppmhist ppmmake ppmmix ppmnorm \
-		ppmntsc ppmquant ppmrelief ppmshift ppmspread \
-		ppmtoacad \
+		ppmquant ppmrelief ppmshift ppmspread ppmtoacad \
 		ppmtobmp ppmtoeyuv ppmtogif ppmtoicr ppmtoilbm ppmtomitsu \
 		ppmtopcx ppmtopgm ppmtopi1 ppmtopict ppmtopj \
 		ppmtopjxl ppmtopuzz ppmtorgb3 ppmtosixel \
 		ppmtotga ppmtouil ppmtoxpm ppmtoyuv \
-		ppmtoyuvsplit \
+		ppmtoyuvsplit ppmtv \
 		qrttoppm rawtoppm rgb3toppm sldtoppm spctoppm \
 		sputoppm tgatoppm ximtoppm xpmtoppm xvminitoppm \
 		yuvtoppm yuvsplittoppm
@@ -47,7 +46,7 @@ ifneq ($(JPEGLIB_DIR), NONE)
   endif
 endif
 
-MATHBINARIES = ppmcie ppmforge ppmlabel ppmpat ppmqvga ppmtomap
+MATHBINARIES = ppmcie ppmforge ppmlabel ppmntsc ppmpat ppmqvga ppmtomap
 BINARIES = $(PORTBINARIES) $(NOMERGEBINARIES) $(MATHBINARIES)
 SCRIPTS = ppmquantall ppmshadow ppmfade
 
@@ -84,18 +83,11 @@ ppmtojpeg: %: %.o $(NETPBMLIBS)
 	$(LD) $(LDFLAGS) -o $@ $@.o $(NETPBMLIBS) \
 	  -L$(JPEGLIB_DIR) -ljpeg $(CDEBUG)
 
-# Rule for objects.
-$(OBJECTS) $(LIBOBJECTS): %.o: %.c
-	$(CC) -c $(CFLAGS) $(INCLUDE) -o $@ $<
-
-$(MERGE_OBJECTS): %.o2: %.c
-	$(CC) -c $(CFLAGS) $(INCLUDE) "-Dmain=$*_main" -o $@ $<
-
 # And libraries.
 $(PBMDIR)/$(LIBPBM): FORCE
-	cd $(PBMDIR) ; make $(LIBPBM)
+	cd $(PBMDIR) ; $(MAKE) $(LIBPBM)
 $(PGMDIR)/$(LIBPGM): FORCE
-	cd $(PGMDIR) ; make $(LIBPGM)
+	cd $(PGMDIR) ; $(MAKE) $(LIBPGM)
 
 .PHONY: install.bin
 install.bin: install.bin.common

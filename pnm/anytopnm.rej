@@ -1,0 +1,18 @@
+***************
+*** 180,185 ****
+  	    *.ybm | *.ybm.* | *.face | *.face.* )
+  	    ybmtopbm "$file"
+  	    ;;
+  	    * )
+  	    echo "$0: unknown file type" 1>&2
+  	    exit 1
+--- 185,193 ----
+  	    *.ybm | *.ybm.* | *.face | *.face.* )
+  	    ybmtopbm "$file"
+  	    ;;
++             *.mda | *.mdp )
++             mdatopbm -d -- "$file"
++             ;;
+  	    * )
+  	    echo "$0: unknown file type" 1>&2
+  	    exit 1

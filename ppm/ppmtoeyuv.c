@@ -104,7 +104,7 @@ main(int argc, char **argv)
 
     if (input_filename == NULL) input_file = stdin;
     else {
-        input_file = fopen(input_filename, "r");
+        input_file = fopen(input_filename, "rb");
         if (input_file == NULL) {
             fprintf(stderr, 
                     "ppmtoeyuv: Cannot open input file '%s'.\n", 

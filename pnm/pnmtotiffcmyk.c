@@ -57,9 +57,11 @@ Software copyrights will soon need family trees... :-)
 
 #include "pnm.h"
 #include <math.h>
-#ifdef __osf__
+/* float.h used to be included only if __osf__ was defined.  On some
+   platforms, float.h is also included automatically by math.h.  But at
+   least on Solaris, it isn't.  00.04.25.
+*/
 #include <float.h>
-#endif
 #include <limits.h>
 #include <fcntl.h>
 #include <tiffio.h>

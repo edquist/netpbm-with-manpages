@@ -94,6 +94,11 @@ tmpfiles=""
         break
         ;;
 
+	*MicroDesign* )
+	mdatopbm -d -- "$file"
+	break
+	;;
+
 	* )
 	# Can't figure out the file type from the magic number,
 	# try the extension.
@@ -185,7 +190,9 @@ tmpfiles=""
             ;;
             *.png | *.PNG )
             pngtopnm "$file"
-            break
+            ;;
+            *.mda | *.mdp )
+            mdatopbm -d -- "$file"
             ;;
 	    * )
 	    echo "$0: unknown file type" 1>&2

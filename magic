@@ -33,3 +33,9 @@
 >4	string		\013			MGI Type 11
 >4	string		\021			MGI Type 17
 0       string		\1\332			SGI image file
+0       string  .MDA    MicroDesign data
+>21     byte    48      version 2
+>21     byte    51      version 3
+0       string  .MDP    MicroDesign page data
+>21     byte    48      version 2
+>21     byte    51      version 3

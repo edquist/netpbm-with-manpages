@@ -926,7 +926,7 @@ Opcode_9A(version)
 int version;
 {
 #ifdef DUMP
-	FILE *fp = fopen("data", "w");
+	FILE *fp = fopen("data", "wb");
 	int ch;
 	if (fp == NULL) exit(1);
 	while ((ch = fgetc(ifp)) != EOF) fputc(ch, fp);
@@ -1468,7 +1468,7 @@ int mode;
                 char ami_tmpfile[L_tmpnam];
                 int ami_result;
                 tmpnam(ami_tmpfile);
-                if (!(pnmscale = fopen(ami_tmpfile, "w")))
+                if (!(pnmscale = fopen(ami_tmpfile, "wb")))
                         pm_error("cannot create temporary file '%s'", ami_tmpfile);
 #else /* AMIGA or VMS */
 		sprintf(command, "pnmscale -xsize %d -ysize %d > %s",
@@ -3254,7 +3254,7 @@ char* dirfile;
 	char* arg[5], line[1024];
 	struct fontinfo* fontinfo;
 
-	if (!(fp = fopen(dirfile, "r")))
+	if (!(fp = fopen(dirfile, "rb")))
 		return -1;
 	
 	nfont = 0;

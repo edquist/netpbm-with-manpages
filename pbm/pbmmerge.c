@@ -43,13 +43,14 @@ again:
     TRY( "cmuwmtopbm", cmuwmtopbm_main );
     TRY( "g3topbm", g3topbm_main );
     TRY( "icontopbm", icontopbm_main );
-    TRY( "gemtopbm", gemtopbm_main );
     TRY( "macptopbm", macptopbm_main );
+    TRY( "mdatopbm", mdatopbm_main );
     TRY( "mgrtopbm", mgrtopbm_main );
     TRY( "pbmclean", pbmclean_main );
     TRY( "pbmlife", pbmlife_main );
     TRY( "pbmmake", pbmmake_main );
     TRY( "pbmmask", pbmmask_main );
+    TRY( "pbmpage", pbmpage_main );
     TRY( "pbmpscale", pbmpscale_main );
     TRY( "pbmreduce", pbmreduce_main );
     TRY( "pbmtext", pbmtext_main );
@@ -69,6 +70,7 @@ again:
     TRY( "pbmtoln03", pbmtoln03_main );
     TRY( "pbmtolps", pbmtolps_main );
     TRY( "pbmtomacp", pbmtomacp_main );
+    TRY( "pbmtomda", pbmtomda_main );
     TRY( "pbmtomgr", pbmtomgr_main );
     TRY( "pbmtopi3", pbmtopi3_main );
     TRY( "pbmtopk", pbmtopk_main );

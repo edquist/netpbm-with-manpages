@@ -199,12 +199,12 @@ main( argc, argv )
 	nextgerr = (long*) pm_allocrow( cols + 2, sizeof(long) );
 	thisberr = (long*) pm_allocrow( cols + 2, sizeof(long) );
 	nextberr = (long*) pm_allocrow( cols + 2, sizeof(long) );
-	srandom( (int) ( time( 0 ) ^ getpid( ) ) );
+	srand( (int) ( time( 0 ) ^ getpid( ) ) );
 	for ( col = 0; col < cols + 2; ++col )
 	    {
-	    thisrerr[col] = random( ) % ( FS_SCALE * 2 ) - FS_SCALE;
-	    thisgerr[col] = random( ) % ( FS_SCALE * 2 ) - FS_SCALE;
-	    thisberr[col] = random( ) % ( FS_SCALE * 2 ) - FS_SCALE;
+	    thisrerr[col] = rand( ) % ( FS_SCALE * 2 ) - FS_SCALE;
+	    thisgerr[col] = rand( ) % ( FS_SCALE * 2 ) - FS_SCALE;
+	    thisberr[col] = rand( ) % ( FS_SCALE * 2 ) - FS_SCALE;
 	    /* (random errors in [-1 .. 1]) */
 	    }
 	fs_direction = 1;

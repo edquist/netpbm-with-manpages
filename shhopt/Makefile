@@ -1,3 +1,6 @@
+SRCDIR = ..
+include $(SRCDIR)/Makefile.config
+
 # $Id: Makefile,v 1.10 2000/03/10 08:45:19 sverrehu Exp $
 DIST		= shhopt
 VERMAJ		= 1
@@ -33,7 +36,7 @@ OPTIM		= -O2
 INCDIR		= -I.
 
 #CCOPT		= -s -Wall $(OPTIM) $(INCDIR)
-CCOPT		= $(CFLAGS) $(INCDIR)
+CCOPT		= $(CFLAGS) $(CFLAGS_SHLIB) $(INCDIR)
 
 # Object files to store in the library
 LIBOBJS		= shhopt.o
@@ -74,7 +77,7 @@ ifeq ($(SHARED),1)
 endif
 
 clean:
-	rm -f *.o core *~ depend $(TARGETS)
+	rm -f *.o *.i *.s core *~ depend $(TARGETS)
 
 chmod:
 	chmod a+r *

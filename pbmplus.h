@@ -16,6 +16,7 @@
 #include <sys/types.h>
 #include <ctype.h>
 #include <stdio.h>
+
 #ifdef VMS
 #include <perror.h>
 #include <errno.h>
@@ -45,12 +46,15 @@
 ** If you don't have such a file, comment this out and use the alternative
 ** hex and decimal forms to specify colors (see ppm/pgmtoppm.1 for details).
 */
-#ifndef RGB_DB
-#define RGB_DB "/usr/lib/X11/rgb"
-/*#define RGB_DB "/usr/openwin/lib/rgb.txt"*/
+/* There was some evidence before Netpbm 9.1 that the rgb database macros
+   might be already set right now.  I couldn't figure out how, so I changed
+   their meanings and they are now set unconditionally.  -Bryan 00.05.03.
+*/
+#define RGB_DB1 "/usr/lib/X11/rgb.txt"
+#define RGB_DB2 "/usr/openwin/lib/rgb.txt"
 #ifdef VMS
-#define RGB_DB "PBMplus_Dir:RGB.TXT"
-#endif
+#define RGB_DB1 "PBMplus_Dir:RGB.TXT"
+#define RGB_DB2 "PBMplus_Dir:RGB.TXT"
 #endif
 
 /* CONFIGURE: If you want to enable writing "raw" files, set this option.
@@ -61,14 +65,6 @@
 ** Note that reading "raw" files works whether writing is enabled or not.
 */
 #define PBMPLUS_RAWBITS
-
-/* CONFIGURE: PGM can store gray values as either bytes or shorts.  For most
-** applications, bytes will be big enough, and the memory savings can be
-** substantial.  However, if you need more than 8 bits of grayscale resolution,
-** then define this symbol. Unless your computer is very slow or you are short
-** of memory, there is no reason why you should not set this symbol.
-*/
-/* #define PGM_BIGGRAYS */
 
 /* CONFIGURE: Normally, PPM handles a pixel as a struct of three grays.
 ** If grays are stored in bytes, that's 24 bits per color pixel; if
@@ -93,8 +89,20 @@
 #if ( defined(SYSV) || defined(AMIGA) )
 
 #include <string.h>
+/* Before Netpbm 9.1, rand and srand were macros for random and
+   srandom here.  This caused a failure on a SunOS 5.6 system, which
+   is SYSV, but has both rand and random declared (with different
+   return types).  The macro caused the prototype for random to be a
+   second prototype for rand.  Before 9.1, Netpbm programs called
+   random() and on a SVID system, that was really a call to rand().
+   We assume all modern systems have rand() itself, so now Netpbm
+   always calls rand() and if we find a platform that doesn't have
+   rand(), we will add something here for that platform.  -Bryan 00.04.26
 #define random rand
 #define srandom(s) srand(s)
+extern void srand();
+extern int rand();
+*/
 #ifndef __SASC
 #define index(s,c) strchr(s,c)
 #define rindex(s,c) strrchr(s,c)
@@ -102,8 +110,6 @@
 #define bzero(dst,len) memset(dst,0,len)
 #define bcopy(src,dst,len) memcpy(dst,src,len)
 #define bcmp memcmp
-extern void srand();
-extern int rand();
 #endif /* _DCC */
 #endif /* __SASC */
 
@@ -171,15 +177,11 @@ extern int write();
 */
 /* #define NEED_STRSTR */
 
-/* CONFIGURE: If you don't want a fixed path to an X11 color name file
-** compiled into PBMPlus, set this option.  Now RGB_DB (see Makefile)
-** defines the name of an environment-variable that holds the complete
-** path and name of this file.
+/* CONFIGURE: This is the name of an environment variable that tells
+** where the color names database is.  If the environment variable isn't
+** set, Netpbm tries the hardcoded defaults set above.
 */
-/* #define A_RGBENV */
-#ifdef A_RGBENV
-#define RGB_DB "RGBDEF"    /* name of env-var */
-#endif /* A_RGBENV */
+#define RGBENV "RGBDEF"    /* name of env-var */
 
 /* CONFIGURE: Set this option if your compiler uses strerror(errno)
 ** instead of sys_errlist[errno] for error messages.
@@ -193,12 +195,22 @@ extern int write();
 */
 /* #define A_FRAGARRAY */
 
+/* CONFIGURE: If your system has the setmode() function, set HAVE_SETMODE.
+** If you do, and also the O_BINARY file mode, pm_init() will set the mode
+** of stdin and stdout to binary for all Netpbm programs.
+*/
+/* #define HAVE_SETMODE */
+
 /*
 ** Some special things for the Amiga.
 */
 
 /* End of configurable definitions. */
 
+#ifndef TRUE
+#define TRUE 1
+#define FALSE 0
+#endif
 
 #ifdef AMIGA
 #include <clib/exec_protos.h>

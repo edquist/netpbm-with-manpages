@@ -88,7 +88,7 @@
 
 int parallelTestFrames = 10;
 int parallelTimeChunks = 60;
-char *IOhostName;
+const char *IOhostName;
 int ioPortNumber;
 int combinePortNumber;
 int decodePortNumber;
@@ -118,7 +118,7 @@ SetIOConvert(separate)
 
 
 void
-SetParallelPerfect()
+SetParallelPerfect(boolean val)
 {
     /* do nothing -- this may be called during non-parallel execution */
 }
