@@ -28,6 +28,10 @@ pnmscale - scale a portable anymap
 .B pnmscale -xysize
 .I x y
 .RI [ pnmfile ]
+.br
+.B pnmscale \-pixels
+.I n
+.RI [ pnmfile ]
 .SH DESCRIPTION
 Reads a portable anymap as input.
 Scales it by the specified factor or factors and produces a portable
@@ -46,10 +50,15 @@ will not be scaled.
 .PP
 You can specify different sizes or scales for each axis.
 .PP
-Or, you can use the special
+You can use the special
 .B -xysize
 flag, which fits the image into
 the specified size without changing the aspect ratio.
+.PP
+Or, you can use the
+.B \-pixels
+flag, which fits the image into the specified number of
+pixels without changing the aspect ratio.
 .PP
 All flags can be abbreviated to their shortest unique prefix.
 .PP

@@ -1,13 +1,14 @@
-.TH gemtopbm 1 "3 December 1988"
+.TH gemtopbm 1 "11 Jul 1992"
 .IX gemtopbm
 .SH NAME
 gemtopbm - convert a GEM .img file into a portable bitmap
 .SH SYNOPSIS
 .B gemtopbm
 .RB [ -d ]
-.I gemfile
+.I [ gemfile ]
 .SH DESCRIPTION
 Reads a GEM .img file as input.
+Reads from stdin if input file is omitted.
 .IX GEM
 Produces a portable bitmap as output.
 .SH OPTIONS
@@ -15,8 +16,7 @@ Produces a portable bitmap as output.
 .B -d
 Produce output describing the contents of the .img file.
 .SH BUGS
-Does not support file containing more than one plane.
-Can't read from standard input.
+Does not support files containing more than one plane.
 .SH "SEE ALSO"
 pbmtogem(1), pbm(5)
 .SH AUTHOR
@@ -26,3 +26,4 @@ Copyright (C) 1988 Diomidis D. Spinellis (dds@cc.ic.ac.uk).
 .\" provided that the above copyright notice appear in all copies and that
 .\" both that copyright notice and this permission notice appear in
 .\" supporting documentation.
+

@@ -5,6 +5,10 @@ pnmcrop - crop a portable anymap
 .SH SYNOPSIS
 .B pnmcrop
 .RB [ -white | -black ]
+.RB [ -left ]
+.RB [ -right ]
+.RB [ -top ]
+.RB [ -bottom ]
 .RI [ pnmfile ]
 .SH DESCRIPTION
 Reads a portable anymap as input.
@@ -19,6 +23,13 @@ You can override the default with the
 and
 .B -black
 flags.
+.PP
+The options
+.B -left, -right, -top
+and
+.B -bottom
+restrict cropping to the sides specified. The default is to crop all sides of
+the image.
 .PP
 All flags can be abbreviated to their shortest unique prefix.
 .SH "SEE ALSO"
