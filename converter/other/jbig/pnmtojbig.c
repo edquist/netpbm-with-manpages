@@ -39,6 +39,8 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include <jbig.h>
+
+#include "mallocvar.h"
 #include "pnm.h"
 
 char *progname;                  /* global pointer to argv[0] */
@@ -84,6 +86,146 @@ static void usage(void)
 }
 
 
+static void
+readPbm(FILE *            const fin,
+        unsigned int      const cols,
+        unsigned int      const rows,
+        unsigned char *** const bitmapP) {
+
+    unsigned int const bytes_per_line = pbm_packed_bytes(cols);
+
+    unsigned char ** bitmap;
+
+    /* Read the input image into bitmap[] */
+    /* Shortcut for PBM */
+    int row;
+    bitmap = (unsigned char **) checkedmalloc(sizeof(unsigned char *));
+    bitmap[0] = (unsigned char *) checkedmalloc(bytes_per_line * rows);
+    
+    for (row = 0; row < rows; row++)
+        pbm_readpbmrow_packed(fin, &bitmap[0][row*bytes_per_line],
+                              cols, RPBM_FORMAT);
+
+    *bitmapP = bitmap;
+} 
+
+
+
+static void
+readImage(FILE * const fin,
+          unsigned int     const cols,
+          unsigned int     const rows,
+          xelval           const maxval,
+          int              const format,
+          unsigned int     const bpp,
+          unsigned char ** const imageP) {
+/*----------------------------------------------------------------------------
+  Read the input image and put it into *imageP;
+
+  Although the PBM case is separated, this logic works also for
+  PBM, bpp=1.
+-----------------------------------------------------------------------------*/
+    unsigned char *image;
+        /* This is a representation of the entire image with 'bpp' bytes per
+           pixel.  The 'bpp' bytes for each pixel are arranged MSB first
+           and its numerical value is the value from the PNM input.
+           The pixels are laid out in row-major format in this rectangle.
+           
+           The point of this data structure is it is what jbg_split_planes()
+           wants for input.
+        */
+    xel* pnm_row;
+    unsigned int row;
+
+    pnm_row = pnm_allocrow(cols);  /* row buffer */
+    MALLOCARRAY_NOFAIL(image, cols * rows * bpp);
+    
+    for (row = 0; row < rows; ++row) {
+        unsigned int col;
+        pnm_readpnmrow(fin, pnm_row, cols, maxval, format);
+        for (col = 0; col < cols; col++) {
+            unsigned int j;
+            /* Move each byte of the sample into image[], MSB first */
+            for (j = 0; j < bpp; ++j)
+                image[(((row*cols)+col) * bpp) + j] = (unsigned char)
+                    PNM_GET1(pnm_row[col]) >> ((bpp-1-j) * 8);
+        }
+    }
+    pnm_freerow(pnm_row);
+    *imageP = image;
+}
+      
+
+
+static void
+convertImageToBitmap(unsigned char *   const image,
+                     unsigned char *** const bitmapP,
+                     unsigned int      const encode_planes,
+                     unsigned int      const bytes_per_line,
+                     unsigned int      const lines) {
+    
+    /* Convert image[] into bitmap[]  */
+    
+    unsigned char ** bitmap;
+    unsigned int i;
+    
+    MALLOCARRAY_NOFAIL(bitmap, encode_planes);
+    for (i = 0; i < encode_planes; ++i)
+        MALLOCARRAY_NOFAIL(bitmap[i], bytes_per_line * lines);
+
+    *bitmapP = bitmap;
+}
+
+
+
+static void
+readPnm(FILE *            const fin,
+        unsigned int      const cols,
+        unsigned int      const rows,
+        xelval            const maxval,
+        int               const format,
+        unsigned int      const bpp,
+        unsigned int      const planes,
+        unsigned int      const encode_planes,
+        bool              const use_graycode,
+        unsigned char *** const bitmapP) {
+
+    unsigned int const bytes_per_line = pbm_packed_bytes(cols);
+
+    unsigned char * image;
+    unsigned char ** bitmap;
+
+    readImage(fin, cols, rows, maxval, format, bpp, &image);
+
+    convertImageToBitmap(image, &bitmap, encode_planes, bytes_per_line, rows);
+
+    jbg_split_planes(cols, rows, planes, encode_planes, image, bitmap,
+                     use_graycode);
+    free(image);
+    
+    /* Invert the image if it is just one plane.  See top of this file
+       for an explanation why.  Due to the separate handling of PBM,
+       this is for exceptional PGM files.  
+    */
+
+    if (encode_planes == 1) {
+        unsigned int row;
+        for (row = 0; row < rows; ++row) {
+            unsigned int i;
+            for (i = 0; i < bytes_per_line; i++)
+                bitmap[0][(row*bytes_per_line) + i] ^= 0xff;
+
+            if (cols % 8 > 0) {   
+                bitmap[0][ (row+1)*bytes_per_line  -1] >>= 8-cols%8;
+                bitmap[0][ (row+1)*bytes_per_line  -1] <<= 8-cols%8;
+            }
+        }
+    }
+    *bitmapP = bitmap;
+}
+
+
+
 int main (int argc, char **argv)
 {
   FILE *fin = stdin, *fout = stdout;
@@ -92,10 +234,8 @@ int main (int argc, char **argv)
   int all_args = 0, files = 0;
   int bpp, planes, encode_planes = -1;
   int cols, rows;
-  int bytes_per_line;
   xelval maxval;
   int format;
-  xel* pnm_row;
   unsigned char **bitmap;
     /* This is an array of the planes of the image.  Each plane is a
        two-dimensional array of pixels laid out in row-major format.
@@ -103,15 +243,6 @@ int main (int argc, char **argv)
        contains 8 pixels left to right, msb to lsb.
     */
 
-  unsigned char *image;
-    /* This is a representation of the entire image with 'bpp' bytes per
-       pixel.  The 'bpp' bytes for each pixel are arranged MSB first
-       and its numerical value is the value from the PNM input.
-       The pixels are laid out in row-major format in this rectangle.
-
-       The point of this data structure is it is what jbg_split_planes()
-       wants for input.
-       */
   struct jbg_enc_state s;
   int verbose = 0, delay_at = 0, use_graycode = 1;
   long mwidth = 640, mheight = 480;
@@ -247,62 +378,12 @@ int main (int argc, char **argv)
   if (encode_planes < 0 || encode_planes > planes)
       encode_planes = planes;
 
-  bytes_per_line = (cols + 7) / 8;
-
-  pnm_row = pnm_allocrow(cols);  /* row buffer */
-
-  image = checkedmalloc(cols * rows * bpp);
-
-  {
-      /* Read the input image and put it into image[] */
-      /* We could pick up a lot of speed, at the expense of code 
-         maintainability, by separating out the PBM case and doing a
-         pbm_readpbmrow_packed() into bitmap[].
-         */
-      int row;
-      for (row = 0; row < rows; row++) {
-          int col;
-          pnm_readpnmrow(fin, pnm_row, cols, maxval, format);
-          for (col = 0; col < cols; col++) {
-              int j;
-              /* Move each byte of the sample into image[], MSB first */
-              /* We could speed up the common bpp=1 case enormously here
-                 by making it a special case.
-              */
-              for (j = 0; j < bpp; j++)
-                  image[(((row*cols)+col) * bpp) + j] = (unsigned char)
-                      PNM_GET1(pnm_row[col]) >> ((bpp-1-j) * 8);
-          }
-      }
-  }
-  pnm_freerow(pnm_row);
-  
-  /* Convert image[] into bitmap[]  */
-  
-  {
-      int i;
-
-      bitmap = (unsigned char **) checkedmalloc(sizeof(unsigned char *) *
-                                                encode_planes);
-      for (i = 0; i < encode_planes; i++)
-          bitmap[i] = (unsigned char *) checkedmalloc(bytes_per_line * rows);
-  }
-
-  jbg_split_planes(cols, rows, planes, encode_planes, image, bitmap,
-                   use_graycode);
-  free(image);
-
-  /* Invert the image if it is just one plane.  See top of this file for
-     an explanation why.
-     */
-  if (encode_planes == 1) {
-      int row;
-      for (row = 0; row < rows; row++) {
-          int i;
-          for (i = 0; i < bytes_per_line; i++)
-              bitmap[0][(row*bytes_per_line) + i] ^= 0xff;
-      }
-  }
+  if (bpp == 1 && PNM_FORMAT_TYPE(format) == PBM_TYPE)
+      readPbm(fin, cols, rows, &bitmap);
+  else
+      readPnm(fin, cols, rows, maxval, format, bpp, 
+              planes, encode_planes, use_graycode, 
+              &bitmap);
 
   /* Apply JBIG algorithm and write BIE to output file */
 

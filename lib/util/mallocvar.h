@@ -43,17 +43,17 @@ mallocProduct(void **      const resultP,
 
 
 #define MALLOCARRAY_NOFAIL(arrayName, nElements) \
-{ \
+do { \
     MALLOCARRAY(arrayName, nElements); \
-    if (arrayName == NULL) \
+    if ((arrayName) == NULL) \
         abort(); \
-}
+} while(0)
 
 
 #define MALLOCVAR(varName) \
-    varName = malloc(sizeof(*varName));
+    varName = malloc(sizeof(*varName))
 
 #define MALLOCVAR_NOFAIL(varName) \
-    {if ((varName = malloc(sizeof(*varName))) == NULL) abort();};
+    do {if ((varName = malloc(sizeof(*varName))) == NULL) abort();} while(0)
 
 #endif

@@ -8,7 +8,10 @@ include $(BUILDDIR)/Makefile.config
 
 MERGE_OBJECTS = empty.o
 
-all: libopt
+# These are programs that are used by the make files:
+PROGS = libopt typegen endiangen
+
+all: $(PROGS)
 
 BINARIES =
 SCRIPTS =
@@ -24,15 +27,18 @@ ifeq ($(LINKER_CAN_DO_EXPLICIT_LIBRARY),Y)
 EXPLICIT=-DEXPLICIT
 endif
 
-#libopt is a utility program used by the make files
-libopt: libopt.o
-	$(LD_FOR_BUILD) -o $@ $<
 libopt.o: libopt.c
 	$(CC_FOR_BUILD) -c -DSHLIBPREFIXLIST="\"$(SHLIBPREFIXLIST)\"" \
 		$(STRIP_DLL_VERSION) $(EXPLICIT) -o $@ $<
 
+typegen.o endiangen.o:%.o:%.c
+	$(CC_FOR_BUILD) -c -o $@ $<
+
+$(PROGS):%:%.o
+	$(LD_FOR_BUILD) -o $@ $<
 
 clean: cleanlocal
 .PHONY: cleanlocal
 cleanlocal:
-	rm -f libopt
+	rm -f $(PROGS)
+

@@ -2,16 +2,18 @@
 ** bitreverse.h
 **
 ** This particular array seems to be useful in a lot of bitmap
-** conversion programs.  It's not used in pbm because bits are
-** stored one per byte, for easier manipulation.  But if you wanted
-** to write, for example, a program to directly convert Sun raster
-** format into X bitmaps, you could use this.
+** conversion programs.  It's not used with standard libnetpbm PBM
+** processing because bits are stored one per byte (or per word), for
+** easier manipulation.  But if you wanted to write, for example, a
+** program to directly convert Sun raster format into X bitmaps, you
+** could use this.  It's also useful for the "packed PBM" libnetpbm
+** functions.
 **
 ** Of course, you could also use this fairly slick chunk of code:
 **
 **     c = ((c >>  1) & 0x55) | ((c <<  1) & 0xaa);
 **     c = ((c >>  2) & 0x33) | ((c <<  2) & 0xcc);
-**     c = ((c >>  4) & 0x0f) | ((c <<  4) & 0xf0);
+**     c = ((c >> 4) & 0x0f) | ((c << 4) & 0xf0); 
 */
 
 #ifndef _BITR_H_

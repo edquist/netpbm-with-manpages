@@ -13,6 +13,7 @@
 
 #include <string.h>
 #include <limits.h>
+#include <assert.h>
 
 #include "mallocvar.h"
 #include "nstring.h"
@@ -75,7 +76,7 @@ stripeq(const char * const comparand, const char * const comparator) {
     if (*p != *q) equal = FALSE;
     p++; q++;
   }
-  return(equal);
+  return equal;
 }
 
 
@@ -86,10 +87,14 @@ allocationDepth(const struct pam * const pamP) {
     unsigned int retval;
 
     if (pamP->len >= PAM_STRUCT_SIZE(allocation_depth)) {
-        if (pamP->depth > pamP->allocation_depth)
-            pm_error("'allocationDepth' (%u) is smaller than 'depth' (%u)",
-                     pamP->allocation_depth, pamP->depth);
-        retval = pamP->allocation_depth;
+        if (pamP->depth == 0)
+            retval = pamP->depth;
+        else {
+            if (pamP->depth > pamP->allocation_depth)
+                pm_error("'allocationDepth' (%u) is smaller than 'depth' (%u)",
+                         pamP->allocation_depth, pamP->depth);
+            retval = pamP->allocation_depth;
+        }
     } else
         retval = pamP->depth;
     return retval;
@@ -277,7 +282,7 @@ pnm_allocpamrow(const struct pam * const pamP) {
             p += bytes_per_tuple;
         }
     }
-    return(tuplerow);
+    return tuplerow;
 }
 
 
@@ -302,17 +307,17 @@ pnm_allocpamarray(const struct pam * const pamP) {
 
     /* If the speed of this is ever an issue, it might be sped up a little
        by allocating one large chunk.
-       */
+    */
     
     MALLOCARRAY(tuplearray, pamP->height);
     if (tuplearray == NULL) 
         pm_error("Out of memory allocating the row pointer section of "
                  "a %u row array", pamP->height);
 
-    for (row = 0; row < pamP->height; row++) {
+    for (row = 0; row < pamP->height; ++row) {
         tuplearray[row] = pnm_allocpamrow(pamP);
     }
-    return(tuplearray);
+    return tuplearray;
 }
 
 
@@ -639,13 +644,15 @@ pnm_readpam(FILE *file, struct pam * const pamP, const int size) {
     for (row = 0; row < pamP->height; row++) 
         pnm_readpamrow(pamP, tuplearray[row]);
 
-    return(tuplearray);
+    return tuplearray;
 }
 
 
 
 void 
 pnm_writepaminit(struct pam *const pamP) {
+
+    const char * tupleType;
 
     if (pamP->size < pamP->len)
         pm_error("pam object passed to pnm_writepaminit() is smaller "
@@ -654,13 +661,18 @@ pnm_writepaminit(struct pam *const pamP) {
                  "(%d bytes, according to its 'len' element).",
                  pamP->size, pamP->len);
 
-    if (pamP->len < (char*)&pamP->tuple_type - (char*)pamP) 
+    if (pamP->len < PAM_STRUCT_SIZE(bytes_per_sample))
         pm_error("pam object passed to pnm_writepaminit() is too small.  "
                  "It must be large\n"
-                 "enough to hold at least up to the "
-                 "'tuple_type' member, but according\n"
-                 "to its 'len' element, it is only %d bytes long.", 
+                 "enough to hold at least up through the "
+                 "'bytes_per_sample' member, but according\n"
+                 "to its 'len' member, it is only %d bytes long.", 
                  pamP->len);
+
+    if (pamP->len < PAM_STRUCT_SIZE(tuple_type))
+        tupleType = "";
+    else
+        tupleType = pamP->tuple_type;
 
     if (pamP->maxval >> 8 == 0)       pamP->bytes_per_sample = 1;
     else if (pamP->maxval >> 16 == 0) pamP->bytes_per_sample = 2;
@@ -674,7 +686,7 @@ pnm_writepaminit(struct pam *const pamP) {
         fprintf(pamP->file, "HEIGHT %d\n",   pamP->height);
         fprintf(pamP->file, "DEPTH %d\n",    pamP->depth);
         fprintf(pamP->file, "MAXVAL %ld\n",  pamP->maxval);
-        if (!stripeq(pamP->tuple_type, ""))
+        if (!stripeq(tupleType, ""))
             fprintf(pamP->file, "TUPLTYPE %s\n", pamP->tuple_type);
         fprintf(pamP->file, "ENDHDR\n");
         break;
@@ -720,6 +732,55 @@ pnm_writepaminit(struct pam *const pamP) {
 
             
 
+static void
+writePamPbmRow(const struct pam *  const pamP,
+               const tuple *       const tuplerow) {
+    int col;
+    bit *bitrow;
+    bitrow = pbm_allocrow(pamP->width);
+    for (col = 0; col < pamP->width; ++col)
+        bitrow[col] = 
+            tuplerow[col][0] == PAM_PBM_BLACK ? PBM_BLACK : PBM_WHITE;
+    pbm_writepbmrow(pamP->file, bitrow, pamP->width, 0);
+    pbm_freerow(bitrow);
+}
+
+
+
+static void
+writePamPlainPgmRow(const struct pam *  const pamP,
+                    const tuple *       const tuplerow) {
+    int col;
+    gray *grayrow;
+    grayrow = pgm_allocrow(pamP->width);
+    for (col = 0; col < pamP->width; ++col)
+        grayrow[col] = tuplerow[col][0];
+    pgm_writepgmrow(pamP->file, grayrow, pamP->width, pamP->maxval, 1);
+    pgm_freerow(grayrow);
+}
+
+
+
+static void
+writePamPlainPpmRow(const struct pam * const pamP,
+                    const tuple *      const tuplerow) {
+    int col;
+    pixel *pixelrow;
+
+    assert(pamP->depth >= 3);
+
+    pixelrow = ppm_allocrow(pamP->width);
+    for (col = 0; col < pamP->width; ++col)
+        PPM_ASSIGN(pixelrow[col], 
+                   tuplerow[col][PAM_RED_PLANE],
+                   tuplerow[col][PAM_GRN_PLANE],
+                   tuplerow[col][PAM_BLU_PLANE]);
+    ppm_writeppmrow(pamP->file, pixelrow, pamP->width, pamP->maxval, 1);
+    ppm_freerow(pixelrow);
+}
+
+
+
 void 
 pnm_writepamrow(const struct pam *const pamP, const tuple * const tuplerow) {
 
@@ -729,19 +790,16 @@ pnm_writepamrow(const struct pam *const pamP, const tuple * const tuplerow) {
        pnm_writepaminit().
     */
 
-    /* Need a special case for raw PBM because it has multiple tuples (8)
-       packed into one byte.
-       */
-    if (PAM_FORMAT_TYPE(pamP->format) == PBM_TYPE) {
-        int col;
-        bit *bitrow;
-        bitrow = pbm_allocrow(pamP->width);
-        for (col = 0; col < pamP->width; col++)
-            bitrow[col] = 
-                tuplerow[col][0] == PAM_PBM_BLACK ? PBM_BLACK : PBM_WHITE;
-        pbm_writepbmrow(pamP->file, bitrow, pamP->width, 0);
-        pbm_freerow(bitrow);
-    } else {
+    if (PAM_FORMAT_TYPE(pamP->format) == PBM_TYPE)
+        /* PBM is a special case even for the raw format because it
+           has multiple tuples (8) packed into one byte. 
+        */
+        writePamPbmRow(pamP, tuplerow);
+    else if (pm_plain_output  && PAM_FORMAT_TYPE(pamP->format) == PGM_TYPE)
+        writePamPlainPgmRow(pamP, tuplerow);
+    else if (pm_plain_output  && PAM_FORMAT_TYPE(pamP->format) == PPM_TYPE)
+        writePamPlainPpmRow(pamP, tuplerow);
+    else {
         int col;
 
         for (col = 0; col < pamP->width; col++) {

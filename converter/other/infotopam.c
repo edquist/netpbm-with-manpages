@@ -88,26 +88,27 @@ typedef struct IconInfo_ {
   FILE        *fp;          /* Input file pointer */
 
   bool         forceColor;  /* True if convert 1 bitplane icon to color icon */
-  uint32_t     numColors;   /* Number of colors to override */
+  uint32n      numColors;   /* Number of colors to override */
   bool         selected;    /* True if converting selected (second) icon */
 
   bool         drawerData;  /* True if icon has drawer data */
-  uint32_t     version;     /* Icon version */
-  uint32_t     width;       /* Width in pixels */
-  uint32_t     height;      /* Height in pixels */
-  uint32_t     depth;       /* Bits of color per pixel */
+  uint32n      version;     /* Icon version */
+  uint32n      width;       /* Width in pixels */
+  uint32n      height;      /* Height in pixels */
+  uint32n      depth;       /* Bits of color per pixel */
   pixel        colors[4];   /* Colors to use for converted icons */
-  uint8_t     *icon;        /* Completed icon */
+  unsigned char *icon;        /* Completed icon */
 
 } IconInfo;
 
 /* Header for each icon image */
 typedef struct IconHeader_ { /* 20 bytes */
-  uint8_t  pad0[4];          /* Padding (always seems to be zero) */
-  uint8_t  iconWidth[2];     /* Width (usually equal to Gadget width) */
-  uint8_t  iconHeight[2];    /* Height (usually equal to Gadget height -1) */
-  uint8_t  bpp[2];           /* Bits per pixel */
-  uint8_t  pad1[10];         /* ??? */
+  unsigned char pad0[4];        /* Padding (always seems to be zero) */
+  unsigned char iconWidth[2];   /* Width (usually equal to Gadget width) */
+  unsigned char iconHeight[2];  
+    /* Height (usually equal to Gadget height -1) */
+  unsigned char bpp[2];         /* Bits per pixel */
+  unsigned char pad1[10];       /* ??? */
 } IconHeader;
 
 /*
@@ -115,18 +116,18 @@ typedef struct IconHeader_ { /* 20 bytes */
  * http://www.geocities.com/SiliconValley/Lakes/5147/sidplay/linux.html
  */
 typedef struct DiskObject_ { /* 78 bytes (including Gadget struct) */
-  uint8_t magic[2];          /* Magic number at the start of the file */
-  uint8_t version[2];        /* Object version number */
-  uint8_t gadget[44];        /* Copy of in memory gadget (44 by */
-  uint8_t type;              /* ??? */
-  uint8_t pad;               /* Pad it out to the next word boundry */
-  uint8_t pDefaultTool[4];   /* Pointer  to default tool */
-  uint8_t ppToolTypes[4];    /* Pointer pointer to tool types */
-  uint8_t currentX[4];       /* Current X position (?) */
-  uint8_t currentY[4];       /* Current Y position (?) */
-  uint8_t pDrawerData[4];    /* Pointer to drawer data */
-  uint8_t pToolWindow[4];    /* Pointer to tool window - only for tools */
-  uint8_t stackSize[4];      /* Stack size - only for tools */
+  unsigned char magic[2];          /* Magic number at the start of the file */
+  unsigned char version[2];        /* Object version number */
+  unsigned char gadget[44];        /* Copy of in memory gadget (44 by */
+  unsigned char type;              /* ??? */
+  unsigned char pad;               /* Pad it out to the next word boundry */
+  unsigned char pDefaultTool[4];   /* Pointer  to default tool */
+  unsigned char ppToolTypes[4];    /* Pointer pointer to tool types */
+  unsigned char currentX[4];       /* Current X position (?) */
+  unsigned char currentY[4];       /* Current Y position (?) */
+  unsigned char pDrawerData[4];    /* Pointer to drawer data */
+  unsigned char pToolWindow[4];    /* Ptr to tool window - only for tools */
+  unsigned char stackSize[4];      /* Stack size - only for tools */
 } DiskObject;
 
 /*-------------
@@ -196,7 +197,7 @@ int main( int argc, char *argv[] ) {
 
   /* Write PAM header */
   pam.size   = sizeof( pam );
-  pam.len    = sizeof( pam );
+  pam.len    = PAM_STRUCT_SIZE( tuple_type );
   pam.file   = stdout;
   pam.height = info.height;
   pam.width  = info.width;
@@ -228,7 +229,7 @@ int main( int argc, char *argv[] ) {
  * Get command line arguments
  *-------------------------------------------------------------------------*/
 static void parseCommandLine( int argc, char *argv[], IconInfo *infoP ) {
-  uint32_t     numColorArgs,  /* Number of arguments for overriding colors */
+  uint32n      numColorArgs,  /* Number of arguments for overriding colors */
                colorIdx,      /* Color index */
                i;             /* Argument index */
   char        *endptr;        /* End pointer for strtol() */
@@ -247,9 +248,9 @@ static void parseCommandLine( int argc, char *argv[], IconInfo *infoP ) {
 
   /* Set command line options */
   option_def_index = 0;   /* Incremented by OPTENT3 */
-  OPTENT3(0, "forcecolor", OPT_FLAG, NULL, (uint32_t*) &infoP->forceColor, 0);
+  OPTENT3(0, "forcecolor", OPT_FLAG, NULL, (uint32n*) &infoP->forceColor, 0);
   OPTENT3(0, "numcolors",  OPT_UINT, &infoP->numColors, NULL,              0);
-  OPTENT3(0, "selected",   OPT_FLAG, NULL, (uint32_t*) &infoP->selected,   0);
+  OPTENT3(0, "selected",   OPT_FLAG, NULL, (uint32n*) &infoP->selected,   0);
 
   /* Initialize the iconInfo struct */
   memset( infoP, 0, sizeof ( IconInfo ) );
@@ -390,7 +391,7 @@ static void readIconData( IconInfo *infoP ) {
                   rc,       /* Return code */
                   bpsize,   /* Bitplane size in bytes, with padding */
                   toread;   /* Number of bytes left to read */
-  uint8_t        *buff,     /* Buffer to hold bits for 1 bitplane */
+  unsigned char  *buff,     /* Buffer to hold bits for 1 bitplane */
                  *buffp;    /* Buffer point for reading data */
 
   /* Calculate bitplane width in bits and size in bytes */
@@ -467,8 +468,8 @@ static void readIconData( IconInfo *infoP ) {
 static void writeIconData( IconInfo *infoP, struct pam *pamP ) {
   tuple    *row;      /* Output row */
   int       i, j;     /* Indicies */
-  uint8_t   colorIdx; /* Color index */
-  uint32_t  bpwidth;  /* Bitplane width */
+  unsigned  char colorIdx; /* Color index */
+  uint32n   bpwidth;  /* Bitplane width */
 
   /* Width of each row in icon, including padding */
   bpwidth = ( ( infoP->width + 15 ) / 16 ) * 16;

@@ -278,7 +278,7 @@ main(int argc, char * argv[]) {
         */
         maxval = 255;
     } else
-        maxval = MIN(1, MAX(PNM_OVERALLMAXVAL, datamax - datamin));
+        maxval = MAX(1, MIN(PNM_OVERALLMAXVAL, datamax - datamin));
 
     if ( datamax - datamin == 0 )
         scale = 1.0;

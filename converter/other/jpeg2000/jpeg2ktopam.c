@@ -496,7 +496,7 @@ main(int argc, char **argv)
 
     outpam.file = stdout;
     outpam.size = sizeof(outpam);
-    outpam.len = sizeof(outpam);
+    outpam.len  = PAM_STRUCT_SIZE(tuple_type);
 
     computeOutputParm(jasperP, &outpam, &jasperCmpt);
 
@@ -509,9 +509,5 @@ main(int argc, char **argv)
 
     pm_close(stdout);
     
-    exit(0);
+    return 0;
 }
-
-
-
-

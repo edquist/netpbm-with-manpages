@@ -90,7 +90,7 @@ char *argv[];
 	rowratio = (float) xrows / (float) rows;
 	colratio = (float) xcols / (float) cols;
 	pm_message(
-	    "warning, non-square pixels; to fix do a 'pnmscale -%cscale %g'",
+	    "warning, non-square pixels; to fix do a 'pamscale -%cscale %g'",
 	    rowratio > colratio ? 'y' : 'x',
 	    rowratio > colratio ? rowratio / colratio : colratio / rowratio );
 	}

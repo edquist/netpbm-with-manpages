@@ -269,15 +269,14 @@ initPam(struct pam * const pamP,
         bool         const color,
         sample       const maxval) {
 
-    pamP->size = sizeof(*pamP);
-    pamP->len = 
-        (char *)&pamP->tuple_type + sizeof(pamP->tuple_type) - (char*)pamP;
-    pamP->file = stdout;
-    pamP->format = PAM_FORMAT;
+    pamP->size        = sizeof(*pamP);
+    pamP->len         = PAM_STRUCT_SIZE(tuple_type);
+    pamP->file        = stdout;
+    pamP->format      = PAM_FORMAT;
     pamP->plainformat = FALSE;
-    pamP->width  = width;
-    pamP->height = height;
-    pamP->maxval = maxval;
+    pamP->width       = width;
+    pamP->height      = height;
+    pamP->maxval      = maxval;
     if (color) {
         pamP->depth = 3;
         strcpy(pamP->tuple_type, "RGB");

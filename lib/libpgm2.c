@@ -86,62 +86,60 @@ pgm_writepgmrowraw(FILE *file, gray *grayrow, int cols, gray maxval ) {
 
     for (col = 0; col < cols; ++col) {
 #ifdef DEBUG
-	if (grayrow[col] > maxval)
-	    pm_error( "value out of bounds (%u > %u)", grayrow[col], maxval);
+    if (grayrow[col] > maxval)
+        pm_error( "value out of bounds (%u > %u)", grayrow[col], maxval);
 #endif /*DEBUG*/
-	pgm_writerawsample(file, grayrow[col], maxval);
-	}
+    pgm_writerawsample(file, grayrow[col], maxval);
+    }
 }
 
 
 
 static void
-pgm_writepgmrowplain(FILE *file, gray *grayrow, int cols, gray maxval ) {
-    register int col, charcount;
-    register gray* gP;
+pgm_writepgmrowplain(FILE * const fileP,
+                     gray * const grayrow, 
+                     int    const cols, 
+                     gray   const maxval) {
+
+    int col, charcount;
+    gray* gP;
 
     charcount = 0;
-    for ( col = 0, gP = grayrow; col < cols; ++col, ++gP )
-	{
-	if ( charcount >= 65 )
-	    {
-	    (void) putc( '\n', file );
-	    charcount = 0;
-	    }
-	else if ( charcount > 0 )
-	    {
-	    (void) putc( ' ', file );
-	    ++charcount;
-	    }
+    for (col = 0, gP = grayrow; col < cols; ++col, ++gP) {
+        if (charcount >= 65) {
+            putc('\n', fileP);
+            charcount = 0;
+        } else if (charcount > 0) {
+            putc(' ', fileP);
+            ++charcount;
+        }
 #ifdef DEBUG
-	if ( *gP > maxval )
-	    pm_error( "value out of bounds (%u > %u)", *gP, maxval );
+        if (*gP > maxval)
+            pm_error("value out of bounds (%u > %u)", *gP, maxval);
 #endif /*DEBUG*/
-	putus((unsigned short)*gP, file );
-	charcount += 3;
-	}
-    if ( charcount > 0 )
-	(void) putc( '\n', file );
+        putus((unsigned short)*gP, fileP);
+        charcount += 3;
     }
+    if (charcount > 0)
+        putc('\n', fileP);
+}
 
-#if __STDC__
+
+
 void
-pgm_writepgmrow( FILE* file, gray* grayrow, int cols, gray maxval, int forceplain )
-#else /*__STDC__*/
-void
-pgm_writepgmrow( file, grayrow, cols, maxval, forceplain )
-    FILE* file;
-    gray* grayrow;
-    int cols;
-    gray maxval;
-    int forceplain;
-#endif /*__STDC__*/
-    {
+pgm_writepgmrow(FILE* const fileP, 
+                gray* const grayrow, 
+                int   const cols, 
+                gray  const maxval, 
+                int   const forceplain) {
+
     if (forceplain || pm_plain_output || maxval >= 1<<16)
-        pgm_writepgmrowplain( file, grayrow, cols, maxval );
+        pgm_writepgmrowplain(fileP, grayrow, cols, maxval);
     else
-        pgm_writepgmrowraw( file, grayrow, cols, maxval );
-    }
+        pgm_writepgmrowraw(fileP, grayrow, cols, maxval);
+}
+
+
 
 #if __STDC__
 void
@@ -161,5 +159,5 @@ pgm_writepgm( file, grays, cols, rows, maxval, forceplain )
     pgm_writepgminit( file, cols, rows, maxval, forceplain );
 
     for ( row = 0; row < rows; ++row )
-	 pgm_writepgmrow( file, grays[row], cols, maxval, forceplain );
+     pgm_writepgmrow( file, grays[row], cols, maxval, forceplain );
     }

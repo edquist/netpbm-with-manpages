@@ -4,13 +4,33 @@
 #ifndef _G3_H_
 #define _G3_H_
 
+/* G3 is nearly universal as the format for fax transmissions in the
+   US.  Its full name is CCITT Group 3 (G3).  It is specified in
+   Recommendations T.4 and T.30 and in EIA Standards EIA-465 and
+   EIA-466.  It dates to 1993.
+
+   G3 faxes are 204 dots per inch (dpi) horizontally and 98 dpi (196
+   dpi optionally, in fine-detail mode) vertically.  Since G3 neither
+   assumes error free transmission nor retransmits when errors occur,
+   the encoding scheme used is differential only over small segments
+   never exceeding 2 lines at standard resolution or 4 lines for
+   fine-detail. (The incremental G3 encoding scheme is called
+   two-dimensional and the number of lines so encoded is specified by
+   a parameter called k.)
+
+   G3 specifies much more than the format of the bit stream, which is
+   the subject of this header file.  It also specifies layers
+   underneath the bit stream.
+
+   There is also the newer G4.  
+*/
+
 /* We have two sets of declarations here.  One,
    based on the 'tableentry' type is used by g3topbm.c, while the
    other, based on the 'g3TableEntry' type, is used by pbmtog3.c.
    The g3TableEntry stuff is newer; Before Netpbm 10.23, both programs
    used the tableentry stuff.  G3topbm probably should be updated and
-   the 'tableentry' stuff retired.
-*/
+   the 'tableentry' stuff retired.  */
 
 typedef struct g3TableEntry {
     int code;

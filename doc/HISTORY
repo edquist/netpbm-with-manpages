@@ -95,11 +95,55 @@ linear and gamma-adjusted.
 CHANGE HISTORY 
 --------------
 
+04.08.11 BJH  Release 10.24
+
+              g3topbm: Add -stop_error.
+
+              Add makeman to build tools.  Thanks Eric S. Raymond
+              <esr@thyrsus.com>.
+
+              pamflip: Large speed, memory improvements for
+              non-diagonal flips.  Thanks Prophet of the Way
+              <afu@wta.att.ne.jp>.
+
+              jbigtopnm, pnmtojbig: Use packed PBM functions to speed up
+              greatly.  Thanks Prophet of the Way <afu@wta.att.ne.jp>.
+
+              g3topbm: Don't fail on premature EOF; produce partial
+              output instead.
+
+              Fix a bunch of programs that, starting with 10.23, have too
+              large a "len" field in the pam structure, causing storage
+              overwrites.
+
+              pbmtext: fix free of unallocated storage bug with stdin
+              input text.
+
+              pnm_writepaminit(): deal correctly with pam structure that
+              doesn't contain tuple_type member.
+
+              Fix pamP->allocation_depth == 0.
+
+              pamstretch-gen: use pamscale instead of pnmscale.
+
+              Generate pm_config.h at make time.  Determine endianness
+              and word size stuff dynamically.  Use uint32n instead of
+              uint32_t in infotopam.c.
+         
+              fitstopnm: fix MIN/MAX transposition in maxval bounding.
+         
+              Fix bug: "wordn" in place of "wordint" in wordaccess.h.
+
+              Fix bug: -plain option on "pam" programs generated plain
+              header, but raw raster.
+
 04.07.17 BJH  Release 10.23
 
               Add pamgauss.
 
               Add pammasksharpen.
+
+              Replace pnmtoplainpnm with pnmtopnm.
 
               pnmconvol: Add -nooffset.
 
@@ -127,11 +171,6 @@ CHANGE HISTORY
               libnetpbm: add allocation_depth to PAM structure.  Add
               maketuplergb(), makerowrgb(), makearrayrgb().
 
-              pnmtojpeg: fix bug with large exif files. (negative malloc)
-
-              pnmtopng: Fix estimation of whether it's better to use a
-              colormap or not.
-         
               pnminvert: much faster for PBMs.  Thanks 
               Prophet of the Way <afu@wta.att.ne.jp>.
 
@@ -141,12 +180,16 @@ CHANGE HISTORY
               pbmtog3: speedups.  Thanks Prophet of the Way
               <afu@wta.att.ne.jp>.
 
-              Fix gamma value (from .45 to 2.2) in pm_gamma(), pm_ungamma().
+              Fix gamma value (from .45 to 2.2) in pm_gamma709(), 
+              pm_ungamma709().
 
               pgmramp: Fix signedness bug with -rectangle, -ellipse.
 
-              Replace pnmtoplainpnm with pnmtopnm.
+              pnmtojpeg: fix bug with large exif files. (negative malloc)
 
+              pnmtopng: Fix estimation of whether it's better to use a
+              colormap or not.
+         
               Add pamditherbw, replacement for pgmtopbm.
 
               pamperspective: Fix bug.  Incorrect output.  Thanks
@@ -291,7 +334,7 @@ CHANGE HISTORY
               Declare _XOPEN_SOURCE=500 in programs that use strdup() so
               C libraries that don't have _BSD_SOURCE will declare it.
 
-              Use FTELLO macro so things compile on systems that
+              Use FTELLO macro so things compile on a system that
               doesn't have ftello.  Don't assume _LARGE_FILE_API means
               ftello is available -- _LARGE_FILE_API is input to libc, not
               output from it.

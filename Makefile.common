@@ -56,7 +56,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 23
+NETPBM_MINOR_RELEASE = 24
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -85,23 +85,34 @@ endif
 
 # We build the symbolic links to header files in the current directory
 # just so the compile commands don't have to be littered with -I's.
-version.h pm_config.h:%:$(SRCDIR)/%
+version.h:%:$(SRCDIR)/%
+	rm -f $@
 	$(SYMLINK) $< $@
 
 pm.h pbm.h pgm.h ppm.h pnm.h pam.h bitio.h pbmfont.h ppmcmap.h \
      pammap.h colorname.h ppmfloyd.h ppmdraw.h pm_system.h \
      pm_gamma.h:%:$(SRCDIR)/lib/%
+	rm -f $@
 	$(SYMLINK) $< $@
 
 nstring.h shhopt.h mallocvar.h bitreverse.h \
      wordaccess.h:%:$(SRCDIR)/lib/util/%
+	rm -f $@
 	$(SYMLINK) $< $@
 
 bmp.h tga.h:%:$(SRCDIR)/converter/%
+	rm -f $@
 	$(SYMLINK) $< $@
 
 ifneq ($(OMIT_CONFIG_RULE),1)
 $(BUILDDIR)/Makefile.config: $(SRCDIR)/Makefile.config.in
+	$(MAKE) -C $(dir $@) $(notdir $@)
+
+pm_config.h:%:$(BUILDDIR)/%
+	rm -f $@
+	$(SYMLINK) $< $@
+
+$(BUILDDIR)/pm_config.h: $(SRCDIR)/pm_config.in.h
 	$(MAKE) -C $(dir $@) $(notdir $@)
 endif
 
@@ -143,7 +154,7 @@ $(OBJECTS): %.o: %.c $(HEADERLINKS)
 LIBOPT = $(BUILDDIR)/buildtools/libopt
 
 ifneq ($(OMIT_BUILDTOOL_RULE),1)
-$(LIBOPT): $(BUILDDIR)/buildtools
+$(LIBOPT) $(TYPEGEN): $(BUILDDIR)/buildtools
 	$(MAKE) -C $(dir $@) -f $(SRCDIR)/buildtools/Makefile \
 	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
 endif
@@ -368,7 +379,7 @@ clean: $(SUBDIRS:%=%/clean)
 	-rm -f *.o *.o2 *.a *.so *.so.* *.dll *.dylib *.cat *~ *.i *.s \
 	  $(EXEPATTERN) *.def *.lnk \
 	  core *.core mergelist mergetrylist *.c1 empty.c \
-	  $(BINARIES) $(HEADERLINKS)
+	  $(BINARIES) $(HEADERLINKS) pm_types.h
 
 .PHONY: distclean
 distclean: $(SUBDIRS:%=%/distclean)

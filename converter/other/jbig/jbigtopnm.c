@@ -67,37 +67,25 @@ write_pnm (FILE *fout, const unsigned char * const image, const int bpp,
 }
 
 
-static void
-write_raw_pbm(FILE *fout, const unsigned char * const binary_image,
-              const int rows, const int cols) {
 
-/* This should be rewritten with the new pbm_writepbmrow_packed().  It 
-   would be cleaner and a lot faster.
-   */
+static void
+write_raw_pbm(FILE * const fout, 
+              const unsigned char * const binary_image,
+              int                   const cols,
+              int                   const rows) { 
+
+    unsigned int const bytes_per_row = pbm_packed_bytes(cols);
 
     int row;
-    bit *pbm_row;
 
-    pbm_row = pbm_allocrow(cols);
     pbm_writepbminit(fout, cols, rows, 0);
 
-    for (row = 0; row < rows; row++) {
-        int byte;
-        const int bytes_per_row = (cols + 7) / 8;
-        for (byte = 0; byte < bytes_per_row; byte++) {
-            int bit;
-            for (bit = 0; bit < 8; bit++) {
-                int col = byte*8 + bit;
-                if (col < cols)
-                    pbm_row[col] = 
-                        binary_image[row*bytes_per_row+byte] & 1 << (8-bit-1) ?
-                        PBM_BLACK : PBM_WHITE;
-            }
-        }
-        pbm_writepbmrow(fout, pbm_row, cols, 0);
-    }
-    pbm_freerow(pbm_row);
+    for (row = 0; row < rows; ++row)
+        pbm_writepbmrow_packed(fout, &binary_image[row*bytes_per_row], cols, 
+                               0);
 }
+
+
 
 /*
  *
@@ -286,7 +274,7 @@ int main (int argc, char **argv)
           pm_message("WRITING PBM FILE");
 
           binary_image=jbg_dec_getimage(&s, plane_to_write);
-          write_raw_pbm(fout, binary_image, rows, cols);
+          write_raw_pbm(fout, binary_image, cols, rows);
       } else {
           unsigned char *image;
           pm_message("WRITING PGM FILE");

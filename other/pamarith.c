@@ -105,15 +105,15 @@ computeOutputType(struct pam *  const outpamP,
                   struct pam    const inpam2,
                   enum function const function) {
 
-    outpamP->size = sizeof(struct pam);
-    outpamP->len = sizeof(struct pam);
-    outpamP->file = stdout;
-    outpamP->format = MAX(inpam1.format, inpam2.format);
+    outpamP->size        = sizeof(struct pam);
+    outpamP->len         = PAM_STRUCT_SIZE(tuple_type);
+    outpamP->file        = stdout;
+    outpamP->format      = MAX(inpam1.format, inpam2.format);
     outpamP->plainformat = FALSE;
-    outpamP->height = inpam1.height;
-    outpamP->width = inpam1.width;
-    outpamP->depth = MAX(inpam1.depth, inpam2.depth);
-    outpamP->maxval = MAX(inpam1.maxval, inpam2.maxval);
+    outpamP->height      = inpam1.height;
+    outpamP->width       = inpam1.width;
+    outpamP->depth       = MAX(inpam1.depth, inpam2.depth);
+    outpamP->maxval      = MAX(inpam1.maxval, inpam2.maxval);
     if (function == FN_COMPARE)
         outpamP->maxval = MAX(outpamP->maxval, 2);
     outpamP->bytes_per_sample = (pm_maxvaltobits(outpamP->maxval)+7)/8;

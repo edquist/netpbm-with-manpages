@@ -322,18 +322,18 @@ static void parse_command_line (int argc, char* argv[], option *const options)
      and optionally the input filename
   */
 
-  switch (argc) {
-  case 2:
-    options->infilename = argv[1];
+  switch (argc-1) {
   case 1:
+    options->infilename = argv[1];
+  case 0:
     for (i=0; i<8; i++)
       if (!float_spec[i])
         pm_error ("The %s-coordinate was not specified",
                   float_option_name[i][0]);
     break;
-  case 10:
-    options->infilename = argv[9];
   case 9:
+    options->infilename = argv[9];
+  case 8:
     for (i=0; i<8; i++) {
       float_text[i] = argv[i+1];
       float_spec[i] = 1;
@@ -873,8 +873,7 @@ int main (int argc, char* argv[])
 
   outfp = pm_openw ("-");
   outpam.size = sizeof (outpam);
-  outpam.len = (char*)&(outpam.bytes_per_sample) - (char*)&outpam
-    + sizeof (outpam.bytes_per_sample);
+  outpam.len = PAM_STRUCT_SIZE(bytes_per_sample);
   outpam.file = outfp;
   outpam.format = inpam.format;
   outpam.plainformat = inpam.plainformat;

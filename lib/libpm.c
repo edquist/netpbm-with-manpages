@@ -79,21 +79,24 @@ pm_perror(const char reason[] ) {
         pm_error( "%s", e );
     }
 
+
+
 void GNU_PRINTF_ATTR
-pm_message(const char format[], ... ) {
+pm_message(const char format[], ...) {
 
     va_list args;
 
-    va_start( args, format );
+    va_start(args, format);
 
-    if ( pm_showmessages )
-        {
-        fprintf( stderr, "%s: ", pm_progname );
-        (void) vfprintf( stderr, format, args );
-        fputc( '\n', stderr );
-        }
-    va_end( args );
+    if (pm_showmessages) {
+        fprintf(stderr, "%s: ", pm_progname);
+        (void) vfprintf(stderr, format, args);
+        fputc('\n', stderr);
     }
+    va_end(args);
+}
+
+
 
 void GNU_PRINTF_ATTR
 pm_error(const char format[], ...) {

@@ -2,9 +2,9 @@
 #
 # pamstretch-gen - a shell script which acts a little like a general
 # form of pamstretch, by scaling up with pamstretch then scaling
-# down with pnmscale.
+# down with pamscale.
 #
-# it also copes with N<1, but then it just uses pnmscale. :-)
+# it also copes with N<1, but then it just uses pamscale. :-)
 #
 # Formerly named 'pnminterp-gen' and 'pnmstretch-gen'.
 #
@@ -74,7 +74,7 @@ print int_scale
 }'`
 
 if [ "$int_scale" -eq 1 ]; then
-  pnmscale "$1" $tempfile
+  pamscale "$1" $tempfile
 else
   pamstretch "$int_scale" $tempfile | pnmscale -xsi "$target_width"
 fi

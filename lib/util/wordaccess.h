@@ -65,7 +65,7 @@ typedef unsigned char wordintBytes[sizeof(wordint)];
    exact same format as wordintBytes.  It's a simple matter of casting
    to fool the compiler.  
 */
-static __inline__ wordn
+static __inline__ wordint
 bytesToWordint(wordintBytes bytes) {
     return *((wordint *)bytes);
 }

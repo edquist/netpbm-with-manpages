@@ -20,17 +20,22 @@ finally
 
 to install it into your system.  
 
-The 'configure' program is not GNU Autoconf -- it is a simple program 
-specific to Netpbm that prompts you for information about your system.
-If your system is not typical, you'll have to do a little more work,
-as described below under "custom installation."
+If you're building Latest Netpbm (as opposed to Stable Netpbm), there
+are probably known bugs.  Some may even prevent Netpbm from building.
+These are listed in the release notes for the release on Sourceforge.
+Check it out.
 
-Unless you want to write your own make files, you will need to use
-GNU Make even if nothing else on your system is GNU, because the
-Netpbm make files exploit many advanced features of GNU Make.  Often,
-systems have both GNU Make and a native Make.  In this case, GNU Make
-is named 'gmake'.  If you don't have it yet, see www.gnu.org/software.
-GNU Make is free, easy to install, and works just about anywhere.
+The 'configure' program is not GNU Autoconf -- it is a simple program
+specific to Netpbm that prompts you for information about your system.
+If your system is not typical enough, you'll have to do a little more
+work, as described below under "custom installation."
+
+You need to use GNU Make even if nothing else on your system is GNU,
+because the Netpbm make files exploit many advanced features of GNU
+Make.  Often, systems have both GNU Make and a native Make.  In this
+case, GNU Make is named 'gmake'.  If you don't have it yet, see
+www.gnu.org/software.  GNU Make is free, easy to install, and works
+just about anywhere.
 
 The only tricky part about installing is setting up the shared
 libraries that are part of Netpbm.  Simply putting the library files
@@ -246,7 +251,7 @@ The standard build is the conventional one.  The merge build is a way
 to reduce disk space and other resource usage in some configurations.
 
 In the standard build, hundreds of separate programs get built: ppmtogif,
-pnmcomp, etc.
+pamcomp, etc.
 
 But the merge build creates a single large program called 'netpbm'
 instead.  That single 'netpbm' program contains the functions of all
@@ -260,7 +265,7 @@ prompt, 'netpbm' executes Ppmtogif.
 
 Hence, 'make package' creates a package containing the one 'netpbm'
 program and lots of symbolic links to it.  With all these links
-properly installed, a user cannot tell the merge build from the
+properly installed, a typical user cannot tell the merge build from the
 standard build.
 
 

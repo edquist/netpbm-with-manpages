@@ -171,7 +171,7 @@ main(int argc, char **argv) {
     parseCommandLine(argc, argv, &cmdline);
 
     pam.size = sizeof(pam);
-    pam.len = sizeof(pam);
+    pam.len = PAM_STRUCT_SIZE(tuple_type);
     pam.file = stdout;
     pam.format = PAM_FORMAT;
     pam.plainformat = 0;

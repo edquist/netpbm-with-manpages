@@ -1,4 +1,4 @@
-/* Spottopgm: Convert a SPOT satellite image to Portable Greymap format.
+/* Spottopgm: Convert a SPOT satellite image to PGM format.
  *
  * Usage: spottopgm [-1|2|3] [Firstcol Firstline Lastcol Lastline] inputfile
  *

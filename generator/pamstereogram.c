@@ -562,7 +562,7 @@ setupOutput(struct pam *       const outPamP,
             FILE *             const outfile) {
 
     outPamP->size        = sizeof(*outPamP);
-    outPamP->len         = sizeof(*outPamP);
+    outPamP->len         = PAM_STRUCT_SIZE(tuple_type);
     outPamP->file        = outfile;
     outPamP->plainformat = 0;
     outPamP->height      = heightPamP->height + 3*abs(guidesize);  

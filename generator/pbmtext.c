@@ -590,16 +590,16 @@ get_text(const char          cmdline_text[],
                 text_array = (char**) realloc((char*) text_array, 
                                               maxlines * sizeof(char*));
                 if (text_array == NULL)
-                    pm_error( "out of memory" );
+                    pm_error("out of memory");
             }
             text_array[lineCount] = strdup(buf);
             if (text_array[lineCount] == NULL)
-                pm_error( "out of memory" );
+                pm_error("out of memory");
             ++lineCount;
         }
         input_text.textArray = text_array;
         input_text.lineCount = lineCount;
-        input_text.allocatedLineCount = maxlines;
+        input_text.allocatedLineCount = lineCount;
     }
     *input_textP = input_text;
 }
