@@ -1,4 +1,4 @@
-.\" $Id: fiasco_coder.3,v 1.1 2000/06/06 20:55:25 hafner Exp $
+.\" $Id: fiasco_coder.3,v 1.2 2000/10/28 17:39:32 hafner Exp $
 .TH fiasco 3 "April, 2000" "FIASCO" "Fractal Image And Sequence COdec"
 
 .SH NAME
@@ -16,7 +16,7 @@
 .fi
 .BI "              float "quality ,
 .fi
-.BI "              const fiasco_options_t * "options );
+.BI "              const fiasco_c_options_t * "options );
 .fi
 
 .SH DESCRIPTION
@@ -24,7 +24,7 @@ The \fBfiasco-coder()\fP function compresses the image file(s) given
 by the list of \fIimage_names\fP and creates the new FIASCO output file
 \fIfiasco_name\fP. Besides the approximation \fIquality\fP, several
 compression parameters can be adjusted by the class \fBoptions\fP (see
-fiasco_options_new(3)).
+fiasco_c_options_new(3)).
 
 .SH ARGUMENTS
 
@@ -66,9 +66,9 @@ are also allowed - at the cost of exploding encoding times.
 .TP
 options
 This "class" encapsulates the various coding and decoding
-parameters. Use the functions fiasco_options_new(3) and
-fiasco_options_delete(3) to create and delete an object of this
-class. Several member functions (see fiasco_options(3)) are
+parameters. Use the functions fiasco_c_options_new(3) and
+fiasco_c_options_delete(3) to create and delete an object of this
+class. Several member functions (see fiasco_c_options(3)) are
 available to change the default values.
 
 .SH RETURN VALUE
@@ -89,9 +89,9 @@ Search and save path for FIASCO files. Default is "./".
 
 .SH "SEE ALSO"
 .br
-.BR fiasco_options_new "(3), " fiasco_options_delete (3), 
+.BR fiasco_c_options_new "(3), " fiasco_c_options_delete (3), 
 .br
-.BR fiasco_options "(3), " fiasco_get_error_message (3)
+.BR fiasco_c_options "(3), " fiasco_get_error_message (3)
 .br
 
 Ullrich Hafner, Juergen Albert, Stefan Frank, and Michael Unger.

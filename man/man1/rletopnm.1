@@ -34,22 +34,22 @@ the input comes from Standard Input.
 .SH OPTIONS
 .TP
 .BI --alphaout= alpha-filename
-.B rletoppm 
+.B rletopnm 
 creates a PGM (portable graymap) file containing the alpha channel
 values in the input image.  If the input image doesn't contain an alpha
 channel, the 
 .I alpha-filename
 file contains all zero (transparent) alpha values.  If you don't specify
 .BR --alphaout ,
-.B rletoppm
+.B rletopnm
 does not generate an alpha file, and if the input image has an alpha channel,
-.B rletoppm
+.B rletopnm
 simply discards it.
 
 If you specify
 .B -
 as the filename, 
-.B rletoppm
+.B rletopnm
 writes the alpha output to Standard Output and discards the image.
 
 See 

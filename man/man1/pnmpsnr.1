@@ -8,8 +8,10 @@ pnmpsnr - compute the difference between two images (the PSNR)
 .RI [ pnmfile2 ]
 
 .SH DESCRIPTION
-Reads two PBM, PGM, or PPM files as input.  Prints the PSNR measurement
-of the difference between the two images.
+Reads two PBM, PGM, or PPM files as input.  Prints the peak
+signal-to-noise ratio (PSNR) difference between the two images.  This
+metric is typically used in image compression papers to rate the
+distortion between original and decoded image.
 
 If the inputs are PBM or PGM, 
 .B pnmpsnr

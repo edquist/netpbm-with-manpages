@@ -1,11 +1,10 @@
-.TH pnmtotiff 1 "13 January 1991"
+.TH pnmtotiff 1 "24 January 2001"
 .IX pnmtotiff
 .SH NAME
-pnmtotiff - convert a a portable anymap into a TIFF file
+pnmtotiff - convert a PNM image to a TIFF file
 .SH SYNOPSIS
 .B pnmtotiff
-.RB [ -none | -packbits |
-.BR -lzw | -g3 | -g4 ]
+.RB [ -none | -packbits | -lzw | -g3 | -g4 ]
 .RB [ -2d ]
 .RB [ -fill ]
 .RB [ -predictor
@@ -13,11 +12,16 @@ pnmtotiff - convert a a portable anymap into a TIFF file
 .RB [ -msb2lsb | -lsb2msb ]
 .RB [ -rowsperstrip
 .IR n ]
+.RB [ -minisblack ]
 .RI [ pnmfile ]
+
+Minimum unambiguous abbreviations of options are acceptable.
+
 .SH DESCRIPTION
-Reads a portable anymap as input.
+Reads a PNM image as input.
 Produces a TIFF file as output.
 .IX TIFF
+
 .SH OPTIONS
 .PP
 By default,
@@ -81,6 +85,26 @@ option can be used to set the number of rows (scanlines) in each
 strip of data in the output file.  By default, the output file has
 the number of rows per strip set to a value that will ensure each
 strip is no more than 8 kilobytes long.
+
+The
+.B -minisblack
+option forces the output image to have a "minimum is black" photometric
+even when using Group 3 or Group 4 compression, in which case CCITT
+fax standards say the proper photometric is "minimum is white."
+
+Without the 
+.B -minisblack
+option, 
+.B pnmtotiff
+follows the standard.  This usually results in better compression and 
+is generally preferred for bilevel coding.
+
+Before February 2001, 
+.B pnmtotiff 
+always produced "minimum is black," due to a bug.  In either case, 
+.B pnmtotiff
+sets the photometric interpretation tag in the TIFF output according
+to which photometric is actually used.
 
 .SH NOTES
 There are myriad variations of the TIFF format, and this program generates
