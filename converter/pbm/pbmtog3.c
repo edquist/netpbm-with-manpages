@@ -11,106 +11,128 @@
 */
 
 #include "pbm.h"
+#include "shhopt.h"
 #include "g3.h"
-
-static void tofax ARGS(( bit* bitrow, int n ));
-static void putwhitespan ARGS(( int c ));
-static void putblackspan ARGS(( int c ));
-static void putcode ARGS(( tableentry* te ));
-static void puteol ARGS(( void ));
-static void putinit ARGS(( void ));
-static void putbit ARGS(( int d ));
-static void flushbits ARGS(( void ));
 
 static int reversebits;
 
-int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
-    FILE* ifp;
-    bit* bitrow;
-    int argn, rows, cols, format, row, i;
-    char* usage = " [-reversebits] [pbmfile]";
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *inputFilespec;  /* Filespec of input file */
+    unsigned int reversebits;
+    unsigned int nofixedwidth;
+    unsigned int verbose;
+};
 
 
-    pbm_init( &argc, argv );
+static int shdata;
+static int shbit;
 
-    argn = 1;
-    reversebits = 0;
 
-    if ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
-	{
-	if ( pm_keymatch( argv[argn], "-reversebits", 2 ) )
-	    reversebits = 1;
-	else
-	    pm_usage( usage );
-	++argn;
-	}
-	
-    if ( argn == argc )
-	ifp = stdin;
-    else
-	{
-	ifp = pm_openr( argv[argn] );
-	++argn;
-	}
-    
-    if ( argn != argc )
-	pm_usage( usage );
-
-    pbm_readpbminit( ifp, &cols, &rows, &format );
-    bitrow = pbm_allocrow( cols );
-
-    /* Write out four extra rows to get things stabilized. */
-    putinit();
-    puteol();
-
-    /* Write out bitmap. */
-    for ( row = 0; row < rows; ++row )
-	{
-	pbm_readpbmrow( ifp, bitrow, cols, format );
-	tofax( bitrow, cols );
-	}
-
-    /* And finish off. */
-    for( i = 0; i < 6; ++i )
-	puteol( );
-    flushbits( );
-
-    pm_close( ifp );
-
-    exit( 0 );
-    }
 
 static void
-tofax(bitrow,n)
-    bit* bitrow;
-    int n;
-{
-    int c;
+parseCommandLine(int argc, char ** const argv,
+                 struct cmdlineInfo * const cmdlineP) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions2 on how to parse our options.
+         */
+    optStruct3 opt;
 
-    while(n>0) {
-	c = 0;
-	while(*bitrow == PBM_WHITE && n>0) {
-	    ++bitrow;
-	    ++c;
-	    --n;
-	}
-	putwhitespan(c);
-	c = 0;
-	if(n==0)
-	    break;
-	while(*bitrow == PBM_BLACK && n>0) {
-	    ++bitrow;
-	    ++c;
-	    --n;
-	}
-	putblackspan(c);
-    }
-    puteol();
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENT3(0,   "reversebits",      OPT_FLAG,  NULL, &cmdlineP->reversebits,
+            0);
+    OPTENT3(0,   "nofixedwidth",     OPT_FLAG,  NULL, &cmdlineP->nofixedwidth,
+            0);
+    OPTENT3(0,   "verbose",          OPT_FLAG,  NULL, &cmdlineP->verbose, 
+            0);
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = TRUE;  /* We may have parms that are negative numbers */
+
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+    if (argc-1 == 0) 
+        cmdlineP->inputFilespec = "-";
+    else if (argc-1 != 1)
+        pm_error("Program takes zero or one argument (filename).  You "
+                 "specified %d", argc-1);
+    else
+        cmdlineP->inputFilespec = argv[1];
+
 }
+
+
+
+static void
+putbit(d)
+    int d;
+{
+    if(d) 
+        shdata = shdata|shbit;
+    if ( reversebits )
+        shbit = shbit<<1;
+    else
+        shbit = shbit>>1;
+    if((shbit&0xff) == 0) {
+        putchar(shdata);
+        shdata = 0;
+        shbit = reversebits ? 0x01 : 0x80;
+    }
+}
+
+static void
+flushbits( )
+{
+    if ( ( reversebits && shbit != 0x01 ) ||
+         ( ! reversebits && shbit != 0x80 ) ) {
+        putchar(shdata);
+        shdata = 0;
+        shbit = reversebits ? 0x01 : 0x80;
+    }
+}
+
+
+
+static void
+putcode(te)
+    tableentry* te;
+{
+    unsigned int mask;
+    int code;
+
+    mask = 1<<(te->length-1);
+    code = te->code;
+    while(mask) {
+        if(code&mask)
+            putbit(1);
+        else
+            putbit(0);
+        mask >>= 1;
+    }
+
+}
+
+static void
+puteol()
+{
+    int i;
+
+    for(i=0; i<11; ++i)
+        putbit(0);
+    putbit(1);
+}
+
+static void putblackspan(int c);
 
 static void
 putwhitespan(c)
@@ -124,15 +146,15 @@ putwhitespan(c)
             if (c < 1792) {
                 tpos = (c - 64) / 64;
                 te = mwtable+tpos;
-                }
+            }
             else {
                 tpos = (c - 1792) / 64;
                 if (tpos > ((2560 - 1792) / 64))
                     tpos = (2560 - 1792) / 64;
                 te = extable+tpos;
-                }
-	    c -= te->count;
-	    putcode(te);
+            }
+            c -= te->count;
+            putcode(te);
         }
         tpos = c;
         if (tpos >= 64)
@@ -141,7 +163,7 @@ putwhitespan(c)
         c -= te->count;
         putcode(te);
         if (c)
-          putblackspan(0);
+            putblackspan(0);
     } while (c);
 }
 
@@ -157,15 +179,15 @@ putblackspan(c)
             if (c < 1792) {
                 tpos = (c - 64) / 64;
                 te = mbtable+tpos;
-                }
+            }
             else {
                 tpos = (c - 1792) / 64;
                 if (tpos > ((2560 - 1792) / 64))
                     tpos = (2560 - 1792) / 64;
                 te = extable+tpos;
-                }
-	    c -= te->count;
-	    putcode(te);
+            }
+            c -= te->count;
+            putcode(te);
         }
         tpos = c;
         if (tpos >= 64)
@@ -174,41 +196,37 @@ putblackspan(c)
         c -= te->count;
         putcode(te);
         if (c)
-          putwhitespan(0);
+            putwhitespan(0);
     } while (c);
 }
 
 static void
-putcode(te)
-    tableentry* te;
+tofax(bitrow,n)
+    bit* bitrow;
+    int n;
 {
-    unsigned int mask;
-    int code;
+    int c;
 
-    mask = 1<<(te->length-1);
-    code = te->code;
-    while(mask) {
- 	if(code&mask)
-	    putbit(1);
-	else
-	    putbit(0);
-	mask >>= 1;
+    while(n>0) {
+        c = 0;
+        while(*bitrow == PBM_WHITE && n>0) {
+            ++bitrow;
+            ++c;
+            --n;
+        }
+        putwhitespan(c);
+        c = 0;
+        if(n==0)
+            break;
+        while(*bitrow == PBM_BLACK && n>0) {
+            ++bitrow;
+            ++c;
+            --n;
+        }
+        putblackspan(c);
     }
-
+    puteol();
 }
-
-static void
-puteol()
-{
-    int i;
-
-    for(i=0; i<11; ++i)
-	putbit(0);
-    putbit(1);
-}
-
-static int shdata;
-static int shbit;
 
 static void
 putinit()
@@ -217,30 +235,52 @@ putinit()
     shbit = reversebits ? 0x01 : 0x80;
 }
 
-static void
-putbit(d)
-int d;
+int
+main( argc, argv )
+    int argc;
+    char* argv[];
 {
-    if(d) 
-	shdata = shdata|shbit;
-    if ( reversebits )
-	shbit = shbit<<1;
+    struct cmdlineInfo cmdline;
+    FILE* ifP;
+    bit* bitrow;
+    int rows, cols, bigcols, format, row, i;
+
+    pbm_init( &argc, argv );
+
+    parseCommandLine(argc, argv, &cmdline);
+
+    ifP = pm_openr(cmdline.inputFilespec);
+
+    reversebits = cmdline.reversebits;
+
+    pbm_readpbminit( ifP, &cols, &rows, &format );
+    if (cmdline.nofixedwidth)
+        bigcols = cols;
     else
-	shbit = shbit>>1;
-    if((shbit&0xff) == 0) {
-	putchar(shdata);
-	shdata = 0;
-	shbit = reversebits ? 0x01 : 0x80;
+        bigcols = 1728;
+    bitrow = pbm_allocrow( bigcols );
+
+    /* Write out four extra rows to get things stabilized. */
+    putinit();
+    puteol();
+
+    /* Write out bitmap. */
+    for ( row = 0; row < rows; ++row )
+    {
+        for ( i = cols; i < bigcols; i ++ )
+            bitrow[i] = PBM_WHITE;
+        pbm_readpbmrow( ifP, bitrow, cols, format );
+        tofax( bitrow, bigcols );
     }
+
+    /* And finish off. */
+    for( i = 0; i < 6; ++i )
+        puteol( );
+    flushbits( );
+
+    pm_close( ifP );
+
+    exit( 0 );
 }
 
-static void
-flushbits( )
-{
-    if ( ( reversebits && shbit != 0x01 ) ||
-	 ( ! reversebits && shbit != 0x80 ) ) {
-	putchar(shdata);
-	shdata = 0;
-	shbit = reversebits ? 0x01 : 0x80;
-    }
-}
+

@@ -80,11 +80,36 @@ of Netpbm it related to.  All documentation was converted to HTML.
 CHANGE HISTORY 
 --------------
 
-02.07.14 BJH  Release 10.5
+02.07.29 BJH  Release 10.6
 
-              Ppmtompeg: fix crash with logarithmic psearch algorithm and
+              pnmtotga: put "image ID" in TGA output.
+
+              ppmtotga: Correct name to pnmtotga.
+
+              pnmcomp:  Add -opacity option.
+
+              pbmtog3: Add -nofixedwidth option.  Vladimir Nadvornik
+              <nadvornik@suse.cz>
+
+              ppmtopgm: upgrade to handle multi-image PPM file.
+
+              icontopbm: fix bugs with invalid input formats.  Thanks
+              Vladimir Nadvornik <nadvornik@suse.cz>
+
+              ppmtompeg: fix crash with logarithmic psearch algorithm and
               non-power-of-2 search range.
 
+              configure: fix use of compiler other than cc.  Thanks
+              Ben <bem@mad.scientist.com>.
+
+              Fix Cygwin library build for default DLLVER.
+
+              Fix file handle problem with Configure on old Perl.
+
+              Don't use .defs file/run dlltool (Windows).
+
+02.07.14 BJH  Release 10.5
+         
               Make library link on Solaris with GNU Ld work.  Thanks
               Russel Winder <russel@russel.org.uk>.
 

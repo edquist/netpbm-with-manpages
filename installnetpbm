@@ -416,7 +416,7 @@ sub installHeader($$) {
 
     print("Installing interface header files...\n");
 
-    my $rc = system("$cpCommand $pkgdir/include $hdrDir/");
+    my $rc = system("$cpCommand $pkgdir/include/* $hdrDir/");
 
     if ($rc != 0) {
         print("copy of header files from $pkgdir/include to $hdrDir " .
@@ -442,7 +442,7 @@ sub getManDir($) {
     while (!$manDir) {
         my $default = "$prefix/man";
 
-        my $response = prompt("header directory", $default);
+        my $response = prompt("man page directory", $default);
 
         if (-d($response)) {
             $manDir = $response;
@@ -453,8 +453,8 @@ sub getManDir($) {
                 print("Unable to create directory '$response'.  " .
                       "Error=$ERRNO\n");
             } else {
-                    $manDir = $response;
-                }
+                $manDir = $response;
+            }
         }
     }
     print("\n");
@@ -617,7 +617,7 @@ sub installManPage($$) {
 
     print("Installing man pages...\n");
 
-    my $rc = system("$cpCommand $pkgdir/man $manDir/");
+    my $rc = system("$cpCommand $pkgdir/man/* $manDir/");
 
     if ($rc != 0) {
         print("copy of header files from $pkgdir/man to $manDir " .

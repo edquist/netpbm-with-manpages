@@ -27,6 +27,7 @@ struct cmdlineInfo {
     char *alphaFilespec;
     char *outputFilespec;  /* '-' if stdout */
     int xoff, yoff;   /* value of xoff, yoff options */
+    float opacity;
     unsigned int alphaInvert;
     enum horizPos align;
     enum vertPos valign;
@@ -56,7 +57,7 @@ parseCommandLine ( int argc, char ** argv,
     unsigned int option_def_index;
 
     char *align, *valign;
-    unsigned int xoffSpec, yoffSpec, alignSpec, valignSpec;
+    unsigned int xoffSpec, yoffSpec, alignSpec, valignSpec, opacitySpec;
 
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "invert",     OPT_FLAG,   NULL,                  
@@ -65,6 +66,8 @@ parseCommandLine ( int argc, char ** argv,
             &xoffSpec,       0 );
     OPTENT3(0, "yoff",       OPT_INT,    &cmdlineP->yoff,       
             &yoffSpec,       0 );
+    OPTENT3(0, "opacity",    OPT_FLOAT, &cmdlineP->opacity,
+            &opacitySpec,       0 );
     OPTENT3(0, "alpha",      OPT_STRING, &cmdlineP->alphaFilespec,
             NULL,  0 );
     OPTENT3(0, "align",      OPT_STRING, &align,
@@ -116,6 +119,14 @@ parseCommandLine ( int argc, char ** argv,
     } else 
         cmdlineP->valign = NOVERT;
 
+    if (opacitySpec) {
+        if (cmdlineP->opacity < 0)
+            pm_error("The opacity may not be negative.");
+        if (cmdlineP->opacity > 1.0)
+            pm_error("The opacity may not be greater than 1.  1 means totally "
+                     "opaque and 0 means totally transparent.");
+    } else
+        cmdlineP->opacity = 1.0;
 
     if (argc-1 < 1)
         pm_error("Need at least one argument: file specification of the "
@@ -193,7 +204,8 @@ composite(const int originleft, const int origintop,
           pixel ** const image, const int imageCols, const int imageRows,
           const xelval imageMax, const int imageType,
           const int cols, const int rows, const xelval maxval, const int type,
-          gray ** alpha, const pixval alphaMax, const int InvertFlag,
+          gray ** alpha, const gray alphaMax, const int invertAlpha,
+          float const opacity,
           FILE *ifp, FILE *ofp) {
 /*----------------------------------------------------------------------------
    Overlay the overlay image 'image' onto the underlying image which is in
@@ -215,72 +227,70 @@ composite(const int originleft, const int origintop,
    Note that we modify the overlay image 'image' to change its format and
    maxval to the format and maxval of the output.
 -----------------------------------------------------------------------------*/
-        int     x, y, x0, y0;
-        int     r,g,b;
-        xel     *pixels;
-        double  f;
-        xelval  omaxv;
-        int     otype;
+    /* otype and oxmaxv are the type and maxval for the composed (output)
+       image, and are derived from that of the underlying and overlay
+       images.
+    */
+    int const otype = (imageType < type) ? type : imageType;
+    xelval const omaxv = pm_lcm(maxval, imageMax, 1, PNM_OVERALLMAXVAL);
 
-        pixels = pnm_allocrow(cols);
+    int     row;
+    xel     *pixelrow;
 
-        /*
-        **  Convert overlay image to common type & maxval
-        */
-        otype = (imageType < type) ? type : imageType;
-        omaxv = pm_lcm(maxval, imageMax, 1, PNM_OVERALLMAXVAL);
+    pixelrow = pnm_allocrow(cols);
 
-        if (imageType != otype || imageMax != omaxv) {
-                pnm_promoteformat(image, imageCols, imageRows,
-                                imageMax, imageType, omaxv, otype);
+    if (imageType != otype || imageMax != omaxv) {
+        pnm_promoteformat(image, imageCols, imageRows,
+                          imageMax, imageType, omaxv, otype);
+    }
+
+    pnm_writepnminit(ofp, cols, rows, omaxv, otype, 0);
+
+    for (row = 0; row < rows; ++row) {
+        int col;
+
+        /* Read a row and convert it to the output type */
+        pnm_readpnmrow(ifp, pixelrow, cols, maxval, type);
+
+        if (type != otype || maxval != omaxv)
+            pnm_promoteformatrow(pixelrow, cols, maxval,
+                                 type, omaxv, otype);
+
+        /* Now overlay the overlay with alpha (if defined) */
+        for (col = 0; col < cols; ++col) {
+            int const x0 = col - originleft;
+            int const y0 = row - origintop;
+
+            double  f;
+
+            if (x0 < 0 || x0 >= imageCols)
+                continue;
+            if (y0 < 0 || y0 >= imageRows)
+                continue;
+
+            if (alpha == NULL) {
+                f = opacity;
+            } else {
+                double alphaval;
+                alphaval = (double)alpha[y0][x0] / (double)alphaMax;
+                if (invertAlpha)
+                    alphaval = 1.0 - alphaval;
+                f = alphaval * opacity;
+            }
+            
+            {
+                pixval const r = PPM_GETR(pixelrow[col]) * (1.0 - f) + 
+                    PPM_GETR(image[y0][x0]) * f + 0.5;
+                pixval const g = PPM_GETG(pixelrow[col]) * (1.0 - f) +
+                    PPM_GETG(image[y0][x0]) * f + 0.5;
+                pixval const b = PPM_GETB(pixelrow[col]) * (1.0 - f) +
+                    PPM_GETB(image[y0][x0]) * f + 0.5;
+                PPM_ASSIGN(pixelrow[col], r, g, b);
+            }
         }
-
-        pnm_writepnminit(ofp, cols, rows, omaxv, otype, 0);
-
-        for (y = 0; y < rows; y++) {
-                /*
-                **  Read a row and convert it to the output type
-                */
-                pnm_readpnmrow(ifp, pixels, cols, maxval, type);
-
-                if (type != otype || maxval != omaxv)
-                        pnm_promoteformatrow(pixels, cols, maxval,
-                                                type, omaxv, otype);
-
-                /*
-                **  Now overlay the overlay with alpha (if defined)
-                */
-                for (x = 0; x < cols; x++) {
-                        x0 = x - originleft;
-                        y0 = y - origintop;
-
-                        if (x0 < 0 || x0 >= imageCols)
-                                continue;
-                        if (y0 < 0 || y0 >= imageRows)
-                                continue;
-
-                        if (alpha == NULL) {
-                                f = 1.0;
-                        } else {
-                                f = (double)alpha[y0][x0] / (double)alphaMax;
-                                if (InvertFlag)
-                                        f = 1.0 - f;
-                        }
-
-                        r = PPM_GETR(pixels[x])     * (1.0 - f) +
-                            PPM_GETR(image[y0][x0]) * f;
-                        g = PPM_GETG(pixels[x])     * (1.0 - f) +
-                            PPM_GETG(image[y0][x0]) * f;
-                        b = PPM_GETB(pixels[x])     * (1.0 - f) +
-                            PPM_GETB(image[y0][x0]) * f;
-
-                        PPM_ASSIGN(pixels[x], r, g, b);
-                }
-
-                pnm_writepnmrow(ofp, pixels, cols, omaxv, otype, 0);
-        }
-
-        pnm_freerow(pixels);
+        pnm_writepnmrow(ofp, pixelrow, cols, omaxv, otype, 0);
+    }
+    pnm_freerow(pixelrow);
 }
 
 
@@ -335,7 +345,7 @@ main(int argc, char *argv[]) {
         composite(originLeft, originTop,
                   image, imageCols, imageRows, imageMax, imageType, 
                   cols, rows, maxval, type, 
-                  alpha, alphaMax, cmdline.alphaInvert,
+                  alpha, alphaMax, cmdline.alphaInvert, cmdline.opacity,
                   ifp, ofp);
 
         pm_close(ifp);

@@ -16,7 +16,7 @@ PORTBINARIES =	411toppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
 		ppmtoicr ppmtoilbm ppmtolj ppmtomitsu ppmtoneo \
 		ppmtopcx ppmtopi1 ppmtopict ppmtopj \
 		ppmtopjxl ppmtopuzz ppmtorgb3 ppmtosixel \
-		ppmtotga ppmtowinicon ppmtoxpm ppmtoyuv ppmtoyuvsplit \
+		ppmtowinicon ppmtoxpm ppmtoyuv ppmtoyuvsplit \
 		qrttoppm rawtoppm rgb3toppm sldtoppm spctoppm \
 		sputoppm tgatoppm winicontoppm ximtoppm xpmtoppm xvminitoppm \
 		yuvtoppm yuvsplittoppm
@@ -37,7 +37,8 @@ MERGE_OBJECTS = $(BINARIES:%=%.o2)
 .PHONY: all
 all: $(BINARIES) $(SUBDIRS:%=%/all)
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h bmp.h shhopt.h ppmcmap.h \
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h bmp.h tga.h \
+	shhopt.h ppmcmap.h \
 	pbmfont.h bitio.h ppmfloyd.h ppmdraw.h
 
 include $(SRCDIR)/Makefile.common

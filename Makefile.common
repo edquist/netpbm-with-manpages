@@ -51,7 +51,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 5
+NETPBM_MINOR_RELEASE = 6
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
 NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -62,12 +62,12 @@ NETPBMLIB = $(BUILDDIR)/lib/$(NETPBMLIBFNAME)
 
 BUNDLED_URTLIB = $(BUILDDIR)/urt/librle.a
 
-# 'pkgdir' is meant to be set on the make command line.
-# Results are disastrous if PKGDIR is a relative directory, and I don't know
-# any way to detect that case, so I just add a '/' to the front.  I hope a
-# double slash doesn't hurt anything.
+# 'pkgdir' is meant to be set on the make command line.  Results are
+# disastrous if PKGDIR is a relative directory, and I don't know any
+# way to detect that case and fail, so I just add a '/' to the front
+# if it isn't already there.
 ifneq ($(pkgdir)x,x)
-  PKGDIR = /$(pkgdir)
+  PKGDIR = $(patsubst //%, /%, /$(pkgdir))
 else
   PKGDIR = /tmp/netpbm
 endif
@@ -84,7 +84,7 @@ pm.h pbm.h pgm.h ppm.h pnm.h pam.h bitio.h pbmfont.h ppmcmap.h \
 nstring.h shhopt.h:%:$(SRCDIR)/lib/util/%
 	$(SYMLINK) $< $@
 
-bmp.h:%:$(SRCDIR)/converter/%
+bmp.h tga.h:%:$(SRCDIR)/converter/%
 	$(SYMLINK) $< $@
 
 ifneq ($(OMIT_CONFIG_RULE),1)

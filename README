@@ -147,9 +147,6 @@ configuring Makefile.config.  You can get it from
 ftp://ftp.cs.utah.edu/pub/dept/OLD/pub/urt-3.1b.tar.Z.  There's a 
 patch at ftp://ptolemy.berkeley.edu/pub/misc/urt/urt-3.1b-3.1b1.patch
 
-For more prerequisite information for CYGWIN (Windows), see the Cygwin
-section below.
-
 You generally need a compiler other than Gcc 2.96.  Gcc 2.96 has a bug
 in its inlining optimization.  It generates incorrect code.  Netpbm
 source code takes advantage of inlining and you normally build Netpbm
@@ -178,11 +175,12 @@ upgrading to the current release would solve your problem.
 
 
 
-MORE INFORMATION
-----------------
-
+MORE INFORMATION, DOCUMENTATION
+-------------------------------
 
 For more information about Netpbm, see <http://netpbm.sourceforge.net/doc>.
+
+The 'doc' directory in the source tree has more information.
 
 A good place to start for information about the wide world of computer
 graphics is http://www.faqs.org/faqs/graphics/  .

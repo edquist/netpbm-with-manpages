@@ -390,21 +390,21 @@ sub tempCfile() {
 #                                       DIR=>File::Spec->tmpdir(),
 #                                       UNLINK=>1);
     my $cFileName;
-    my $cFile;
+    local *cFile;  # For some inexplicable reason, must be local, not my
     my $i;
     $i = 0;
     do {
         $cFileName = File::Spec->tmpdir() . "/netpbm" . $i++ . ".c";
-    } until sysopen($cFile, $cFileName, O_RDWR|O_CREAT|O_EXCL);
+    } until sysopen(*cFile, $cFileName, O_RDWR|O_CREAT|O_EXCL);
 
-    return($cFile, $cFileName);
+    return(*cFile, $cFileName);
 }
 
 
 
 sub testJpegHdrDefaultPath($) {
 
-    my ($compiler) = @ARGV;
+    my ($compiler) = @_;
 
     my $cc;
     my $cflags;
@@ -420,7 +420,7 @@ sub testJpegHdrDefaultPath($) {
     } elsif ($compiler eq "gcc") {
         $cc = "gcc";
     } else {
-        die("Internal error: invalid value for \$compiler");
+        die("Internal error: invalid value \"$compiler\" for \$compiler");
     }
     if ($ENV{"CFLAGS"}) {
         $cflags = $ENV{"CFLAGS"};
@@ -705,7 +705,7 @@ print("\n");
         if ($platform eq "WINDOWS") {
             $netpbmlibtype = "dll";
             $netpbmlibsuffix = "dll";
-            if ($subplatform eq 'cygwin') {
+            if ($subplatform eq "cygwin") {
                 $shlibprefixlist = "cyg lib";
             } 
         } elsif ($platform eq "DARWIN") {
@@ -977,6 +977,9 @@ if ($platform eq "GNU") {
     push(@Makefile_config, "LDFLAGS = -n32\n");
     push(@Makefile_config, "LDSHLIB = -shared -n32\n");
 } elsif ($platform eq "WINDOWS") {
+    if ($subplatform eq "cygwin") {
+        push(@Makefile_config, "CC = gcc\n");
+    }
     # Until 9.15 (June 2001), we installed in cat format because it
     # appeared that DJGPP required it.  Now I'm not sure.
 #    push(@Makefile_config, 'MANPAGE_FORMAT = cat\n");

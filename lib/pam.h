@@ -130,7 +130,8 @@ pnm_assigntuple(const struct pam * const pamP,
 
 static __inline__ sample
 pnm_scalesample(sample const source, 
-                sample   const oldmaxval, sample const newmaxval) {
+                sample const oldmaxval, 
+                sample const newmaxval) {
 
     if (oldmaxval == newmaxval)
         /* Fast path for common case */

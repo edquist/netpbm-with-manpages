@@ -19,7 +19,7 @@ PORTBINARIES = pamcut pamdeinterlace pamdice pamfunc pamoil pamstretch \
 	       pgmbentley pgmenhance  \
 	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut pnmenlarge \
 	       pnmflip pnmhisteq pnminvert pnmmontage pnmnorm pnmpad pnmpaste \
-	       pnmremap pnmsmooth  pnmtile \
+	       pnmremap pnmsmooth pnmstitch pnmtile \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
 	       ppmdim ppmdist ppmdither ppmflash  ppmmix \
 	       ppmquant ppmrelief ppmshift ppmspread ppmtv

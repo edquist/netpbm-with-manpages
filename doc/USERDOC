@@ -15,7 +15,7 @@ you (for example, if you want to access it from a computer that is not
 always connected to the Internet), just make a local copy of the web
 site files using GNU Wget:
 
-  wget --recursive --relative http://netpbm.sourceforge.net/doc
+  wget --recursive --relative http://netpbm.sourceforge.net/doc/
 
 The above copies all the HTML files from the web site into your current
 directory.  You can browse those files directly with a web browser.
@@ -27,7 +27,7 @@ You can get the same quick access to program documentation with this
 HTML setup as with traditional man pages, using the Manweb program.
 This works whether you use the www copy or a local copy of the HTML
 files.  Manweb is distributed with Netpbm.  With Manweb and Netpbm
-installed and properly configured, you can type
+installed and configured appropriately (see below), you can type
 
   man netpbm
 
@@ -40,10 +40,14 @@ to go straight to the Pnmtogif documentation.
 
 Installnetpbm normally installs Manweb and the netpbm.url file that
 Manweb needs to find the Netpbm documentation.  Through the Configure
-dialog, or editing Makefile.config, you determine whether Manweb 
-accesses the master web copy or a local copy.  It installs it as 
-'manweb'.  If you want to invoke it as 'man', you'll have to set that
-up yourself.
+dialog, or editing Makefile.config, you determine whether Manweb
+accesses the master web copy or a local copy.  
+
+Installnetpbm installs the program as 'manweb'.  If you want to invoke
+it as 'man', you'll have to set that up yourself.  Perhaps with a
+symbolic link from 'man' to 'manweb'.  Note that 'manweb' is mostly
+backward compatible with 'man' so that this is a reasonable thing to
+do.
 
 
 In a standard installation of Netpbm, Installnetpbm also creates a

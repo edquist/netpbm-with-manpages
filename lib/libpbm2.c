@@ -13,39 +13,36 @@
 #include "pbm.h"
 #include "libpbm.h"
 
-static bit pbm_getbit ARGS((FILE *));
-static bit
-pbm_getbit( file )
-    FILE* file;
-    {
-    register char ch;
+static bit 
+getbit (FILE * const file) {
+    char ch;
 
-    do
-	{
-	ch = pbm_getc( file );
-	}
-    while ( ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' );
+    do {
+        ch = pbm_getc( file );
+	} while ( ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' );
 
     if ( ch != '0' && ch != '1' )
-	pm_error( "junk in file where bits should be" );
-
+        pm_error( "junk in file where bits should be" );
+    
     return ( ch == '1' ) ? 1 : 0;
-    }
+}
+
+
 
 int
-pbm_readmagicnumber( file )
-    FILE* file;
-    {
+pbm_readmagicnumber(FILE * const fileP) {
+
     int ich1, ich2;
 
-    ich1 = getc( file );
-    if ( ich1 == EOF )
-	pm_error( "EOF / read error reading magic number" );
-    ich2 = getc( file );
-    if ( ich2 == EOF )
-	pm_error( "EOF / read error reading magic number" );
+    ich1 = getc(fileP);
+    ich2 = getc(fileP);
+    if (ich1 == EOF || ich2 == EOF)
+        pm_error( "Error reading magic number from PBM file.  "
+                  "Most often, this "
+                  "means your input file is empty." );
+
     return ich1 * 256 + ich2;
-    }
+}
 
 void
 pbm_readpbminitrest( file, colsP, rowsP )
@@ -91,7 +88,7 @@ pbm_readpbmrow( file, bitrow, cols, format )
 	{
 	case PBM_FORMAT:
 	for ( col = 0, bP = bitrow; col < cols; ++col, ++bP )
-	    *bP = pbm_getbit( file );
+	    *bP = getbit( file );
 	break;
 
 	case RPBM_FORMAT: {
@@ -127,7 +124,7 @@ pbm_readpbmrow_packed(FILE * const file,
         int col;
         for (col = 0; col < cols; ++col) {
             unsigned char mask;
-            mask = pbm_getbit(file) << (7 - col % 8);
+            mask = getbit(file) << (7 - col % 8);
             packed_bits[col / 8] |= mask;
         }
     }

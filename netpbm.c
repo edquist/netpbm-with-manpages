@@ -67,6 +67,8 @@ main(int argc, char *argv[]) {
     */
     TRY("bmptoppm", main_bmptopnm);
     TRY("pgmnorm", main_pnmnorm);
+    TRY("ppmnorm", main_pnmnorm);
+    TRY("ppmtotga", main_pnmtotga);
 
     fprintf(stderr,"'%s' is an unknown Netpbm program name \n", cp );
     exit(1);

@@ -17,7 +17,6 @@
 
 #include <string.h>
 #include "ppm.h"
-#include "pgm.h"
 #include "tga.h"
 #include "shhopt.h"
 
@@ -34,9 +33,9 @@ struct cmdline_info {
        in a form easy for the program to use.
     */
     char *input_filename;
-    int headerdump;
+    unsigned int headerdump;
     char *alpha_filename;
-    int alpha_stdout;
+    unsigned int alpha_stdout;
 } cmdline;
 
 
@@ -50,36 +49,40 @@ parse_command_line(int argc, char ** argv,
    sometimes, one of these strings is actually just a suffix of an entry
    in argv!
 -----------------------------------------------------------------------------*/
-    optStruct *option_def = malloc(100*sizeof(optStruct));
-        /* Instructions to OptParseOptions on how to parse our options.
+    optEntry *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions2 on how to parse our options.
          */
+    optStruct3 opt;
+
     unsigned int option_def_index;
 
+    unsigned int alpha_spec;
+
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0,   "headerdump", OPT_FLAG,   &cmdline_p->headerdump,     0);
-    OPTENTRY('d', "debug",      OPT_FLAG,   &cmdline_p->headerdump,     0);
-    OPTENTRY(0,   "alphaout",   OPT_STRING, &cmdline_p->alpha_filename, 0);
+    OPTENT3(0, "headerdump", OPT_FLAG,   NULL, &cmdline_p->headerdump,   0);
+    OPTENT3(0, "debug",      OPT_FLAG,   NULL, &cmdline_p->headerdump,   0);
+    OPTENT3(0, "alphaout",   OPT_STRING, &cmdline_p->alpha_filename,
+            &alpha_spec, 0);
 
-    /* Set the defaults */
-    cmdline_p->headerdump = 0;
-    cmdline_p->alpha_filename = NULL;
-
-    optParseOptions(&argc, argv, option_def, 0);
-        /* Uses and sets argc, argv, and all of *cmdline_p. */
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
     if (argc - 1 == 0)
-        cmdline_p->input_filename = NULL;  /* he wants stdin */
+        cmdline_p->input_filename = "=";  /* he wants stdin */
     else if (argc - 1 == 1)
         cmdline_p->input_filename = strdup(argv[1]);
     else 
         pm_error("Too many arguments.  The only argument accepted\n"
                  "is the input file specificaton");
 
-    if (cmdline_p->alpha_filename && 
+    if (alpha_spec &&
         strcmp(cmdline_p->alpha_filename, "-") == 0 )
         cmdline_p->alpha_stdout = 1;
     else 
         cmdline_p->alpha_stdout = 0;
+
+    if (!alpha_spec)
+        cmdline_p->alpha_filename = NULL;
 }
 
 
@@ -256,6 +259,45 @@ get_map_entry(FILE * const ifp, pixel * Value, int Size, gray * Alpha) {
 
 
 
+static void
+dumpHeader(struct ImageHeader const tga_head) {
+    const char * imgTypeName;
+    switch(tga_head.ImgType) {
+    case TGA_Map:      imgTypeName = "TGA_Map";      break;
+    case TGA_RGB:      imgTypeName = "TGA_RGB";      break;
+    case TGA_Mono:     imgTypeName = "TGA_Mono";     break;
+    case TGA_RLEMap:   imgTypeName = "TGA_RLEMap";   break;
+    case TGA_RLERGB:   imgTypeName = "TGA_RLERGB";   break;
+    case TGA_RLEMono:  imgTypeName = "TGA_RLEMono";  break;
+    case TGA_CompMap:  imgTypeName = "TGA_CompMap";  break;
+    case TGA_CompMap4: imgTypeName = "TGA_CompMap4"; break;
+    default:           imgTypeName = "unknown";
+    }
+    pm_message( "IDLength = %d", (int) tga_head.IDLength );
+    pm_message( "CoMapType = %d", (int) tga_head.CoMapType );
+    pm_message( "ImgType = %d (%s)", (int) tga_head.ImgType, imgTypeName );
+    pm_message( "Index_lo = %d", (int) tga_head.Index_lo );
+    pm_message( "Index_hi = %d", (int) tga_head.Index_hi );
+    pm_message( "Length_lo = %d", (int) tga_head.Length_lo );
+    pm_message( "Length_hi = %d", (int) tga_head.Length_hi );
+    pm_message( "CoSize = %d", (int) tga_head.CoSize );
+    pm_message( "X_org_lo = %d", (int) tga_head.X_org_lo );
+    pm_message( "X_org_hi = %d", (int) tga_head.X_org_hi );
+    pm_message( "Y_org_lo = %d", (int) tga_head.Y_org_lo );
+    pm_message( "Y_org_hi = %d", (int) tga_head.Y_org_hi );
+    pm_message( "Width_lo = %d", (int) tga_head.Width_lo );
+    pm_message( "Width_hi = %d", (int) tga_head.Width_hi );
+    pm_message( "Height_lo = %d", (int) tga_head.Height_lo );
+    pm_message( "Height_hi = %d", (int) tga_head.Height_hi );
+    pm_message( "PixelSize = %d", (int) tga_head.PixelSize );
+    pm_message( "AttBits = %d", (int) tga_head.AttBits );
+    pm_message( "Rsrvd = %d", (int) tga_head.Rsrvd );
+    pm_message( "OrgBit = %d", (int) tga_head.OrgBit );
+    pm_message( "IntrLve = %d", (int) tga_head.IntrLve );
+}
+
+
+
 int
 main(int argc, char * argv[]) {
 
@@ -273,10 +315,7 @@ main(int argc, char * argv[]) {
 
     parse_command_line(argc, argv, &cmdline);
 
-    if ( cmdline.input_filename != NULL ) 
-        ifp = pm_openr( cmdline.input_filename );
-    else
-        ifp = stdin;
+    ifp = pm_openr( cmdline.input_filename );
 
     if (cmdline.alpha_stdout)
         alpha_file = stdout;
@@ -294,29 +333,10 @@ main(int argc, char * argv[]) {
     
     /* Read the Targa file header. */
     readtga( ifp, &tga_head );
-    if ( cmdline.headerdump ) {
-        pm_message( "IDLength = %d", (int) tga_head.IDLength );
-        pm_message( "CoMapType = %d", (int) tga_head.CoMapType );
-        pm_message( "ImgType = %d", (int) tga_head.ImgType );
-        pm_message( "Index_lo = %d", (int) tga_head.Index_lo );
-        pm_message( "Index_hi = %d", (int) tga_head.Index_hi );
-        pm_message( "Length_lo = %d", (int) tga_head.Length_lo );
-        pm_message( "Length_hi = %d", (int) tga_head.Length_hi );
-        pm_message( "CoSize = %d", (int) tga_head.CoSize );
-        pm_message( "X_org_lo = %d", (int) tga_head.X_org_lo );
-        pm_message( "X_org_hi = %d", (int) tga_head.X_org_hi );
-        pm_message( "Y_org_lo = %d", (int) tga_head.Y_org_lo );
-        pm_message( "Y_org_hi = %d", (int) tga_head.Y_org_hi );
-        pm_message( "Width_lo = %d", (int) tga_head.Width_lo );
-        pm_message( "Width_hi = %d", (int) tga_head.Width_hi );
-        pm_message( "Height_lo = %d", (int) tga_head.Height_lo );
-        pm_message( "Height_hi = %d", (int) tga_head.Height_hi );
-        pm_message( "PixelSize = %d", (int) tga_head.PixelSize );
-        pm_message( "AttBits = %d", (int) tga_head.AttBits );
-        pm_message( "Rsrvd = %d", (int) tga_head.Rsrvd );
-        pm_message( "OrgBit = %d", (int) tga_head.OrgBit );
-        pm_message( "IntrLve = %d", (int) tga_head.IntrLve );
-	}
+
+    if ( cmdline.headerdump ) 
+        dumpHeader(tga_head);
+
     rows = ( (int) tga_head.Height_lo ) + ( (int) tga_head.Height_hi ) * 256;
     cols = ( (int) tga_head.Width_lo ) + ( (int) tga_head.Width_hi ) * 256;
 

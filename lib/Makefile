@@ -42,11 +42,22 @@ INTERFACE_HEADERS =  pm.h pbm.h bitio.h pbmfont.h \
 HEADERLINKS = pm_config.h version.h compile.h shhopt.h
 
 .PHONY: all
-all: $(LIBNETPBM) $(EXTRA_STATICLIB)
+all: libnetpbm extra_staticlib
 
-#############################################################################
-#  BUILDING THE LIBRARIES
-#############################################################################
+INCLUDE = -I$(SRCDIR)/$(SUBDIR) -I.
+
+SUBDIRS = util
+
+OMIT_LIBRARY_RULE = 1
+include $(SRCDIR)/Makefile.common
+
+# The following must go after Makefile.common because $(LIBNETPBM) may 
+# contain a reference to $(NETPBM_MAJOR_RELEASE).
+.PHONY: libnetpbm
+libnetpbm: $(LIBNETPBM)
+
+.PHONY: extra_staticlib
+extra_staticlib: $(EXTRA_STATICLIB)
 
 #----------------------------------------------------------------------------
 # Following are rules for building shared libraries.
@@ -54,16 +65,9 @@ all: $(LIBNETPBM) $(EXTRA_STATICLIB)
 # type, but request a static library in addition.
 #----------------------------------------------------------------------------
 
-INCLUDE = -I$(SRCDIR)/$(SUBDIR) -I.
-
 $(LIBOBJECTS): %.o: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
 	$(CC) -c $(INCLUDE) $(CFLAGS) $(CFLAGS_SHLIB) $(CADD) -o $@ $<
-
-SUBDIRS = util
-
-OMIT_LIBRARY_RULE = 1
-include $(SRCDIR)/Makefile.common
 
 MAJ = $(NETPBM_MAJOR_RELEASE)
 MIN = $(NETPBM_MINOR_RELEASE)
@@ -112,11 +116,9 @@ $(NETPBMSHLIBPREFIX)netpbm$(DLLVER).dll: $(LIBOBJECTS) $(LIBOBJECTS_X) libnetpbm
 else
 $(NETPBMSHLIBPREFIX)netpbm$(DLLVER).dll: $(LIBOBJECTS) $(LIBOBJECTS_X)
 endif
-	$(DLLTOOL) -z libnetpbm.def --export-all-symbols \
-            $(LIBOBJECTS) $(LIBOBJECTS_X)
-	$(LD) $(LDSHLIB) \
+	$(LD) $(LDSHLIB) -Wl,--export-all-symbols \
             -Wl,-soname,$(NETPBMSHLIBPREFIX)netpbm$(DLLVER).dll \
-            -Wl,--out-implib,libnetpbm.dll.a -o $@ libnetpbm.def \
+            -Wl,--out-implib,libnetpbm.dll.a -o $@ \
             $(LIBOBJECTS) $(LIBOBJECTS_X) $(CADD) $(LDFLAGS)
 endif
 

@@ -6,6 +6,9 @@ SUBDIR = buildtools
 VPATH = .:$(SRCDIR)/$(SUBDIR)
 include $(BUILDDIR)/Makefile.config
 
+OMIT_BUILDTOOL_RULE = 1
+include $(SRCDIR)/Makefile.common
+
 ifdef DLLVER
 STRIP_DLL_VERSION=-DDLLVERSTR="\"$(DLLVER)\""
 endif
@@ -16,10 +19,6 @@ libopt: libopt.o
 libopt.o: libopt.c
 	$(CC_FOR_BUILD) -c -DSHLIBPREFIXLIST="\"$(SHLIBPREFIXLIST)\"" \
 		$(STRIP_DLL_VERSION) -o $@ $<
-
-
-OMIT_BUILDTOOL_RULE = 1
-include $(SRCDIR)/Makefile.common
 
 
 clean: cleanlocal
