@@ -7,11 +7,6 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-LIBOPTOPT = 
-ifeq ($(NEED_RUNTIME_PATH),Y)
-  LIBOPTOPT += -runtime
-endif
-
 ifeq ($(JPEGLIB),NONE)
   # 'nojpeg' is a module that implements all the jpeg access routines as
   # error messages that tell you we don't have jpeg capability
@@ -23,7 +18,6 @@ else
   JPEGLIBX = $(JPEGLIB)
 endif
 
-# util is in the following for the benefit of make dep
 INCLUDE = -I$(SRCDIR)/$(SUBDIR)/headers 
 
 ifneq ($(JPEGHDR_DIR),NONE)
@@ -62,8 +56,16 @@ MERGE_OBJECTS = ppmtompeg.o2 $(NONMAIN_OBJS)
 MP_INCLUDE = mproto.h mtypes.h huff.h bitio.h
 MP_MISC = Makefile huff.table parse_huff.pl
 
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h
+
+BINARIES = ppmtompeg
+MERGEBINARIES = $(BINARIES)
+SCRIPTS = 
+
 .PHONY: all
 all: ppmtompeg
+
+include $(SRCDIR)/Makefile.common
 
 ppmtompeg: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) -o $@ $(LDFLAGS) $(INCLUDE) \
@@ -77,14 +79,6 @@ profile: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	  $(LIB_NETWORKLD) $(MATHLIB) \
 	  $(LADD)
 
-
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h
-
-BINARIES = ppmtompeg
-MERGEBINARIES = $(BINARIES)
-SCRIPTS = 
-
-include $(SRCDIR)/Makefile.common
 
 #########
 # OTHER #
@@ -105,9 +99,6 @@ PERL = perl
 #	$(PERL) parse_huff.pl huff.table
 
 MP_ALL_SRCS = $(patsubst %.o, %.c, $(MP_ALL_OBJS))
-
-depend: huff.c
-	makedepend -- $(CFLAGS) $(INCLUDE) -- $(MP_ALL_SRCS)
 
 wc:;		wc -l *.[ch] headers/*.h *.pl *.table
 ci:;		ci -l $(MP_ALL_SRCS) $(MP_INCLUDE) $(MP_MISC)

@@ -80,7 +80,17 @@ of Netpbm it related to.  All documentation was converted to HTML.
 CHANGE HISTORY 
 --------------
 
-02.08.02 BJH  Release 10.4
+02.07.14 BJH  Release 10.5
+
+              Ppmtompeg: fix crash with logarithmic psearch algorithm and
+              non-power-of-2 search range.
+
+              Make library link on Solaris with GNU Ld work.  Thanks
+              Russel Winder <russel@russel.org.uk>.
+
+              Make Configure not depend on File::Temp.
+
+02.07.09 BJH  Release 10.4
 
               Fix space after -I bug in Makefile.common, lib/Makefile.
 

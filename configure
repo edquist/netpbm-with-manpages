@@ -5,7 +5,7 @@ use English;
 use File::Basename;
 use Cwd 'abs_path';
 use Fcntl;
-use File::Temp "tempfile";
+#use File::Temp "tempfile";   Not available before Perl 5.6.1
 use File::Spec;
     
 
@@ -382,6 +382,26 @@ sub gnuOptimizeOpt() {
 }
 
 
+sub tempCfile() {
+
+# Here's what we'd do if we could expect Perl 5.6.1 or later:
+#    my ($cFile, $cFileName) = tempfile("netpbmXXXX", 
+#                                       SUFFIX=>".c", 
+#                                       DIR=>File::Spec->tmpdir(),
+#                                       UNLINK=>1);
+    my $cFileName;
+    my $cFile;
+    my $i;
+    $i = 0;
+    do {
+        $cFileName = File::Spec->tmpdir() . "/netpbm" . $i++ . ".c";
+    } until sysopen($cFile, $cFileName, O_RDWR|O_CREAT|O_EXCL);
+
+    return($cFile, $cFileName);
+}
+
+
+
 sub testJpegHdrDefaultPath($) {
 
     my ($compiler) = @ARGV;
@@ -408,10 +428,7 @@ sub testJpegHdrDefaultPath($) {
         $cflags = "";
     }
 
-    my ($cFile, $cFileName) = tempfile("netpbmXXXX", 
-                                       SUFFIX=>".c", 
-                                       DIR=>File::Spec->tmpdir(),
-                                       UNLINK=>1);
+    my ($cFile, $cFileName) = tempCfile();
 
     print $cFile ("#include <ctype.h>\n");
     print $cFile ("#include <stdio.h>\n");
@@ -420,6 +437,7 @@ sub testJpegHdrDefaultPath($) {
     my $compileCommand = "$cc -c -o/dev/null $cflags $cFileName";
     my $rc = system($compileCommand);
 
+    unlink($cFileName);
     close($cFile);
 
     if ($rc != 0) {
@@ -910,9 +928,8 @@ if ($platform eq "GNU") {
         push(@Makefile_config, "LDFLAGS = \n");
     }
 
-    # If the system uses GNU Ld, the following LDSHLIB isn't right.
     my $ldshlib;
-    $ldshlib = '-Wl,-B,dynamic,-G,-h,$(SONAME)';
+    $ldshlib = '-Wl,-Bdynamic,-G,-h,$(SONAME)';
     if (defined($netpbmlib_runtime_dir)) {
         $ldshlib .= '-R$(NETPBMLIB_RUNTIME_DIR)';
     }

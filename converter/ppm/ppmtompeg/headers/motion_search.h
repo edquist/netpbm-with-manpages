@@ -1,9 +1,88 @@
 /*===========================================================================*
- * search.h								     *
- *									     *
- *	stuff dealing with the motion search				     *
- *									     *
+ * search.h                                  *
+ *                                       *
+ *  stuff dealing with the motion search                     *
+ *                                       *
  *===========================================================================*/
+
+/*==============*
+ * HEADER FILES *
+ *==============*/
+
+#include "ansi.h"
+
+
+/*===========*
+ * CONSTANTS *
+ *===========*/
+
+#define PSEARCH_SUBSAMPLE   0
+#define PSEARCH_EXHAUSTIVE  1
+#define PSEARCH_LOGARITHMIC 2
+#define PSEARCH_TWOLEVEL    3
+
+#define BSEARCH_EXHAUSTIVE  0
+#define BSEARCH_CROSS2      1
+#define BSEARCH_SIMPLE      2
+
+
+/*========*
+ * MACROS *
+ *========*/
+
+#define COMPUTE_MOTION_BOUNDARY(by,bx,stepSize,leftMY,leftMX,rightMY,rightMX)\
+leftMY = -2*DCTSIZE*by; /* these are valid motion vectors */         \
+leftMX = -2*DCTSIZE*bx;                          \
+/* these are invalid motion vectors */       \
+rightMY = 2*(Fsize_y - (by+2)*DCTSIZE + 1) - 1;              \
+rightMX = 2*(Fsize_x - (bx+2)*DCTSIZE + 1) - 1;              \
+\
+if ( stepSize == 2 ) { \
+    rightMY++;      \
+    rightMX++;      \
+    }
+    
+#define VALID_MOTION(y,x)   \
+(((y) >= leftMY) && ((y) < rightMY) &&   \
+ ((x) >= leftMX) && ((x) < rightMX) )
+
+
+/*===============================*
+ * EXTERNAL PROCEDURE prototypes *
+ *===============================*/
+
+    void    SetPSearchAlg _ANSI_ARGS_((char *alg));
+void    SetBSearchAlg _ANSI_ARGS_((char *alg));
+char    *BSearchName _ANSI_ARGS_((void));
+char    *PSearchName _ANSI_ARGS_((void));
+int PLogarithmicSearch _ANSI_ARGS_((LumBlock currentBlock,
+                                    MpegFrame *prev,
+                                    int by, int bx,
+                                    int *motionYP, int *motionXP, 
+                                    int searchRange));
+int PSubSampleSearch _ANSI_ARGS_((LumBlock currentBlock,
+                                  MpegFrame *prev, int by, int bx,
+                                  int *motionYP, int *motionXP, 
+                                  int searchRange));
+int PLocalSearch _ANSI_ARGS_((LumBlock currentBlock,
+                              MpegFrame *prev, int by, int bx,
+                              int *motionYP, int *motionXP,
+                              int bestSoFar, int searchRange));
+int PTwoLevelSearch _ANSI_ARGS_((LumBlock currentBlock,
+                                 MpegFrame *prev, int by, int bx,
+                                 int *motionYP, int *motionXP,
+                                 int bestSoFar, int searchRange));
+void
+PMotionSearch(LumBlock currentBlock, 
+              MpegFrame * const prev, 
+              int const by, int const bx, 
+              int * const motionYP, int * const motionXP);
+
+/*==================*
+ * GLOBAL VARIABLES *
+ *==================*/
+
+extern int psearchAlg;
 
 /*
  * Copyright (c) 1995 The Regents of the University of California.
@@ -50,80 +129,4 @@
  */
 
 
-/*==============*
- * HEADER FILES *
- *==============*/
-
-#include "ansi.h"
-
-
-/*===========*
- * CONSTANTS *
- *===========*/
-
-#define PSEARCH_SUBSAMPLE   0
-#define PSEARCH_EXHAUSTIVE  1
-#define	PSEARCH_LOGARITHMIC 2
-#define	PSEARCH_TWOLEVEL    3
-
-#define BSEARCH_EXHAUSTIVE  0
-#define BSEARCH_CROSS2	    1
-#define BSEARCH_SIMPLE	    2
-
-
-/*========*
- * MACROS *
- *========*/
-
-#define COMPUTE_MOTION_BOUNDARY(by,bx,stepSize,leftMY,leftMX,rightMY,rightMX)\
-    leftMY = -2*DCTSIZE*by;	/* these are valid motion vectors */	     \
-    leftMX = -2*DCTSIZE*bx;						     \
-			    	/* these are invalid motion vectors */	     \
-    rightMY = 2*(Fsize_y - (by+2)*DCTSIZE + 1) - 1;			     \
-    rightMX = 2*(Fsize_x - (bx+2)*DCTSIZE + 1) - 1;			     \
-									     \
-    if ( stepSize == 2 ) {						     \
-	rightMY++;							     \
-	rightMX++;							     \
-    }
-    
-#define VALID_MOTION(y,x)	\
-    (((y) >= leftMY) && ((y) < rightMY) &&   \
-     ((x) >= leftMX) && ((x) < rightMX) )
-
-
-/*===============================*
- * EXTERNAL PROCEDURE prototypes *
- *===============================*/
-
-void	SetPSearchAlg _ANSI_ARGS_((char *alg));
-void	SetBSearchAlg _ANSI_ARGS_((char *alg));
-char	*BSearchName _ANSI_ARGS_((void));
-char	*PSearchName _ANSI_ARGS_((void));
-int32	PLogarithmicSearch _ANSI_ARGS_((LumBlock currentBlock,
-					MpegFrame *prev,
-					int by, int bx,
-					int *motionY, int *motionX, int searchRange));
-int32	PSubSampleSearch _ANSI_ARGS_((LumBlock currentBlock,
-					      MpegFrame *prev, int by, int bx,
-					      int *motionY, int *motionX, int searchRange));
-int32	PLocalSearch _ANSI_ARGS_((LumBlock currentBlock,
-					  MpegFrame *prev, int by, int bx,
-					  int *motionY, int *motionX,
-					  int32 bestSoFar, int searchRange));
-int32	PTwoLevelSearch _ANSI_ARGS_((LumBlock currentBlock,
-				     MpegFrame *prev, int by, int bx,
-				     int *motionY, int *motionX,
-				     int32 bestSoFar, int searchRange));
-boolean PMotionSearch _ANSI_ARGS_((LumBlock currentBlock,
-				   MpegFrame *prev,
-				   int by, int bx,
-				   int *motionY, int *motionX));
-
-
-/*==================*
- * GLOBAL VARIABLES *
- *==================*/
-
-extern int psearchAlg;
 

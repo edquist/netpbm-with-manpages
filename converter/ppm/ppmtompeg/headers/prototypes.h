@@ -97,8 +97,7 @@ void DCTFrame _ANSI_ARGS_((MpegFrame * mf));
 void PPMtoYCC _ANSI_ARGS_((MpegFrame * mf));
 
 void	MotionSearchPreComputation _ANSI_ARGS_((MpegFrame *frame));
-boolean	PMotionSearch _ANSI_ARGS_((LumBlock currentBlock, MpegFrame *prev,
-				   int by, int bx, int *motionY, int *motionX));
+
 void	ComputeHalfPixelData _ANSI_ARGS_((MpegFrame *frame));
 void mp_validate_size _ANSI_ARGS_((int *x, int *y));
 

@@ -1,79 +1,9 @@
 /*===========================================================================*
- * frames.h								     *
- *									     *
- *	stuff dealing with frames					     *
- *									     *
+ * frames.h								     
+ *									     
+ *	stuff dealing with frames					     
+ *									     
  *===========================================================================*/
-
-/*
- * Copyright (c) 1995 The Regents of the University of California.
- * All rights reserved.
- *
- * Permission to use, copy, modify, and distribute this software and its
- * documentation for any purpose, without fee, and without written agreement is
- * hereby granted, provided that the above copyright notice and the following
- * two paragraphs appear in all copies of this software.
- *
- * IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR
- * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING OUT
- * OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN IF THE UNIVERSITY OF
- * CALIFORNIA HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- *
- * THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES,
- * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
- * AND FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
- * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
- * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
- */
-
-/*  
- *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/headers/RCS/frames.h,v 1.13 1995/08/15 23:43:04 smoot Exp $
- *  $Log: frames.h,v $
- *  Revision 1.13  1995/08/15 23:43:04  smoot
- *  *** empty log message ***
- *
- * Revision 1.12  1995/04/14  23:13:18  smoot
- * Reorganized for better rate control.  Added overflow in DCT values
- * handling.
- *
- * Revision 1.11  1995/01/19  23:54:46  smoot
- * allow computediffdcts to un-assert parts of the pattern
- *
- * Revision 1.10  1995/01/16  07:43:10  eyhung
- * Added realQuiet
- *
- * Revision 1.9  1995/01/10  23:15:28  smoot
- * Fixed searchRange lack of def
- *
- * Revision 1.8  1994/11/15  00:55:36  smoot
- * added printMSE
- *
- * Revision 1.7  1994/11/14  22:51:02  smoot
- * added specifics flag.  Added BlockComputeSNR parameters
- *
- * Revision 1.6  1994/11/01  05:07:23  darryl
- *  with rate control changes added
- *
- * Revision 1.1  1994/09/27  01:02:55  darryl
- * Initial revision
- *
- * Revision 1.5  1993/07/22  22:24:23  keving
- * nothing
- *
- * Revision 1.4  1993/07/09  00:17:23  keving
- * nothing
- *
- * Revision 1.3  1993/06/03  21:08:53  keving
- * nothing
- *
- * Revision 1.2  1993/03/02  19:00:27  keving
- * nothing
- *
- * Revision 1.1  1993/02/19  20:15:51  keving
- * nothing
- *
- */
-
 
 #ifndef FRAMES_INCLUDED
 #define FRAMES_INCLUDED
@@ -356,7 +286,7 @@ void    AllocDctBlocks _ANSI_ARGS_((void));
  *==================*/
 
 extern int pixelFullSearch;
-extern int searchRangeP,searchRangeB;
+extern int searchRangeP,searchRangeB;  /* defined in psearch.c */
 extern int qscaleI;
 extern int gopSize;
 extern int slicesPerFrame;
@@ -377,3 +307,75 @@ extern boolean	  forceEncodeLast;
 extern int TIME_RATE;
 
 #endif /* FRAMES_INCLUDED */
+
+
+/*
+ * Copyright (c) 1995 The Regents of the University of California.
+ * All rights reserved.
+ *
+ * Permission to use, copy, modify, and distribute this software and its
+ * documentation for any purpose, without fee, and without written agreement is
+ * hereby granted, provided that the above copyright notice and the following
+ * two paragraphs appear in all copies of this software.
+ *
+ * IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR
+ * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES ARISING OUT
+ * OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN IF THE UNIVERSITY OF
+ * CALIFORNIA HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ * THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES,
+ * INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY
+ * AND FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
+ * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
+ * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+ */
+
+/*  
+ *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/headers/RCS/frames.h,v 1.13 1995/08/15 23:43:04 smoot Exp $
+ *  $Log: frames.h,v $
+ *  Revision 1.13  1995/08/15 23:43:04  smoot
+ *  *** empty log message ***
+ *
+ * Revision 1.12  1995/04/14  23:13:18  smoot
+ * Reorganized for better rate control.  Added overflow in DCT values
+ * handling.
+ *
+ * Revision 1.11  1995/01/19  23:54:46  smoot
+ * allow computediffdcts to un-assert parts of the pattern
+ *
+ * Revision 1.10  1995/01/16  07:43:10  eyhung
+ * Added realQuiet
+ *
+ * Revision 1.9  1995/01/10  23:15:28  smoot
+ * Fixed searchRange lack of def
+ *
+ * Revision 1.8  1994/11/15  00:55:36  smoot
+ * added printMSE
+ *
+ * Revision 1.7  1994/11/14  22:51:02  smoot
+ * added specifics flag.  Added BlockComputeSNR parameters
+ *
+ * Revision 1.6  1994/11/01  05:07:23  darryl
+ *  with rate control changes added
+ *
+ * Revision 1.1  1994/09/27  01:02:55  darryl
+ * Initial revision
+ *
+ * Revision 1.5  1993/07/22  22:24:23  keving
+ * nothing
+ *
+ * Revision 1.4  1993/07/09  00:17:23  keving
+ * nothing
+ *
+ * Revision 1.3  1993/06/03  21:08:53  keving
+ * nothing
+ *
+ * Revision 1.2  1993/03/02  19:00:27  keving
+ * nothing
+ *
+ * Revision 1.1  1993/02/19  20:15:51  keving
+ * nothing
+ *
+ */
+
+

@@ -169,7 +169,7 @@ LDSHLIB = -shared -Wl,-soname,$(SONAME)
 # These systems have no soname option.
 #LDSHLIB = -shared
 # Solaris with Sun Ld:
-#LDSHLIB = -Wl,-B,dynamic,-G,-h,$(SONAME) 
+#LDSHLIB = -Wl,-Bdynamic,-G,-h,$(SONAME) 
 #Tru64:
 #LDSHLIB = -shared -expect_unresolved "*"
 #AIX:
