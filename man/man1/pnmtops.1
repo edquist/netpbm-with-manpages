@@ -1,4 +1,4 @@
-.TH pnmtops 1 "10 April 2000"
+.TH pnmtops 1 "25 May 2001"
 .IX pnmtops
 .SH NAME
 pnmtops - convert portable anymap to PostScript
@@ -8,57 +8,130 @@ pnmtops - convert portable anymap to PostScript
 .IR s ]
 .RB [ -dpi
 .IR n ]
+.RB [ -imagewidth
+.IR n ]
+.RB [ -imageheight
+.IR n ]
 .RB [ -width
 .IR n ]
 .RB [ -height
 .IR n ]
+.RB [ -equalpixels ]
 .RB [ -turn | -noturn ]
 .RB [ -rle | -runlength ]
 .RB [ -center | -nocenter ]
 .RI [ pnmfile ]
 .SH DESCRIPTION
-Reads a portable anymap as input.
-Produces Encapsulated PostScript as output.
+Reads a Netpbm image as input.  Produces Encapsulated PostScript as
+output.
 .IX PostScript
 .PP
 If the input file is in color (PPM), 
 .B pnmtops
-generates a color PostScript file.
-Some PostScript interpreters can't handle color PostScript.
-If you have one of these you will need to run your image through
+generates a color PostScript file.  Some PostScript interpreters can't
+handle color PostScript.  If you have one of these you will need to
+run your image through
 .B ppmtopgm
 first.
+
+If you specify no output dimensioning options, the output image is 
+dimensioned such that 72 pixels of the input image generate one inch of
+output image.  Except if that would exceed the default page size
+(8.5 inches by 11 inches), the output image is shrunk enough to fit.
+
+Use 
+.BR -imagewidth ,
+.BR -imageheight ,
+.BR -equalpixels ,
+.BR -width ,
+.BR -height ,
+and
+.BR -scale
+to adjust that.
+
+
 .SH OPTIONS
-.PP
-The
+.TP
+.B -imagewidth
+.B -imageheight
+Tells how wide and high you want the image on the page, in inches.
+The aspect ratio of the image is preserved, so if you specify both of these,
+the image on the page will be the largest image that will fit within the
+box of those dimensions.
+
+If these dimensions are greater than the page size, you get Postscript
+output that runs off the page.
+
+You cannot use 
+.B imagewidth
+or
+.B imageheight
+with
 .B -scale
-option controls the scale of the result.  The default scale is 1,
-which on a 300 dpi printer such as the Apple LaserWriter makes
-the output look about the same size as the input would if it was displayed
-on a typical 72 dpi screen.
-To get one PNM pixel per 300 dpi printer pixel, use "-scale 0.25".
-.PP
-The
-.B -dpi
-option lets you specify the dots per inch of your output device.
-The default is 300 dpi.
-In theory PostScript is device-independent and you don't have to
-worry about this, but in practice its raster rendering can have
-unsightly bands if the device pixels and the image pixels aren't
-in sync.
-.PP
-The
+or
+.BR -equalpixels .
+
+.TP
+.B -equalpixels
+This option causes the output image to have the same number of pixels
+as the input image.  So if the output is 600 dpi and your image is 3000
+pixels wide, the output image would be 5 inches wide.
+
+You cannot use
+.B -equalpixels
+with
+.BR -imagewidth ,
+.BR -imageheight ,
+or
+.BR -scale .
+
+.TP
+.B -scale
+tells how big you want the image on the page.  The value is the number of
+inches of output image that you want 72 pixels of the input to generate.
+
+If the size so specified does not fit on the page (as measured either
+by the 
 .B -width
 and
 .B -height
-options let you specify the size of the page.
+options or the default page size of 8.5 inches by 11 inches), 
+.B pnmtops
+ignores the
+.B -scale
+options, issues a warning, and scales the image to fit on the page.
+
+.TP
+.B -dpi
+This option specifies the dots per inch of your output device.  The
+default is 300 dpi.  In theory PostScript is device-independent and
+you don't have to worry about this, but in practice its raster
+rendering can have unsightly bands if the device pixels and the image
+pixels aren't in sync.
+
+Also this option is crucial to the working of the
+.B equalpixels
+option.
+
+.TP
+.B -width
+.B -height
+These options specify the dimensions of the page on which the output is
+to be printed.  This affects the size of the output image.
+
+The page size has no effect, however, when you specify the 
+.BR -imagewidth ,
+.BR -imageheight , 
+or
+.B -equalpixels
+options.
+
 The default is 8.5 inches by 11 inches.
-.PP
-The
+
+.TP
 .B -turn
-and
 .B -noturn
-options control whether the image gets turned 90 degrees.
+These options control whether the image gets turned 90 degrees.
 Normally, if an image is wider than it is tall, it gets turned
 automatically to better fit the page.
 If you specify the
@@ -71,17 +144,17 @@ turns the image no matter what its shape; If you specify
 does
 .I not
 turn it no matter what its shape.
-.PP
-The
+.TP
 .B -rle
-or
 .B -runlength
-option specifies run-length compression.  This may save
-time if the host-to-printer link is slow; but normally the printer's processing
-time dominates, so
+These identical options specify run-length compression.  This may save
+time if the host-to-printer link is slow; but normally the printer's
+processing time dominates, so
 .B -rle
 makes things slower.
-.PP
+.TP
+.B -center
+.B -nocenter
 By default, 
 .B pnmtops
 centers the image on the output page.  You can specify this explicitly
@@ -97,11 +170,13 @@ PostScript files, but can't cope with pictures which are not
 positioned in the upper left corner.
 .PP
 All options can be abbreviated to their shortest unique prefix.
+
+
 .SH "SEE ALSO"
 .BR pnm (5), 
 .BR gs (1),
 .BR psidtopgm (1), 
-.BR psotpnm (1), 
+.BR pstopnm (1), 
 .BR pbmtolps (1),
 .BR pbmtoepsi (1)
 .BR ppmtopgm (1),

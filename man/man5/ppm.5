@@ -31,7 +31,7 @@ no data, delimiters, or padding before, after, or between images.
 Each PPM image consists of the following:
 .IP - 2
 A "magic number" for identifying the file type.
-A pgm file's magic number is the two characters "P6".
+A ppm image's magic number is the two characters "P6".
 .IX "magic numbers"
 .IP - 2
 Whitespace (blanks, TABs, CRs, LFs).
@@ -56,12 +56,21 @@ binary by either 1 or 2 bytes.  If the Maxval is less than 256, it is
 1 byte.  Otherwise, it is 2 bytes.  The most significant byte is
 first.
 .IP - 2
-In the raster, the sample values are proportional to the intensity of
-the CIE Rec. 709 red, green, and blue in the pixel.  A value of Maxval
-for all three samples represents CIE D65 white and the most intense
-color in the color universe of which the image is part (the color
-universe is all the colors in all images to which this image might be
-compared).
+In the raster, the sample values are "nonlinear."  They are
+proportional to the intensity of the CIE Rec. 709 red, green, and blue
+in the pixel, adjusted by the CIE Rec. 709 gamma transfer function.
+(That transfer function specifies a gamma number of 2.2 and has a
+linear section for small intensities).  A value of Maxval for all
+three samples represents CIE D65 white and the most intense color in
+the color universe of which the image is part (the color universe is
+all the colors in all images to which this image might be compared).
+.IP - 2
+Note that a common variation on the PPM format is to have the sample
+values be "linear," i.e. as specified above except without the gamma
+adjustment.
+.B pnmgamma
+takes such a PPM variant as input and produces a true PPM as output.
+
 .IP - 2
 Characters from a "#" to the next end-of-line, before the maxval line,
 are comments and are ignored.

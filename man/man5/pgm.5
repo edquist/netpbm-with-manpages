@@ -14,7 +14,7 @@ no data, delimiters, or padding before, after, or between images.
 Each PGM image consists of the following:
 .IP - 2
 A "magic number" for identifying the file type.
-A pgm file's magic number is the two characters "P5".
+A pgm image's magic number is the two characters "P5".
 .IX "magic numbers"
 .IP - 2
 Whitespace (blanks, TABs, CRs, LFs).
@@ -38,6 +38,19 @@ through Maxval, with 0 being black and Maxval being white.  Each gray
 value is represented in pure binary by either 1 or 2 bytes.  If the
 Maxval is less than 256, it is 1 byte.  Otherwise, it is 2 bytes.  The
 most significant byte is first.
+.IP - 2
+Each gray value is a number proportional to the intensity of the
+pixel, adjusted by the CIE Rec. 709 gamma transfer function.  (That
+transfer function specifies a gamma number of 2.2 and has a linear
+section for small intensities).  A value of zero is therefore black.
+A value of Maxval represents CIE D65 white and the most intense value
+in the image and any other image to which the image might be compared.
+.IP - 2
+Note that a common variation on the PGM format is to have the gray
+value be "linear," i.e. as specified above except without the gamma
+adjustment.
+.B pnmgamma
+takes such a PGM variant as input and produces a true PGM as output.
 .IP - 2
 Characters from a "#" to the next end-of-line, before the maxval line,
 are comments and are ignored.

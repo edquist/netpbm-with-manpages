@@ -7,6 +7,10 @@ pnmscale - scale a PNM image
 .I scale_factor
 .RI [ pnmfile ]
 .br
+.B pnmscale -reduce
+.I reduction_factor
+.RI [ pnmfile ]
+.br
 .B pnmscale
 .RB [{ -xsize=\fIcols " | " -width=\fIcols " | " -xscale=\fIfactor }]
 .RB [{ -ysize=\fIrows " | " -height=\fIrows " | " -yscale=\fIfactor }]
@@ -68,6 +72,16 @@ parameter instead of dimension options, that is the scale factor for
 both dimensions.  It is equivalent to
 .BI -xscale= scale_factor " -yscale=" scale_factor
 .RB .
+
+Specifying the 
+.B -reduce
+.I reduction_factor
+option is equivalent to specifying the 
+.I scale_factor 
+parameter, where 
+.I scale_factor
+is the reciprocal of
+.IR reduction_factor .
 
 .B -xysize
 specifies a bounding box.  
