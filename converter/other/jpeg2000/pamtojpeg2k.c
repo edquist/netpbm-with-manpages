@@ -17,6 +17,8 @@
 #include "nstring.h"
 
 #include <jasper/jasper.h>
+#include "libjasper_compat.h"
+
 
 enum compmode {COMPMODE_INTEGER, COMPMODE_REAL};
 
@@ -314,7 +316,7 @@ createJasperImage(struct pam *   const inpamP,
         cmptparms[plane].sgnd = 0;
     }
     *jasperPP = 
-        jas_image_create(inpamP->depth, cmptparms, JAS_IMAGE_CS_UNKNOWN);
+        jas_image_create(inpamP->depth, cmptparms, JAS_CLRSPC_UNKNOWN);
     if (*jasperPP == NULL)
         pm_error("Unable to create jasper image structure.  "
                  "jas_image_create() failed.");
@@ -337,7 +339,7 @@ convertToJasperImage(struct pam *   const inpamP,
             pm_error("Input tuple type is RGB*, but depth is only %d.  "
                      "It should be at least 3.", inpamP->depth);
         else {
-            jas_image_setcolorspace(jasperP, JAS_IMAGE_CS_RGB);
+            jas_image_setclrspc(jasperP, JAS_CLRSPC_GENRGB);
             jas_image_setcmpttype(jasperP, 0,
                                   JAS_IMAGE_CT_COLOR(JAS_IMAGE_CT_RGB_R));
             jas_image_setcmpttype(jasperP, 1,
@@ -348,7 +350,7 @@ convertToJasperImage(struct pam *   const inpamP,
     } else {
         if (strncmp(inpamP->tuple_type, "GRAYSCALE", 9 == 0) ||
             strncmp(inpamP->tuple_type, "BLACKANDWHITE", 13) == 0) {
-            jas_image_setcolorspace(jasperP, JAS_IMAGE_CS_GRAY);
+            jas_image_setclrspc(jasperP, JAS_CLRSPC_GENGRAY);
             jas_image_setcmpttype(jasperP, 0,
                                   JAS_IMAGE_CT_COLOR(JAS_IMAGE_CT_GRAY_Y));
         }

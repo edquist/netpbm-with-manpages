@@ -13,6 +13,7 @@
 
 #include "pam.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 #define MAX_CHANNELS 16
     /* The most channels we allow user to specify */
@@ -37,7 +38,7 @@ parseCommandLine(int argc, char ** argv,
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
-    optEntry *option_def = malloc( 100*sizeof( optEntry ) );
+    optEntry *option_def;
         /* Instructions to optParseOptions3 on how to parse our options.
          */
     optStruct3 opt;
@@ -46,7 +47,9 @@ parseCommandLine(int argc, char ** argv,
     unsigned int option_def_index;
     unsigned int infileSpec, tupletypeSpec;
 
-    option_def_index = 0;   /* incremented by OPTENTRY */
+    MALLOCARRAY_NOFAIL(option_def, 100);
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "infile",     OPT_STRING, &cmdlineP->input_filespec, 
             &infileSpec, 0);
     OPTENT3(0, "tupletype",  OPT_STRING, &cmdlineP->tupletype, 

@@ -234,7 +234,7 @@ static void set_command_line_defaults (option *const options)
   options->enums[2] = pixel_u;          /* --input_unit           */
   options->enums[3] = nearest;          /* --interpolation        */
   options->enums[4] = free_;            /* --proportion           */
-  options->bools[0] = 0;                /* --frame_include, 0=yes */
+  options->bools[0] = TRUE;             /* --frame_include        */
 }
 
 
@@ -344,9 +344,6 @@ static number parse_float (char *const text)
 }
 
 
-/*
-   This global variable is needed because C does not allow Sch&ouml;nfinkeling
-*/
 
 static void parse_include_point(char * specification,
                                 include_point ** const include_pointsP)
@@ -774,7 +771,10 @@ static void determine_world_parallelogram (world_data *const world,
   xw_lr = world->xi_lr * zw_lr;
   yw_lr = world->yi_lr * zw_lr;
 
-  /* Now we introduce the margin */
+  /* Now we introduce the margin. There are several ways the margin can be
+     defined. margin_spec keeps track of wether one of them has yet been
+     used. As long as margin_spec==FALSE, the variables top_margin to
+     bottom_margin are not initialized! */
 
   if (options->bools[0]) {      /* --frame_include */
     top_margin = 0.0;
@@ -811,30 +811,28 @@ static void determine_world_parallelogram (world_data *const world,
     };
   }
 
-  if (options->top_margin_spec) {
-    if (margin_spec)
+  if (margin_spec) {    /* the margin is there. --top_margin and such can
+                           still enlarge it */
+    if (options->top_margin_spec)
       top_margin = MAX(top_margin, options->floats[11]);
-    else
-      top_margin = options->floats[11];
-  };
-  if (options->left_margin_spec) {
-    if (margin_spec)
+    if (options->left_margin_spec)
       left_margin = MAX(left_margin, options->floats[13]);
-    else
+    if (options->right_margin_spec)
+      right_margin = MAX(right_margin, options->floats[14]);
+    if (options->bottom_margin_spec)
+      bottom_margin = MAX(bottom_margin, options->floats[12]);
+  } else                /* the margin is not yet there. --top_margin and
+                           such can remedy this only if all of them are
+                           given */
+    if ((options->top_margin_spec) && (options->left_margin_spec) &&
+        (options->right_margin_spec) && (options->bottom_margin_spec)) {
+      top_margin = options->floats[11];
       left_margin = options->floats[13];
-  };
-  if (options->right_margin_spec) {
-    if (margin_spec)
-      right_margin = MAX(right_margin, options->floats[11]);
-    else
-      right_margin = options->floats[12];
-  };
-  if (options->bottom_margin_spec) {
-    if (margin_spec)
-      bottom_margin = MAX(bottom_margin, options->floats[13]);
-    else
-      bottom_margin = options->floats[14];
-  };
+      right_margin = options->floats[14];
+      bottom_margin = options->floats[12];
+    } else              /* the margin finally is not there */
+      pm_error ("No frame specified. "
+                "Use --frame_include=yes or --include or --margin.");
 
   world->xw_ul = xw_ul
     - top_margin * (xw_ll-xw_ul)
@@ -1326,6 +1324,7 @@ int main (int argc, char* argv[])
   pm_close (outfp);
   return 0;
 }
+
 
 
 

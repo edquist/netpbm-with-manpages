@@ -30,7 +30,7 @@
 \*/
 
 /* 
-   There is a specification of BMP (2003.07.24):
+   There is a specification of BMP (2003.07.24) at:
 
      http://msdn.microsoft.com/library/default.asp?url=/library/en-us/gdi/bitmaps_4v1h.asp
 

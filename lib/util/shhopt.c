@@ -436,6 +436,9 @@ optParseOptions(int *argc, char *argv[], optStruct opt[], int allowNegNum)
     optEntry *opt_table;  /* malloc'ed array */
 
     opt_table = optStructTblToEntryTbl(opt);
+    if (opt_table == NULL)
+        optFatal("Memory allocation failed (trying to allocate space for "
+                 "new-format option table)");
 
     /*
      *  Loop through all arguments.

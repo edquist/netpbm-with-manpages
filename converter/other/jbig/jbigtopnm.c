@@ -23,7 +23,7 @@ char *progname;                  /* global pointer to argv[0] */
  */
 static void usage(void)
 {
-  fprintf(stderr, "%s:  See man page for details.", progname);
+  fprintf(stderr, "%s: See man page for details\n", progname);
   exit(1);
 }
 

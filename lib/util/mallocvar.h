@@ -37,14 +37,36 @@ mallocProduct(void **      const resultP,
 
 
 
+static __inline__ void
+reallocProduct(void **      const blockP,
+               unsigned int const factor1,
+               unsigned int const factor2) {
+    
+    if (UINT_MAX / factor2 < factor1) 
+        *blockP = NULL; \
+    else 
+        *blockP = realloc(*blockP, factor1 * factor2); 
+}
+
+
+
 #define MALLOCARRAY(arrayName, nElements) \
     mallocProduct((void **)&arrayName, nElements, sizeof(arrayName[0]))
 
+#define REALLOCARRAY(arrayName, nElements) \
+    reallocProduct((void **)&arrayName, nElements, sizeof(arrayName[0]))
 
 
 #define MALLOCARRAY_NOFAIL(arrayName, nElements) \
 do { \
     MALLOCARRAY(arrayName, nElements); \
+    if ((arrayName) == NULL) \
+        abort(); \
+} while(0)
+
+#define REALLOCARRAY_NOFAIL(arrayName, nElements) \
+do { \
+    REALLOCARRAY(arrayName, nElements); \
     if ((arrayName) == NULL) \
         abort(); \
 } while(0)
@@ -57,3 +79,4 @@ do { \
     do {if ((varName = malloc(sizeof(*varName))) == NULL) abort();} while(0)
 
 #endif
+

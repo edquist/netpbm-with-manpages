@@ -43,7 +43,8 @@ HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h \
 
 include $(SRCDIR)/Makefile.common
 
-$(BINARIES): %: %.o $(JASPERLIB_DEP) $(NETPBMLIB) $(LIBOPT) $(JASPERLIB)
+$(BINARIES): %: %.o $(JASPERLIB_DEP) $(NETPBMLIB) $(LIBOPT)
+	echo deps: $^
 	$(LD) $(LDFLAGS) $(MATHLIB) $(LDLIBS) -o $@ $< \
 	 `$(LIBOPT) $(NETPBMLIB) $(JASPERLIB)` -lm \
 	  $(RPATH) $(LADD)

@@ -49,8 +49,22 @@ typedef struct {
     xwdval green_mask;      /* Z green mask */
     xwdval blue_mask;       /* Z blue mask */
     xwdval bits_per_rgb;    /* Log base 2 of distinct color values */
-    xwdval colormap_entries;    /* Number of entries in colormap */
-    xwdval ncolors;     /* Number of Color structures */
+    xwdval colormap_entries;
+        /* I have no idea what this is.  An old comment says "number of
+           entries in colormap," but readers seem to use 'ncolors' for that
+           instead.  That's how Pnmtoxwd sets ncolors, and is now Xwdtopnm
+           interprets it.  Pnmtoxwd doesn't even look at 'colormap_entries'.
+
+           This could be an old mistake; maybe colormap_entries was 
+           originally the number of entries in the colormap, and ncolors
+           was the number of distinct colors in the image (which might be
+           less than colormap_entries or, for direct color, could be much
+           larger).
+        */
+    xwdval ncolors;
+        /* Number of entries in the color map (for direct color, it's the
+           number of entries in each of them).  See 'colormap_entries'. 
+        */
     xwdval window_width;    /* Window width */
     xwdval window_height;   /* Window height */
     int32n window_x;        /* Window upper left X coordinate */

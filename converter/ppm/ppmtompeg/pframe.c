@@ -40,6 +40,7 @@
 #include "parallel.h"
 #include "rate.h"
 #include "opts.h"
+#include "specifics.h"
 
 /*==================*
  * STATIC VARIABLES *
@@ -845,13 +846,13 @@ GenPFrame(BitBucket * const bb,
     endTime = time_elapsed();
     totalTime += (endTime-startTime);
 
-    if ( ( ! childProcess) && showBitRatePerFrame ) {
+    if ( showBitRatePerFrame ) {
         /* ASSUMES 30 FRAMES PER SECOND */
         fprintf(bitRateFile, "%5d\t%8d\n", current->id,
                 30*(bb->cumulativeBits-totalFrameBits));
     }
 
-    if ( (! childProcess) && frameSummary && (! realQuiet) ) {
+    if ( frameSummary && (! realQuiet) ) {
         fprintf(stdout, "FRAME %d (P):  I BLOCKS:  %d;  "
                 "P BLOCKS:  %d   SKIPPED:  %d  (%ld seconds)\n",
                 current->id, numIBlocks, numPBlocks, numSkipped, 
@@ -870,16 +871,6 @@ GenPFrame(BitBucket * const bb,
     numPSkipped += numSkipped;
     numPIBits += numIBits;
     numPPBits += numPBits;
-
-    if ( (referenceFrame == DECODED_FRAME) && NonLocalRefFrame(current->id) ) {
-        if ( remoteIO ) {
-            SendDecodedFrame(current);
-        } else {
-            WriteDecodedFrame(current);
-        }
-
-        NotifyDecodeServerReady(current->id);
-    }
 }
 
 
@@ -945,68 +936,61 @@ int
 }
 
 
-/*===========================================================================*
- *
- * ShowPFrameSummary
- *
- *	print a summary of information on encoding P-frames
- *
- * RETURNS:	time taken for P-frames (in seconds)
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
 float
-  ShowPFrameSummary(inputFrameBits, totalBits, fpointer)
-int inputFrameBits;
-int32 totalBits;
-FILE *fpointer;
-{
-  if ( numFrames == 0 ) {
-    return 0.0;
-  }
-
-  fprintf(fpointer, "-------------------------\n");
-  fprintf(fpointer, "*****P FRAME SUMMARY*****\n");
-  fprintf(fpointer, "-------------------------\n");
-
-  if ( numPIBlocks != 0 ) {
-    fprintf(fpointer, "  I Blocks:  %5d     (%6d bits)     (%5d bpb)\n",
-	    numPIBlocks, numPIBits, numPIBits/numPIBlocks);
-  } else {
-    fprintf(fpointer, "  I Blocks:  %5d\n", 0);
-  }
-
-  if ( numPPBlocks != 0 ) {
-    fprintf(fpointer, "  P Blocks:  %5d     (%6d bits)     (%5d bpb)\n",
-	    numPPBlocks, numPPBits, numPPBits/numPPBlocks);
-  } else {
-    fprintf(fpointer, "  P Blocks:  %5d\n", 0);
-  }
-
-  fprintf(fpointer, "  Skipped:   %5d\n", numPSkipped);
-
-  fprintf(fpointer, "  Frames:    %5d     (%6d bits)     (%5d bpf)     (%2.1f%% of total)\n",
-	  numFrames, numFrameBits, numFrameBits/numFrames,
-	  100.0*(float)numFrameBits/(float)totalBits);
-  fprintf(fpointer, "  Compression:  %3d:1     (%9.4f bpp)\n",
-	  numFrames*inputFrameBits/numFrameBits,
-	  24.0*(float)numFrameBits/(float)(numFrames*inputFrameBits));
-  if ( printSNR )
-    fprintf(fpointer, "  Avg Y SNR/PSNR:  %.1f     %.1f\n",
-	    totalSNR/(float)numFrames, totalPSNR/(float)numFrames);
-  if ( totalTime == 0 ) {
-    fprintf(fpointer, "  Seconds:  NONE\n");
-  } else {
-    fprintf(fpointer, "  Seconds:  %9ld     (%9.4f fps)  (%9ld pps)  (%9ld mps)\n",
-	    (long)(totalTime/TIME_RATE),
-	    (float)((float)(TIME_RATE*numFrames)/(float)totalTime),
-	    (long)((float)TIME_RATE*(float)numFrames*(float)inputFrameBits/(24.0*(float)totalTime)),
-	    (long)((float)TIME_RATE*(float)numFrames*(float)inputFrameBits/(256.0*24.0*(float)totalTime)));
-  }
-
-  return (float)totalTime/(float)TIME_RATE;
+PFrameTotalTime(void) {
+    return (float)totalTime/(float)TIME_RATE;
 }
+
+
+
+void
+ShowPFrameSummary(unsigned int const inputFrameBits, 
+                  unsigned int const totalBits, 
+                  FILE *       const fpointer) {
+
+    if (numFrames > 0) {
+
+        fprintf(fpointer, "-------------------------\n");
+        fprintf(fpointer, "*****P FRAME SUMMARY*****\n");
+        fprintf(fpointer, "-------------------------\n");
+
+        if ( numPIBlocks != 0 ) {
+            fprintf(fpointer, "  I Blocks:  %5d     (%6d bits)     (%5d bpb)\n",
+                    numPIBlocks, numPIBits, numPIBits/numPIBlocks);
+        } else {
+            fprintf(fpointer, "  I Blocks:  %5d\n", 0);
+        }
+
+        if ( numPPBlocks != 0 ) {
+            fprintf(fpointer, "  P Blocks:  %5d     (%6d bits)     (%5d bpb)\n",
+                    numPPBlocks, numPPBits, numPPBits/numPPBlocks);
+        } else {
+            fprintf(fpointer, "  P Blocks:  %5d\n", 0);
+        }
+
+        fprintf(fpointer, "  Skipped:   %5d\n", numPSkipped);
+
+        fprintf(fpointer, "  Frames:    %5d     (%6d bits)     (%5d bpf)     (%2.1f%% of total)\n",
+                numFrames, numFrameBits, numFrameBits/numFrames,
+                100.0*(float)numFrameBits/(float)totalBits);
+        fprintf(fpointer, "  Compression:  %3d:1     (%9.4f bpp)\n",
+                numFrames*inputFrameBits/numFrameBits,
+                24.0*(float)numFrameBits/(float)(numFrames*inputFrameBits));
+        if ( printSNR )
+            fprintf(fpointer, "  Avg Y SNR/PSNR:  %.1f     %.1f\n",
+                    totalSNR/(float)numFrames, totalPSNR/(float)numFrames);
+        if ( totalTime == 0 ) {
+            fprintf(fpointer, "  Seconds:  NONE\n");
+        } else {
+            fprintf(fpointer, "  Seconds:  %9ld     (%9.4f fps)  (%9ld pps)  (%9ld mps)\n",
+                    (long)(totalTime/TIME_RATE),
+                    (float)((float)(TIME_RATE*numFrames)/(float)totalTime),
+                    (long)((float)TIME_RATE*(float)numFrames*(float)inputFrameBits/(24.0*(float)totalTime)),
+                    (long)((float)TIME_RATE*(float)numFrames*(float)inputFrameBits/(256.0*24.0*(float)totalTime)));
+        }
+    }
+}
+
 
 
 /*===========================================================================*

@@ -51,7 +51,9 @@
 #include "fsize.h"
 #include "combine.h"
 #include "frames.h"
+#include "input.h"
 #include "psocket.h"
+#include "frametype.h"
 #include "parallel.h"
 
 
@@ -62,6 +64,18 @@ struct childState {
     unsigned int lastNumFrames;
     unsigned int numSeconds;
     float        fps;
+};
+
+
+struct scheduler {
+    /* This tracks the state of the subsystem that determines the assignments
+       for the children
+    */
+    unsigned int nextFrame;
+        /* The next frame that needs to be assigned to a child */
+    unsigned int numFramesInJob;
+        /* Total number of frames in the whole run of Ppmtompeg */
+    unsigned int numMachines;
 };
 
 
@@ -100,7 +114,7 @@ static  int current_max_forked_pid=0;
 extern int yuvHeight, yuvWidth;
 extern char statFileName[256];
 extern FILE *statFile;
-extern boolean  debugMachines;
+extern boolean debugMachines;
 extern boolean debugSockets;
 int parallelTestFrames = 10;
 int parallelTimeChunks = 60;
@@ -791,8 +805,9 @@ routeFromSocketToDisk(int              const otherSock,
 
 
 static void
-readFrameWriteToSocket(int const otherSock,
-                       int const frameNumber) {
+readFrameWriteToSocket(struct inputSource * const inputSourceP,
+                       int                  const otherSock,
+                       int                  const frameNumber) {
 
     /* should read in frame, then write to socket */
 
@@ -802,14 +817,11 @@ readFrameWriteToSocket(int const otherSock,
     }
 
     if (separateConversion) {
-        char inputFileName[1024];
         FILE * filePtr;
         bool eof;
 
-        GetNthInputFileName(inputFileName, frameNumber);
-
         /* do conversion and send right to the socket */
-        filePtr = ReadIOConvert(inputFileName);
+        filePtr = ReadIOConvert(inputSourceP, frameNumber);
         eof = FALSE;  /* initial value */
         while (!eof) {
             unsigned char buffer[1024];
@@ -829,14 +841,11 @@ readFrameWriteToSocket(int const otherSock,
         else
             pclose(filePtr);
     } else {
-        char inputFileName[1024];
         MpegFrame * frameP;
 
         frameP = Frame_New(frameNumber, 'i');
 
-        GetNthInputFileName(inputFileName, frameNumber);
-
-        ReadFrame(frameP, inputFileName, inputConversion, TRUE);
+        ReadFrame(frameP, inputSourceP, frameNumber, inputConversion);
         
         writeYUVOrig(otherSock, Fsize_x, Fsize_y, frameP);
 
@@ -861,10 +870,11 @@ readFrameWriteToSocket(int const otherSock,
 
 
 static void
-processNextConnection(int              const serverSocket,
-                      bool *           const doneP,
-                      unsigned char ** const bigBufferP,
-                      unsigned int *   const bigBufferSizeP) {
+processNextConnection(int                  const serverSocket,
+                      struct inputSource * const inputSourceP,
+                      bool *               const doneP,
+                      unsigned char **     const bigBufferP,
+                      unsigned int *       const bigBufferSizeP) {
 
     int       otherSock;
     int command;
@@ -890,7 +900,7 @@ processNextConnection(int              const serverSocket,
         routeFromSocketToDisk(otherSock, bigBufferP, bigBufferSizeP);
         break;
     default:
-        readFrameWriteToSocket(otherSock, command);
+        readFrameWriteToSocket(inputSourceP, otherSock, command);
     }
     
     close(otherSock);
@@ -899,17 +909,20 @@ processNextConnection(int              const serverSocket,
 
 
 void
-IoServer(int          const numInputFiles, 
-         const char * const parallelHostName, 
-         int          const portNum) {
+IoServer(struct inputSource * const inputSourceP,
+         const char *         const parallelHostName, 
+         int                  const portNum) {
 /*----------------------------------------------------------------------------
    Execute an I/O server.
 
-   An I/O server is the partner on the master machine of a child process.
-   The child process reports to the I/O server that it is done and the
-   I/O server gives the child its next assignment.
------------------------------------------------------------------------------*/
+   An I/O server is the partner on the master machine of a child process
+   on a "remote" system.  "Remote" here doesn't just mean on another system.
+   It means on a system that isn't even in the same cluster -- specifically,
+   a system that doesn't have access to the same filesystem as the master.
 
+   The child process passes frame contents between it and the master via
+   the I/O server.
+-----------------------------------------------------------------------------*/
     int       ioPortNum;
     int       serverSocket;
     boolean   done;
@@ -943,9 +956,9 @@ IoServer(int          const numInputFiles,
 
     done = FALSE;  /* initial value */
 
-    while (!done) {
-        processNextConnection(serverSocket, &done, &bigBuffer, &bigBufferSize);
-    }
+    while (!done)
+        processNextConnection(serverSocket, inputSourceP,
+                              &done, &bigBuffer, &bigBufferSize);
 
     close(serverSocket);
 
@@ -1063,7 +1076,9 @@ GetRemoteFrame(MpegFrame * const frameP,
             fclose(filePtr);
 
             /* now do slave conversion */
-            ReadFrame(frameP, fileName, slaveConversion, FALSE);
+            filePtr = fopen(fileName, "rb");
+            ReadFrameFile(frameP, filePtr, slaveConversion);
+            fclose(filePtr);
         } else {
             Frame_AllocYCC(frameP);
 
@@ -1088,10 +1103,137 @@ GetRemoteFrame(MpegFrame * const frameP,
 }
 
 
+struct combineControl {
+    unsigned int numFrames;
+};
+
+
+
+
+static void
+getAndProcessACombineConnection(int const outputServerSocket) {
+    int          otherSock;
+    int          command;
+    const char * error;
+
+    AcceptConnection(outputServerSocket, &otherSock, &error);
+
+    if (error)
+        errorExit("COMBINE SERVER: "
+                  "Failed to accept next connection.  %s", error);
+    
+    ReadInt(otherSock, &command);
+    
+    if (command == -2) {
+        /* this is notification from non-remote process that a
+           frame is done.
+            */
+        int frameStart, frameEnd;
+
+        ReadInt(otherSock, &frameStart);
+        ReadInt(otherSock, &frameEnd);
+            
+        machineDebug("COMBINE_SERVER: Frames %d - %d done",
+                     frameStart, frameEnd);
+        {
+            unsigned int i;
+            for (i = frameStart; i <= frameEnd; ++i)
+                frameDone[i] = TRUE;
+        }
+    } else
+        errorExit("COMBINE SERVER: Unrecognized command %d received.",
+                  command);
+
+    close(otherSock);
+}
+
+
+
+#define READ_ATTEMPTS 5 /* number of times (seconds) to retry an input file */
+
+
+static void
+openInputFile(const char * const fileName,
+              FILE **      const inputFilePP) {
+
+    FILE * inputFileP;
+    unsigned int attempts;
+    
+    inputFileP = NULL;
+    attempts = 0;
+
+    while (!inputFileP && attempts < READ_ATTEMPTS) {
+        inputFileP = fopen(fileName, "rb");
+        if (inputFileP == NULL) {
+            pm_message("ERROR  Couldn't read frame file '%s' errno = %d (%s)"
+                       "attempt %d", 
+                       fileName, errno, strerror(errno), attempts);
+            sleep(1);
+        }
+        ++attempts;
+    }
+    if (inputFileP == NULL)
+        pm_error("Unable to open file '%s' after %d attempts.", 
+                 fileName, attempts);
+
+    *inputFilePP = inputFileP;
+}
+
+
+
+static void
+waitForOutputFile(void *        const inputHandle,
+                  unsigned int  const frameNumber,
+                  FILE **       const ifPP) {
+/*----------------------------------------------------------------------------
+   Keep handling output events until we get the specified frame number.
+   Open the file it's in and return the stream handle.
+-----------------------------------------------------------------------------*/
+    struct combineControl * const combineControlP = (struct combineControl *)
+        inputHandle;
+
+    if (frameNumber >= combineControlP->numFrames)
+        *ifPP = NULL;
+    else {
+        const char * fileName;
+
+        while (!frameDone[frameNumber]) {
+            machineDebug("COMBINE_SERVER: Waiting for frame %u done", 
+                         frameNumber);
+
+            getAndProcessACombineConnection(outputServerSocket);
+        }
+        machineDebug("COMBINE SERVER: Wait for frame %u over", frameNumber);
+
+        asprintfN(&fileName, "%s.frame.%u", outputFileName, frameNumber);
+
+        openInputFile(fileName, ifPP);
+
+        strfree(fileName);
+    }
+}
+
+
+
+static void
+unlinkFile(void *       const inputHandle,
+           unsigned int const frameNumber) {
+
+    if (!keepTempFiles) {
+        const char * fileName;
+
+        asprintfN(&fileName, "%s.frame.%u", outputFileName, frameNumber);
+
+        unlink(fileName);
+
+        strfree(fileName);
+    }
+}
+
+
 
 void
-CombineServer(int          const numInputFiles, 
-              const char * const outputFileName, 
+CombineServer(int          const numFrames, 
               const char * const masterHostName, 
               int          const masterPortNum) {
 /*----------------------------------------------------------------------------
@@ -1099,10 +1241,10 @@ CombineServer(int          const numInputFiles,
 
    This handles combination of frames.
 -----------------------------------------------------------------------------*/
-
   int    combinePortNum;
   FILE * ofp;
   const char * error;
+  struct combineControl combineControl;
   
   /* once we get Combine port num, should transmit it to parallel server */
   
@@ -1114,12 +1256,17 @@ CombineServer(int          const numInputFiles,
   
   TransmitPortNum(masterHostName, masterPortNum, combinePortNum);
   
-  frameDone = (boolean *) malloc(numInputFiles*sizeof(boolean));
-  memset((char *)frameDone, 0, numInputFiles*sizeof(boolean));
-  
+  MALLOCARRAY_NOFAIL(frameDone, numFrames);
+  {
+      unsigned int i;
+      for (i = 0; i < numFrames; ++i)
+          frameDone[i] = FALSE;
+  }
   ofp = pm_openw(outputFileName);
+  
+  combineControl.numFrames = numFrames;
 
-  FramesToMPEG(numInputFiles, outputFileName, ofp, TRUE);
+  FramesToMPEG(ofp, &combineControl, &waitForOutputFile, &unlinkFile);
 
   machineDebug("COMBINE SERVER: Shutting down");
   
@@ -1129,57 +1276,6 @@ CombineServer(int          const numInputFiles,
   close(outputServerSocket);
 
   fclose(ofp);
-}
-
-
-/*===========================================================================*
- *
- * WaitForOutputFile
- *
- *  keep handling output events until we get the specified frame
- *  number
- *
- * RETURNS: nothing
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-void
-WaitForOutputFile(int const number) {
-
-    while (!frameDone[number]) {
-        int          otherSock;
-        int          command;
-        const char * error;
-        
-        AcceptConnection(outputServerSocket, &otherSock, &error);
-        if (error)
-            errorExit("COMBINE SERVER: "
-                      "Failed to accept next connection.  %s", error);
-
-        ReadInt(otherSock, &command);
-        
-        if (command == -2) {
-            /* this is notification from non-remote process that a
-               frame is done.
-            */
-            int frameStart, frameEnd;
-
-            ReadInt(otherSock, &frameStart);
-            ReadInt(otherSock, &frameEnd);
-            {
-                unsigned int i;
-                for (i = frameStart; i <= frameEnd; ++i)
-                    frameDone[i] = TRUE;
-            }
-        }
-        close(otherSock);
-    }
-
-    if (debugSockets) {
-        fprintf(stdout, "WAIT FOR FRAME %d over\n", number);
-        fflush(stdout);
-    }
 }
 
 
@@ -1314,87 +1410,136 @@ startIoServer(const char *   const encoderName,
     
 
 static void
-allocateInitialFrames(unsigned int   const startFrame,
-                      boolean        const parallelPerfect,
-                      boolean        const forceIalign,
-                      unsigned int   const framePatternLen,
-                      unsigned int   const parallelTestFrames,
-                      unsigned int   const numInputFiles,
-                      unsigned int   const numChildren,
-                      unsigned int   const childNum,
-                      unsigned int * const endFrameP) {
-/*----------------------------------------------------------------------------
-   Choose which frames, to hand out to the next child.  They will
-   start with 'startFrame' and go through *endFrameP.
------------------------------------------------------------------------------*/
-    unsigned int endFrame;
+extendToEndOfPattern(unsigned int * const nFramesP,
+                     unsigned int   const startFrame,
+                     unsigned int   const framePatternLen,
+                     unsigned int   const numFramesInStream) {
 
-    assert(startFrame < numInputFiles);
-
-    if (parallelPerfect) {
-        unsigned int const framesPerChild = 
-            MAX(1, ((numInputFiles - startFrame) / (numChildren - childNum)));
-
-        endFrame = startFrame + framesPerChild - 1;
-
-        if (forceIalign)
-            while (FType_Type(endFrame) != 'i') 
-                ++endFrame;
-    } else if (forceIalign) {
-        assert(framePatternLen >= 1);
-        endFrame = startFrame + framePatternLen - 1;
-        while (FType_Type(endFrame) != 'i') 
-            ++endFrame;
-    } else {
-        assert(parallelTestFrames >= 1);
-        endFrame = startFrame + parallelTestFrames - 1;
-    }
-
-    endFrame = MIN(endFrame, numInputFiles-1);
-
-    *endFrameP = endFrame;
+    assert(framePatternLen >= 1);
+        
+    while (startFrame + *nFramesP < numFramesInStream &&
+           (startFrame + *nFramesP) % framePatternLen != 0)
+        ++(*nFramesP);
 }
 
 
 
 static void
-allocateMoreFrames(unsigned int      const startFrame,
-                   unsigned int      const childNum,
-                   struct childState const childState[],
-                   int               const parallelTimeChunks,
-                   unsigned int *    const endFrameP) {
+allocateInitialFrames(struct scheduler * const schedulerP,
+                      boolean            const parallelPerfect,
+                      boolean            const forceIalign,
+                      unsigned int       const framePatternLen,
+                      unsigned int       const parallelTestFrames,
+                      unsigned int       const childNum,
+                      unsigned int *     const startFrameP,
+                      unsigned int *     const nFramesP) {
+/*----------------------------------------------------------------------------
+   Choose which frames, to hand out to the new child numbered 'childNum'.
+-----------------------------------------------------------------------------*/
+    unsigned int const framesPerChild = 
+        MAX(1, ((schedulerP->numFramesInJob - schedulerP->nextFrame) /
+                (schedulerP->numMachines - childNum)));
 
-    float timeChunk;
-    unsigned int frameCount;
-    unsigned int endFrame;
-    float avgFps;
+    unsigned int nFrames;
 
-    if (parallelTimeChunks == -1) { /* TAPER STUFF */
-        float        totalFPS;
-        int          numMachinesToEstimate;
-        unsigned int childNum2;
+    if (parallelPerfect)
+        nFrames = framesPerChild;
+    else {
+        assert(parallelTestFrames >= 1);
 
-        /* estimate time left */
-        /* frames left = numInputFiles - startFrame */
-        totalFPS = 0.0;
-        numMachinesToEstimate = 0;
-        for (childNum2 = 0; childNum2 < numMachines; ++childNum2) {
-            if (childState[childNum2].fps < 0.0 )
+        nFrames = MIN(parallelTestFrames, framesPerChild);
+    }
+    if (forceIalign)
+        extendToEndOfPattern(&nFrames, schedulerP->nextFrame,
+                             framePatternLen, schedulerP->numFramesInJob);
+
+    nFrames = MIN(nFrames, schedulerP->numFramesInJob - schedulerP->nextFrame);
+
+    *startFrameP = schedulerP->nextFrame;
+    *nFramesP = nFrames;
+    schedulerP->nextFrame += nFrames;
+}
+
+
+
+static float
+taperedGoalTime(struct childState const childState[],
+                unsigned int      const remainingFrameCount) {
+        
+    float        goalTime;
+    float        allChildrenFPS;
+    float        remainingJobTime;
+        /* How long we expect it to be before the whole movie is encoded*/
+    float        sum;
+    int          numMachinesToEstimate;
+    unsigned int childNum;
+    
+    /* frames left = lastFrameInStream - startFrame + 1 */
+    for (childNum = 0, sum = 0.0, numMachinesToEstimate = 0; 
+         childNum < numMachines; ++childNum) {
+        if (!childState[childNum].finished) {
+            if (childState[childNum].fps < 0.0 )
                 ++numMachinesToEstimate;
             else
-                totalFPS += childState[childNum2].fps;
+                sum += childState[childNum].fps;
         }
-        
-        totalFPS = (float)numMachines*
-            (totalFPS/(float)(numMachines-numMachinesToEstimate));
-        
-        timeChunk = (float)(numInputFiles - startFrame)/totalFPS;
-        
-        fprintf(stdout, "MASTER: ASSIGNING %s %.2f seconds of work\n",
-                machineName[childNum], timeChunk);
+    }
+    
+    allChildrenFPS = (float)numMachines *
+        (sum/(float)(numMachines-numMachinesToEstimate));
+    
+    remainingJobTime = (float)remainingFrameCount/allChildrenFPS;
+    
+    goalTime = MAX(5.0, remainingJobTime/2);
 
+    return goalTime;
+}
+
+
+
+static void
+allocateMoreFrames(struct scheduler * const schedulerP,
+                   unsigned int       const childNum,
+                   struct childState  const childState[],
+                   bool               const forceIalign,
+                   unsigned int       const framePatternLen,
+                   bool               const goalTimeSpecified,
+                   unsigned int       const goalTimeArg,
+                   unsigned int *     const startFrameP,
+                   unsigned int *     const nFramesP) {
+/*----------------------------------------------------------------------------
+   Decide which frames should be child 'childNum''s next assignment,
+   given the state/history of all children is childState[].
+
+   The lowest numbered frame which needs yet to be encoded is frame
+   number 'startFrame' and 'lastFrameInStream' is the highest.
+
+   The allocation always starts at the lowest numbered frame that
+   hasn't yet been allocated and is sequential.  We return as
+   *startFrameP the frame number of the first frame in the allocation
+   and as *nFramesP the number of frames.
+
+   If 'goalTimeSpecified' is true, we try to make the assignment take
+   'goalTimeArg' seconds.  If 'goalTimeSpecified' is not true, we choose
+   a goal time ourselves, which is based on how long we think it will
+   take for all the children to finish all the remaining frames.
+-----------------------------------------------------------------------------*/
+    float goalTime;
+        /* Number of seconds we want the assignment to take.  We size the
+           assignment to try to meet this goal.
+        */
+    unsigned int nFrames;
+    float avgFps;
+
+    if (!goalTimeSpecified) {
+        goalTime = taperedGoalTime(childState,
+                                   schedulerP->numFramesInJob - 
+                                   schedulerP->nextFrame);
+    
+        pm_message("MASTER: ASSIGNING %s %.2f seconds of work",
+                   machineName[childNum], goalTime);
     } else
-        timeChunk = parallelTimeChunks;
+        goalTime = goalTimeArg;
     
     if (childState[childNum].numSeconds != 0)
         avgFps = (float)childState[childNum].numFrames / 
@@ -1402,24 +1547,25 @@ allocateMoreFrames(unsigned int      const startFrame,
     else
         avgFps = 0.1;       /* arbitrary small value */
 
-    frameCount = MAX(1u, (unsigned int)(timeChunk * avgFps + 0.5));
+    nFrames = MAX(1u, (unsigned int)(goalTime * avgFps + 0.5));
     
-    endFrame = startFrame + frameCount - 1;
+    nFrames = MIN(nFrames, 
+                  schedulerP->numFramesInJob - schedulerP->nextFrame);
 
     if (forceIalign)
-        while (FType_Type(endFrame) != 'i') 
-            ++endFrame;
-    
-    endFrame = MIN(numInputFiles - 1, endFrame);
+        extendToEndOfPattern(&nFrames, schedulerP->nextFrame,
+                             framePatternLen, schedulerP->numFramesInJob);
 
-    *endFrameP = endFrame;
+    *startFrameP = schedulerP->nextFrame;
+    *nFramesP = nFrames;
+    schedulerP->nextFrame += nFrames;
 }
 
 
 
 static void
-startChildren(const char *         const encoderName,
-              unsigned int         const numChildren,
+startChildren(struct scheduler *   const schedulerP,
+              const char *         const encoderName,
               const char *         const masterHostName,
               int                  const masterPortNum,
               const char *         const paramFileName,
@@ -1427,17 +1573,15 @@ startChildren(const char *         const encoderName,
               boolean              const forceIalign,
               unsigned int         const framePatternLen,
               unsigned int         const parallelTestFrames,
-              unsigned int         const numInputFiles,
               boolean              const beNice,
               int                  const masterSocket,
               int                  const combinePortNum,
               int                  const decodePortNum,
               int *                const ioPortNum,
               unsigned int *       const numIoServersP,
-              struct childState ** const childStateP,
-              int *                const nextFrameP) {
+              struct childState ** const childStateP) {
 /*----------------------------------------------------------------------------
-   Start up 'numChildren' children.  Tell them to work for the master at
+   Start up the children.  Tell them to work for the master at
    'masterHostName':'masterPortNum'.
 
    Start I/O servers (as processes on this system) as required and return
@@ -1445,12 +1589,10 @@ startChildren(const char *         const encoderName,
    ioPortNum[] and the number of them as *numIoServersP.
 
    Give each of the children some initial work to do.  This may be just
-   a small amount for timing purposes.  Return as *nextFrameP the number
-   of the next frame that needs to be decoded after those initial ones
-   that we gave the children.
+   a small amount for timing purposes.
 
    We access and manipulate the various global variables that represent
-   the state of the children.
+   the state of the children, and the scheduler structure.
 -----------------------------------------------------------------------------*/
     struct childState * childState;  /* malloc'ed */
     unsigned int childNum;
@@ -1460,83 +1602,75 @@ startChildren(const char *         const encoderName,
            current I/O server before reaching our maximum children per
            I/O server.  0 if there is no current I/O server.
         */
-    unsigned int nextFrame;
-        /* Frame number of next frame to be assigned to a child */
 
-    MALLOCARRAY_NOFAIL(childState, numChildren);
+    MALLOCARRAY_NOFAIL(childState, schedulerP->numMachines);
 
     childrenLeftCurrentIoServer = 0;  /* No current I/O server yet */
     
     numIoServers = 0;  /* None created yet */
 
-    nextFrame = 0;  /* Start with the first frame */
-    for (childNum = 0; childNum < numChildren; ++childNum) {
+    for (childNum = 0; childNum < schedulerP->numMachines; ++childNum) {
         char command[1024];
-        unsigned int endFrame;
+        unsigned int startFrame;
+        unsigned int nFrames;
 
         childState[childNum].fps        = -1.0;  /* illegal value as flag */
-        childState[childNum].finished   = FALSE;
         childState[childNum].numSeconds = 0;
 
-        allocateInitialFrames(nextFrame, parallelPerfect, forceIalign,
+        allocateInitialFrames(schedulerP, parallelPerfect, forceIalign,
                               framePatternLen, parallelTestFrames,
-                              numInputFiles, numChildren, childNum,
-                              &endFrame);
-        
-        if (remote[childNum]) {
-            if (childrenLeftCurrentIoServer == 0) {
-                startIoServer(encoderName, numChildren, 
-                              masterHostName, masterPortNum, masterSocket,
-                              paramFileName, &ioPortNum[numIoServers++]);
+                              childNum, &startFrame, &nFrames);
 
-                childrenLeftCurrentIoServer = SOMAXCONN;
-            }
-            snprintf(command, sizeof(command),
-                     "%s %s -l %s %s %s -child %s %d %d %d %d %d %d "
-                     "-frames %d %d %s",
-                     rsh,
-                     machineName[childNum], userName[childNum], 
-                     beNice ? "nice" : "",
-                     executable[childNum],
-                     masterHostName, masterPortNum, ioPortNum[numIoServers-1],
-                     combinePortNum, decodePortNum, childNum,
-                     TRUE, /* remote */
-                     nextFrame, endFrame,
-                     remoteParamFile[childNum]);
-            
-            --childrenLeftCurrentIoServer;
+        if (nFrames == 0) {
+            childState[childNum].finished = TRUE;
+            machineDebug("MASTER: No more frames; not starting child '%s'",
+                         machineName[childNum]);
         } else {
+            childState[childNum].finished   = FALSE;
+        
+            if (remote[childNum]) {
+                if (childrenLeftCurrentIoServer == 0) {
+                    startIoServer(encoderName, schedulerP->numMachines, 
+                                  masterHostName, masterPortNum, masterSocket,
+                                  paramFileName, &ioPortNum[numIoServers++]);
+                    
+                    childrenLeftCurrentIoServer = SOMAXCONN;
+                }
+                --childrenLeftCurrentIoServer;
+            } 
             snprintf(command, sizeof(command),
-                     "%s %s -l %s %s %s -child %s %d %d %d %d %d %d "
+                     "%s %s -l %s %s "
+                     "%s %s -child %s %d %d %d %d %d %d "
                      "-frames %d %d %s",
                      rsh,
                      machineName[childNum], userName[childNum],
                      beNice ? "nice" : "",
                      executable[childNum],
-                     masterHostName, masterPortNum, 0,
+                     debugMachines ? "-debug_machines" : "",
+                     masterHostName, masterPortNum, 
+                     remote[childNum] ? ioPortNum[numIoServers-1] : 0,
                      combinePortNum, decodePortNum, childNum,
-                     FALSE, /*remote */
-                     nextFrame, endFrame,
-                     paramFileName);
-        }
+                     remote[childNum] ? 1 : 0,
+                     startFrame, startFrame + nFrames - 1,
+                     remote[childNum] ? 
+                         remoteParamFile[childNum] : paramFileName
+            );
         
-        machineDebug("MASTER: Starting child server with shell command '%s'",
-                     command);
+            machineDebug("MASTER: Starting child server "
+                         "with shell command '%s'", command);
 
-        safe_fork(command);
+            safe_fork(command);
 
-        machineDebug("MASTER: Frames %d-%d assigned to new child %s",
-                     nextFrame, endFrame, machineName[childNum]);
-
-        childState[childNum].startFrame = nextFrame;
-        childState[childNum].lastNumFrames = endFrame - nextFrame + 1;
+            machineDebug("MASTER: Frames %d-%d assigned to new child %s",
+                         startFrame, startFrame + nFrames - 1, 
+                         machineName[childNum]);
+        }
+        childState[childNum].startFrame = startFrame;
+        childState[childNum].lastNumFrames = nFrames;
         childState[childNum].numFrames = childState[childNum].lastNumFrames;
-
-        nextFrame = endFrame + 1;
     }
     *childStateP   = childState;
     *numIoServersP = numIoServers;
-    *nextFrameP    = nextFrame;
 }
 
 
@@ -1564,7 +1698,7 @@ noteFrameDone(const char * const combineHostName,
                     &clientSocket, &error);
     
     if (error)
-        errorExit("CHILD: Can't connect to Combine server to tell it frames "
+        errorExit("MASTER: Can't connect to Combine server to tell it frames "
                   "are done.  %s", error);
 
     WriteInt(clientSocket, negativeTwo);
@@ -1582,25 +1716,26 @@ noteFrameDone(const char * const combineHostName,
 
 
 static void
-feedTheChildren(unsigned int      const numChildren,
-                struct childState       childState[],
-                unsigned int      const firstFrame,
-                int               const masterSocket,
-                const char *      const combineHostName,
-                int               const combinePortNum) {
+feedTheChildren(struct scheduler * const schedulerP,
+                struct childState        childState[],
+                int                const masterSocket,
+                const char *       const combineHostName,
+                int                const combinePortNum,
+                bool               const forceIalign,
+                unsigned int       const framePatternLen,
+                bool               const goalTimeSpecified,
+                unsigned int       const goalTime) {
 /*----------------------------------------------------------------------------
    Listen for children to tell us they have finished their assignments
    and give them new assignments, until all the frames have been assigned
    and all the children have finished.
 
-   'nextFrame' is the first frame we should give out (It's not the first
-   frame in the movie, though, because the children are already working
-   on some frames).
-
    As children finish assignments, inform the combine server at
    'combineHostName':'combinePortNum' of such.
+
+   Note that the children got initial assigments when they were created.
+   So the first thing we do is wait for them to finish those.
 -----------------------------------------------------------------------------*/
-    unsigned int nextFrame;
     unsigned int numFinished;
         /* Number of child machines that have been excused because there
            is no more work for them.
@@ -1610,15 +1745,15 @@ feedTheChildren(unsigned int      const numChildren,
     numFinished = 0;
     framesDone = 0;
 
-    nextFrame = firstFrame;
-
-    while (numFinished != numChildren) {
+    while (numFinished != schedulerP->numMachines) {
         int                 otherSock;
         int                 childNum;
         int                 seconds;
         float               framesPerSecond;
         struct childState * csP;
         const char *        error;
+        unsigned int nextFrame;
+        unsigned int nFrames;
 
         machineDebug("MASTER: Listening for a connection...");
 
@@ -1632,9 +1767,6 @@ feedTheChildren(unsigned int      const numChildren,
 
         csP = &childState[childNum];
         
-        noteFrameDone(combineHostName, combinePortNum, csP->startFrame,
-                      csP->startFrame + csP->lastNumFrames - 1);
-
         csP->numSeconds += seconds;
         csP->fps = (float)csP->numFrames / (float)csP->numSeconds;
 
@@ -1647,39 +1779,42 @@ feedTheChildren(unsigned int      const numChildren,
                      "%f frames per second", 
                      machineName[childNum], framesPerSecond);
 
+        noteFrameDone(combineHostName, combinePortNum, csP->startFrame,
+                      csP->startFrame + csP->lastNumFrames - 1);
+
         framesDone += csP->lastNumFrames;
 
-        if (nextFrame >= numInputFiles) {
+        allocateMoreFrames(schedulerP, childNum, childState,
+                           forceIalign, framePatternLen,
+                           goalTimeSpecified, goalTime,
+                           &nextFrame, &nFrames);
+
+        if (nFrames == 0) {
             WriteInt(otherSock, -1);
             WriteInt(otherSock, 0);
 
-            machineDebug("MASTER: NO MORE WORK FOR CHILD %s.  "
-                         "(%d of %d children done)",
-                         machineName[childNum], numFinished, numMachines);
             ++numFinished;
-        } else {
-            unsigned int endFrame;
 
-            allocateMoreFrames(nextFrame, childNum, childState,
-                               parallelTimeChunks, &endFrame);
-            
+            machineDebug("MASTER: NO MORE WORK FOR CHILD %s.  "
+                         "(%d of %d children now done)",
+                         machineName[childNum], numFinished, numMachines);
+        } else {
             WriteInt(otherSock, nextFrame);
-            WriteInt(otherSock, endFrame);
+            WriteInt(otherSock, nextFrame + nFrames - 1);
 
             machineDebug("MASTER: Frames %d-%d assigned to child %s",
-                         nextFrame, endFrame, machineName[childNum]);
+                         nextFrame, nextFrame + nFrames - 1,
+                         machineName[childNum]);
 
-            csP->startFrame   = nextFrame;
-            csP->lastNumFrames = (endFrame - nextFrame + 1);
+            csP->startFrame    = nextFrame;
+            csP->lastNumFrames = nFrames;
             csP->numFrames    += csP->lastNumFrames;
-
-            nextFrame = endFrame + 1;
         }
-
         close(otherSock);
 
-        machineDebug("MASTER: %d/%d DONE; %d FARMED OUT",
-                     framesDone, numInputFiles, nextFrame - framesDone);
+        machineDebug("MASTER: %d/%d DONE; %d ARE ASSIGNED",
+                     framesDone, schedulerP->numFramesInJob, 
+                     schedulerP->nextFrame - framesDone);
     }
 }
 
@@ -1688,20 +1823,26 @@ feedTheChildren(unsigned int      const numChildren,
 static void
 stopIoServers(const char * const hostName,
               int          const ioPortNum[],
-              unsigned int const numIoServers,
-              int          const masterSocket) {
+              unsigned int const numIoServers) {
 
-    int          otherSock;
     unsigned int childNum;
-    const char * error;
 
     IOhostName = hostName;
     for (childNum = 0; childNum < numIoServers; ++childNum) {
         ioPortNumber = ioPortNum[childNum];
         EndIOServer();
     }
+}
 
-    /* now wait for CombineServer to tell us they're done */
+
+
+static void
+waitForCombineServerToTerminate(int const masterSocket) {
+
+    int otherSock;
+    const char * error;
+
+    machineDebug("MASTER SERVER: Waiting for combine server to terminate");
 
     AcceptConnection(masterSocket, &otherSock, &error);
     if (error)
@@ -1726,7 +1867,7 @@ printFinalStats(FILE *            const statfileP,
                 time_t            const shutDownEnd,
                 unsigned int      const numChildren,
                 struct childState const childState[],
-                unsigned int      const numInputFiles) {
+                unsigned int      const numFrames) {
 
     unsigned int pass;
     FILE * fileP;
@@ -1751,36 +1892,45 @@ printFinalStats(FILE *            const statfileP,
                     (unsigned int)(shutDownEnd - shutDownBegin));
             
             fprintf(fileP, 
-                    "%14s\tFrames\tSeconds\tFrames Per Second\tSelf Time\n",
-                    "MACHINE");
-            fprintf(fileP, "--------------\t------\t-------\t"
-                    "-----------------\t---------\n");
+                    "%14.14s %8.8s %8.8s %12.12s %9.9s\n",
+                    "MACHINE", "Frames", "Seconds", "Frames/Sec",
+                    "Self Time");
+
+            fprintf(fileP, 
+                    "%14.14s %8.8s %8.8s %12.12s %9.9s\n",
+                    "--------------", "--------", "--------", "------------",
+                    "---------");
+
             totalFPS = 0.0;
             for (childNum = 0; childNum < numChildren; ++childNum) {
                 float const localFPS = 
                     (float)childState[childNum].numFrames /
                     childState[childNum].numSeconds;
-                fprintf(fileP, "%14s\t%u\t%u\t%f\t\t%u\n",
+                fprintf(fileP, "%14.14s %8u %8u %12.4f %8u\n",
                         machineName[childNum], 
                         childState[childNum].numFrames, 
                         childState[childNum].numSeconds,
                         localFPS, 
-                        (unsigned int)((float)numInputFiles/localFPS));
+                        (unsigned int)((float)numFrames/localFPS));
                 totalFPS += localFPS;
             }
 
-            fprintf(fileP, "--------------\t------\t-------\t"
-                    "-----------------\t---------\n");
-            
-            fprintf(fileP, "%14s\t\t%u\t%f\n", "OPTIMAL", 
-                    (unsigned int)((float)numInputFiles/totalFPS),
+            fprintf(fileP, 
+                    "%14.14s %8.8s %8.8s %12.12s %9.9s\n",
+                    "--------------", "--------", "--------", "------------",
+                    "---------");
+
+            fprintf(fileP, "%14s %8.8s %8u %12.4f\n", 
+                    "OPTIMAL", "", 
+                    (unsigned int)((float)numFrames/totalFPS),
                     totalFPS);
             
             {
                 unsigned int const diffTime = shutDownEnd - startUpBegin;
                 
-                fprintf(fileP, "%14s\t\t%u\t%f\n", "ACTUAL", diffTime, 
-                        (float)numInputFiles / diffTime);
+                fprintf(fileP, "%14s %8.8s %8u %12.4f\n", 
+                        "ACTUAL", "", diffTime, 
+                        (float)numFrames / diffTime);
             }
             fprintf(fileP, "\n\n");
         }
@@ -1790,9 +1940,9 @@ printFinalStats(FILE *            const statfileP,
 
 
 void
-MasterServer(int          const numInputFiles, 
-             const char * const paramFileName, 
-             const char * const outputFileName) {
+MasterServer(struct inputSource * const inputSourceP,
+             const char *         const paramFileName, 
+             const char *         const outputFileName) {
 /*----------------------------------------------------------------------------
    Execute the master server function.
 
@@ -1804,16 +1954,20 @@ MasterServer(int          const numInputFiles,
         /* The file descriptor for the socket on which the master listens */
     int ioPortNum[MAX_IO_SERVERS];
     int       combinePortNum, decodePortNum;
-    int       nextFrame;
     struct childState * childState;  /* malloc'ed */
     unsigned int numIoServers;
     time_t  startUpBegin, startUpEnd;
     time_t  shutDownBegin, shutDownEnd;
     const char * error;
+    struct scheduler scheduler;
 
     time(&startUpBegin);
 
-    PrintStartStats(startUpBegin, -1, 0);
+    scheduler.nextFrame = 0;
+    scheduler.numFramesInJob = inputSourceP->numInputFiles;
+    scheduler.numMachines = numMachines;
+
+    PrintStartStats(startUpBegin, FALSE, 0, 0, inputSourceP);
 
     hostName = getHostName();
 
@@ -1829,30 +1983,38 @@ MasterServer(int          const numInputFiles,
         fprintf(stdout, "---MASTER USING PORT %d\n", portNum);
 
     startCombineServer(encoder_name, numMachines, hostName, portNum,
-                       numInputFiles, paramFileName, masterSocket, 
+                       inputSourceP->numInputFiles, 
+                       paramFileName, masterSocket, 
                        &combinePortNum);
 
     if (referenceFrame == DECODED_FRAME)
         startDecodeServer(encoder_name, numMachines, hostName, portNum,
-                          numInputFiles, paramFileName, masterSocket,
+                          inputSourceP->numInputFiles, 
+                          paramFileName, masterSocket,
                           &decodePortNum);
 
-    startChildren(encoder_name, numMachines, hostName, portNum,
+    startChildren(&scheduler, encoder_name, hostName, portNum,
                   paramFileName, parallelPerfect, forceIalign,
-                  framePatternLen, parallelTestFrames, numInputFiles,
+                  framePatternLen, parallelTestFrames, 
                   niceProcesses,
                   masterSocket, combinePortNum, decodePortNum, 
                   ioPortNum, &numIoServers,
-                  &childState, &nextFrame);
+                  &childState);
 
     time(&startUpEnd);
 
-    feedTheChildren(numMachines, childState, nextFrame, masterSocket,
-                    hostName, combinePortNum);
+    feedTheChildren(&scheduler, childState,
+                    masterSocket, hostName, combinePortNum,
+                    forceIalign, framePatternLen,
+                    parallelTimeChunks != -1, parallelTimeChunks);
+
+    assert(scheduler.nextFrame == scheduler.numFramesInJob);
 
     time(&shutDownBegin);
 
-    stopIoServers(hostName, ioPortNum, numIoServers, masterSocket);
+    stopIoServers(hostName, ioPortNum, numIoServers);
+
+    waitForCombineServerToTerminate(masterSocket);
 
     close(masterSocket);
 
@@ -1860,7 +2022,7 @@ MasterServer(int          const numInputFiles,
 
     printFinalStats(statFile, startUpBegin, startUpEnd,
                     shutDownBegin, shutDownEnd, numMachines,
-                    childState, numInputFiles);
+                    childState, inputSourceP->numInputFiles);
 
     if (statFile)
         fclose(statFile);
@@ -1894,7 +2056,7 @@ NotifyMasterDone(const char * const masterHostName,
     time_t tempTimeStart, tempTimeEnd;
     const char * error;
 
-    machineDebug("NOTIFYING MASTER Machine % d assignment complete", 
+    machineDebug("CHILD: NOTIFYING MASTER Machine %d assignment complete", 
                  childNum);
 
     time(&tempTimeStart);
@@ -1911,10 +2073,13 @@ NotifyMasterDone(const char * const masterHostName,
     ReadInt(clientSocket, nextFrameStartP);
     ReadInt(clientSocket, nextFrameEndP);
 
-    machineDebug("MASTER SAYS NEXT ASSIGNMENT: start %d end %d",
-                 *nextFrameStartP, *nextFrameEndP);
+    *moreWorkToDoP = (*nextFrameStartP >= 0);
 
-    *moreWorkToDoP = (*nextFrameStartP < 0);
+    if (*moreWorkToDoP)
+        machineDebug("CHILD: Master says next assignment: start %d end %d",
+                     *nextFrameStartP, *nextFrameEndP);
+    else
+        machineDebug("CHILD: Master says no more work for us.");
 
     close(clientSocket);
 

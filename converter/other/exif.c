@@ -46,6 +46,7 @@
 static unsigned char * LastExifRefd;
 static unsigned char * DirWithThumbnailPtrs;
 static double FocalplaneXRes;
+bool HaveXRes;
 static double FocalplaneUnits;
 static int ExifImageWidth;
 static int MotorolaOrder = 0;
@@ -318,12 +319,15 @@ static double ConvertAnyFormat(void * ValuePtr, int Format)
 /*--------------------------------------------------------------------------
    Process one of the nested EXIF directories.
 --------------------------------------------------------------------------*/
-static void ProcessExifDir(unsigned char * DirStart, 
-                           unsigned char * OffsetBase, unsigned ExifLength,
-                           ImageInfo_t * const ImageInfoP, 
-                           int const ShowTags,
-                           unsigned char ** const LastExifRefdP )
-{
+static void 
+ProcessExifDir(unsigned char *  const ExifData, 
+               unsigned int     const ExifLength,
+               unsigned int     const DirOffset,
+               ImageInfo_t *    const ImageInfoP, 
+               int              const ShowTags,
+               unsigned char ** const LastExifRefdP) {
+
+    unsigned char * const DirStart = ExifData + DirOffset;
     int de;
     int a;
     int NumDirEntries;
@@ -336,9 +340,9 @@ static void ProcessExifDir(unsigned char * DirStart,
     {
         unsigned char * DirEnd;
         DirEnd = DIR_ENTRY_ADDR(DirStart, NumDirEntries);
-        if (DirEnd+4 > (OffsetBase+ExifLength)){
-            if (DirEnd+2 == OffsetBase+ExifLength || 
-                DirEnd == OffsetBase+ExifLength){
+        if (DirEnd+4 > (ExifData+ExifLength)){
+            if (DirEnd+2 == ExifData+ExifLength || 
+                DirEnd == ExifData+ExifLength){
                 /* Version 1.3 of jhead would truncate a bit too much.
                    This also caught later on as well.
                 */
@@ -395,7 +399,7 @@ static void ProcessExifDir(unsigned char * DirStart,
                            Tag, OffsetVal, ByteCount, ExifLength);
                 continue;
             }
-            ValuePtr = OffsetBase+OffsetVal;
+            ValuePtr = ExifData+OffsetVal;
         }else{
             /* 4 bytes or less and value is in the dir entry itself */
             ValuePtr = DirEntry+8;
@@ -595,6 +599,7 @@ static void ProcessExifDir(unsigned char * DirStart,
                 break;
 
             case TAG_FOCALPLANEXRES:
+                HaveXRes = TRUE;
                 FocalplaneXRes = ConvertAnyFormat(ValuePtr, Format);
                 break;
 
@@ -664,16 +669,15 @@ static void ProcessExifDir(unsigned char * DirStart,
             case TAG_EXIF_OFFSET:
             case TAG_INTEROP_OFFSET:
                 {
-                    unsigned char * SubdirStart;
-                    SubdirStart = OffsetBase + Get32u(ValuePtr);
-                    if (SubdirStart < OffsetBase || 
-                        SubdirStart > OffsetBase+ExifLength){
+                    unsigned int const SubdirOffset  = Get32u(ValuePtr);
+                    if (SubdirOffset >= ExifLength)
                         pm_message("Illegal exif or interop offset "
-                                   "directory link");
-                    }else{
-                        ProcessExifDir(SubdirStart, OffsetBase, ExifLength,
+                                   "directory link.  Offset is %u, "
+                                   "but Exif data is only %u bytes.",
+                                   SubdirOffset, ExifLength);
+                    else
+                        ProcessExifDir(ExifData, ExifLength, SubdirOffset, 
                                        ImageInfoP, ShowTags, LastExifRefdP);
-                    }
                     continue;
                 }
         }
@@ -687,15 +691,14 @@ static void ProcessExifDir(unsigned char * DirStart,
            of each directory.  This has got to be the result of a
            committee!  
         */
-        unsigned char * SubdirStart;
-        unsigned Offset;
         if (DIR_ENTRY_ADDR(DirStart, NumDirEntries) + 4 <= 
-            OffsetBase+ExifLength){
-            Offset = Get32u(DirStart+2+12*NumDirEntries);
-            if (Offset){
-                SubdirStart = OffsetBase + Offset;
-                if (SubdirStart > OffsetBase+ExifLength){
-                    if (SubdirStart < OffsetBase+ExifLength+20){
+            ExifData+ExifLength){
+            unsigned int const SubdirOffset =
+                Get32u(DirStart+2+12*NumDirEntries);
+            if (SubdirOffset){
+                unsigned char * const SubdirStart = ExifData + SubdirOffset;
+                if (SubdirStart > ExifData+ExifLength){
+                    if (SubdirStart < ExifData+ExifLength+20){
                         /* Jhead 1.3 or earlier would crop the whole directory!
                            As Jhead produces this form of format incorrectness,
                            I'll just let it pass silently.
@@ -707,10 +710,9 @@ static void ProcessExifDir(unsigned char * DirStart,
                         pm_message("Illegal subdirectory link");
                     }
                 }else{
-                    if (SubdirStart <= OffsetBase+ExifLength){
-                        ProcessExifDir(SubdirStart, OffsetBase, ExifLength,
+                    if (SubdirOffset <= ExifLength)
+                        ProcessExifDir(ExifData, ExifLength, SubdirOffset,
                                        ImageInfoP, ShowTags, LastExifRefdP);
-                    }
                 }
             }
         }else{
@@ -721,7 +723,7 @@ static void ProcessExifDir(unsigned char * DirStart,
     if (ThumbnailSize && ThumbnailOffset){
         if (ThumbnailSize + ThumbnailOffset <= ExifLength){
             /* The thumbnail pointer appears to be valid.  Store it. */
-            ImageInfoP->ThumbnailPointer = OffsetBase + ThumbnailOffset;
+            ImageInfoP->ThumbnailPointer = ExifData + ThumbnailOffset;
             ImageInfoP->ThumbnailSize = ThumbnailSize;
 
             if (ShowTags){
@@ -731,82 +733,92 @@ static void ProcessExifDir(unsigned char * DirStart,
     }
 }
 
-/*--------------------------------------------------------------------------
-   Process a EXIF marker
-   Describes all the drivel that most digital cameras include...
---------------------------------------------------------------------------*/
+
+
 void 
-process_EXIF (unsigned char * ExifSection, unsigned int length,
-              ImageInfo_t * ImageInfoP, int const ShowTags)
-{
+process_EXIF(unsigned char * const ExifData,
+             unsigned int    const length,
+             ImageInfo_t *   const ImageInfoP, 
+             int             const ShowTags,
+             const char **   const errorP) {
+/*--------------------------------------------------------------------------
+  Interpret an EXIF APP1 marker
+
+  'ExifData' is the actual Exif data; it does not include the
+  "Exif" identifier and length field that often prefix Exif data.
+
+  'length' is the length of the Exif section.
+--------------------------------------------------------------------------*/
     int FirstOffset;
     unsigned char * LastExifRefd;
 
-    ImageInfoP->Comments[0] = '\0';  /* Initial value - null string */
-
-    FocalplaneXRes = 0;
-    FocalplaneUnits = 0;
-    ExifImageWidth = 0;
+    *errorP = NULL;  /* initial assumption */
 
     if (ShowTags){
         fprintf(stderr, "Exif header %d bytes long\n",length);
     }
 
-    {   /* Check the EXIF header component */
-        static unsigned char ExifHeader[] = "Exif\0\0";
-        if (memcmp(ExifSection+2, ExifHeader,6)){
-            pm_message("Incorrect Exif header");
-            return;
-        }
-    }
-
-    if (memcmp(ExifSection+6,"II",2) == 0){
-        if (ShowTags) fprintf(stderr, "Exif section in Intel order\n");
+    if (memcmp(ExifData+0,"II",2) == 0) {
+        if (ShowTags) 
+            fprintf(stderr, "Exif header in Intel order\n");
         MotorolaOrder = 0;
-    }else{
-        if (memcmp(ExifSection+6,"MM",2) == 0){
-            if (ShowTags) fprintf(stderr, "Exif section in Motorola order\n");
+    } else {
+        if (memcmp(ExifData+0, "MM", 2) == 0) {
+            if (ShowTags) 
+                fprintf(stderr, "Exif header in Motorola order\n");
             MotorolaOrder = 1;
-        }else{
-            pm_message("Invalid Exif alignment marker.");
-            return;
+        } else {
+            asprintfN(errorP, "Invalid alignment marker in Exif "
+                      "data.  First two bytes are '%c%c' (0x%02x%02x) "
+                      "instead of 'II' or 'MM'.", 
+                      ExifData[0], ExifData[1], ExifData[0], ExifData[1]);
         }
     }
-
-    /* Check the next value for correctness. */
-    if (Get16u(ExifSection+10) != 0x2a){
-        pm_message("Invalid Exif start (1)");
-        return;
+    if (!*errorP) {
+        unsigned short const start = Get16u(ExifData + 2);
+        /* Check the next value for correctness. */
+        if (start != 0x002a){
+            asprintfN(errorP, "Invalid Exif header start.  "
+                      "two bytes after the alignment marker "
+                      "should be 0x002a, but is 0x%04x",
+                      start);
+        }
     }
-
-    FirstOffset = Get32u(ExifSection+12);
-    if (FirstOffset < 8 || FirstOffset > 16){
-        /* I used to ensure this was set to 8 (website I used
-           indicated its 8) but PENTAX Optio 230 has it set
-           differently, and uses it as offset. (Sept 11 2002)
-        */
-        pm_message("Suspicious offset of first IFD value");
-    }
-
-    LastExifRefd = ExifSection;
-    DirWithThumbnailPtrs = NULL;
-
-    /* First directory starts 16 bytes in.  All offset are relative to
-       8 bytes in.  
-    */
-    ProcessExifDir(ExifSection+8+FirstOffset, ExifSection+8, length-6,
-                   ImageInfoP, ShowTags, &LastExifRefd);
-
-    /* Compute the CCD width, in milimeters. */
-    if (FocalplaneXRes != 0){
-        ImageInfoP->CCDWidth = 
-            (float)(ExifImageWidth * FocalplaneUnits / FocalplaneXRes);
-    }
-
-    if (ShowTags){
-        fprintf(stderr, 
-                "Non settings part of Exif header: %d bytes\n",
-                ExifSection+length-LastExifRefd);
+    if (!*errorP) {
+        FirstOffset = Get32u(ExifData + 4);
+        if (FirstOffset < 8 || FirstOffset > 16){
+            /* I used to ensure this was set to 8 (website I used
+               indicated its 8) but PENTAX Optio 230 has it set
+               differently, and uses it as offset. (Sept 11 2002)
+                */
+            pm_message("Suspicious offset of first IFD value in Exif header");
+        }
+        
+        ImageInfoP->Comments[0] = '\0';  /* Initial value - null string */
+        
+        HaveXRes = FALSE;  /* Initial assumption */
+        FocalplaneUnits = 0;
+        ExifImageWidth = 0;
+        
+        LastExifRefd = ExifData;
+        DirWithThumbnailPtrs = NULL;
+        
+        ProcessExifDir(ExifData, length, FirstOffset, 
+                       ImageInfoP, ShowTags, &LastExifRefd);
+        
+        /* Compute the CCD width, in millimeters. */
+        if (HaveXRes){
+            ImageInfoP->HaveCCDWidth = 1;
+            ImageInfoP->CCDWidth = 
+                    (float)(ExifImageWidth * FocalplaneUnits / FocalplaneXRes);
+        } else
+            ImageInfoP->HaveCCDWidth = 0;
+            
+        if (ShowTags){
+            fprintf(stderr, 
+                    "Non-settings part of Exif header: %d bytes\n",
+                    ExifData+length-LastExifRefd);
+        }
     }
 }
 
@@ -877,7 +889,7 @@ ShowImageInfo(ImageInfo_t * const ImageInfoP)
     if (ImageInfoP->FocalLength){
         fprintf(stderr, "Focal length : %4.1fmm",
                 (double)ImageInfoP->FocalLength);
-        if (ImageInfoP->CCDWidth){
+        if (ImageInfoP->HaveCCDWidth){
             fprintf(stderr, "  (35mm equivalent: %dmm)",
                     (int)
                     (ImageInfoP->FocalLength/ImageInfoP->CCDWidth*36 + 0.5));
@@ -885,8 +897,8 @@ ShowImageInfo(ImageInfo_t * const ImageInfoP)
         fprintf(stderr, "\n");
     }
 
-    if (ImageInfoP->CCDWidth){
-        fprintf(stderr, "CCD width    : %4.2fmm\n",
+    if (ImageInfoP->HaveCCDWidth){
+        fprintf(stderr, "CCD width    : %2.4fmm\n",
                 (double)ImageInfoP->CCDWidth);
     }
 
@@ -903,7 +915,7 @@ ShowImageInfo(ImageInfo_t * const ImageInfoP)
         if (ImageInfoP->ExposureTime <= 0.5){
             fprintf(stderr, " (1/%d)",(int)(0.5 + 1/ImageInfoP->ExposureTime));
         }
-        printf("\n");
+        fprintf(stderr, "\n");
     }
     if (ImageInfoP->ApertureFNumber){
         fprintf(stderr, "Aperture     : f/%3.1f\n",

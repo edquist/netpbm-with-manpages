@@ -1,11 +1,8 @@
 /*===========================================================================*
- * main.c								     *
- *									     *
- *	Main procedure							     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	main								     *
- *									     *
+ * main.c
+ *
+ * Main procedure
+ *
  *===========================================================================*/
 
 /*
@@ -49,52 +46,42 @@
 #include "jpeg.h"
 #include "specifics.h"
 #include "opts.h"
+#include "frametype.h"
+#include "input.h"
 
 #include "ppm.h"
 #include "nstring.h"
 
 #include <time.h>
 
-int	main _ANSI_ARGS_((int argc, char **argv));
-
-/*==================*
- * STATIC VARIABLES *
- *==================*/
-
-static int	frameStart = -1;
-static int	frameEnd;
+int main _ANSI_ARGS_((int argc, char **argv));
 
 
 /*==================*
  * GLOBAL VARIABLES *
  *==================*/
 
+boolean showBitRatePerFrame;
+boolean frameSummary;
+
 extern time_t IOtime;
-int	whichGOP = -1;
-boolean	childProcess = FALSE;
-boolean	ioServer = FALSE;
-boolean	outputServer = FALSE;
-boolean	decodeServer = FALSE;
-int	quietTime = 0;
+int whichGOP = -1;
+boolean ioServer = FALSE;
+boolean outputServer = FALSE;
+boolean decodeServer = FALSE;
+int quietTime = 0;
 boolean realQuiet = FALSE;
-boolean	frameSummary = TRUE;
+boolean noFrameSummaryOption = FALSE;
 boolean debugSockets = FALSE;
 boolean debugMachines = FALSE;
-boolean showBitRatePerFrame = FALSE;
-boolean	computeMVHist = FALSE;
+boolean bitRateInfoOption = FALSE;
+boolean computeMVHist = FALSE;
 int     baseFormat;
 extern  boolean specificsOn;
 extern  FrameSpecList *fsl;
 boolean pureDCT=FALSE;
 char    encoder_name[1024];
 const char * hostname;
-
-/*===============================*
- * INTERNAL PROCEDURE prototypes *
- *===============================*/
-
-static void Usage _ANSI_ARGS_((void));
-static void CompileTests _ANSI_ARGS_((void));
 
 
 /*================================*
@@ -103,6 +90,227 @@ static void CompileTests _ANSI_ARGS_((void));
 
 void init_idctref _ANSI_ARGS_((void));
 void init_fdct _ANSI_ARGS_((void));
+
+
+struct cmdlineInfo {
+    bool         childProcess;
+    int          function;
+    const char * masterHostname;
+    int          masterPortNumber;
+    unsigned int outputFrames;
+    int          maxMachines;
+    const char * paramFileName;
+    bool         specificFrames;
+    unsigned int frameStart;
+    unsigned int frameEnd;
+};
+
+
+
+static void
+parseArgs(int     const argc,
+          char ** const argv,
+          struct cmdlineInfo * const cmdlineP) {
+
+    int idx;
+
+    if (argc-1 < 1)
+        pm_error("You must specify at least one argument: the parameter "
+                 "file name");
+
+    cmdlineP->function = ENCODE_FRAMES;
+    cmdlineP->childProcess = FALSE;  /* initial assumption */
+    cmdlineP->outputFrames = 0;
+    cmdlineP->maxMachines = MAXINT;
+    cmdlineP->specificFrames = FALSE;
+    
+    /* parse the arguments */
+    idx = 1;
+    while ( idx < argc-1 ) {
+        if ( argv[idx][0] != '-' )
+            pm_error("argument '%s', which must be an option because "
+                     "it is not the last argument, "
+                     "does not start with '-'", argv[idx]);
+
+        if ( strcmp(argv[idx], "-stat") == 0 ) {
+            if ( idx+1 < argc-1 ) {
+                SetStatFileName(argv[idx+1]);
+                idx += 2;
+            } else {
+                pm_error("Invalid -stat option");
+            }
+        } else if ( strcmp(argv[idx], "-gop") == 0 ) {
+            if ((cmdlineP->function != ENCODE_FRAMES) || 
+                (cmdlineP->specificFrames))
+                pm_error("Invalid -gop option");
+            
+            if ( idx+1 < argc-1 ) {
+                whichGOP = atoi(argv[idx+1]);
+                idx += 2;
+            } else {
+                pm_error("Invalid -gop option");
+            }
+        } else if ( strcmp(argv[idx], "-frames") == 0 ) {
+            if ( (cmdlineP->function != ENCODE_FRAMES) || (whichGOP != -1) ) {
+                pm_error("invalid -frames option");
+            }
+
+            if ( idx+2 < argc-1 ) {
+                int const frameStart = atoi(argv[idx+1]);
+                int const frameEnd = atoi(argv[idx+2]);
+
+                if (frameStart > frameEnd)
+                    pm_error("Start frame number %d is greater than end "
+                             "frame number %d", frameStart, frameEnd);
+                if (frameStart < 0)
+                    pm_error("Start frame number %d is less than zero",
+                             frameStart);
+
+                cmdlineP->specificFrames = TRUE;
+                cmdlineP->frameStart = frameStart;
+                cmdlineP->frameEnd   = frameEnd;
+                
+                idx += 3;
+            } else
+                pm_error("-frames needs to be followed by two values");
+        } else if (strcmp(argv[idx], "-combine_gops") == 0) {
+            if ((cmdlineP->function != ENCODE_FRAMES) || (whichGOP != -1) || 
+                (cmdlineP->specificFrames)) {
+                pm_error("Invalid -combine_gops option");
+            }
+
+            cmdlineP->function = COMBINE_GOPS;
+            idx++;
+        } else if (strcmp(argv[idx], "-combine_frames") == 0) {
+            if ((cmdlineP->function != ENCODE_FRAMES) || (whichGOP != -1) ||
+                (cmdlineP->specificFrames))
+                pm_error("Invalid -combine_frames option");
+
+            cmdlineP->function = COMBINE_FRAMES;
+            idx++;
+        } else if ( strcmp(argv[idx], "-child") == 0 ) {
+            if ( idx+7 < argc-1 ) {
+                int combinePortNumber;
+                    /* This used to be important information, when the child
+                       notified the combine server.  Now the master notifies
+                       the combine server after the child notifies the master
+                       it is done.  So this value is unused.
+                    */
+                cmdlineP->masterHostname = argv[idx+1];
+                cmdlineP->masterPortNumber = atoi(argv[idx+2]);
+                ioPortNumber = atoi(argv[idx+3]);
+                combinePortNumber = atoi(argv[idx+4]);
+                decodePortNumber = atoi(argv[idx+5]);
+                machineNumber = atoi(argv[idx+6]);
+                remoteIO = atoi(argv[idx+7]);
+
+                IOhostName = cmdlineP->masterHostname;
+            } else
+                pm_error("Not enough option values for -child option.  "
+                         "Need 7.");
+
+            cmdlineP->childProcess = TRUE;
+            idx += 8;
+        } else if ( strcmp(argv[idx], "-io_server") == 0 ) {
+            if ( idx+2 < argc-1 ) {
+                cmdlineP->masterHostname = argv[idx+1];
+                cmdlineP->masterPortNumber = atoi(argv[idx+2]);
+            } else {
+                pm_error("Invalid -io_server option");
+            }
+
+            ioServer = TRUE;
+            idx += 3;
+        } else if ( strcmp(argv[idx], "-output_server") == 0 ) {
+            if ( idx+3 < argc-1 ) {
+                cmdlineP->masterHostname = argv[idx+1];
+                cmdlineP->masterPortNumber = atoi(argv[idx+2]);
+                cmdlineP->outputFrames = atoi(argv[idx+3]);
+            } else {
+                pm_error("-output_server option requires 3 option values.  "
+                         "You specified %d", argc-1 - idx);
+            }
+
+            outputServer = TRUE;
+            idx += 4;
+        } else if ( strcmp(argv[idx], "-decode_server") == 0 ) {
+            if ( idx+3 < argc-1 ) {
+                cmdlineP->masterHostname = argv[idx+1];
+                cmdlineP->masterPortNumber = atoi(argv[idx+2]);
+                cmdlineP->outputFrames = atoi(argv[idx+3]);
+            } else {
+                pm_error("Invalid -decode_server option");
+            }
+
+            cmdlineP->function = COMBINE_FRAMES;
+            decodeServer = TRUE;
+            idx += 4;
+        } else if ( strcmp(argv[idx], "-nice") == 0 ) {
+            niceProcesses = TRUE;
+            idx++;
+        } else if ( strcmp(argv[idx], "-max_machines") == 0 ) {
+            if ( idx+1 < argc-1 ) {
+                cmdlineP->maxMachines = atoi(argv[idx+1]);
+            } else {
+                pm_error("Invalid -max_machines option");
+            }
+
+            idx += 2;
+        } else if ( strcmp(argv[idx], "-quiet") == 0 ) {
+            if ( idx+1 < argc-1 ) {
+                quietTime = atoi(argv[idx+1]);
+            } else {
+                pm_error("Invalid -quiet option");
+            }
+
+            idx += 2;
+        } else if ( strcmp(argv[idx], "-realquiet") == 0 ) {
+            realQuiet = TRUE;
+            idx++;
+        } else if (( strcmp(argv[idx], "-float_dct") == 0 ) ||
+                   ( strcmp(argv[idx], "-float-dct") == 0 )) {
+            pureDCT = TRUE;
+            init_idctref();
+            init_fdct();
+            idx++;
+        } else if ( strcmp(argv[idx], "-no_frame_summary") == 0 ) {
+            if ( idx < argc-1 ) {
+                noFrameSummaryOption = TRUE;
+            } else {
+                pm_error("Invalid -no_frame_summary option");
+            }
+
+            idx++;
+        } else if ( strcmp(argv[idx], "-snr") == 0 ) {
+            printSNR = TRUE;
+            idx++;
+        } else if ( strcmp(argv[idx], "-mse") == 0 ) {
+            printSNR =  printMSE = TRUE;
+            idx++;
+        } else if ( strcmp(argv[idx], "-debug_sockets") == 0 ) {
+            debugSockets = TRUE;
+            idx++;
+        } else if ( strcmp(argv[idx], "-debug_machines") == 0 ) {
+            debugMachines = TRUE;
+            idx++;
+        } else if ( strcmp(argv[idx], "-bit_rate_info") == 0 ) {
+            if ( idx+1 < argc-1 ) {
+                bitRateInfoOption = TRUE;
+                SetBitRateFileName(argv[idx+1]);
+                idx += 2;
+            } else {
+                pm_error("Invalid -bit_rate_info option");
+            }
+        } else if ( strcmp(argv[idx], "-mv_histogram") == 0 ) {
+            computeMVHist = TRUE;
+            idx++;
+        } else {
+            pm_error("Unrecognized option: '%s'", argv[idx]);
+        }
+    }
+
+    cmdlineP->paramFileName = argv[argc-1];
+}
 
 
 
@@ -126,62 +334,133 @@ getHostName(void) {
 
 
 static void
-encodeSomeFrames(enum frameContext const context, 
-                 int               const frameStart,
-                 int               const frameEnd,
-                 int32             const qtable[],
-                 int32             const niqtable[],
-                 int               const numFrames,
-                 FILE *            const ofp,
-                 const char *      const outputFileName,
-                 boolean           const printStats,
-                 unsigned int *    const encodeTimeP) {
+compileTests() {
+
+    /* There was code here (assert() calls) that verified that uint16
+       is 16 bits, etc.  It caused compiler warnings that said, "Of
+       course it is!"  (actually, "statement has no effect").  There
+       isn't enough chance that uint16, etc. are defined incorrectly
+       to warrant those asserts.  2000.05.07
+    */
+
+    if ( (-8 >> 3) != -1 ) {
+        fprintf(stderr, "ERROR:  Right shifts are NOT arithmetic!!!\n");
+        fprintf(stderr, "Change >> to multiplies by powers of 2\n");
+        exit(1);
+    }
+}
+
+
+
+static void
+announceJob(enum frameContext const context,
+            bool              const childProcess,
+            unsigned int      const frameStart,
+            unsigned int      const frameEnd,
+            const char *      const outputFileName) {
+
+    if (!realQuiet) {
+        const char * outputDest;
+        const char * combineDest;
+
+        if (context == CONTEXT_JUSTFRAMES)
+            asprintfN(&outputDest, "to individual frame files");
+        else
+            asprintfN(&outputDest, "to file '%s'", outputFileName);
+
+        if (childProcess)
+            combineDest = strdup("for delivery to combine server");
+        else
+            combineDest = strdup("");
+    
+        pm_message("%s:  ENCODING FRAMES %u-%u to %s %s",
+                   hostname, frameStart, frameEnd, outputDest, combineDest);
+
+        strfree(combineDest);
+        strfree(outputDest);
+    }
+}
+
+
+
+static void
+encodeSomeFrames(struct inputSource * const inputSourceP,
+                 boolean              const childProcess,
+                 enum frameContext    const context, 
+                 unsigned int         const frameStart,
+                 unsigned int         const frameEnd,
+                 int32                const qtable[],
+                 int32                const niqtable[],
+                 FILE *               const ofp,
+                 const char *         const outputFileName,
+                 bool                 const wantVbvUnderflowWarning,
+                 bool                 const wantVbvOverflowWarning,
+                 boolean              const printStats,
+                 unsigned int *       const encodeTimeP) {
     
     time_t framesTimeStart, framesTimeEnd;
     unsigned int inputFrameBits;
     unsigned int totalBits;
 
-    if (!realQuiet)
-        fprintf(stdout, "%s:  ENCODING FRAMES %d-%d to file '%s'\n",
-                hostname, frameStart, frameEnd, outputFileName);
+    announceJob(context, childProcess, frameStart, frameEnd, outputFileName);
 
     time(&framesTimeStart);
     if (printStats)
-        PrintStartStats(framesTimeStart, frameStart, frameEnd);
+        PrintStartStats(framesTimeStart, context == CONTEXT_JUSTFRAMES,
+                        frameStart, frameEnd, inputSourceP);
 
-    GenMPEGStream(context, frameStart, frameEnd,
-                  customQtable, customNIQtable,
-                  numInputFiles, ofp,
-                  outputFileName, &inputFrameBits, &totalBits);
+    GenMPEGStream(inputSourceP, context, frameStart, frameEnd,
+                  qtable, niqtable, childProcess, ofp, outputFileName, 
+                  wantVbvUnderflowWarning, wantVbvOverflowWarning,
+                  &inputFrameBits, &totalBits);
 
     time(&framesTimeEnd);
 
-    *encodeTimeP = (unsigned int)(framesTimeEnd - framesTimeEnd);
+    *encodeTimeP = (unsigned int)(framesTimeEnd - framesTimeStart);
 
     if (!realQuiet)
-        fprintf(stdout, "%s:  COMPLETED FRAMES %d-%d (%u seconds)\n",
-                hostname, frameStart, frameEnd, *encodeTimeP);
+        pm_message("%s:  COMPLETED FRAMES %u-%u (%u seconds)",
+                   hostname, frameStart, frameEnd, *encodeTimeP);
 
-    if (!printStats)
-        PrintEndStats(framesTimeEnd, inputFrameBits, totalBits);
+    if (printStats)
+        PrintEndStats(framesTimeStart, framesTimeEnd, 
+                      inputFrameBits, totalBits);
 }
 
 
 
 
 static void
-encodeFrames(boolean      const childProcess,
-             const char * const masterHostname,
-             int          const masterPortNumber,
-             int          const whichGOP,
-             int          const whichFrameStart,
-             int          const whichFrameEnd,
-             int32        const qtable[],
-             int32        const niqtable[],
-             int          const numFrames,
-             FILE *       const ofp,
-             const char * const outputFileName) {
-
+encodeFrames(struct inputSource * const inputSourceP,
+             boolean              const childProcess,
+             const char *         const masterHostname,
+             int                  const masterPortNumber,
+             int                  const whichGOP,
+             bool                 const specificFrames,
+             unsigned int         const whichFrameStart,
+             unsigned int         const whichFrameEnd,
+             int32                const qtable[],
+             int32                const niqtable[],
+             FILE *               const ofp,
+             const char *         const outputFileName,
+             bool                 const wantVbvUnderflowWarning,
+             bool                 const wantVbvOverflowWarning) {
+/*----------------------------------------------------------------------------
+  Encode the stream.  If 'specificFrames' is true, then encode frames
+  'whichFrameStart' through 'whichFrameEnd' individually.  Otherwise,
+  encode the entire input stream as a complete MPEG stream.
+  
+  'childProcess' means to do it as a child process that is under the
+  supervision of a master process and is possibly doing only part of
+  a larger batch.
+  
+  (If we had proper modularity, we wouldn't care, but parallel operation
+  was glued on to this program after it was complete).
+  
+  One thing we don't do when running as a child process is print
+  statistics; our master will do that for the whole job.
+----------------------------------------------------------------------------*/
+    unsigned int frameStart, frameEnd;
     enum frameContext context;
     unsigned int      lastEncodeTime;
         /* How long it took the encoder to do the last set of frames */
@@ -190,26 +469,37 @@ encodeFrames(boolean      const childProcess,
 
     if (whichGOP != -1) {
         /* He wants just one particular GOP from the middle of the movie. */
-        ComputeGOPFrames(whichGOP, &frameStart, &frameEnd, numFrames);
+        ComputeGOPFrames(whichGOP, &frameStart, &frameEnd, 
+                         inputSourceP->numInputFiles);
         context = CONTEXT_GOP;
-    } else if (whichFrameStart != -1) {
+    } else if (specificFrames) {
         /* He wants some pure frames from the middle of the movie */
+        if (whichFrameStart > whichFrameEnd)
+            pm_error("You specified a starting frame number (%d) that is "
+                     "greater than the ending frame number (%d) "
+                     "you specified.", whichFrameStart, whichFrameEnd);
+        if (whichFrameEnd + 1 > inputSourceP->numInputFiles)
+            pm_error("You specified ending frame number %d, which is "
+                     "beyond the number of input files you supplied (%u)",
+                     whichFrameEnd, inputSourceP->numInputFiles);
+
         frameStart = whichFrameStart;
         frameEnd   = whichFrameEnd;
         context = CONTEXT_JUSTFRAMES;
     } else {
         /* He wants the whole movie */
         frameStart = 0;
-        frameEnd   = numFrames - 1;
+        frameEnd   = inputSourceP->numInputFiles - 1;
         context = CONTEXT_WHOLESTREAM;
     }
     
-    printStats = childProcess;
-
-    encodeSomeFrames(context, frameStart, frameEnd,
+    printStats = !childProcess;
+    
+    encodeSomeFrames(inputSourceP, childProcess, context, frameStart, frameEnd,
                      customQtable, customNIQtable,
-                     numInputFiles, ofp,
-                     outputFileName, printStats,
+                     ofp, outputFileName, 
+                     wantVbvUnderflowWarning, wantVbvOverflowWarning,
+                     printStats,
                      &lastEncodeTime);
 
     if (childProcess) {
@@ -226,13 +516,19 @@ encodeFrames(boolean      const childProcess,
                              lastEncodeTime, &moreWorkToDo,
                              &nextFrameStart, &nextFrameEnd);
             if (moreWorkToDo)
-                encodeSomeFrames(CONTEXT_JUSTFRAMES, 
+                encodeSomeFrames(inputSourceP, childProcess, 
+                                 CONTEXT_JUSTFRAMES, 
                                  nextFrameStart, nextFrameEnd,
                                  customQtable, customNIQtable,
-                                 numInputFiles, NULL,
-                                 outputFileName, FALSE,
+                                 NULL, outputFileName, 
+                                 wantVbvUnderflowWarning, 
+                                 wantVbvOverflowWarning,
+                                 FALSE,
                                  &lastEncodeTime);
         }
+        if (!realQuiet)
+            pm_message("%s: Child exiting.  Master has no more work.",
+                       hostname);
     }
 }
 
@@ -240,367 +536,197 @@ encodeFrames(boolean      const childProcess,
 
 
 static void
-runMaster(int          const numInputFiles,
-          const char * const paramFileName,
-          const char * const outputFileName) {
+runMaster(struct inputSource * const inputSourceP,
+          const char *         const paramFileName,
+          const char *         const outputFileName) {
 
     if (paramFileName[0] != '/' && paramFileName[0] != '~')
         pm_error("For parallel mode, you must "
                  "use an absolute path for parameter file.  "
                  "You specified '%s'", paramFileName);
     else
-        MasterServer(numInputFiles, paramFileName, outputFileName);
+        MasterServer(inputSourceP, paramFileName, outputFileName);
 }
 
 
 
-/*===========================================================================*
- *
- * main
- *
- *	see man page.  run without arguments to see usage
- *
- * RETURNS:	0 if all is well; 1 on most if not all errors
- *
- *===========================================================================*/
+static void
+getUserFrameFile(void *       const handle,
+                 unsigned int const frameNumber,
+                 FILE **      const ifPP) {
+    
+    struct inputSource * const inputSourceP = (struct inputSource *) handle;
+
+    if (frameNumber >= inputSourceP->numInputFiles)
+        *ifPP = NULL;
+    else {
+        const char * fileName;
+        const char * inputFileName;
+
+        GetNthInputFileName(inputSourceP, frameNumber, &inputFileName);
+        
+        asprintfN(&fileName, "%s/%s", currentFramePath, inputFileName);
+        
+        *ifPP = fopen(fileName, "rb");
+        if (*ifPP == NULL)
+            pm_error("Unable to open file '%s'.  Errno = %d (%s)",
+                     fileName, errno, strerror(errno));
+        
+        strfree(inputFileName);
+        strfree(fileName);
+    }
+}
+
+
+
+static void
+nullDisposeFile(void *       const handle,
+                unsigned int const frameNumber) {
+
+
+}
+
+
+
+static unsigned int
+framePoolSize(bool const sequentialInput) {
+/*----------------------------------------------------------------------------
+   Return the number of frames that our frame memory pool needs to have.
+
+   'sequentialInput' means we'll be reading from input that comes in frame
+   number order and we can't go back, so we'll have to have a bigger buffer
+   of frames than otherwise.
+-----------------------------------------------------------------------------*/
+    unsigned int numOfFrames;
+
+    numOfFrames = 0;  /* initial value */
+
+    if (sequentialInput) {
+        unsigned int idx;
+        unsigned int bcount;
+
+        for ( idx = 0, bcount = 0; idx < strlen(framePattern); idx++) {
+
+            /* counts the maximum number of B frames between two reference
+             * frames. 
+             */
+            
+            switch( framePattern[idx] ) {
+            case 'b': 
+                bcount++;
+                break;
+            case 'i':
+            case 'p':
+                if (bcount > numOfFrames)
+                    numOfFrames = bcount;
+                bcount = 0;
+                break;
+            }
+            
+            /* add 2 to hold the forward and past reference frames in addition
+             * to the maximum number of B's 
+             */
+        }
+        
+        numOfFrames += 2;
+
+    } else {
+        /* non-interactive, only 3 frames needed */
+        numOfFrames = 3;
+    }
+    return numOfFrames;
+}
+
+
+
 int
 main(int argc, char **argv) {
-    FILE *ofp = NULL;
-    register int idx;
-    int	    function = ENCODE_FRAMES;
-    int	    maxMachines = 0x7fffffff;
-    int	    outputFrames = 0;
+    FILE *ofP;
     time_t  initTimeStart;
-    const char * paramFileName;
-    const char * masterHostname;
-    int	    masterPortNumber;
+    struct cmdlineInfo cmdline;
+    struct params params;
 
     ppm_init(&argc, argv);
 
     strcpy(encoder_name, argv[0]);
 
-    CompileTests();
+    compileTests();
 
     time(&initTimeStart);
-
-    if (argc-1 < 1)
-        pm_error("You must specify at least one argument: the parameter "
-                 "file name");
 
     SetStatFileName("");
 
     hostname = getHostName();
 
-    /* parse the arguments */
-    idx = 1;
-    while ( idx < argc-1 ) {
-        if ( argv[idx][0] != '-' )
-            pm_error("argument '%s', which must be an option because "
-                     "it is not the last argument, "
-                     "does not start with '-'", argv[idx]);
+    parseArgs(argc, argv, &cmdline);
 
-        if ( strcmp(argv[idx], "-stat") == 0 ) {
-            if ( idx+1 < argc-1 ) {
-                SetStatFileName(argv[idx+1]);
-                idx += 2;
-            } else {
-                Usage();
-            }
-        } else if ( strcmp(argv[idx], "-gop") == 0 ) {
-            if ( (function != ENCODE_FRAMES) || (frameStart != -1) ) {
-                Usage();
-            }
-
-            if ( idx+1 < argc-1 ) {
-                whichGOP = atoi(argv[idx+1]);
-                idx += 2;
-            } else {
-                Usage();
-            }
-        } else if ( strcmp(argv[idx], "-frames") == 0 ) {
-            if ( (function != ENCODE_FRAMES) || (whichGOP != -1) ) {
-                Usage();
-            }
-
-            if ( idx+2 < argc-1 ) {
-                frameStart = atoi(argv[idx+1]);
-                frameEnd = atoi(argv[idx+2]);
-
-                if ( (frameStart > frameEnd) || (frameStart < 0) ) {
-                    fprintf(stderr, "ERROR:  bad frame numbers!\n");
-                    Usage();
-                }
-
-                idx += 3;
-            } else {
-                Usage();
-            }
-        } else if ( strcmp(argv[idx], "-combine_gops") == 0 ) {
-            if ( (function != ENCODE_FRAMES) || (whichGOP != -1) || 
-                 (frameStart != -1) ) {
-                Usage();
-            }
-
-            function = COMBINE_GOPS;
-            idx++;
-        } else if ( strcmp(argv[idx], "-combine_frames") == 0 ) {
-            if ( (function != ENCODE_FRAMES) || (whichGOP != -1) ||
-                 (frameStart != -1) ) {
-                Usage();
-            }
-
-            function = COMBINE_FRAMES;
-            idx++;
-        } else if ( strcmp(argv[idx], "-child") == 0 ) {
-            if ( idx+7 < argc-1 ) {
-                int combinePortNumber;
-                    /* This used to be important information, when the child
-                       notified the combine server.  Now the master notifies
-                       the combine server after the child notifies the master
-                       it is done.  So this value is unused.
-                    */
-                masterHostname = argv[idx+1];
-                masterPortNumber = atoi(argv[idx+2]);
-                ioPortNumber = atoi(argv[idx+3]);
-                combinePortNumber = atoi(argv[idx+4]);
-                decodePortNumber = atoi(argv[idx+5]);
-                machineNumber = atoi(argv[idx+6]);
-                remoteIO = atoi(argv[idx+7]);
-
-                IOhostName = masterHostname;
-            } else
-                pm_error("Not enough option values for -child option.  "
-                         "Need 7.");
-
-            childProcess = TRUE;
-            idx += 8;
-        } else if ( strcmp(argv[idx], "-io_server") == 0 ) {
-            if ( idx+2 < argc-1 ) {
-                masterHostname = argv[idx+1];
-                masterPortNumber = atoi(argv[idx+2]);
-            } else {
-                Usage();
-            }
-
-            ioServer = TRUE;
-            idx += 3;
-        } else if ( strcmp(argv[idx], "-output_server") == 0 ) {
-            if ( idx+3 < argc-1 ) {
-                masterHostname = argv[idx+1];
-                masterPortNumber = atoi(argv[idx+2]);
-                outputFrames = atoi(argv[idx+3]);
-            } else {
-                pm_error("-output_server option requires 3 option values.  "
-                         "You specified %d", argc-1 - idx);
-            }
-
-            function = COMBINE_FRAMES;
-            outputServer = TRUE;
-            idx += 4;
-        } else if ( strcmp(argv[idx], "-decode_server") == 0 ) {
-            if ( idx+3 < argc-1 ) {
-                masterHostname = argv[idx+1];
-                masterPortNumber = atoi(argv[idx+2]);
-                outputFrames = atoi(argv[idx+3]);
-            } else {
-                Usage();
-            }
-
-            function = COMBINE_FRAMES;
-            decodeServer = TRUE;
-            idx += 4;
-        } else if ( strcmp(argv[idx], "-nice") == 0 ) {
-            niceProcesses = TRUE;
-            idx++;
-        } else if ( strcmp(argv[idx], "-max_machines") == 0 ) {
-            if ( idx+1 < argc-1 ) {
-                maxMachines = atoi(argv[idx+1]);
-            } else {
-                Usage();
-            }
-
-            idx += 2;
-        } else if ( strcmp(argv[idx], "-quiet") == 0 ) {
-            if ( idx+1 < argc-1 ) {
-                quietTime = atoi(argv[idx+1]);
-            } else {
-                Usage();
-            }
-
-            idx += 2;
-        } else if ( strcmp(argv[idx], "-realquiet") == 0 ) {
-            realQuiet = TRUE;
-            idx++;
-        } else if (( strcmp(argv[idx], "-float_dct") == 0 ) ||
-                   ( strcmp(argv[idx], "-float-dct") == 0 )) {
-            pureDCT = TRUE;
-            init_idctref();
-            init_fdct();
-            idx++;
-        } else if ( strcmp(argv[idx], "-no_frame_summary") == 0 ) {
-            if ( idx < argc-1 ) {
-                frameSummary = FALSE;
-            } else {
-                Usage();
-            }
-
-            idx++;
-        } else if ( strcmp(argv[idx], "-snr") == 0 ) {
-            printSNR = TRUE;
-            idx++;
-        } else if ( strcmp(argv[idx], "-mse") == 0 ) {
-            printSNR =  printMSE = TRUE;
-            idx++;
-        } else if ( strcmp(argv[idx], "-debug_sockets") == 0 ) {
-            debugSockets = TRUE;
-            idx++;
-        } else if ( strcmp(argv[idx], "-debug_machines") == 0 ) {
-            debugMachines = TRUE;
-            idx++;
-        } else if ( strcmp(argv[idx], "-bit_rate_info") == 0 ) {
-            if ( idx+1 < argc-1 ) {
-                showBitRatePerFrame = TRUE;
-                SetBitRateFileName(argv[idx+1]);
-                idx += 2;
-            } else {
-                Usage();
-            }
-        } else if ( strcmp(argv[idx], "-mv_histogram") == 0 ) {
-            computeMVHist = TRUE;
-            idx++;
-        } else {
-            pm_error("Unrecognized option: '%s'", argv[idx]);
-        }
-    }
-
-    paramFileName = argv[argc-1];
-
-    if ( ! ReadParamFile(paramFileName, function) )
-        pm_error("Failed to read parameter file named '%s'", paramFileName);
+    ReadParamFile(cmdline.paramFileName, cmdline.function, &params);
 
     /* Jim Boucher's stuff:
-       if we are using a movie format then break up into frames*/
-    if ( (!childProcess) && (baseFormat == JMOVIE_FILE_TYPE) ) {
-        JM2JPEG();
-    }
+       if we are using a movie format then break up into frames
+    */
+    if ((!cmdline.childProcess) && (baseFormat == JMOVIE_FILE_TYPE))
+        JM2JPEG(params.inputSourceP);
 
-    if ( printSNR || (referenceFrame == DECODED_FRAME) ) {
+    if (printSNR || (referenceFrame == DECODED_FRAME))
         decodeRefFrames = TRUE;
-    }
 
-    numMachines = min(numMachines, maxMachines);
+    showBitRatePerFrame = (bitRateInfoOption && !cmdline.childProcess);
+    frameSummary = (!noFrameSummaryOption && !cmdline.childProcess);
+
+    numMachines = min(numMachines, cmdline.maxMachines);
 
     Tune_Init();
-    Frame_Init();
+    Frame_Init(framePoolSize(params.inputSourceP->stdinUsed));
 
-    if (specificsOn) Specifics_Init();
+    if (specificsOn) 
+        Specifics_Init();
 
-    ComputeFrameTable();
+    ComputeFrameTable(params.inputSourceP->stdinUsed ? 
+                      0 : params.inputSourceP->numInputFiles);
 
-    if ( ioServer ) {
-        IoServer(numInputFiles, masterHostname, masterPortNumber);
+    if (ioServer) {
+        IoServer(params.inputSourceP, cmdline.masterHostname, 
+                 cmdline.masterPortNumber);
         return 0;
-    } else if ( outputServer ) {
-        CombineServer(outputFrames, outputFileName, 
-                      masterHostname, masterPortNumber);
-        return 0;
-    } else if ( decodeServer ) {
-        DecodeServer(outputFrames, outputFileName, 
-                     masterHostname, masterPortNumber);
-        return 0;
-    }
-
-    if ( (frameStart == -1) &&
-         ((numMachines == 0) || (function != ENCODE_FRAMES)) ) {
-        if ( (ofp = fopen(outputFileName, "wb")) == NULL ) {
-            fprintf(stderr, "ERROR:  Could not open output file!\n");
-            exit(1);
-        }
-    }
-
-    if ( function == ENCODE_FRAMES ) {
-        if ( (numMachines == 0) || (frameStart != -1) ) {
-            encodeFrames(childProcess, masterHostname, masterPortNumber,
-                         whichGOP, frameStart, frameEnd,
-                         customQtable, customNIQtable,
-                         numInputFiles, ofp,
-                         outputFileName);
-
+    } else if (outputServer) {
+        CombineServer(cmdline.outputFrames, 
+                      cmdline.masterHostname, cmdline.masterPortNumber);
+    } else if (decodeServer) {
+        DecodeServer(cmdline.outputFrames, outputFileName, 
+                     cmdline.masterHostname, cmdline.masterPortNumber);
+    } else {
+        if ((!cmdline.specificFrames) &&
+            ((numMachines == 0) || (cmdline.function != ENCODE_FRAMES)) ) {
+            ofP = fopen(outputFileName, "wb");
+            if (ofP == NULL)
+                pm_error("Could not open output file!");
         } else
-            runMaster(numInputFiles, paramFileName, outputFileName);
-    } else if ( function == COMBINE_GOPS ) {
-        GOPStoMPEG(numInputFiles, outputFileName, ofp);
-    } else if ( function == COMBINE_FRAMES ) {
-        FramesToMPEG(numInputFiles, outputFileName, ofp, FALSE);
-    }
-
+            ofP = NULL;
+        
+        if (cmdline.function == ENCODE_FRAMES) {
+            if ((numMachines == 0) || (cmdline.specificFrames)) {
+                encodeFrames(params.inputSourceP,
+                             cmdline.childProcess, 
+                             cmdline.masterHostname, cmdline.masterPortNumber,
+                             whichGOP, cmdline.specificFrames,
+                             cmdline.frameStart, cmdline.frameEnd,
+                             customQtable, customNIQtable,
+                             ofP, outputFileName,
+                             params.warnUnderflow, params.warnOverflow);
+                
+            } else
+                runMaster(params.inputSourceP,
+                          cmdline.paramFileName, outputFileName);
+        } else if ( cmdline.function == COMBINE_GOPS )
+            GOPsToMPEG(params.inputSourceP, outputFileName, ofP);
+        else if ( cmdline.function == COMBINE_FRAMES )
+            FramesToMPEG(ofP, params.inputSourceP,
+                         &getUserFrameFile, &nullDisposeFile);
+    } 
     Frame_Exit();
-
+        
     strfree(hostname);
 
-    return 0;	/* all is well */
-}
-
-
-/*=====================*
- * INTERNAL PROCEDURES *
- *=====================*/
-
-/*===========================================================================*
- *
- * Usage
- *
- *	prints out usage for the program
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-static void
-Usage()
-{
-    fprintf(stderr, "Usage:  ppmtompeg [options] param_file\n");
-    fprintf(stderr, "Options:\n");
-    fprintf(stderr, "\t-stat stat_file:  append stats to stat_file\n");
-    fprintf(stderr, "\t-quiet n:  don't report remaining time for at least n seconds\n");
-    fprintf(stderr, "\t-realquiet:  output nothing at all if successful\n");
-    fprintf(stderr, "\t-no_frame_summary:  suppress frame summary lines\n");
-    fprintf(stderr, "\t-float_dct:  use more accurate floating point DCT\n");
-    fprintf(stderr, "\t-gop gop_num:  encode only the numbered GOP\n");
-    fprintf(stderr, "\t-combine_gops:  combine GOP files instead of encode\n");
-    fprintf(stderr, "\t-frames first_frame last_frame:  encode only the specified frames\n");
-    fprintf(stderr, "\t-combine_frames:  combine frame files instead of encode\n");
-    fprintf(stderr, "\t-nice:  run slave processes nicely\n");
-    fprintf(stderr, "\t-max_machines num_machines:  use at most num_machines machines\n");
-    fprintf(stderr, "\t-snr:  print signal-to-noise ratio\n");
-    fprintf(stderr, "\t-bit_rate_info rate_file:  put bit rate in specified file\n");
-    fprintf(stderr, "\t-mv_histogram:  show histograms of motion vectors\n");
-    exit(1);
-
-/* extended usage (used by parallel code; shouldn't be called by user):
-    -child parallelHostName portNumber ioPortNumber combinePortNumber machineNumber remote
-    -io_server parallelHostName portNumber
-    
-    (remote = 1 if need to use ioPortNumber)
- */
-}
-
-
-static void
-CompileTests()
-{
-
-    /* There was code here (assert() calls) that verified that uint16
-       is 16 bits, etc.  It caused compiler warnings that said, "Of
-       course it is!"  (actually, "statement has no effect").  There
-       isn't enough chance that uint16, etc. are defined incorrectly
-       to warrant those asserts.  2000.05.07
-    */
-
-    if ( (-8 >> 3) != -1 ) {
-	fprintf(stderr, "ERROR:  Right shifts are NOT arithmetic!!!\n");
-	fprintf(stderr, "Change >> to multiplies by powers of 2\n");
-	exit(1);
-    }
+    return 0;
 }

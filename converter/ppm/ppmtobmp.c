@@ -507,8 +507,25 @@ analyze_colors(const pixel **    const pixels,
         *minimum_bpp_p = 24;
         *cht_p = NULL;
     } else {
-        *minimum_bpp_p = pm_maxvaltobits(*colors_p-1);
+        unsigned int const minbits = pm_maxvaltobits(*colors_p-1);
+
         pm_message("%d colors found", *colors_p);
+
+        /* Only 1, 4, 8, and 24 are defined in the BMP spec we
+           implement and other bpp's have in fact been seen to confuse
+           viewers.  There is an extended BMP format that has 16 bpp
+           too, but this program doesn't know how to generate that
+           (see Bmptopnm.c, though).  
+        */
+        if (minbits == 1)
+            *minimum_bpp_p = 1;
+        else if (minbits <= 4)
+            *minimum_bpp_p = 4;
+        else if (minbits <= 8)
+            *minimum_bpp_p = 8;
+        else
+            *minimum_bpp_p = 24;
+
         /*
          * Now scale the maxval to 255 as required by BMP format.
          */
@@ -534,20 +551,10 @@ choose_colortype_bpp(struct cmdline_info const cmdline,
                      int *               const bits_per_pixel_p) {
 
     if (!cmdline.bppSpec) {
-        /* User has no preference as to bits per pixel.  Note that only
-           1, 4, 8, and 24 are defined in the BMP spec we implement 
-           and other bpp's have in fact been seen to confuse viewers.  There
-           is an extended BMP format that has 16 bpp too, but this program
-           doesn't know how to generate that (see Bmptopnm.c, though).
-        */ 
-        if (minimum_bpp == 1)
-            *bits_per_pixel_p = 1;
-        else if (minimum_bpp <= 4)
-            *bits_per_pixel_p = 4;
-        else if (minimum_bpp <= 8)
-            *bits_per_pixel_p = 8;
-        else
-            *bits_per_pixel_p = 24;
+        /* User has no preference as to bits per pixel.  Choose the
+           smallest number possible for this image.
+        */
+        *bits_per_pixel_p = minimum_bpp;
     } else {
         if (cmdline.bpp < minimum_bpp)
             pm_error("There are too many colors in the image to "
@@ -619,5 +626,5 @@ main(int argc, char **argv) {
 
     pm_close(stdout);
 
-    exit(0);
+    return 0;
 }

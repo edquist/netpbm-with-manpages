@@ -979,16 +979,17 @@ makeOneColorTransparentInPalette(xel            const transColor,
                                  unsigned int * const transSizeP) {
 /*----------------------------------------------------------------------------
    Find the color 'transColor' in the color/alpha palette defined by
-   palette_pnm[], paletteSize, trans_pnm[] and *transSizeP.  If it's
-   not there and exact == TRUE, return without changing anything, but
-   issue a warning message.  If it's not there and exact == FALSE,
-   just find the closest color.
+   palette_pnm[], paletteSize, trans_pnm[] and *transSizeP.  
 
    Make that entry fully transparent.
 
    Rearrange the palette so that that entry is first.  (The PNG compressor
    can do a better job when the opaque entries are all last in the 
    color/alpha palette).
+
+   If the specified color is not there and exact == TRUE, return
+   without changing anything, but issue a warning message.  If it's
+   not there and exact == FALSE, just find the closest color.
 
    We assume every entry in the palette is opaque upon entry.
 -----------------------------------------------------------------------------*/
@@ -1365,8 +1366,8 @@ computeColorMap(FILE *         const ifP,
                         if (transparent != -1)
                             makeOneColorTransparentInPalette(
                                 transcolor, transexact, 
-                                palette_pnm, *paletteSizeP, trans_pnm, 
-                                transSizeP);
+                                palette_pnm, paletteSize, trans_pnm, 
+                                &transSize);
                     }
                     if (!*noColormapReasonP) {
                         if (background > -1)

@@ -449,9 +449,16 @@ AcceptConnection(int           const listenSocketFd,
 
     struct sockaddr otherSocket;
     socklenx_t      otherSize;
+        /* This is an ugly dual-meaning variable.  As input to accept(),
+           it is the storage size of 'otherSocket'.  As output, it is the 
+           data length of 'otherSocket'.
+        */
     int             rc;
     
+    otherSize = sizeof(otherSocket);
+
     rc = accept(listenSocketFd, &otherSocket, &otherSize);
+
     if (rc < 0)
         asprintfN(errorP, "accept() failed with errno %d (%s).  ",
                   errno, strerror(errno));

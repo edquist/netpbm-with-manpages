@@ -587,7 +587,7 @@ parseCommandLine(int argc,
    Note that the strings we return are stored in the storage that
    was passed to us as the argv array.  We also trash *argv.
 --------------------------------------------------------------------------*/
-    optEntry *option_def = malloc( 100*sizeof( optEntry ) );
+    optEntry *option_def;
     /* Instructions to optParseOptions3 on how to parse our options. */
     optStruct3 opt;
   
@@ -599,7 +599,9 @@ parseCommandLine(int argc,
     const char *filterOpt, *window;
     unsigned int filterSpec, windowSpec;
 
-    option_def_index = 0;   /* incremented by OPTENTRY */
+    MALLOCARRAY_NOFAIL(option_def, 100);
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "xsize",     OPT_UINT,    &xsize,     NULL,                 0);
     OPTENT3(0, "width",     OPT_UINT,    &xsize,     NULL,                 0);
     OPTENT3(0, "ysize",     OPT_UINT,    &ysize,     NULL,                 0);

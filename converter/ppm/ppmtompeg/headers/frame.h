@@ -97,7 +97,10 @@ typedef struct mpegFrame {
 
 
 extern MpegFrame *Frame_New _ANSI_ARGS_((int id, int type));
-extern void	  Frame_Init _ANSI_ARGS_((void));
+
+void
+Frame_Init(unsigned int numOfFramesRequested);
+
 extern void	  Frame_Free _ANSI_ARGS_((MpegFrame *frame));
 extern void	  Frame_Exit _ANSI_ARGS_((void));
 extern void	  Frame_AllocPPM _ANSI_ARGS_((MpegFrame * frame));

@@ -21,6 +21,7 @@ typedef struct {
     float ExposureTime;
     float ApertureFNumber;
     float Distance;
+    int   HaveCCDWidth;  /* boolean */
     float CCDWidth;
     float ExposureBias;
     int   Whitebalance;
@@ -40,8 +41,11 @@ typedef struct {
 /* Prototypes for exif.c functions. */
 
 void 
-process_EXIF (unsigned char * CharBuf, unsigned int length,
-              ImageInfo_t * ImageInfoP, int const ShowTags);
+process_EXIF(unsigned char * const ExifSection, 
+             unsigned int    const length,
+             ImageInfo_t *   const ImageInfoP, 
+             int             const ShowTags,
+             const char **   const errorP);
 
 void 
 ShowImageInfo(ImageInfo_t * const ImageInfoP);

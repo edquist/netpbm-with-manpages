@@ -42,24 +42,26 @@
  * HEADER FILES *
  *==============*/
 
+#include "mallocvar.h"
 #include "all.h"
-#include "prototypes.h"
 #include "frames.h"
 #include "frame.h"
 #include "param.h"
+#include "specifics.h"
+#include "frametype.h"
 
 
 static FrameTable *frameTable=NULL;
 static boolean use_cache = FALSE;
 static int firstI = 0;
+static int numFrames;
 
 /*==================*
  * GLOBAL VARIABLES *
  *==================*/
 
-boolean	    forceEncodeLast = FALSE;
 extern int framePatternLen;
-extern char *framePattern;
+extern char * framePattern;
 
 
 /*=====================*
@@ -77,77 +79,82 @@ extern char *framePattern;
  * SIDE EFFECTS:    none
  *
  *===========================================================================*/
-int
-FType_Type(frameNum)
-    int frameNum;
-{
-  if (use_cache) return (int)frameTable[frameNum].typ;
+char
+FType_Type(unsigned int const frameNum) {
+
+    char const patternedType = framePattern[frameNum % framePatternLen];
+
+    char retval;
+
+    if (use_cache) 
+        return frameTable[frameNum].typ;
   
-  if ( forceEncodeLast && (frameNum+1 == numInputFiles) ) {
-    int result;
-    
-    result = framePattern[frameNum % framePatternLen];
-    if ( result == 'b' ) return 'i';
-    else return result;
-  } else {
-    if (specificsOn) {
-      static int lastI = -1;
-      int newtype;
+    if (frameNum+1 == numFrames) {
+        /* It's the last frame in the sequence.  If the pattern says it's
+           a B, we convert it to I because a B frame makes no sense as the
+           last frame of a sequence.
+        */
+        if (patternedType == 'b') 
+            retval = 'i';
+        else 
+            retval = patternedType;
+    } else {
+        if (specificsOn) {
+            static int lastI = -1;
+            int newtype;
       
-      if (lastI > frameNum) lastI = -1;
-      newtype = SpecTypeLookup(frameNum);
-      switch (newtype) {
-      case 1:
-	lastI = frameNum;
-	return 'i';
-      case 2:
-	return 'p';
-      case 3:
-	return 'b';
-      default:
-	if (lastI != -1) return framePattern[(frameNum-lastI+firstI) % framePatternLen];
-	else return framePattern[frameNum % framePatternLen];
-      }
-    } else return framePattern[frameNum % framePatternLen];
-  }
+            if (lastI > frameNum) 
+                lastI = -1;
+            newtype = SpecTypeLookup(frameNum);
+            switch (newtype) {
+            case 1:
+                lastI = frameNum;
+                retval = 'i';
+                break;
+            case 2:
+                retval = 'p';
+                break;
+            case 3:
+                retval = 'b';
+                break;
+            default:
+                if (lastI != -1) {
+                    unsigned int const pretendFrameNumber = 
+                        (frameNum - lastI + firstI) % framePatternLen;
+                    retval = framePattern[pretendFrameNumber];
+                } else 
+                    retval = patternedType;
+            }
+        } else 
+            retval = patternedType;
+    }
+    return retval;
 }
 
 
-/*===========================================================================*
- *
- * FType_FutureRef
- *
- *	returns the number of the future reference frame
- *
- * RETURNS:	the number; -1 if none
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-int
-FType_FutureRef(currFrameNum)
-    int currFrameNum;
-{
-    int	    index;
-    int	    futureIndex;
-    int	    result;
+
+unsigned int
+FType_FutureRef(unsigned int const currFrameNum) {
+/*----------------------------------------------------------------------------
+  Return the number of the future reference frame for the B frame
+  'currentFrameNum'.
+-----------------------------------------------------------------------------*/
+    unsigned int retval;
 
     if (use_cache) {
-      return frameTable[currFrameNum].next->number;
+        retval = frameTable[currFrameNum].next->number;
     } else {
-      index = currFrameNum % framePatternLen;
-      futureIndex = frameTable[index].next->number;
-      
-      result = currFrameNum +
-	(((futureIndex-index)+framePatternLen) % framePatternLen);
-      
-      if ( (result >= numInputFiles) && forceEncodeLast ) {
-	return numInputFiles-1;
-      } else {
-	return result;
-      }
+        int const index = currFrameNum % framePatternLen;
+        int const futureIndex = frameTable[index].next->number;
+        unsigned int const patternedFutureRef =
+            currFrameNum +
+            (((futureIndex-index)+framePatternLen) % framePatternLen);
+
+        retval = MIN(patternedFutureRef, numFrames-1);
     }
+    return retval;
 }
+
 
 
 /*===========================================================================*
@@ -247,123 +254,117 @@ SetFramePattern(const char * const pattern)
     framePattern = buf;
     framePatternLen = len;
 
-    /* Used to ComputeFrameTable(), but now must wait until param parsed. (STDIN or not)*/
+    /* Used to ComputeFrameTable(), but now must wait until param
+       parsed. (STDIN or not)
+    */
 }
 
 
-/*===========================================================================*
- *
- * ComputeFrameTable
- *
- *	compute a table of I, P, B frames to help in determining dependencies
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:    frameTable
- *
- *===========================================================================*/
+
 void
-ComputeFrameTable()
-{
-    register int index;
+ComputeFrameTable(unsigned int const numFramesArg) {
+/*----------------------------------------------------------------------------
+  Compute a table of I, P, B frames to help in determining dependencie
+
+  'numFrames' == 0 means number of frames is not known at this time.
+-----------------------------------------------------------------------------*/
+    int index;
     FrameTable	*lastI, *lastIP, *firstB, *secondIP;
     FrameTable	*ptr;
     char typ;
     int table_size;
 
-    if (!stdinUsed) {
-      table_size = numInputFiles;
-    } else {
-      table_size = framePatternLen;
-    }
+    numFrames = numFramesArg;
 
-    frameTable = (FrameTable *) calloc((1+table_size), sizeof(FrameTable));
-    ERRCHK(frameTable, "malloc");
+    if (numFrames)
+        table_size = numFrames;
+    else
+        table_size = framePatternLen;
+
+    MALLOCARRAY_NOFAIL(frameTable, 1 + table_size);
 
     lastI = NULL;
     lastIP = NULL;
     firstB = NULL;
     secondIP = NULL;
     for ( index = 0; index < table_size; index++ ) {
-	frameTable[index].number = index;
-	typ = FType_Type(index);
-	frameTable[index].typ = typ;
-	switch( typ ) {
+        frameTable[index].number = index;
+        typ = FType_Type(index);
+        frameTable[index].typ = typ;
+        switch( typ ) {
 	    case 'i':
-		ptr = firstB;
-		while ( ptr != NULL ) {
-		    ptr->next = &(frameTable[index]);
-		    ptr = ptr->nextOutput;
-		}
-		frameTable[index].nextOutput = firstB;
-		frameTable[index].prev = lastIP;	/* for freeing */
-		if ( lastIP != NULL ) {
-		    lastIP->next = &(frameTable[index]);
-		    if ( secondIP == NULL ) {
-			secondIP = &(frameTable[index]);
-		    }
-		}
-		lastIP = &(frameTable[index]);
-		firstB = NULL;
-		break;
+            ptr = firstB;
+            while ( ptr != NULL ) {
+                ptr->next = &(frameTable[index]);
+                ptr = ptr->nextOutput;
+            }
+            frameTable[index].nextOutput = firstB;
+            frameTable[index].prev = lastIP;	/* for freeing */
+            if ( lastIP != NULL ) {
+                lastIP->next = &(frameTable[index]);
+                if ( secondIP == NULL ) {
+                    secondIP = &(frameTable[index]);
+                }
+            }
+            lastIP = &(frameTable[index]);
+            firstB = NULL;
+            break;
 	    case 'p':
-		ptr = firstB;
-		while ( ptr != NULL ) {
-		    ptr->next = &(frameTable[index]);
-		    ptr = ptr->nextOutput;
-		}
-		frameTable[index].nextOutput = firstB;
-		frameTable[index].prev = lastIP;
-		if ( lastIP != NULL ) {
-		    lastIP->next = &(frameTable[index]);
-		    if ( secondIP == NULL ) {
-			secondIP = &(frameTable[index]);
-		    }
-		}
-		lastIP = &(frameTable[index]);
-		firstB = NULL;
-		break;
+            ptr = firstB;
+            while ( ptr != NULL ) {
+                ptr->next = &(frameTable[index]);
+                ptr = ptr->nextOutput;
+            }
+            frameTable[index].nextOutput = firstB;
+            frameTable[index].prev = lastIP;
+            if ( lastIP != NULL ) {
+                lastIP->next = &(frameTable[index]);
+                if ( secondIP == NULL ) {
+                    secondIP = &(frameTable[index]);
+                }
+            }
+            lastIP = &(frameTable[index]);
+            firstB = NULL;
+            break;
 	    case 'b':
-		if ( (index+1 == framePatternLen) ||
-		     (FType_Type(index+1) != 'b') ) {
-		    frameTable[index].nextOutput = NULL;
-		} else {
-		    frameTable[index].nextOutput = &(frameTable[index+1]);
-		}
-		frameTable[index].prev = lastIP;
-		if ( firstB == NULL ) {
-		    firstB = &(frameTable[index]);
-		}
-		break;
+            if ( (index+1 == framePatternLen) ||
+                 (FType_Type(index+1) != 'b') ) {
+                frameTable[index].nextOutput = NULL;
+            } else {
+                frameTable[index].nextOutput = &(frameTable[index+1]);
+            }
+            frameTable[index].prev = lastIP;
+            if ( firstB == NULL ) {
+                firstB = &(frameTable[index]);
+            }
+            break;
 	    default:
 	        fprintf(stderr, "Programmer Error in ComputeFrameTable (%d)\n",
-			framePattern[index]);
+                    framePattern[index]);
 	        exit(1);
 	        break;
-	}
+        }
     }
     
     /* why? SRS */
     frameTable[table_size].number = framePatternLen;
     ptr = firstB;
     while ( ptr != NULL ) {
-	ptr->next = &(frameTable[table_size]);
-	ptr = ptr->nextOutput;
+        ptr->next = &(frameTable[table_size]);
+        ptr = ptr->nextOutput;
     }
     frameTable[table_size].nextOutput = firstB;
     frameTable[table_size].prev = lastIP;
     if ( secondIP == NULL )
-	frameTable[table_size].next = &(frameTable[0]);
+        frameTable[table_size].next = &(frameTable[0]);
     else
-	frameTable[table_size].next = secondIP;
+        frameTable[table_size].next = secondIP;
 
     frameTable[0].prev = lastIP;
     if ( lastIP != NULL ) {
-	lastIP->next = &(frameTable[table_size]);
+        lastIP->next = &(frameTable[table_size]);
     }
 
-    if (!stdinUsed) {
-      use_cache = TRUE;
-    }
+    if (numFrames)
+        use_cache = TRUE;
 }
-

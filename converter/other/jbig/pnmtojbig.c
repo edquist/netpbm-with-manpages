@@ -81,7 +81,7 @@ static void data_out(unsigned char *start, size_t len, void *file)
  */
 static void usage(void)
 {
-  fprintf(stderr, "%s: See man page for documentation", progname);
+  fprintf(stderr, "%s: See man page for details\n", progname);
   exit(1);
 }
 

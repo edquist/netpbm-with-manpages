@@ -3,10 +3,6 @@
  *                      
  *  Procedures to read in parameter file  
  *                                    
- * EXPORTED PROCEDURES:               
- *  ReadParamFile                     
- *  GetNthInputFileName               
- *                                    
  *===========================================================================*/
 
 /* COPYRIGHT INFORMATION IS AT THE END OF THIS FILE */
@@ -22,21 +18,27 @@
  * HEADER FILES *
  *==============*/
 
+#include <assert.h>
+#include <string.h>
+#include <ctype.h>
+#include <stdio.h>
+
 #include "nstring.h"
+#include "mallocvar.h"
 #include "all.h"
 #include "mtypes.h"
 #include "mpeg.h"
 #include "motion_search.h"
 #include "prototypes.h"
 #include "parallel.h"
-#include "param.h"
 #include "readframe.h"
 #include "fsize.h"
 #include "frames.h"
 #include "jpeg.h"
-#include <string.h>
-#include <ctype.h>
-#include <stdio.h>
+#include "input.h"
+#include "frametype.h"
+#include "param.h"
+
 #include "rate.h"
 #include "opts.h"
 
@@ -82,8 +84,10 @@
 #define OPTION_YUV_FORMAT     29
 #define OPTION_GAMMA          30
 #define OPTION_PARALLEL       31
+#define OPTION_FRAME_INPUT    32
+#define OPTION_GOP_INPUT      33
 
-#define NUM_OPTIONS           31
+#define NUM_OPTIONS           33
 
 /*=======================*
  * STRUCTURE DEFINITIONS *
@@ -103,24 +107,12 @@ typedef struct InputFileEntryStruct {
 
 
 /*==================*
- * STATIC VARIABLES *
- *==================*/
-
-static InputFileEntry **inputFileEntries;
-static int numInputFileEntries = 0;
-static int  maxInputFileEntries;
-
-
-/*==================*
  * GLOBAL VARIABLES *
  *==================*/
 
 extern char currentPath[MAXPATHLEN];
-extern char currentGOPPath[MAXPATHLEN];
-extern char currentFramePath[MAXPATHLEN];
 char	outputFileName[256];
 int	outputWidth, outputHeight;
-int numInputFiles = 0;
 char inputConversion[1024];
 char ioConversion[1024];
 char slaveConversion[1024];
@@ -130,6 +122,9 @@ boolean GammaCorrection=FALSE;
 float   GammaValue;
 char userDataFileName[256]={0};
 boolean specificsOn = FALSE;
+char currentGOPPath[MAXPATHLEN];
+char currentFramePath[MAXPATHLEN];
+boolean keepTempFiles;
 
 static const char * const optionText[LAST_OPTION+1] = { 
     "GOP_SIZE", "PATTERN", "PIXEL", "PQSCALE",
@@ -138,7 +133,7 @@ static const char * const optionText[LAST_OPTION+1] = {
     "SLICES_PER_FRAME", "BSEARCH_ALG", "REFERENCE_FRAME"};
 static boolean optionSeen[NUM_OPTIONS+1];
     /* optionSeen[x] means we have seen option x in the parameter file we've
-       been reading OR we've determined we don't need to see it.
+       been reading.
     */
 
 int numMachines;
@@ -147,12 +142,8 @@ char	userName[MAX_MACHINES][256];
 char	executable[MAX_MACHINES][1024];
 char	remoteParamFile[MAX_MACHINES][1024];
 boolean	remote[MAX_MACHINES];
-boolean stdinUsed = FALSE;
 int mult_seq_headers = 0;  /* 0 for none, N for header/N GOPs */
 
-/* Prototype for recursively called subroutine: */
-static void
-ReadInputFileNames(FILE * const fpointer, const char * const endInput);
 
 /*===========================================================================*
  *
@@ -218,46 +209,6 @@ GetAspectRatio(const char * const p)
     exit(1);
   }
   return retval;
-}
-
-
-
-static void
-expandBackTickLine(const char * const input) {
-
-    FILE *fp;
-    char cmd[300];
-    const char * start;
-    const char * end;
-    char cdcmd[110];
-
-    start = &input[1];
-    end = &input[strlen(input)-1];
-
-    while (*end != '`') {
-        end--;
-    }
-
-    end--;
-
-    if (optionSeen[OPTION_INPUT_DIR] == TRUE) {
-        sprintf(cdcmd,"cd %s;",currentPath);
-    } else {
-        strcpy(cdcmd,"");
-    }
-    {
-        char tmp[300];
-        strncpy(tmp,start,end-start+1);
-        sprintf(cmd,"(%s %s)", cdcmd, tmp);
-    }
-
-    fp = popen(cmd,"r");
-    if (fp == NULL) {
-        fprintf(stderr,
-                "Command failed!  "
-                "Could not open piped command:\n%s\n",cmd);
-    } else
-        ReadInputFileNames(fp,"HOPE-THIS_ISNT_A_FILENAME.xyz5555");
 }
 
 
@@ -344,350 +295,288 @@ GetFrameRate(const char * const p)
 
 
 static void
-processGlob(const char *           const input, 
-            InputFileEntry * const inputFileEntryP) {
+mergeInputSource(struct inputSource * const baseSourceP,
+                 struct inputSource * const addedSourceP) {
 
-    const char *globPtr;
-    char *  charPtr;
-    char    left[256], right[256];
-    char    leftNumText[256], rightNumText[256];
-    char    skipNumText[256];
-    int	    leftNum, rightNum;
-    int	    skipNum;
-    boolean padding;
-    int	    numPadding = 0;
+    unsigned int i;
 
-    inputFileEntryP->glob = TRUE;
-    inputFileEntryP->repeat = FALSE;
+    baseSourceP->ifArraySize += addedSourceP->numInputFileEntries;
+    REALLOCARRAY_NOFAIL(baseSourceP->inputFileEntries, 
+                        baseSourceP->ifArraySize);
+    for (i = 0; i < addedSourceP->numInputFileEntries; ++i)
+        baseSourceP->inputFileEntries[baseSourceP->numInputFileEntries++] =
+            addedSourceP->inputFileEntries[i];
 
-    /* star expand */
+    free(addedSourceP);
+    /* Note the space allocated for the *addedSourceP input file
+       entries themselves is still allocated, and used by 
+       *baseSourceP.
+    */
+}
 
-    globPtr = input;
-    charPtr = left;
-    /* copy left of '*' */
-    while ( (*globPtr != '\0') && (*globPtr != '*') ) {
-        *charPtr = *globPtr;
-        charPtr++;
-        globPtr++;
+
+
+/* Forward declaration for recursively called function */
+static void
+ReadInputFileNames(FILE *               const fpointer, 
+                   const char *         const endInput,
+                   struct inputSource * const inputSourceP);
+
+static void
+expandBackTickLine(const char *         const input,
+                   struct inputSource * const inputSourceP) {
+
+    FILE *fp;
+    char cmd[300];
+    const char * start;
+    const char * end;
+    char cdcmd[110];
+
+    start = &input[1];
+    end = &input[strlen(input)-1];
+
+    while (*end != '`') {
+        end--;
     }
-    *charPtr = '\0';
 
-    if (*globPtr == '\0') {
-        fprintf(stderr, 
-                "WARNING: expanding non-star regular expression\n");
-        inputFileEntryP->repeat = TRUE;
-        globPtr = input;
-        charPtr = left;
-        /* recopy left of whitespace */
-        while ( (*globPtr != '\0') && (*globPtr != '*') && 
-                (*globPtr != ' ')  && (*globPtr != '\t')) {
-            *charPtr = *globPtr;
-            charPtr++;
-            globPtr++;
-        }
-        *charPtr = '\0';
-        *right = '\0';
+    end--;
+
+    if (optionSeen[OPTION_INPUT_DIR])
+        sprintf(cdcmd,"cd %s;",currentPath);
+    else
+        strcpy(cdcmd,"");
+
+    {
+        char tmp[300];
+        strncpy(tmp,start,end-start+1);
+        sprintf(cmd,"(%s %s)", cdcmd, tmp);
+    }
+
+    fp = popen(cmd, "r");
+    if (fp == NULL) {
+        pm_error("Unable to resolve backtick entry in input file list.  "
+                 "Could not open piped command: '%s'", cmd);
     } else {
+        struct inputSource subInputSource;
+        ReadInputFileNames(fp, "HOPE-THIS_ISNT_A_FILENAME.xyz5555",
+                           &subInputSource);
 
-        globPtr++;
-        charPtr = right;
-        /* copy right of '*' */
-        while ( (*globPtr != '\0') && (*globPtr != ' ') &&
-                (*globPtr != '\t') ) {
-            *charPtr = *globPtr;
-            charPtr++;
-            globPtr++;
-        }
-        *charPtr = '\0';
-    }
-      
-    globPtr = SkipSpacesTabs(globPtr);
-
-    if ( *globPtr != '[' ) {
-        fprintf(stderr, 
-                "ERROR:  "
-                "Invalid input file expansion expression (no '[')\n");
-        exit(1);
-    }
-
-    globPtr++;
-    charPtr = leftNumText;
-    /* copy left number */
-    while ( ISDIGIT(*globPtr) ) {
-        *charPtr = *globPtr;
-        charPtr++;
-        globPtr++;
-    }
-    *charPtr = '\0';
-
-    if ( *globPtr != '-' ) {
-        fprintf(stderr, 
-                "ERROR:  "
-                "Invalid input file expansion expression (no '-')\n");
-        exit(1);
-    }
-
-    globPtr++;
-    charPtr = rightNumText;
-    /* copy right number */
-    while ( ISDIGIT(*globPtr) ) {
-        *charPtr = *globPtr;
-        charPtr++;
-        globPtr++;
-    }
-    *charPtr = '\0';
-    if ( atoi(rightNumText) < atoi(leftNumText) ) {
-        fprintf(stderr, 
-                "ERROR:  "
-                "Beginning of input range is higher than end.\n");
-        exit(1);
-    }
-
-
-    if ( *globPtr != ']' ) {
-        if ( *globPtr != '+' ) {
-            fprintf(stderr, 
-                    "ERROR:  "
-                    "Invalid input file expansion expression "
-                    "(no ']')\n");
-            exit(1);
-        }
-
-        globPtr++;
-        charPtr = skipNumText;
-        /* copy skip number */
-        while ( ISDIGIT(*globPtr) ) {
-            *charPtr = *globPtr;
-            charPtr++;
-            globPtr++;
-        }
-        *charPtr = '\0';
-
-        if ( *globPtr != ']' ) {
-            fprintf(stderr, 
-                    "ERROR:  Invalid input file expansion expression "
-                    "(no ']')\n");
-            exit(1);
-        }
-
-        skipNum = atoi(skipNumText);
-    } else {
-        skipNum = 1;
-    }
-
-    leftNum = atoi(leftNumText);
-    rightNum = atoi(rightNumText);
-
-    if ( (leftNumText[0] == '0') && (leftNumText[1] != '\0') ) {
-        padding = TRUE;
-        numPadding = strlen(leftNumText);
-    } else {
-        padding = FALSE;
-    }
-
-    inputFileEntryP->startID = leftNum;
-    inputFileEntryP->endID = rightNum;
-    inputFileEntryP->skip = skipNum;
-    inputFileEntryP->numFiles = 
-        (rightNum-leftNum+1)/skipNum;
-    strcpy(inputFileEntryP->left, left);
-    strcpy(inputFileEntryP->right, right);
-    if ( padding ) {
-        inputFileEntryP->numPadding = numPadding;
-    } else {
-        inputFileEntryP->numPadding = -1;
+        mergeInputSource(inputSourceP, &subInputSource);
     }
 }
 
 
 
-static void processJmovie(const char *     const input, 
-                          InputFileEntry * const inputFileEntryP)
-{
-    FILE    *jmovie;
-    char    full_path[MAXPATHLEN + 256];
-
-    inputFileEntryP->glob = TRUE;
-    full_path[0] = '\0';
-    strcpy(full_path, currentPath);
-    
-    strcat(full_path, "/");
-    strcat(full_path, input);
-    jmovie = fopen(input, "rb"); 
-    
-    if (jmovie == NULL) {
-        perror (input); 
-        exit (1);
-    }
-    
-    fseek (jmovie, (8*sizeof(char)), 0);
-    fseek (jmovie, (2*sizeof(int)), 1);
-    
-    if (fread(&(inputFileEntryP->numFiles),
-              sizeof(int), 1, jmovie) != 1) {
-        perror ("Error in reading number of frames in JMOVIE");
-        exit(1);
-    }
-    fclose (jmovie);
-
-    strcpy(inputFileEntryP->right,".jpg");
-    inputFileEntryP->numPadding = -1;
-    inputFileEntryP->startID = 1;
-    inputFileEntryP->endID = (inputFileEntryP->numFiles-1);
-    inputFileEntryP->skip = 1;
-    if (! realQuiet) {
-        fprintf (stdout, 
-                 "Encoding all %d frames from JMOVIE.\n", 
-                 inputFileEntryP->endID);
-    }
-} 
-
-
-
 static void
-processSimpleFileName(const char *     const input,
-                      InputFileEntry * const inputFileEntryP) {
+ReadInputFileNames(FILE *               const fpointer, 
+                   const char *         const endInput,
+                   struct inputSource * const inputSourceP) {
+/*----------------------------------------------------------------------------
+   Read a list of input file names from the parameter file.  Add 
+   the information to *inputSourceP.
 
-    inputFileEntryP->glob = FALSE;
-    inputFileEntryP->numFiles = 1;
-    /* fixes a bug from version 1.3: */
-    inputFileEntryP->numPadding = 0;
-    /* fixes a bug from version 1.4 */
-    strcpy(inputFileEntryP->right,"\0");
-    inputFileEntryP->startID = 0;
-    inputFileEntryP->endID = 0;
-    inputFileEntryP->skip = 0;
-}
-
-
-
-/*===========================================================================*
- *
- * ReadInputFileNames
- *
- *	read a list of input file names
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:    info stored for retrieval using GetNthInputFileName
- *
- *===========================================================================*/
-static void
-ReadInputFileNames(FILE * const fpointer, const char * const endInput) {
-    char    input[256];
-
-    inputFileEntries = (InputFileEntry **) malloc(INPUT_ENTRY_BLOCK_SIZE*
-                                                  sizeof(InputFileEntry *));
-    maxInputFileEntries = INPUT_ENTRY_BLOCK_SIZE;
+   If inputSourceP == NULL, read off the list, but ignore it.
+-----------------------------------------------------------------------------*/
+    char input[256];
+    bool endStatementRead;
 
     /* read param file up through endInput statement.  Each line until
        endInput is a file specification.
     */
-    while ( (fgets(input, sizeof(input), fpointer) != NULL) &&
-            (strncmp(input, endInput, strlen(endInput)) != 0) ) {
-      
-        if ((input[0] == '#') || (input[0] == '\n')) { 
-            /* It's a comment or blank line.  Ignore it */
-        } else if (stdinUsed) {
-            /* Input is from Standard Input; ignore this input file
-               specification.
-            */
-        } else if (input[0] == '`' ) {
-            expandBackTickLine(input);
-        } else {
-            /* get rid of trailing whitespace including newline */
-            while (ISSPACE(input[strlen(input)-1])) {
-                input[strlen(input)-1] = '\0';
-            }
+    endStatementRead = FALSE;
 
-            if (numInputFileEntries == maxInputFileEntries) {
-                /* Get more space */
-                maxInputFileEntries += INPUT_ENTRY_BLOCK_SIZE;
-                inputFileEntries = (InputFileEntry **) 
-                    realloc(inputFileEntries,
-                            maxInputFileEntries*
-                            sizeof(InputFileEntry *));
-            }
+    while (!endStatementRead) {
+        char * rc;
+        rc = fgets(input, sizeof(input), fpointer);
 
-            inputFileEntries[numInputFileEntries] = (InputFileEntry *)
-                malloc(sizeof(InputFileEntry));
-
-            if ( input[strlen(input)-1] == ']' ) 
-                processGlob(input, inputFileEntries[numInputFileEntries]);
-            else {
-                strcpy(inputFileEntries[numInputFileEntries]->left, input);
-                if (baseFormat == JMOVIE_FILE_TYPE) 
-                    processJmovie(input, 
-                                  inputFileEntries[numInputFileEntries]);
-                else 
-                    processSimpleFileName(
-                        input, inputFileEntries[numInputFileEntries]);
+        if (feof(fpointer))
+            pm_error("End of file before section end statement '%s'",
+                     endInput);
+        else if (rc == NULL)
+            pm_error("Error reading file names from parameter file.");
+        else {
+            if (strncmp(input, endInput, strlen(endInput)) == 0)
+                endStatementRead = TRUE;
+            else if ((input[0] == '#') || (input[0] == '\n')) { 
+                /* It's a comment or blank line.  Ignore it */
+            } else if (input[0] == '`' ) {
+                expandBackTickLine(input, inputSourceP);
+            } else {
+                /* get rid of trailing whitespace including newline */
+                while (ISSPACE(input[strlen(input)-1]))
+                    input[strlen(input)-1] = '\0';
+                if (inputSourceP)
+                    AddInputFiles(inputSourceP, input);
             }
-            numInputFiles += inputFileEntries[numInputFileEntries]->numFiles;
-            ++numInputFileEntries;
         }
     }
 }
 
 
+
 static void
-initOptionSeen(int const function) {
+initOptionSeen(void) {
 
     unsigned int index;
-
-    switch(function) {
-    case ENCODE_FRAMES:
-        for (index = FIRST_OPTION; index <= LAST_OPTION; ++index) {
-            optionSeen[index] = FALSE;
-        }
-        optionSeen[OPTION_IO_CONVERT] = FALSE;
-        optionSeen[OPTION_SLAVE_CONVERT] = FALSE;
-        break;
-    case COMBINE_GOPS:
-        for (index = FIRST_OPTION; index <= LAST_OPTION; ++index) {
-            optionSeen[index] = TRUE;
-        }
-
-        optionSeen[OPTION_YUV_SIZE] = FALSE;
-        optionSeen[OPTION_OUTPUT] = FALSE;
-        break;
-    case COMBINE_FRAMES:
-        for (index = FIRST_OPTION; index <= LAST_OPTION; ++index) {
-            optionSeen[index] = TRUE;
-        }
-
-        optionSeen[OPTION_GOP] = FALSE;
-        optionSeen[OPTION_YUV_SIZE] = FALSE;
-        optionSeen[OPTION_OUTPUT] = FALSE;
-        break;
-    }
-
-    for (index=LAST_OPTION+1; index <= NUM_OPTIONS; ++index) {
+    
+    for (index = FIRST_OPTION; index < NUM_OPTIONS; ++index)
         optionSeen[index] = FALSE;
-    }
 }
 
 
 
 static void
-verifyNoMissingOption(boolean const stdinUsed) {
+verifyNoMissingEncodeFramesOption(void) {
+    if (!optionSeen[OPTION_GOP])
+        pm_error("GOP_SIZE option missing");
+    if (!optionSeen[OPTION_PATTERN])
+        pm_error("PATTERN option missing");
+    if (!optionSeen[OPTION_PIXEL])
+        pm_error("PIXEL option missing");
+    if (!optionSeen[OPTION_PQSCALE])
+        pm_error("PQSCALE option missing");
+    if (!optionSeen[OPTION_OUTPUT])
+        pm_error("OUTPUT option missing");
+    if (!optionSeen[OPTION_RANGE])
+        pm_error("RANGE option missing");
+    if (!optionSeen[OPTION_PSEARCH_ALG])
+        pm_error("PSEARCH_ALG option missing");
+    if (!optionSeen[OPTION_IQSCALE])
+        pm_error("IQSCALE option missing");
+    if (!optionSeen[OPTION_INPUT_DIR])
+        pm_error("INPUT_DIR option missing");
+    if (!optionSeen[OPTION_INPUT_CONVERT])
+        pm_error("INPUT_CONVERT option missing");
+    if (!optionSeen[OPTION_BQSCALE])
+        pm_error("BQSCALE option missing");
+    if (!optionSeen[OPTION_BASE_FORMAT])
+        pm_error("BASE_FILE_FORMAT option missing");
+    if (!optionSeen[OPTION_SPF])
+        pm_error("SLICES_PER_FRAME option missing");
+    if (!optionSeen[OPTION_BSEARCH_ALG])
+        pm_error("BSEARCH_ALG option missing");
+    if (!optionSeen[OPTION_REF_FRAME])
+        pm_error("REFERENCE_FRAME option missing");
+}
+
+
+
+static void
+verifyNoMissingCombineGopsOption(void) {
+
+    if (!optionSeen[OPTION_GOP_INPUT])
+        pm_error("GOP_INPUT option missing");
+    if (!optionSeen[OPTION_YUV_SIZE])
+        pm_error("YUV_SIZE option missing");
+    if (!optionSeen[OPTION_OUTPUT])
+        pm_error("OUTPUT option missing");
+}
+
+
+
+static void
+verifyNoMissingCombineFramesOption(void) {
+
+    if (!optionSeen[OPTION_GOP])
+        pm_error("GOP_SIZE option missing");
+    if (!optionSeen[OPTION_YUV_SIZE])
+        pm_error("YUV_SIZE option missing");
+    if (!optionSeen[OPTION_OUTPUT])
+        pm_error("OUTPUT option missing");
+}
+
+
+
+static void
+verifyNoMissingOption(int  const function) {
 /*----------------------------------------------------------------------------
   Verify that the parameter file contains every option it is supposed to. 
   Abort program if not.
 -----------------------------------------------------------------------------*/
-    unsigned int index;
+    switch(function) {
+    case ENCODE_FRAMES:
+        verifyNoMissingEncodeFramesOption();
+        break;
+    case COMBINE_GOPS:
+        verifyNoMissingCombineGopsOption();
+        break;
+    case COMBINE_FRAMES:
+        verifyNoMissingCombineFramesOption();
+        break;
+    default:
+        pm_error("Internal error - impossible value for 'function': %d",
+                 function);
+    }
+}
 
-    for (index = FIRST_OPTION; index <= LAST_OPTION; ++index) {
-        if (!optionSeen[index]) {
-            /* INPUT unnecessary when stdin is used */
-            if ((index == OPTION_INPUT) && stdinUsed) {
-                continue;
-            }
-            
-            fprintf(stderr, 
-                    "ERROR:  Missing option '%s'\n", optionText[index]);
-            exit(1);
+
+
+static void
+processIqtable(FILE * const fpointer) {
+
+    unsigned int row;
+    unsigned int col;
+    char input[256];
+
+    for (row = 0; row < 8; ++row) {
+        const char * charPtr;
+
+        fgets(input, 256, fpointer);
+        charPtr = input;
+        if (8 != sscanf(charPtr,"%d %d %d %d %d %d %d %d",
+                        &qtable[row*8+0],  &qtable[row*8+1],
+                        &qtable[row*8+2],  &qtable[row*8+3],
+                        &qtable[row*8+4],  &qtable[row*8+5],
+                        &qtable[row*8+6],  &qtable[row*8+7])) {
+            pm_error("Line %d of IQTABLE doesn't have 8 elements!", 
+                     row);
         }
+        for (col = 0; col < 8; ++col) {
+            if ((qtable[row*8+col]<1) || (qtable[row*8+col]>255)) {
+                pm_message(
+                    "Warning:  IQTable Element %1d,%1d (%d) "
+                    "corrected to 1-255.",
+                    row+1, col+1, qtable[row*8+col]);
+                qtable[row*8+col] = (qtable[row*8+col]<1)?1:255;
+            }
+        }
+    }
+            
+    if (qtable[0] != 8) {
+        pm_message("Warning:  IQTable Element 1,1 reset to 8, "
+                   "since it must be 8.");
+        qtable[0] = 8;
+    }
+    customQtable = qtable;
+}
+
+
+
+static void
+setInputSource(int                   const function,
+               struct inputSource ** const inputSourcePP,
+               struct inputSource *  const inputSourceP,
+               struct inputSource *  const gopInputSourceP,
+               struct inputSource *  const frameInputSourceP) {
+
+    switch (function) {
+    case ENCODE_FRAMES:
+        *inputSourcePP = inputSourceP;
+        DestroyInputSource(gopInputSourceP);
+        DestroyInputSource(frameInputSourceP);
+        break;
+    case COMBINE_GOPS:
+        *inputSourcePP = gopInputSourceP;
+        DestroyInputSource(inputSourceP);
+        DestroyInputSource(frameInputSourceP);
+        break;
+    case COMBINE_FRAMES:
+        *inputSourcePP = frameInputSourceP;
+        DestroyInputSource(inputSourceP);
+        DestroyInputSource(gopInputSourceP);
+        break;
+    default:
+      pm_error("INTERNAL ERROR: invalid 'function' %d", function);
     }
 }
 
@@ -707,29 +596,36 @@ verifyNoMissingOption(boolean const stdinUsed) {
  *	    will slightly modify the procedure's behavior as to what it
  *	    is looking for in the parameter file
  *
- * RETURNS:	TRUE if the parameter file was read correctly; FALSE if not
- *
  * SIDE EFFECTS:    sets parameters accordingly, as well as machine info for
  *		    parallel execution and input file names
  *
  *===========================================================================*/
-boolean
-ReadParamFile(const char * const fileName, 
-              int          const function) {
+void
+ReadParamFile(const char *    const fileName, 
+              int             const function,
+              struct params * const paramP) {
 
   FILE *fpointer;
   char    input[256];
   const char *charPtr;
   boolean yuvUsed = FALSE;
-  register int row, col;
+  int row, col;
+  struct inputSource * inputSourceP;
+      /* Contents of INPUT section */
+  struct inputSource * frameInputSourceP;
+      /* Contents of FRAME_INPUT section */
+  struct inputSource * gopInputSourceP;
+      /* Contents of GOP_INPUT section */
 
-  if ( (fpointer = fopen(fileName, "r")) == NULL ) {
-    fprintf(stderr, "Error:  Cannot open parameter file:  %s\n", fileName);
-    return FALSE;
-  }
+  fpointer = fopen(fileName, "r");
+  if (fpointer == NULL)
+      pm_error("Error:  Cannot open parameter file:  %s", fileName);
+
+  CreateInputSource(&inputSourceP);
+  CreateInputSource(&frameInputSourceP);
+  CreateInputSource(&gopInputSourceP);
 
   /* should set defaults */
-  numInputFiles = 0;
   numMachines = 0;
   sprintf(currentPath, ".");
   sprintf(currentGOPPath, ".");
@@ -739,8 +635,11 @@ ReadParamFile(const char * const fileName,
 #else
   SetRemoteShell("remsh");
 #endif
+  keepTempFiles = FALSE;
+  paramP->warnOverflow = FALSE;
+  paramP->warnUnderflow = FALSE;
 
-  initOptionSeen(function);
+  initOptionSeen();
 
   while ( fgets(input, 256, fpointer) != NULL ) {
     /* skip comments */
@@ -813,23 +712,26 @@ ReadParamFile(const char * const fileName,
       break;
 
     case 'F':
-      if ( strncmp(input, "FRAME_INPUT_DIR", 15) == 0 ) {
-        charPtr = SkipSpacesTabs(&input[15]);
-	if ( strncmp(charPtr, "stdin", 5) == 0 ||
-	    strncmp(charPtr, "STDIN", 5) == 0 ) {
-          stdinUsed = TRUE;
-          numInputFiles = MAXINT;
-          numInputFileEntries = 1;
-        }
-        strcpy(currentFramePath, charPtr);
+      if (strncmp(input, "FRAME_INPUT_DIR", 15) == 0) {
+          charPtr = SkipSpacesTabs(&input[15]);
+          if ( strncmp(charPtr, "stdin", 5) == 0 ||
+               strncmp(charPtr, "STDIN", 5) == 0 ) {
+              SetStdinInput(frameInputSourceP);
+          }
+          strcpy(currentFramePath, charPtr);
       } else if ( strncmp(input, "FRAME_INPUT", 11) == 0 ) {
-        if ( function == COMBINE_FRAMES ) {
-          ReadInputFileNames(fpointer, "FRAME_END_INPUT");
-        }
+          ReadInputFileNames(fpointer, "FRAME_END_INPUT", 
+                             frameInputSourceP->stdinUsed ? 
+                             NULL : frameInputSourceP);
+          optionSeen[OPTION_FRAME_INPUT] = TRUE;
       } else if ( strncmp(input, "FORCE_I_ALIGN", 13) == 0 ) {
         forceIalign = TRUE;
       } else if ( strncmp(input, "FORCE_ENCODE_LAST_FRAME", 23) == 0 ) {
-        forceEncodeLast = TRUE;
+        /* NO-OP.  We used to drop trailing B frames by default and you
+           needed this option to change the last frame to I so you could
+           encode all the frames.  Now we just do that all the time.  
+           Why wouldn't we?
+        */
       } else if ( strncmp(input, "FRAME_RATE", 10) == 0 ) {
         charPtr = SkipSpacesTabs(&input[10]);
         frameRate = GetFrameRate(charPtr);
@@ -842,99 +744,66 @@ ReadParamFile(const char * const fileName,
       break;
 
     case 'G':
-      if ( strncmp(input, "GOP_SIZE", 8) == 0 ) {
-        charPtr = SkipSpacesTabs(&input[8]);
-        SetGOPSize(atoi(charPtr));
-        optionSeen[OPTION_GOP] = TRUE;
-      } else if ( strncmp(input, "GOP_INPUT_DIR", 13) == 0 ) {
-        charPtr = SkipSpacesTabs(&input[13]);
-        if ( strncmp(charPtr, "stdin", 5) == 0 ||
-	    strncmp(charPtr, "STDIN", 5) == 0 ) {
-          stdinUsed = TRUE;
-          numInputFiles = MAXINT;
-          numInputFileEntries = 1;
+        if ( strncmp(input, "GOP_SIZE", 8) == 0 ) {
+            charPtr = SkipSpacesTabs(&input[8]);
+            SetGOPSize(atoi(charPtr));
+            optionSeen[OPTION_GOP] = TRUE;
+        } else if ( strncmp(input, "GOP_INPUT_DIR", 13) == 0 ) {
+            charPtr = SkipSpacesTabs(&input[13]);
+            if ( strncmp(charPtr, "stdin", 5) == 0 ||
+                 strncmp(charPtr, "STDIN", 5) == 0 ) {
+                SetStdinInput(inputSourceP);
+            }
+            strcpy(currentGOPPath, charPtr);
+        } else if ( strncmp(input, "GOP_INPUT", 9) == 0 ) {
+            ReadInputFileNames(fpointer, "GOP_END_INPUT", 
+                               gopInputSourceP->stdinUsed ? 
+                               NULL : gopInputSourceP);
+            optionSeen[OPTION_GOP_INPUT] = TRUE;
+        } else if ( strncmp(input, "GAMMA", 5) == 0) {
+            charPtr = SkipSpacesTabs(&input[5]);
+            GammaCorrection = TRUE;
+            sscanf(charPtr,"%f",&GammaValue);
+            optionSeen[OPTION_GAMMA] = TRUE;
         }
-        strcpy(currentGOPPath, charPtr);
-      } else if ( strncmp(input, "GOP_INPUT", 9) == 0 ) {
-        if ( function == COMBINE_GOPS ) {
-          ReadInputFileNames(fpointer, "GOP_END_INPUT");
-        }
-      } else if ( strncmp(input, "GAMMA", 5) == 0) {
-        charPtr = SkipSpacesTabs(&input[5]);
-        GammaCorrection = TRUE;
-        sscanf(charPtr,"%f",&GammaValue);
-        optionSeen[OPTION_GAMMA] = TRUE;
-      }
-      break;
+        break;
 
     case 'I':
-      if ( strncmp(input, "IQSCALE", 7) == 0 ) {
-        charPtr = SkipSpacesTabs(&input[7]);
-        SetIQScale(atoi(charPtr));
-        optionSeen[OPTION_IQSCALE] = TRUE;
-      } else if ( strncmp(input, "INPUT_DIR", 9) == 0 ) {
-        charPtr = SkipSpacesTabs(&input[9]);
-        if ( strncmp(charPtr, "stdin", 5) == 0 ||
-	    strncmp(charPtr, "STDIN", 5) == 0 ) {
-          stdinUsed = TRUE;
-          numInputFiles = MAXINT;
-          numInputFileEntries = 1;
-        }
-        strcpy(currentPath, charPtr);
-        optionSeen[OPTION_INPUT_DIR] = TRUE;
-      } else if ( strncmp(input, "INPUT_CONVERT", 13) == 0 ) {
-        charPtr = SkipSpacesTabs(&input[13]);
-        strcpy(inputConversion, charPtr);
-        optionSeen[OPTION_INPUT_CONVERT] = TRUE;
-      } else if ( strcmp(input, "INPUT") == 0 ) { /* yes, strcmp */
-        if ( function == ENCODE_FRAMES ) {
-          ReadInputFileNames(fpointer, "END_INPUT");
-          optionSeen[OPTION_INPUT] = TRUE;
-        }
-      } else if ( strncmp(input, "IO_SERVER_CONVERT", 17) == 0 ) {
-        charPtr = SkipSpacesTabs(&input[17]);
-        strcpy(ioConversion, charPtr);
-        optionSeen[OPTION_IO_CONVERT] = TRUE;
-      } else if ( strncmp(input, "IQTABLE", 7) == 0 ) {
-        for ( row = 0; row < 8; row ++ ) {
-          fgets(input, 256, fpointer);
-          charPtr = input;
-          if (8!=sscanf(charPtr,"%d %d %d %d %d %d %d %d",
-                        &qtable[row*8+0],  &qtable[row*8+1],
-                        &qtable[row*8+2],  &qtable[row*8+3],
-                        &qtable[row*8+4],  &qtable[row*8+5],
-                        &qtable[row*8+6],  &qtable[row*8+7])) {
-            fprintf(stderr, "Line %d of IQTABLE doesn't have 8 elements!\n", 
-                    row);
-            exit(1);
-          }
-          for ( col = 0; col < 8; col ++ ) {
-            if ((qtable[row*8+col]<1) || (qtable[row*8+col]>255)) {
-              fprintf(stderr,
-                      "Warning:  IQTable Element %1d,%1d (%d) "
-                      "corrected to 1-255.\n",
-                      row+1, col+1, qtable[row*8+col]);
-              qtable[row*8+col] = (qtable[row*8+col]<1)?1:255;
-            }}
-        }
+        if ( strncmp(input, "IQSCALE", 7) == 0 ) {
+            charPtr = SkipSpacesTabs(&input[7]);
+            SetIQScale(atoi(charPtr));
+            optionSeen[OPTION_IQSCALE] = TRUE;
+        } else if ( strncmp(input, "INPUT_DIR", 9) == 0 ) {
+            charPtr = SkipSpacesTabs(&input[9]);
+            if ( strncmp(charPtr, "stdin", 5) == 0 ||
+                 strncmp(charPtr, "STDIN", 5) == 0 )
+                SetStdinInput(paramP->inputSourceP);
+            strcpy(currentPath, charPtr);
+            optionSeen[OPTION_INPUT_DIR] = TRUE;
+        } else if ( strncmp(input, "INPUT_CONVERT", 13) == 0 ) {
+            charPtr = SkipSpacesTabs(&input[13]);
+            strcpy(inputConversion, charPtr);
+            optionSeen[OPTION_INPUT_CONVERT] = TRUE;
+        } else if ( strcmp(input, "INPUT") == 0 ) { /* yes, strcmp */
+            ReadInputFileNames(fpointer, "END_INPUT", 
+                               inputSourceP->stdinUsed ?
+                               NULL : inputSourceP);
+            optionSeen[OPTION_INPUT] = TRUE;
+        } else if ( strncmp(input, "IO_SERVER_CONVERT", 17) == 0 ) {
+            charPtr = SkipSpacesTabs(&input[17]);
+            strcpy(ioConversion, charPtr);
+            optionSeen[OPTION_IO_CONVERT] = TRUE;
+        } else if ( strncmp(input, "IQTABLE", 7) == 0 ) {
+            processIqtable(fpointer);
 
-        if ( qtable[0] != 8 ) {
-          fprintf(stderr, "Warning:  IQTable Element 1,1 reset to 8, "
-                  "since it must be 8.\n");
-          qtable[0] = 8;
+            optionSeen[OPTION_IQTABLE] = TRUE;
         }
-        customQtable = qtable;
-        optionSeen[OPTION_IQTABLE] = TRUE;
-      } else if ( strncmp(input, "INPUT", 5) == 0 ) { 
-        /* handle spaces after input */
-        log(10.0);
-        charPtr = SkipSpacesTabs(&input[5]);
-        if ( function == ENCODE_FRAMES && *charPtr==0) {
-          ReadInputFileNames(fpointer, "END_INPUT");
-          optionSeen[OPTION_INPUT] = TRUE;
-        }
-      }
-      break;
+        break;
+
+    case 'K':
+        if (strncmp(input, "KEEP_TEMP_FILES", 15) == 0)
+            keepTempFiles = TRUE;
+        break;
 
     case 'N':
       if ( strncmp(input, "NIQTABLE", 8) == 0 ) {
@@ -1082,221 +951,97 @@ ReadParamFile(const char * const fileName,
       break;
 
     case 'U':
-      if ( strncmp(input, "USER_DATA", 9) == 0 ) {
-        charPtr = SkipSpacesTabs(&input[9]);
-        strcpy(userDataFileName, charPtr);
-        optionSeen[OPTION_USER_DATA] = TRUE;
-      }
-      break;
-
+        if (strncmp(input, "USER_DATA", 9) == 0) {
+            charPtr = SkipSpacesTabs(&input[9]);
+            strcpy(userDataFileName, charPtr);
+            optionSeen[OPTION_USER_DATA] = TRUE;
+        }
+        break;
+        
+    case 'W':
+        if (strncmp(input, "WARN_UNDERFLOW", 14) == 0)
+            paramP->warnUnderflow = TRUE;
+        if (strncmp(input, "WARN_OVERFLOW", 13) == 0)
+            paramP->warnOverflow = TRUE;
+        break;
+        
     case 'Y':
-      if (strncmp(input, "YUV_SIZE", 8) == 0 ) {
-        charPtr = SkipSpacesTabs(&input[8]);
-        sscanf(charPtr, "%dx%d", &yuvWidth, &yuvHeight);
-        realWidth = yuvWidth;
-        realHeight = yuvHeight;
-        Fsize_Validate(&yuvWidth, &yuvHeight);
-        optionSeen[OPTION_YUV_SIZE] = TRUE;
-      }
-      else if (strncmp(input, "Y_SIZE", 6) == 0 ) {
-        charPtr = SkipSpacesTabs(&input[6]);
-        sscanf(charPtr, "%dx%d", &yuvWidth, &yuvHeight);
-        realWidth = yuvWidth;
-        realHeight = yuvHeight;
-        Fsize_Validate(&yuvWidth, &yuvHeight);
-        optionSeen[OPTION_YUV_SIZE] = TRUE;
-      }
-      else if ( strncmp(input, "YUV_FORMAT", 10) == 0 ) {
-        charPtr = SkipSpacesTabs(&input[10]);
-        strcpy(yuvConversion, charPtr);
-        optionSeen[OPTION_YUV_FORMAT] = TRUE;
-      }
-      break;
+        if (strncmp(input, "YUV_SIZE", 8) == 0) {
+            charPtr = SkipSpacesTabs(&input[8]);
+            sscanf(charPtr, "%dx%d", &yuvWidth, &yuvHeight);
+            realWidth = yuvWidth;
+            realHeight = yuvHeight;
+            Fsize_Validate(&yuvWidth, &yuvHeight);
+            optionSeen[OPTION_YUV_SIZE] = TRUE;
+        }
+        else if (strncmp(input, "Y_SIZE", 6) == 0) {
+            charPtr = SkipSpacesTabs(&input[6]);
+            sscanf(charPtr, "%dx%d", &yuvWidth, &yuvHeight);
+            realWidth = yuvWidth;
+            realHeight = yuvHeight;
+            Fsize_Validate(&yuvWidth, &yuvHeight);
+            optionSeen[OPTION_YUV_SIZE] = TRUE;
+        }
+        else if (strncmp(input, "YUV_FORMAT", 10) == 0) {
+            charPtr = SkipSpacesTabs(&input[10]);
+            strcpy(yuvConversion, charPtr);
+            optionSeen[OPTION_YUV_FORMAT] = TRUE;
+        }
+        break;
     }
   }
 
   fclose(fpointer);
 
-  verifyNoMissingOption(stdinUsed);
+  setInputSource(function, &paramP->inputSourceP,
+                 inputSourceP, gopInputSourceP, frameInputSourceP);
+
+  verifyNoMissingOption(function);
 
   /* error checking */
-  if ( yuvUsed ) {
 
-    if (! optionSeen[OPTION_YUV_SIZE]) {
-      fprintf(stderr, "ERROR:  YUV format used but YUV_SIZE not given\n");
-      exit(1);
-    }
+  if (!paramP->inputSourceP->stdinUsed &&
+      paramP->inputSourceP->numInputFiles == 0)
+      pm_error("You have not specified any input.  See the "
+               "INPUT_DIR, INPUT, GOP_INPUT_DIR, GOP_INPUT, "
+               "FRAME_INPUT_DIR, and FRAME_INPUT options");
 
-    if (! optionSeen[OPTION_YUV_FORMAT]) {
-      strcpy (yuvConversion, "EYUV");
-      fprintf(stderr, "WARNING:  YUV format not specified; defaulting to Berkeley YUV (EYUV)\n\n");
-    }
-
+  if (yuvUsed) {
+      if (!optionSeen[OPTION_YUV_SIZE])
+          pm_error("YUV format used but YUV_SIZE not given");
+      
+      if (!optionSeen[OPTION_YUV_FORMAT]) {
+          strcpy (yuvConversion, "EYUV");
+          pm_message("WARNING:  YUV format not specified; "
+                     "defaulting to Berkeley YUV (EYUV)");
+      }
   }
 
-  if ( stdinUsed && optionSeen[OPTION_PARALLEL] ) {
-    fprintf(stderr, "ERROR:  stdin reading for parallel execution not enabled yet.\n");
-    exit(1);
-  }
+  if (paramP->inputSourceP->stdinUsed && optionSeen[OPTION_PARALLEL] )
+      pm_error("stdin reading for parallel execution not enabled yet.");
 
+  if (optionSeen[OPTION_PARALLEL] && !optionSeen[OPTION_YUV_SIZE])
+      pm_error("Specify SIZE WxH for parallel encoding");
 
-  if ( optionSeen[OPTION_PARALLEL] && !optionSeen[OPTION_YUV_SIZE]) {
-    fprintf(stderr, "ERROR:  Specify SIZE WxH for parallel encoding\n");
-    exit(1);
-  }
-
-  if ( optionSeen[OPTION_IO_CONVERT] != optionSeen[OPTION_SLAVE_CONVERT] ) {
-    fprintf(stderr, "ERROR:  must have either both IO_SERVER_CONVERT and SLAVE_CONVERT\n");
-    fprintf(stderr, "        or neither\n");
-    exit(1);
-  }
-
-  if ( optionSeen[OPTION_DEFS_SPECIFICS] && !optionSeen[OPTION_SPECIFICS]) {
-    fprintf(stderr, "ERROR:  does not make sense to define Specifics file options, but no specifics file!\n");
-    exit(1);
-  }
+  if (optionSeen[OPTION_IO_CONVERT] != optionSeen[OPTION_SLAVE_CONVERT])
+      pm_error("Must have either both IO_SERVER_CONVERT and SLAVE_CONVERT "
+               "or neither");
+      
+  if (optionSeen[OPTION_DEFS_SPECIFICS] && !optionSeen[OPTION_SPECIFICS])
+      pm_error("Does not make sense to define Specifics file options, "
+               "but no specifics file!");
 
   SetIOConvert(optionSeen[OPTION_IO_CONVERT]);
 
   SetResize(optionSeen[OPTION_RESIZE]);
 
-  if ( function == ENCODE_FRAMES ) {
-    SetFCode();
+  if (function == ENCODE_FRAMES) {
+      SetFCode();
 
-    if ( psearchAlg == PSEARCH_TWOLEVEL )
-      SetPixelSearch("HALF");
-  }
-
-  return TRUE;
-}
-
-
-/*===========================================================================*
- *
- * GetNthInputFileName
- *
- *	finds the nth input file name
- *
- * RETURNS:	name is placed in already allocated fileName string
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-void
-  GetNthInputFileName(fileName, n)
-char *fileName;
-int n;
-{
-  static int	lastN = 0, lastMapN = 0, lastSoFar = 0;
-  int	    mapN;
-  register int index;
-  int	    soFar;
-  int	    loop;
-  int	    numPadding;
-  char    numBuffer[33];
-
-  if ( stdinUsed ) {
-    return;
-  }
-
-  /* assumes n is within bounds 0...numInputFiles-1 */
-
-  if ( n >= lastN ) {
-    soFar = lastSoFar;
-    index = lastMapN;
-  } else {
-    soFar = 0;
-    index = 0;
-  }
-
-  while ( soFar + inputFileEntries[index]->numFiles <= n ) {
-    soFar +=  inputFileEntries[index]->numFiles;
-    index++;
-  }
-
-  mapN = index;
-
-  index = inputFileEntries[mapN]->startID +
-    inputFileEntries[mapN]->skip*(n-soFar);
-
-  numPadding = inputFileEntries[mapN]->numPadding;
-
-  if ( numPadding != -1 ) {
-    sprintf(numBuffer, "%32d", index);
-    for ( loop = 32-numPadding; loop < 32; loop++ ) {
-      if ( numBuffer[loop] != ' ' ) {
-        break;
-      } else {
-        numBuffer[loop] = '0';
-      }
-    }
-
-    if (inputFileEntries[mapN]->repeat != TRUE) {
-      sprintf(fileName, "%s%s%s",
-	      inputFileEntries[mapN]->left,
-	      &numBuffer[32-numPadding],
-	      inputFileEntries[mapN]->right);
-    } else {
-      sprintf(fileName, "%s", inputFileEntries[mapN]->left);
-    }
-  } else {
-    if (inputFileEntries[mapN]->repeat != TRUE) {
-      sprintf(fileName, "%s%d%s",
-	      inputFileEntries[mapN]->left,
-	      index,
-	      inputFileEntries[mapN]->right);
-    } else {
-      sprintf(fileName, "%s", inputFileEntries[mapN]->left);
-    }
-  }
-
-  lastN = n;
-  lastMapN = mapN;
-  lastSoFar = soFar;
-}
-
-
-/*=====================*
- * INTERNAL PROCEDURES *
- *=====================*/
-
-/****************************************************************
- *  Jim Boucher's code
- *
- *
- ****************************************************************/
-void
-JM2JPEG()
-{
-  char full_path[MAXPATHLEN + 256];
-  char inter_file[MAXPATHLEN +256]; 
-  int ci;
-
-  for(ci = 0; ci < numInputFileEntries; ci++) {
-    inter_file[0] = '\0';
-    full_path[0] = '\0';
-    strcpy(full_path, currentPath);
-    
-    if (! stdinUsed) {
-      strcat(full_path, "/");
-      strcat(full_path, inputFileEntries[ci]->left);
-      strcpy(inter_file,full_path);
-    
-      if (! realQuiet) {
-        fprintf(stdout, "Extracting JPEG's in the JMOVIE from %s\n",full_path);
-      }
-    
-      JMovie2JPEG(full_path,
-                  inter_file,
-                  inputFileEntries[ci]->startID, inputFileEntries[ci]->endID);
-    } else {
-      fprintf (stderr, "ERROR: JMovie format not supported with stdin yet.\n");
-      exit(1);
-    }
-      
+      if (psearchAlg == PSEARCH_TWOLEVEL)
+          SetPixelSearch("HALF");
   }
 }
-
 
 
 /*
@@ -1319,134 +1064,3 @@ JM2JPEG()
  * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
-
-/*  
- *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/RCS/param.c,v 1.38 1995/08/14 22:29:13 smoot Exp smoot $
- *  $Log: param.c,v $
- *  Revision 1.38  1995/08/14 22:29:13  smoot
- *  cleaned up subcommand for file name generation
- *  fixed bug where foo* didnt work as input string
- *
- *  Revision 1.37  1995/08/07 21:47:01  smoot
- *  allows spaces after lines in param files
- *  added SIZE == YUV_SIZE for parallel encoding (otherwise you'd have
- *  to parse PPM files in the master server... Ick.
- *  So we have it specified)
- *
- *  Revision 1.36  1995/06/26 21:52:52  smoot
- *  allow uppercase stdin
- *
- *  Revision 1.35  1995/06/21 18:35:01  smoot
- *  moved TUNE stuff to opts.c
- *  Added ability to do:
- *  INPUT
- *  file.ppm  [1-10]
- *  to do 10 copies
- *  added CDL = SPECIFICS
- *
- * Revision 1.34  1995/05/02  01:48:25  eyhung
- * deleted some smootisms. fixed framerate settings, added check for
- * invalid input range
- *
- * Revision 1.33  1995/05/02  01:20:10  smoot
- * *** empty log message ***
- *
- * Revision 1.31  1995/03/09  06:22:36  eyhung
- * more robust input checking (whitespace at end of input file spec)
- *
- * Revision 1.30  1995/02/02  01:06:18  eyhung
- * Added error checking for JMOVIE and stdin ; deleted smoot's "understand"
- * param file ideas.
- *
- * Revision 1.29  1995/02/01  21:09:59  eyhung
- * Finished infinite coding-on-the-fly
- *
- * Revision 1.28  1995/01/31  22:34:28  eyhung
- * Added stdin as a parameter to INPUT_DIR for interactive encoding
- *
- * Revision 1.27  1995/01/27  21:58:07  eyhung
- * Fixed a bug with reading JMOVIES in GetNthInputFileName
- *
- * Revision 1.26  1995/01/25  23:00:05  smoot
- * Checks out Qtable entries
- *
- * Revision 1.25  1995/01/23  02:09:51  darryl
- * removed "PICT_RATE" code
- *
- * Revision 1.24  1995/01/20  00:07:46  smoot
- * requires unistd.c now
- *
- * Revision 1.23  1995/01/20  00:05:33  smoot
- * Added gamma correction option
- *
- * Revision 1.22  1995/01/19  23:55:55  eyhung
- * Fixed up smoot's "style" and made YUV_FORMAT default to EYUV
- *
- * Revision 1.21  1995/01/19  23:09:03  eyhung
- * Changed copyrights
- *
- * Revision 1.20  1995/01/17  22:04:14  smoot
- * Added `commands` to file name listing
- *
- * Revision 1.19  1995/01/17  06:28:01  eyhung
- * StdinUsed added.
- *
- * Revision 1.18  1995/01/16  09:33:35  eyhung
- * Fixed stupid commenting error.
- *
- * Revision 1.17  1995/01/16  06:07:53  eyhung
- * Made it look a little nicer
- *
- * Revision 1.16  1995/01/13  23:57:25  smoot
- * added Y format
- *
- * Revision 1.15  1995/01/08  06:20:39  eyhung
- * *** empty log message ***
- *
- * Revision 1.14  1995/01/08  06:15:57  eyhung
- * *** empty log message ***
- *
- * Revision 1.13  1995/01/08  05:50:32  eyhung
- * Added YUV Format parameter
- *
- * Revision 1.12  1994/12/16  00:55:30  smoot
- * Fixed INPU_FILES bug
- *
- * Revision 1.11  1994/12/12  23:54:36  smoot
- * Fixed GOP-missing error message (GOP to GOP_SIZE)
- *
- * Revision 1.10  1994/12/07  00:40:36  smoot
- * Added seperate P and B search ranges
- *
- * Revision 1.9  1994/11/18  23:19:22  smoot
- * Added USER_DATA parameter
- *
- * Revision 1.8  1994/11/16  22:33:40  smoot
- * Put in ifdef for rsh in param.c
- *
- * Revision 1.7  1994/11/16  22:25:05  smoot
- * Corrected ASPECT_RATIO bug
- *
- * Revision 1.6  1994/11/14  22:39:26  smoot
- * merged specifics and rate control
- *
- * Revision 1.5  1994/11/01  05:01:41  darryl
- *  with rate control changes added
- *
- * Revision 1.1  1994/09/27  00:16:28  darryl
- * Initial revision
- *
- * Revision 1.4  1994/03/15  00:27:11  keving
- * nothing
- *
- * Revision 1.3  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.2  1993/07/22  22:23:43  keving
- * nothing
- *
- * Revision 1.1  1993/06/30  20:06:09  keving
- * nothing
- *
- */
-

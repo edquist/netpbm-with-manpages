@@ -43,8 +43,9 @@ extern int rc_quantOverride;
  *
  *	initialize the allocation parameters.
  *===========================================================================*/
-extern int initRateControl _ANSI_ARGS_((void));
-
+int
+initRateControl(bool const wantUnderflowWarning,
+                bool const wantOverflowWarning);
 
 /*===========================================================================*
  *

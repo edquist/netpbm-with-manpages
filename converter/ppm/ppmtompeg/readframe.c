@@ -26,17 +26,20 @@
 #include <string.h>
 #include <unistd.h>
 #include <assert.h>
-#include "pm.h"
+#include "ppm.h"
+#include "nstring.h"
+
 #include "mtypes.h"
 #include "frames.h"
 #include "prototypes.h"
 #include "parallel.h"
 #include "param.h"
-#include "readframe.h"
+#include "input.h"
 #include "fsize.h"
 #include "rgbtoycc.h"
 #include "jpeg.h"
 #include "opts.h"
+#include "readframe.h"
 
 
 /*==================*
@@ -68,7 +71,7 @@ extern boolean GammaCorrection;
 extern float GammaValue;
 extern int outputWidth,outputHeight;
 boolean resizeFrame;
-char *CurrFile;
+const char *CurrFile;
 
 /*===============================*
  * INTERNAL PROCEDURE prototypes *
@@ -130,189 +133,179 @@ ReadPNM(MpegFrame * const mpegFrameP,
 
 
 
-/*===========================================================================*
- *
- * ReadFrame
- *
- *  reads the given frame, performing conversion as necessary
- *  if addPath = TRUE, then must add the current path before the
- *  file name
- *
- * RETURNS: frame modified
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-void
-ReadFrame(MpegFrame *  const frame, 
-          const char * const fileName, 
-          const char * const conversion, 
-          boolean      const addPath)
-{
-    FILE    *ifp;
-    char    command[1024];
-    char    fullFileName[1024];
-    MpegFrame    tempFrame;
-    MpegFrame    *framePtr;
-#ifdef BLEAH
-    static int32    readDiskTime = 0;
-    int32    diskStartTime, diskEndTime;
+static void
+openFile(struct inputSource * const inputSourceP,
+         unsigned int         const frameNumber,
+         const char *         const conversion, 
+         FILE **              const ifPP) {
 
-time(&diskStartTime);
-#endif
+    const char * fileName;
+    const char * fullFileName;
 
-    if ( resizeFrame ) {
-      tempFrame.inUse = FALSE;
-      tempFrame.orig_y = NULL;
-      tempFrame.y_blocks = NULL;
-      tempFrame.decoded_y = NULL;
-      tempFrame.halfX = NULL;
-      framePtr = &tempFrame;
-    } else {
-      framePtr = frame;
-    }
+    GetNthInputFileName(inputSourceP, frameNumber, &fileName);
 
-    if ( addPath ) {
-      sprintf(fullFileName, "%s/%s", currentPath, fileName);
-    } else {
-      sprintf(fullFileName, "%s", fileName);
-    }
+    asprintfN(&fullFileName, "%s/%s", currentPath, fileName);
 
     CurrFile = fullFileName;
 
-#ifdef BLEAH
-    if ( ! childProcess ) {
-    fprintf(stdout, "+++++READING Frame %d  (type %d):  %s\n", framePtr->id,
-            framePtr->type, fullFileName);
+    if (fileType == ANY_FILE_TYPE) {
+        char    command[1024];
+        const char *convertPtr;
+        char *commandPtr;
+        const char * charPtr;
+
+        if (inputSourceP->stdinUsed)
+            pm_error(
+                    "ERROR : You cannot use a converter on frames when "
+                    "you supply them as Standard Input.  Either specify "
+                    "INPUT_CONVERTER * in the parameter file or supply the "
+                    "frames in files by specifying a directory with "
+                    "INPUT_DIRECTORY in the parameter file.");
+
+        /* replace every occurrence of '*' with fullFileName */
+        convertPtr = conversion;
+        commandPtr = command;
+        while ( *convertPtr != '\0' ) {
+            while ( (*convertPtr != '\0') && (*convertPtr != '*') ) {
+                *commandPtr = *convertPtr;
+                commandPtr++;
+                convertPtr++;
+            }
+
+            if ( *convertPtr == '*' ) {
+                /* copy fullFileName */
+                charPtr = fullFileName;
+                while ( *charPtr != '\0' ) {
+                    *commandPtr = *charPtr;
+                    commandPtr++;
+                    charPtr++;
+                }
+
+                convertPtr++;   /* go past '*' */
+            }
+        }
+        *commandPtr = '\0';
+
+        *ifPP = popen(command, "r");
+        if (*ifPP == NULL) {
+            fprintf(stderr, 
+                    "ERROR:  Couldn't execute input conversion command:\n");
+            fprintf(stderr, "\t%s\n", command);
+            fprintf(stderr, "errno = %d\n", errno);
+            if (ioServer)
+                fprintf(stderr, "IO SERVER:  EXITING!!!\n");
+            else
+                fprintf(stderr, "SLAVE EXITING!!!\n");
+            exit(1);
+        }
+    } else if (inputSourceP->stdinUsed)
+        *ifPP = stdin;
+    else {
+        *ifPP = fopen(fullFileName, "rb");
+        if (*ifPP == NULL)
+            pm_error("Couldn't open input file '%s'", fullFileName);
+
+        if (baseFormat == JMOVIE_FILE_TYPE)
+            unlink(fullFileName);
     }
-#endif
+    strfree(fullFileName);
+    strfree(fileName);
+}
 
-    if ( fileType == ANY_FILE_TYPE ) {
-      const char *convertPtr;
-      char *commandPtr, *charPtr;
 
-      if ( stdinUsed ) {
-        fprintf(stderr, "ERROR : You cannot use a converter on frames when "
-                "you supply them as Standard Input.  Either specify "
-                "INPUT_CONVERTER * in the parameter file or supply the "
-                "frames in files by specifying a directory with "
-                "INPUT_DIRECTORY in the parameter file.\n");
-        exit(1);
-      }
 
-      /* replace every occurrence of '*' with fullFileName */
-      convertPtr = conversion;
-      commandPtr = command;
-      while ( *convertPtr != '\0' ) {
-        while ( (*convertPtr != '\0') && (*convertPtr != '*') ) {
-          *commandPtr = *convertPtr;
-          commandPtr++;
-          convertPtr++;
-        }
+void
+ReadFrameFile(MpegFrame *  const frameP,
+              FILE *       const ifP,
+              const char * const conversion) {
+/*----------------------------------------------------------------------------
+   Read a frame from the file 'ifP'.
+-----------------------------------------------------------------------------*/
+    MpegFrame   tempFrame;
+    MpegFrame * framePtr;
 
-        if ( *convertPtr == '*' ) {
-          /* copy fullFileName */
-          charPtr = fullFileName;
-          while ( *charPtr != '\0' ) {
-            *commandPtr = *charPtr;
-            commandPtr++;
-            charPtr++;
-          }
-
-          convertPtr++;   /* go past '*' */
-        }
-      }
-      *commandPtr = '\0';
-
-      if ( (ifp = popen(command, "r")) == NULL ) {
-        fprintf(stderr, "ERROR:  Couldn't execute input conversion command:\n");
-        fprintf(stderr, "\t%s\n", command);
-        fprintf(stderr, "errno = %d\n", errno);
-        if ( ioServer ) {
-          fprintf(stderr, "IO SERVER:  EXITING!!!\n");
-        } else {
-          fprintf(stderr, "SLAVE EXITING!!!\n");
-        }
-        exit(1);
-      }
-    } else if (stdinUsed) {
-      ifp = stdin;
-    } else if ( (ifp = fopen(fullFileName, "rb")) == NULL ) {
-      fprintf(stderr, "ERROR:  Couldn't open input file %s\n",
-              fullFileName);
-      exit(1);
-    }
+    if (resizeFrame) {
+        tempFrame.inUse = FALSE;
+        tempFrame.orig_y = NULL;
+        tempFrame.y_blocks = NULL;
+        tempFrame.decoded_y = NULL;
+        tempFrame.halfX = NULL;
+        framePtr = &tempFrame;
+    } else
+        framePtr = frameP;
 
     switch(baseFormat) {
     case YUV_FILE_TYPE:
 
         /* Encoder YUV */
         if ((strncmp (yuvConversion, "EYUV", 4) == 0) ||
-            (strncmp (yuvConversion, "UCB", 3) == 0) ) 
-        {
-            ReadEYUV(framePtr, ifp, realWidth, realHeight);
-        }
+            (strncmp (yuvConversion, "UCB", 3) == 0)) 
 
-        /* Abekas-type (interlaced) YUV */
-        else {
-            ReadAYUV(framePtr, ifp, realWidth, realHeight);
-        }
+            ReadEYUV(framePtr, ifP, realWidth, realHeight);
+
+        else
+            /* Abekas-type (interlaced) YUV */
+            ReadAYUV(framePtr, ifP, realWidth, realHeight);
 
         break;
     case Y_FILE_TYPE:
-        ReadY(framePtr, ifp, realWidth, realHeight);
+        ReadY(framePtr, ifP, realWidth, realHeight);
         break;
     case PNM_FILE_TYPE:
-        ReadPNM(framePtr, ifp);
+        ReadPNM(framePtr, ifP);
         break;
     case SUB4_FILE_TYPE:
-        ReadSub4(framePtr, ifp, yuvWidth, yuvHeight);
+        ReadSub4(framePtr, ifP, yuvWidth, yuvHeight);
         break;
     case JPEG_FILE_TYPE:
     case JMOVIE_FILE_TYPE:
-        ReadJPEG(framePtr, ifp);
+        ReadJPEG(framePtr, ifP);
         break;
     default:
         break;
     }
 
-    if (! stdinUsed) {
-      if ( fileType == ANY_FILE_TYPE ) {
-    int errorcode;
-    if ( (errorcode = pclose(ifp)) != 0) {
-      fprintf(stderr, "WARNING:  Pclose reported error (%d)\n", errorcode);
-    }
-      } else {
-        fclose(ifp);
-      }
-    }
+    if (resizeFrame)
+        Frame_Resize(frameP, &tempFrame, Fsize_x, Fsize_y, 
+                     outputWidth, outputHeight);
     
-    if ( baseFormat == JMOVIE_FILE_TYPE ) {
-      remove(fullFileName);
-    }
+    if (GammaCorrection)
+        DoGamma(frameP, Fsize_x, Fsize_y);
 
-    if ( resizeFrame ) {
-      Frame_Resize(frame, &tempFrame, Fsize_x, Fsize_y, outputWidth, outputHeight);
-    }
+    if (kill_dim)
+        DoKillDim(frameP, Fsize_x, Fsize_y);
 
-#ifdef BLEAH
-time(&diskEndTime);
-
-readDiskTime += (diskEndTime-diskStartTime);
-
-fprintf(stdout, "cumulative disk read time:  %d seconds\n", readDiskTime);
-#endif
-
-    if ( GammaCorrection ) {
-      DoGamma(frame, Fsize_x, Fsize_y);
-    }
-
-    if ( kill_dim ) {
-      DoKillDim(frame, Fsize_x, Fsize_y);
-    }
-
-    MotionSearchPreComputation(frame);
+    MotionSearchPreComputation(frameP);
 }
+
+
+
+void
+ReadFrame(MpegFrame *          const frameP, 
+          struct inputSource * const inputSourceP,
+          unsigned int         const frameNumber,
+          const char *         const conversion) {
+/*----------------------------------------------------------------------------
+   Read the given frame, performing conversion as necessary.
+-----------------------------------------------------------------------------*/
+    FILE * ifP;
+
+    openFile(inputSourceP, frameNumber, conversion, &ifP);
+
+    ReadFrameFile(frameP, ifP, conversion);
+
+    if (!inputSourceP->stdinUsed) {
+        if (fileType == ANY_FILE_TYPE) {
+            int rc;
+            rc = pclose(ifP);
+            if (rc != 0)
+                pm_message("WARNING:  pclose() failed with errno %d (%s)",
+                           errno, strerror(errno));
+        } else
+            fclose(ifP);
+    }
+}
+
 
 
 /*===========================================================================*
@@ -374,76 +367,70 @@ SetFileFormat(const char * const format)
 
 
 
-/*===========================================================================*
- *
- * ReadIOConvert
- *
- *  do conversion; return a pointer to the appropriate file
- *
- * RETURNS: pointer to the appropriate file
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
 FILE *
-ReadIOConvert(const char * const fileName)
-{
+ReadIOConvert(struct inputSource * const inputSourceP,
+              unsigned int         const frameNumber) {
+/*----------------------------------------------------------------------------
+   Do conversion; return handle to the appropriate file.
+-----------------------------------------------------------------------------*/
     FILE    *ifp;
     char    command[1024];
-    char    fullFileName[1024];
-    char *convertPtr, *commandPtr, *charPtr;
+    const char * fullFileName;
+    char *convertPtr, *commandPtr;
+    const char * fileName;
 
-    sprintf(fullFileName, "%s/%s", currentPath, fileName);
+    GetNthInputFileName(inputSourceP, frameNumber, &fileName);
 
-#ifdef BLEAH
-    if ( ! childProcess ) {
-    fprintf(stdout, "+++++READING (IO CONVERT) Frame %d  (type %d):  %s\n", frame->id,
-        frame->type, fullFileName); }
-#endif
+    asprintfN(&fullFileName, "%s/%s", currentPath, fileName);
 
     if ( strcmp(ioConversion, "*") == 0 ) {
-      char buff[1024];
-      ifp = fopen(fullFileName, "rb");
-      sprintf(buff,"fopen \"%s\"",fullFileName);
-      ERRCHK(ifp, buff);
-      return ifp;
+        char buff[1024];
+        ifp = fopen(fullFileName, "rb");
+        sprintf(buff,"fopen \"%s\"",fullFileName);
+        ERRCHK(ifp, buff);
+        return ifp;
     }
 
     /* replace every occurrence of '*' with fullFileName */
     convertPtr = ioConversion;
     commandPtr = command;
     while ( *convertPtr != '\0' ) {
-    while ( (*convertPtr != '\0') && (*convertPtr != '*') ) {
-        *commandPtr = *convertPtr;
-        commandPtr++;
-        convertPtr++;
-    }
-
-    if ( *convertPtr == '*' ) {
-        /* copy fullFileName */
-        charPtr = fullFileName;
-        while ( *charPtr != '\0' ) {
-        *commandPtr = *charPtr;
-        commandPtr++;
-        charPtr++;
+        while ( (*convertPtr != '\0') && (*convertPtr != '*') ) {
+            *commandPtr = *convertPtr;
+            commandPtr++;
+            convertPtr++;
         }
 
-        convertPtr++;   /* go past '*' */
-    }
+        if ( *convertPtr == '*' ) {
+            /* copy fullFileName */
+            const char * charPtr;
+            charPtr = fullFileName;
+            while ( *charPtr != '\0' ) {
+                *commandPtr = *charPtr;
+                commandPtr++;
+                charPtr++;
+            }
+
+            convertPtr++;   /* go past '*' */
+        }
     }
     *commandPtr = '\0';
 
     if ( (ifp = popen(command, "r")) == NULL ) {
-    fprintf(stderr, "ERROR:  Couldn't execute input conversion command:\n");
-    fprintf(stderr, "\t%s\n", command);
-    fprintf(stderr, "errno = %d\n", errno);
-    if ( ioServer ) {
-        fprintf(stderr, "IO SERVER:  EXITING!!!\n");
-    } else {
-        fprintf(stderr, "SLAVE EXITING!!!\n");
+        fprintf(stderr, "ERROR:  "
+                "Couldn't execute input conversion command:\n");
+        fprintf(stderr, "\t%s\n", command);
+        fprintf(stderr, "errno = %d\n", errno);
+        if ( ioServer ) {
+            fprintf(stderr, "IO SERVER:  EXITING!!!\n");
+        } else {
+            fprintf(stderr, "SLAVE EXITING!!!\n");
+        }
+        exit(1);
     }
-    exit(1);
-    }
+
+    strfree(fullFileName);
+    strfree(fileName);
 
     return ifp;
 }

@@ -110,12 +110,31 @@ typedef struct _BitBucket {
  * EXTERNAL PROCEDURE prototypes *
  *===============================*/
 
-void	    Bitio_Free _ANSI_ARGS_((BitBucket *bbPtr));
-void	    Bitio_Write _ANSI_ARGS_((BitBucket *bbPtr, uint32 bits, int nbits));
-void	    Bitio_BytePad _ANSI_ARGS_((BitBucket *bbPtr));
-BitBucket  *Bitio_New _ANSI_ARGS_((FILE *filePtr));
-void	    Bitio_Flush _ANSI_ARGS_((BitBucket *bbPtr));
-void	    Bitio_WriteToSocket _ANSI_ARGS_((BitBucket *bbPtr, int socket));
+void	    
+Bitio_Free(BitBucket *const bbPtr);
 
+void
+Bitio_Write(BitBucket * const bbPtr, 
+            uint32      const bits, 
+            int         const nbits);
+
+void
+Bitio_BytePad(BitBucket * const bbPtr);
+
+BitBucket *
+Bitio_New(FILE * const filePtr);
+
+BitBucket *
+Bitio_New_Filename(const char * const fileName);
+
+void
+Bitio_Flush(BitBucket * const bbPtr);
+
+void
+Bitio_Close(BitBucket * const bbPtr);
+
+void
+Bitio_WriteToSocket(BitBucket * const bbPtr, 
+                    int         const socket);
 
 #endif /* BIT_IO_INCLUDED */

@@ -191,7 +191,7 @@ readtga(FILE * const ifp, struct ImageHeader * tgaP) {
     unsigned char flags;
     ImageIDField junk;
 
-    tgaP->IDLength = getbyte( ifp );
+    tgaP->IdLength = getbyte( ifp );
     tgaP->CoMapType = getbyte( ifp );
     tgaP->ImgType = getbyte( ifp );
     tgaP->Index_lo = getbyte( ifp );
@@ -214,8 +214,8 @@ readtga(FILE * const ifp, struct ImageHeader * tgaP) {
     tgaP->OrgBit = ( flags & 0x20 ) >> 5;
     tgaP->IntrLve = ( flags & 0xc0 ) >> 6;
     
-    if ( tgaP->IDLength != 0 )
-        fread( junk, 1, (int) tgaP->IDLength, ifp );
+    if ( tgaP->IdLength != 0 )
+        fread( junk, 1, (int) tgaP->IdLength, ifp );
 }
 
 
@@ -277,7 +277,7 @@ dumpHeader(struct ImageHeader const tga_head) {
     case TGA_CompMap4: imgTypeName = "TGA_CompMap4"; break;
     default:           imgTypeName = "unknown";
     }
-    pm_message( "IDLength = %d", (int) tga_head.IDLength );
+    pm_message( "IdLength = %d", (int) tga_head.IdLength );
     pm_message( "CoMapType = %d", (int) tga_head.CoMapType );
     pm_message( "ImgType = %d (%s)", (int) tga_head.ImgType, imgTypeName );
     pm_message( "Index_lo = %d", (int) tga_head.Index_lo );

@@ -35,14 +35,16 @@
 #include "frame.h"
 
 
+struct inputSource;
+
 /*===============================*
  * EXTERNAL PROCEDURE prototypes *
  *===============================*/
 
 void
-MasterServer(int          const numInputFiles, 
-             const char * const paramFileName, 
-             const char * const outputFileName);
+MasterServer(struct inputSource * const inputSourceP,
+             const char *         const paramFileName, 
+             const char *         const outputFileName);
 
 void
 NotifyMasterDone(const char * const masterHostName, 
@@ -54,15 +56,14 @@ NotifyMasterDone(const char * const masterHostName,
                  int *        const nextFrameEndP);
 
 void
-IoServer(int          const numInputFiles, 
-         const char * const parallelHostName, 
-         int          const portNum);
+IoServer(struct inputSource * const inputSourceP,
+         const char *         const parallelHostName, 
+         int                  const portNum);
 
 void
 CombineServer(int          const numInputFiles, 
-              const char * const outputFileName, 
-              const char * const parallelHostName, 
-              int          const portNum);
+              const char * const masterHostName, 
+              int          const masterPortNum);
 
 void
 DecodeServer(int          const numInputFiles, 

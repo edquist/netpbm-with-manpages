@@ -3,7 +3,7 @@
  
 /* Header definition. */
 struct ImageHeader {
-    unsigned char IDLength;     /* length of Identifier String */
+    unsigned char IdLength;     /* length of Identifier String */
     unsigned char CoMapType;        /* 0 = no map */
     unsigned char ImgType;      /* image type (see below for values) */
     unsigned char Index_lo, Index_hi;   /* index of first color map entry */
@@ -18,7 +18,7 @@ struct ImageHeader {
     unsigned char Rsrvd;    /* 1 bit, reserved */
     unsigned char OrgBit;   /* 1 bit, origin: 0=lower left, 1=upper left */
     unsigned char IntrLve;  /* 2 bits, interleaving flag */
-    const char * id;     /* Identifier String.  Length is IDLength, above */
+    const char * Id;     /* Identifier String.  Length is IDLength, above */
 };
 
 #define IMAGEIDFIELDMAXSIZE 256

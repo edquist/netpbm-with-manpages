@@ -67,17 +67,13 @@ static struct cmdline_info {
        in a form easy for the program to use.
     */
     char *input_filename;
-    int headerdump;
-    int verbose;
-    int plain;
+    unsigned int headerdump;
+    unsigned int verbose;
+    unsigned int plain;
     char *alpha_filename;
-    int alpha_stdout;
+    bool alpha_stdout;
 } cmdline;
 
-
-static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdline_p);
 
 
 /*
@@ -85,6 +81,62 @@ parse_command_line(int argc, char ** argv,
  */
 int		visual, maplen;
 int		width, height;
+
+
+
+
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdlineP) {
+/*----------------------------------------------------------------------------
+   Note that many of the strings that this function returns in the
+   *cmdlineP structure are actually in the supplied argv array.  And
+   sometimes, one of these strings is actually just a suffix of an entry
+   in argv!
+-----------------------------------------------------------------------------*/
+    optEntry option_def[100];
+    optStruct3 opt;
+    unsigned int option_def_index;
+
+    unsigned int alphaoutSpec;
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3('h', "headerdump", OPT_FLAG,   
+            NULL,                      &cmdlineP->headerdump,     0);
+    OPTENT3('v', "verbose",    OPT_FLAG,   
+            NULL,                      &cmdlineP->verbose,        0);
+    OPTENT3('p', "plain",      OPT_FLAG,   
+            NULL,                      &cmdlineP->plain,          0);
+    OPTENT3(0,   "alphaout",   OPT_STRING, 
+            &cmdlineP->alpha_filename, &alphaoutSpec,             0);
+
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and all of *cmdlineP. */
+
+    if (!alphaoutSpec)
+        cmdlineP->alpha_filename = NULL;
+
+    if (argc - 1 == 0)
+        cmdlineP->input_filename = NULL;  /* he wants stdin */
+    else if (argc - 1 == 1) {
+        if (strcmp(argv[1], "-") == 0)
+            cmdlineP->input_filename = NULL;  /* he wants stdin */
+        else 
+            cmdlineP->input_filename = strdup(argv[1]);
+    } else 
+        pm_error("Too many arguments.  The only argument accepted "
+                 "is the input file specificaton");
+
+    if (cmdlineP->alpha_filename && 
+        strcmp(cmdlineP->alpha_filename, "-") == 0 )
+        cmdlineP->alpha_stdout = TRUE;
+    else 
+        cmdlineP->alpha_stdout = FALSE;
+}
+
+
+
+
 /*-----------------------------------------------------------------------------
  *                                                         Read the rle header.
  */
@@ -406,53 +458,3 @@ char **argv;
 
    return 0;
 }
-
-
-
-static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdline_p) {
-/*----------------------------------------------------------------------------
-   Note that many of the strings that this function returns in the
-   *cmdline_p structure are actually in the supplied argv array.  And
-   sometimes, one of these strings is actually just a suffix of an entry
-   in argv!
------------------------------------------------------------------------------*/
-    optStruct *option_def = malloc(100*sizeof(optStruct));
-        /* Instructions to OptParseOptions on how to parse our options.
-         */
-    unsigned int option_def_index;
-
-    option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY('h', "headerdump", OPT_FLAG,   &cmdline_p->headerdump,     0);
-    OPTENTRY('v', "verbose",    OPT_FLAG,   &cmdline_p->verbose,        0);
-    OPTENTRY('p', "plain",      OPT_FLAG,   &cmdline_p->plain,          0);
-    OPTENTRY(0,   "alphaout",   OPT_STRING, &cmdline_p->alpha_filename, 0);
-
-    /* Set the defaults */
-    cmdline_p->headerdump = 0;
-    cmdline_p->verbose = 0;
-    cmdline_p->plain = 0;
-    cmdline_p->alpha_filename = NULL;
-
-    optParseOptions(&argc, argv, option_def, 0);
-        /* Uses and sets argc, argv, and all of *cmdline_p. */
-
-    if (argc - 1 == 0)
-        cmdline_p->input_filename = NULL;  /* he wants stdin */
-    else if (argc - 1 == 1) {
-        if (strcmp(argv[1], "-") == 0)
-            cmdline_p->input_filename = NULL;  /* he wants stdin */
-        else 
-            cmdline_p->input_filename = strdup(argv[1]);
-    } else 
-        pm_error("Too many arguments.  The only argument accepted\n"
-                 "is the input file specificaton");
-
-    if (cmdline_p->alpha_filename && 
-        strcmp(cmdline_p->alpha_filename, "-") == 0 )
-        cmdline_p->alpha_stdout = 1;
-    else 
-        cmdline_p->alpha_stdout = 0;
-}
-

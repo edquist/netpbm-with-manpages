@@ -1,15 +1,7 @@
 /*===========================================================================*
- * mpeg.c								     *
- *									     *
- *	Procedures to generate the MPEG sequence			     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	GetMPEGStream							     *
- *	IncrementTCTime							     *
- *	SetStatFileName							     *
- *	SetGOPSize							     *
- *	PrintStartStats							     *
- *									     *
+ * mpeg.c
+ *
+ *  Procedures to generate the MPEG sequence
  *===========================================================================*/
 
 /*
@@ -42,10 +34,18 @@
 #include <time.h>
 #include <errno.h>
 #include <unistd.h>
+#include <assert.h>
+#ifdef MIPS
+#include <sys/types.h>
+#endif
+#include <sys/stat.h>
+
+#include "ppm.h"
+#include "nstring.h"
+
 #include "mtypes.h"
 #include "frames.h"
 #include "motion_search.h"
-#include "mpeg.h"
 #include "prototypes.h"
 #include "parallel.h"
 #include "param.h"
@@ -53,10 +53,10 @@
 #include "fsize.h"
 #include "mheaders.h"
 #include "rate.h"
-#ifdef MIPS
-#include <sys/types.h>
-#endif
-#include <sys/stat.h>
+#include "input.h"
+#include "frametype.h"
+#include "mpeg.h"
+
 
 /*===========*
  *  VERSION  *
@@ -69,53 +69,50 @@
  * CONSTANTS *
  *===========*/
 
-#define	FPS_30	0x5   /* from MPEG standard sect. 2.4.3.2 */
-#define ASPECT_1    0x1	/* aspect ratio, from MPEG standard sect. 2.4.3.2 */
+#define FPS_30  0x5   /* from MPEG standard sect. 2.4.3.2 */
+#define ASPECT_1    0x1 /* aspect ratio, from MPEG standard sect. 2.4.3.2 */
 
 
 /*==================*
  * STATIC VARIABLES *
  *==================*/
 
-static int32   diffTime;
-static int framesOutput;
-static int	    realStart, realEnd;
-static int	currentGOP;
-static int	    timeMask;
-static int	    numI, numP, numB;
+static unsigned int framesOutput;
+static int      realStart, realEnd;
+static int  currentGOP;
+static int      timeMask;
+static int      numI, numP, numB;
+static boolean  frameCountsUnknown;
 
 
 /*==================*
- * GLOBAL VARIABLES *	
+ * GLOBAL VARIABLES *   
  *==================*/
 
 /* important -- don't initialize anything here */
 /* must be re-initted anyway in GenMPEGStream */
 
 extern int  IOtime;
-extern boolean	resizeFrame;
+extern boolean  resizeFrame;
 extern int outputWidth, outputHeight;
-int	    gopSize = 100;  /* default */
-int32	    tc_hrs, tc_min, tc_sec, tc_pict, tc_extra;
-int	    totalFramesSent;
-int	    yuvWidth, yuvHeight;
-int	    realWidth, realHeight;
-char	    currentPath[MAXPATHLEN];
-char	    statFileName[256];
-char	    bitRateFileName[256];
-time_t	    timeStart, timeEnd;
-FILE	   *statFile;
-FILE	   *bitRateFile = NULL;
-char	   *framePattern;
-int	    framePatternLen;
-int	    referenceFrame;
-static int  framesRead;
-MpegFrame  *pastRefFrame;
-MpegFrame  *futureRefFrame;
-int	    frameRate = FPS_30;
-int	    frameRateRounded = 30;
-boolean	    frameRateInteger = TRUE;
-int	    aspectRatio = ASPECT_1;
+int     gopSize = 100;  /* default */
+int32       tc_hrs, tc_min, tc_sec, tc_pict, tc_extra;
+int     totalFramesSent;
+int     yuvWidth, yuvHeight;
+int     realWidth, realHeight;
+char        currentPath[MAXPATHLEN];
+char        statFileName[256];
+char        bitRateFileName[256];
+time_t      timeStart, timeEnd;
+FILE       *statFile;
+FILE       *bitRateFile = NULL;
+char       *framePattern;
+int     framePatternLen;
+int     referenceFrame;
+int     frameRate = FPS_30;
+int     frameRateRounded = 30;
+boolean     frameRateInteger = TRUE;
+int     aspectRatio = ASPECT_1;
 extern char userDataFileName[];
 extern int mult_seq_headers;
 
@@ -125,40 +122,155 @@ int32 bit_rate, buf_size;
  * INTERNAL PROCEDURE prototypes *
  *===============================*/
 
-static void	ShowRemainingTime _ANSI_ARGS_((void));
-static void	ComputeDHMSTime _ANSI_ARGS_((int32 someTime, char *timeText));
-static void	OpenBitRateFile _ANSI_ARGS_((void));
-static void	CloseBitRateFile _ANSI_ARGS_((void));
+static void ComputeDHMSTime _ANSI_ARGS_((int32 someTime, char *timeText));
+static void OpenBitRateFile _ANSI_ARGS_((void));
+static void CloseBitRateFile _ANSI_ARGS_((void));
 
 
-/*=====================*
- * EXPORTED PROCEDURES *
- *=====================*/
+static void
+ShowRemainingTime(boolean const childProcess) {
+/*----------------------------------------------------------------------------
+   Print out an estimate of the time left to encode
+-----------------------------------------------------------------------------*/
+
+    if (childProcess) {
+        /* nothing */;
+    } else if ( numI + numP + numB == 0 ) {
+        /* no time left */
+    } else if ( timeMask != 0 ) {   
+        /* haven't encoded all types yet */
+    } else {
+        static int  lastTime = 0;
+        float   total;
+        time_t  nowTime;
+        float   secondsPerFrame;
+        
+        time(&nowTime);
+        secondsPerFrame = (nowTime-timeStart)/(float)framesOutput;
+        total = secondsPerFrame*(float)(numI+numP+numB);
+
+        if ((quietTime >= 0) && (!realQuiet) && (!frameCountsUnknown) &&
+            ((lastTime < (int)total) || ((lastTime-(int)total) >= quietTime) ||
+             (lastTime == 0) || (quietTime == 0))) {
+            if (total > 270.0)
+                pm_message("ESTIMATED TIME OF COMPLETION:  %d minutes",
+                           ((int)total+30)/60);
+            else
+                pm_message("ESTIMATED TIME OF COMPLETION:  %d seconds",
+                           (int)total);
+        }
+        lastTime = (int)total;
+    }
+}
+
+
+
+static void
+initTCTime(unsigned int const firstFrameNumber) {
+
+    unsigned int frameNumber;
+    
+    tc_hrs = 0; tc_min = 0; tc_sec = 0; tc_pict = 0; tc_extra = 0;
+    for (frameNumber = 0; frameNumber < firstFrameNumber; ++frameNumber)
+        IncrementTCTime();
+}
+
+
+
+/*===========================================================================*
+ *
+ * IncrementTCTime
+ *
+ *  increment the tc time by one second (and update min, hrs if necessary)
+ *  also increments totalFramesSent
+ *
+ * RETURNS: nothing
+ *
+ * SIDE EFFECTS:    totalFramesSent, tc_pict, tc_sec, tc_min, tc_hrs, tc_extra
+ *
+ *===========================================================================*/
+void
+IncrementTCTime() {
+    /* if fps = an integer, then tc_extra = 0 and is ignored
+
+       otherwise, it is the number of extra 1/1001 frames we've passed by
+
+       so far; for example, if fps = 24000/1001, then 24 frames = 24024/24000
+       seconds = 1 second + 24/24000 seconds = 1 + 1/1000 seconds; similary,
+       if fps = 30000/1001, then 30 frames = 30030/30000 = 1 + 1/1000 seconds
+       and if fps = 60000/1001, then 60 frames = 1 + 1/1000 seconds
+
+       if fps = 24000/1001, then 1/1000 seconds = 24/1001 frames
+       if fps = 30000/1001, then 1/1000 seconds = 30/1001 frames
+       if fps = 60000/1001, then 1/1000 seconds = 60/1001 frames     
+     */
+
+    totalFramesSent++;
+    tc_pict++;
+    if ( tc_pict >= frameRateRounded ) {
+        tc_pict = 0;
+        tc_sec++;
+        if ( tc_sec == 60 ) {
+            tc_sec = 0;
+            tc_min++;
+            if ( tc_min == 60 ) {
+                tc_min = 0;
+                tc_hrs++;
+            }
+        }
+        if ( ! frameRateInteger ) {
+            tc_extra += frameRateRounded;
+            if ( tc_extra >= 1001 ) {   /* a frame's worth */
+                tc_pict++;
+                tc_extra -= 1001;
+            }
+        }
+    }
+}
+
+
+
+static void
+initializeRateControl(bool const wantUnderflowWarning,
+                      bool const wantOverflowWarning) {
+/*----------------------------------------------------------------------------
+   Initialize rate control
+-----------------------------------------------------------------------------*/
+    int32 const bitstreamMode = getRateMode();
+
+    if (bitstreamMode == FIXED_RATE) {
+        initRateControl(wantUnderflowWarning, wantOverflowWarning);
+        /*
+          SetFrameRate();
+        */
+    }
+}
+    
+
 
 /*===========================================================================*
  *
  * SetReferenceFrameType
  *
- *	set the reference frame type to be original or decoded
+ *  set the reference frame type to be original or decoded
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    referenceFrame
  *
  *===========================================================================*/
 void
-SetReferenceFrameType(const char * const type)
-{
-    if ( strcmp(type, "ORIGINAL") == 0 ) {
-	referenceFrame = ORIGINAL_FRAME;
-    } else if ( strcmp(type, "DECODED") == 0 ) {
-	referenceFrame = DECODED_FRAME;
-    } else {
-	fprintf(stderr, "ERROR:  Illegal reference frame type: '%s'\n",
-		type);
-	exit(1);
-    }
+SetReferenceFrameType(const char * const type) {
+
+    if (strcmp(type, "ORIGINAL") == 0)
+        referenceFrame = ORIGINAL_FRAME;
+    else if ( strcmp(type, "DECODED") == 0 )
+        referenceFrame = DECODED_FRAME;
+    else
+        pm_error("INTERNAL ERROR: Illegal reference frame type: '%s'", type);
 }
+
+
 
 void
 SetBitRateFileName(fileName)
@@ -168,330 +280,317 @@ SetBitRateFileName(fileName)
 }
 
 
-/*===========================================================================*
- *
- * ProcessRefFrame
- *
- *	process an I or P frame -- encode it, and process any B frames that
- *	we can now
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:    stuff appended to bb
- *
- *===========================================================================*/
-static void
-ProcessRefFrame(MpegFrame *  const frame, 
-                BitBucket *  const bb_arg,
-                int          const lastFrame,
-                const char * const outputFileName) {
 
-    MpegFrame *bFrame = NULL;
-    char    fileName[1024];
-    char    inputFileName[1024];
-    FILE    *fpointer = NULL;
-    boolean separateFiles;
-    int	    id;
-    time_t  tempTimeStart, tempTimeEnd;
-    BitBucket * bb;
-  
-    separateFiles = (bb_arg == NULL);
-  
-    if ( separateFiles && (frame->id >= realStart) &&
-         (frame->id <= realEnd) ) {
-        if ( remoteIO ) {
-            bb = Bitio_New(NULL);
-        } else {
-            sprintf(fileName, "%s.frame.%d", outputFileName, frame->id);
-            if ( (fpointer = fopen(fileName, "wb")) == NULL ) {
-                fprintf(stderr, "ERROR:  Could not open output file(1):  %s\n",
-                        fileName);
-                exit(1);
-            }
-      
-            bb = Bitio_New(fpointer);
-        }
-    } else
-        bb = bb_arg;
-  
-    /* nothing to do */
-    if ( frame->id < realStart ) {
-        return;
+
+static void
+finishFrameOutput(MpegFrame * const frameP,
+                  BitBucket * const bbP,
+                  boolean     const separateFiles,
+                  int         const referenceFrame,
+                  boolean     const childProcess,
+                  boolean     const remoteIO) {
+
+    if ((referenceFrame == DECODED_FRAME) && 
+        childProcess && NonLocalRefFrame(frameP->id)) {
+        if (remoteIO)
+            SendDecodedFrame(frameP);
+        else
+            WriteDecodedFrame(frameP);
+            
+        NotifyDecodeServerReady(frameP->id);
     }
-  
-    /* first, output this frame */
-    if ( frame->type == TYPE_IFRAME ) {
+    
+    if (separateFiles) {
+        if (remoteIO)
+            SendRemoteFrame(frameP->id, bbP);
+        else {
+            Bitio_Flush(bbP);
+            Bitio_Close(bbP);
+        }
+    }
+}
+
+    
+
+
+static void
+outputIFrame(MpegFrame * const frameP,
+             BitBucket * const bb,
+             int         const realStart,
+             int         const realEnd,
+             MpegFrame * const pastRefFrameP,
+             boolean     const separateFiles) {
       
-#ifdef BLEAH
-        fprintf(stdout, "I-frame %d, currentGOP = %d\n",
-                frame->id, currentGOP);
-        fflush(stdout);
-#endif
-      
-        /* only start a new GOP with I */
-        /* don't start GOP if only doing frames */
-        if ( (! separateFiles) && (currentGOP >= gopSize) ) {
-            int closed;
-            static int num_gop = 0;
-	
-            /* first, check to see if closed GOP */
-            if ( totalFramesSent == frame->id || pastRefFrame == NULL) {
-                closed = 1;
-            } else {
-                closed = 0;
-            }
-	
-            /* new GOP */
-            if (num_gop != 0 && mult_seq_headers && 
-                num_gop % mult_seq_headers == 0) {
-                if (! realQuiet) {
-                    fprintf(stdout, 
-                            "Creating new Sequence before GOP %d\n", num_gop);
-                    fflush(stdout);
-                }
-	  
-                Mhead_GenSequenceHeader(
-                    bb, Fsize_x, Fsize_y,
-                    /* pratio */    aspectRatio,
-                    /* pict_rate */ frameRate, /* bit_rate */ bit_rate,
-                    /* buf_size */  buf_size,  /* c_param_flag */ 1,
-                    /* iq_matrix */ customQtable, 
-                    /* niq_matrix */ customNIQtable,
-                    /* ext_data */ NULL,  /* ext_data_size */ 0,
-                    /* user_data */ NULL, /* user_data_size */ 0);
-            }
-	
-            if (! realQuiet) {
+    /* only start a new GOP with I */
+    /* don't start GOP if only doing frames */
+    if ((!separateFiles) && (currentGOP >= gopSize)) {
+        boolean const closed = 
+            (totalFramesSent == frameP->id || pastRefFrameP == NULL);
+
+        static int num_gop = 0;
+    
+        /* first, check to see if closed GOP */
+    
+        /* new GOP */
+        if (num_gop != 0 && mult_seq_headers && 
+            num_gop % mult_seq_headers == 0) {
+            if (!realQuiet) {
                 fprintf(stdout, 
-                        "Creating new GOP (closed = %c) before frame %d\n",
-                        "FT"[closed], frame->id);
+                        "Creating new Sequence before GOP %d\n", num_gop);
                 fflush(stdout);
             }
-	
-            num_gop++;
-            Mhead_GenGOPHeader(bb,	/* drop_frame_flag */ 0,
-                               tc_hrs, tc_min, tc_sec, tc_pict,
-                               closed, /* broken_link */ 0,
-                               /* ext_data */ NULL, /* ext_data_size */ 0,
-                               /* user_data */ NULL, /* user_data_size */ 0);
-            currentGOP -= gopSize;
-            if (pastRefFrame == NULL) {
-                SetGOPStartTime(0);
-            } else {
-                SetGOPStartTime(pastRefFrame->id+1);
-            }
+      
+            Mhead_GenSequenceHeader(
+                bb, Fsize_x, Fsize_y,
+                /* pratio */    aspectRatio,
+                /* pict_rate */ frameRate, /* bit_rate */ bit_rate,
+                /* buf_size */  buf_size,  /* c_param_flag */ 1,
+                /* iq_matrix */ customQtable, 
+                /* niq_matrix */ customNIQtable,
+                /* ext_data */ NULL,  /* ext_data_size */ 0,
+                /* user_data */ NULL, /* user_data_size */ 0);
         }
+    
+        if (!realQuiet)
+            pm_message("Creating new GOP (closed = %s) before frame %d\n",
+                       closed ? "YES" : "NO", frameP->id);
+    
+        ++num_gop;
+        Mhead_GenGOPHeader(bb,  /* drop_frame_flag */ 0,
+                           tc_hrs, tc_min, tc_sec, tc_pict,
+                           closed, /* broken_link */ 0,
+                           /* ext_data */ NULL, /* ext_data_size */ 0,
+                           /* user_data */ NULL, /* user_data_size */ 0);
+        currentGOP -= gopSize;
+        if (pastRefFrameP == NULL)
+            SetGOPStartTime(0);
+        else
+            SetGOPStartTime(pastRefFrameP->id+1);
+    }
       
-        if ( (frame->id >= realStart) && (frame->id <= realEnd) ) {
-            GenIFrame(bb, frame);
-	
-            framesOutput++;
-	
-            if ( separateFiles ) {
-                if ( remoteIO ) {
-                    SendRemoteFrame(frame->id, bb);
-                } else {
-                    Bitio_Flush(bb);
-                    fclose(fpointer);
-                }
-            }
-        }
+    if ((frameP->id >= realStart) && (frameP->id <= realEnd))
+        GenIFrame(bb, frameP);
       
-        numI--;
-        timeMask &= 0x6;
+    numI--;
+    timeMask &= 0x6;
       
-        currentGOP++;
-        IncrementTCTime();
+    currentGOP++;
+    IncrementTCTime();
+}
+
+
+
+static void
+outputPFrame(MpegFrame * const frameP,
+             BitBucket * const bbP,
+             int         const realStart,
+             int         const realEnd,
+             MpegFrame * const pastRefFrameP) {
+
+    if ((frameP->id >= realStart) && (frameP->id <= realEnd))
+        GenPFrame(bbP, frameP, pastRefFrameP);
+
+    numP--;
+    timeMask &= 0x5;
+    
+    currentGOP++;
+    IncrementTCTime();
+}
+
+
+
+static BitBucket *
+bitioNew(const char * const outputFileName,
+         unsigned int const frameNumber,
+         boolean      const remoteIO) {
+
+    BitBucket * bbP;
+
+    if (remoteIO)
+        bbP = Bitio_New(NULL);
+    else {
+        const char * fileName;
+
+        asprintfN(&fileName, "%s.frame.%d", outputFileName, frameNumber);
+
+        bbP = Bitio_New_Filename(fileName);
+
+        strfree(fileName);
+    }
+    return bbP;
+}
+
+
+
+static void
+getBFrame(int                  const frameNum,
+          struct inputSource * const inputSourceP,
+          MpegFrame *          const pastRefFrameP,
+          boolean              const childProcess,
+          boolean              const remoteIO,
+          MpegFrame **         const bFramePP,
+          int *                const IOtimeP,
+          unsigned int *       const framesReadP) {
+/*----------------------------------------------------------------------------
+   Get Frame 'frameNum', which is a B frame related to previous reference
+   frame 'pastRefFrameP'.  Return it as *bFramePP.
+
+   We have various ways of getting the frame, corresponding to the
+   multitude of modes in which Ppmtompeg works.
+-----------------------------------------------------------------------------*/
+    if (!inputSourceP->stdinUsed) {
+        time_t tempTimeStart, tempTimeEnd;
+        MpegFrame * bFrameP;
+
+        bFrameP = Frame_New(frameNum, 'b');
+
+        time(&tempTimeStart);
+
+        ReadNthFrame(inputSourceP, frameNum, remoteIO, childProcess,
+                     separateConversion, slaveConversion, inputConversion,
+                     bFrameP);
+
+        time(&tempTimeEnd);
+        *IOtimeP += (tempTimeEnd-tempTimeStart);
+
+        ++(*framesReadP);
+        *bFramePP = bFrameP;
     } else {
-        if ( (frame->id >= realStart) && (frame->id <= realEnd) ) {
-            GenPFrame(bb, frame, pastRefFrame);
-	
-            framesOutput++;
-	
-            if ( separateFiles ) {
-                if ( remoteIO ) {
-                    SendRemoteFrame(frame->id, bb);
-                } else {
-                    Bitio_Flush(bb);
-                    fclose(fpointer);
-                }
+        /* As the frame input is serial, we can't read the B frame now.
+           Rather, Caller has already read it and chained it to 
+           the previous reference frame.  So we get that copy now.
+        */
+        *bFramePP = pastRefFrameP->next;
+        pastRefFrameP->next = (*bFramePP)->next;  /* unlink from list */
+    }
+}
+
+
+
+static void
+processBFrames(MpegFrame *          const pastRefFrameP,
+               MpegFrame *          const futureRefFrameP,
+               int                  const realStart,
+               int                  const realEnd,
+               struct inputSource * const inputSourceP,
+               boolean              const remoteIo,
+               boolean              const childProcess,
+               int *                const IOtimeP,
+               BitBucket *          const wholeStreamBbP,
+               const char *         const outputFileName,
+               unsigned int *       const framesReadP,
+               unsigned int *       const framesOutputP,
+               int *                const currentGopP) {
+/*----------------------------------------------------------------------------
+   Process the B frames that go between 'pastRefFrameP' and
+   'futureRefFrame' in the movie (but go after 'futureRefFrameP' in the
+   MPEG stream, so reader doesn't have to read ahead).
+
+   Remember that a B frame is one which is described by data in the
+   MPEG stream that describes the frame with respect to a frame somewhere
+   before it, and a frame somewhere after it (i.e. reference frames).
+
+   But do only those B frames whose frame numbers are within the range
+   'realStart' through 'realEnd'.
+-----------------------------------------------------------------------------*/
+    boolean const separateFiles = (wholeStreamBbP == NULL);
+    unsigned int const firstBFrameNum = pastRefFrameP->id + 1;
+
+    int frameNum;
+
+    assert(pastRefFrameP != NULL);
+    assert(futureRefFrameP != NULL);
+    
+    for (frameNum = MAX(realStart, firstBFrameNum); 
+         frameNum < MIN(realEnd, futureRefFrameP->id); 
+         ++frameNum) {
+
+        MpegFrame * bFrame;
+        BitBucket * bbP;
+
+        getBFrame(frameNum, inputSourceP, pastRefFrameP, childProcess, 
+                  remoteIO,
+                  &bFrame, IOtimeP, framesReadP);
+
+        if (separateFiles)
+            bbP = bitioNew(outputFileName, bFrame->id, remoteIO);
+        else
+            bbP = wholeStreamBbP;
+
+        GenBFrame(bbP, bFrame, pastRefFrameP, futureRefFrameP);
+        ++(*framesOutputP);
+
+        if (separateFiles) {
+            if (remoteIO)
+                SendRemoteFrame(bFrame->id, bbP);
+            else {
+                Bitio_Flush(bbP);
+                Bitio_Close(bbP);
             }
         }
-    
-        numP--;
-        timeMask &= 0x5;
-        ShowRemainingTime();
-    
-        currentGOP++;
+
+        /* free this B frame right away */
+        Frame_Free(bFrame);
+
+        numB--;
+        timeMask &= 0x3;
+        ShowRemainingTime(childProcess);
+
+        ++(*currentGopP);
         IncrementTCTime();
     }
+}
+
+
+
+static void
+processRefFrame(MpegFrame *    const frameP, 
+                BitBucket *    const bb_arg,
+                int            const lastFrame,
+                int            const realStart,
+                int            const realEnd,
+                MpegFrame *    const pastRefFrameP,
+                boolean        const childProcess,
+                const char *   const outputFileName,
+                unsigned int * const framesReadP,
+                unsigned int * const framesOutputP) {
+/*----------------------------------------------------------------------------
+   Process an I or P frame.  Encode and output it.
+
+   But only if its frame number is within the range 'realStart'
+   through 'realEnd'.
+-----------------------------------------------------------------------------*/
+    if (frameP->id >= realStart && frameP->id <= realEnd) {
+        boolean separateFiles;
+        BitBucket * bb;
   
-    /* now, output B-frames */
-    if ( pastRefFrame != NULL ) {
-        for ( id = pastRefFrame->id+1; id < futureRefFrame->id; id++ ) {
-            if ( ! ((id >= realStart) && (id <= realEnd)) )
-                continue;
-	
-            if ( ! stdinUsed ) {
-                bFrame = Frame_New(id, 'b');
-	  
-                time(&tempTimeStart);
-	  
-                /* read B frame, output it */
-                if ( remoteIO ) {
-                    GetRemoteFrame(bFrame, bFrame->id);
-                } else {
-                    GetNthInputFileName(inputFileName, id);
-                    if ( childProcess && separateConversion ) {
-                        ReadFrame(bFrame, inputFileName, slaveConversion, 
-                                  TRUE);
-                    } else {
-                        ReadFrame(bFrame, inputFileName, inputConversion, 
-                                  TRUE);
-                    }
-                }
-	  
-                time(&tempTimeEnd);
-                IOtime += (tempTimeEnd-tempTimeStart);
-	  
-                framesRead++;
-            } else {
-	  
-                /* retrieve and remove B-frame from queue set up in 
-                 * GenMPEGStream 
-                 */
-                bFrame = pastRefFrame->next;
-                pastRefFrame->next = bFrame->next;
-            }
-	
-	
-            if ( separateFiles ) {
-                if ( remoteIO ) {
-                    bb = Bitio_New(NULL);
-                } else {
-                    sprintf(fileName, "%s.frame.%d", outputFileName, 
-                            bFrame->id);
-                    if ( (fpointer = fopen(fileName, "wb")) == NULL ) {
-                        fprintf(stderr, 
-                                "ERROR:  Could not open output file(2):  %s\n",
-                                fileName);
-                        exit(1);
-                    }
-                    bb = Bitio_New(fpointer);
-                }
-            }
-	
-            GenBFrame(bb, bFrame, pastRefFrame, futureRefFrame);
-            framesOutput++;
-	
-            if ( separateFiles ) {
-                if ( remoteIO ) {
-                    SendRemoteFrame(bFrame->id, bb);
-                } else {
-                    Bitio_Flush(bb);
-                    fclose(fpointer);
-                }
-            }
-	
-            /* free this B frame right away */
-            Frame_Free(bFrame);
-	
-            numB--;
-            timeMask &= 0x3;
-            ShowRemainingTime();
-	
-            currentGOP++;
-            IncrementTCTime();
-        }
-    } else {
-        /* SRS replicated code */
-        for ( id = 0; id < futureRefFrame->id; id++ ) {
-            if ( ! ((id >= realStart) && (id <= realEnd)) )
-                continue;
-
-            if ( ! stdinUsed ) {
-                bFrame = Frame_New(id, 'b');
-
-                time(&tempTimeStart);
-
-                /* read B frame, output it */
-                if ( remoteIO ) {
-                    GetRemoteFrame(bFrame, bFrame->id);
-                } else {
-                    GetNthInputFileName(inputFileName, id);
-                    if ( childProcess && separateConversion ) {
-                        ReadFrame(bFrame, inputFileName, slaveConversion, 
-                                  TRUE);
-                    } else {
-                        ReadFrame(bFrame, inputFileName, inputConversion, 
-                                  TRUE);
-                    }
-                }
-
-                time(&tempTimeEnd);
-                IOtime += (tempTimeEnd-tempTimeStart);
-
-                framesRead++;
-            } else {
-	    
-                /* retrieve and remove B-frame from queue set up in 
-                 * GenMPEGStream 
-                 */
-                printf("Yow, I doubt this works!\n");
-                bFrame = pastRefFrame->next;
-                pastRefFrame->next = bFrame->next;
-            }
-
-
-            if ( separateFiles ) {
-                if ( remoteIO ) {
-                    bb = Bitio_New(NULL);
-                } else {
-                    sprintf(fileName, "%s.frame.%d", outputFileName, 
-                            bFrame->id);
-                    if ( (fpointer = fopen(fileName, "wb")) == NULL ) {
-                        fprintf(stderr, 
-                                "ERROR:  Could not open output file(2):  %s\n",
-                                fileName);
-                        exit(1);
-                    }
-                    bb = Bitio_New(fpointer);
-                }
-            }
-
-            GenBFrame(bb, bFrame, (MpegFrame *)NULL, futureRefFrame);
-            framesOutput++;
-
-            if ( separateFiles ) {
-                if ( remoteIO ) {
-                    SendRemoteFrame(bFrame->id, bb);
-                } else {
-                    Bitio_Flush(bb);
-                    fclose(fpointer);
-                }
-            }
-
-            /* free this B frame right away */
-            Frame_Free(bFrame);
-
-            numB--;
-            timeMask &= 0x3;
-            ShowRemainingTime();
-
-            currentGOP++;
-            IncrementTCTime();
-        }
-    
+        separateFiles = (bb_arg == NULL);
+  
+        if ( separateFiles )
+            bb = bitioNew(outputFileName, frameP->id, remoteIO);
+        else
+            bb = bb_arg;
+  
+        /* first, output this reference frame */
+        switch (frameP->type) {
+        case TYPE_IFRAME:
+            outputIFrame(frameP, bb, realStart, realEnd, pastRefFrameP, 
+                         separateFiles);
+            break;
+        case TYPE_PFRAME:
+            outputPFrame(frameP, bb, realStart, realEnd, pastRefFrameP);
+            ShowRemainingTime(childProcess);
+            break;
+        default:
+            pm_error("INTERNAL ERROR: non-reference frame passed to "
+                     "ProcessRefFrame()");
+        }  
+        
+        ++(*framesOutputP);
+        
+        finishFrameOutput(frameP, bb, separateFiles, referenceFrame,
+                          childProcess, remoteIO);
     }
-  
-    /* now free previous frame, if there was one */
-    if ( pastRefFrame != NULL ) {
-        Frame_Free(pastRefFrame);
-    }
-  
-    /* note, we may still not free last frame if lastFrame is incorrect
-     * (if the last frames are B frames, they aren't output!)
-     */
 }
 
 
@@ -503,7 +602,8 @@ countFrames(unsigned int const firstFrame,
             int *        const numIP,
             int *        const numPP,
             int *        const numBP,
-            int *        const timeMaskP) {
+            int *        const timeMaskP,
+            boolean *    const frameCountsUnknownP) {
 /*----------------------------------------------------------------------------
   Count number of I, P, and B frames
 -----------------------------------------------------------------------------*/
@@ -514,6 +614,7 @@ countFrames(unsigned int const firstFrame,
     timeMask = 0;
     if (stdinUsed) {
         numI = numP = numB = MAXINT/4;
+        *frameCountsUnknownP = TRUE;
     } else {
         unsigned int i;
         for (i = firstFrame; i <= lastFrame; ++i) {
@@ -522,29 +623,328 @@ countFrames(unsigned int const firstFrame,
             case 'i':        numI++;            timeMask |= 0x1;    break;
             case 'p':        numP++;            timeMask |= 0x2;    break;
             case 'b':        numB++;            timeMask |= 0x4;    break;
+            }
         }
-      }
+        *frameCountsUnknownP = FALSE;
     }
 
     *numIP     = numI;
     *numPP     = numP;
     *numBP     = numB;
     *timeMaskP = timeMask;
+    *frameCountsUnknownP = frameCountsUnknown;
+}
+
+
+
+static void
+readAndSaveFrame(struct inputSource * const inputSourceP,
+                 unsigned int         const frameNumber,
+                 char                 const frameType,
+                 const char *         const inputConversion,
+                 MpegFrame *          const pastRefFrameP,
+                 unsigned int *       const framesReadP,
+                 int *                const ioTimeP) {
+/*----------------------------------------------------------------------------
+   Read the next frame from Standard Input and add it to the linked list
+   at *pastRefFrameP.  Assume it is Frame Number 'frameNumber' and is of
+   type 'frameType'.
+   
+   Add the time it took to read it, in seconds, to *iotimeP.
+-----------------------------------------------------------------------------*/
+
+    /* This really should be part of ReadNthFrame.  The frame should be chained
+       to the input object, not the past reference frame.
+    */
+       
+    MpegFrame * p;
+    MpegFrame * frameP;
+    time_t ioTimeStart, ioTimeEnd;
+    
+    time(&ioTimeStart);
+
+    frameP = Frame_New(frameNumber, frameType);
+    ReadFrame(frameP, inputSourceP, frameNumber, inputConversion);
+    
+    ++(*framesReadP);
+    
+    time(&ioTimeEnd);
+    *ioTimeP += (ioTimeEnd - ioTimeStart);
+
+    /* Add the B frame to the end of the queue of B-frames 
+       for later encoding.
+    */
+    assert(pastRefFrameP != NULL);
+    
+    p = pastRefFrameP;
+    while (p->next != NULL)
+        p = p->next;
+    p->next = frameP;
+}
+
+
+
+static void
+doFirstFrameStuff(enum frameContext const context,
+                  const char *      const userDataFileName,
+                  BitBucket *       const bb,
+                  int               const fsize_x,
+                  int               const fsize_y,
+                  int               const aspectRatio,
+                  int               const frameRate,
+                  int32             const qtable[],
+                  int32             const niqtable[],
+                  unsigned int *    const inputFrameBitsP) {
+/*----------------------------------------------------------------------------
+   Do stuff we have to do after reading the first frame in a sequence
+   of frames requested of GenMPEGStream().
+-----------------------------------------------------------------------------*/
+    *inputFrameBitsP = 24*Fsize_x*Fsize_y;
+    SetBlocksPerSlice();
+          
+    if (context == CONTEXT_WHOLESTREAM) {
+        int32 const bitstreamMode = getRateMode();
+        char * userData;
+        unsigned int userDataSize;
+
+        assert(bb != NULL);
+
+        DBG_PRINT(("Generating sequence header\n"));
+        if (bitstreamMode == FIXED_RATE) {
+            bit_rate = getBitRate();
+            buf_size = getBufferSize();
+        } else {
+            bit_rate = -1;
+            buf_size = -1;
+        }
+        
+        if (strlen(userDataFileName) != 0) {
+            struct stat statbuf;
+            FILE *fp;
+          
+            stat(userDataFileName,&statbuf);
+            userDataSize = statbuf.st_size;
+            userData = malloc(userDataSize);
+            fp = fopen(userDataFileName,"rb");
+            if (fp == NULL) {
+                pm_message("Could not open userdata file '%s'.",
+                           userDataFileName);
+                userData = NULL;
+                userDataSize = 0;
+            } else {
+                size_t bytesRead;
+
+                bytesRead = fread(userData,1,userDataSize,fp);
+                if (bytesRead != userDataSize) {
+                    pm_message("Could not read %d bytes from "
+                               "userdata file '%s'.",
+                               userDataSize,userDataFileName);
+                    userData = NULL;
+                    userDataSize = 0;
+                }
+            }
+        } else { /* Put in our UserData Header */
+            const char * userDataString;
+            time_t now;
+                    
+            time(&now);
+            asprintfN(&userDataString,"MPEG stream encoded by UCB Encoder "
+                      "(mpeg_encode) v%s on %s.",
+                      VERSION, ctime(&now));
+            userData = strdup(userDataString);
+            userDataSize = strlen(userData);
+            strfree(userDataString);
+        }
+        Mhead_GenSequenceHeader(bb, Fsize_x, Fsize_y,
+                                /* pratio */ aspectRatio,
+                                /* pict_rate */ frameRate, 
+                                /* bit_rate */ bit_rate,
+                                /* buf_size */ buf_size,
+                                /*c_param_flag */ 1,
+                                /* iq_matrix */ qtable, 
+                                /* niq_matrix */ niqtable,
+                                /* ext_data */ NULL,
+                                /* ext_data_size */ 0,
+                                /* user_data */ (uint8*) userData,
+                                /* user_data_size */ userDataSize);
+    }
+}
+
+
+
+static void
+getPreviousFrame(unsigned int         const frameStart,
+                 int                  const referenceFrame,
+                 struct inputSource * const inputSourceP,
+                 boolean              const childProcess,
+                 const char *         const slaveConversion,
+                 const char *         const inputConversion,
+                 MpegFrame **         const framePP,
+                 unsigned int *       const framesReadP,
+                 int *                const ioTimeP) {
+
+    MpegFrame * frameP;
+    time_t ioTimeStart, ioTimeEnd;
+
+    /* can't find the previous frame interactively */
+    if (inputSourceP->stdinUsed)
+        pm_error("Cannot encode GOP from stdin when "
+                 "first frame is a B-frame.");
+
+    if (frameStart < 1)
+        pm_error("Cannot encode GOP when first frame is a B-frame "
+                 "and is not preceded by anything.");
+
+    /* need to load in previous frame; call it an I frame */
+    frameP = Frame_New(frameStart-1, 'i');
+
+    time(&ioTimeStart);
+
+    if ((referenceFrame == DECODED_FRAME) && childProcess) {
+        WaitForDecodedFrame(frameStart);
+
+        if (remoteIO)
+            GetRemoteDecodedRefFrame(frameP, frameStart - 1);
+        else
+            ReadDecodedRefFrame(frameP, frameStart - 1);
+    } else
+        ReadNthFrame(inputSourceP, frameStart - 1, remoteIO, childProcess,
+                     separateConversion, slaveConversion, inputConversion,
+                     frameP);
+            
+    ++(*framesReadP);
+    
+    time(&ioTimeEnd);
+    *ioTimeP += (ioTimeEnd-ioTimeStart);
+
+    *framePP = frameP;
+}
+
+
+
+static void
+computeFrameRange(unsigned int         const frameStart,
+                  unsigned int         const frameEnd,
+                  enum frameContext    const context, 
+                  struct inputSource * const inputSourceP,
+                  unsigned int *       const firstFrameP,
+                  unsigned int *       const lastFrameP) {
+
+    switch (context) {
+    case CONTEXT_GOP:
+        *firstFrameP = frameStart;
+        *lastFrameP  = frameEnd;
+        break;
+    case CONTEXT_JUSTFRAMES: {
+        /* if first frame is P or B, need to read in P or I frame before it */
+        if (FType_Type(frameStart) != 'i') {
+            /* can't find the previous frame interactively */
+            if (inputSourceP->stdinUsed)
+                pm_error("Cannot encode frames from Standard Input "
+                         "when first frame is not an I-frame.");
+
+            *firstFrameP = FType_PastRef(frameStart);
+        } else
+            *firstFrameP = frameStart;
+
+        /* if last frame is B, need to read in P or I frame after it */
+        if ((FType_Type(frameEnd) == 'b') && 
+            (frameEnd != inputSourceP->numInputFiles-1)) {
+            /* can't find the next reference frame interactively */
+            if (inputSourceP->stdinUsed)
+                pm_error("Cannot encode frames from Standard Input "
+                         "when last frame is a B-frame.");
+            
+            *lastFrameP = FType_FutureRef(frameEnd);
+        } else
+            *lastFrameP = frameEnd;
+    }
+    break;
+    case CONTEXT_WHOLESTREAM:
+        *firstFrameP = frameStart;
+        *lastFrameP  = frameEnd;
+    }
+}
+
+
+
+static void
+getFrame(MpegFrame **         const framePP,
+         struct inputSource * const inputSourceP,
+         unsigned int         const frameNumber,
+         char                 const frameType,
+         unsigned int         const realStart,
+         unsigned int         const realEnd,
+         int                  const referenceFrame,
+         boolean              const childProcess,
+         boolean              const remoteIo,
+         boolean              const separateConversion,
+         const char *         const slaveConversion,
+         const char *         const inputConversion,
+         unsigned int *       const framesReadP,
+         int *                const ioTimeP) {
+
+    time_t ioTimeStart, ioTimeEnd;
+    MpegFrame * frameP;
+    
+    time(&ioTimeStart);
+
+    frameP = Frame_New(frameNumber, frameType);
+            
+    if ((referenceFrame == DECODED_FRAME) &&
+        ((frameNumber < realStart) || (frameNumber > realEnd)) ) {
+        WaitForDecodedFrame(frameNumber);
+
+        if (remoteIo)
+            GetRemoteDecodedRefFrame(frameP, frameNumber);
+        else
+            ReadDecodedRefFrame(frameP, frameNumber);
+    } else
+        ReadNthFrame(inputSourceP, frameNumber, remoteIO, childProcess,
+                     separateConversion, slaveConversion, inputConversion,
+                     frameP);
+            
+    ++(*framesReadP);
+            
+    time(&ioTimeEnd);
+    *ioTimeP += (ioTimeEnd - ioTimeStart);
+
+    *framePP = frameP;
+}
+
+
+
+static void
+handleBitRate(unsigned int const realEnd,
+              unsigned int const numBits,
+              boolean      const childProcess,
+              boolean      const showBitRatePerFrame) {
+
+    extern void PrintItoIBitRate (int numBits, int frameNum);
+
+    if (FType_Type(realEnd) != 'i')
+        PrintItoIBitRate(numBits, realEnd+1);
+
+    if ((!childProcess) && showBitRatePerFrame)
+        CloseBitRateFile();
 }
 
 
 
 void
-GenMPEGStream(enum frameContext const context, 
-              unsigned int      const frameStart, 
-              unsigned int      const frameEnd, 
-              int32                   qtable[], 
-              int32                   niqtable[], 
-              unsigned int      const numFrames,
-              FILE *            const ofp, 
-              const char *      const outputFileName,
-              unsigned int *    const inputFrameBitsP,
-              unsigned int *    const totalBitsP) {
+GenMPEGStream(struct inputSource * const inputSourceP,
+              enum frameContext    const context, 
+              unsigned int         const frameStart, 
+              unsigned int         const frameEnd, 
+              int32                const qtable[], 
+              int32                const niqtable[], 
+              bool                 const childProcess,
+              FILE *               const ofp, 
+              const char *         const outputFileName,
+              bool                 const wantVbvUnderflowWarning,
+              bool                 const wantVbvOverflowWarning,
+              unsigned int *       const inputFrameBitsP,
+              unsigned int *       const totalBitsP) {
 /*----------------------------------------------------------------------------
    Encode a bunch of frames into an MPEG sequence stream or a part thereof.
 
@@ -558,29 +958,30 @@ GenMPEGStream(enum frameContext const context,
                            frames -- a sequence of whole GOPS, with stream
                            header/trailer stuff as well.
 -----------------------------------------------------------------------------*/
-    extern void        PrintItoIBitRate (int numBits, int frameNum);
     BitBucket *bb;
-    int i;
+    unsigned int frameNumber;
     char frameType;
-    MpegFrame        *frame = NULL;
-    MpegFrame *tempFrame;
-    char    inputFileName[1024];
-    time_t  tempTimeStart, tempTimeEnd;
-    boolean firstFrameDone = FALSE;
+    boolean firstFrameDone;
     int numBits;
-    int32 bitstreamMode, res;
     unsigned int firstFrame, lastFrame;
-        /* Frame numbers of the first and last frames we look at.  This
-           could be more than the the frames we actually encode because
-           we may need context.
+    /* Frame numbers of the first and last frames we look at.  This
+       could be more than the the frames we actually encode because
+       we may need context (i.e. to encode a B frame, we need the subsequent
+       I or P frame).
+    */
+    unsigned int framesRead;
+        /* Number of frames we have read; for statistical purposes */
+    MpegFrame * pastRefFrameP;
+        /* The frame that will be the past reference frame for the next
+           B or P frame that we put into the stream
         */
-
-    if (frameEnd + 1 > numFrames)
+    if (frameEnd + 1 > inputSourceP->numInputFiles)
         pm_error("Last frame (number %u) is beyond the end of the stream "
-                 "(%u frames)", frameEnd, numFrames);
+                 "(%u frames)", frameEnd, inputSourceP->numInputFiles);
 
     if (context == CONTEXT_WHOLESTREAM &&
-        (!stdinUsed) && (FType_Type(numFrames-1) == 'b'))
+        (!inputSourceP->stdinUsed) && 
+        (FType_Type(inputSourceP->numInputFiles-1) == 'b'))
         pm_message("WARNING:  "
                    "One or more B-frames at end will not be encoded.  "
                    "See FORCE_ENCODE_LAST_FRAME parameter file statement.");
@@ -605,268 +1006,94 @@ GenMPEGStream(enum frameContext const context,
     realStart = frameStart;
     realEnd   = frameEnd;
 
-    switch (context) {
-    case CONTEXT_GOP: {
-        firstFrame = frameStart;
-        lastFrame  = frameEnd;
+    computeFrameRange(frameStart, frameEnd, context, inputSourceP,
+                      &firstFrame, &lastFrame);
 
-        if (FType_Type(frameStart) == 'b') {
-            /* can't find the previous frame interactively */
-            if (stdinUsed)
-                pm_error("Cannot encode GOP from stdin when "
-                         "first frame is a B-frame.");
+    if (context == CONTEXT_GOP && FType_Type(frameStart) == 'b')
+        getPreviousFrame(frameStart, referenceFrame, inputSourceP,
+                         childProcess, slaveConversion, inputConversion,
+                         &pastRefFrameP, &framesRead, &IOtime);
+    else
+        pastRefFrameP = NULL;
 
-            if (frameStart < 1)
-                pm_error("Cannot encode GOP when first frame is a B-frame "
-                         "and is not preceded by anything.");
+    countFrames(firstFrame, lastFrame, inputSourceP->stdinUsed,
+                &numI, &numP, &numB, &timeMask, &frameCountsUnknown);
 
-            /* need to load in previous frame; call it an I frame */
-            frame = Frame_New(frameStart-1, 'i');
-
-            time(&tempTimeStart);
-
-            if ((referenceFrame == DECODED_FRAME) && childProcess) {
-                WaitForDecodedFrame(frameStart);
-
-                if (remoteIO)
-                    GetRemoteDecodedRefFrame(frame, frameStart - 1);
-                else
-                    ReadDecodedRefFrame(frame, frameStart - 1);
-            } else {
-                if (remoteIO)
-                    GetRemoteFrame(frame, frameStart - 1);
-                else {
-                    GetNthInputFileName(inputFileName, frameStart - 1);
-
-                    if (childProcess && separateConversion)
-                        ReadFrame(frame, inputFileName, slaveConversion, TRUE);
-                    else
-                        ReadFrame(frame, inputFileName, inputConversion, TRUE);
-                }
-            }
-            
-            ++framesRead;
-
-            time(&tempTimeEnd);
-            IOtime += (tempTimeEnd-tempTimeStart);
-        }
-    } 
-    case CONTEXT_JUSTFRAMES: {
-        /* if first frame is P or B, need to read in P or I frame before it */
-        if (FType_Type(frameStart) != 'i') {
-            /* can't find the previous frame interactively */
-            if (stdinUsed)
-                pm_error("Cannot encode frames from Standard Input "
-                         "when first frame is not an I-frame.");
-
-            firstFrame = FType_PastRef(firstFrame);
-        } else
-            firstFrame = frameStart;
-
-        /* if last frame is B, need to read in P or I frame after it */
-        if ((FType_Type(frameEnd) == 'b') && (frameEnd != numFrames-1)) {
-            /* can't find the next reference frame interactively */
-            if (stdinUsed)
-                pm_error("Cannot encode frames from Standard Input "
-                         "when last frame is a B-frame.");
-
-            lastFrame = MIN(numFrames - 1, FType_FutureRef(frameEnd));
-        } else
-            lastFrame = frameEnd;
-    }
-    case CONTEXT_WHOLESTREAM: {
-        firstFrame = frameStart;
-        lastFrame  = frameEnd;
-    }
-    }
-    countFrames(firstFrame, lastFrame, stdinUsed,
-                &numI, &numP, &numB, &timeMask);
-
-    if ( ! childProcess ) {
-        if ( showBitRatePerFrame )
-            OpenBitRateFile();
-    }
+    if (showBitRatePerFrame)
+        OpenBitRateFile();  /* May modify showBitRatePerFrame */
 
     if (context == CONTEXT_WHOLESTREAM)
         bb = Bitio_New(ofp);
     else
         bb = NULL;
 
-    tc_hrs = 0; tc_min = 0; tc_sec = 0; tc_pict = 0; tc_extra = 0;
-    for (i = 0; i < firstFrame; ++i)
-        IncrementTCTime();
+    initTCTime(firstFrame);
 
     totalFramesSent = firstFrame;
     currentGOP = gopSize;        /* so first I-frame generates GOP Header */
 
-    /* Rate Control Initialization  */
-    bitstreamMode = getRateMode();
-    if (bitstreamMode == FIXED_RATE) {
-      res = initRateControl();
-      /*
-        SetFrameRate();
-        */
-         }
-    
-#ifdef BLEAH
-fprintf(stdout, "firstFrame, lastFrame = %d, %d;  real = %d, %d\n",
-        firstFrame, lastFrame, realStart, realEnd);
-fflush(stdout);
-#endif
+    initializeRateControl(wantVbvUnderflowWarning, wantVbvOverflowWarning);
 
-    pastRefFrame = NULL;
-    futureRefFrame = NULL;
-    for ( i = firstFrame; i <= lastFrame; i++) {
+    firstFrameDone = FALSE;
+    for (frameNumber = firstFrame; frameNumber <= lastFrame; ++frameNumber) {
 
         /* break out of the near-infinite loop if input from stdin is done */
         
-        if ( stdinUsed) {
+        if (inputSourceP->stdinUsed) {
             int eofcheck_;
             eofcheck_ = fgetc(stdin);
-            if ( eofcheck_ == EOF) 
+            if (eofcheck_ == EOF) 
                 break;
             else 
                 ungetc(eofcheck_, stdin);
         } 
-        frameType = FType_Type(i);
-	
-        time(&tempTimeStart);
-
-        /* skip non-reference frames if non-interactive
-         * read in non-reference frames if interactive */
-        if ( frameType == 'b' ) {
-          if ( stdinUsed ) {
-            frame = Frame_New(i, frameType);
-            ReadFrame(frame, "stdin", inputConversion, TRUE);
-
-            framesRead++;
-
-            time(&tempTimeEnd);
-            IOtime += (tempTimeEnd-tempTimeStart);
-
-            /* Add the B frame to the end of the queue of B-frames 
-             * for later encoding
-             */
-
-            if (futureRefFrame != NULL) {
-              tempFrame = futureRefFrame;
-              while (tempFrame->next != NULL) {
-		tempFrame = tempFrame->next;
-              }
-	      tempFrame->next = frame;
-            } else {
-	      fprintf(stderr, "Yow, something wrong in neverland! (hit bad code in mpeg.c\n");
-	    }
-          }
-          continue;
-        }
-
-        frame = Frame_New(i, frameType);
-
-        pastRefFrame = futureRefFrame;
-        futureRefFrame = frame;
-
-        if ( (referenceFrame == DECODED_FRAME) &&
-             ((i < realStart) || (i > realEnd)) ) {
-            WaitForDecodedFrame(i);
-
-            if ( remoteIO ) {
-                GetRemoteDecodedRefFrame(frame, i);
-            } else {
-                ReadDecodedRefFrame(frame, i);
-            }
+        frameType = FType_Type(frameNumber);
+    
+        if (frameType == 'b') {
+            /* We'll process this non-reference frame later.  If
+               reading from stdin, we read it now and save it.
+               Otherwise, we can just read it later.  
+            */
+            if (inputSourceP->stdinUsed) 
+                readAndSaveFrame(inputSourceP,
+                                 frameNumber, frameType, inputConversion,
+                                 pastRefFrameP, &framesRead, &IOtime);
         } else {
-            if ( remoteIO ) {
-                GetRemoteFrame(frame, i);
-            } else {
-                GetNthInputFileName(inputFileName, i);
-                if ( childProcess && separateConversion ) {
-                    ReadFrame(frame, inputFileName, slaveConversion, TRUE);
-                } else {
-                    ReadFrame(frame, inputFileName, inputConversion, TRUE);
-                }
+            MpegFrame * frameP;
+
+            getFrame(&frameP, inputSourceP, frameNumber, frameType,
+                     realStart, realEnd, referenceFrame, childProcess,
+                     remoteIO,
+                     separateConversion, slaveConversion, inputConversion,
+                     &framesRead, &IOtime);
+
+            if (!firstFrameDone) {
+                doFirstFrameStuff(context, userDataFileName,
+                                  bb, Fsize_x, Fsize_y, aspectRatio,
+                                  frameRate, qtable, niqtable, 
+                                  inputFrameBitsP);
+                
+                firstFrameDone = TRUE;
             }
-        }
+            processRefFrame(frameP, bb, lastFrame, frameStart, frameEnd,
+                            pastRefFrameP, childProcess, outputFileName, 
+                            &framesRead, &framesOutput);
 
-        framesRead++;
-
-        time(&tempTimeEnd);
-        IOtime += (tempTimeEnd-tempTimeStart);
-
-        if (!firstFrameDone) {
-            char * userData;
-            int userDataSize;
-
-            userData = NULL;  /* initial value */
-            userDataSize = 0; /* initial value */
-            
-            *inputFrameBitsP = 24*Fsize_x*Fsize_y;
-            SetBlocksPerSlice();
-          
-            if (context == CONTEXT_WHOLESTREAM) {
-                DBG_PRINT(("Generating sequence header\n"));
-                bitstreamMode = getRateMode();
-                if (bitstreamMode == FIXED_RATE) {
-                    bit_rate = getBitRate();
-                    buf_size = getBufferSize();
-                } else {
-                    bit_rate = -1;
-                    buf_size = -1;
-                }
-	    
-                if (strlen(userDataFileName) != 0) {
-                    struct stat statbuf;
-                    FILE *fp;
-	      
-                    stat(userDataFileName,&statbuf);
-                    userDataSize = statbuf.st_size;
-                    userData = malloc(userDataSize);
-                    if ((fp = fopen(userDataFileName,"rb")) == NULL) {
-                        fprintf(stderr,"Could not open userdata file-%s.\n",
-                                userDataFileName);
-                        userData = NULL;
-                        userDataSize = 0;
-                        goto write;
-                    }
-                    if (fread(userData,1,userDataSize,fp) != userDataSize) {
-                        fprintf(stderr,"Could not read %d bytes from "
-                                "userdata file-%s.\n",
-                                userDataSize,userDataFileName);
-                        userData = NULL;
-                        userDataSize = 0;
-                        goto write;
-                    }
-                } else { /* Put in our UserData Header */
-                    time_t now;
-                    
-                    time(&now);
-                    userData = malloc(100);
-                    sprintf(userData,"MPEG stream encoded by UCB Encoder "
-                            "(mpeg_encode) v%s on %s.",
-                            VERSION, ctime(&now));
-                    userDataSize = strlen(userData);
-                }
-            write:
-                Mhead_GenSequenceHeader(bb, Fsize_x, Fsize_y,
-                                        /* pratio */ aspectRatio,
-                                        /* pict_rate */ frameRate, 
-                                        /* bit_rate */ bit_rate,
-                                        /* buf_size */ buf_size,
-                                        /*c_param_flag */ 1,
-                                        /* iq_matrix */ qtable, 
-                                        /* niq_matrix */ niqtable,
-                                        /* ext_data */ NULL,
-                                        /* ext_data_size */ 0,
-                                        /* user_data */ (uint8*) userData,
-                                        /* user_data_size */ userDataSize);
+            if (pastRefFrameP) {
+                processBFrames(pastRefFrameP, frameP, realStart, realEnd,
+                               inputSourceP, remoteIO, childProcess, 
+                               &IOtime, bb, outputFileName,
+                               &framesRead, &framesOutput, &currentGOP);
             }
-            firstFrameDone = TRUE;
+            if (pastRefFrameP != NULL)
+                Frame_Free(pastRefFrameP);
+
+            pastRefFrameP = frameP;
         }
-        ProcessRefFrame(frame, bb, lastFrame, outputFileName);
     }
     
-    if (frame)
-        Frame_Free(frame);
+    if (pastRefFrameP != NULL)
+        Frame_Free(pastRefFrameP);
     
     /* SEQUENCE END CODE */
     if (context == CONTEXT_WHOLESTREAM)
@@ -887,12 +1114,7 @@ fflush(stdout);
         bb = NULL;
         fclose(ofp);
     }
-
-    if (FType_Type(realEnd) != 'i')
-        PrintItoIBitRate(numBits, realEnd+1);
-
-    if ( (! childProcess) && showBitRatePerFrame )
-        CloseBitRateFile();
+    handleBitRate(realEnd, numBits, childProcess, showBitRatePerFrame);
 
     *totalBitsP  = numBits;
 }
@@ -901,64 +1123,11 @@ fflush(stdout);
 
 /*===========================================================================*
  *
- * IncrementTCTime
- *
- *	increment the tc time by one second (and update min, hrs if necessary)
- *	also increments totalFramesSent
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:    totalFramesSent, tc_pict, tc_sec, tc_min, tc_hrs, tc_extra
- *
- *===========================================================================*/
-void
-IncrementTCTime()
-{
-    /* if fps = an integer, then tc_extra = 0 and is ignored
-
-       otherwise, it is the number of extra 1/1001 frames we've passed by
-
-       so far; for example, if fps = 24000/1001, then 24 frames = 24024/24000
-       seconds = 1 second + 24/24000 seconds = 1 + 1/1000 seconds; similary,
-       if fps = 30000/1001, then 30 frames = 30030/30000 = 1 + 1/1000 seconds
-       and if fps = 60000/1001, then 60 frames = 1 + 1/1000 seconds
-
-       if fps = 24000/1001, then 1/1000 seconds = 24/1001 frames
-       if fps = 30000/1001, then 1/1000 seconds = 30/1001 frames
-       if fps = 60000/1001, then 1/1000 seconds = 60/1001 frames     
-     */
-
-    totalFramesSent++;
-    tc_pict++;
-    if ( tc_pict >= frameRateRounded ) {
-	tc_pict = 0;
-	tc_sec++;
-	if ( tc_sec == 60 ) {
-	    tc_sec = 0;
-	    tc_min++;
-	    if ( tc_min == 60 ) {
-		tc_min = 0;
-		tc_hrs++;
-	    }
-	}
-	if ( ! frameRateInteger ) {
-	    tc_extra += frameRateRounded;
-	    if ( tc_extra >= 1001 ) {	/* a frame's worth */
-		tc_pict++;
-		tc_extra -= 1001;
-	    }
-	}
-    }
-}
-
-
-/*===========================================================================*
- *
  * SetStatFileName
  *
- *	set the statistics file name
+ *  set the statistics file name
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    statFileName
  *
@@ -973,9 +1142,9 @@ SetStatFileName(const char * const fileName) {
  *
  * SetGOPSize
  *
- *	set the GOP size (frames per GOP)
+ *  set the GOP size (frames per GOP)
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    gopSize
  *
@@ -992,28 +1161,27 @@ SetGOPSize(size)
  *
  * PrintStartStats
  *
- *	print out the starting statistics (stuff from the param file)
- *	firstFrame, lastFrame represent the first, last frames to be
- *	encoded
+ *  print out the starting statistics (stuff from the param file)
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
  *===========================================================================*/
 void
-PrintStartStats(time_t       const startTime, 
-                unsigned int const firstFrame, 
-                unsigned int const lastFrame) {
+PrintStartStats(time_t               const startTime, 
+                bool                 const specificFrames,
+                unsigned int         const firstFrame, 
+                unsigned int         const lastFrame,
+                struct inputSource * const inputSourceP) {
 
     FILE *fpointer;
     int i;
-    char    inputFileName[1024];
 
     if (statFileName[0] == '\0') {
         statFile = NULL;
     } else {
-        statFile = fopen(statFileName, "a");	/* open for appending */
+        statFile = fopen(statFileName, "a");    /* open for appending */
         if (statFile == NULL) {
             fprintf(stderr, "ERROR:  Could not open stat file:  %s\n",
                     statFileName);
@@ -1025,8 +1193,8 @@ PrintStartStats(time_t       const startTime,
             fprintf(stdout, "\n\n");
         }
     }
-	
-    for ( i = 0; i < 2; i++ ) {
+    
+    for (i = 0; i < 2; ++i) {
         if ( ( i == 0 ) && (! realQuiet) ) {
             fpointer = stdout;
         } else if ( statFile != NULL ) {
@@ -1038,112 +1206,104 @@ PrintStartStats(time_t       const startTime,
         fprintf(fpointer, "MPEG ENCODER STATS (%s)\n",VERSION);
         fprintf(fpointer, "------------------------\n");
         fprintf(fpointer, "TIME STARTED:  %s", ctime(&startTime));
-        if ( getenv("HOST") != NULL ) {
+        if (getenv("HOST") != NULL)
             fprintf(fpointer, "MACHINE:  %s\n", getenv("HOST"));
-        } else {
+        else
             fprintf(fpointer, "MACHINE:  unknown\n");
-        }
 
-        if ( stdinUsed ) {
+        if (inputSourceP->stdinUsed)
             fprintf(fpointer, "INPUT:  stdin\n");
-        }
+        else {
+            const char * inputFileName;
 
-	
-	if ( firstFrame == -1 ) {
-	    fprintf(fpointer, "OUTPUT:  %s\n", outputFileName);
-	} else if ( ! stdinUsed ) {
-	    GetNthInputFileName(inputFileName, firstFrame);
-	    fprintf(fpointer, "FIRST FILE:  %s/%s\n", currentPath, inputFileName);
-	    GetNthInputFileName(inputFileName, lastFrame);
-	    fprintf(fpointer, "LAST FILE:  %s/%s\n", currentPath,
-		    inputFileName);
-	}
-	if ( resizeFrame )
-	    fprintf(fpointer, "RESIZED TO:  %dx%d\n",
-		    outputWidth, outputHeight);
-	fprintf(fpointer, "PATTERN:  %s\n", framePattern);
-	fprintf(fpointer, "GOP_SIZE:  %d\n", gopSize);
-	fprintf(fpointer, "SLICES PER FRAME:  %d\n", slicesPerFrame);
-	if (searchRangeP==searchRangeB)
-        fprintf(fpointer, "RANGE:  +/-%d\n", searchRangeP/2);
-	else fprintf(fpointer, "RANGES:  +/-%d %d\n", 
-                 searchRangeP/2,searchRangeB/2);
-	fprintf(fpointer, "PIXEL SEARCH:  %s\n", 
-            pixelFullSearch ? "FULL" : "HALF");
-	fprintf(fpointer, "PSEARCH:  %s\n", PSearchName());
-	fprintf(fpointer, "BSEARCH:  %s\n", BSearchName());
-	fprintf(fpointer, "QSCALE:  %d %d %d\n", qscaleI, 
-		GetPQScale(), GetBQScale());
-	if (specificsOn) 
-        fprintf(fpointer, "(Except as modified by Specifics file)\n");
-	if ( referenceFrame == DECODED_FRAME ) {
-	    fprintf(fpointer, "REFERENCE FRAME:  DECODED\n");
-	} else if ( referenceFrame == ORIGINAL_FRAME ) {
-	    fprintf(fpointer, "REFERENCE FRAME:  ORIGINAL\n");
-	} else {
-	    fprintf(stderr, "ERROR:  Illegal referenceFrame!!!\n");
-	    exit(1);
-	}
- 	/*	For new Rate control parameters */
- 	if (getRateMode() == FIXED_RATE) {
-        fprintf(fpointer, "PICTURE RATE:  %d\n", frameRateRounded);
-        if (getBitRate() != -1) {
-            fprintf(fpointer, "\nBIT RATE:  %d\n", getBitRate());
+            fprintf(fpointer, "INPUT FROM FILES:\n");
+
+            GetNthInputFileName(inputSourceP, 0, &inputFileName);
+            fprintf(fpointer, "FIRST FILE:  %s/%s\n", 
+                    currentPath, inputFileName);
+            strfree(inputFileName);
+            GetNthInputFileName(inputSourceP, inputSourceP->numInputFiles-1, 
+                                &inputFileName);
+            fprintf(fpointer, "LAST FILE:  %s/%s\n", 
+                    currentPath, inputFileName);
+            strfree(inputFileName);
+        }    
+        fprintf(fpointer, "OUTPUT:  %s\n", outputFileName);
+
+        if (resizeFrame)
+            fprintf(fpointer, "RESIZED TO:  %dx%d\n",
+                    outputWidth, outputHeight);
+        fprintf(fpointer, "PATTERN:  %s\n", framePattern);
+        fprintf(fpointer, "GOP_SIZE:  %d\n", gopSize);
+        fprintf(fpointer, "SLICES PER FRAME:  %d\n", slicesPerFrame);
+        if (searchRangeP==searchRangeB)
+            fprintf(fpointer, "RANGE:  +/-%d\n", searchRangeP/2);
+        else fprintf(fpointer, "RANGES:  +/-%d %d\n", 
+                     searchRangeP/2,searchRangeB/2);
+        fprintf(fpointer, "PIXEL SEARCH:  %s\n", 
+                pixelFullSearch ? "FULL" : "HALF");
+        fprintf(fpointer, "PSEARCH:  %s\n", PSearchName());
+        fprintf(fpointer, "BSEARCH:  %s\n", BSearchName());
+        fprintf(fpointer, "QSCALE:  %d %d %d\n", qscaleI, 
+                GetPQScale(), GetBQScale());
+        if (specificsOn) 
+            fprintf(fpointer, "(Except as modified by Specifics file)\n");
+        if ( referenceFrame == DECODED_FRAME ) {
+            fprintf(fpointer, "REFERENCE FRAME:  DECODED\n");
+        } else if ( referenceFrame == ORIGINAL_FRAME ) {
+            fprintf(fpointer, "REFERENCE FRAME:  ORIGINAL\n");
+        } else
+            pm_error("Illegal referenceFrame!!!");
+
+        /*  For new Rate control parameters */
+        if (getRateMode() == FIXED_RATE) {
+            fprintf(fpointer, "PICTURE RATE:  %d\n", frameRateRounded);
+            if (getBitRate() != -1) {
+                fprintf(fpointer, "\nBIT RATE:  %d\n", getBitRate());
+            }
+            if (getBufferSize() != -1) {
+                fprintf(fpointer, "BUFFER SIZE:  %d\n", getBufferSize());
+            }
         }
-        if (getBufferSize() != -1) {
-            fprintf(fpointer, "BUFFER SIZE:  %d\n", getBufferSize());
-        }
-	}
     }
-    if (! realQuiet) {
-    	fprintf(stdout, "\n\n");
-    }	
+    if (!realQuiet)
+        fprintf(stdout, "\n\n");
 }
 
 
-/*===========================================================================*
- *
- * NonLocalRefFrame
- *
- *	decides if this frame can be referenced from a non-local process
- *
- * RETURNS:	TRUE or FALSE
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
+
 boolean
-NonLocalRefFrame(id)
-    int id;
-{
-    int	    lastIPid;
-    int	    nextIPid;
+NonLocalRefFrame(int const id) {
+/*----------------------------------------------------------------------------
+   Return TRUE if frame number 'id' might be referenced from a non-local
+   process.  This is a conservative estimate.  We return FALSE iff there
+   is no way based on the information we have that the frame could be
+   referenced by a non-local process.
+-----------------------------------------------------------------------------*/
+    boolean retval;
 
-    if ( ! childProcess ) {
-	return FALSE;
-    }
-
-    lastIPid = FType_PastRef(id);
-
+    int const lastIPid = FType_PastRef(id);
+    
     /* might be accessed by B-frame */
-    if ( lastIPid+1 < realStart ) {
-	return TRUE;
+    
+    if (lastIPid+1 < realStart)
+        retval = TRUE;
+    else {
+        unsigned int const nextIPid = FType_FutureRef(id);
+        
+        /* if B-frame is out of range, then current frame can be
+           ref'd by it 
+        */
+        
+        /* might be accessed by B-frame */
+        if (nextIPid > realEnd+1)
+            retval = TRUE;
+        
+        /* might be accessed by P-frame */
+        if ((nextIPid > realEnd) && (FType_Type(nextIPid) == 'p'))
+            retval = TRUE;
     }
-
-    /* if B-frame is out of range, then current frame can be ref'd by it */
-    nextIPid = FType_FutureRef(id);
-
-    /* might be accessed by B-frame */
-    if ( nextIPid-1 > realEnd ) {
-	return TRUE;
-    }
-
-    /* might be accessed by P-frame */
-    if ( (nextIPid > realEnd) && (FType_Type(nextIPid) == 'p') ) {
-	return TRUE;
-    }
-
-    return FALSE;
+    return retval;
 }
 
 
@@ -1152,9 +1312,9 @@ NonLocalRefFrame(id)
  *
  * SetFrameRate
  *
- *	sets global frame rate variables.  value passed is MPEG frame rate code.
+ *  sets global frame rate variables.  value passed is MPEG frame rate code.
  *
- * RETURNS:	TRUE or FALSE
+ * RETURNS: TRUE or FALSE
  *
  * SIDE EFFECTS:    frameRateRounded, frameRateInteger
  *
@@ -1163,40 +1323,40 @@ void
 SetFrameRate()
 {
     switch(frameRate) {
-	case 1:
-	    frameRateRounded = 24;
-	    frameRateInteger = FALSE;
-	    break;
-	case 2:
-	    frameRateRounded = 24;
-	    frameRateInteger = TRUE;
-	    break;
-	case 3:
-	    frameRateRounded = 25;
-	    frameRateInteger = TRUE;
-	    break;
-	case 4:
-	    frameRateRounded = 30;
-	    frameRateInteger = FALSE;
-	    break;
-	case 5:
-	    frameRateRounded = 30;
-	    frameRateInteger = TRUE;
-	    break;
-	case 6:
-	    frameRateRounded = 50;
-	    frameRateInteger = TRUE;
-	    break;
-	case 7:
-	    frameRateRounded = 60;
-	    frameRateInteger = FALSE;
-	    break;
-	case 8:
-	    frameRateRounded = 60;
-	    frameRateInteger = TRUE;
-	    break;
+    case 1:
+        frameRateRounded = 24;
+        frameRateInteger = FALSE;
+        break;
+    case 2:
+        frameRateRounded = 24;
+        frameRateInteger = TRUE;
+        break;
+    case 3:
+        frameRateRounded = 25;
+        frameRateInteger = TRUE;
+        break;
+    case 4:
+        frameRateRounded = 30;
+        frameRateInteger = FALSE;
+        break;
+    case 5:
+        frameRateRounded = 30;
+        frameRateInteger = TRUE;
+        break;
+    case 6:
+        frameRateRounded = 50;
+        frameRateInteger = TRUE;
+        break;
+    case 7:
+        frameRateRounded = 60;
+        frameRateInteger = FALSE;
+        break;
+    case 8:
+        frameRateRounded = 60;
+        frameRateInteger = TRUE;
+        break;
     }
-	printf("frame rate(%d) set to %d\n", frameRate, frameRateRounded);
+    printf("frame rate(%d) set to %d\n", frameRate, frameRateRounded);
 }
 
 
@@ -1208,11 +1368,11 @@ SetFrameRate()
  *
  * ComputeDHMSTime
  *
- *	turn some number of seconds (someTime) into a string which
- *	summarizes that time according to scale (days, hours, minutes, or
- *	seconds)
+ *  turn some number of seconds (someTime) into a string which
+ *  summarizes that time according to scale (days, hours, minutes, or
+ *  seconds)
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -1222,7 +1382,7 @@ ComputeDHMSTime(someTime, timeText)
     int32 someTime;
     char *timeText;
 {
-    int	    days, hours, mins, secs;
+    int     days, hours, mins, secs;
 
     days = someTime / (24*60*60);
     someTime -= days*24*60*60;
@@ -1238,30 +1398,29 @@ ComputeDHMSTime(someTime, timeText)
     } else if ( mins > 0 ) {
         sprintf(timeText, "Total time:  %d minutes and %d seconds", mins, secs);
     } else {
-	sprintf(timeText, "Total time:  %d seconds", secs);
+    sprintf(timeText, "Total time:  %d seconds", secs);
     }
 }
 
 
 
 void
-ComputeGOPFrames(int          const whichGOP, 
-                 int *        const firstFrameP, 
-                 int *        const lastFrameP, 
-                 unsigned int const numFrames) {
+ComputeGOPFrames(int            const whichGOP, 
+                 unsigned int * const firstFrameP, 
+                 unsigned int * const lastFrameP, 
+                 unsigned int   const numFrames) {
 /*----------------------------------------------------------------------------
    Figure out which frames are in GOP number 'whichGOP'.
 -----------------------------------------------------------------------------*/
-    int	    passedB;
-    int	    currGOP;
-    int	    gopNum, frameNum;
-    int firstFrame, lastFrame;
-    boolean foundGop;
+    unsigned int passedB;
+    unsigned int currGOP;
+    unsigned int gopNum;
+    unsigned int frameNum;
+    unsigned int firstFrame, lastFrame;
+    bool foundGop;
 
     /* calculate first, last frames of whichGOP GOP */
 
-    firstFrame = -1;
-    lastFrame = -1;
     gopNum = 0;
     frameNum = 0;
     passedB = 0;
@@ -1285,7 +1444,7 @@ ComputeGOPFrames(int          const whichGOP,
             ++frameNum;
 
             passedB = 0;
-            while ( (frameNum < numFrames) && (FType_Type(frameNum) == 'b') ) {
+            while ((frameNum < numFrames) && (FType_Type(frameNum) == 'b')) {
                 ++frameNum;
                 ++passedB;
             }
@@ -1305,212 +1464,171 @@ ComputeGOPFrames(int          const whichGOP,
 
 
 
+static void
+doEndStats(FILE *       const fpointer,
+           time_t       const startTime,
+           time_t       const endTime,
+           unsigned int const inputFrameBits,
+           unsigned int const totalBits,
+           float        const totalCPU) {
+
+    int32 const diffTime = endTime - startTime;
+
+    char    timeText[256];
+
+    ComputeDHMSTime(diffTime, timeText);
+
+    fprintf(fpointer, "TIME COMPLETED:  %s", ctime(&endTime));
+    fprintf(fpointer, "%s\n\n", timeText);
+        
+    ShowIFrameSummary(inputFrameBits, totalBits, fpointer);
+    ShowPFrameSummary(inputFrameBits, totalBits, fpointer);
+    ShowBFrameSummary(inputFrameBits, totalBits, fpointer);
+
+    fprintf(fpointer, "---------------------------------------------\n");
+    fprintf(fpointer, "Total Compression:  %3d:1     (%9.4f bpp)\n",
+            framesOutput*inputFrameBits/totalBits,
+            24.0*(float)(totalBits)/(float)(framesOutput*inputFrameBits));
+    if (diffTime > 0) {
+        fprintf(fpointer, "Total Frames Per Sec Elapsed:  %f (%ld mps)\n",
+                (float)framesOutput/(float)diffTime,
+                (long)((float)framesOutput * 
+                       (float)inputFrameBits /
+                       (256.0*24.0*(float)diffTime)));
+    } else {
+        fprintf(fpointer, "Total Frames Per Sec Elapsed:  Infinite!\n");
+    }
+    if ( totalCPU == 0.0 ) {
+        fprintf(fpointer, "CPU Time:  NONE!\n");
+    } else {
+        fprintf(fpointer, "Total Frames Per Sec CPU    :  %f (%ld mps)\n",
+                (float)framesOutput/totalCPU,
+                (long)((float)framesOutput *
+                       (float)inputFrameBits/(256.0*24.0*totalCPU)));
+    }
+    fprintf(fpointer, "Total Output Bit Rate (%d fps):  %d bits/sec\n",
+            frameRateRounded, frameRateRounded*totalBits/framesOutput);
+    fprintf(fpointer, "MPEG file created in :  %s\n", outputFileName);
+    fprintf(fpointer, "\n\n");
+        
+    if ( computeMVHist ) {
+        ShowPMVHistogram(fpointer);
+        ShowBBMVHistogram(fpointer);
+        ShowBFMVHistogram(fpointer);
+    }
+}
+
+
+
 /*===========================================================================*
  *
  * PrintEndStats
  *
- *	print end statistics (summary, time information)
+ *  print end statistics (summary, time information)
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
  *===========================================================================*/
 void
-PrintEndStats(time_t       const endTime,
+PrintEndStats(time_t       const startTime,
+              time_t       const endTime,
               unsigned int const inputFrameBits, 
               unsigned int const totalBits) {
 
-    FILE *fpointer;
-    register int i;
-    char    timeText[256];
     float   totalCPU;
 
-    if (! realQuiet) {
-    	fprintf(stdout, "\n\n");
-    }
+    totalCPU = 0.0;
+    totalCPU += IFrameTotalTime();
+    totalCPU += PFrameTotalTime();
+    totalCPU += BFrameTotalTime();
 
-    ComputeDHMSTime(diffTime, timeText);
-
-    for ( i = 0; i < 2; i++ ) {
-        if ( ( i == 0 ) && (! realQuiet) ) {
-            fpointer = stdout;
-        } else if ( statFile != NULL ) {
-            fpointer = statFile;
-        } else {
-            continue;
-        }
-        
-        fprintf(fpointer, "TIME COMPLETED:  %s", ctime(&endTime));
-        fprintf(fpointer, "%s\n\n", timeText);
-        
-        totalCPU = 0.0;
-        totalCPU += ShowIFrameSummary(inputFrameBits, totalBits, fpointer);
-        totalCPU += ShowPFrameSummary(inputFrameBits, totalBits, fpointer);
-        totalCPU += ShowBFrameSummary(inputFrameBits, totalBits, fpointer);
-        fprintf(fpointer, "---------------------------------------------\n");
-        fprintf(fpointer, "Total Compression:  %3d:1     (%9.4f bpp)\n",
-                framesOutput*inputFrameBits/totalBits,
-                24.0*(float)(totalBits)/(float)(framesOutput*inputFrameBits));
-        if (diffTime > 0) {
-            fprintf(fpointer, "Total Frames Per Second:  %f (%ld mps)\n",
-                    (float)framesOutput/(float)diffTime,
-                    (long)((float)framesOutput * 
-                           (float)inputFrameBits /
-                           (256.0*24.0*(float)diffTime)));
-        } else {
-            fprintf(fpointer, "Total Frames Per Second:  Infinite!\n");
-        }
-        if ( totalCPU == 0.0 ) {
-            fprintf(fpointer, "CPU Time:  NONE!\n");
-        } else {
-            fprintf(fpointer, "CPU Time:  %f fps     (%ld mps)\n",
-                    (float)framesOutput/totalCPU,
-                    (long)((float)framesOutput *
-                           (float)inputFrameBits/(256.0*24.0*totalCPU)));
-        }
-        fprintf(fpointer, "Total Output Bit Rate (%d fps):  %d bits/sec\n",
-                frameRateRounded, frameRateRounded*totalBits/framesOutput);
-        fprintf(fpointer, "MPEG file created in :  %s\n", outputFileName);
-        fprintf(fpointer, "\n\n");
-        
-        if ( computeMVHist ) {
-            ShowPMVHistogram(fpointer);
-            ShowBBMVHistogram(fpointer);
-            ShowBFMVHistogram(fpointer);
-        }
+    if (!realQuiet) {
+        fprintf(stdout, "\n\n");
+        doEndStats(stdout, startTime, endTime, inputFrameBits,
+                   totalBits, totalCPU);
     }
     
-    if ( statFile != NULL ) {
+    if (statFile) {
+        doEndStats(statFile, startTime, endTime, inputFrameBits,
+                   totalBits, totalCPU);
+
         fclose(statFile);
     }
 }
 
 
-/*===========================================================================*
- *
- * ShowRemainingTime
- *
- *	print out an estimate of the time left to encode
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-static void
-ShowRemainingTime()
-{
-    static int	lastTime = 0;
-    float   total;
-    time_t  nowTime;
-    float   secondsPerFrame;
-
-    if ( childProcess ) {
-	return /* nothing */;
-    }
-
-    if ( numI + numP + numB == 0 ) {	/* no time left */
-	return /* nothing */ ;
-    }
-
-    if ( timeMask != 0 ) {	    /* haven't encoded all types yet */
-	return /* nothing */ ;
-    }
-
-    time(&nowTime);
-    secondsPerFrame = (nowTime-timeStart)/(float)framesOutput;
-    total = secondsPerFrame*(float)(numI+numP+numB);
-
-#ifdef BLEAH
-    float   timeI, timeP, timeB;
-
-    timeI = EstimateSecondsPerIFrame();
-    timeP = EstimateSecondsPerPFrame();
-    timeB = EstimateSecondsPerBFrame();
-    total = (float)numI*timeI + (float)numP*timeP + (float)numB*timeB;
-#endif
-
-    if ( (quietTime >= 0) && (! realQuiet) && (! stdinUsed) &&
-	 ((lastTime < (int)total) || ((lastTime-(int)total) >= quietTime) ||
-	  (lastTime == 0) || (quietTime == 0)) ) {
-	if ( total > 270.0 ) {
-	    fprintf(stdout, "ESTIMATED TIME OF COMPLETION:  %d minutes\n",
-		    ((int)total+30)/60);
-	} else {
-	    fprintf(stdout, "ESTIMATED TIME OF COMPLETION:  %d seconds\n",
-		    (int)total);
-	}
-
-	lastTime = (int)total;
-    }
-}
-
 
 void
-ReadDecodedRefFrame(frame, frameNumber)
-    MpegFrame *frame;
-    int frameNumber;
-{
+ReadDecodedRefFrame(MpegFrame *  const frameP, 
+                    unsigned int const frameNumber) {
+
     FILE    *fpointer;
     char    fileName[256];
-    int	width, height;
+    int width, height;
     register int y;
 
     width = Fsize_x;
     height = Fsize_y;
 
-    sprintf(fileName, "%s.decoded.%d", outputFileName, frameNumber);
+    sprintf(fileName, "%s.decoded.%u", outputFileName, frameNumber);
     if (! realQuiet) {
-	fprintf(stdout, "reading %s\n", fileName);
-	fflush(stdout);
+        fprintf(stdout, "reading %s\n", fileName);
+        fflush(stdout);
     }
 
     if ((fpointer = fopen(fileName, "rb")) == NULL) {
-      sleep(1);
-      if ((fpointer = fopen(fileName, "rb")) == NULL) {
-	fprintf(stderr, "Cannot open %s\n", fileName);
-	exit(1);
-      }}
+        sleep(1);
+        if ((fpointer = fopen(fileName, "rb")) == NULL) {
+            fprintf(stderr, "Cannot open %s\n", fileName);
+            exit(1);
+        }}
 
-    Frame_AllocDecoded(frame, TRUE);
+    Frame_AllocDecoded(frameP, TRUE);
     
     for ( y = 0; y < height; y++ ) {
-      if (fread(frame->decoded_y[y], 1, width, fpointer) != width) {
-	fprintf(stderr, "Could not read enough bytes from %s\n", fileName);
-      }
+        size_t bytesRead;
+
+        bytesRead = fread(frameP->decoded_y[y], 1, width, fpointer);
+        if (bytesRead != width)
+            pm_error("Could not read enough bytes from '%s;", fileName);
     }
     
-    for (y = 0; y < (height >> 1); y++) {			/* U */
-      if (fread(frame->decoded_cb[y], 1, width >> 1, fpointer) != (width>>1)) {
-	fprintf(stderr, "Could not read enough bytes from %s\n", fileName);
-      }
+    for (y = 0; y < (height >> 1); y++) {           /* U */
+        size_t const bytesToRead = width/2;
+        size_t bytesRead;
+
+        bytesRead = fread(frameP->decoded_cb[y], 1, bytesToRead, fpointer);
+        if (bytesRead != bytesToRead)
+            pm_message("Could not read enough bytes from '%s'", fileName);
     }
     
-    for (y = 0; y < (height >> 1); y++) {			/* V */
-      if (fread(frame->decoded_cr[y], 1, width >> 1, fpointer) != (width>>1)) {
-	fprintf(stderr, "Could not read enough bytes from %s\n", fileName);
-      }
+    for (y = 0; y < (height >> 1); y++) {           /* V */
+        size_t const bytesToRead = width/2;
+        size_t bytesRead;
+        bytesRead = fread(frameP->decoded_cr[y], 1, bytesToRead, fpointer);
+        if (bytesRead != bytesToRead)
+            pm_message("Could not read enough bytes from '%s'", fileName);
     }
-    
     fclose(fpointer);
 }
 
 
+
 static void
-OpenBitRateFile()
-{
+OpenBitRateFile() {
     bitRateFile = fopen(bitRateFileName, "w");
     if ( bitRateFile == NULL ) {
-	fprintf(stderr, "ERROR:  Could not open bit rate file:  %s\n", bitRateFileName);
-	fprintf(stderr, "\n\n");
-	showBitRatePerFrame = FALSE;
+        pm_message("ERROR:  Could not open bit rate file:  '%s'", 
+                   bitRateFileName);
+        showBitRatePerFrame = FALSE;
     }
 }
 
 
+
 static void
-CloseBitRateFile()
-{
+CloseBitRateFile() {
     fclose(bitRateFile);
 }

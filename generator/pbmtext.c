@@ -204,7 +204,6 @@ get_line_dimensions(const char line[], const struct font * const font_p,
    as *backup_space_needed_p.
 -----------------------------------------------------------------------------*/
     int cursor;  /* cursor into the line of text */
-    unsigned char lastch;  /* line[cursor] */
     float accumulated_ics;
         /* accumulated intercharacter space so far in the line we are 
            stepping through.  Because the intercharacter space might not be
@@ -216,20 +215,27 @@ get_line_dimensions(const char line[], const struct font * const font_p,
         /* logical: we haven't seen any renderable characters yet in 
            the line.
         */
+    struct glyph * lastGlyphP;
+        /* Glyph of last character processed so far.  Undefined if
+           'no_chars_yet'.
+        */
+
     no_chars_yet = TRUE;   /* initial value */
     *bwid_p = 0;  /* initial value */
     accumulated_ics = 0.0;  /* initial value */
 
     for (cursor = 0; line[cursor] != '\0'; cursor++) {
-        lastch = line[cursor];
-        if (font_p->glyph[(unsigned char)lastch]) {
+        struct glyph * const glyphP = 
+            font_p->glyph[(unsigned char)line[cursor]];
+
+        if (glyphP) {
             if (no_chars_yet) {
                 no_chars_yet = FALSE;
-                if (font_p->glyph[lastch]->x < 0) 
-                    *backup_space_needed_p = -font_p->glyph[lastch]->x;
+                if (glyphP->x < 0) 
+                    *backup_space_needed_p = -glyphP->x;
                 else {
                     *backup_space_needed_p = 0;
-                    *bwid_p += font_p->glyph[lastch]->x;
+                    *bwid_p += glyphP->x;
                 }
             } else {
                 /* handle extra intercharacter space (-space option) */
@@ -240,8 +246,9 @@ get_line_dimensions(const char line[], const struct font * const font_p,
                     *bwid_p += full_pixels;
                     accumulated_ics -= full_pixels;
                 }
+                lastGlyphP = glyphP;
             }
-            *bwid_p += font_p->glyph[lastch]->xadd;
+            *bwid_p += glyphP->xadd;
         }
     }
     if (no_chars_yet)
@@ -253,8 +260,8 @@ get_line_dimensions(const char line[], const struct font * const font_p,
            right at the right edge of the glyph (no extra space to
            anticipate another character).
         */
-        *bwid_p -= font_p->glyph[lastch]->xadd;
-        *bwid_p += font_p->glyph[lastch]->width + font_p->glyph[lastch]->x;
+        *bwid_p -= lastGlyphP->xadd;
+        *bwid_p += lastGlyphP->width + lastGlyphP->x;
     }
 }
 
@@ -314,7 +321,8 @@ insert_characters(bit **        const bits,
         accumulated_ics = 0.0;  /* initial value */
     
         for (cursor = 0; lp.textArray[line][cursor] != '\0'; ++cursor) {
-            unsigned int const glyphIndex = lp.textArray[line][cursor];
+            unsigned int const glyphIndex = 
+                (unsigned char)lp.textArray[line][cursor];
             struct glyph* glyph;   /* the glyph for this character */
 
             glyph = font_p->glyph[glyphIndex];
@@ -420,7 +428,7 @@ placeCharacterInOutput(char                      const lastch,
                        struct outputTextCursor * const cursorP) {
     
     if (cursorP->text.lineCount < cursorP->text.allocatedLineCount) {
-        unsigned int const glyphIndex = lastch;
+        unsigned int const glyphIndex = (unsigned char)lastch;
         if (fontP->glyph[glyphIndex]) {
             if (cursorP->noCharsYet) {
                 cursorP->noCharsYet = FALSE;
@@ -635,7 +643,7 @@ main(int argc, char *argv[]) {
     struct cmdline_info cmdline;
     bit** bits;
     int rows, cols;
-    struct font* fn;
+    struct font* fontP;
     int vmargin, hmargin;
     struct text input_text;
     struct text lp;
@@ -648,49 +656,50 @@ main(int argc, char *argv[]) {
     parse_command_line(argc, argv, &cmdline);
     
     if (cmdline.font)
-        fn = pbm_loadfont(cmdline.font);
+        fontP = pbm_loadfont(cmdline.font);
     else {
         if (cmdline.builtin)
-            fn = pbm_defaultfont(cmdline.builtin);
+            fontP = pbm_defaultfont(cmdline.builtin);
         else
-            fn = pbm_defaultfont("bdf");
+            fontP = pbm_defaultfont("bdf");
     }
 
     if (cmdline.dump) {
-        pbm_dumpfont(fn);
+        pbm_dumpfont(fontP);
         exit(0);
     }
 
-    get_text(cmdline.text, fn, &input_text);
+    get_text(cmdline.text, fontP, &input_text);
     
     if (cmdline.nomargins) {
         vmargin = 0;
         hmargin = 0;
     } else {
         if (input_text.lineCount == 1) {
-            vmargin = fn->maxheight / 2;
-            hmargin = fn->maxwidth;
+            vmargin = fontP->maxheight / 2;
+            hmargin = fontP->maxwidth;
         } else {
-            vmargin = fn->maxheight;
-            hmargin = 2 * fn->maxwidth;
+            vmargin = fontP->maxheight;
+            hmargin = 2 * fontP->maxwidth;
         }
     }
 
     if (cmdline.width > 0) {
         /* Flow or truncate lines to meet user's width request */
         if (input_text.lineCount == 1) 
-            flow_text(input_text, cmdline.width, fn, cmdline.space, &lp);
+            flow_text(input_text, cmdline.width, fontP, cmdline.space, &lp);
         else
-            truncate_text(input_text, cmdline.width, fn, cmdline.space, &lp);
+            truncate_text(input_text, cmdline.width, fontP, cmdline.space, 
+                          &lp);
         freeTextArray(input_text);
     } else
         lp = input_text;
     
     rows = 2 * vmargin + 
-        lp.lineCount * fn->maxheight + 
+        lp.lineCount * fontP->maxheight + 
         (lp.lineCount-1) * cmdline.lspace;
 
-    compute_image_width(lp, fn, cmdline.space, &maxwidth, &maxleftb);
+    compute_image_width(lp, fontP, cmdline.space, &maxwidth, &maxleftb);
 
     cols = 2 * hmargin + maxwidth;
     bits = pbm_allocarray(cols, rows);
@@ -699,7 +708,7 @@ main(int argc, char *argv[]) {
     fill_rect(bits, 0, 0, rows, cols, PBM_WHITE);
 
     /* Put the text in  */
-    insert_characters(bits, lp, fn, vmargin, hmargin + maxleftb, 
+    insert_characters(bits, lp, fontP, vmargin, hmargin + maxleftb, 
                       cmdline.space, cmdline.lspace);
 
     /* All done. */

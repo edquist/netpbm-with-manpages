@@ -143,6 +143,7 @@ do
                 pnmscale -quiet -xysize $size $size $i | \
                 ppmquant -quiet $colors > $tmpfile
             fi
+        fi
     fi
     imagefile=pi.${row}.${col}.$$
     rm -f $imagefile

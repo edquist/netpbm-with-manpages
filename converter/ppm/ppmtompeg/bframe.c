@@ -1,17 +1,7 @@
 /*===========================================================================*
- * bframe.c								     *
- *									     *
- *	Procedures concerned with the B-frame encoding			     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	GenBFrame							     *
- *	ResetBFrameStats						     *
- *	ShowBFrameSummary						     *
- *	EstimateSecondsPerBFrame					     *
- *	ComputeBMotionLumBlock						     *
- *	SetBQScale							     *
- *	GetBQScale							     *
- *									     *
+ * bframe.c
+ *
+ *	Procedures concerned with the B-frame encoding
  *===========================================================================*/
 
 /*
@@ -35,81 +25,6 @@
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
 
-/*  
- *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/RCS/bframe.c,v 1.20 1995/08/14 22:28:11 smoot Exp $
- *  $Log: bframe.c,v $
- *  Revision 1.20  1995/08/14 22:28:11  smoot
- *  renamed index to idx
- *  added option to not skip in B frames
- *
- *  Revision 1.19  1995/08/07 21:52:11  smoot
- *  added Color to skip routine
- *  fixed full/half bug in intial loop
- *  added comments
- *  removed buggy "extra skips" code
- *
- *  Revision 1.18  1995/06/21 22:22:24  smoot
- *  generalized time checking, fixed bug in specifics filesm
- *  and added TUNEing stuff
- *
- * Revision 1.17  1995/04/14  23:08:02  smoot
- * reorganized to ease rate control experimentation
- *
- * Revision 1.16  1995/02/24  23:49:10  smoot
- * added Spec version 2
- *
- * Revision 1.15  1995/01/30  19:45:45  smoot
- * Fixed a cr/cb screwup
- *
- * Revision 1.14  1995/01/23  02:46:43  darryl
- * initialized variable
- *
- * Revision 1.13  1995/01/19  23:07:12  eyhung
- * Changed copyrights
- *
- * Revision 1.12  1995/01/16  07:44:11  eyhung
- * Added realQuiet
- *
- * Revision 1.11  1994/12/07  00:40:36  smoot
- * Added seperate P and B search ranges
- *
- * Revision 1.10  1994/11/24  00:35:47  smoot
- * fixed bug (divide by 0) in B fram statsitics
- *
- * Revision 1.9  1994/11/14  22:26:48  smoot
- * Merged specifics and rate control.
- *
- * Revision 1.8  1994/11/01  05:01:16  darryl
- *  with rate control changes added
- *
- * Revision 2.0  1994/10/24  02:38:51  darryl
- * will be adding the experiment code
- *
- * Revision 1.1  1994/09/27  00:16:04  darryl
- * Initial revision
- *
- * Revision 1.7  1994/03/15  00:27:11  keving
- * nothing
- *
- * Revision 1.6  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.5  1993/07/30  19:24:04  keving
- * nothing
- *
- * Revision 1.4  1993/07/22  22:23:43  keving
- * nothing
- *
- * Revision 1.3  1993/06/30  20:06:09  keving
- * nothing
- *
- * Revision 1.2  1993/06/03  21:08:08  keving
- * nothing
- *
- * Revision 1.1  1993/02/19  19:14:28  keving
- * nothing
- *
- */
 
 
 /*==============*
@@ -119,6 +34,9 @@
 #include "all.h"
 #include <sys/param.h>
 #include <assert.h>
+
+#include "ppm.h"
+
 #include "mtypes.h"
 #include "bitio.h"
 #include "frames.h"
@@ -129,6 +47,7 @@
 #include "postdct.h"
 #include "rate.h"
 #include "opts.h"
+#include "specifics.h"
 
 /*==================*
  * STATIC VARIABLES *
@@ -199,12 +118,11 @@ static int ComputeBlockColorDiff _ANSI_ARGS_((Block current, Block motionBlock))
  *
  *===========================================================================*/
 void
-GenBFrame(bb, curr, prev, next)
-    BitBucket *bb;
-    MpegFrame *curr;
-    MpegFrame *prev;
-    MpegFrame *next;
-{
+GenBFrame(BitBucket * const bb, 
+          MpegFrame * const curr, 
+          MpegFrame * const prev, 
+          MpegFrame * const next) {
+
     extern int **bfmvHistogram;
     extern int **bbmvHistogram;
     FlatBlock fba[6], fb[6];
@@ -233,7 +151,7 @@ GenBFrame(bb, curr, prev, next)
     int32    startTime, endTime;
     int lastX, lastY;
     int lastBlockX, lastBlockY;
-    register int ix, iy;
+    int ix, iy;
     LumBlock currentBlock;
     int         fy, fx;
     boolean	make_skip_block;
@@ -249,6 +167,9 @@ GenBFrame(bb, curr, prev, next)
     boolean overflowChange=FALSE;
     int overflowValue = 0;
 
+    assert(prev != NULL);
+    assert(next != NULL);
+
     if (collect_quant) {fprintf(collect_quant_fp, "# B\n");}
     if (dct == NULL) AllocDctBlocks();
     numFrames++;
@@ -258,22 +179,22 @@ GenBFrame(bb, curr, prev, next)
     /*   Rate Control */
     bitstreamMode = getRateMode();
     if (bitstreamMode == FIXED_RATE) {
-      targetRateControl(curr);
+        targetRateControl(curr);
     }
  
     QScale = GetBQScale();
     Mhead_GenPictureHeader(bb, B_FRAME, curr->id, fCodeB);
     /* Check for Qscale change */
     if (specificsOn) {
-      newQScale = SpecLookup(curr->id, 0, 0 /* junk */, &info, QScale);
-      if (newQScale != -1) {
-	QScale = newQScale;
-      }
-      /* check for slice */
-      newQScale = SpecLookup(curr->id, 1, 1, &info, QScale);
-      if (newQScale != -1) {
-	QScale = newQScale;
-      }
+        newQScale = SpecLookup(curr->id, 0, 0 /* junk */, &info, QScale);
+        if (newQScale != -1) {
+            QScale = newQScale;
+        }
+        /* check for slice */
+        newQScale = SpecLookup(curr->id, 1, 1, &info, QScale);
+        if (newQScale != -1) {
+            QScale = newQScale;
+        }
     }
 
     Mhead_GenSliceHeader(bb, 1, QScale, NULL, 0);
@@ -282,7 +203,7 @@ GenBFrame(bb, curr, prev, next)
     BlockifyFrame(curr);
 
     if ( printSNR ) {
-	Frame_AllocDecoded(curr, FALSE);
+        Frame_AllocDecoded(curr, FALSE);
     }
 
     /* for I-blocks */
@@ -291,13 +212,13 @@ GenBFrame(bb, curr, prev, next)
     totalBits = bb->cumulativeBits;
 
     if ( ! pixelFullSearch ) {
-	if ( ! prev->halfComputed && (prev != NULL)) {
-	    ComputeHalfPixelData(prev);
-	}
+        if ( ! prev->halfComputed ) {
+            ComputeHalfPixelData(prev);
+        }
 
-	if ( ! next->halfComputed ) {
-	    ComputeHalfPixelData(next);
-	}
+        if ( ! next->halfComputed ) {
+            ComputeHalfPixelData(next);
+        }
     }
 
     lastBlockX = Fsize_x>>3;
@@ -307,160 +228,171 @@ GenBFrame(bb, curr, prev, next)
     mbAddress = 0;
 
     /* find motion vectors and do dcts */
-    /* In this first loop, all MVs are in half-pixel scope, (if FULL is set
-       then they will be multiples of 2).  This is not true in the second loop. */
+    /* In this first loop, all MVs are in half-pixel scope, (if FULL
+       is set then they will be multiples of 2).  This is not true in
+       the second loop. 
+    */
     for (y = 0;  y < lastBlockY;  y += 2) {
-      for (x = 0;  x < lastBlockX;  x += 2) {
-	slicePos = (mbAddress % blocksPerSlice);
+        for (x = 0;  x < lastBlockX;  x += 2) {
+            slicePos = (mbAddress % blocksPerSlice);
 
-	/* compute currentBlock */
-	BLOCK_TO_FRAME_COORD(y, x, fy, fx);
-	for ( iy = 0; iy < 16; iy++ ) {
-	  for ( ix = 0; ix < 16; ix++ ) {
-	    currentBlock[iy][ix] = (int16)curr->orig_y[fy+iy][fx+ix];
-	  }
-	}
+            /* compute currentBlock */
+            BLOCK_TO_FRAME_COORD(y, x, fy, fx);
+            for ( iy = 0; iy < 16; iy++ ) {
+                for ( ix = 0; ix < 16; ix++ ) {
+                    currentBlock[iy][ix] = (int16)curr->orig_y[fy+iy][fx+ix];
+                }
+            }
 	    
-	if (slicePos == 0) {
-	  oldFMotionX = 0;	oldFMotionY = 0;
-	  oldBMotionX = 0;	oldBMotionY = 0;
-	  oldMode = MOTION_FORWARD;
-	  lastIntra = TRUE;
-	}
+            if (slicePos == 0) {
+                oldFMotionX = 0;	oldFMotionY = 0;
+                oldBMotionX = 0;	oldBMotionY = 0;
+                oldMode = MOTION_FORWARD;
+                lastIntra = TRUE;
+            }
 
-	/* STEP 1:  Select Forward, Backward, or Interpolated motion vectors */
-	/* see if old motion is good enough */
-	/* but force last block to be non-skipped */
-	/* can only skip if:
-	 *     1)  not the last block in frame
-	 *     2)  not the last block in slice
-	 *     3)  not the first block in slice
-	 *     4)  previous block was not intra-coded
-	 */
-	if ( ((y < lastY) || (x < lastX)) &&
-	    (slicePos+1 != blocksPerSlice) &&
-	    (slicePos != 0) &&
-	    (! lastIntra) &&
-	    (BSkipBlocks) ) {
-	  make_skip_block = MotionSufficient(curr, currentBlock, prev, next, y, x, oldMode,
-					     oldFMotionY, oldFMotionX,
-					     oldBMotionY, oldBMotionX);
-	} else {
-	  make_skip_block = FALSE;
-	}
+            /* STEP 1:  Select Forward, Backward, or Interpolated motion 
+               vectors */
+            /* see if old motion is good enough */
+            /* but force last block to be non-skipped */
+            /* can only skip if:
+             *     1)  not the last block in frame
+             *     2)  not the last block in slice
+             *     3)  not the first block in slice
+             *     4)  previous block was not intra-coded
+             */
+            if ( ((y < lastY) || (x < lastX)) &&
+                 (slicePos+1 != blocksPerSlice) &&
+                 (slicePos != 0) &&
+                 (! lastIntra) &&
+                 (BSkipBlocks) ) {
+                make_skip_block = MotionSufficient(curr, currentBlock, 
+                                                   prev, next, 
+                                                   y, x, oldMode,
+                                                   oldFMotionY, oldFMotionX,
+                                                   oldBMotionY, oldBMotionX);
+            } else {
+                make_skip_block = FALSE;
+            }
 
-	if ( make_skip_block ) {
-	skip_it:
-	  /* skipped macro block */
-	  dct_data[y][x].useMotion = SKIP;
-	} else {
-	  if (specificsOn) {
-	    (void) SpecLookup(curr->id, 2, mbAddress, &info, QScale);
-	    if (info == (BlockMV*)NULL) goto gosearch;
-	    else {
-	      switch (info->typ) {
-	      case TYP_SKIP:
-		goto skip_it;
-	      case TYP_FORW:
-		fMotionX = info->fx;
-		fMotionY = info->fy;
-		mode = MOTION_FORWARD;
-		break;
-	      case TYP_BACK:
-		bMotionX = info->bx;
-		bMotionY = info->by;
-		mode = MOTION_BACKWARD;
-		break;
-	      case TYP_BOTH:
-		fMotionX = info->fx;
-		fMotionY = info->fy;
-		bMotionX = info->bx;
-		bMotionY = info->by;
-		mode = MOTION_INTERPOLATE;
-		break;
-	      default:
-		fprintf(stderr,"Unreachable code in GenBFrame!\n");
-		goto gosearch;
-	      }
-	      goto skipsearch;
-	    }}
-	gosearch:		/* do bsearch */
-	  mode = BMotionSearch(currentBlock, prev, next, y, x, &fMotionY,
-			       &fMotionX, &bMotionY, &bMotionX, mode);
-	skipsearch:	      
-	      
-	  /* STEP 2:  INTRA OR NON-INTRA CODING */
-	  if ( IntraPBAllowed && DoBIntraCode(curr, prev, next, y, x, mode, fMotionY,
-			    fMotionX, bMotionY, bMotionX) ) {
-	    /* output I-block inside a B-frame */
-	    numIBlocks++;
-	    oldFMotionX = 0;	oldFMotionY = 0;
-	    oldBMotionX = 0;	oldBMotionY = 0;
-	    lastIntra = TRUE;
-	    dct_data[y][x].useMotion = NO_MOTION;
-	    oldMode = MOTION_FORWARD;
-	    /* calculate forward dct's */
-	    if (collect_quant && (collect_quant_detailed & 1)) fprintf(collect_quant_fp, "l\n");
-	    mp_fwd_dct_block2(curr->y_blocks[y][x], dct[y][x]);
-	    mp_fwd_dct_block2(curr->y_blocks[y][x+1], dct[y][x+1]);
-	    mp_fwd_dct_block2(curr->y_blocks[y+1][x], dct[y+1][x]);
-	    mp_fwd_dct_block2(curr->y_blocks[y+1][x+1], dct[y+1][x+1]);
-	    if (collect_quant && (collect_quant_detailed & 1)) {fprintf(collect_quant_fp, "c\n");}
-	    mp_fwd_dct_block2(curr->cb_blocks[y>>1][x>>1], dctb[y>>1][x>>1]);
-	    mp_fwd_dct_block2(curr->cr_blocks[y>>1][x>>1], dctr[y>>1][x>>1]);
+            if ( make_skip_block ) {
+            skip_it:
+                /* skipped macro block */
+                dct_data[y][x].useMotion = SKIP;
+            } else {
+                if (specificsOn) {
+                    (void) SpecLookup(curr->id, 2, mbAddress, &info, QScale);
+                    if (info == (BlockMV*)NULL) goto gosearch;
+                    else {
+                        switch (info->typ) {
+                        case TYP_SKIP:
+                            goto skip_it;
+                        case TYP_FORW:
+                            fMotionX = info->fx;
+                            fMotionY = info->fy;
+                            mode = MOTION_FORWARD;
+                            break;
+                        case TYP_BACK:
+                            bMotionX = info->bx;
+                            bMotionY = info->by;
+                            mode = MOTION_BACKWARD;
+                            break;
+                        case TYP_BOTH:
+                            fMotionX = info->fx;
+                            fMotionY = info->fy;
+                            bMotionX = info->bx;
+                            bMotionY = info->by;
+                            mode = MOTION_INTERPOLATE;
+                            break;
+                        default:
+                            pm_error("Unreachable code in GenBFrame!");
+                            goto gosearch;
+                        }
+                        goto skipsearch;
+                    }}
+            gosearch:		/* do bsearch */
+                mode = BMotionSearch(currentBlock, prev, next, y, x, &fMotionY,
+                                     &fMotionX, &bMotionY, &bMotionX, mode);
+            skipsearch:	      
+                
+                /* STEP 2:  INTRA OR NON-INTRA CODING */
+                if ( IntraPBAllowed && 
+                     DoBIntraCode(curr, prev, next, y, x, mode, 
+                                  fMotionY, fMotionX, bMotionY, bMotionX) ) {
+                    /* output I-block inside a B-frame */
+                    numIBlocks++;
+                    oldFMotionX = 0;	oldFMotionY = 0;
+                    oldBMotionX = 0;	oldBMotionY = 0;
+                    lastIntra = TRUE;
+                    dct_data[y][x].useMotion = NO_MOTION;
+                    oldMode = MOTION_FORWARD;
+                    /* calculate forward dct's */
+                    if (collect_quant && (collect_quant_detailed & 1)) 
+                        fprintf(collect_quant_fp, "l\n");
+                    mp_fwd_dct_block2(curr->y_blocks[y][x], dct[y][x]);
+                    mp_fwd_dct_block2(curr->y_blocks[y][x+1], dct[y][x+1]);
+                    mp_fwd_dct_block2(curr->y_blocks[y+1][x], dct[y+1][x]);
+                    mp_fwd_dct_block2(curr->y_blocks[y+1][x+1], dct[y+1][x+1]);
+                    if (collect_quant && (collect_quant_detailed & 1)) {
+                        fprintf(collect_quant_fp, "c\n");
+                    }
+                    mp_fwd_dct_block2(curr->cb_blocks[y>>1][x>>1], 
+                                      dctb[y>>1][x>>1]);
+                    mp_fwd_dct_block2(curr->cr_blocks[y>>1][x>>1], 
+                                      dctr[y>>1][x>>1]);
 
-	  } else { /* dct P/Bi/B block */
+                } else { /* dct P/Bi/B block */
 
-	    pattern = 63;
-	    lastIntra = FALSE;
-	    numBBlocks++;
-	    dct_data[y][x].mode = mode;
-	    oldMode = mode;
-	    dct_data[y][x].fmotionX = fMotionX;
-	    dct_data[y][x].fmotionY = fMotionY;
-	    dct_data[y][x].bmotionX = bMotionX;
-	    dct_data[y][x].bmotionY = bMotionY;
-	    switch (mode) {
-	    case MOTION_FORWARD:
-	      numBFOBlocks++;
-	      oldFMotionX = fMotionX;		oldFMotionY = fMotionY;
-	      break;
-	    case MOTION_BACKWARD:
-	      numBBABlocks++;
-	      oldBMotionX = bMotionX;		oldBMotionY = bMotionY;
-	      break;
-	    case MOTION_INTERPOLATE:
-	      numBINBlocks++;
-	      oldFMotionX = fMotionX;		oldFMotionY = fMotionY;
-	      oldBMotionX = bMotionX;		oldBMotionY = bMotionY;
-	      break;
-	    default:
-	      fprintf(stderr, "PROGRAMMER ERROR:  Illegal mode: %d\n", mode);
-	      exit(1);
-	    }
+                    pattern = 63;
+                    lastIntra = FALSE;
+                    numBBlocks++;
+                    dct_data[y][x].mode = mode;
+                    oldMode = mode;
+                    dct_data[y][x].fmotionX = fMotionX;
+                    dct_data[y][x].fmotionY = fMotionY;
+                    dct_data[y][x].bmotionX = bMotionX;
+                    dct_data[y][x].bmotionY = bMotionY;
+                    switch (mode) {
+                    case MOTION_FORWARD:
+                        numBFOBlocks++;
+                        oldFMotionX = fMotionX;		oldFMotionY = fMotionY;
+                        break;
+                    case MOTION_BACKWARD:
+                        numBBABlocks++;
+                        oldBMotionX = bMotionX;		oldBMotionY = bMotionY;
+                        break;
+                    case MOTION_INTERPOLATE:
+                        numBINBlocks++;
+                        oldFMotionX = fMotionX;		oldFMotionY = fMotionY;
+                        oldBMotionX = bMotionX;		oldBMotionY = bMotionY;
+                        break;
+                    default:
+                        pm_error("INTERNAL ERROR:  Illegal mode: %d", mode);
+                    }
 	    
-	    ComputeBDiffDCTs(curr, prev, next, y, x, mode, fMotionY,
-			     fMotionX, bMotionY, bMotionX, &pattern);
+                    ComputeBDiffDCTs(curr, prev, next, y, x, mode, fMotionY,
+                                     fMotionX, bMotionY, bMotionX, &pattern);
 	    
-	    dct_data[y][x].pattern = pattern;
-	    dct_data[y][x].useMotion = MOTION;
-	    if ( computeMVHist ) {
-	      assert(fMotionX+searchRangeB+1 >= 0);
-	      assert(fMotionY+searchRangeB+1 >= 0);
-	      assert(fMotionX+searchRangeB+1 <= 2*searchRangeB+2);
-	      assert(fMotionY+searchRangeB+1 <= 2*searchRangeB+2);
-	      assert(bMotionX+searchRangeB+1 >= 0);
-	      assert(bMotionY+searchRangeB+1 >= 0);
-	      assert(bMotionX+searchRangeB+1 <= 2*searchRangeB+2);
-	      assert(bMotionY+searchRangeB+1 <= 2*searchRangeB+2);
+                    dct_data[y][x].pattern = pattern;
+                    dct_data[y][x].useMotion = MOTION;
+                    if ( computeMVHist ) {
+                        assert(fMotionX+searchRangeB+1 >= 0);
+                        assert(fMotionY+searchRangeB+1 >= 0);
+                        assert(fMotionX+searchRangeB+1 <= 2*searchRangeB+2);
+                        assert(fMotionY+searchRangeB+1 <= 2*searchRangeB+2);
+                        assert(bMotionX+searchRangeB+1 >= 0);
+                        assert(bMotionY+searchRangeB+1 >= 0);
+                        assert(bMotionX+searchRangeB+1 <= 2*searchRangeB+2);
+                        assert(bMotionY+searchRangeB+1 <= 2*searchRangeB+2);
 
-	      bfmvHistogram[fMotionX+searchRangeB+1][fMotionY+searchRangeB+1]++;
-	      bbmvHistogram[bMotionX+searchRangeB+1][bMotionY+searchRangeB+1]++;
-	    }
-	  } /* motion-block */
-	} /* not skipped */
-	mbAddress++;
-      }}
+                        bfmvHistogram[fMotionX+searchRangeB+1][fMotionY+searchRangeB+1]++;
+                        bbmvHistogram[bMotionX+searchRangeB+1][bMotionY+searchRangeB+1]++;
+                    }
+                } /* motion-block */
+            } /* not skipped */
+            mbAddress++;
+        }
+    }
 
     /* reset everything */
     oldFMotionX = 0;	oldFMotionY = 0;
@@ -771,13 +703,13 @@ GenBFrame(bb, curr, prev, next)
     endTime = time_elapsed();
     totalTime += (endTime-startTime);
     
-    if ( ( ! childProcess) && showBitRatePerFrame ) {
+    if ( showBitRatePerFrame ) {
       /* ASSUMES 30 FRAMES PER SECOND */
       fprintf(bitRateFile, "%5d\t%8d\n", curr->id,
 	      30*(bb->cumulativeBits-totalFrameBits));
     }
     
-    if ( (! childProcess) && frameSummary && !realQuiet) {
+    if ( frameSummary && !realQuiet) {
       fprintf(stdout, "FRAME %d (B):  I BLOCKS: %5d;  B BLOCKS: %5d   SKIPPED: %5d (%ld seconds)\n",
 	      curr->id, numIBlocks, numBBlocks, numSkipped, (long)((endTime-startTime)/TIME_RATE));
       if ( printSNR )
@@ -857,71 +789,63 @@ ResetBFrameStats()
 }
 
 
-/*===========================================================================*
- *
- * ShowBFrameSummary
- *
- *	print out statistics on all B-frames
- *
- * RETURNS:	time taken for B-frames (in seconds)
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
+
 float
-ShowBFrameSummary(inputFrameBits, totalBits, fpointer)
-    int inputFrameBits;
-    int32 totalBits;
-    FILE *fpointer;
-{
-    if ( numFrames == 0 ) {
-	return 0.0;
+BFrameTotalTime(void) {
+    return (float)totalTime/(float)TIME_RATE;
+}
+
+
+
+void
+ShowBFrameSummary(unsigned int const inputFrameBits, 
+                  unsigned int const totalBits, 
+                  FILE *       const fpointer) {
+
+    if (numFrames > 0) {
+        fprintf(fpointer, "-------------------------\n");
+        fprintf(fpointer, "*****B FRAME SUMMARY*****\n");
+        fprintf(fpointer, "-------------------------\n");
+
+        if ( numBIBlocks != 0 ) {
+            fprintf(fpointer, "  I Blocks:  %5d     (%6d bits)     (%5d bpb)\n",
+                    numBIBlocks, numBIBits, numBIBits/numBIBlocks);
+        } else {
+            fprintf(fpointer, "  I Blocks:  %5d\n", 0);
+        }
+
+        if ( numBBBlocks != 0 ) {
+            fprintf(fpointer, "  B Blocks:  %5d     (%6d bits)     (%5d bpb)\n",
+                    numBBBlocks, numBBBits, numBBBits/numBBBlocks);
+            fprintf(fpointer, "  B types:   %5d     (%4d bpb) forw  %5d (%4d bpb) back   %5d (%4d bpb) bi\n",
+                    numBFOBlocks, (numBFOBlocks==0)?0:numBFOBits/numBFOBlocks,
+                    numBBABlocks, (numBBABlocks==0)?0:numBBABits/numBBABlocks,
+                    numBINBlocks, (numBINBlocks==0)?0:numBINBits/numBINBlocks);
+        } else {
+            fprintf(fpointer, "  B Blocks:  %5d\n", 0);
+        }
+
+        fprintf(fpointer, "  Skipped:   %5d\n", numBSkipped);
+
+        fprintf(fpointer, "  Frames:    %5d     (%6d bits)     (%5d bpf)     (%2.1f%% of total)\n",
+                numFrames, numFrameBits, numFrameBits/numFrames,
+                100.0*(float)numFrameBits/(float)totalBits);	    
+        fprintf(fpointer, "  Compression:  %3d:1     (%9.4f bpp)\n",
+                numFrames*inputFrameBits/numFrameBits,
+                24.0*(float)numFrameBits/(float)(numFrames*inputFrameBits));
+        if ( printSNR )
+            fprintf(fpointer, "  Avg Y SNR/PSNR:  %.1f     %.1f\n",
+                    totalSNR/(float)numFrames, totalPSNR/(float)numFrames);
+        if ( totalTime == 0 ) {
+            fprintf(fpointer, "  Seconds:  NONE\n");
+        } else {
+            fprintf(fpointer, "  Seconds:  %9ld     (%9.4f fps)  (%9ld pps)  (%9ld mps)\n",
+                    (long)(totalTime/TIME_RATE),
+                    (float)((float)(TIME_RATE*numFrames)/(float)totalTime),
+                    (long)((float)TIME_RATE*(float)numFrames*(float)inputFrameBits/(24.0*(float)totalTime)),
+                    (long)((float)TIME_RATE*(float)numFrames*(float)inputFrameBits/(256.0*24.0*(float)totalTime)));
+        }
     }
-
-    fprintf(fpointer, "-------------------------\n");
-    fprintf(fpointer, "*****B FRAME SUMMARY*****\n");
-    fprintf(fpointer, "-------------------------\n");
-
-    if ( numBIBlocks != 0 ) {
-	fprintf(fpointer, "  I Blocks:  %5d     (%6d bits)     (%5d bpb)\n",
-		numBIBlocks, numBIBits, numBIBits/numBIBlocks);
-    } else {
-	fprintf(fpointer, "  I Blocks:  %5d\n", 0);
-    }
-
-    if ( numBBBlocks != 0 ) {
-	fprintf(fpointer, "  B Blocks:  %5d     (%6d bits)     (%5d bpb)\n",
-		numBBBlocks, numBBBits, numBBBits/numBBBlocks);
-	fprintf(fpointer, "  B types:   %5d     (%4d bpb) forw  %5d (%4d bpb) back   %5d (%4d bpb) bi\n",
-		numBFOBlocks, (numBFOBlocks==0)?0:numBFOBits/numBFOBlocks,
-		numBBABlocks, (numBBABlocks==0)?0:numBBABits/numBBABlocks,
-		numBINBlocks, (numBINBlocks==0)?0:numBINBits/numBINBlocks);
-    } else {
-	fprintf(fpointer, "  B Blocks:  %5d\n", 0);
-    }
-
-    fprintf(fpointer, "  Skipped:   %5d\n", numBSkipped);
-
-    fprintf(fpointer, "  Frames:    %5d     (%6d bits)     (%5d bpf)     (%2.1f%% of total)\n",
-	    numFrames, numFrameBits, numFrameBits/numFrames,
-	    100.0*(float)numFrameBits/(float)totalBits);	    
-    fprintf(fpointer, "  Compression:  %3d:1     (%9.4f bpp)\n",
-	    numFrames*inputFrameBits/numFrameBits,
-	    24.0*(float)numFrameBits/(float)(numFrames*inputFrameBits));
-    if ( printSNR )
-	fprintf(fpointer, "  Avg Y SNR/PSNR:  %.1f     %.1f\n",
-		totalSNR/(float)numFrames, totalPSNR/(float)numFrames);
-    if ( totalTime == 0 ) {
-	fprintf(fpointer, "  Seconds:  NONE\n");
-    } else {
-	fprintf(fpointer, "  Seconds:  %9ld     (%9.4f fps)  (%9ld pps)  (%9ld mps)\n",
-		(long)(totalTime/TIME_RATE),
-		(float)((float)(TIME_RATE*numFrames)/(float)totalTime),
-		(long)((float)TIME_RATE*(float)numFrames*(float)inputFrameBits/(24.0*(float)totalTime)),
-		(long)((float)TIME_RATE*(float)numFrames*(float)inputFrameBits/(256.0*24.0*(float)totalTime)));
-    }
-
-    return (float)totalTime/TIME_RATE;
 }
 
 

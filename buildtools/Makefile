@@ -29,7 +29,8 @@ endif
 
 libopt.o: libopt.c
 	$(CC_FOR_BUILD) -c -DSHLIBPREFIXLIST="\"$(SHLIBPREFIXLIST)\"" \
-		$(STRIP_DLL_VERSION) $(EXPLICIT) -o $@ $<
+		$(STRIP_DLL_VERSION) $(EXPLICIT) $(CFLAGS_PERSONAL) $(CADD) \
+	        -o $@ $<
 
 typegen.o endiangen.o:%.o:%.c
 	$(CC_FOR_BUILD) -c -o $@ $<

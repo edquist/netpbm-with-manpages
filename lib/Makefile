@@ -20,7 +20,7 @@ EXTRA_STATICLIB =
 endif
 
 LIBOBJECTS = libpm.o fileio.o bitio.o colorname.o \
-	libpbm1.o libpbm2.o libpbm3.o libpbm5.o \
+	libpbm1.o libpbm2.o libpbm3.o libpbmfont.o \
 	libpgm1.o libpgm2.o \
 	libppm1.o libppm2.o libppmcmap.o libppmcolor.o libppmd.o \
 	libppmfloyd.o \

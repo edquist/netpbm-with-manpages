@@ -56,6 +56,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <errno.h>
+#include <assert.h>
 /* Note: jpeglib.h prerequires stdlib.h and ctype.h.  It should include them
    itself, but doesn't.
 */
@@ -63,6 +64,7 @@
 #include "pnm.h"
 #include "shhopt.h"
 #include "mallocvar.h"
+#include "nstring.h"
 #include "exif.h"
 #include "jpegdatasource.h"
 
@@ -643,11 +645,18 @@ print_exif_info(struct jpeg_marker_struct const marker) {
    marker 'marker', assuming it is an Exif header.
 -----------------------------------------------------------------------------*/
     ImageInfo_t imageInfo;
+    const char * error;
 
-    process_EXIF(marker.data, marker.data_length, &imageInfo, FALSE);
+    assert(marker.data_length >= 6);
 
-    ShowImageInfo(&imageInfo);
+    process_EXIF(marker.data+6, marker.data_length-6, 
+                 &imageInfo, FALSE, &error);
 
+    if (error) {
+        pm_message("EXIF header is invalid.  %s", error);
+        strfree(error);
+    } else
+        ShowImageInfo(&imageInfo);
 }
 
 
@@ -661,7 +670,7 @@ is_exif(struct jpeg_marker_struct const marker) {
     boolean retval;
     
     if (marker.marker == JPEG_APP0+1) {
-        if (memcmp(marker.data, "Exif", 4) == 0)
+        if (marker.data_length >=6 && memcmp(marker.data, "Exif", 4) == 0)
             retval = TRUE;
         else retval = FALSE;
     }

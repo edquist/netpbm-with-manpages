@@ -63,21 +63,22 @@
  *===============================*/
 
 void	SetGOPStartTime _ANSI_ARGS_((int index));
+
 void
-Mhead_GenSequenceHeader(BitBucket * const bbPtr, 
-                        uint32      const hsize, 
-                        uint32      const vsize,
-                        int32       const pratio, 
-                        int32       const pict_rate, 
-                        int32       const bit_rate,
-                        int32       const buf_size, 
-                        int32       const c_param_flag, 
-                        int32 *     const iq_matrix, 
-                        int32 *     const niq_matrix,
-                        uint8 *     const ext_data, 
-                        int32       const ext_data_size, 
-                        uint8 *     const user_data,
-                        int32       const user_data_size);
+Mhead_GenSequenceHeader(BitBucket *   const bbPtr, 
+                        uint32        const hsize, 
+                        uint32        const vsize,
+                        int32         const pratio, 
+                        int32         const pict_rate, 
+                        int32         const bit_rate_arg,
+                        int32         const buf_size_arg, 
+                        int32         const c_param_flag_arg, 
+                        const int32 * const iq_matrix, 
+                        const int32 * const niq_matrix,
+                        uint8 *       const ext_data, 
+                        int32         const ext_data_size, 
+                        uint8 *       const user_data,
+                        int32         const user_data_size);
 
 void	Mhead_GenSequenceEnder _ANSI_ARGS_((BitBucket *bbPtr));
 void	Mhead_GenGOPHeader _ANSI_ARGS_((BitBucket *bbPtr,

@@ -32,10 +32,12 @@
 
 #include <time.h>
 
+#include "ppm.h"
 #include "ansi.h"
 #include "mtypes.h"
 #include "frame.h"
 
+struct inputSource;
 
 /*===============================*
  * EXTERNAL PROCEDURE prototypes *
@@ -44,38 +46,49 @@
 enum frameContext {CONTEXT_WHOLESTREAM, CONTEXT_GOP, CONTEXT_JUSTFRAMES};
 
 void
-GenMPEGStream(enum frameContext const context, 
-              unsigned int      const frameStart, 
-              unsigned int      const frameEnd, 
-              int32                   qtable[], 
-              int32                   niqtable[], 
-              unsigned int      const numFrames,
-              FILE *            const ofp, 
-              const char *      const outputFileName,
-              unsigned int *    const inputFrameBitsP,
-              unsigned int *    const totalBitsP);
+GenMPEGStream(struct inputSource * const inputSourceP,
+              enum frameContext    const context, 
+              unsigned int         const frameStart, 
+              unsigned int         const frameEnd, 
+              int32                const qtable[], 
+              int32                const niqtable[], 
+              bool                 const childProcess,
+              FILE *               const ofp, 
+              const char *         const outputFileName,
+              bool                 const wantVbvUnderflowWarning,
+              bool                 const wantVbvOverflowWarning,
+              unsigned int *       const inputFrameBitsP,
+              unsigned int *       const totalBitsP);
 
 void
-PrintStartStats(time_t       const startTime, 
-                unsigned int const firstFrame, 
-                unsigned int const lastFrame);
+PrintStartStats(time_t               const startTime, 
+                bool                 const specificFrames,
+                unsigned int         const firstFrame, 
+                unsigned int         const lastFrame,
+                struct inputSource * const inputSourceP);
 
 void
-PrintEndStats(time_t       const endTime,
+PrintEndStats(time_t       const startTime,
+              time_t       const endTime,
               unsigned int const inputFrameBits, 
               unsigned int const totalBits);
 
 void
-ComputeGOPFrames(int          const whichGOP, 
-                 int *        const firstFrameP, 
-                 int *        const lastFrameP, 
-                 unsigned int const numFrames);
+ComputeGOPFrames(int            const whichGOP, 
+                 unsigned int * const firstFrameP, 
+                 unsigned int * const lastFrameP, 
+                 unsigned int   const numFrames);
 
 extern void	IncrementTCTime _ANSI_ARGS_((void));
 void SetReferenceFrameType(const char * const type);
-boolean	NonLocalRefFrame _ANSI_ARGS_((int id));
-extern void ReadDecodedRefFrame _ANSI_ARGS_((MpegFrame *frame,
-					     int frameNumber));
+
+boolean
+NonLocalRefFrame(int     const id);
+
+void
+ReadDecodedRefFrame(MpegFrame *  const frameP, 
+                    unsigned int const frameNumber);
+
 extern void	WriteDecodedFrame _ANSI_ARGS_((MpegFrame *frame));
 extern void	SetBitRateFileName _ANSI_ARGS_((char *fileName));
 extern void	SetFrameRate _ANSI_ARGS_((void));

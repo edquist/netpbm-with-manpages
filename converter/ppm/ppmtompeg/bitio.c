@@ -96,15 +96,14 @@ extern time_t IOtime;
  *
  *===========================================================================*/
 BitBucket *
-Bitio_New(filePtr)
-    FILE *filePtr;
-{
+Bitio_New(FILE * const filePtr) {
+
     BitBucket *bbPtr;
 
     bbPtr = (BitBucket *) malloc(sizeof(BitBucket));
     ERRCHK(bbPtr, "malloc");
 
-    bbPtr->firstPtr = bbPtr->lastPtr = (struct bitBucket *) malloc(sizeof(struct bitBucket));
+    bbPtr->firstPtr = bbPtr->lastPtr = malloc(sizeof(struct bitBucket));
     ERRCHK(bbPtr->firstPtr, "malloc");
 
     bbPtr->totalbits = 0;
@@ -116,10 +115,27 @@ Bitio_New(filePtr)
     bbPtr->firstPtr->bitsleft = MAXBITS_PER_BUCKET;
     bbPtr->firstPtr->bitsleftcur = 32;
     bbPtr->firstPtr->currword = 0;
-    memset((char *)bbPtr->firstPtr->bits, 0, sizeof(uint32) * WORDS_PER_BUCKET);
+    memset((char *)bbPtr->firstPtr->bits, 0, 
+           sizeof(uint32) * WORDS_PER_BUCKET);
 
     return bbPtr;
 }
+
+
+
+BitBucket *
+Bitio_New_Filename(const char * const fileName) {
+
+    FILE * outputFile;
+    
+    outputFile = fopen(fileName, "wb");
+    if (outputFile == NULL)
+        pm_error("Could not open output file '%s'.  "
+                 "Errno=%d (%s)", fileName, errno, strerror(errno));
+
+    return Bitio_New(outputFile);
+}
+
 
 
 /*===========================================================================*
@@ -338,6 +354,14 @@ Bitio_Flush(bbPtr)
 
     time(&tempTimeEnd);
     IOtime += (tempTimeEnd-tempTimeStart);
+}
+
+
+
+void
+Bitio_Close(BitBucket * const bbPtr) {
+
+    fclose(bbPtr->filePtr);
 }
 
 

@@ -1,12 +1,12 @@
 /*===========================================================================*
- * rgbtoycc.c								     *
- *									     *
- *	Procedures to convert from RGB space to YUV space		     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	PNMtoYUV							     *
- *	PPMtoYUV							     *
- *									     *
+ * rgbtoycc.c                                    *
+ *                                       *
+ *  Procedures to convert from RGB space to YUV space            *
+ *                                       *
+ * EXPORTED PROCEDURES:                              *
+ *  PNMtoYUV                                 *
+ *  PPMtoYUV                                 *
+ *                                       *
  *===========================================================================*/
 
 /*
@@ -29,30 +29,6 @@
  * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
-
-/*  
- *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/RCS/rgbtoycc.c,v 1.5 1995/08/14 22:32:16 smoot Exp $
- *  $Log: rgbtoycc.c,v $
- *  Revision 1.5  1995/08/14 22:32:16  smoot
- *  added better error message
- *
- *  Revision 1.4  1995/01/19 23:09:23  eyhung
- *  Changed copyrights
- *
- * Revision 1.3  1994/11/12  02:12:00  keving
- * nothing
- *
- * Revision 1.2  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.2  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.1  1993/07/22  22:23:43  keving
- * nothing
- *
- */
-
 
 /*==============*
  * HEADER FILES *
@@ -137,24 +113,17 @@ compute_mult_tables(const pixval maxval) {
  *=====================*/
 
 
-/*===========================================================================*
- *
- * PNMtoYUV
- *
- *	convert PNM data into YUV data
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
 void
-PNMtoYUV(MpegFrame *  const frame,
+PNMtoYUV(MpegFrame *  const frameP,
          xel **       const xels,
          unsigned int const cols,
          unsigned int const rows,
          xelval       const maxval) {
-    
+/*----------------------------------------------------------------------------
+   Set the raster of the MPEG frame *frameP from the libnetpbm input
+   'xels'.  Note that the raster information in a MpegFrame is in YUV
+   form.
+-----------------------------------------------------------------------------*/
     int x, y;
     uint8 *dy0, *dy1;
     uint8 *dcr, *dcb;
@@ -162,7 +131,7 @@ PNMtoYUV(MpegFrame *  const frame,
 
     compute_mult_tables(maxval);  /* This sets up mult299[], etc. */
 
-    Frame_AllocYCC(frame);
+    Frame_AllocYCC(frameP);
 
     /*
      * okay.  Now, convert everything into YCbCr space. (the specific
@@ -178,8 +147,8 @@ PNMtoYUV(MpegFrame *  const frame,
 
     for (y = 0; y < rows; y += 2) {
         for (x = 0, src0 = xels[y], src1 = xels[y + 1],
-                 dy0 = frame->orig_y[y], dy1 = frame->orig_y[y + 1],
-                 dcr = frame->orig_cr[y >> 1], dcb = frame->orig_cb[y >> 1];
+                 dy0 = frameP->orig_y[y], dy1 = frameP->orig_y[y + 1],
+                 dcr = frameP->orig_cr[y >> 1], dcb = frameP->orig_cb[y >> 1];
              x < cols;
              x += 2, dy0 += 2, dy1 += 2, dcr++,
                  dcb++, src0 += 2, src1 += 2) {
@@ -227,7 +196,8 @@ PNMtoYUV(MpegFrame *  const frame,
                      mult08131[PPM_GETB(src1[1])]) / 4) + 128;
 
             DBG_PRINT(("%3d,%3d: (%3d,%3d,%3d) --> (%3d,%3d,%3d)\n", 
-                       x, y, PPM_GETR(*src0), PPM_GETG(*src0), PPM_GETB(*src0), 
+                       x, y, 
+                       PPM_GETR(*src0), PPM_GETG(*src0), PPM_GETB(*src0), 
                        *dy0, *dcb, *dcr));
         }
     }

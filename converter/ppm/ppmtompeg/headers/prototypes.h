@@ -25,41 +25,6 @@
  * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
-
-/*  
- *  $Header: /n/picasso/project/mm/mpeg/mpeg_dist/mpeg_encode/headers/RCS/prototypes.h,v 1.9 1995/03/30 01:46:58 smoot Exp smoot $
- *  $Log: prototypes.h,v $
- *  Revision 1.9  1995/03/30 01:46:58  smoot
- *  added SpecType
- *
- * Revision 1.8  1995/03/21  00:27:10  smoot
- * added pnm stuff
- *
- * Revision 1.7  1995/02/18  01:48:27  smoot
- * changed SpecLookup for version 2 specfiles
- *
- * Revision 1.6  1995/01/19  23:55:14  eyhung
- * Changed copyrights
- *
- * Revision 1.5  1995/01/17  21:53:10  smoot
- * Added Specs like
- * Make that: Added specifics prototypes
- *
- * Revision 1.4  1994/12/07  00:42:01  smoot
- * Added seperate P and B search ranges
- *
- * Revision 1.3  1994/11/12  02:12:56  keving
- * nothing
- *
- * Revision 1.2  1993/07/22  22:24:23  keving
- * nothing
- *
- * Revision 1.1  1993/07/09  00:17:23  keving
- * nothing
- *
- */
-
-
 /*==============*
  * HEADER FILES *
  *==============*/
@@ -118,21 +83,7 @@ void	BlockifyFrame _ANSI_ARGS_((MpegFrame *frame));
 extern void	SetFCode _ANSI_ARGS_((void));
 
 
-/* frametype.c */
-int	FType_Type _ANSI_ARGS_((int frameNum));
-int	FType_FutureRef _ANSI_ARGS_((int currFrameNum));
-int	FType_PastRef _ANSI_ARGS_((int currFrameNum));
-void SetFramePattern(const char * const pattern);
-void ComputeFrameTable _ANSI_ARGS_((void));
-
 /* psearch.c */
 void	ShowPMVHistogram _ANSI_ARGS_((FILE *fpointer));
 void	ShowBBMVHistogram _ANSI_ARGS_((FILE *fpointer));
 void	ShowBFMVHistogram _ANSI_ARGS_((FILE *fpointer));
-
-/* specifics.c */
-void	Specifics_Init _ANSI_ARGS_((void));
-int     SpecLookup _ANSI_ARGS_((int fn, int typ, int num, 
-				BlockMV **info, int start_qs));
-int SpecTypeLookup _ANSI_ARGS_((int fn));
-

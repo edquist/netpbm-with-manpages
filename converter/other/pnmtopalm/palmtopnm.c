@@ -219,7 +219,9 @@ readHeader(FILE *              const ifP,
             if (nextDepthOffset == 0)
                 pm_error("Not enough renditions in the input pixmap "
                          "to extract the %dth", requestedRendition);
-            skipbytes(ifP, nextDepthOffset);
+            /* nextDepthOffset is calculated in 4 byte words
+             * from the beginning of this bitmap (so it equals it's size) */
+            skipbytes(ifP, (nextDepthOffset*4)-12);
             ++currentRendition;
         } else {
             short pad;
@@ -228,9 +230,6 @@ readHeader(FILE *              const ifP,
             palmHeaderP->transparentIndex = fgetc(ifP);
             compressionType = fgetc(ifP);
             
-            interpretCompression(palmHeaderP->flags, compressionType,
-                                 &palmHeaderP->compressionType);
-
             pm_readbigshort(ifP, &pad);	/* reserved by Palm as of 8/9/00 */
 
             gotHeader = TRUE;
@@ -240,6 +239,9 @@ readHeader(FILE *              const ifP,
             palmHeaderP->flags = flags;
             palmHeaderP->pixelSize = pixelSize;
             palmHeaderP->version = version;
+
+            interpretCompression(palmHeaderP->flags, compressionType,
+                                 &palmHeaderP->compressionType);
         }
     }
 }

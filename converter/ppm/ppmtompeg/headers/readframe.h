@@ -42,19 +42,26 @@
 #define JMOVIE_FILE_TYPE    8
 #define Y_FILE_TYPE	    9
 
-/*===============================*
- * EXTERNAL PROCEDURE prototypes *
- *===============================*/
+
+struct inputSource;
 
 void
-ReadFrame(MpegFrame *  const frame, 
-          const char * const fileName, 
-          const char * const conversion, 
-          boolean      const addPath);
+ReadFrameFile(MpegFrame *  const frameP,
+              FILE *       const ifP,
+              const char * const conversion);
+
+void
+ReadFrame(MpegFrame *          const frameP, 
+          struct inputSource * const inputSourceP,
+          unsigned int         const frameNumber,
+          const char *         const conversion);
+
+FILE *
+ReadIOConvert(struct inputSource * const inputSourceP,
+              unsigned int         const frameNumber);
 
 extern void	SetFileType(const char * const conversion);
 extern void	SetFileFormat(const char * const format);
-extern FILE	*ReadIOConvert(const char * const fileName);
 extern void	SetResize(bool const set);
 
 extern int	baseFormat;

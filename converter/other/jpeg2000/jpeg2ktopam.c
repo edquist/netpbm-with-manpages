@@ -17,6 +17,7 @@
 #include "nstring.h"
 
 #include <jasper/jasper.h>
+#include "libjasper_compat.h"
 
 enum compmode {COMPMODE_INTEGER, COMPMODE_REAL};
 
@@ -234,8 +235,8 @@ computeOutputParm(jas_image_t * const jasperP,
     if (jasperCmptNo == NULL)
         pm_error("Out of memory");
     
-	switch (jas_image_colorspace(jasperP)) {
-	case JAS_IMAGE_CS_GRAY:
+	switch (jas_clrspc_fam(jas_image_clrspc(jasperP))) {
+	case JAS_CLRSPC_FAM_GRAY:
         outpamP->depth = 1;
         if (jas_image_cmptprec(jasperP, jasperCmptNo[0]) == 1) {
             outpamP->format = RPBM_FORMAT;
@@ -246,7 +247,7 @@ computeOutputParm(jas_image_t * const jasperP,
         }
         getGrayComponent(&jasperCmptNo[0], jasperP);
         break;
-	case JAS_IMAGE_CS_RGB:
+	case JAS_CLRSPC_FAM_RGB:
         outpamP->depth = 3;
         outpamP->format = RPPM_FORMAT;
         strcpy(outpamP->tuple_type, PAM_PPM_TUPLETYPE);

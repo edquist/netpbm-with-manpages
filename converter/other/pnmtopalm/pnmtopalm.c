@@ -12,9 +12,13 @@
  */
 
 #include <stdio.h>
+#include <assert.h>
+#include <limits.h>
+
 #include "pnm.h"
 #include "palm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 struct cmdline_info {
     /* All the information the user supplied in the command line,
@@ -41,10 +45,12 @@ parseCommandLine(int argc, char ** argv,
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
     optStruct3 opt;  /* set by OPTENT3 */
-    optEntry *option_def = malloc(100*sizeof(optEntry));
+    optEntry *option_def;
     unsigned int option_def_index;
 
     unsigned int transSpec, depthSpec, maxdepthSpec;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
 
     option_def_index = 0;   /* incremented by OPTENTRY */
     OPTENT3(0, "transparent",      OPT_STRING, 
@@ -96,6 +102,11 @@ parseCommandLine(int argc, char ** argv,
     if (!transSpec)
         cmdlineP->transparent = NULL;
 
+    if (cmdlineP->offset &&
+        (cmdlineP->rle_compression || cmdlineP->scanline_compression))
+        pm_error("You can't specify -offset with -rle_compression or "
+                 "-scanline_compression."); 
+
     if (argc-1 > 1)
         pm_error("This program takes at most 1 argument: the file name.  "
                  "You specified %d", argc-1);
@@ -108,14 +119,19 @@ parseCommandLine(int argc, char ** argv,
 
 
 static void
-determinePalmFormat(int const cols, int const rows, 
-                    pixval const maxval, int const format, 
-                    pixel ** const pixels,
-                    unsigned int const specified_bpp,
-                    unsigned int const max_bpp, bool const custom_colormap,
-                    bool const verbose,
-                    int * const bppP, int * const maxmaxvalP, 
-                    bool * const directColorP, Colormap * const colormapP) {
+determinePalmFormat(unsigned int   const cols, 
+                    unsigned int   const rows, 
+                    xelval         const maxval, 
+                    int            const format, 
+                    xel **         const xels,
+                    unsigned int   const specified_bpp,
+                    unsigned int   const max_bpp, 
+                    bool           const custom_colormap,
+                    bool           const verbose,
+                    unsigned int * const bppP, 
+                    unsigned int * const maxmaxvalP, 
+                    bool *         const directColorP, 
+                    Colormap *     const colormapP) {
 
     if (PNM_FORMAT_TYPE(format) == PBM_TYPE) {
         if (custom_colormap)
@@ -186,7 +202,7 @@ determinePalmFormat(int const cols, int const rows,
         } else {
             /* indexed 8-bit color with a custom colormap */
             *colormapP = 
-                palmcolor_build_custom_8bit_colormap(rows, cols, pixels);
+                palmcolor_build_custom_8bit_colormap(rows, cols, xels);
             for (*bppP = 1; (1 << *bppP) < (*colormapP)->ncolors; *bppP *= 2);
             if (specified_bpp != 0) {
                 if (specified_bpp >= *bppP)
@@ -229,19 +245,19 @@ formatName(int const format) {
 
 static void
 findTransparentColor(char *         const colorSpec, 
-                     pixval         const newMaxVal,
+                     pixval         const newMaxval,
                      bool           const directColor, 
                      pixval         const maxval, 
                      Colormap       const colormap,
-                     pixel *        const transcolorP, 
+                     xel *          const transcolorP, 
                      unsigned int * const transindexP) {
 
     *transcolorP = ppm_parsecolor(colorSpec, maxval);
     if (!directColor) {
         Color_s const temp_color = 
-            ((((PPM_GETR(*transcolorP)*newMaxVal) / maxval) << 16) 
-             | (((PPM_GETG(*transcolorP)*newMaxVal) / maxval) << 8)
-             | ((PPM_GETB(*transcolorP)*newMaxVal) / maxval));
+            ((((PPM_GETR(*transcolorP)*newMaxval) / maxval) << 16) 
+             | (((PPM_GETG(*transcolorP)*newMaxval) / maxval) << 8)
+             | ((PPM_GETB(*transcolorP)*newMaxval) / maxval));
         Color const found = 
             (bsearch(&temp_color,
                      colormap->color_entries, colormap->ncolors,
@@ -256,108 +272,95 @@ findTransparentColor(char *         const colorSpec,
 
 
 
-int 
-main( int argc, char **argv ) {
-    struct cmdline_info cmdline; 
-    FILE* ifp;
-    pixel** pixels;
-    pixel transcolor;
-    unsigned int transindex;
-    register unsigned char *outptr;
-    unsigned char *rowdata = 0, *lastrow = 0;
-    int rows, cols, row, rowbytes;
-    xelval maxval;
-    unsigned char outbyte, outbit;
-    unsigned char outbytes[8];
-    int format = 0;
-    int bpp;
-    int version, maxmaxval, directColor = 0;
-    unsigned int newMaxVal, color, last_color, repeatcount, limit;
-    Colormap colormap = 0;
+static void
+writeHeader(unsigned int const cols,
+            unsigned int const rows,
+            unsigned int const rowbytes,
+            unsigned int const bpp,
+            bool         const transparent,
+            unsigned int const transindex,
+            bool         const rleCompression,
+            bool         const scanlineCompression,
+            bool         const colormap,
+            bool         const directColor,
+            unsigned int const nextDepthOffset) {
+/*----------------------------------------------------------------------------
+   Write the Tbmp header.  This is 16 bytes; it does not include
+   colormap.
+-----------------------------------------------------------------------------*/
     unsigned short flags;
+    int version;
 
-    /* Parse default params */
-    ppm_init( &argc, argv );
-
-    parseCommandLine(argc, argv, &cmdline);
-
-    ifp = pm_openr(cmdline.inputFilespec);
-
-    pixels = pnm_readpnm (ifp, &cols, &rows, &maxval, &format);
-    pm_close(ifp);
-
-    if (cmdline.verbose)
-        pm_message("Input is %dx%d %s, maxval %d", 
-                   cols, rows, formatName(format), maxval);
-    
-    determinePalmFormat(cols, rows, maxval, format, pixels, 
-                        cmdline.depth, cmdline.maxdepth, cmdline.colormap, 
-                        cmdline.verbose, 
-                        &bpp, &maxmaxval, &directColor, &colormap);
-
-    newMaxVal = (1 << bpp) - 1;
-
-    if (cmdline.transparent) 
-        findTransparentColor(cmdline.transparent, newMaxVal, directColor,
-                             maxval, colormap, &transcolor, &transindex);
-    else 
-        transindex = 0;
-
-    flags = 0;
-    if (cmdline.transparent)
+    flags = 0;  /* initial value */
+    if (transparent)
         flags |= PALM_HAS_TRANSPARENCY_FLAG;
-    if (cmdline.colormap)
+    if (colormap)
         flags |= PALM_HAS_COLORMAP_FLAG;
-    if (cmdline.rle_compression || cmdline.scanline_compression)
+    if (rleCompression || scanlineCompression)
         flags |= PALM_IS_COMPRESSED_FLAG;
     if (directColor)
         flags |= PALM_DIRECT_COLOR;
 
-    /* Write Tbmp header. */
-    (void) pm_writebigshort( stdout, cols );    /* width */
-    (void) pm_writebigshort( stdout, rows );    /* height */
-    rowbytes = ((cols + (16 / bpp -1)) / (16 / bpp)) * 2;    
-        /* bytes per row - always a word boundary */
+    if (cols > USHRT_MAX)
+        pm_error("Too many columns for Palm pixmap: %u", cols);
+    pm_writebigshort(stdout, cols);    /* width */
+    if (rows > USHRT_MAX)
+        pm_error("Too many columns for Palm pixmap: %u", rows);
+    pm_writebigshort(stdout, rows);    /* height */
+    if (rows > USHRT_MAX)
+        pm_error("Too many bytes per row for Palm pixmap: %u", rowbytes);
     pm_writebigshort(stdout, rowbytes);
-    (void) pm_writebigshort( stdout, flags );
+    pm_writebigshort(stdout, flags);
+    assert(bpp <= UCHAR_MAX);
     fputc(bpp, stdout);
 
     /* we need to mark this as version 1 if we use more than 1 bpp,
-       version 2 if we use compression or transparency */
+       version 2 if we use compression or transparency 
+    */
 
-    version = ((cmdline.transparent)
-               || cmdline.rle_compression
-               || cmdline.scanline_compression) ? 
-        2 : (((bpp > 1)||(cmdline.colormap)) ? 1 : 0);
+    version = (transparent || rleCompression || scanlineCompression) ? 
+        2 : (((bpp > 1) || colormap) ? 1 : 0);
     fputc(version, stdout);
 
-    if (cmdline.offset) {
-        /* Offset is measured in double-words. Those are 4-byte, right? */
-        /* Account for bitmap data size, plus header size, and round up */
-        pm_writebigshort(stdout, (rowbytes * rows + 16 + 3)/4);
-    } else {
-        pm_writebigshort(stdout, 0);
-    }
+    if (nextDepthOffset > USHRT_MAX)
+        pm_error("Image too large for Palm pixmap");
 
+    pm_writebigshort(stdout, nextDepthOffset);
+
+    assert(transindex <= UCHAR_MAX);
     fputc(transindex, stdout);  /* transparent index */
-    if (cmdline.rle_compression)
+
+    if (rleCompression)
         fputc(PALM_COMPRESSION_RLE, stdout);
-    else if (cmdline.scanline_compression)
+    else if (scanlineCompression)
         fputc(PALM_COMPRESSION_SCANLINE, stdout);
     else
         fputc(PALM_COMPRESSION_NONE, stdout);
 
-    (void) pm_writebigshort( stdout, 0 );   /* reserved by Palm */
+    pm_writebigshort(stdout, 0);   /* reserved by Palm */
+}
 
+
+
+static void
+writeColormap(bool         const explicitColormap,
+              Colormap     const colormap,
+              bool         const directColor,
+              unsigned int const bpp,
+              bool         const transparent,
+              xel          const transcolor,
+              xelval       const maxval) {
+              
     /* if there's a colormap, write it out */
-    if (cmdline.colormap) {
+    if (explicitColormap) {
+        unsigned int row;
         if (!colormap)
             pm_error("Internal error: user specified -colormap, but we did "
                      "not generate a colormap.");
         qsort (colormap->color_entries, colormap->ncolors,
                sizeof(Color_s), palmcolor_compare_indices);
         pm_writebigshort( stdout, colormap->ncolors );
-        for (row = 0;  row < colormap->ncolors;  row++)
+        for (row = 0;  row < colormap->ncolors; ++row)
             pm_writebiglong (stdout, colormap->color_entries[row]);
         qsort (colormap->color_entries, colormap->ncolors,
                sizeof(Color_s), palmcolor_compare_colors);
@@ -369,145 +372,338 @@ main( int argc, char **argv ) {
             fputc(6, stdout);   /* # of bits of green */    
             fputc(5, stdout);   /* # of bits of blue */
             fputc(0, stdout);   /* reserved by Palm */
-        } else {
+        } else
             pm_error("Don't know how to create %d bit DirectColor bitmaps.", 
                      bpp);
-        }
-        if (cmdline.transparent) {
+        if (transparent) {
             fputc(0, stdout);
             fputc((PPM_GETR(transcolor) * 255) / maxval, stdout);
             fputc((PPM_GETG(transcolor) * 255) / maxval, stdout);
             fputc((PPM_GETB(transcolor) * 255) / maxval, stdout);
-        } else {
+        } else
             pm_writebiglong(stdout, 0);     /* no transparent color */
-        }
     }
+}
 
-    last_color = 0xFFFFFFFF;
-    rowdata = malloc(rowbytes);
-    if (cmdline.scanline_compression)
-        lastrow = malloc(rowbytes);
-    /* And write out the data. */
-    for ( row = 0; row < rows; ++row ) {
-        memset(rowdata, 0, rowbytes);
-        outbyte = 0x00;
 
-        if (directColor) {
-            int col;
-            outptr = rowdata;
-            for (col = 0; col < cols; ++col) {
-                if (bpp == 16) {
-                    color = ((((PPM_GETR(pixels[row][col])*31)/maxval) << 11) |
-                             (((PPM_GETG(pixels[row][col])*63)/maxval) << 5) |
-                             ((PPM_GETB(pixels[row][col])*31)/maxval));
-                    *outptr++ = (color >> 8) & 0xFF;
-                    *outptr++ = color & 0xFF;
-                }
-            }
+
+static void
+computeRawRowDirectColor(const xel *     const xelrow,
+                         unsigned int    const cols,
+                         xelval          const maxval,
+                         unsigned char * const rowdata) {
+
+    unsigned int col;
+    unsigned char *outptr;
+    
+    for (col = 0, outptr = rowdata; col < cols; ++col) {
+        unsigned int const color = 
+            ((((PPM_GETR(xelrow[col])*31)/maxval) << 11) |
+             (((PPM_GETG(xelrow[col])*63)/maxval) << 5) |
+             ((PPM_GETB(xelrow[col])*31)/maxval));
+        *outptr++ = (color >> 8) & 0xFF;
+        *outptr++ = color & 0xFF;
+    }
+}
+
+
+
+static void
+computeRawRowNonDirect(const xel *     const xelrow,
+                       unsigned int    const cols,
+                       xelval          const maxval,
+                       unsigned int    const bpp,
+                       Colormap        const colormap,
+                       unsigned int    const newMaxval,
+                       unsigned char * const rowdata) {
+
+    unsigned int col;
+    unsigned char *outptr;
+    unsigned char outbyte;
+        /* Accumulated bits to be output */
+    unsigned char outbit;
+        /* The lowest bit number we want to access for this pixel */
+
+    outbyte = 0x00;
+    outptr = rowdata;
+
+    for (outbit = 8 - bpp, col = 0; col < cols; ++col) {
+        unsigned int color;
+        if (!colormap) {
+            /* we assume grayscale, and use simple scaling */
+            color = (PNM_GET1(xelrow[col]) * newMaxval)/maxval;
+            if (color > newMaxval)
+                pm_error("oops.  Bug in color re-calculation code.  "
+                         "color of %u.", color);
+            color = newMaxval - color; /* note grayscale maps are inverted */
         } else {
-            int col;
-            /* outbit is the lowest bit number we want to access for
-               this pixel 
-            */
-            outptr = rowdata;
-            for ( outbit = 8 - bpp, col = 0; col < cols; ++col ) {
-
-                if (colormap == 0) {
-                    /* we assume grayscale, and use simple scaling */
-                    color = (PNM_GET1(pixels[row][col]) * newMaxVal)/maxval;
-                    if (color > newMaxVal)
-                        pm_error("oops.  Bug in color re-calculation code.  "
-                                 "color of %u.", color);
-                    color = (newMaxVal - color); 
-                        /* note grayscale maps are inverted */
-                } else {
-                    Color_s const temp_color =
-                        ((((PPM_GETR(pixels[row][col])*newMaxVal)/maxval)<<16) 
-                         | (((PPM_GETG(pixels[row][col])*newMaxVal)/maxval)<<8)
-                         | (((PPM_GETB(pixels[row][col])*newMaxVal)/maxval)));
-                    Color const found = (bsearch (&temp_color,
-                                                  colormap->color_entries, 
-                                                  colormap->ncolors,
-                                                  sizeof(Color_s), 
-                                                  palmcolor_compare_colors));
-                    if (!found) {
-                        pm_error("Color %d:%d:%d not found in colormap.  "
-                                 "Try using pnmquant to reduce the "
-                                 "number of colors.",
-                                 PPM_GETR(pixels[row][col]), 
-                                 PPM_GETG(pixels[row][col]), 
-                                 PPM_GETB(pixels[row][col]));
-                    }
-                    color = (*found >> 24) & 0xFF;
-                }
-
-                if (color > newMaxVal)
-                    pm_error("oops.  Bug in color re-calculation code.  "
-                             "color of %u.", color);
-                outbyte |= (color << outbit);
-                if (outbit == 0) {
-                    *outptr++ = outbyte;
-                    outbyte = 0x00;
-                    outbit = 8 - bpp;
-                } else {
-                    outbit -= bpp;
-                }
+            Color_s const temp_color =
+                ((((PPM_GETR(xelrow[col])*newMaxval)/maxval)<<16) 
+                 | (((PPM_GETG(xelrow[col])*newMaxval)/maxval)<<8)
+                 | (((PPM_GETB(xelrow[col])*newMaxval)/maxval)));
+            Color const found = (bsearch (&temp_color,
+                                          colormap->color_entries, 
+                                          colormap->ncolors,
+                                          sizeof(Color_s), 
+                                          palmcolor_compare_colors));
+            if (!found) {
+                pm_error("Color %d:%d:%d not found in colormap.  "
+                         "Try using pnmquant to reduce the "
+                         "number of colors.",
+                         PPM_GETR(xelrow[col]), 
+                         PPM_GETG(xelrow[col]), 
+                         PPM_GETB(xelrow[col]));
             }
-            if ((cols % (8 / bpp)) != 0) {
-                /* Handle case of partial byte */
-                *outptr++ = outbyte;
-            }
+            color = (*found >> 24) & 0xFF;
         }
-        /* now output the row of pixels, compressed appropriately */
 
-        if (cmdline.scanline_compression) {
-            int col;
-            for (col = 0;  col < rowbytes;  col += 8) {
-                limit = ((rowbytes - col) < 8) ? (rowbytes - col) : 8;
-                for (outbit = 0, outbyte = 0, outptr = outbytes;  
-                     outbit < limit;  
-                     outbit++) {
-                    if ((row == 0) 
-                        || (lastrow[col + outbit] != rowdata[col + outbit])) {
-                        outbyte |= (1 << (7 - outbit));
-                        *outptr++ = rowdata[col + outbit];
-                    }
-                }
-                putc(outbyte, stdout);
-                fwrite(outbytes, (outptr - outbytes), 1, stdout);
-            }
-            memcpy (lastrow, rowdata, rowbytes);
-      
-        } else if (cmdline.rle_compression) {
-            int col;
-            /* we output a count of the number of bytes a value is
-               repeated, followed by that byte value 
-            */
-            col = 0;
-            while (col < rowbytes) {
-                outptr = rowdata + col;
-                for (repeatcount = 1;  
-                     repeatcount < (rowbytes - col) && repeatcount < 256;  
-                     ++repeatcount)
-                    if (*outptr != *(outptr + repeatcount))
-                        break;
-                putc(repeatcount, stdout);
-                putc(*outptr, stdout);
-                col += repeatcount;
-            }
-
-        } else /* no compression */ {
-            fwrite(rowdata, rowbytes, 1, stdout);
-        }
+        if (color > newMaxval)
+            pm_error("oops.  Bug in color re-calculation code.  "
+                     "color of %u.", color);
+        outbyte |= (color << outbit);
+        if (outbit == 0) {
+            /* Bit buffer is full.  Flush to to rowdata. */
+            *outptr++ = outbyte;
+            outbyte = 0x00;
+            outbit = 8 - bpp;
+        } else
+            outbit -= bpp;
     }
+    if ((cols % (8 / bpp)) != 0) {
+        /* Flush bits remaining in the bit buffer to rowdata */
+        *outptr++ = outbyte;
+    }
+}
+
+
+
+static void
+scanlineCompressAndWriteRow(const unsigned char * const rowdata,
+                            unsigned int          const rowbytes,
+                            const unsigned char * const lastrow) {
+
+    unsigned int col;
+    for (col = 0;  col < rowbytes;  col += 8) {
+        unsigned int const limit = MIN(rowbytes - col, 8);
+
+        unsigned char outbit;
+        unsigned char map;
+        /* mask indicating which of the next 8 pixels are different
+           from the previous row, and therefore present in the
+           file immediately following the map byte.
+        */
+        unsigned char *outptr;
+        unsigned char differentPixels[8];
+            
+        for (outbit = 0, map = 0x00, outptr = differentPixels;
+             outbit < limit;  
+             ++outbit) {
+            if (!lastrow 
+                || (lastrow[col + outbit] != rowdata[col + outbit])) {
+                map |= (1 << (7 - outbit));
+                *outptr++ = rowdata[col + outbit];
+            }
+        }
+        putc(map, stdout);
+        fwrite(differentPixels, (outptr - differentPixels), 1, stdout);
+    }
+}
+
+
+
+static void
+rleCompressAndWriteRow(const unsigned char * const rowdata,
+                       unsigned int          const rowbytes) {
+        
+    unsigned int col;
+    /* we output a count of the number of bytes a value is
+       repeated, followed by that byte value 
+    */
+    col = 0;
+    while (col < rowbytes) {
+        unsigned int repeatcount;
+        for (repeatcount = 1;  
+             repeatcount < (rowbytes - col) && repeatcount < 256;  
+             ++repeatcount)
+            if (rowdata[col+repeatcount] != rowdata[col])
+                break;
+        putc(repeatcount, stdout);
+        putc(rowdata[col], stdout);
+        col += repeatcount;
+    }
+}
+
+
+
+static void
+writeRowFromRawRowdata(const unsigned char *  const rowdata,
+                       unsigned int           const rowbytes,
+                       bool                   const scanlineCompression,
+                       bool                   const rleCompression,
+                       const unsigned char *  const lastrow) {
+/*----------------------------------------------------------------------------
+   Starting with a raw (uncompressed) Palm raster line, do the required
+   compression and write the row to stdout.
+-----------------------------------------------------------------------------*/
+    if (scanlineCompression)
+        scanlineCompressAndWriteRow(rowdata, rowbytes, lastrow);
+    else if (rleCompression)
+        rleCompressAndWriteRow(rowdata, rowbytes);
+    else 
+        fwrite(rowdata, rowbytes, 1, stdout);
+}
+
+
+
+static void
+writeRow(const xel *     const xelrow,
+         unsigned int    const cols,
+         xelval          const maxval,
+         unsigned int    const rowbytes,
+         unsigned int    const bpp,
+         unsigned int    const newMaxval,
+         bool            const scanlineCompression,
+         bool            const rleCompression,
+         bool            const directColor,
+         Colormap        const colormap,
+         unsigned char * const rowdata,
+         unsigned char * const lastrow) {
+/*----------------------------------------------------------------------------
+   Write one row of the raster to stdout.
+
+   'rowdata' is a work buffer 'rowbytes' in size.
+
+   'lastrow' is the contents of the row most recently written (useful in
+   doing compression), or NULL if there is no previous row.
+-----------------------------------------------------------------------------*/
+    if (directColor)
+        computeRawRowDirectColor(xelrow, cols, maxval, rowdata);
+    
+    else 
+        computeRawRowNonDirect(xelrow, cols, maxval, bpp, colormap, newMaxval,
+                               rowdata);
+
+    writeRowFromRawRowdata(rowdata, rowbytes, 
+                           scanlineCompression, rleCompression,
+                           lastrow);
+}
+
+
+
+static void 
+writeRaster(xel **       const xels,
+            unsigned int const cols,
+            unsigned int const rows,
+            xelval       const maxval,
+            unsigned int const rowbytes,
+            unsigned int const bpp,
+            unsigned int const newMaxval,
+            bool         const scanlineCompression,
+            bool         const rleCompression,
+            bool         const directColor,
+            Colormap     const colormap) {
+    
+    unsigned char * rowdata;
+    unsigned char * lastrow;
+    unsigned int row;
+
+    MALLOCARRAY_NOFAIL(rowdata, rowbytes);
+    MALLOCARRAY_NOFAIL(lastrow, rowbytes);
+
+    /* And write out the data. */
+    for (row = 0; row < rows; ++row) {
+        writeRow(xels[row], cols, maxval, rowbytes, bpp, newMaxval,
+                 scanlineCompression, rleCompression,
+                 directColor, colormap, rowdata, row > 0 ? lastrow : NULL);
+
+        memcpy(lastrow, rowdata, rowbytes);
+    }
+    free(lastrow);
+    free(rowdata);
+}
+
+
+
+int 
+main( int argc, char **argv ) {
+    struct cmdline_info cmdline; 
+    FILE* ifp;
+    xel** xels;
+    xel transcolor;
+    unsigned int transindex;
+    int rows, cols;
+    unsigned int rowbytes;
+    xelval maxval;
+    int format;
+    unsigned int bpp;
+    bool directColor;
+    unsigned int maxmaxval;
+    unsigned int newMaxval;
+    Colormap colormap;
+    unsigned int nextDepthOffset;
+
+    /* Parse default params */
+    pnm_init(&argc, argv);
+
+    parseCommandLine(argc, argv, &cmdline);
+
+    ifp = pm_openr(cmdline.inputFilespec);
+
+    xels = pnm_readpnm (ifp, &cols, &rows, &maxval, &format);
+    pm_close(ifp);
+
+    if (cmdline.verbose)
+        pm_message("Input is %dx%d %s, maxval %d", 
+                   cols, rows, formatName(format), maxval);
+    
+    determinePalmFormat(cols, rows, maxval, format, xels, 
+                        cmdline.depth, cmdline.maxdepth, cmdline.colormap, 
+                        cmdline.verbose, 
+                        &bpp, &maxmaxval, &directColor, &colormap);
+
+    newMaxval = (1 << bpp) - 1;
+
+    if (cmdline.transparent) 
+        findTransparentColor(cmdline.transparent, newMaxval, directColor,
+                             maxval, colormap, &transcolor, &transindex);
+    else 
+        transindex = 0;
+
+    rowbytes = ((cols + (16 / bpp -1)) / (16 / bpp)) * 2;    
+        /* bytes per row - always a word boundary */
+
+    if (cmdline.offset) {
+        /* Offset is measured in 4-byte words (double words in
+           Intel/Microsoft terminology).  Account for header,
+           colormap, and raster size and round up 
+        */
+        unsigned int const rasterSize = rowbytes * rows;
+        unsigned int const headerSize = 16;
+        unsigned int const colormapSize =  (directColor ? 8 : 0) +
+            (cmdline.colormap ? (2 + colormap->ncolors * 4) : 0);
+        nextDepthOffset = (rasterSize + headerSize + colormapSize + 3) / 4;
+    } else 
+        nextDepthOffset = 0;
+
+    writeHeader(cols, rows, rowbytes, bpp, !!cmdline.transparent,
+                transindex,
+                cmdline.rle_compression, cmdline.scanline_compression,
+                cmdline.colormap, directColor, nextDepthOffset);
+
+    writeColormap(cmdline.colormap, colormap, directColor, bpp, 
+                  !!cmdline.transparent, transcolor, maxval);
+
+    writeRaster(xels, cols, rows, maxval, rowbytes, bpp, newMaxval,
+                cmdline.scanline_compression, cmdline.rle_compression,
+                directColor, colormap);
+
     /* If we've set the offset, pad to the next doubleword */
     if (cmdline.offset) {
         int cc;
 
-        for(cc = (rowbytes * rows + 16)%4; cc > 0; cc--) {
+        for (cc = (rowbytes * rows + 16)%4; cc > 0; cc--)
             fputc(0, stdout);
-        }
     }
 
-    exit( 0 );
+    return 0;
 }

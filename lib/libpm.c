@@ -94,7 +94,7 @@ pm_message(const char format[], ...) {
 
     if (pm_showmessages) {
         fprintf(stderr, "%s: ", pm_progname);
-        (void) vfprintf(stderr, format, args);
+        vfprintf(stderr, format, args);
         fputc('\n', stderr);
     }
     va_end(args);
@@ -109,7 +109,7 @@ pm_error(const char format[], ...) {
     va_start(args, format);
 
     fprintf(stderr, "%s: ", pm_progname);
-    (void) vfprintf(stderr, format, args);
+    vfprintf(stderr, format, args);
     fputc('\n', stderr);
     va_end(args);
     exit(1);

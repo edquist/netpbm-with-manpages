@@ -1,19 +1,19 @@
 /*===========================================================================*
- * frame.c								     *
- *									     *
- *	basic frame procedures						     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	Frame_Init							     *
- *	Frame_Exit							     *
- *	Frame_New							     *
- *	Frame_Free							     *
- *	Frame_AllocBlocks						     *
- *	Frame_AllocYCC							     *
- *	Frame_AllocDecoded						     *
- *	Frame_AllocHalf						             *
- *	Frame_Resize						             * 
- *									     *
+ * frame.c                                   *
+ *                                       *
+ *  basic frame procedures                           *
+ *                                       *
+ * EXPORTED PROCEDURES:                              *
+ *  Frame_Init                               *
+ *  Frame_Exit                               *
+ *  Frame_New                                *
+ *  Frame_Free                               *
+ *  Frame_AllocBlocks                            *
+ *  Frame_AllocYCC                               *
+ *  Frame_AllocDecoded                           *
+ *  Frame_AllocHalf                                  *
+ *  Frame_Resize                                     * 
+ *                                       *
  *===========================================================================*/
 
 /*
@@ -61,8 +61,7 @@
  *==================*/
 
 MpegFrame      *frameMemory[B_FRAME_RUN+2];
-extern boolean stdinUsed;
-extern char    *framePattern;
+static unsigned int numOfFrames;
 
 
 /*===============================*
@@ -71,7 +70,6 @@ extern char    *framePattern;
 
 static void FreeFrame _ANSI_ARGS_((MpegFrame * mf));
 static MpegFrame *GetUnusedFrame _ANSI_ARGS_((void));
-static void GetNumOfFrames _ANSI_ARGS_((int *numOfFrames));
 static void ResetFrame _ANSI_ARGS_((int fnumber, int type, MpegFrame *frame));
 static void Resize_Width _ANSI_ARGS_((MpegFrame *omfrw,MpegFrame *mfrw, int in_x,
        int in_y, int out_x));
@@ -142,28 +140,28 @@ Fsize_x = out_x;
     omfrw->orig_y = (uint8 **) malloc(sizeof(uint8 *) * Fsize_y);
     ERRCHK(omfrw->orig_y, "malloc");
     for (y = 0; y < Fsize_y; y++) {
-	omfrw->orig_y[y] = (uint8 *) malloc(sizeof(uint8) * out_x);
-	ERRCHK(omfrw->orig_y[y], "malloc");
+    omfrw->orig_y[y] = (uint8 *) malloc(sizeof(uint8) * out_x);
+    ERRCHK(omfrw->orig_y[y], "malloc");
     }
 
     omfrw->orig_cr = (uint8 **) malloc(sizeof(int8 *) * Fsize_y / 2);
     ERRCHK(omfrw->orig_cr, "malloc");
     for (y = 0; y < Fsize_y / 2; y++) {
-	omfrw->orig_cr[y] = (uint8 *) malloc(sizeof(int8) * out_x / 2);
-	ERRCHK(omfrw->orig_cr[y], "malloc");
+    omfrw->orig_cr[y] = (uint8 *) malloc(sizeof(int8) * out_x / 2);
+    ERRCHK(omfrw->orig_cr[y], "malloc");
     }
 
     omfrw->orig_cb = (uint8 **) malloc(sizeof(int8 *) * Fsize_y / 2);
     ERRCHK(omfrw->orig_cb, "malloc");
     for (y = 0; y < Fsize_y / 2; y++) {
-	omfrw->orig_cb[y] = (uint8 *) malloc(sizeof(int8) * out_x / 2);
-	ERRCHK(omfrw->orig_cb[y], "malloc");
+    omfrw->orig_cb[y] = (uint8 *) malloc(sizeof(int8) * out_x / 2);
+    ERRCHK(omfrw->orig_cb[y], "malloc");
     }
 
     if ( referenceFrame == ORIGINAL_FRAME ) {
-	omfrw->ref_y = omfrw->orig_y;
-	omfrw->ref_cr = omfrw->orig_cr;
-	omfrw->ref_cb = omfrw->orig_cb;
+    omfrw->ref_y = omfrw->orig_y;
+    omfrw->ref_cr = omfrw->orig_cr;
+    omfrw->ref_cb = omfrw->orig_cb;
     }
 
 /* resize each component array separately */
@@ -173,20 +171,20 @@ Resize_Array_Width(mfrw->orig_cb,(in_x/2),(in_y/2),omfrw->orig_cb,(out_x/2));
 
 /* Free old frame memory */
     if (mfrw->orig_y) {
-	for (i = 0; i < in_y; i++) {
-	    free(mfrw->orig_y[i]);
-	}
-	free(mfrw->orig_y);
+    for (i = 0; i < in_y; i++) {
+        free(mfrw->orig_y[i]);
+    }
+    free(mfrw->orig_y);
 
-	for (i = 0; i < in_y / 2; i++) {
-	    free(mfrw->orig_cr[i]);
-	}
-	free(mfrw->orig_cr);
+    for (i = 0; i < in_y / 2; i++) {
+        free(mfrw->orig_cr[i]);
+    }
+    free(mfrw->orig_cr);
 
-	for (i = 0; i < in_y / 2; i++) {
-	    free(mfrw->orig_cb[i]);
-	}
-	free(mfrw->orig_cb);
+    for (i = 0; i < in_y / 2; i++) {
+        free(mfrw->orig_cb[i]);
+    }
+    free(mfrw->orig_cb);
     }
 
 }
@@ -210,28 +208,28 @@ Fsize_y = out_y;
     omfrh->orig_y = (uint8 **) malloc(sizeof(uint8 *) * out_y);
     ERRCHK(omfrh->orig_y, "malloc");
     for (y = 0; y < out_y; y++) {
-	omfrh->orig_y[y] = (uint8 *) malloc(sizeof(uint8) * Fsize_x);
-	ERRCHK(omfrh->orig_y[y], "malloc");
+    omfrh->orig_y[y] = (uint8 *) malloc(sizeof(uint8) * Fsize_x);
+    ERRCHK(omfrh->orig_y[y], "malloc");
     }
 
     omfrh->orig_cr = (uint8 **) malloc(sizeof(int8 *) * out_y / 2);
     ERRCHK(omfrh->orig_cr, "malloc");
     for (y = 0; y < out_y / 2; y++) {
-	omfrh->orig_cr[y] = (uint8 *) malloc(sizeof(int8) * Fsize_x / 2);
-	ERRCHK(omfrh->orig_cr[y], "malloc");
+    omfrh->orig_cr[y] = (uint8 *) malloc(sizeof(int8) * Fsize_x / 2);
+    ERRCHK(omfrh->orig_cr[y], "malloc");
     }
 
     omfrh->orig_cb = (uint8 **) malloc(sizeof(int8 *) * out_y / 2);
     ERRCHK(omfrh->orig_cb, "malloc");
     for (y = 0; y < out_y / 2; y++) {
-	omfrh->orig_cb[y] = (uint8 *) malloc(sizeof(int8) * Fsize_x / 2);
-	ERRCHK(omfrh->orig_cb[y], "malloc");
+    omfrh->orig_cb[y] = (uint8 *) malloc(sizeof(int8) * Fsize_x / 2);
+    ERRCHK(omfrh->orig_cb[y], "malloc");
     }
 
     if ( referenceFrame == ORIGINAL_FRAME ) {
-	omfrh->ref_y = omfrh->orig_y;
-	omfrh->ref_cr = omfrh->orig_cr;
-	omfrh->ref_cb = omfrh->orig_cb;
+    omfrh->ref_y = omfrh->orig_y;
+    omfrh->ref_cr = omfrh->orig_cr;
+    omfrh->ref_cb = omfrh->orig_cb;
     }
 
 /* resize component arrays separately */
@@ -241,20 +239,20 @@ Resize_Array_Height(mfrh->orig_cb,(in_x/2),(in_y/2),omfrh->orig_cb,(out_y/2));
 
 /* Free old frame memory */
     if (mfrh->orig_y) {
-	for (i = 0; i < in_y; i++) {
-	    free(mfrh->orig_y[i]);
-	}
-	free(mfrh->orig_y);
+    for (i = 0; i < in_y; i++) {
+        free(mfrh->orig_y[i]);
+    }
+    free(mfrh->orig_y);
 
-	for (i = 0; i < in_y / 2; i++) {
-	    free(mfrh->orig_cr[i]);
-	}
-	free(mfrh->orig_cr);
+    for (i = 0; i < in_y / 2; i++) {
+        free(mfrh->orig_cr[i]);
+    }
+    free(mfrh->orig_cr);
 
-	for (i = 0; i < in_y / 2; i++) {
-	    free(mfrh->orig_cb[i]);
-	}
-	free(mfrh->orig_cb);
+    for (i = 0; i < in_y / 2; i++) {
+        free(mfrh->orig_cb[i]);
+    }
+    free(mfrh->orig_cb);
     }
 
 }
@@ -293,12 +291,12 @@ uint8 pointA,pointB;
       outptr++;
       out_total=out_total+in_x;
       while(in_total < out_total){
-	in_total = in_total + out_x;
-	inptr++;
+    in_total = in_total + out_x;
+    inptr++;
       }
       if(in_total > out_total){
-	in_total = in_total - out_x;
-	inptr--;
+    in_total = in_total - out_x;
+    inptr--;
       }
     } else {  
       pointA = *inptr;
@@ -319,12 +317,12 @@ uint8 pointA,pointB;
       outptr++;
       out_total=out_total+in_x;
       while(in_total < out_total){
-	in_total = in_total + out_x;
-	inptr++;
+    in_total = in_total + out_x;
+    inptr++;
       }
       if(in_total > out_total){
-	in_total = in_total - out_x;
-	inptr--;
+    in_total = in_total - out_x;
+    inptr--;
       }
     }  /* end if */
   }  /* end for each output value */
@@ -361,12 +359,12 @@ double slope,diff;
       outarray[j][i] = inarray[k][i];
       out_total=out_total+in_y;
       while(in_total < out_total){
-	in_total = in_total + out_y;
-	k++;
+    in_total = in_total + out_y;
+    k++;
       }
       if(in_total > out_total){
-	in_total = in_total - out_y;
-	k--;
+    in_total = in_total - out_y;
+    k--;
       }
     } else {  
  
@@ -385,12 +383,12 @@ double slope,diff;
     outarray[j][i] = inarray[k][i];
       out_total=out_total+in_y;
       while(in_total < out_total){
-	in_total = in_total + out_y;
-	k++;
+    in_total = in_total + out_y;
+    k++;
       }
       if(in_total > out_total){
-	in_total = in_total - out_y;
-	k--;
+    in_total = in_total - out_y;
+    k--;
       }
     } 
   }
@@ -404,28 +402,27 @@ double slope,diff;
  *
  * Frame_Init
  *
- *	initializes the memory associated with all frames ever
- *	If the input is not coming in from stdin, only 3 frames are needed ;
+ *  initializes the memory associated with all frames ever
+ *  If the input is not coming in from stdin, only 3 frames are needed ;
  *      else, the program must create frames equal to the greatest distance
  *      between two reference frames to hold the B frames while it is parsing
  *      the input from stdin.
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
- * SIDE EFFECTS:    frameMemory
+ * SIDE EFFECTS:    frameMemory, numOfFrames
  *
  *===========================================================================*/
 void
-Frame_Init(void) {
+Frame_Init(unsigned int numOfFramesRequested) {
     int idx;
-    int numOfFrames = 0;
 
-    GetNumOfFrames(&numOfFrames);
+    numOfFrames = numOfFramesRequested;
 
     for (idx = 0; idx < numOfFrames; ++idx) {
         frameMemory[idx] = (MpegFrame *) malloc(sizeof(MpegFrame));
         frameMemory[idx]->inUse = FALSE;
-        frameMemory[idx]->orig_y = NULL;	
+        frameMemory[idx]->orig_y = NULL;    
         frameMemory[idx]->y_blocks = NULL; 
         frameMemory[idx]->decoded_y = NULL;
         frameMemory[idx]->halfX = NULL;
@@ -438,23 +435,20 @@ Frame_Init(void) {
  *
  * Frame_Exit
  *
- *	frees the memory associated with frames
+ *  frees the memory associated with frames
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    frameMemory
  *
  *===========================================================================*/
 void
-Frame_Exit()
-{
-    register int idx;
-    int numOfFrames = 0;
+Frame_Exit() {
 
-    GetNumOfFrames(&numOfFrames);
+    int idx;
 
-    for ( idx = 0; idx < numOfFrames; idx++ ) {
-	FreeFrame(frameMemory[idx]);
+    for (idx = 0; idx < numOfFrames; ++idx) {
+        FreeFrame(frameMemory[idx]);
     }
 }
 
@@ -463,9 +457,9 @@ Frame_Exit()
  *
  * Frame_Free
  *
- *	frees the given frame -- allows it to be re-used
+ *  frees the given frame -- allows it to be re-used
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -482,9 +476,9 @@ Frame_Free(frame)
  *
  * Frame_New
  *
- *	finds a frame that isn't currently being used and resets it
+ *  finds a frame that isn't currently being used and resets it
  *
- * RETURNS:	the frame
+ * RETURNS: the frame
  *
  * SIDE EFFECTS:    none
  *
@@ -507,9 +501,9 @@ Frame_New(id, type)
  *
  * Frame_AllocBlocks
  *
- *	allocate memory for blocks for the given frame, if required
+ *  allocate memory for blocks for the given frame, if required
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -521,8 +515,8 @@ Frame_AllocBlocks(frame)
     int dctx, dcty;
     int i;
 
-    if ( frame->y_blocks != NULL ) {	    /* already allocated */
-	return;
+    if ( frame->y_blocks != NULL ) {        /* already allocated */
+    return;
     }
 
     dctx = Fsize_x / DCTSIZE;
@@ -531,8 +525,8 @@ Frame_AllocBlocks(frame)
     frame->y_blocks = (Block **) malloc(sizeof(Block *) * dcty);
     ERRCHK(frame->y_blocks, "malloc");
     for (i = 0; i < dcty; i++) {
-	frame->y_blocks[i] = (Block *) malloc(sizeof(Block) * dctx);
-	ERRCHK(frame->y_blocks[i], "malloc");
+    frame->y_blocks[i] = (Block *) malloc(sizeof(Block) * dctx);
+    ERRCHK(frame->y_blocks[i], "malloc");
     }
 
     frame->cr_blocks = (Block **) malloc(sizeof(Block *) * (dcty >> 1));
@@ -540,10 +534,10 @@ Frame_AllocBlocks(frame)
     ERRCHK(frame->cr_blocks, "malloc");
     ERRCHK(frame->cb_blocks, "malloc");
     for (i = 0; i < (dcty >> 1); i++) {
-	frame->cr_blocks[i] = (Block *) malloc(sizeof(Block) * (dctx >> 1));
-	frame->cb_blocks[i] = (Block *) malloc(sizeof(Block) * (dctx >> 1));
-	ERRCHK(frame->cr_blocks[i], "malloc");
-	ERRCHK(frame->cb_blocks[i], "malloc");
+    frame->cr_blocks[i] = (Block *) malloc(sizeof(Block) * (dctx >> 1));
+    frame->cb_blocks[i] = (Block *) malloc(sizeof(Block) * (dctx >> 1));
+    ERRCHK(frame->cr_blocks[i], "malloc");
+    ERRCHK(frame->cb_blocks[i], "malloc");
     }
 }
 
@@ -552,9 +546,9 @@ Frame_AllocBlocks(frame)
  *
  * Frame_AllocYCC
  *
- *	allocate memory for YCC info for the given frame, if required
+ *  allocate memory for YCC info for the given frame, if required
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -565,8 +559,8 @@ Frame_AllocYCC(frame)
 {
     register int y;
 
-    if ( frame->orig_y != NULL ) {	/* already allocated */
-	return /* nothing */ ;
+    if ( frame->orig_y != NULL ) {  /* already allocated */
+    return /* nothing */ ;
     }
 
     DBG_PRINT(("ycc_calc:\n"));
@@ -576,28 +570,28 @@ Frame_AllocYCC(frame)
     frame->orig_y = (uint8 **) malloc(sizeof(uint8 *) * Fsize_y);
     ERRCHK(frame->orig_y, "malloc");
     for (y = 0; y < Fsize_y; y++) {
-	frame->orig_y[y] = (uint8 *) malloc(sizeof(uint8) * Fsize_x);
-	ERRCHK(frame->orig_y[y], "malloc");
+    frame->orig_y[y] = (uint8 *) malloc(sizeof(uint8) * Fsize_x);
+    ERRCHK(frame->orig_y[y], "malloc");
     }
 
     frame->orig_cr = (uint8 **) malloc(sizeof(int8 *) * (Fsize_y >> 1));
     ERRCHK(frame->orig_cr, "malloc");
     for (y = 0; y < (Fsize_y >> 1); y++) {
-	frame->orig_cr[y] = (uint8 *) malloc(sizeof(int8) * (Fsize_x >> 1));
-	ERRCHK(frame->orig_cr[y], "malloc");
+    frame->orig_cr[y] = (uint8 *) malloc(sizeof(int8) * (Fsize_x >> 1));
+    ERRCHK(frame->orig_cr[y], "malloc");
     }
 
     frame->orig_cb = (uint8 **) malloc(sizeof(int8 *) * (Fsize_y >> 1));
     ERRCHK(frame->orig_cb, "malloc");
     for (y = 0; y < (Fsize_y >> 1); y++) {
-	frame->orig_cb[y] = (uint8 *) malloc(sizeof(int8) * (Fsize_x >> 1));
-	ERRCHK(frame->orig_cb[y], "malloc");
+    frame->orig_cb[y] = (uint8 *) malloc(sizeof(int8) * (Fsize_x >> 1));
+    ERRCHK(frame->orig_cb[y], "malloc");
     }
 
     if ( referenceFrame == ORIGINAL_FRAME ) {
-	frame->ref_y = frame->orig_y;
-	frame->ref_cr = frame->orig_cr;
-	frame->ref_cb = frame->orig_cb;
+    frame->ref_y = frame->orig_y;
+    frame->ref_cr = frame->orig_cr;
+    frame->ref_cb = frame->orig_cb;
     }
 }
 
@@ -607,9 +601,9 @@ Frame_AllocYCC(frame)
  *
  * Frame_AllocHalf
  *
- *	allocate memory for half-pixel values for the given frame, if required
+ *  allocate memory for half-pixel values for the given frame, if required
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -624,24 +618,24 @@ Frame_AllocHalf(frame)
         return;
     }
 
-	frame->halfX = (uint8 **) malloc(Fsize_y*sizeof(uint8 *));
-	ERRCHK(frame->halfX, "malloc");
-	frame->halfY = (uint8 **) malloc((Fsize_y-1)*sizeof(uint8 *));
-	ERRCHK(frame->halfY, "malloc");
-	frame->halfBoth = (uint8 **) malloc((Fsize_y-1)*sizeof(uint8 *));
-	ERRCHK(frame->halfBoth, "malloc");
-	for ( y = 0; y < Fsize_y; y++ ) {
-	    frame->halfX[y] = (uint8 *) malloc((Fsize_x-1)*sizeof(uint8));
-	    ERRCHK(frame->halfX[y], "malloc");
-	}
-	for ( y = 0; y < Fsize_y-1; y++ ) {
-	    frame->halfY[y] = (uint8 *) malloc(Fsize_x*sizeof(uint8));
-	    ERRCHK(frame->halfY[y], "malloc");
-	}
-	for ( y = 0; y < Fsize_y-1; y++ ) {
-	    frame->halfBoth[y] = (uint8 *) malloc((Fsize_x-1)*sizeof(uint8));
-	    ERRCHK(frame->halfBoth[y], "malloc");
-	}
+    frame->halfX = (uint8 **) malloc(Fsize_y*sizeof(uint8 *));
+    ERRCHK(frame->halfX, "malloc");
+    frame->halfY = (uint8 **) malloc((Fsize_y-1)*sizeof(uint8 *));
+    ERRCHK(frame->halfY, "malloc");
+    frame->halfBoth = (uint8 **) malloc((Fsize_y-1)*sizeof(uint8 *));
+    ERRCHK(frame->halfBoth, "malloc");
+    for ( y = 0; y < Fsize_y; y++ ) {
+        frame->halfX[y] = (uint8 *) malloc((Fsize_x-1)*sizeof(uint8));
+        ERRCHK(frame->halfX[y], "malloc");
+    }
+    for ( y = 0; y < Fsize_y-1; y++ ) {
+        frame->halfY[y] = (uint8 *) malloc(Fsize_x*sizeof(uint8));
+        ERRCHK(frame->halfY[y], "malloc");
+    }
+    for ( y = 0; y < Fsize_y-1; y++ ) {
+        frame->halfBoth[y] = (uint8 *) malloc((Fsize_x-1)*sizeof(uint8));
+        ERRCHK(frame->halfBoth[y], "malloc");
+    }
 }
 
 
@@ -649,10 +643,10 @@ Frame_AllocHalf(frame)
  *
  * Frame_AllocDecoded
  *
- *	allocate memory for decoded frame for the given frame, if required
- *	if makeReference == TRUE, then makes it reference frame
+ *  allocate memory for decoded frame for the given frame, if required
+ *  if makeReference == TRUE, then makes it reference frame
  * 
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -664,8 +658,8 @@ Frame_AllocDecoded(frame, makeReference)
 {
     register int y;
 
-    if ( frame->decoded_y != NULL) {	/* already allocated */
-	return;
+    if ( frame->decoded_y != NULL) {    /* already allocated */
+    return;
     }
 
     /* allocate memory for decoded image */
@@ -676,28 +670,28 @@ Frame_AllocDecoded(frame, makeReference)
     frame->decoded_y = (uint8 **) malloc(sizeof(uint8 *) * Fsize_y);
     ERRCHK(frame->decoded_y, "malloc");
     for (y = 0; y < Fsize_y; y++) {
-	frame->decoded_y[y] = (uint8 *) malloc(sizeof(uint8) * Fsize_x);
-	ERRCHK(frame->decoded_y[y], "malloc");
+    frame->decoded_y[y] = (uint8 *) malloc(sizeof(uint8) * Fsize_x);
+    ERRCHK(frame->decoded_y[y], "malloc");
     }
 
     frame->decoded_cr = (uint8 **) malloc(sizeof(int8 *) * (Fsize_y >> 1));
     ERRCHK(frame->decoded_cr, "malloc");
     for (y = 0; y < (Fsize_y >> 1); y++) {
-	frame->decoded_cr[y] = (uint8 *) malloc(sizeof(uint8) * (Fsize_x >> 1));
-	ERRCHK(frame->decoded_cr[y], "malloc");
+    frame->decoded_cr[y] = (uint8 *) malloc(sizeof(uint8) * (Fsize_x >> 1));
+    ERRCHK(frame->decoded_cr[y], "malloc");
     }
 
     frame->decoded_cb = (uint8 **) malloc(sizeof(int8 *) * (Fsize_y >> 1));
     ERRCHK(frame->decoded_cb, "malloc");
     for (y = 0; y < (Fsize_y >> 1); y++) {
-	frame->decoded_cb[y] = (uint8 *) malloc(sizeof(uint8) * (Fsize_x >> 1));
-	ERRCHK(frame->decoded_cb[y], "malloc");
+    frame->decoded_cb[y] = (uint8 *) malloc(sizeof(uint8) * (Fsize_x >> 1));
+    ERRCHK(frame->decoded_cb[y], "malloc");
     }
 
     if ( makeReference ) {
-	frame->ref_y = frame->decoded_y;
-	frame->ref_cr = frame->decoded_cr;
-	frame->ref_cb = frame->decoded_cb;
+    frame->ref_y = frame->decoded_y;
+    frame->ref_cr = frame->decoded_cr;
+    frame->ref_cb = frame->decoded_cb;
     }
 }
 
@@ -711,28 +705,24 @@ Frame_AllocDecoded(frame, makeReference)
  *
  * GetUnusedFrame
  *
- *	return an unused frame
+ *  return an unused frame
  *
- * RETURNS:	the frame
+ * RETURNS: the frame
  *
  * SIDE EFFECTS:    none
  *
  *===========================================================================*/
 static MpegFrame *
-GetUnusedFrame()
-{
-    register int idx;
-    int numOfFrames;
+GetUnusedFrame() {
+    int idx;
 
-    GetNumOfFrames(&numOfFrames);
-
-    for ( idx = 0; idx < numOfFrames; idx++ ) {
-        if ( ! frameMemory[idx]->inUse ) {
+    for (idx = 0; idx < numOfFrames; ++idx) {
+        if (!frameMemory[idx]->inUse) {
             frameMemory[idx]->inUse = TRUE;
             break;
         }
     }
-    if ( idx >= numOfFrames ) {
+    if (idx >= numOfFrames) {
         fprintf(stderr, "ERROR:  No unused frames!!!\n");
         fprintf(stderr, "        If you are using stdin for input, "
                 "it is likely that you have too many\n");
@@ -742,65 +732,13 @@ GetUnusedFrame()
     }
     return frameMemory[idx]; 
 }
-
-
-/*===========================================================================*
- *
- * GetNumOfFrames
- *
- *	return the number of frames to allocate
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:    numOfFrames contains the number to allocate
- *
- *===========================================================================*/
-static void
-GetNumOfFrames(numOfFrames)
-    int *numOfFrames;
-{
-    int idx, bcount;
-
-    if (stdinUsed) {
-      for ( idx = 0, bcount = 0; idx < strlen(framePattern); idx++) {
-
-	/* counts the maximum number of B frames between two reference
-	 * frames. 
-	 */
-
-	switch( framePattern[idx] ) {
-	  case 'b': 
-	    bcount++;
-	    break;
-	  case 'i':
-	  case 'p':
-            if (bcount > *numOfFrames) {
-              *numOfFrames = bcount;
-            }
-	    bcount = 0;
-	    break;
-        }
-
-	/* add 2 to hold the forward and past reference frames in addition
-	 * to the maximum number of B's 
-	 */
-      }
-
-      *numOfFrames += 2;
-
-    } else {
-      /* non-interactive, only 3 frames needed */
-      *numOfFrames = 3;
-    }
-}
-
 /*===========================================================================*
  *
  * ResetFrame
  *
- *	reset a frame to the given id and type
+ *  reset a frame to the given id and type
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -813,17 +751,17 @@ ResetFrame(id, type, frame)
 {
     switch (type) {
     case 'i':
-	frame->type = TYPE_IFRAME;
-	break;
+    frame->type = TYPE_IFRAME;
+    break;
     case 'p':
-	frame->type = TYPE_PFRAME;
-	break;
+    frame->type = TYPE_PFRAME;
+    break;
     case 'b':
-	frame->type = TYPE_BFRAME;
-	break;
+    frame->type = TYPE_BFRAME;
+    break;
     default:
-	fprintf(stderr, "frame type %c: not supported\n", type);
-	exit(1);
+    fprintf(stderr, "frame type %c: not supported\n", type);
+    exit(1);
     }
 
     frame->id = id;
@@ -836,9 +774,9 @@ ResetFrame(id, type, frame)
  *
  * FreeFrame
  *
- *	frees the memory associated with the given frame
+ *  frees the memory associated with the given frame
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *

@@ -61,47 +61,70 @@ packBitsWithMmxSse(FILE *          const fileP,
                    int             const cols,
                    int *           const nextColP) {
 /*----------------------------------------------------------------------------
-   Pack the bits of bitrow[] into byts at 'packedBits'.  Going left to right,
+   Pack the bits of bitrow[] into bytes at 'packedBits'.  Going left to right,
    stop when there aren't enough bits left to fill a whole byte.  Return
    as *nextColP the number of the next column after the rightmost one we
    packed.
 
-   Use the Pentium MMX and SSE facilities to pack the bits quickly.
+   Use the Pentium MMX and SSE facilities to pack the bits quickly, but
+   perform the exact same function as the simpler packBitsGeneric().
 -----------------------------------------------------------------------------*/
 #if HAVE_MMX_SSE
-
-    /* Enhancement for intel processors with MMX and SSE    */
-    /* Uses 2 MMX registers  (no SSE registers)             */
-    /* Performs the same function as the generic code below */
-
+    /*
+      We use MMX/SSE facilities that operate on 8 bytes at once to pack
+      the bits quickly.
+    
+      We use 2 MMX registers (no SSE registers).
+    
+      The key machine instructions are:
+    
+    
+      PCMPEQB  Packed CoMPare EQual Byte
+    
+        Compares 8 bytes in parallel
+        Result is x00 if equal, xFF if unequal for each byte       
+    
+      PMOVMSKB Packed MOVe MaSK Byte 
+    
+        Result is a byte of the MSBs of 8 bytes
+        x00 xFF x00 xFF xFF xFF x00 x00 --> 01011100B = 0x5C     
+    
+    
+      EMMS     Empty MMx State
+    
+        Free MMX registers  
+    
+    
+      Here's a one-statement version of the code in our foor loop.  It's harder 
+      to read, but if we find out this generates more efficient code, we could 
+      use this.
+    
+        packedBits[col/8] 
+          = bitreverse [ ~ (unsigned char) __builtin_ia32_pmovmskb (
+            __builtin_ia32_pcmpeqb ( *(v8qi*) (&bitrow[col]), *(v8qi*) &zero64)
+            ) ];
+    */
 
     typedef int v8qi __attribute__ ((mode(V8QI)));
     typedef int di __attribute__ ((mode(DI)));
+    int col;
 
     di const zero64 = 0;        /* to clear with PXOR */
 
-    for (col =0; col < cols-7; col += 8)
-        packedBits[col/8] 
-          = bitreverse [ ~ (unsigned char) __builtin_ia32_pmovmskb (
-            __builtin_ia32_pcmpeqb ( *(v8qi*) (&bitrow[col]), *(v8qi*) zero64)
-            ) ];
+    for (col = 0; col < cols-7; col += 8) {
+        v8qi const compare =
+            __builtin_ia32_pcmpeqb(*(v8qi*) (&bitrow[col]), *(v8qi*) &zero64);
+        unsigned char const backwardWhiteMask = (unsigned char)
+            __builtin_ia32_pmovmskb(compare);
+        unsigned char const backwardBlackMask = ~backwardWhiteMask;
+        unsigned char const blackMask = bitreverse[backwardBlackMask];
 
+        packedBits[col/8] = blackMask;
+    }
     *nextColP = col;
-    /* PCMPEQB  Packed CoMPare EQual Byte
-                Compares 8 bytes in parallel
-                Reports x00 if equal, xFF if unequal for each byte       
-    */
-
-    /* PMOVMSKB Packed MOVe MaSK Byte 
-                Reports MSBs of 8 bytes
-                x00 xFF x00 xFF xFF xFF x00 x00 --> 01011100B = 0x5C     
-    */
 
     __builtin_ia32_emms();
 
-    /* EMMS     Empty MMx State
-                Free MMX registers  
-    */
 #else
     if (bitreverse == bitreverse) {}; /* avoid unused vbl compiler warning */
 #endif

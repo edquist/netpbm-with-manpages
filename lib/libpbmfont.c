@@ -650,39 +650,49 @@ static struct font default_bdffont = { 14, 15, -1, -3, {
  }
 };
 
-struct font*
-pbm_defaultfont(const char * const name)
-    {
-    bit** defaultfont;
-    int row, col, scol;
-    unsigned long l;
 
-    if (!strcmp(name, "bdf"))
-    return &default_bdffont;
 
-    if (strcmp(name, "fixed"))
-    pm_error( "built-in font name unknown, try 'bdf' or 'fixed'" );
+struct font *
+pbm_defaultfont(const char * const name) {
 
-    defaultfont = pbm_allocarray( DEFAULTFONT_COLS, DEFAULTFONT_ROWS );
-    for ( row = 0; row < DEFAULTFONT_ROWS; ++row )
-    {
-    for ( col = 0; col < DEFAULTFONT_COLS; col += 32 )
-        {
-        l = defaultfont_bits[row][col / 32];
-        for ( scol = MIN( col + 32, DEFAULTFONT_COLS ) - 1;
-          scol >= col; --scol )
-        {
-        if ( l & 1 )
-            defaultfont[row][scol] = 1;
-        else
-            defaultfont[row][scol] = 0;
-        l >>= 1;
+    struct font * retval;
+
+    if (strcmp(name, "bdf") == 0)
+        retval = &default_bdffont;
+    else {
+        bit** defaultfont;
+        unsigned int row;
+
+        if (strcmp(name, "fixed") != 0)
+            pm_error( "built-in font name unknown, try 'bdf' or 'fixed'" );
+
+        defaultfont = pbm_allocarray( DEFAULTFONT_COLS, DEFAULTFONT_ROWS );
+        for (row =  0; row < DEFAULTFONT_ROWS; ++row) {
+            unsigned int col;
+            for (col = 0; col < DEFAULTFONT_COLS; col += 32) {
+                int scol;
+                unsigned long l;
+
+                l = defaultfont_bits[row][col / 32]; /* initial value */
+
+                for (scol = MIN( col + 32, DEFAULTFONT_COLS) - 1;
+                     scol >= col; 
+                     --scol) {
+                    if (l & 1)
+                        defaultfont[row][scol] = 1;
+                    else
+                        defaultfont[row][scol] = 0;
+                    l >>= 1;
+                }
+            }
         }
-        }
-    }
 
-    return pbm_dissectfont( defaultfont, DEFAULTFONT_ROWS, DEFAULTFONT_COLS );
+        retval = 
+            pbm_dissectfont(defaultfont, DEFAULTFONT_ROWS, DEFAULTFONT_COLS);
     }
+    return retval;
+}
+
 
 struct font*
 pbm_dissectfont(bit ** const font, int const frows, int const fcols) {

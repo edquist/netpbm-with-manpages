@@ -166,7 +166,7 @@ int
 pm_readbigshort(FILE *  const in, 
                 short * const sP);
 
-static __inline int
+static __inline__ int
 pm_readbigshortu(FILE*            const in, 
                  unsigned short * const sP) {
     return pm_readbigshort(in, (short *) sP);
@@ -176,7 +176,7 @@ int
 pm_writebigshort(FILE * const out, 
                  short  const s);
 
-static __inline int
+static __inline__ int
 pm_writebigshortu(FILE *          const out, 
                   unsigned short  const s) {
     return pm_writebigshort(out, (short) s);
@@ -186,7 +186,7 @@ int
 pm_readbiglong(FILE * const in, 
                long * const lP);
 
-static __inline int
+static __inline__ int
 pm_readbiglongu(FILE *          const in, 
                 unsigned long * const lP) {
     return pm_readbiglong(in, (long *) lP);
@@ -196,7 +196,7 @@ int
 pm_writebiglong(FILE * const out, 
                 long   const l);
 
-static __inline int
+static __inline__ int
 pm_writebiglongu(FILE *        const out, 
                  unsigned long const l) {
     return pm_writebiglong(out, (long) l);
@@ -206,7 +206,7 @@ int
 pm_readlittleshort(FILE  * const in, 
                    short * const sP);
 
-static __inline int
+static __inline__ int
 pm_readlittleshortu(FILE  *          const in, 
                     unsigned short * const sP) {
     return pm_readlittleshort(in, (short *) sP);
@@ -216,7 +216,7 @@ int
 pm_writelittleshort(FILE * const out, 
                     short  const s);
 
-static __inline int
+static __inline__ int
 pm_writelittleshortu(FILE *          const out, 
                      unsigned short  const s) {
     return pm_writelittleshort(out, (short) s);
@@ -226,7 +226,7 @@ int
 pm_readlittlelong(FILE * const in, 
                   long * const lP);
 
-static __inline int
+static __inline__ int
 pm_readlittlelongu(FILE *          const in, 
                    unsigned long * const lP) {
     return pm_readlittlelong(in, (long *) lP);
@@ -236,7 +236,7 @@ int
 pm_writelittlelong(FILE * const out, 
                    long   const l);
 
-static __inline int
+static __inline__ int
 pm_writelittlelongu(FILE *        const out, 
                     unsigned long const l) {
     return pm_writelittlelong(out, (long) l);
