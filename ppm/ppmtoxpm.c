@@ -35,17 +35,9 @@
 
 #include <stdio.h>
 #include <ctype.h>
+#include <string.h>
 #include "ppm.h"
 #include "ppmcmap.h"
-
-#if defined(SYSV) || defined(SVR4)
-#include <string.h>
-#ifndef index
-#define index strchr
-#endif
-#else					/* SYSV */
-#include <strings.h>
-#endif					/* SYSV */
 
 /* Max number of colors allowed in ppm input. */
 #define MAXCOLORS    256
@@ -82,10 +74,12 @@ typedef struct {			/* character-pixel mapping */
 
 pixel **pixels;
 
+
+
+int
 main(argc, argv)
     int argc;
     char *argv[];
-
 {
     FILE *ifd;
     register pixel *pP;
@@ -148,7 +142,7 @@ main(argc, argv)
 	/* If output filename not specified, use input filename as default. */
 	if (out_name[0] == '\0') {
 	    strcpy(out_name, argv[argn]);
-	    if (cp = index(out_name, '.'))
+	    if ((cp = index(out_name, '.')))
 		*cp = '\0';		/* remove extension */
 	}
 
@@ -181,14 +175,13 @@ main(argc, argv)
     pm_close(ifd);
 
     /* Figure out the colormap. */
-    fprintf(stderr, "(Computing colormap...");
-    fflush(stderr);
+    pm_message("(Computing colormap...");
     chv = ppm_computecolorhist(pixels, cols, rows, MAXCOLORS, &ncolors);
     if (chv == (colorhist_vector) 0)
 	pm_error(
 	 "too many colors - try running the pixmap through 'ppmquant 256'",
 		 0, 0, 0, 0, 0);
-    fprintf(stderr, "  Done.  %d colors found.)\n", ncolors);
+    pm_message("...Done.  %d colors found.)\n", ncolors);
 
     /* Make a hash table for fast color lookup. */
     cht = ppm_colorhisttocolorhash(chv, ncolors);
@@ -224,8 +217,10 @@ main(argc, argv)
     }
     printf("};\n");
 
-    exit(0);
-
+    /* If the program failed, it previously aborted with nonzero completion
+       code, via various function calls.
+    */
+    return 0;
 }					/* main */
 
 /*---------------------------------------------------------------------------*/
@@ -241,7 +236,7 @@ int *rgbn_max;
 {
     FILE *rgbf;
     int i, items, red, green, blue;
-    char line[512], name[512], *rgbname, *n, *m;
+    char line[512], name[512], *rgbname;
 
     /* Open the rgb text file.  Abort if error. */
     if ((rgbf = fopen(rgb_fname, "r")) == NULL)

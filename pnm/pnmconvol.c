@@ -15,39 +15,7 @@
 ** implied warranty.
 */
 
-/* Version 2.0.1 Changes
-** ---------------------
-** Fixed four lines that were improperly allocated as sizeof( float ) when they
-** should have been sizeof( long ).
-**
-** Version 2.0 Changes
-** -------------------
-** Reduce run time by general optimizations and handling special cases of
-** convolution matrices.  Program automatically determines if convolution 
-** matrix is one of the types it can make use of so no extra command line
-** arguments are necessary.
-**
-** Examples of convolution matrices for the special cases are
-**
-**    Mean       Horizontal    Vertical
-**    x x x        x x x        x y z
-**    x x x        y y y        x y z
-**    x x x        z z z        x y z
-**
-** I don't know if the horizontal and vertical ones are of much use, but
-** after working on the mean convolution, it gave me ideas for the other two.
-**
-** Some other compiler dependent optimizations
-** -------------------------------------------
-** Created separate functions as code was getting too large to put keep both
-** PGM and PPM cases in same function and also because SWITCH statement in
-** inner loop can take progressively more time the larger the size of the 
-** convolution matrix.  GCC is affected this way.
-**
-** Removed use of MOD (%) operator from innermost loop by modifying manner in
-** which the current xelbuf[] is chosen.
-** 
-*/
+/* A change history is at the bottom */
 
 #include "pnm.h"
 
@@ -110,10 +78,9 @@ main( argc, argv )
     FILE* cifp;
     xel** cxels;
     int argn, cformat;
-    int crow, row;
-    register int ccol, col;
+    int crow;
+    register int ccol;
     xelval cmaxval;
-    xelval g;
     float gsum;
     float rsum, bsum;
     char* usage = "<convolutionfile> [pnmfile]";
@@ -398,7 +365,6 @@ pgm_general_convolve()
     register int ccol, col;
     xel** xelbuf;
     xel* outputrow;
-    xel x, y;
     xelval g;
     int row, crow;
     float gsum;
@@ -691,7 +657,6 @@ pgm_horizontal_convolve()
     register int ccol, col;
     xel** xelbuf;
     xel* outputrow;
-    xel x;
     xelval g;
     int row, crow;
     xel **rowptr, *temprptr;
@@ -1062,7 +1027,6 @@ ppm_general_convolve()
     register int ccol, col;
     xel** xelbuf;
     xel* outputrow;
-    xel x, y;
     xelval r, g, b;
     int row, crow;
     float rsum, gsum, bsum;
@@ -1179,7 +1143,6 @@ ppm_mean_convolve()
     int subrow, addrow;
     int subcol, addcol;
     long risum, gisum, bisum;
-    float rsum, gsum, bsum;
     long temprsum, tempgsum, tempbsum;
     int tempcol, crowsp1;
     long *rcolumnsum, *gcolumnsum, *bcolumnsum;
@@ -1405,7 +1368,6 @@ ppm_horizontal_convolve()
     register int ccol, col;
     xel** xelbuf;
     xel* outputrow;
-    xel x;
     xelval r, g, b;
     int row, crow;
     xel **rowptr, *temprptr;
@@ -1902,3 +1864,106 @@ ppm_vertical_convolve()
 
     pm_close( stdout );
     }
+
+/******************************************************************************
+                            SOME CHANGE HISTORY
+*******************************************************************************
+
+ Version 2.0.1 Changes
+ ---------------------
+ Fixed four lines that were improperly allocated as sizeof( float ) when they
+ should have been sizeof( long ).
+
+ Version 2.0 Changes
+ -------------------
+
+ Version 2.0 was written by Mike Burns (derived from Jef Poskanzer's
+ original) in January 1995.
+
+ Reduce run time by general optimizations and handling special cases of
+ convolution matrices.  Program automatically determines if convolution 
+ matrix is one of the types it can make use of so no extra command line
+ arguments are necessary.
+
+ Examples of convolution matrices for the special cases are
+
+    Mean       Horizontal    Vertical
+    x x x        x x x        x y z
+    x x x        y y y        x y z
+    x x x        z z z        x y z
+
+ I don't know if the horizontal and vertical ones are of much use, but
+ after working on the mean convolution, it gave me ideas for the other two.
+
+ Some other compiler dependent optimizations
+ -------------------------------------------
+ Created separate functions as code was getting too large to put keep both
+ PGM and PPM cases in same function and also because SWITCH statement in
+ inner loop can take progressively more time the larger the size of the 
+ convolution matrix.  GCC is affected this way.
+
+ Removed use of MOD (%) operator from innermost loop by modifying manner in
+ which the current xelbuf[] is chosen.
+
+ This is from the file pnmconvol.README, dated August 1995, extracted in
+ April 2000, which was in the March 1994 Netpbm release:
+
+ ----------------------------------------------------------------------------- 
+ This is a faster version of the pnmconvol.c program that comes with netpbm.
+ There are no changes to the command line arguments, so this program can be
+ dropped in without affecting the way you currently run it.  An updated man
+ page is also included.
+ 
+ My original intention was to improve the running time of applying a
+ neighborhood averaging convolution matrix to an image by using a different
+ algorithm, but I also improved the run time of performing the general
+ convolution by optimizing that code.  The general convolution runs in 1/4 to
+ 1/2 of the original time and neighborhood averaging runs in near constant
+ time for the convolution masks I tested (3x3, 5x5, 7x7, 9x9).
+ 
+ Sample times for two computers are below.  Times are in seconds as reported
+ by /bin/time for a 512x512 pgm image.
+ 
+ Matrix                  IBM RS6000      SUN IPC
+ Size & Type                220
+ 
+ 3x3
+ original pnmconvol         6.3            18.4
+ new general case           3.1             6.0
+ new average case           1.8             2.6
+ 
+ 5x5
+ original pnmconvol        11.9            44.4
+ new general case           5.6            11.9
+ new average case           1.8             2.6
+ 
+ 7x7
+ original pnmconvol        20.3            82.9
+ new general case           9.4            20.7
+ new average case           1.8             2.6
+ 
+ 9x9
+ original pnmconvol        30.9           132.4
+ new general case          14.4            31.8
+ new average case           1.8             2.6
+ 
+ 
+ Send all questions/comments/bugs to me at burns@chem.psu.edu.
+ 
+ - Mike
+ 
+ ----------------------------------------------------------------------------
+ Mike Burns                                              System Administrator
+ burns@chem.psu.edu                                   Department of Chemistry
+ (814) 863-2123                             The Pennsylvania State University
+ ----------------------------------------------------------------------------
+
+*/
+
+
+
+
+
+
+
+

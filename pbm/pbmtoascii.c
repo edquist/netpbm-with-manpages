@@ -55,6 +55,9 @@ BSQ,D04, D04,D05, D04,'L', D05,'[', '<','Z', '/','Z', 'c','k', D06,'R',/*D0-DF*/
 'o','b', 'd',D06, 'b','b', D06,'6', 'd',D06, 'd',D07, '#',D07, D07,D08 /*F0-FF*/
     };
 
+
+
+int
 main( argc, argv )
 int argc;
 char* argv[];
@@ -72,7 +75,6 @@ char* argv[];
     char* carr;
     char* usage = "[-1x2|-2x4] [pbmfile]";
 
-  
     pbm_init( &argc, argv );
 
     /* Set up default parameters. */
@@ -110,7 +112,7 @@ char* argv[];
 	ifp = stdin;
     
     if ( argn != argc )
-	pm_usage( usage );
+        pm_usage( usage );
 
     pbm_readpbminit( ifp, &cols, &rows, &format );
     ccols = ( cols + gridx - 1 ) / gridx;
@@ -156,5 +158,8 @@ char* argv[];
     pm_freerow( (char*) sig );
     pm_freerow( (char*) line );
 
-    exit( 0 );
+    /* If the program failed, it previously aborted with nonzero completion
+       code, via various function calls.
+    */
+    return 0;
     }

@@ -37,11 +37,11 @@
 /* prototypes */
 static unsigned long BMPlenfileheader ARGS((int class));
 static unsigned long BMPleninfoheader ARGS((int class));
-static unsigned long BMPlenrgbtable ARGS((int class, unsigned long bitcount));
+static unsigned long BMPlenrgbtable ARGS((int class, unsigned long bitcount, int cmapsize));
 static unsigned long BMPlenline ARGS((int class, unsigned long bitcount, unsigned long x));
 static unsigned long BMPlenbits ARGS((int class, unsigned long bitcount, unsigned long x, unsigned long y));
-static unsigned long BMPlenfile ARGS((int class, unsigned long bitcount, unsigned long x, unsigned long y));
-static unsigned long BMPoffbits ARGS((int class, unsigned long bitcount));
+static unsigned long BMPlenfile ARGS((int class, unsigned long bitcount, int cmapsize, unsigned long x, unsigned long y));
+static unsigned long BMPoffbits ARGS((int class, unsigned long bitcount, int cmapsize));
 /*
  * Classes of BMP files
  */
@@ -84,9 +84,10 @@ BMPleninfoheader(class)
 }
 
 static unsigned long
-BMPlenrgbtable(class, bitcount)
+BMPlenrgbtable(class, bitcount, cmapsize)
 	int             class;
 	unsigned long   bitcount;
+	int		cmapsize;
 {
 	unsigned long   lenrgb;
 
@@ -108,7 +109,10 @@ BMPlenrgbtable(class, bitcount)
 		return 0;
 	}
 
-	return (1 << bitcount) * lenrgb;
+	if (cmapsize < 0) 
+	    return (1 << bitcount) * lenrgb;
+
+	return cmapsize * lenrgb;
 }
 
 /*
@@ -171,24 +175,26 @@ BMPlenbits(class, bitcount, x, y)
 
 /* return the offset to the BMP image bits */
 static unsigned long
-BMPoffbits(class, bitcount)
+BMPoffbits(class, bitcount, cmapsize)
 	int             class;
 	unsigned long   bitcount;
+	int cmapsize;
 {
 	return BMPlenfileheader(class)
 		+ BMPleninfoheader(class)
-		+ BMPlenrgbtable(class, bitcount);
+		+ BMPlenrgbtable(class, bitcount, cmapsize);
 }
 
 /* return the size of the BMP file in bytes */
 static unsigned long
-BMPlenfile(class, bitcount, x, y)
+BMPlenfile(class, bitcount, cmapsize, x, y)
 	int             class;
 	unsigned long   bitcount;
+	int		cmapsize;
 	unsigned long   x;
 	unsigned long   y;
 {
-	return BMPoffbits(class, bitcount)
+	return BMPoffbits(class, bitcount, cmapsize)
 		+ BMPlenbits(class, bitcount, x, y);
 }
 

@@ -10,6 +10,7 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "ppm.h"
 
 int
@@ -144,7 +145,9 @@ main( argc, argv )
 	}
 
     pm_close( ifp );
-    pm_close( stdout );
 
-    exit( 0 );
+    /* If the program failed, it previously aborted with nonzero completion
+       code, via various function calls.
+    */
+    return 0;
     }

@@ -79,31 +79,35 @@ getinit( file, colsP, rowsP, depthP, padrightP )
     if ( fread( &head, sizeof(struct old_b_header), 1, file ) != 1 )
 	pm_perror( "reading header" );
     if ( head.magic[0] == 'y' && head.magic[1] == 'z' )
-	{ /* new style bitmap */
-	if ( fread( &head.depth, sizeof(head) - sizeof(struct old_b_header), 1, file ) != 1 )
-	    pm_perror( "reading rest of header" );
-	*depthP = (int) head.depth - ' ';
-	pad = 8;
-	}
+      { /* new style bitmap */
+          if ( fread( &head.depth, 
+                     sizeof(head) - sizeof(struct old_b_header), 1, file ) 
+              != 1 )
+            pm_perror( "reading rest of header" );
+          *depthP = (int) head.depth - ' ';
+          pad = 8;
+      }
     else if ( head.magic[0] == 'x' && head.magic[1] == 'z' )
-	{ /* old style bitmap with 32-bit padding */
-	*depthP = 1;
-	pad = 32;
-	}
+      { /* old style bitmap with 32-bit padding */
+          *depthP = 1;
+          pad = 32;
+      }
     else if ( head.magic[0] == 'z' && head.magic[1] == 'z' )
-	{ /* old style bitmap with 16-bit padding */
-	*depthP = 1;
-	pad = 16;
-	}
+      { /* old style bitmap with 16-bit padding */
+          *depthP = 1;
+          pad = 16;
+      }
     else if ( head.magic[0] == 'z' && head.magic[1] == 'y' )
-	{ /* old style 8-bit pixmap with 16-bit padding */
-	*depthP = 8;
-	pad = 16;
-	}
-    else
-	pm_error(
-	    "bad magic chars in MGR file: '%c%c'",
-	    head.magic[0], head.magic[1] );
+      { /* old style 8-bit pixmap with 16-bit padding */
+          *depthP = 8;
+          pad = 16;
+      }
+    else {
+        pm_error(
+                 "bad magic chars in MGR file: '%c%c'",
+                 head.magic[0], head.magic[1] );
+        pad = -1;  /* should never reach here */
+    }
     *colsP = ( ( (int) head.h_wide - ' ' ) << 6 ) + ( (int) head.l_wide - ' ' );
     *rowsP = ( ( (int) head.h_high - ' ' ) << 6 ) + ( (int) head.l_high - ' ' );
     *padrightP = ( ( *colsP + pad - 1 ) / pad ) * pad - *colsP;

@@ -32,7 +32,6 @@ char *argv[];
   int argn;
   char *pbmfile;
   FILE *pbmfp;
-  int oerrno;
   char *usage="[pbmfile]";
 
   pbm_init( &argc, argv );
@@ -41,7 +40,6 @@ char *argv[];
       ++argn)
   {
     pm_usage(usage);
-    exit(1);
   }
 
   if(argn >= argc)
@@ -51,7 +49,6 @@ char *argv[];
   else if(argc - argn != 1)
   {
     pm_usage(usage);
-    exit(1);
   }
   else
   {
@@ -82,7 +79,13 @@ char *argv[];
   init_map();
   fill_map(pbmfp);
   print_map();
+  /* If the program failed, it previously aborted with nonzero completion
+     code, via various function calls.
+     */
+  return 0; 
 }
+
+
 
 static void
 init_map()
@@ -109,7 +112,6 @@ FILE *pbmfp;
   int rows;
   int x;
   int y;
-  int oerrno;
 
   pbm_image = pbm_readpbm(pbmfp, &cols, &rows);
   for(y = 0; y < rows && y < yres; ++y)
@@ -143,9 +145,9 @@ print_map()
 {
   int x, y;
   int last_byte;
-  char *iobuf;
 
 #ifdef BUFFERED
+  char *iobuf;
   iobuf = (char *)malloc(BUFSIZ);
   if(iobuf == NULL)
   {

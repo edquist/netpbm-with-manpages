@@ -5,7 +5,7 @@ ppmdither - ordered dither for color images
 .SH SYNOPSIS
 .B ppmdither
 .RB [ -dim
-.IR dimension ]
+.IR power ]
 .RB [ -red
 .IR shades ]
 .RB [ -green
@@ -26,18 +26,20 @@ number of colors that can be used is 256 and can be computed as the
 product of the number of red, green and blue shades.
 .SH OPTIONS
 .TP 14
-.BI -dim " dimension"
-The size of the dithering matrix.
-Must be a power of 2.
+.BI -dim " power"
+The size of the dithering matrix.  The dithering matrix is a square whose
+dimension is a power of 2.  
+.I power
+is that power of 2.  The default is 4, for a 16 by 16 matrix.
 .TP 14
 .BI -red " shades"
-The number of red shades to be used; minimum of 2.
+The number of red shades to be used, including black; minimum of 2.
 .TP 14
 .BI -green " shades"
-The number of green shades to be used; minimum of 2.
+The number of green shades to be used, including black; minimum of 2.
 .TP 14
 .BI -blue " shades"
-The number of blue shades to be used; minimum of 2.
+The number of blue shades to be used, including black; minimum of 2.
 .SH "SEE ALSO"
 pnmdepth(1), ppmquant(1), ppm(5)
 .SH AUTHOR

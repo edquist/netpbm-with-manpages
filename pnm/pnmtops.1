@@ -1,4 +1,4 @@
-.TH pnmtops 1 "26 October 1991"
+.TH pnmtops 1 "10 April 2000"
 .IX pnmtops
 .SH NAME
 pnmtops - convert portable anymap to PostScript
@@ -21,27 +21,18 @@ Reads a portable anymap as input.
 Produces Encapsulated PostScript as output.
 .IX PostScript
 .PP
-If the input file is in color (PPM), a color PostScript file gets
-written.
+If the input file is in color (PPM), 
+.B pnmtops
+generates a color PostScript file.
 Some PostScript interpreters can't handle color PostScript.
 If you have one of these you will need to run your image through
-.I ppmtopgm
+.B ppmtopgm
 first.
-.PP
-Note that there is no pstopnm
-tool - this transformation is one-way, because a pstopnm tool would
-be a full-fledged PostScript interpreter, which is beyond the scope
-of this package.
-However, see the
-.I psidtopgm
-tool, which can read grayscale non-runlength PostScript image data.
-Also, if you're willing to install the fairly large GhostScript package,
-it comes with a pstoppm script.
 .SH OPTIONS
 .PP
 The
 .B -scale
-flag controls the scale of the result.  The default scale is 1,
+option controls the scale of the result.  The default scale is 1,
 which on a 300 dpi printer such as the Apple LaserWriter makes
 the output look about the same size as the input would if it was displayed
 on a typical 72 dpi screen.
@@ -49,7 +40,7 @@ To get one PNM pixel per 300 dpi printer pixel, use "-scale 0.25".
 .PP
 The
 .B -dpi
-flag lets you specify the dots per inch of your output device.
+option lets you specify the dots per inch of your output device.
 The default is 300 dpi.
 In theory PostScript is device-independent and you don't have to
 worry about this, but in practice its raster rendering can have
@@ -60,46 +51,54 @@ The
 .B -width
 and
 .B -height
-flags let you specify the size of the page.
+options let you specify the size of the page.
 The default is 8.5 inches by 11 inches.
 .PP
 The
 .B -turn
 and
 .B -noturn
-flags control whether the image gets turned 90 degrees.
+options control whether the image gets turned 90 degrees.
 Normally, if an image is wider than it is tall, it gets turned
 automatically to better fit the page.
-If the
+If you specify the
 .B -turn
-flag is specified, it will be turned no matter what its shape; and if the
-.B -noturn
-flag is specified, it will
+option, 
+.B pnmtops 
+turns the image no matter what its shape; If you specify
+.BR -noturn ,
+.B pnmtops
+does
 .I not
-be turned no matter what its shape.
+turn it no matter what its shape.
 .PP
 The
 .B -rle
 or
 .B -runlength
-flag specifies run-length compression.  This may save
+option specifies run-length compression.  This may save
 time if the host-to-printer link is slow; but normally the printer's processing
 time dominates, so
 .B -rle
 makes things slower.
 .PP
-With the
-.B -nocenter
-flag, the output is not centered on the page, i.e. it appears
-in the upper left corner. This is useful for programs which can
-include PostScript files, but can't cope with pictures which are
-not positioned in the upper left corner. The default is
+By default, 
+.B pnmtops
+centers the image on the output page.  You can specify this explicitly
+with the 
 .B -center
-i.e. the image is centered on the page.
+option, or cause
+.B pnmtops
+to instead put the image against the upper left corner of the page with 
+the 
+.B -nocenter 
+option.  The latter is useful for programs which can include
+PostScript files, but can't cope with pictures which are not
+positioned in the upper left corner.
 .PP
-All flags can be abbreviated to their shortest unique prefix.
+All options can be abbreviated to their shortest unique prefix.
 .SH "SEE ALSO"
-pnm(5), psidtopgm(1)
+.B pnm (5), psidtopgm (1), psotpnm (1), ppmtopgm (1)
 .SH AUTHOR
 Copyright (C) 1989, 1991 by Jef Poskanzer.
 .br

@@ -38,8 +38,9 @@ pgm_readpgminitrest( file, colsP, rowsP, maxvalP )
 
     /* Read maxval. */
     maxval = pbm_getint( file );
-    if ( maxval > PGM_MAXMAXVAL )
-	pm_error( "maxval is too large - try reconfiguring with PGM_BIGGRAYS" );
+    if ( maxval > PGM_OVERALLMAXVAL )
+	pm_error( "maxval is too large.  The largest we can handle is %d.", 
+              PGM_OVERALLMAXVAL );
     *maxvalP = maxval;
     }
 
@@ -70,6 +71,30 @@ pgm_readpgminit( file, colsP, rowsP, maxvalP, formatP )
 	pm_error( "bad magic number - not a pgm or pbm file" );
 	}
     }
+
+gray
+pgm_getrawsample(FILE *file, const gray maxval) {
+
+    if (maxval < 256) {
+        /* The sample is just one byte.  Read it. */
+        return(pbm_getrawbyte(file));
+    } else {
+        /* The sample is two bytes.  Read both. */
+        unsigned char byte_pair[2];
+        size_t pairs_read;
+
+        pairs_read = fread(&byte_pair, 2, 1, file);
+        if (pairs_read == 0) 
+            pm_error("EOF /read error while reading a long sample");
+        /* This could be a few instructions faster if exploited the internal
+           format (i.e. endianness) of a pixval.  Then we might be able to
+           skip the shifting and oring.
+           */
+        return((byte_pair[0]<<8) | byte_pair[1]);
+    }
+}
+
+
 
 #if __STDC__
 void
@@ -103,12 +128,11 @@ pgm_readpgmrow( file, grayrow, cols, maxval, format )
 	break;
 	
 	case RPGM_FORMAT:
-	for ( col = 0, gP = grayrow; col < cols; ++col, ++gP )
-	    {
-	    *gP = pbm_getrawbyte( file );
+        for ( col = 0; col < cols; ++col) {
+	    grayrow[col] = pgm_getrawsample( file, maxval );
 #ifdef DEBUG
-	    if ( *gP > maxval )
-		pm_error( "value out of bounds (%u > %u)", *gP, maxval );
+	    if ( grayrow[col] > maxval )
+		pm_error( "value out of bounds (%u > %u)", grawrow[col], maxval );
 #endif /*DEBUG*/
 	    }
 	break;

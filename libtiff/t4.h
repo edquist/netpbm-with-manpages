@@ -1,8 +1,8 @@
-/* $Header: /usr/people/sam/tiff/libtiff/RCS/t4.h,v 1.10 93/08/25 09:09:05 sam Exp $ */
+/* $Id: t4.h,v 1.1.1.1 1999/07/27 21:50:27 mike Exp $ */
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
- * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
+ * Copyright (c) 1988-1997 Sam Leffler
+ * Copyright (c) 1991-1997 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -29,7 +29,7 @@
 /*
  * CCITT T.4 1D Huffman runlength codes and
  * related definitions.  Given the small sizes
- * of these tables it might does not seem
+ * of these tables it does not seem
  * worthwhile to make code & length 8 bits.
  */
 typedef struct tableentry {
@@ -41,10 +41,10 @@ typedef struct tableentry {
 #define	EOL	0x001	/* EOL code value - 0000 0000 0000 1 */
 
 /* status values returned instead of a run length */
-#define	G3CODE_INVALID	-1
-#define	G3CODE_INCOMP	-2
-#define	G3CODE_EOL	-3
-#define	G3CODE_EOF	-4
+#define	G3CODE_EOL	-1	/* NB: ACT_EOL - ACT_WRUNT */
+#define	G3CODE_INVALID	-2	/* NB: ACT_INVALID - ACT_WRUNT */
+#define	G3CODE_EOF	-3	/* end of input data */
+#define	G3CODE_INCOMP	-4	/* incomplete run code */
 
 /*
  * Note that these tables are ordered such that the

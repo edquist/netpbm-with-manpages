@@ -28,6 +28,8 @@ static long* longP;
 static unsigned long pixel_mask;
 static int byte_swap, byte_order, bit_order;
 
+static int zero_bits(const unsigned long mask);
+
 int
 main( argc, argv )
     int argc;
@@ -81,24 +83,38 @@ main( argc, argv )
             case GrayScale:
 	    case StaticColor:
 	    case PseudoColor:
-	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-		*xP = colors[getpixnum( ifp )];
-	    break;
+            for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
+              *xP = colors[getpixnum( ifp )];
+            break;
 
-	    case TrueColor:
-            case DirectColor:
-	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-		{
-		register unsigned long ul;
+        case TrueColor:
+        case DirectColor:
+            for ( col = 0, xP = xelrow; col < cols; ++col, ++xP ) {
+                register unsigned long ul;
 
-		ul = getpixnum( ifp );
+                ul = getpixnum( ifp );
+
+                PPM_ASSIGN( *xP,
+                           ( ( ul & red_mask )   >> zero_bits(red_mask)    ),
+                           ( ( ul & green_mask ) >> zero_bits(green_mask)  ),
+                           ( ( ul & blue_mask )  >> zero_bits(blue_mask) ) );
+
+/* There doesn't seem to be any reason to do this hard-coded stuff when
+   the header contains 32 bit masks that tell exactly how to extract the
+   3 colors in all cases.
+
+   We know for a fact that 16 bit TrueColor output from XFree86's xwd
+   doesn't match these hard-coded shift amounts, so we have replaced
+   this whole switch thing.  -Bryan 00.03.01
+
 		switch ( bits_per_pixel )
 		    {
+                
 		    case 16:
 		    PPM_ASSIGN( *xP,
-			( ( ul & red_mask ) >> 0 ),
-			( ( ul & green_mask ) >> 5 ),
-			( ( ul & blue_mask ) >> 10 ) );
+			( ( ul & red_mask )   >> 0    ),
+			( ( ul & green_mask ) >> 5  ),
+			( ( ul & blue_mask )  >> 11) );
 		    break;
 
 		    case 24:
@@ -111,6 +127,7 @@ main( argc, argv )
 		    default:
 		    pm_error( "True/Direct only supports 16, 24, and 32 bits" );
 		    }
+*/
 		}
 	    break;
 
@@ -145,11 +162,8 @@ getinit( file, colsP, rowsP, padrightP, maxvalP, visualclassP, formatP, colorsP 
     X10WDFileHeader* h10P;
     X11WDFileHeader* h11P;
 
-    byte_swap = 0;
-    if ( PNM_MAXMAXVAL < 65535L )
-	*maxvalP = PNM_MAXMAXVAL;
-    else
-	*maxvalP = 65535L;
+    byte_swap = 0;       /* Initial assumption */
+	*maxvalP = 65535L;   /* Initial assumption */
     h10P = (X10WDFileHeader*) header;
     h11P = (X11WDFileHeader*) header;
     if ( sizeof(*h10P) > sizeof(*h11P) )
@@ -524,6 +538,26 @@ getpixnum( file )
 
     return n;
     }
+
+
+
+static int
+zero_bits(const unsigned long mask) {
+/*----------------------------------------------------------------------------
+   Return the number of consective zero bits at the least significant end
+   of the binary representation of 'mask'.  E.g. if mask == 0x00fff800,
+   we would return 11.
+-----------------------------------------------------------------------------*/
+    int i;
+    unsigned long shifted_mask;
+
+    for (i=0, shifted_mask = mask; 
+         i < sizeof(mask)*8 && (shifted_mask & 0x00000001) == 0;
+         i++, shifted_mask >>= 1 );
+    return(i);
+}
+
+
 
 /* Byte-swapping junk. */
 

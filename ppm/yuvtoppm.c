@@ -23,7 +23,7 @@
 #include "ppm.h"
 
 /* x must be signed for the following to work correctly */
-#define limit(x) (((x>0xffffff)?0xff0000:((x<=0xffff)?0:x&0xff0000))>>16)
+#define limit(x) ((((x)>0xffffff)?0xff0000:(((x)<=0xffff)?0:(x)&0xff0000))>>16)
 
 int
 main(argc, argv)
@@ -31,7 +31,7 @@ main(argc, argv)
 {
 	FILE           *ifp;
 	pixel          *pixrow;
-	int             argn, rows, cols, row, i;
+	int             argn, rows, cols, row;
 	char           *usage = "<width> <height> [yuvfile]";
 	long  *yuvbuf;
 
@@ -56,10 +56,6 @@ main(argc, argv)
 
 	if (argn != argc)
 		pm_usage(usage);
-
-	if (255 > PGM_MAXMAXVAL)
-		pm_error(
-      "maxval of 255 is too large - try recompiling with a larger pixval type");
 
 	ppm_writeppminit(stdout, cols, rows, (pixval) 255, 0);
 	pixrow = ppm_allocrow(cols);

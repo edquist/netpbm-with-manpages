@@ -151,13 +151,15 @@ main(argc, argv)
                case 1: cutl = cut; break;
                case 2: cutl = cut ? cut-1 : 0; break;
                case 3: cutl = (cut && cutoff > 1) ? cut-1 : cut; break;
+               default: cutl = 0;  /* Should never reach here */
                }
                switch (NE(flag)) {
                case 0: cutr = 0; break;
                case 1: cutr = cut; break;
                case 2: cutr = cut ? cut-1 : 0; break;
                case 3: cutr = (cut && cutoff > 1) ? cut-1 : cut; break;
-               }
+               default: cutr = 0;  /* Should never reach here */
+              }
                break;
             case 0:
                cutl = cutr = 0;
@@ -168,14 +170,17 @@ main(argc, argv)
                case 1: cutl = cut; break;
                case 2: cutl = cut ? cut-1 : 0; break;
                case 3: cutl = (cut && cutoff > 1) ? cut-1 : cut; break;
+               default: cutl = 0;  /* should never reach here */
                }
                switch (SE(flag)) {
                case 0: cutr = 0; break;
                case 1: cutr = cut; break;
                case 2: cutr = cut ? cut-1 : 0; break;
                case 3: cutr = (cut && cutoff > 1) ? cut-1 : cut; break;
+               default: cutr = 0;  /* should never reach here */
                }
                break;
+             default: cutl = 0; cutr = 0;  /* Should never reach here */
             }
             for (k = 0; k < cutl; k++) /* left part */
                *ptr++ = !pix ;

@@ -1,0 +1,52 @@
+atktopbm.o: atktopbm.c pbm.h ../pbmplus.h
+brushtopbm.o: brushtopbm.c pbm.h ../pbmplus.h
+cmuwmtopbm.o: cmuwmtopbm.c pbm.h ../pbmplus.h cmuwm.h
+g3topbm.o: g3topbm.c pbm.h ../pbmplus.h g3.h
+gemtopbm.o: gemtopbm.c pbm.h ../pbmplus.h
+icontopbm.o: icontopbm.c pbm.h ../pbmplus.h
+libpbm1.o: libpbm1.c pbm.h ../pbmplus.h ../version.h ../compile.h \
+ libpbm.h
+libpbm2.o: libpbm2.c pbm.h ../pbmplus.h libpbm.h
+libpbm3.o: libpbm3.c pbm.h ../pbmplus.h libpbm.h
+libpbm4.o: libpbm4.c pbm.h ../pbmplus.h libpbm.h
+libpbm5.o: libpbm5.c pbm.h ../pbmplus.h pbmfont.h
+macptopbm.o: macptopbm.c pbm.h ../pbmplus.h macp.h
+mgrtopbm.o: mgrtopbm.c pbm.h ../pbmplus.h mgr.h
+pbmclean.o: pbmclean.c pbm.h ../pbmplus.h
+pbmlife.o: pbmlife.c pbm.h ../pbmplus.h
+pbmmake.o: pbmmake.c pbm.h ../pbmplus.h
+pbmmask.o: pbmmask.c pbm.h ../pbmplus.h
+pbmmerge.o: pbmmerge.c
+pbmpscale.o: pbmpscale.c pbm.h ../pbmplus.h
+pbmreduce.o: pbmreduce.c pbm.h ../pbmplus.h
+pbmtext.o: pbmtext.c pbm.h ../pbmplus.h pbmfont.h
+pbmto10x.o: pbmto10x.c pbm.h ../pbmplus.h
+pbmto4425.o: pbmto4425.c pbm.h ../pbmplus.h
+pbmtoascii.o: pbmtoascii.c pbm.h ../pbmplus.h
+pbmtoatk.o: pbmtoatk.c pbm.h ../pbmplus.h
+pbmtobbnbg.o: pbmtobbnbg.c pbm.h ../pbmplus.h
+pbmtocmuwm.o: pbmtocmuwm.c pbm.h ../pbmplus.h cmuwm.h
+pbmtoepsi.o: pbmtoepsi.c pbm.h ../pbmplus.h
+pbmtoepson.o: pbmtoepson.c pbm.h ../pbmplus.h
+pbmtog3.o: pbmtog3.c pbm.h ../pbmplus.h g3.h
+pbmtogem.o: pbmtogem.c pbm.h ../pbmplus.h
+pbmtogo.o: pbmtogo.c pbm.h ../pbmplus.h
+pbmtoicon.o: pbmtoicon.c pbm.h ../pbmplus.h
+pbmtolj.o: pbmtolj.c pbm.h ../pbmplus.h
+pbmtoln03.o: pbmtoln03.c pbm.h ../pbmplus.h
+pbmtolps.o: pbmtolps.c pbm.h ../pbmplus.h
+pbmtomacp.o: pbmtomacp.c pbm.h ../pbmplus.h macp.h
+pbmtomgr.o: pbmtomgr.c pbm.h ../pbmplus.h mgr.h
+pbmtopi3.o: pbmtopi3.c pbm.h ../pbmplus.h
+pbmtopk.o: pbmtopk.c pbm.h ../pbmplus.h
+pbmtoplot.o: pbmtoplot.c pbm.h ../pbmplus.h
+pbmtoptx.o: pbmtoptx.c pbm.h ../pbmplus.h
+pbmtox10bm.o: pbmtox10bm.c pbm.h ../pbmplus.h
+pbmtoxbm.o: pbmtoxbm.c pbm.h ../pbmplus.h
+pbmtoybm.o: pbmtoybm.c pbm.h ../pbmplus.h
+pbmtozinc.o: pbmtozinc.c pbm.h ../pbmplus.h
+pbmupc.o: pbmupc.c pbm.h ../pbmplus.h
+pi3topbm.o: pi3topbm.c pbm.h ../pbmplus.h
+pktopbm.o: pktopbm.c pbm.h ../pbmplus.h
+xbmtopbm.o: xbmtopbm.c pbm.h ../pbmplus.h
+ybmtopbm.o: ybmtopbm.c pbm.h ../pbmplus.h

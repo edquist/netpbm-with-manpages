@@ -24,8 +24,10 @@ struct colorToGrayEntry {
 
 int main ARGS((int argc, char *argv[]));
 gray newGrayValue ARGS((pixel * pix, struct colorToGrayEntry * colorToGrayMap, int colors));
-int cmpColorToGrayEntryByIntensity ARGS((void *entry1, void *entry2));
-int cmpColorToGrayEntryByFrequency ARGS((void *entry1, void *entry2));
+int cmpColorToGrayEntryByIntensity 
+  ARGS((const void *entry1, const void *entry2));
+int cmpColorToGrayEntryByFrequency 
+  ARGS((const void *entry1, const void *entry2));
 
 
 int
@@ -107,10 +109,10 @@ main(argc, argv)
      */
     if (frequency)
 	qsort(colorToGrayMap, colors, sizeof(struct colorToGrayEntry),
-	      cmpColorToGrayEntryByFrequency);
+	      &cmpColorToGrayEntryByFrequency);
     else
 	qsort(colorToGrayMap, colors, sizeof(struct colorToGrayEntry),
-	      cmpColorToGrayEntryByIntensity);
+	      &cmpColorToGrayEntryByIntensity);
 
     /*
      * create mapping between the n colors in input, to n evenly spaced
@@ -157,11 +159,14 @@ newGrayValue(pix, colorToGrayMap, colors)
 	    return colorToGrayMap[color].gray;
     }
     pm_error("This should never happen - contact the maintainer");
+    return (-1);
 }
+
+
 
 int
 cmpColorToGrayEntryByIntensity(entry1, entry2)
-    void *entry1, *entry2;
+    const void *entry1, *entry2;
 {
     return ((struct colorToGrayEntry *) entry1)->gray -
 	((struct colorToGrayEntry *) entry2)->gray;
@@ -169,7 +174,7 @@ cmpColorToGrayEntryByIntensity(entry1, entry2)
 
 int
 cmpColorToGrayEntryByFrequency(entry1, entry2)
-    void *entry1, *entry2;
+    const void *entry1, *entry2;
 {
     return ((struct colorToGrayEntry *) entry1)->frequency -
 	((struct colorToGrayEntry *) entry2)->frequency;

@@ -9,7 +9,8 @@
 /* +-------------------------------------------------------------------+ */
 
 
-#include       "pnm.h"
+#include <string.h>
+#include "pnm.h"
 
 #define        MAXCOLORMAPSIZE         256
 
@@ -52,7 +53,7 @@ static struct {
 } Gif89 = { -1, -1, -1, 0 };
 
 pixel  *Image = NULL;
-int    verbose;
+static int verbose;
 int    showComment;
 
 static char    usage[] = "[-verbose] [-comments] [-image N] [GIFfile]";

@@ -1,4 +1,3 @@
-
 /*********************************************************************/
 /* ppmspread -  randomly displace a PPM's pixels by a certain amount */
 /* Frank Neumann, October 1993                                       */
@@ -9,6 +8,7 @@
 /* V1.1 16.11.1993    Rewritten to be NetPBM.programming conforming  */
 /*********************************************************************/
 
+#include <string.h>
 #include "ppm.h"
 
 /* global variables */

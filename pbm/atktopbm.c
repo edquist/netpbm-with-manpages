@@ -137,7 +137,7 @@ ReadRow(file, row, length)
 	    RepeatAndDigit};	/* have seen repeat code and its first
 				   following digit */
 	enum stateCode InputState;	/* current state */
-	register c;		/* the current input character */
+	register int c;		/* the current input character */
 	register long repeatcount = 0;	/* current repeat value */
 	register long hexval;	/* current hex value */
 	long pendinghex = 0;	/* the first of a pair of hex characters */
@@ -282,17 +282,18 @@ ReadATKRaster(file, rwidth, rheight, destaddr)
      unsigned char **destaddr;
      int *rwidth, *rheight;
 {
-	register unsigned char *byteaddr;	/* where to store next row */
 	register long row, rowlen;	/* count rows;  byte length of row */
-	long version, options, xscale, yscale;
+    int version;
+    int options;
+	long xscale, yscale;
 	long xoffset, yoffset, subwidth, subheight;
 	char keyword[6];
-	long discardid, objectid;     /* id read for the incoming pixel image */
+	int discardid;
+    int objectid;     /* id read for the incoming pixel image */
 	long tc;			/* temp */
-	long width, height;		/* dimensions of image */
-	long result;
+	int width, height;		/* dimensions of image */
 
-	if (fscanf(file, "\\begindata{raster,%ld", &discardid) != 1
+	if (fscanf(file, "\\begindata{raster,%d", &discardid) != 1
 				|| getc(file) != '}' || getc(file) != '\n')
 	  pm_error ("input file not Andrew raster object");
 

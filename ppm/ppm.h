@@ -27,6 +27,7 @@ typedef unsigned long pixel;
 
 #else /*PPM_PACKCOLORS*/
 
+#define PPM_OVERALLMAXVAL PGM_OVERALLMAXVAL
 #define PPM_MAXMAXVAL PGM_MAXMAXVAL
 typedef struct
     {

@@ -13,6 +13,7 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "pgm.h"
 
 static char gmap [128] = {
@@ -42,9 +43,8 @@ int argc;
 char *argv[];
     {
     FILE *ifd;
-    register gray **grays, *gP;
+    register gray **grays;
     int argn, row;
-    register int col;
     register int c, i;
     int rows = 0, cols = 0;
     int divisor = 1;

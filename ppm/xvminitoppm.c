@@ -10,6 +10,7 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "ppm.h"
 #define BUFSIZE 256
 

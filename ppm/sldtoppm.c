@@ -106,8 +106,7 @@ static int sdrawkcab;		      /* Slide drawing kinematic conversion of
 /*  EXTEND  --	Turn a smallint into an int with sign extension, whether
 		or not that happens automatically.  */
 
-static int extend(ch)
-  smallint ch;
+static int extend(smallint ch)
 {
     return ((int) ((ch & 0x80) ? (ch | ~0xFF) : ch));
 }

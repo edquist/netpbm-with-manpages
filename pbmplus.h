@@ -19,6 +19,10 @@
 #ifdef VMS
 #include <perror.h>
 #include <errno.h>
+#else
+#ifdef __osf__
+#include <errno.h>
+#endif
 #endif
 
 #if defined(USG) || defined(SVR4) || defined(VMS) || defined(__SVR4)
@@ -103,27 +107,34 @@ extern int rand();
 #endif /* _DCC */
 #endif /* __SASC */
 
-#else /* SYSV or AMIGA */
-
-#include <strings.h>
-extern void srandom();
-extern long random();
-
 #endif /*SYSV or AMIGA*/
 
-#if (defined(MSDOS) || defined(AMIGA) )
 #include <fcntl.h>
 #include <time.h>
 #include <stdlib.h>
-#else
-#ifndef VMS
 #include <unistd.h>
-#endif
+/* 
+   Before Netpbm 9.0, atoi() and exit() were declared for everybody
+   except MSDOS and AMIGA, and time() and write() were declared for
+   everybody except MSDOS, AMIGA, and __osf__.  fcntl.h, time.h, and
+   stlib.h were included for MSDOS and AMIGA, and unistd.h was included
+   for everyone except VMS, MSDOS, and AMIGA.  With the netbsd patches,
+   atoi(), exit(), time(), and write() were not declared for __NetBSD__.
+
+   We're hoping that all current systems have the standard header
+   files, and will reinstate some of these explicit declarations if we
+   hear otherwise.  
+
+   If it turns out to be this easy, we should just move these inclusions
+   to the source files that actually need them.
+   
+   -Bryan 2000.04.13
+
 extern int atoi();
 extern void exit();
 extern long time();
-extern int write();
-#endif
+extern int write(); 
+*/
 
 /* CONFIGURE: On most BSD systems, malloc() gets declared in stdlib.h, on
 ** system V, it gets declared in malloc.h. On some systems, malloc.h
@@ -173,7 +184,7 @@ extern int write();
 /* CONFIGURE: Set this option if your compiler uses strerror(errno)
 ** instead of sys_errlist[errno] for error messages.
 */
-/* #define A_STRERROR */
+#define A_STRERROR
 
 /* CONFIGURE: On small systems without VM it is possible that there is
 ** enough memory for a large array, but it is fragmented.  So the usual
@@ -264,6 +275,36 @@ int pm_writelittleshort ARGS(( FILE* out, short s ));
 int pm_readlittlelong ARGS(( FILE* in, long* lP ));
 int pm_writelittlelong ARGS(( FILE* out, long l ));
 
+/* By making this <> instead of "", we avoid making shhopt.h a dependency
+   of every program in the package when we do make dep.
+*/
+#include <shhopt.h>
+
+void pm_optParseOptions(int *argc, char *argv[],
+                        optStruct opt[], int allowNegNum);
+/* Use pm_optParseOptions instead of optParseOptions in order to use the
+   shared Netpbm libraries
+*/
+
+/* You can use OPTENTRY to assign a value to a dynamically or automatically
+   allocated optStruct structure with minimal typing and easy readability.
+
+   Here is an example:
+
+       unsigned int option_def_index = 0;
+       optStruct *option_def = malloc(100*sizeof(optStruct));
+       OPTENTRY('h', "help",     OPT_FLAG, &help_flag, 0);
+       OPTENTRY(0,   "alphaout", OPT_STRING, &alpha_filename, 0);
+*/       
+
+#define OPTENTRY(shortvalue,longvalue,typevalue,outputvalue,flagvalue) {\
+    option_def[option_def_index].shortName = (shortvalue); \
+    option_def[option_def_index].longName = (longvalue); \
+    option_def[option_def_index].type = (typevalue); \
+    option_def[option_def_index].arg = (outputvalue); \
+    option_def[option_def_index].flags = (flagvalue); \
+    option_def[++option_def_index].type = OPT_END; \
+    }
 
 /* Compatibility stuff */
 
@@ -274,6 +315,5 @@ char *strstr ARGS((char *s1, char *s2));
 #if defined(NEED_VFPRINTF1) || defined(NEED_VFPRINTF2)
 int vfprintf ARGS(( FILE* stream, char* format, va_list args ));
 #endif /*NEED_VFPRINTF*/
-
 
 #endif /*_PBMPLUS_H_*/

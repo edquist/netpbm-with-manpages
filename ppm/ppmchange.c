@@ -63,7 +63,7 @@ main( argc, argv )
 	ppm_readppmrow( ifp, prow, cols, maxval, format );
 	for ( col = 0; col < cols; ++col )
             for ( i = 0, replaced = 0; i < ncolors && !replaced; i++ )
-	        if ( replaced = PPM_EQUAL( prow[col], color0[i] ) )
+	        if ( (replaced = PPM_EQUAL( prow[col], color0[i] )) )
 		    PPM_ASSIGN( prow[col],
 			       PPM_GETR( color1[i] ),
 			       PPM_GETG( color1[i] ),

@@ -1,174 +1,585 @@
                            N E T P B M
-                     Release 7 December 1993
+                           Release 9.0
 
 Netpbm is a toolkit for conversion of images between a variety of
 different formats, as well as to allow a few basic image operations.
-The package is intended to be portable to many platforms. It has been
-tested under UNIX (BSD and SYSV, e.g. SGI, Sun4, Sun386i, DEC and
-Apollo DN 3500), VMS and Amiga OS. There are also compiler directives
-in it for MS-DOS.
+The package is intended to be portable to many platforms. It has, at
+least at one time, been tested under various Unix-based systems, VMS
+and Amiga OS.  There are also compiler directives in it for MS-DOS.
+The maintainer uses and builds it on a platform that consists (in
+relevant part) mainly of GNU software (you probably know this kind of
+system by the name "Linux").
 
-You'll find the latest release of Netpbm at the following sites:
-* wuarchive.wustl.edu (128.252.135.4),
-  directory /graphics/graphics/packages/NetPBM
-* ikaros.fysik4.kth.se (130.237.35.2), directory /pub/netpbm.
-* ftp.informatik.uni-oldenburg.de (134.106.1.9). This site also carries
-  binaries for the Amiga.
-* peipa.essex.ac.uk (155.245.115.161), directory ipa/src/manip
-* ftp.rahul.net (192.160.13.1), directory /pub/davidsen/source
-* ftp.cs.ubc.ca, directory /ftp/archive/netpbm
+There are over 180 separate tools in the package.
 
-You'll also find a mirror site at the BBS:
-* sixhub.tmr.com, phone +1 518 3468033, in the "source" area.
-
-Netpbm is based on the widely spread Pbmplus package (release: 10 Dec 91).
-On top of that, a lot of improvements and additions have been made. After
-the latest release of Pbmplus, a lot of additional filters have been
-circulating on the net. The aim of Netpbm was, to collect these and to turn
-them into a package. This work has been performed by a group of program-
-mers all over the world. If *you* have some code to add, please contact us,
-and we will incorporate it. There is a mailing list for discussions about
-Netpbm. You post a message to the list by writing to "netpbm@fysik4.kth.se".
-If you want to be on the list, send a mail with the message "subscribe netpbm"
-to "majordomo@fysik4.kth.se". If you want to report a bug, please send
-your report to netpbm@fysik4.kth.se, and to the author of Pbmplus,
-jef@netcom.com.
-
-
-Please note, that this is not an official Pbmplus release. The code in
-this release is merely a collection of code from various sources around
-the world. Not all of the new code parts follow the high standard of
-programming of Pbmplus. We have tried to make the code portable to as
-many systems as possible, but we haven't cleaned up all routines. We hope
-that this release will help the many users of Pbmplus to upgrade their
-code all in one piece, instead of having to hunt down different code
-fragments at different sites around the world. We also hope, that our
-effort will help the author of Pbmplus, Jef Poskanzer, to make a new
-official release soon.
-
-The file Netpbm lists all new featues and functions in netpbm.
-
-Below this line follows the original README file from Pbmplus.
-
-***************************************************************
-
-
-                  Extended Portable Bitmap Toolkit
-                      Distribution of 10dec91
-                   Previous distribution 30oct91
-
-
-PBMPLUS is a toolkit for converting various image formats to and from
-portable formats, and therefore to and from each other.  The idea is,
-if you want to convert among N image formats, you only need 2*N
-conversion filters, instead of the N^2 you would need if you wrote each
-one separately.
+The idea behind Netpbm is to define 3 very basic (and inefficient)
+portable graphics formats: PBM for black and white, PGM for grayscale,
+and PPM for color.  These are collectively referred to as PNM.  To
+convert from one common graphics format to another, you use a PNM
+format as an intermediate format.  So if you want to convert among N
+image formats, you only need 2*N conversion filters, instead of the
+N^2 you would need if you wrote each conversion tool separately.
 
 In addition to the converters, the package includes some simple tools
-for manipulating the portable formats.
+for manipulating the portable formats.  For example, you can shrink
+an image or cut the top 10% off or make a mirror image.
 
-The package is broken up into four parts.  First is PBM, for bitmaps (1
-bit per pixel).  Then there is PGM, for grayscale images.  Next is PPM,
-for full-color images.  Last, there is PNM, which does content-independent
-manipulations on any of the three internal formats, and also handles
-external formats that have multiple types.
-
-The parts are upwards compatible: PGM reads both PGM and PBM files and
-writes PGM; PPM reads all three and writes PPM; and PNM reads all three
-and writes, usually, the same type as it read.  Whenever PNM makes an
+Among the 3 PNM formats, the Netpbm tools are are upwards compatible:
+A program to read PGM files will also read a PBM file, and a program
+to read PPM files reads all three.  The image editing programs usually
+write the same type as they read.  Whenever a program makes an
 exception and "promotes" a file to a higher format, it lets you know.
+
+The goal of Netpbm is to be a single source for all the primitive
+graphics utilities, especially converters, one might need.  So if you
+know of some freely redistributable software in this vein which is not
+in the package yet, you should bring it to the attention of the Netpbm
+maintainer so it can be included in the next release.
+
+Netpbm replaces the widely spread Pbmplus package (release: 10 Dec
+91).  A lot of improvements and additions have been made.  After the
+latest release of pbmplus, a lot of additional filters began
+circulating on the net.  The aim of Netpbm was to collect these and to
+turn them into a package.  This work has been performed by programmers
+all over the world. If *you* have some code to add, please contact the
+Netpbm maintainer.
+
+
+DISTRIBUTION
+------------
+
+You'll find the latest release of Netpbm at metalab.unc.edu, in the
+FTP directory /pub/Linux/apps/graphics/convert.  Don't let the
+directory name fool you -- There are no Netpbm releases specific to
+Linux.  If you have a problem with a recently released version, also
+check /pub/Linux/incoming, because it might have been followed
+immediately by a fixed release, which isn't yet installed in the
+regular directory.
+
+
+PREREQUISITES
+-------------
+
+Don't sweat the prerequisites too much.  In most cases, if you're
+missing something, the build of the programs that depend on it will
+bomb, but the rest of the Netpbm programs will build just fine.  And
+you may not need the more demanding programs.
+
+If you have trouble getting, building, or installing the
+prerequisites, the Netpbm maintainer wants to know.  Since he uses
+them himself, he can help you.  And if there is a problem with a
+prerequisite package that its own maintainer cannot fix, it may be
+possible to ship a fix with Netpbm.
+
+Ordinarily, the Tiff library would be a prerequisite for building the
+Tiff tools, but we have included a complete version of the Tiff
+library in Netpbm.  The main reason we did this is to make it easier
+for you to build, particularly in a way compatible with Netpbm.  The
+automatic configuration tool that comes with the regular distribution
+of the library has bugs.  The official source for the Tiff library is
+http://www.libtiff.org.
+
+To build ppmtojpeg or jpegtoppm, you need the JPEG/JFIF library from
+the Independent JPEG Group (IJG).  You can get it at
+ftp://ftp.uu.net/graphics/jpeg.  See http://www.ijg.org for more
+information.
+
+If you want the tiff programs to be able to deal with JPEG-compressed
+tiff files, you need the jpeg library (above).  If you don't have the
+jpeg library, you must specify so in Makefile.config or you won't be
+able to build the tiff tools at all.
+
+The same goes for ppmtompeg.  You need the jpeg library if you want to
+create mpegs from jpegs (without the loss of quality that comes with
+converting from jpeg to ppm first), and if you don't have the jpeg
+library and don't say so in Makefile.config, you won't be able to build
+ppmtompeg at all. 
+
+To build or use pnmtopng and pngtopnm, you need the zlib compression
+library and the png library (libpng).  You can get zlib from
+ftp://quest.jpl.nasa.gov/pub/zlib or
+ftp://metalab.unc.edu/pub/Linux/libs.  You can get libpng from
+ftp://ftp.au.netbsd.org/pub/NetBSD/packages/distfiles.
+
+To build or use pnmtorle and rletopnm, you need the Utah Raster Toolkit
+library.  You can get it from ftp://iastate.edu.  I haven't found any 
+better source.
+
+Pstopnm (the Postscript to PNM image converter) requires Ghostscript
+(installed with the name 'gs' in your command search path).  And it 
+requires in particular that Ghostscript be built with the relevant 
+PNM device drivers.  See http://www.gnu.org/ghostscript/ .
+
 
 
 INSTALLATION
+------------
 
-    Unpack the files.
-    If you have the TIFF library (./libtiff) and are going to use it, copy the
-      appropriate Makefile into place, read the comments in libtiff/README,
-      and edit libtiff/tiffconf.h or the Makefile to reflect your compiler and
-      options.
-    Decide whether you want to use Imakefiles or Makefiles.  If you want
-      to use Makefiles:
+If you are building Netpbm on and for a typical system running GNU
+tools (as virtually any system that uses the Linux kernel is), you can
+just do:
 
-	Edit the top-level Makefile, find each line with the string
-	  "CONFIGURE", and follow the directions for setting configuration
-	  options.
-	Likewise edit pbmplus.h.
-	If you are using gnu make, you have to edit *all* the Makefiles
-	  and remove all the imake stuff at the ends, otherwise gnu make
-	  will overwrite the Makefiles.
-	Make.
-	When you're happy that things compiled ok, make install.
-    
-    If you want to use Imakefiles:
+    make
 
-	Edit Pbmplus.tmpl, find each line with the string "CONFIGURE",
-	  and follow the directions for setting configuration options.
-	Likewise edit pbmplus.h.
-	Save the original Makefiles, in case you later want to switch back
-	  to using them.
-	The usual X11 sequence of xmkmf, make Makefiles, make depend, then
-	  make should work. If you have the TIFF libraries, the second step
-	  should be "make SUBDIRS='./pbm ./pgm ./ppm ./pnm' Makefiles".
-	When you're happy that things compiled ok, make install and
-	  make install.man.
+To build all the programs.  Then
+
+    make install
+
+to install them all.  
+
+The only tricky part about installing is setting up the shared libraries
+that are part of Netpbm.  'make install' copies them into place, but that
+may not be enough.  If you get mysterious "file not found" kinds of 
+errors and are not an expert with shared libraries, see the section
+"SHARED LIBRARIES" below.
+
+If you want to install manually, you can use
+
+  make --dry-run install 
+
+to see all of what has to be installed.
+
+If you don't need the whole package, but just want one tool in it that you
+heard about, you can make just that one.  For example, to make ppmtojpeg,
+just CD to the ppm directory and run
+   
+  make ppmtojpeg  .
+
+It will build any ppmtojpeg and any of its dependencies, but nothing
+else.  You have to install it manually.
+
+The --keep-going option to Make is handy, because it causes Make to
+make anything it can, as opposed to quitting as soon as something goes
+wrong.  With so many parts having so many requirements, it's not
+unusual for a few things to fail to build, but that doesn't affect
+everything else.  You can work on the failed parts and repeat the make
+and it will attempt to build whatever it hasn't successfully built
+yet.
+
+INSTALLATION - NOT GNU
+----------------------
+
+Unless you want to do some make file rewriting, you will need to use
+GNU Make even if nothing else on your system is GNU, because the
+Netpbm make files exploit some advanced features of GNU Make.  Often,
+systems have both GNU Make and a native Make.  In this case, GNU Make
+is named 'gmake'.  If you don't have it yet, see www.gnu.org/software.
+GNU Make is free, easy to install, and works just about anywhere.
+
+If the standard make files don't work on your platform, then update
+Makefile.config.  This file contains settings for various things that
+vary from one system to the next, like file paths.  If you've messed
+up Makefile.config and need to start over, Makefile.config.in is a
+copy of the distributed version of Makefile.config.
+
+If your system is even too exotic for that, you may need to modify
+things in the main make files or pbmplus.h.  Also, the package
+contains some old make files and Imakefiles that once worked for
+certain less common platforms, and they may be of use.
+
+If you figure out how to install on other platforms, contact the
+Netpbm maintainer to have these instructions improved for the next
+person.
+
+
+INSTALLATION - BeOS
+-------------------
+
+With BeOS, you have to change the LDSHLIB variable in Makefile.config as
+explained in that file.
+
+
+INSTALLATION - MISCELLANEOUS
+----------------------------
 
 After installing the manual pages, you may want to create the "whatis"
-file by doing a catman -w -M <directory>, or whatever the equivalent is
-on your system.
+file by doing a catman -w -M <directory>, or makewhatis -w, or
+whatever the equivalent is on your system.  Without Whatis, you may
+have a hard time finding the Netpbm tools you have installed.
 
 
-SUPPORT
+INSTALLATION - SHARED LIBRARIES
+-------------------------------
 
-I've tested this stuff under SysV and BSD, on Sun 3's 4's and 386's and
-Sequents and Vaxen and HPs, with cc and gcc.  Nevertheless, I'm sure bugs
-remain, and portability to systems like Amigas and IBM compatibles is
-an interesting question.  Feedback is welcome; send bug reports,
-enhancements, etc. to this address:
+There are over 180 programs in the Netpbm package and they do a lot of 
+common things.  In order to avoid the expense of copying the code for 
+those common things into every program, Netpbm places it in 4 shared
+libraries:  libpbm, libpgm, libppm, and libpnm.  There is also a libtiff
+shared library that comes with Netpbm.  When you invoke a Netpbm program,
+your system notices that it needs these libraries and accesses them too.
 
-    jef@well.sf.ca.us
-    apple!well!jef
+The tricky part of installing the shared (runtime) libraries is
+telling your system where to find them in the event that you invoke a
+Netpbm program.  And that varies from one system to the next.
 
-When sending bug reports, always include the output from running any
-PBMPLUS program with the -version flag.  Also include the type of
-system you are on, what compiler you used, and whether you are using
-Makefiles or Imakefiles.  I try to respond to bug reports and enhancements
-promptly; say, within a week.
+Systems with a Linux kernel invariably use a program called
+ld-linux.so to locate shared libraries at runtime, with companion
+programs 'ldconfig' and 'ldd' and files /etc/ld.so.conf and
+/etc/ld.so.cache.
 
-Also, if there is a new format or feature you would like to have added
-to the package, feel free to drop me a line.  If it's a format, include
-whatever documentation you have, and if possible a uuencoded sample.
-My response time will depend on how busy I am, and how easy the job
-looks.  If you need it right away, or it's a complicated job, you might
-consider paying me; lately, that's how a lot of work on the package has
-gotten done.
+On a Linux-based system, if you put the Netpbm shared libraries in a
+conventional spot (say, /lib) and reboot your system, chances are you
+will have no trouble running Netpbm programs.  But if you want to fine
+tune things, read up on ld-linux.so and ldconfig and consider the
+/etc/ld.so.conf file and LD_LIBRARY_PATH environment variables.  Use
+'ldd' to see if you have a shared library issue.  If it shows any
+shared library as "not found", you've got library trouble.
 
-Finally, if you have access to Usenet, there's a newsgroup called
-alt.graphics.pixutils which is specifically for discussion of image
-conversion and editing packages such as PBMPLUS.  Posting stuff there
-is even better than mailing it to me, since it lets other people help
-out with the answers.
+One final note: New Netpbm executables often can run OK with old
+Netpbm shared libraries.  This means if you don't correctly install
+the new libraries, you may run what you think is a new Netpbm program,
+but in actuality be accessing the old Netpbm library, and you may not
+even notice a problem right away.  But eventually, you may find some
+things not working the way they should.  Again, 'ldd' will give you 
+peace of mind.
+
 
 
 HOW TO FIND THE RIGHT CONVERTER
+-------------------------------
 
 Some people get confused by all the different names.  If you want to
 convert a pbm file to a Sun raster file, is it pbmtorast, pgmtorast,
-ppmtorast, or pnmtorast?  In this case some of the confusion might be
-because previous versions of the package did in fact have both
-pbmtorast and ppmtorast.  But mostly it's just too many different
-things to hold in your short term memory.  Fine, so don't even try to
-remember what's what.  That's what computers are for.  Unix, at least
-BSD Unix, has this great indexing feature on the "man" program.  You
-say "man -k <keyword>" and it gives you all the one-line descriptions
-with that keyword in them.  All the PBMPLUS man pages have nice useful
-one-line descriptions, that mention all the relevant keywords.  Try it,
-you'll like it.
+ppmtorast, or pnmtorast?  A useful tool for answering this question,
+if you have it configured, is man -k.  You say "man -k <keyword>" and
+it gives you all the one-line descriptions with that keyword in them.
+All the Netpbm man pages have nice useful one-line descriptions, that
+mention all the relevant keywords.  Try it, you'll like it.
+
+Here is a brief directory of some of the Netpbm tools.
+
+A "pgmtoxxx" tool accepts PBM as well as PGM input and likewise a
+"ppmtoxxx" tool accepts PBM, PGM, and PPM.  But a "xxxtopgm" tool
+always creates a PGM file and a "xxxtoppm" tool always creates a PPM
+file.  A "pnmtoxxx" tool accepts all three input formats and behaves
+differently according to which it is.  A "xxxtopnm" tool creates any
+of two or more of the formats, depending on input and command line
+options.
+
+
+  CONVERTERS
+
+    ppmtompeg     convert series of ppm frames to an mpeg movie
+    jpegtopnm     convert JFIF/JPEG file to Netpbm format
+    anytopnm      convert any graphics format to Netpbm format
+    ppmtojpeg     convert portable pixmap to JPEG/JFIF format
+    bmptoppm      convert Windows or OS/2 Bitmap file to portable pixmap
+    ppmtobmp      convert portable pixmap to Windows or OS/2 Bitmap file
+    giftopnm      convert GIF to portable anymap
+    ppmtogif      convert portable pixmap to GIF
+    pnmtopng      convert portable anymap to Portable Network Graphics
+    pngtopnm      convert Portable Network Graphics to portable anymap.
+    atktopbm      convert Andrew Toolkit raster object to portable bitmap
+    pbmtoatk      convert portable bitmap to Andrew Toolkit raster object
+    brushtopbm    convert Xerox doodle brushes to portable bitmap
+    cmuwmtopbm    convert CMU window manager format to portable bitmap
+    g3topbm       convert Group 3 FAX to portable bitmap
+    pbmtog3       convert portable bitmap to Group 3 FAX
+    icontopbm     convert Sun icon to portable bitmap
+    pbmtoicon     convert portable bitmap to Sun icon
+    gemtopbm      convert GEM .img format to portable bitmap
+    macptopbm     convert MacPaint to portable bitmap
+    pbmtomacp     convert portable bitmap to MacPaint
+    mgrtopbm      convert MGR format to portable bitmap
+    pbmtomgr      convert portable bitmap to MGR format
+    pi3topbm      convert Atari Degas .pi3 to portable bitmap
+    pbmtopi3      convert portable bitmap to Atari Degas .pi3
+    xbmtopbm      convert X10 or X11 bitmap to portable bitmap
+    pbmtoxbm      convert portable bitmap to X11 bitmap
+    pbmtox10bm    convert portable bitmap to X10 bitmap
+    ybmtopbm      convert Bennet Yee "face" file into portable bitmap
+    pbmtoybm      convert portable bitmap into Bennet Yee "face" file
+    pbmto10x      convert portable bitmap to Gemini 10x printer graphics
+    pbmtoascii    convert portable bitmap to ASCII graphic form
+    asciitopgm    convert ASCII character graphics to portable graymap
+    pbmtobbnbg    convert portable bitmap to BBN BitGraph graphics
+    pbmtocmuwm    convert portable bitmap to CMU window manager format
+    pbmtoepson    convert portable bitmap to Epson printer graphics
+    pbmtogem      convert portable bitmap into GEM .img file
+    pbmtogo       convert portable bitmap to GraphOn graphics
+    pbmtolj       convert portable bitmap to HP LaserJet graphics
+    pbmtoplot     convert portable bitmap into Unix plot(5) file
+    pbmtoptx      convert portable bitmap to Printronix graphics
+    pbmtozinc     convert portable bitmap to Zinc Interface Library icon
+    fitstopnm     convert FITS format to portable anymap
+    pnmtofits     convert portable anymap to FITS format
+    fstopgm       convert Usenix FaceSaver(tm) format to portable graymap
+    pgmtofs       convert portable graymap to Usenix FaceSaver(tm) format
+    hipstopgm     convert HIPS format to portable graymap
+    lispmtopgm    convert a Lisp Machine bitmap file into pgm format
+    pgmtolispm    convert a portable graymap into Lisp Machine format
+    psidtopgm     convert PostScript "image" data to portable graymap
+    rawtopgm      convert raw grayscale bytes to portable graymap
+    pgmtopbm      convert portable graymap to portable bitmap
+    pbmmask       create a mask bitmap from a regular bitmap
+    ppmcolormask  create mask of areas of a certain color in an image
+    gouldtoppm    convert Gould scanner file to portable pixmap
+    ilbmtoppm     convert IFF ILBM to portable pixmap
+    ppmtoilbm     convert portable pixmap to IFF ILBM
+    imgtoppm      convert Img-whatnot to portable pixmap
+    mtvtoppm      convert MTV ray-tracer output to portable pixmap
+    pcxtoppm      convert PC Paintbrush format to portable pixmap
+    pgmtoppm      colorize a portable graymap into a portable pixmap
+    pi1toppm      convert Atari Degas .pi1 to portable pixmap
+    ppmtopi1      convert portable pixmap to Atari Degas .pi1
+    picttoppm     convert Macintosh PICT to portable pixmap
+    ppmtopict     convert portable pixmap to Macintosh PICT
+    pjtoppm       convert HP PaintJet file to portable pixmap
+    ppmtopj       convert portable pixmap to HP PaintJet file
+    qrttoppm      convert QRT ray-tracer output to portable pixmap
+    rawtoppm      convert raw RGB bytes to portable pixmap
+    rgb3toppm     combine three portable graymaps into one portable pixmap
+    ppmtorgb3     separate a portable pixmap into three portable graymaps
+    sldtoppm      convert an AutoCAD slide file into a portable pixmap
+    spctoppm      convert Atari compressed Spectrum to portable pixmap
+    sputoppm      convert Atari uncompressed Spectrum to portable pixmap
+    tgatoppm      convert TrueVision Targa file to portable pixmap
+    ppmtotga      convert portable pixmap to TrueVision Targa file
+    ximtoppm      convert Xim to portable pixmap
+    xpmtoppm      convert XPM format to portable pixmap
+    ppmtoxpm      convert portable pixmap to XPM format
+    yuvtoppm      convert Abekas YUV format to portable pixmap
+    eyuvtoppm     convert Encoder/Berkeley YUV format to portable pixmap
+    ppmtoeyuv     convert portable pixmap to Encoder/Berkeley YUV format
+    ppmtoyuv      convert portable pixmap to Abekas YUV format
+    ppmtoyuvsplit convert portable pixmap to 3 subsampled raw YUV files
+    yuvsplittoppm merge 3 subsampled raw YUV files to one portable pixmap
+    ppmtoacad     convert portable pixmap to AutoCAD database or slide
+    ppmtoicr      convert portable pixmap to NCSA ICR graphics
+    ppmtopcx      convert portable pixmap to PC Paintbrush format
+    ppmtopgm      convert portable pixmap to portable graymap
+    ppmtopuzz     convert portable pixmap to X11 "puzzle" file
+    ppmtosixel    convert portable pixmap to DEC sixel format
+    ppmtouil      convert portable pixmap to Motif UIL icon file
+    rasttopnm     convert Sun raster file to portable anymap
+    pnmtorast     convert portable anymap to Sun raster file
+    tifftopnm     convert TIFF file to portable anymap
+    pnmtotiff     convert portable anymap to TIFF RGB file
+    pnmtotiffcmyk convert portable anymap to TIFF CMYK file
+    xwdtopnm      convert X10 or X11 window dump to portable anymap
+    pnmtoxwd      convert portable anymap to X11 window dump
+    pnmtops       convert portable anymap to Postscript
+    pstopnm       convert Postscript to portable anymap
+    pnmtoplainpnm convert a regular portable anymap into plain pnm format
+    pbmtoepsi     convert a PBM image to encapsulated Postscript preview bitmap
+    pbmtopgm      convert PBM file to PGM by averaging areas
+    sbigtopgm     convert Santa Barbara Instrument Group CCD file to PGM
+    vidtoppm      convert Parllax XVideo JPEG to sequence of PPM files
+    pnmtorle      convert PNM to Utah Raster Toolkit (urt/rle) file
+    rletopnm      convert Utah Raster Toolkit (urt/rle) file to PNM
+
+
+  IMAGE GENERATORS
+
+    pbmmake       create a blank portable bitmap image of a specified size
+    ppmmake       create a pixmap of a specified size and color
+    ppmpat        create a pretty pixmap
+    pgmnoise      create a portable graymap of white noise
+    pbmtext       render text into a portable bitmap image
+    pbmupc        create a Universal Product Code portable bitmap image
+    ppmcie        generate a CIE color map image
+
+
+  IMAGE EDITORS
+
+    ppmlabel      Add text to an image
+    pnmshadow     add a shadow to an image so it looks like it's floating
+    ppmbrighten   brighten or dim an image -- change saturation and value
+    ppmdim        dim a portable pixmap image - different way from ppmbrighten
+    pbmreduce     reduce a portable bitmap N times, using Floyd-Steinberg
+    pgmnorm       normalize contrast in a portable graymap image
+    ppmnorm       normalize contrast in a portable pixmap image
+    pbmpscale     englarge a portable bitmap image with edge smoothing
+    pnmscale      scale a portable anymap image
+    ppmdither     ordered dither for color images
+    ppmquant      quantize colors in an image down to a specified number
+    ppmquantall   quantize colors down to a specified number on many files
+    ppmrelief     run a Laplacian Relief filter on a portable pixmap
+    pnmarith      perform arithmetic on two portable anymaps
+    pnmcat        concatenate portable anymaps
+    ppmmix        mix (overlay) two images.
+    pnmconvol     general MxN convolution on a portable anymap
+    pnmcrop       crop all like-colored borders off a portable anymap
+    pnmcut        select a rectangular region from a portable anymap
+    pnmdepth      change the maxval in a portable anymap
+    pnmenlarge    enlarge a portable anymap N times
+    pnmflip       perform one or more flip operations on a portable anymap
+    pnminvert     invert a portable anymap
+    pnmgamma      perform gamma correction on a portable anymap
+    pnmmargin     add a margin to a portable anymap
+    pnmpaste      paste a rectangle into a portable anymap
+    pnmrotate     rotate a portable anymap
+    pnmshear      shear a portable anymap
+    pnmsmooth     smooth a portable anymap image
+    pnmtile       replicate a portable anymap into a specified size
+    pbmclean      remove lone pixels (snow) from a portable bitmap image
+    pnmalias      antialias a portable anymap image
+    pnmcomp       create composite (overlay) of two portable anymap images
+    pnmpad        add borders to a portable anymap
+    ppmchange     change all of one color to another in portable pixmap image
+    ppmshift      shift lines of PPM image left or right a random amount
+    ppmspread     move pixels of PPM image a random amount
+    pbmlife       apply Conway's rules of Life to a portable bitmap image
+    ppmdist       map colors to high contrast grayscales arbitrarily
+
+
+  IMAGE ANALYZERS
+    pgmedge       edge-detect a portable graymap
+    pgmenhance    edge-enhance a portable graymap
+    pgmramp       generate a grayscale ramp
+    pgmtexture    calculate textural features on a portable graymap
+    pgmhist       print a histogram of the values in a portable graymap
+    ppmhist       print a histogram of a portable pixmap
+    pnmfile       describe a portable anymap
+    ppmtomap      generate a map of all colors in an image
+
+  MISCELLANEOUS
+
+    pgmbentley    Bentleyize a portable graymap
+    pgmcrater     create cratered terrain by fractal forgery
+    pgmoil        turn a portable graymap into an oil painting
+    ppmforge      fractal forgeries of clouds, planets, and starry skies
+    pnmindex      build a visual index of a bunch of anymaps
+    pgmkernel     generate a convolution kernel
+
+
+
+  UNCATALOGUED AS YET
+
+    bioradtopgm
+    hpcdtoppm
+    pbmto4425
+    pbmtoln03
+    pbmtolps
+    pbmtopk
+    pktopbm
+    pnmhisteq
+    pnmhistmap
+    pnmnlfilt
+    pnmtoddif
+    pnmtosgi
+    pnmtosir
+    ppm3d
+    ppmflash
+    ppmntsc
+    ppmqvga
+    ppmtomitsu
+    ppmtopjxl
+    sgitopnm
+    sirtopnm
+    spottopgm
+    xvminitoppm
+    zeisstopnm
+
+
+APPLICATION NOTES
+-----------------
+
+As a collection of primitive tools, the power of Netpbm is multiplied
+by the power of all the other unix tools you can use with them.  These
+notes remind you of some of the more useful ways to do this.  Often,
+when people want to add high level functions to the Netpbm tools, they
+have overlooked some existing tool that, in combination with Netpbm,
+already does it.
+
+Often, you need to apply some conversion or edit to a whole bunch of files.
+
+As a rule, Netpbm programs take one input file and produce one output file,
+usually on Standard Output.  This is for flexibility, since you so often 
+have to pipeline many tools together.
+
+Here is an example of a shell command to convert all your of PNG files
+(named *.png) to JPEG files named *.jpg:
+
+  for i in *.png; do pngtopnm $i |ppmtojpeg >`basename $i .png`.jpg; done
+
+Or you might just generate a stream of individual shell commands, one
+per file, with awk or perl.  Here's how to brighten 30 YUV images that
+make up one second of a movie, keeping the images in the same files:
+
+ls *.yuv \
+  | perl -ne 'chomp; 
+              print "yuvtoppm $_ | ppmbrighten -v 100 | ppmtoyuv >tmp$$.yuv;", 
+                    "mv tmp$$.yuv $_\n" 
+             ' \
+  | sh 
+
+The tools Find (with the '-exec' option) and Xargs are also useful for simple
+manipulation of groups of files.
+
+Some shells' "process substitution" facility can help where a
+non-Netpbm program expects you to identify a disk file for input and
+you want it to use the result of a Netpbm manipulation.  Say printcmyk
+takes the filename of a Tiff CMYK file as input and what you have is a
+PNG file abc.png.  Try:
+
+  printcmyk <({ pngtopnm abc.png | pnmtotiffcmyk ; })
+
+It works in the other direction too, if you have a program that has you
+name its output file and you want the output to go through a Netpbm tool.
+
+
+SUPPORT
+-------
+
+The maintainer of Netpbm, since September 1999, is Bryan Henderson:
+bryanh@giraffe-data.com.  Bryan actively maintains the package and
+wants to know about any problems people have with Netpbm or
+suggestions for improvement.
+
+
+
+OTHER GRAPHICS SOFTWARE
+-----------------------
+
+Netpbm contains primitive building blocks.  It certainly is not a complete
+graphics library.
+
+The first thing you will need to make use of any of these tools is a viewer.
+Zgv is a good viewer to use on a GNU/Linux system with the SVGALIB graphics
+display driver library.  You can find zgv at 
+ftp://metalab.unc.edu/pub/Linux/apps/graphics/viewers.
+
+Zgv even has a feature in it wherein you can visually crop an image
+and write an output file of the cropped image using pnmcut.  See the
+-s option to Zgv.
+
+The Utah Raster Toolkit serves a lot of the same purpose as Netpbm,
+but without the emphasis on format conversions.  This package is based
+on the RLE format, which to can convert to and from the Netpbm
+formats.  http://www.cs.utah.edu/research/projects/alpha1/urt.html
+gives some information on the Utah Raster Toolkit, but does not tell
+where to get it.
+
+
+There are some Netpbm-like graphics tools distributed by the Army High
+Performance Computing Research Center at
+http://www.arc.umn.edu/gvl-software/media-tools.html.  These operate
+directly on non-Netpbm format images, so they aren't included in the
+Netpbm package.  However, you can use them with any image format by
+using the Netpbm format converters.
+
+
+
+HISTORY
+-------
+
+See the file HISTORY.
+
+
+MORE INFORMATION
+----------------
+
+A good place to start for information about the wide world of computer
+graphics is http://www.faqs.org/faqs/graphics/  .
+
 
 
 COPYRIGHTS
+----------
 
-All the software in this package, whether by me or by a contributer,
-has a copyright similar to this one:
+All the software in this package, regardless of who wrote and contributed 
+it, has a copyright similar to this one:
 
     Permission to use, copy, modify, and distribute this software and its
     documentation for any purpose and without fee is hereby granted, provided
@@ -179,231 +590,17 @@ has a copyright similar to this one:
 
 Many people get confused by this legalese, especially the part about
 "without fee".  Does this mean you can't charge for any product that
-uses PBMPLUS?  No.  All it means is that you don't have to pay me.
+uses Netpbm?  No.  All it means is that you don't have to pay me.
 You can do what you want with this software.  Build it into your
 package, steal code from it, whatever.  Just be sure to let people
 know where it came from.
 
+Another restriction that some of the software has is that in order to
+have permission to copy it (which includes writing anything derived
+from it), you must distribute source code for your copy or derivation
+and propagate the same restriction to people who would copy your
+derivation.  In other words, the price the author wants for the use of
+his proprietary work is your contribution to the free software cause.
 
-CONTENTS
-
-Files in pbmplus.shar:
-
-    README		this
-    CHANGES		list of changes between the various versions of PBM
-    TODO		list of things still to be done
-    FORMATS		list of the formats supported
-    OTHER.SYSTEMS	list of other free image-processing software
-    Makefile		guess
-    Imakefile		for X11-type installations
-    Imakefile.tiff	for X11-type installations
-    Pbmplus.tmpl	for X11-type installations
-    pbmplus.h		header file for PBM, PGM, PPM, and PNM
-
-    compat.csh		csh script for compatibility with old versions
-    compat.ksh		ksh script for compatibility with old versions
-    magic		additions for /etc/magic to recognize some image formats
-
-Files in pbm.shar?:
-
-    Makefile		guess
-    Imakefile		for X11-type installations
-
-    atktopbm.c		convert Andrew Toolkit raster object to portable bitmap
-    brushtopbm.c	convert Xerox doodle brushes to portable bitmap
-    cmuwmtopbm.c	convert CMU window manager format to portable bitmap
-    g3topbm.c		convert Group 3 FAX to portable bitmap
-    icontopbm.c		convert Sun icon to portable bitmap
-    gemtopbm.c		convert GEM .img format to portable bitmap
-    macptopbm.c		convert MacPaint to portable bitmap
-    mgrtopbm.c		convert MGR format to portable bitmap
-    pi3topbm.c		convert Atari Degas .pi3 to portable bitmap
-    xbmtopbm.c		convert X10 or X11 bitmap to portable bitmap
-    ybmtopbm.c		convert Bennet Yee "face" file into portable bitmap
-
-    pbmto10x.c		convert portable bitmap to Gemini 10x printer graphics
-    pbmtoascii.c	convert portable bitmap to ASCII graphic form
-    pbmtoatk.c		convert portable bitmap to Andrew Toolkit raster object
-    pbmtobbnbg.c	convert portable bitmap to BBN BitGraph graphics
-    pbmtocmuwm.c	convert portable bitmap to CMU window manager format
-    pbmtoepson.c	convert portable bitmap to Epson printer graphics
-    pbmtog3.c		convert portable bitmap to Group 3 FAX
-    pbmtogem.c		convert portable bitmap into GEM .img file
-    pbmtogo.c		convert portable bitmap to GraphOn graphics
-    pbmtoicon.c		convert portable bitmap to Sun icon
-    pbmtolj.c		convert portable bitmap to HP LaserJet graphics
-    pbmtomacp.c		convert portable bitmap to MacPaint
-    pbmtomgr.c		convert portable bitmap to MGR format
-    pbmtopi3.c		convert portable bitmap to Atari Degas .pi3
-    pbmtoplot.c		convert portable bitmap into Unix plot(5) file
-    pbmtoptx.c		convert portable bitmap to Printronix graphics
-    pbmtoxbm.c		convert portable bitmap to X11 bitmap
-    pbmtox10bm.c	convert portable bitmap to X10 bitmap
-    pbmtoybm.c		convert portable bitmap into Bennet Yee "face" file
-    pbmtozinc.c		convert portable bitmap to Zinc Interface Library icon
-
-    pbmlife.c		apply Conway's rules of Life to a portable bitmap
-    pbmmake.c		create a blank bitmap of a specified size
-    pbmmask.c		create a mask bitmap from a regular bitmap
-    pbmreduce.c		reduce a portable bitmap N times, using Floyd-Steinberg
-    pbmtext.c		render text into a bitmap
-    pbmupc.c		create a Universal Product Code bitmap
-
-    libpbm[1-5].c	a few utility routines
-    pbmmerge.c		merge wrapper routine
-    pbm.h		header file for libpbm
-    pbmfont.h		header file for font routines in libpbm
-    libpbm.h		internal header file for libpbm
-    g3.h		definitions for Group 3 FAX
-    macp.h		definitions for MacPaint files
-    bitreverse.h	useful include file
-    *.1			manual entries for all of the tools
-    pbm.5		manual entry for the pbm format
-    libpbm.3		manual entry for the pbm library
-
-Files in pgm.shar?:
-
-    Makefile		guess
-    Imakefile		for X11-type installations
-
-    fitstopgm.c		convert FITS format to portable graymap
-    fstopgm.c		convert Usenix FaceSaver(tm) format to portable graymap
-    hipstopgm.c		convert HIPS format to portable graymap
-    lispmtopgm.c	convert a Lisp Machine bitmap file into pgm format
-    psidtopgm.c		convert PostScript "image" data to portable graymap
-    rawtopgm.c		convert raw grayscale bytes to portable graymap
-
-    pgmtofits.c		convert portable graymap to FITS format
-    pgmtofs.c		convert portable graymap to Usenix FaceSaver(tm) format
-    pgmtolispm.c	convert a portable graymap into Lisp Machine format
-    pgmtopbm.c		convert portable graymap to portable bitmap
-
-    pgmbentley.c	Bentleyize a portable graymap
-    pgmcrater.c		create cratered terrain by fractal forgery
-    pgmedge.c		edge-detect a portable graymap
-    pgmenhance.c	edge-enhance a portable graymap
-    pgmhist.c		print a histogram of the values in a portable graymap
-    pgmnorm.c		normalize contrast in a portable graymap
-    pgmoil.c		turn a portable graymap into an oil painting
-    pgmramp.c		generate a grayscale ramp
-    pgmtexture.c	calculate textural features on a portable graymap
-
-    libpgm[1-3].c	a few utility routines
-    pgmmerge.c		merge wrapper routine
-    pgm.h		header file for libpgm
-    libpgm.h		internal header file for libpgm
-    dithers.h		useful include file
-    *.1			manual entries for all of the tools
-    pgm.5		manual entry for the pgm format
-    libpgm.3		manual entry for the pgm library
-
-Files in ppm.shar?:
-
-    Makefile		guess
-    Imakefile		for X11-type installations
-
-    giftoppm.c		convert GIF to portable pixmap
-    gouldtoppm.c	convert Gould scanner file to portable pixmap
-    ilbmtoppm.c		convert IFF ILBM to portable pixmap
-    imgtoppm.c		convert Img-whatnot to portable pixmap
-    mtvtoppm.c		convert MTV ray-tracer output to portable pixmap
-    pcxtoppm.c		convert PC Paintbrush format to portable pixmap
-    pgmtoppm.c		colorize a portable graymap into a portable pixmap
-    pi1toppm.c		convert Atari Degas .pi1 to portable pixmap
-    picttoppm.c		convert Macintosh PICT to portable pixmap
-    pjtoppm.c		convert HP PaintJet file to portable pixmap
-    qrttoppm.c		convert QRT ray-tracer output to portable pixmap
-    rawtoppm.c		convert raw RGB bytes to portable pixmap
-    rgb3toppm.c		combine three portable graymaps into one portable pixmap
-    sldtoppm.c		convert an AutoCAD slide file into a portable pixmap
-    spctoppm.c		convert Atari compressed Spectrum to portable pixmap
-    sputoppm.c		convert Atari uncompressed Spectrum to portable pixmap
-    tgatoppm.c		convert TrueVision Targa file to portable pixmap
-    ximtoppm.c		convert Xim to portable pixmap
-    xpmtoppm.c		convert XPM format to portable pixmap
-    yuvtoppm.c		convert Abekas YUV format to portable pixmap
-
-    ppmtoacad.c		convert portable pixmap to AutoCAD database or slide
-    ppmtogif.c		convert portable pixmap to GIF
-    ppmtoicr.c		convert portable pixmap to NCSA ICR graphics
-    ppmtoilbm.c		convert portable pixmap to IFF ILBM
-    ppmtopcx.c		convert portable pixmap to PC Paintbrush format
-    ppmtopgm.c		convert portable pixmap to portable graymap
-    ppmtopi1.c		convert portable pixmap to Atari Degas .pi1
-    ppmtopict.c		convert portable pixmap to Macintosh PICT
-    ppmtopj.c		convert portable pixmap to HP PaintJet file
-    ppmtopuzz.c		convert portable pixmap to X11 "puzzle" file
-    ppmtorgb3.c		separate a portable pixmap into three portable graymaps
-    ppmtosixel.c	convert portable pixmap to DEC sixel format
-    ppmtotga.c		convert portable pixmap to TrueVision Targa file
-    ppmtouil.c		convert portable pixmap to Motif UIL icon file
-    ppmtoxpm.c		convert portable pixmap to XPM format
-    ppmtoyuv.c		convert portable pixmap to Abekas YUV format
-
-    ppmdither.c		ordered dither for color images
-    ppmforge.c		fractal forgeries of clouds, planets, and starry skies
-    ppmhist.c		print a histogram of a portable pixmap
-    ppmmake.c		create a pixmap of a specified size and color
-    ppmpat.c		create a pretty pixmap
-    ppmquant.c		quantize colors down to a specified number
-    ppmquantall		script to run ppmquant on a set of pixmaps
-    ppmrelief.c		run a Laplacian Relief filter on a portable pixmap
-
-    libppm[1-5].c	a few utility routines
-    ppmmerge.c		merge wrapper routine
-    ppm.h		header file for libppm
-    ppmcmap.h		header file for colormap routines in libppm
-    ppmdraw.h		header file for simple drawing routines in libppm
-    libppm.h		internal header file for libppm
-    autocad.h		definitions for AutoCAD files
-    tga.h		definitions for TrueVision Targa files
-    xim.h		definitions for Xim files
-    *.1			manual entries for all of the tools
-    ppm.5		manual entry for the ppm format
-    libppm.3		manual entry for the ppm library
-
-Files in pnm.shar?:
-
-    Makefile		guess
-    Imakefile		for X11-type installations
-
-    anytopnm		script to attempt to convert any format to P?M
-    rasttopnm.c		convert Sun raster file to portable anymap
-    tifftopnm.c		convert TIFF file to portable anymap
-    xwdtopnm.c		convert X10 or X11 window dump to portable anymap
-
-    pnmtops.c		convert portable anymap to PostScript
-    pnmtorast.c		convert portable anymap to Sun raster file
-    pnmtotiff.c		convert portable anymap to TIFF file
-    pnmtoxwd.c		convert portable anymap to X11 window dump
-
-    pnmarith.c		perform arithmetic on two portable anymaps
-    pnmcat.c		concatenate portable anymaps
-    pnmconvol.c		general MxN convolution on a portable anymap
-    pnmcrop.c		crop all like-colored borders off a portable anymap
-    pnmcut.c		select a rectangular region from a portable anymap
-    pnmdepth.c		change the maxval in a portable anymap
-    pnmenlarge.c	enlarge a portable anymap N times
-    pnmfile.c		describe a portable anymap
-    pnmflip.c		perform one or more flip operations on a portable anymap
-    pnmgamma.c		perform gamma correction on a portable anymap
-    pnmindex		script to build a visual index of a bunch of anymaps
-    pnminvert.c		invert a portable anymap
-    pnmmargin		script to add a margin to a portable anymap
-    pnmnoraw.c		force a portable anymap into ASCII format
-    pnmpaste.c		paste a rectangle into a portable anymap
-    pnmrotate.c		rotate a portable anymap
-    pnmscale.c		scale a portable anymap
-    pnmshear.c		shear a portable anymap
-    pnmsmooth		script that uses pnmconvol to smooth a anymap
-    pnmtile.c		replicate a portable anymap into a specified size
-
-    libpnm[1-4].c	a few utility routines
-    pnmmerge.c		merge wrapper routine
-    pnm.h		header file for libpnm
-    rast.h		definitions for Sun raster files
-    x10wd.h		definitions for X10 window dumps
-    x11wd.h		definitions for X11 window dumps
-    *.1			manual entries for all of the tools
-    pnm.5		manual entry for the pnm format
-    libpnm.3		manual entry for the pnm library
+The copyrights on individual components of this package are detailed 
+at appropriate places within the package.

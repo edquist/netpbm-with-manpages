@@ -243,8 +243,8 @@ pcx_16col_to_ppm(ifp, cols, rows, BytesPerLine, BitsPerPixel, Planes, cmap)
     pm_message("done!");
 #endif
     ppm_freerow(ppmrow);
-    pm_freerow(rawrow);
-    pm_freerow(pcxrow);
+    pm_freerow((char*)rawrow);
+    pm_freerow((void*)pcxrow);
 }
 
 
@@ -306,7 +306,7 @@ pcx_256col_to_ppm(ifp, cols, rows, BytesPerLine)
 #endif
 
     ppm_freerow(ppmrow);
-    pm_freearray(image, rows);
+    pm_freearray((void *)image, rows);
 }
 
 
@@ -366,10 +366,10 @@ pcx_truecol_to_ppm(ifp, cols, rows, BytesPerLine, Planes)
 
     ppm_freerow(ppmrow);
     if( intensityrow )
-        pm_freerow(intensityrow);
-    pm_freerow(bluerow);
-    pm_freerow(greenrow);
-    pm_freerow(redrow);
+        pm_freerow((void*)intensityrow);
+    pm_freerow((void*)bluerow);
+    pm_freerow((void*)greenrow);
+    pm_freerow((void*)redrow);
 }
 
 

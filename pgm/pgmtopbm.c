@@ -295,7 +295,6 @@ main( argc, argv )
     {
     	gray **grays;
     	bit **bits;
-	int xx,yy;
 	int end;
 	int *x,*y;
 	int sum = 0;

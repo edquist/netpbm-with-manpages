@@ -20,7 +20,7 @@
 ** implied warranty.
 */
 
-static char SCCSid[] = "@(#)ppmtomitsu.c\t\t1.8\t(SPZ)\t3/31/93\n";
+#include <string.h>
 #include "ppm.h"
 #include "ppmcmap.h"
 #include "pbmplus.h"

@@ -13,15 +13,15 @@
 
 #include "ppm.h"
 
-static int GetHSV ARGS((long r, long g, long b, long *h, long *s, long *v));
-static int GetRGB ARGS((long h, long s, long v, long *r, long *g, long *b));
+static void GetHSV ARGS((long r, long g, long b, long *h, long *s, long *v));
+static void GetRGB ARGS((long h, long s, long v, long *r, long *g, long *b));
 
 #define MULTI   1000
 #define FIND_MINMAX     1
 #define SET_VALUE       2
 #define SET_SATUR       4
 
-static int GetHSV( r, g, b, h, s, v )
+static void GetHSV( r, g, b, h, s, v )
     long r, g, b;
     long *h, *s, *v;
 {
@@ -60,8 +60,10 @@ static int GetHSV( r, g, b, h, s, v )
     }
 }
 
-static int
-    GetRGB( h, s, v, r, g, b )
+
+
+static void
+GetRGB( h, s, v, r, g, b )
 long h, s, v;
 long *r, *g, *b;
 {
@@ -119,6 +121,8 @@ long *r, *g, *b;
     }
 }
 
+
+
 int
 main( argc, argv )
     int argc;
@@ -127,7 +131,7 @@ main( argc, argv )
     FILE *fp = stdin;
     extern char *optarg;
     extern int optind;
-    int value = 100, saturation = 100, c, error = 0;
+    int value = 100, saturation = 100;
     int min_value, max_value;
     int flags = 0;
     int argn;
@@ -135,7 +139,6 @@ main( argc, argv )
     pixel *pixelP;
     pixval maxval;
     int rows, cols, format, indexv;
-
 
     ppm_init(&argc, argv);
 
@@ -178,8 +181,6 @@ main( argc, argv )
         }
     else
         fp = stdin;
-
-
 
     if (flags & FIND_MINMAX)
     {
@@ -271,9 +272,9 @@ main( argc, argv )
     ppm_freerow( pixelP );
 
     pm_close( fp );
-}
 
-/*
-  #define       min(x,y)        ((x < y) ? x : y)
-  #define       max(x,y)        ((x > y) ? x : y)
-  */
+    /* If the program failed, it previously aborted with nonzero completion
+       code, via various function calls.
+    */
+    return 0;
+}

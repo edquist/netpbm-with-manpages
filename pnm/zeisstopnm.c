@@ -57,10 +57,8 @@ main( argc, argv )
     char* argv[];
     {
     FILE* ifp;
-    gray* grayrow;
-    register gray* gP;
     int argn, row, i;
-    register int col, val;
+    register int col;
     int rows=0, cols=0;
     int format = 0;
     xel* xelrow;
@@ -68,7 +66,6 @@ main( argc, argv )
     char* buf = NULL;
     unsigned char *lutr, *lutg, *lutb;
     long nread = 0;
-    unsigned char* data;
     unsigned char* byteP;
     char* usage = "[-pgm|-ppm] [Zeissfile]";
 

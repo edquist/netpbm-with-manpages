@@ -85,7 +85,6 @@ pbm_readpbmrow( file, bitrow, cols, format )
     int cols, format;
     {
     register int col, bitshift;
-    register unsigned char item;
     register bit* bP;
 
     switch ( format )
@@ -95,18 +94,20 @@ pbm_readpbmrow( file, bitrow, cols, format )
 	    *bP = pbm_getbit( file );
 	break;
 
-	case RPBM_FORMAT:
-	bitshift = -1;
-	for ( col = 0, bP = bitrow; col < cols; ++col, ++bP )
-	    {
-	    if ( bitshift == -1 )
-		{
-		item = pbm_getrawbyte( file );
-		bitshift = 7;
-		}
-	    *bP = ( item >> bitshift ) & 1;
-	    --bitshift;
-	    }
+	case RPBM_FORMAT: {
+        register unsigned char item;
+        bitshift = -1;  item = 0;  /* item's value is meaningless here */
+        for ( col = 0, bP = bitrow; col < cols; ++col, ++bP )
+          {
+              if ( bitshift == -1 )
+                {
+                    item = pbm_getrawbyte( file );
+                    bitshift = 7;
+                }
+              *bP = ( item >> bitshift ) & 1;
+              --bitshift;
+          }
+    }
 	break;
 
 	default:

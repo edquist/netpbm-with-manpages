@@ -71,9 +71,10 @@ static void BMPreadfileheader ARGS((FILE *fp, unsigned long *ppos,
     unsigned long *poffBits));
 static void BMPreadinfoheader ARGS((FILE *fp, unsigned long *ppos,
     unsigned long *pcx, unsigned long *pcy, unsigned short *pcBitCount,
-    int *pclass));
+    int *pclass, int *pcmapsize));
 static int BMPreadrgbtable ARGS((FILE *fp, unsigned long *ppos,
-    unsigned short cBitCount, int class, pixval *R, pixval *G, pixval *B));
+    unsigned short cBitCount, int class, pixval *R, pixval *G, pixval *B,
+    int cmapsize));
 static int BMPreadrow ARGS((FILE *fp, unsigned long *ppos, pixel *row,
     unsigned long cx, unsigned short cBitCount, pixval *R, pixval *G, pixval *B));
 static pixel ** BMPreadbits ARGS((FILE *fp, unsigned long *ppos,
@@ -81,7 +82,6 @@ static pixel ** BMPreadbits ARGS((FILE *fp, unsigned long *ppos,
     unsigned short cBitCount, int class, pixval *R, pixval *G, pixval *B));
 
 static char     er_read[] = "%s: read error";
-static char     er_seek[] = "%s: seek error";
 
 static int
 GetByte(fp)
@@ -157,50 +157,6 @@ readto(fp, ppos, dst)
 	*ppos = pos;
 }
 
-#if 0
-static void
-Seek(fp, off)
-	FILE           *fp;
-	long            off;
-{
-	if (fseek(fp, off, 0) == -1)
-	{
-		pm_error(er_seek, ifname);
-	}
-}
-
-/*
- * Seekable(f) - makes sure the given FILE* is seekable (for
- * reading). returns f if it is, and a new, seekable FILE* if f is
- * stdin.
- */
-
-static FILE    *
-Seekable(f)
-	FILE           *f;
-{
-	int             c;
-	FILE           *t;
-
-	if (f != stdin)
-	{
-		return f;
-	}
-
-	t = tmpfile();
-
-	while ((c = getc(f)) != EOF)
-	{
-		putc(c, t);
-	}
-
-	rewind(t);
-
-	return t;
-}
-#endif
-
-
 /*
  * BMP reading routines
  */
@@ -236,13 +192,14 @@ BMPreadfileheader(fp, ppos, poffBits)
 }
 
 static void
-BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass)
+BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass, pcmapsize)
 	FILE           *fp;
 	unsigned long  *ppos;	/* number of bytes read from fp */
 	unsigned long  *pcx;
 	unsigned long  *pcy;
 	unsigned short *pcBitCount;
 	int            *pclass;
+	int	       *pcmapsize;
 {
 	unsigned long   cbFix;
 	unsigned short  cPlanes;
@@ -263,6 +220,7 @@ BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass)
 		cy = GetShort(fp);
 		cPlanes = GetShort(fp);
 		cBitCount = GetShort(fp);
+		*pcmapsize = -1;
 
 		break;
 	case 40:
@@ -283,7 +241,9 @@ BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass)
 		GetLong(fp);
 		GetLong(fp);
 		GetLong(fp);
-		GetLong(fp);
+		*pcmapsize = GetLong(fp);
+		if (0 == *pcmapsize)
+			*pcmapsize = -1;
 
 		break;
 	default:
@@ -334,19 +294,15 @@ BMPreadinfoheader(fp, ppos, pcx, pcy, pcBitCount, pclass)
  * returns the number of bytes read, or -1 on error.
  */
 static int
-BMPreadrgbtable(fp, ppos, cBitCount, class, R, G, B)
-	FILE           *fp;
-	unsigned long  *ppos;	/* number of bytes read from fp */
-	unsigned short  cBitCount;
-	int             class;
-	pixval         *R;
-	pixval         *G;
-	pixval         *B;
+BMPreadrgbtable(FILE *fp, 
+                unsigned long *ppos, /* number of bytes read from fp */
+                unsigned short cBitCount, 
+                int class, pixval *R, pixval *G, pixval *B, int cmapsize)
 {
 	int             i;
 	int		nbyte = 0;
 
-	long            ncolors = (1 << cBitCount);
+	long            ncolors = cmapsize < 0 ? (1 << cBitCount) : cmapsize;
 
 	for (i = 0; i < ncolors; i++)
 	{
@@ -370,15 +326,10 @@ BMPreadrgbtable(fp, ppos, cBitCount, class, R, G, B)
  * returns the number of bytes read, or -1 on error.
  */
 static int
-BMPreadrow(fp, ppos, row, cx, cBitCount, R, G, B)
-	FILE           *fp;
-	unsigned long  *ppos;	/* number of bytes read from fp */
-	pixel          *row;
-	unsigned long   cx;
-	unsigned short  cBitCount;
-	pixval         *R;
-	pixval         *G;
-	pixval         *B;
+BMPreadrow(FILE *fp, 
+           unsigned long *ppos,     /* number of bytes read from fp */
+           pixel *row, unsigned long cx, unsigned short cBitCount, 
+           pixval *R, pixval *G, pixval *B)
 {
 	BITSTREAM       b;
 	unsigned        nbyte = 0;
@@ -422,17 +373,11 @@ BMPreadrow(fp, ppos, row, cx, cBitCount, R, G, B)
 }
 
 static pixel **
-BMPreadbits(fp, ppos, offBits, cx, cy, cBitCount, class, R, G, B)
-	FILE           *fp;
-	unsigned long  *ppos;	/* number of bytes read from fp */
-	unsigned long   offBits;
-	unsigned long   cx;
-	unsigned long   cy;
-	unsigned short  cBitCount;
-	int             class;
-	pixval         *R;
-	pixval         *G;
-	pixval         *B;
+BMPreadbits(FILE *fp, 
+            unsigned long *ppos, /* number of bytes read from fp */
+            unsigned long offBits, unsigned long cx, unsigned long cy, 
+            unsigned short cBitCount, int class, 
+            pixval *R, pixval *G, pixval *B)
 {
 	pixel         **pixels;	/* output */
 	long            y;
@@ -492,6 +437,7 @@ main(argc, argv)
 	unsigned long   cy;
 	unsigned short  cBitCount;
 	int             class;
+	int		cmapsize;
 
 	pixval          R[MAXCOLORS];	/* reds */
 	pixval          G[MAXCOLORS];	/* greens */
@@ -534,33 +480,33 @@ main(argc, argv)
 	}
 
 	BMPreadfileheader(ifp, &pos, &offBits);
-	BMPreadinfoheader(ifp, &pos, &cx, &cy, &cBitCount, &class);
+	BMPreadinfoheader(ifp, &pos, &cx, &cy, &cBitCount, &class, &cmapsize);
 
-	if(offBits != BMPoffbits(class, cBitCount))
+	if(offBits != BMPoffbits(class, cBitCount, cmapsize))
 	{
 		pm_message("warning: offBits is %d, expected %d"
-			, pos
-			, BMPoffbits(class, cBitCount));
+			, offBits
+			, BMPoffbits(class, cBitCount, cmapsize));
 	}
 
-	rc = BMPreadrgbtable(ifp, &pos, cBitCount, class, R, G, B);
+	rc = BMPreadrgbtable(ifp, &pos, cBitCount, class, R, G, B, cmapsize);
 
-	if(rc != BMPlenrgbtable(class, cBitCount))
+	if(rc != BMPlenrgbtable(class, cBitCount, cmapsize))
 	{
 		pm_message("warning: %d-byte RGB table, expected %d bytes"
 			, rc
-			, BMPlenrgbtable(class, cBitCount));
+			, BMPlenrgbtable(class, cBitCount, cmapsize));
 	}
 
 
 	pixels = BMPreadbits(ifp, &pos, offBits, cx, cy
 			, cBitCount, class, R, G, B);
 
-	if(pos != BMPlenfile(class, cBitCount, cx, cy))
+	if(pos != BMPlenfile(class, cBitCount, cmapsize, cx, cy))
 	{
 		pm_message("warning: read %d bytes, expected to read %d bytes"
 			, pos
-			, BMPlenfile(class, cBitCount, cx, cy));
+			, BMPlenfile(class, cBitCount, cmapsize, cx, cy));
 	}
 
 	pm_close(ifp);

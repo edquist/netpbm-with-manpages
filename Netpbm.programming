@@ -1,7 +1,7 @@
-This file is an attempt to give some basic guide lines for those
-who wish to write new Netpbm filters. Since Netpbm is intended to
+This file is an attempt to give some basic guidelines for those
+who wish to write new Netpbm filters.  Since Netpbm is intended to
 be portable to many platforms, it is absolutely necessary to stick
-to these when programming. Most of these rules were set up by Jef
+to these when programming.  Most of these rules were set up by Jef
 Poskanzer when he wrote Pbmplus, though some have come up more
 recently.
 
@@ -26,11 +26,6 @@ recently.
 * If you want to use global variables or global functions in your filter,
   make them static, so that they won't cause problems to other filters
   when you compile a merged binary (see the Makefile).
-
-* So far, all filters are written in K&R style C, but with prototypes
-  for both K&R C and ANSI C. The ARGS macro (defined in pbmplus.h) helps
-  you to write prototypes. You can use it like this:
-  int my_function ARGS((int a, double b, char c));
 
 * Include pbm.h, pgm.h, ppm.h, or pnm.h (only one of them!). Don't include
   files like stdio.h, stdlib.h etc. These should be included through

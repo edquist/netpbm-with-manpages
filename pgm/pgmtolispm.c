@@ -107,9 +107,13 @@ depth_to_word_size (depth)	/* Lispm architecture specific - if a bitmap is writt
     else if (depth <=  8)	return ( 8);
     else if (depth <= 16)	return (16);
     else if (depth <= 32)	return (32);
-    else
+    else {
       pm_error( "depth was %d, which is not in the range 1-32", depth );
+      return(-1);  /* Should never reach here */
+  }
 }
+
+
 
 #if __STDC__
 static void

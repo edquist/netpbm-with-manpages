@@ -1,0 +1,28 @@
+asciitopgm.o: asciitopgm.c pgm.h ../pbm/pbm.h ../pbmplus.h
+bioradtopgm.o: bioradtopgm.c pgm.h ../pbm/pbm.h ../pbmplus.h
+fstopgm.o: fstopgm.c pgm.h ../pbm/pbm.h ../pbmplus.h
+hipstopgm.o: hipstopgm.c pgm.h ../pbm/pbm.h ../pbmplus.h
+libpgm1.o: libpgm1.c pgm.h ../pbm/pbm.h ../pbmplus.h libpgm.h \
+ ../pbm/libpbm.h
+libpgm2.o: libpgm2.c pgm.h ../pbm/pbm.h ../pbmplus.h libpgm.h
+lispmtopgm.o: lispmtopgm.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pbmtopgm.o: pbmtopgm.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmbentley.o: pgmbentley.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmcrater.o: pgmcrater.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmedge.o: pgmedge.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmenhance.o: pgmenhance.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmhist.o: pgmhist.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmkernel.o: pgmkernel.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmmerge.o: pgmmerge.c
+pgmnoise.o: pgmnoise.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmnorm.o: pgmnorm.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmoil.o: pgmoil.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmramp.o: pgmramp.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmtexture.o: pgmtexture.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmtofs.o: pgmtofs.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmtolispm.o: pgmtolispm.c pgm.h ../pbm/pbm.h ../pbmplus.h
+pgmtopbm.o: pgmtopbm.c pgm.h ../pbm/pbm.h ../pbmplus.h dithers.h
+psidtopgm.o: psidtopgm.c pgm.h ../pbm/pbm.h ../pbmplus.h
+rawtopgm.o: rawtopgm.c pgm.h ../pbm/pbm.h ../pbmplus.h
+sbigtopgm.o: sbigtopgm.c pgm.h ../pbm/pbm.h ../pbmplus.h
+spottopgm.o: spottopgm.c pgm.h ../pbm/pbm.h ../pbmplus.h

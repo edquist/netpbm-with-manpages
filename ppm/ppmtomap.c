@@ -28,6 +28,8 @@
 
 static int Red[MAXCOLORS],Green[MAXCOLORS],Blue[MAXCOLORS];
 
+
+
 int
 main( argc, argv )
     int argc;
@@ -37,9 +39,8 @@ main( argc, argv )
     pixel **pixels;
     pixel *pixelrow;
     int colors;
-    int argn, rows, cols, i,j,k,l, BitsPerPixel;
+    int argn, rows, cols, i,j,k,l;
     int sort, square;
-    char *mapfile;
     pixval maxval;
     colorhist_vector chv;
     char* usage = "[-sort] [-square] [ppmfile]";
@@ -94,7 +95,7 @@ main( argc, argv )
 
     /* Sort the colormap */
     if (sort) {
-      pm_message("sorting colormap");
+      pm_message("sorting colormap...");
       for (i=0;i<colors;i++)
         for (j=i+1;j<colors;j++)
 	  l=maxval+1;
@@ -144,4 +145,10 @@ main( argc, argv )
         ppm_writeppmrow(stdout, pixelrow, cols, maxval, 0); } }
       
     pm_close(stdout);
+    /* If the program failed, it previously aborted with nonzero completion
+       code, via various function calls.
+    */
+    return 0;
 }
+
+

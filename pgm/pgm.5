@@ -8,7 +8,7 @@ file format.
 The definition is as follows:
 .IP - 2
 A "magic number" for identifying the file type.
-A pgm file's magic number is the two characters "P2".
+A pgm file's magic number is the two characters "P5".
 .IX "magic numbers"
 .IP - 2
 Whitespace (blanks, TABs, CRs, LFs).
@@ -21,16 +21,42 @@ A height, again in ASCII decimal.
 .IP - 2
 Whitespace.
 .IP - 2
-The maximum gray value, again in ASCII decimal.
+The maximum gray value (Maxval), again in ASCII decimal.  Must be less
+than 65536.
 .IP - 2
-Whitespace.
+Newline or other single whitespace character.
 .IP - 2
-Width * height gray values, each in ASCII decimal, between 0 and the specified
-maximum value, separated by whitespace, starting at the top-left
-corner of the graymap, proceeding in normal English reading order.
-A value of 0 means black, and the maximum value means white.
+A raster of Width * Height gray values, proceeding through the image
+in normal English reading order.  Each gray value is a number from 0
+through Maxval, with 0 being black and Maxval being white.  Each gray
+value is represented in pure binary by either 1 or 2 bytes.  If the
+Maxval is less than 256, it is 1 byte.  Otherwise, it is 2 bytes.  The
+most significant byte is first.
 .IP - 2
-Characters from a "#" to the next end-of-line are ignored (comments).
+Characters from a "#" to the next end-of-line, before the height line,
+are comments and are ignored.
+.PP
+Note that you can use
+.B pnmdepth
+To convert between a the format with 1 byte per gray value and the one
+with 2 bytes per gray value.
+.PP
+There is actually another version of the PGM format that is fairly rare:
+"plain" PGM format.  The format above, which generally considered the 
+normal one, is known as the "raw" PGM format.  See 
+.BR pbm (5)
+for some commentary on how plain and raw formats relate to one another.
+.PP
+The difference in the plain format is:
+.IP - 2
+The magic number is P2 instead of P5.
+.IP - 2
+Each pixel in the raster is represented as an ASCII decimal number 
+(of arbitrary size).
+.IP - 2
+Each pixel in the raster has white space before and after it.  There must
+be at least one character of white space between any two pixels, but there
+is no maximum.
 .IP - 2
 No line should be longer than 70 characters.
 .PP
@@ -51,28 +77,7 @@ P2
 .PP
 Programs that read this format should be as lenient as possible,
 accepting anything that looks remotely like a graymap.
-.PP
-There is also a variant on the format, available
-by setting the RAWBITS option at compile time.  This variant is
-different in the following ways:
-.IX RAWBITS
-.IP - 2
-The "magic number" is "P5" instead of "P2".
-.IP - 2
-The gray values are stored as plain bytes, instead of ASCII decimal.
-.IP - 2
-No whitespace is allowed in the grays section, and only a single character
-of whitespace (typically a newline) is allowed after the maxval.
-.IP - 2
-The files are smaller and many times faster to read and write.
-.PP
-Note that this raw format can only be used for maxvals less than
-or equal to 255.
-If you use the
-.I pgm
-library and try to write a file with a larger maxval,
-it will automatically fall back on the slower but more general plain
-format.
+
 .SH "SEE ALSO"
 fitstopgm(1), fstopgm(1), hipstopgm(1), lispmtopgm(1), psidtopgm(1),
 rawtopgm(1),

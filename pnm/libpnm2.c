@@ -48,7 +48,9 @@ pnm_writepnminit( file, cols, rows, maxval, format, forceplain )
 	break;
 
 	default:
-	pm_error( "can't happen" );
+	pm_error( "invalid format argument received by pnm_writepnminit(): %d\n"
+              "PNM_FORMAT_TYPE(format) must be %d, %d, or %d", 
+              format, PBM_TYPE, PGM_TYPE, PPM_TYPE);
 	}
     }
 
@@ -95,7 +97,9 @@ pnm_writepnmrow( file, xelrow, cols, maxval, format, forceplain )
 	break;
 
 	default:
-	pm_error( "can't happen" );
+	pm_error( "invalid format argument received by pnm_writepnmrow(): %d\n"
+              "PNM_FORMAT_TYPE(format) must be %d, %d, or %d", 
+              format, PBM_TYPE, PGM_TYPE, PPM_TYPE);
 	}
     }
 

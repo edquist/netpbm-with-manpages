@@ -93,15 +93,15 @@ main (argc, argv)
   char *argv[];
 {
   FILE *ifp;
-  register gray **grays, *gP;
+  register gray **grays;
   int tone[PGM_MAXMAXVAL], R0, R45, R90, angle, d = 1, x, y;
-  int argn, rows, cols, bps, padright, row, col;
+  int argn, rows, cols, row, col;
   int itone, jtone, tones;
   float **P_matrix0, **P_matrix45, **P_matrix90, **P_matrix135;
   float ASM[4], contrast[4], corr[4], var[4], idm[4], savg[4];
   float sentropy[4], svar[4], entropy[4], dvar[4], dentropy[4];
   float icorr[4], maxcorr[4];
-  gray maxval, nmaxval;
+  gray maxval;
   char *usage = "[-d <d>] [pgmfile]";
 
 
@@ -136,6 +136,10 @@ main (argc, argv)
 
   grays = pgm_readpgm (ifp, &cols, &rows, &maxval);
   pm_close (ifp);
+
+  if (maxval > PGM_MAXMAXVAL) 
+      pm_error("The maxval of the image (%d) is too high.  \n"
+               "This program's maximum is %d.", maxval, PGM_MAXMAXVAL);
 
   /* Determine the number of different gray scales (not maxval) */
   for (row = PGM_MAXMAXVAL; row >= 0; --row)
@@ -490,12 +494,8 @@ float f6_savg (P, Ng)
 }
 
 
-float f7_svar (P, Ng, S)
-  float **P, S;
-  int Ng;
-
+float f7_svar (float **P, int Ng, float S) {
 /* Sum Variance */
-{
   int i, j;
   extern float Pxpy[2 * PGM_MAXMAXVAL];
   float var = 0;
@@ -589,9 +589,9 @@ float f11_dentropy (P, Ng)
 
 /* Difference Entropy */
 {
-  int i, j, tmp;
+  int i, j;
   extern float Pxpy[2 * PGM_MAXMAXVAL];
-  float sum = 0, sum_sqr = 0, var = 0;
+  float sum = 0;
 
   for (i = 0; i <= 2 * Ng; ++i)
     Pxpy[i] = 0;
@@ -612,7 +612,7 @@ float f12_icorr (P, Ng)
 
 /* Information Measures of Correlation */
 {
-  int i, j, tmp;
+  int i, j;
   float *px, *py;
   float hx = 0, hy = 0, hxy = 0, hxy1 = 0, hxy2 = 0;
 
@@ -901,7 +901,7 @@ void reduction (a, n)
     {
       for (i = m + 1; i <= n; i++)
       {
-	if (y = a[i][m - 1])
+	if ((y = a[i][m - 1]))
 	{
 	  y /= x;
 	  a[i][m - 1] = y;
@@ -1023,14 +1023,14 @@ void hessenberg (a, n, wr, wi)
 	      r = 0.0;
 	      if (k != (nn - 1))
 		r = a[k + 2][k - 1];
-	      if (x = fabs (p) + fabs (q) + fabs (r))
+	      if ((x = fabs (p) + fabs (q) + fabs (r)))
 	      {
 		p /= x;
 		q /= x;
 		r /= x;
 	      }
 	    }
-	    if (s = SIGN (sqrt (p * p + q * q + r * r), p)) 
+	    if ((s = SIGN (sqrt (p * p + q * q + r * r), p))) 
 	    {
 	      if (k == m)
 	      {

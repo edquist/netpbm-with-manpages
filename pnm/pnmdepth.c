@@ -12,7 +12,7 @@
 
 #include "pnm.h"
 
-static xelval newvals[PNM_MAXMAXVAL+1];
+static xelval newvals[PNM_OVERALLMAXVAL+1];
 
 int
 main( argc, argv )
@@ -40,9 +40,10 @@ main( argc, argv )
     ++argn;
     if ( newmaxval < 1 )
 	pm_error( "newmaxval must be >= 1" );
-    if ( newmaxval > PNM_MAXMAXVAL )
-	pm_error(
-"newmaxval is too large - try reconfiguring with PGM_BIGGRAYS\n    or without PPM_PACKCOLORS" );
+    if ( newmaxval > PNM_OVERALLMAXVAL )
+        pm_error("newmaxval (%d) is too large.\n"
+                 "The maximum allowed by the PNM formats is %d.",
+                 newmaxval, PNM_OVERALLMAXVAL);
 
     if ( argn != argc )
 	{

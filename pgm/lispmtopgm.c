@@ -51,8 +51,8 @@ main( argc, argv )
     getinit( ifp, &cols, &rows, &depth, &padright );
     maxval = 1 << depth;
 
-    if ( maxval > PGM_MAXMAXVAL )
-	pm_error( "depth is too large - try reconfiguring with PGM_BIGGRAYS" );
+    if ( maxval > PGM_OVERALLMAXVAL )
+        pm_error( "depth (%d bits) is too large");
 
     pgm_writepgminit( stdout, cols, rows, (gray) maxval, 0 );
     grayrow = pgm_allocrow( ( cols + 7 ) / 8 * 8 );
@@ -127,18 +127,26 @@ getinit( file, colsP, rowsP, depthP, padrightP )
     }
 
 static int
-depth_to_word_size (depth)	/* Lispm architecture specific - if a bitmap is written    */
-  int depth;			/* out with a depth of 5, it really has a depth of 8, and  */
-{				/* is stored that way in the file.			   */
+depth_to_word_size (depth)	
+     int depth;			
+     /* Lispm architecture specific - if a bitmap is written    */
+     /* out with a depth of 5, it really has a depth of 8, and  */
+     /* is stored that way in the file.			   */
+{				
     if (depth==0 || depth==1)	return ( 1);
     else if (depth ==  2)	return ( 2);
     else if (depth <=  4)	return ( 4);
     else if (depth <=  8)	return ( 8);
     else if (depth <= 16)	return (16);
     else if (depth <= 32)	return (32);
-    else
+    else {
       pm_error( "depth was %d, which is not in the range 1-32.", depth );
+      /* Should never reach here */
+      return(-1);
+  }
 }
+
+
 
 static unsigned int
 getval( file )

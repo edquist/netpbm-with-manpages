@@ -179,38 +179,36 @@ main( argc, argv )
         newformat = format;
 
     /* Compute all sizes and scales. */
-    if ( newpixels )
-	if ( rows * cols <= newpixels )
-	    {
-	    newrows = rows;
-	    newcols = cols;
-	    xscale = yscale = 1.0;
-	    }
-	else
-	    {
-	    xscale = yscale =
-		sqrt( (float) newpixels / (float) cols / (float) rows );
-	    specxscale = specyscale = 1;
-	    }
+    if ( newpixels ) {
+        if ( rows * cols <= newpixels ) {
+            newrows = rows;
+            newcols = cols;
+            xscale = yscale = 1.0;
+        } else {
+            xscale = yscale =
+                sqrt( (float) newpixels / (float) cols / (float) rows );
+            specxscale = specyscale = 1;
+        }
+    }
 
-    if ( specxysize )
-	if ( (float) newcols / (float) newrows > (float) cols / (float) rows )
-	    specxsize = 0;
-	else
-	    specysize = 0;
+    if ( specxysize ) {
+        if ( (float) newcols / (float) newrows > (float) cols / (float) rows )
+            specxsize = 0;
+        else
+            specysize = 0;
+    }
     
-    if ( specxsize )
-	xscale = (float) newcols / (float) cols;
+    if ( specxsize ) 
+        xscale = (float) newcols / (float) cols;
     else if ( specxscale )
-	newcols = cols * xscale + 0.999;
+        newcols = cols * xscale + 0.999;
 
     if ( specysize )
-	yscale = (float) newrows / (float) rows;
+        yscale = (float) newrows / (float) rows;
     else if ( specyscale )
-	newrows = rows * yscale + 0.999;
-    else
-	if ( specxsize )
-	    {
+        newrows = rows * yscale + 0.999;
+    else if ( specxsize )
+    {
 	    yscale = xscale;
 	    newrows = rows * yscale + 0.999;
 	    }
@@ -220,17 +218,15 @@ main( argc, argv )
 	    newrows = rows;
 	    }
     
-    if ( ! ( specxsize || specxscale ) )
-	if ( specysize )
-	    {
-	    xscale = yscale;
-	    newcols = cols * xscale + 0.999;
+    if ( ! ( specxsize || specxscale ) ) {
+        if ( specysize ) {
+            xscale = yscale;
+            newcols = cols * xscale + 0.999;
+	    } else {
+            xscale = 1.0;
+            newcols = cols;
 	    }
-	else
-	    {
-	    xscale = 1.0;
-	    newcols = cols;
-	    }
+    }
 
     sxscale = xscale * SCALE;
     syscale = yscale * SCALE;

@@ -1,10 +1,8 @@
-#ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_packbits.c,v 1.32 93/08/26 18:04:52 sam Exp $";
-#endif
+/* $Header: /cvsroot/osrs/libtiff/libtiff/tif_packbits.c,v 1.1.1.1 1999/07/27 21:50:27 mike Exp $ */
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
- * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
+ * Copyright (c) 1988-1997 Sam Leffler
+ * Copyright (c) 1991-1997 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -26,19 +24,20 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_packbits.c,
  * OF THIS SOFTWARE.
  */
 
+#include "tiffiop.h"
+#ifdef PACKBITS_SUPPORT
 /*
  * TIFF Library.
  *
  * PackBits Compression Algorithm Support
  */
-#include "tiffiop.h"
-
 #include <assert.h>
 #include <stdio.h>
 
 static int
-PackBitsPreEncode(TIFF* tif)
+PackBitsPreEncode(TIFF* tif, tsample_t s)
 {
+	(void) s;
 	/*
 	 * Calculate the scanline/tile-width size in bytes.
 	 */
@@ -48,6 +47,13 @@ PackBitsPreEncode(TIFF* tif)
 		tif->tif_data = (tidata_t) TIFFScanlineSize(tif);
 	return (1);
 }
+
+/*
+ * NB: tidata is the type representing *(tidata_t);
+ *     if tidata_t is made signed then this type must
+ *     be adjusted accordingly.
+ */
+typedef unsigned char tidata;
 
 /*
  * Encode a run of pixels.
@@ -61,6 +67,7 @@ PackBitsEncode(TIFF* tif, tidata_t buf, tsize_t cc, tsample_t s)
 	int b;
 	enum { BASE, LITERAL, RUN, LITERAL_RUN } state;
 
+	(void) s;
 	op = tif->tif_rawcp;
 	ep = tif->tif_rawdata + tif->tif_rawdatasize;
 	state = BASE;
@@ -101,12 +108,12 @@ PackBitsEncode(TIFF* tif, tidata_t buf, tsize_t cc, tsample_t s)
 			if (n > 1) {
 				state = RUN;
 				if (n > 128) {
-					*op++ = -127;
+					*op++ = (tidata) -127;
 					*op++ = b;
 					n -= 128;
 					goto again;
 				}
-				*op++ = -(n-1);
+				*op++ = (tidataval_t)(-(n-1));
 				*op++ = b;
 			} else {
 				lastliteral = op;
@@ -119,12 +126,12 @@ PackBitsEncode(TIFF* tif, tidata_t buf, tsize_t cc, tsample_t s)
 			if (n > 1) {
 				state = LITERAL_RUN;
 				if (n > 128) {
-					*op++ = -127;
+					*op++ = (tidata) -127;
 					*op++ = b;
 					n -= 128;
 					goto again;
 				}
-				*op++ = -(n-1);		/* encode run */
+				*op++ = (tidataval_t)(-(n-1));	/* encode run */
 				*op++ = b;
 			} else {			/* extend literal */
 				if (++(*lastliteral) == 127)
@@ -135,12 +142,12 @@ PackBitsEncode(TIFF* tif, tidata_t buf, tsize_t cc, tsample_t s)
 		case RUN:		/* last object was run */
 			if (n > 1) {
 				if (n > 128) {
-					*op++ = -127;
+					*op++ = (tidata) -127;
 					*op++ = b;
 					n -= 128;
 					goto again;
 				}
-				*op++ = -(n-1);
+				*op++ = (tidataval_t)(-(n-1));
 				*op++ = b;
 			} else {
 				lastliteral = op;
@@ -156,7 +163,8 @@ PackBitsEncode(TIFF* tif, tidata_t buf, tsize_t cc, tsample_t s)
 			 * case we convert literal-run-literal
 			 * to a single literal.
 			 */
-			if (n == 1 && -op[-2] == 1 && *lastliteral < 126) {
+			if (n == 1 && op[-2] == (tidata) -1 &&
+			    *lastliteral < 126) {
 				state = (((*lastliteral) += 2) == 127 ?
 				    BASE : LITERAL);
 				op[-2] = op[-1];	/* replicate */
@@ -197,12 +205,14 @@ PackBitsDecode(TIFF* tif, tidata_t op, tsize_t occ, tsample_t s)
 {
 	char *bp;
 	tsize_t cc;
+	long n;
+	int b;
 
+	(void) s;
 	bp = (char*) tif->tif_rawcp;
 	cc = tif->tif_rawcc;
 	while (cc > 0 && (long)occ > 0) {
-		long n = (long) *bp++;
-		int b;
+		n = (long) *bp++, cc--;
 		/*
 		 * Watch out for compilers that
 		 * don't sign extend chars...
@@ -210,15 +220,15 @@ PackBitsDecode(TIFF* tif, tidata_t op, tsize_t occ, tsample_t s)
 		if (n >= 128)
 			n -= 256;
 		if (n < 0) {		/* replicate next byte -n+1 times */
-			cc--;
 			if (n == -128)	/* nop */
 				continue;
 			n = -n + 1;
 			occ -= n;
-			for (b = *bp++; n-- > 0;)
+			b = *bp++, cc--;
+			while (n-- > 0)
 				*op++ = b;
 		} else {		/* copy next n+1 bytes literally */
-			memcpy(op, bp, ++n);
+			_TIFFmemcpy(op, bp, ++n);
 			op += n; occ -= n;
 			bp += n; cc -= n;
 		}
@@ -236,8 +246,9 @@ PackBitsDecode(TIFF* tif, tidata_t op, tsize_t occ, tsample_t s)
 }
 
 int
-TIFFInitPackBits(TIFF* tif)
+TIFFInitPackBits(TIFF* tif, int scheme)
 {
+	(void) scheme;
 	tif->tif_decoderow = PackBitsDecode;
 	tif->tif_decodestrip = PackBitsDecode;
 	tif->tif_decodetile = PackBitsDecode;
@@ -247,3 +258,4 @@ TIFFInitPackBits(TIFF* tif)
 	tif->tif_encodetile = PackBitsEncodeChunk;
 	return (1);
 }
+#endif /* PACKBITS_SUPPORT */

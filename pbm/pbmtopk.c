@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <math.h>
 #include <ctype.h>
+#include <string.h>
 #include "pbm.h"
 
 #define MAXPKCHAR 256

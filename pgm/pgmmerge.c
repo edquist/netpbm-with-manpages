@@ -11,7 +11,7 @@
 */
 
 #include <stdio.h>
-#include "pgm.h"
+#include <string.h>
 
 int
 main( argc, argv )
@@ -38,6 +38,7 @@ again:
 
 #define TRY(s,m) { if ( strcmp( cp, s ) == 0 ) exit( m( argc, argv ) ); }
 
+    TRY("sbigtopgm", sbigtopgm_main);
     TRY("bioradtopgm", bioradtopgm_main);
     TRY("fstopgm", fstopgm_main);
     TRY("hipstopgm", hipstopgm_main);

@@ -77,9 +77,7 @@ static int colorstobpp ARGS((int colors));
 static void BMPEncode ARGS((FILE *fp, int class, int x, int y, pixel **pixels,
     int colors, colorhash_table cht, pixval *R, pixval *G, pixval *B));
 static void
-PutByte(fp, v)
-        FILE           *fp;
-        char            v;
+PutByte(FILE *fp, char v)
 {
         if (putc(v, fp) == EOF)
         {
@@ -88,9 +86,7 @@ PutByte(fp, v)
 }
 
 static void
-PutShort(fp, v)
-        FILE           *fp;
-        short           v;
+PutShort(FILE *fp, short v)
 {
         if (pm_writelittleshort(fp, v) == -1)
         {
@@ -128,7 +124,7 @@ BMPwritefileheader(fp, class, bitcount, x, y)
         PutByte(fp, 'M');
 
         /* cbSize */
-        PutLong(fp, BMPlenfile(class, bitcount, x, y));
+        PutLong(fp, BMPlenfile(class, bitcount, -1, x, y));
 
         /* xHotSpot */
         PutShort(fp, 0);
@@ -137,7 +133,7 @@ BMPwritefileheader(fp, class, bitcount, x, y)
         PutShort(fp, 0);
 
         /* offBits */
-        PutLong(fp, BMPoffbits(class, bitcount));
+        PutLong(fp, BMPoffbits(class, bitcount, -1));
 
         return 14;
 }
@@ -210,12 +206,7 @@ BMPwriteinfoheader(fp, class, bitcount, x, y)
  * returns the number of bytes written, or -1 on error.
  */
 static int
-BMPwritergb(fp,class,R,G,B)
-        FILE           *fp;
-        int             class;
-        pixval          R;
-        pixval          G;
-        pixval          B;
+BMPwritergb(FILE *fp, int class, pixval R, pixval G, pixval B)
 {
         switch (class)
         {
@@ -272,12 +263,8 @@ BMPwritergbtable(fp,class,bpp,colors,R,G,B)
  * returns the number of bytes written, or -1 on error.
  */
 static int
-BMPwriterow(fp, row, cx, bpp, cht)
-        FILE           *fp;
-        pixel          *row;
-        unsigned long   cx;
-        unsigned short  bpp;
-        colorhash_table cht;
+BMPwriterow(FILE *fp, pixel *row, unsigned long cx, unsigned short bpp, 
+            colorhash_table cht)
 {
         BITSTREAM       b;
         unsigned        nbyte = 0;
@@ -320,13 +307,8 @@ BMPwriterow(fp, row, cx, bpp, cht)
  * returns the number of bytes written, or -1 on error.
  */
 static int
-BMPwritebits(fp, cx, cy, cBitCount, pixels, cht)
-        FILE           *fp;
-        unsigned long   cx;
-        unsigned long   cy;
-        unsigned short  cBitCount;
-        pixel         **pixels;
-        colorhash_table cht;
+BMPwritebits(FILE *fp, unsigned long cx, unsigned long cy, 
+             unsigned short cBitCount, pixel **pixels, colorhash_table cht)
 {
         int             nbyte = 0;
         long            y;
@@ -442,13 +424,13 @@ BMPEncode(fp, class, x, y, pixels, colors, cht, R, G, B)
 
         if(nbyte !=     ( BMPlenfileheader(class)
                         + BMPleninfoheader(class)
-                        + BMPlenrgbtable(class, bpp)))
+                        + BMPlenrgbtable(class, bpp, -1)))
         {
                 pm_error(er_internal, "BMPEncode");
         }
 
         nbyte += BMPwritebits(fp, x, y, bpp, pixels, cht);
-        if(nbyte != BMPlenfile(class, bpp, x, y))
+        if(nbyte != BMPlenfile(class, bpp, -1, x, y))
         {
                 pm_error(er_internal, "BMPEncode");
         }

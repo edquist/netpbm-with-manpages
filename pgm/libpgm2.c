@@ -15,80 +15,81 @@
 
 static void putus ARGS((unsigned short n, FILE* file));
 static void pgm_writepgmrowplain ARGS((FILE* file, gray* grayrow, int cols, gray maxval));
-#ifdef PBMPLUS_RAWBITS
 static void pgm_writepgmrowraw ARGS((FILE* file, gray* grayrow, int cols, gray maxval));
-#endif /* PBMPLUS_RAWBITS */
-#if __STDC__
+
 void
-pgm_writepgminit( FILE* file, int cols, int rows, gray maxval, int forceplain )
-#else /*__STDC__*/
-void
-pgm_writepgminit( file, cols, rows, maxval, forceplain )
-    FILE* file;
-    int cols, rows;
-    gray maxval;
-    int forceplain;
-#endif /*__STDC__*/
-    {
-#ifdef PBMPLUS_RAWBITS
-    if ( maxval <= 255 && ! forceplain ) {
-	fprintf(
-	    file, "%c%c\n%d %d\n%d\n", PGM_MAGIC1, RPGM_MAGIC2,
-	    cols, rows, maxval );
+pgm_writepgminit(FILE* file, int cols, int rows, gray maxval, 
+                 int forceplain) {
+
+    if (maxval > PGM_OVERALLMAXVAL && !forceplain) 
+        pm_error("too-large maxval passed to ppm_writeppminit(): %d.\n",
+                 "Maximum allowed by the PGM format is %d.",
+                 maxval, PGM_OVERALLMAXVAL);
+
+    fprintf(file, "%c%c\n%d %d\n%d\n", 
+            PGM_MAGIC1, 
+            forceplain || maxval >= 1<<16 ? PGM_MAGIC2 : RPGM_MAGIC2, 
+            cols, rows, maxval );
 #ifdef VMS
+    if (!forceplain)
         set_outfile_binary();
 #endif
-        }
-    else
-	fprintf(
-	    file, "%c%c\n%d %d\n%d\n", PGM_MAGIC1, PGM_MAGIC2,
-	    cols, rows, maxval );
-#else /*PBMPLUS_RAWBITS*/
-    fprintf(
-	file, "%c%c\n%d %d\n%d\n", PGM_MAGIC1, PGM_MAGIC2,
-	cols, rows, maxval );
-#endif /*PBMPLUS_RAWBITS*/
-    }
+}
+
+
 
 static void
-putus( n, file )
-    unsigned short n;
-    FILE* file;
-    {
+putus(unsigned short n, FILE *file ) {
     if ( n >= 10 )
 	putus( n / 10, file );
     (void) putc( n % 10 + '0', file );
     }
 
-#ifdef PBMPLUS_RAWBITS
-static void
-pgm_writepgmrowraw( file, grayrow, cols, maxval )
-    FILE* file;
-    gray* grayrow;
-    int cols;
-    gray maxval;
-    {
-    register int col;
-    register gray* gP;
 
-    for ( col = 0, gP = grayrow; col < cols; ++col, ++gP )
-	{
-#ifdef DEBUG
-	if ( *gP > maxval )
-	    pm_error( "value out of bounds (%u > %u)", *gP, maxval );
-#endif /*DEBUG*/
-	(void) putc( *gP, file );
-	}
+void
+pgm_writerawsample(FILE *file, const gray val, const gray maxval) {
+
+    if (maxval < 256) {
+        /* Samples fit in one byte, so write just one byte */
+        int rc;
+        rc = putc(val, file);
+        if (rc == EOF)
+            pm_error("Error writing single byte sample to file");
+    } else {
+        /* Samples are too big for one byte, so write two */
+        int n_written;
+        unsigned char outval[2];
+        /* We could save a few instructions if we exploited the internal
+           format of a gray, i.e. its endianness.  Then we might be able
+           to skip the shifting and anding.
+           */
+        outval[0] = val >> 8;
+        outval[1] = val & 0xFF;
+        n_written = fwrite(&outval, 2, 1, file);
+        if (n_written == 0) 
+            pm_error("Error writing double byte sample to file");
     }
-#endif /*PBMPLUS_RAWBITS*/
+}
+
+
 
 static void
-pgm_writepgmrowplain( file, grayrow, cols, maxval )
-    FILE* file;
-    gray* grayrow;
-    int cols;
-    gray maxval;
-    {
+pgm_writepgmrowraw(FILE *file, gray *grayrow, int cols, gray maxval ) {
+    int col;
+
+    for (col = 0; col < cols; ++col) {
+#ifdef DEBUG
+	if (grayrow[col] > maxval)
+	    pm_error( "value out of bounds (%u > %u)", grayrow[col], maxval);
+#endif /*DEBUG*/
+	pgm_writerawsample(file, grayrow[col], maxval);
+	}
+}
+
+
+
+static void
+pgm_writepgmrowplain(FILE *file, gray *grayrow, int cols, gray maxval ) {
     register int col, charcount;
     register gray* gP;
 
@@ -129,14 +130,10 @@ pgm_writepgmrow( file, grayrow, cols, maxval, forceplain )
     int forceplain;
 #endif /*__STDC__*/
     {
-#ifdef PBMPLUS_RAWBITS
-    if ( maxval <= 255 && ! forceplain )
-	pgm_writepgmrowraw( file, grayrow, cols, maxval );
+    if (forceplain || maxval >= 1<<16)
+        pgm_writepgmrowplain( file, grayrow, cols, maxval );
     else
-	pgm_writepgmrowplain( file, grayrow, cols, maxval );
-#else /*PBMPLUS_RAWBITS*/
-    pgm_writepgmrowplain( file, grayrow, cols, maxval );
-#endif /*PBMPLUS_RAWBITS*/
+        pgm_writepgmrowraw( file, grayrow, cols, maxval );
     }
 
 #if __STDC__

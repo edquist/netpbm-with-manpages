@@ -1,0 +1,58 @@
+I got pnmtopng and pngtopnm from ftp.au.netbsd.org (which is just a
+pretty arbitrary place I found it -- there's no evidence of an
+official distribution place) on 00.03.02.  I added it to netpbm to make it
+more easily available to people.  There is no process in place to 
+synchronize updates to the netpbm copy with any other copy, but there
+hasn't been a lot of update activity anyway.
+
+I added an "unsigned" to make formal and actual arguments to png_sig_cmp()
+match and quiet a compiler warning.
+
+The rest of this file is the file README from that package.
+
+   -Bryan 00.03.02
+
+
+** PNMTOPNG / PNGTOPNM
+** version 2.37.3 - 13 July 1999
+
+[This is a semi-official bug-fix and enhancement release; I sort of took over
+ maintenance of this package while Willem was on an extended bike trip, and
+ for now I'm continuing with periodic, small updates.  Version 2.37 (March
+ 1998) was never publicly released, partly because Willem had hoped to quiet
+ gcc's "<var> might be clobbered by `longjmp'" warnings.  Those are fixed in
+ 2.37.2; under Solaris, they resulted in stack corruption even when there was
+ no error in the image files or libraries.  Version 2.37.3 fixes a minor bug
+ w.r.t. error exits and generally does cleaner error exits (close files, etc.)
+ --Greg Roelofs]
+
+The utilities pnmtopng and pngtopnm are based on other pbm tools and require
+the libraries included in the pbmplus/netpbm package. Also required are the
+png library and the zlib compression library.
+
+These can be found at:
+	ftp://swrinde.nde.swri.edu/pub/png/src/libpng-*
+	ftp://swrinde.nde.swri.edu/pub/png/src/zlib-*
+	ftp://ftp.x.org/contrib/utilities/netpbm-1mar1994*
+or see
+	http://www.cdrom.com/pub/png/pngcode.html
+
+To compile and install a makefile is provided. Do check the directories
+where you have put the required libraries. Then either accommodate the 
+makefile or make links from generic names to version specific directories,
+which is the recommended way.
+
+For testing purposes, have a look at the test-set PngSuite.tar.gz, which
+contains a small test-image for every PNG color type and for most PNG chunk
+types. It can be found at:
+	http://www.schaik.com/pngsuite/pngsuite.html
+	ftp://swrinde.nde.swri.edu/pub/png/images/suite/
+
+Other web pages with PNG images are at:
+	http://www.cdrom.com/pub/png/pngpic2.html
+	http://www.cdrom.com/pub/png/pngs-img.html
+
+------
+Alexander Lehmann <alex@hal.rhein-main.de>
+Willem van Schaik <willem@schaik.com>
+Greg Roelofs <newt@pobox.com>

@@ -121,13 +121,13 @@ main( argc, argv )
     	sprintf( card, "NAXIS3  =                    3                                                  " );
     	write_card( card ); ++i;
 	}
-    sprintf( card, "BSCALE  =         %lE                                                   ", bscale );
+    sprintf( card, "BSCALE  =         %E                                                   ", bscale );
     write_card( card ); ++i;
-    sprintf( card, "BZERO   =         %lE                                                   ", fits_bzero );
+    sprintf( card, "BZERO   =         %E                                                   ", fits_bzero );
     write_card( card ); ++i;
-    sprintf( card, "DATAMAX =         %lE                                                   ", datamax );
+    sprintf( card, "DATAMAX =         %E                                                   ", datamax );
     write_card( card ); ++i;
-    sprintf( card, "DATAMIN =         %lE                                                   ", datamin );
+    sprintf( card, "DATAMIN =         %E                                                   ", datamin );
     write_card( card ); ++i;
     sprintf( card, "HISTORY Created by pnmtofits.                                                   " );
     write_card( card ); ++i;

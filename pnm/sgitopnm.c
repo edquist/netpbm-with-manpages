@@ -98,8 +98,10 @@ main(argc, argv)
 
     head = read_header(ifp);
     maxval = head->pixmax - head->pixmin;
-    if( maxval > PNM_MAXMAXVAL )
-        pm_error("pixel values too large - try reconfiguring with PGM_BIGGRAYS\n    or without PPM_PACKCOLORS");
+    if( maxval > PNM_OVERALLMAXVAL )
+        pm_error("Maximum sample value in input image (%d) is too large.\n",
+                 "This program's limit is %d.",
+                 maxval, PNM_OVERALLMAXVAL);
 
     if( head->storage != STORAGE_VERBATIM )
         table = read_table(ifp, head->ysize * head->zsize);
@@ -166,7 +168,6 @@ read_header(ifp)
                     break;
                 default:
                     pm_message("%d-channel image, using only first 3 channels", head->zsize);
-                    head->zsize = 3;
                     break;
             }
             break;
@@ -229,7 +230,7 @@ read_channels(ifp, head, table, func)
     pm_message("reading channels");
 #endif
 
-    maxchannel = head->zsize;
+    maxchannel = (head->zsize < 3) ? head->zsize : 3;
     image = MALLOC(head->ysize * maxchannel, ScanLine);
     if( table ) temp = MALLOC(WORSTCOMPR(head->xsize), ScanElem);
 
@@ -265,10 +266,7 @@ read_channels(ifp, head, table, func)
 
 
 static void
-image_to_pnm(head, image, maxval)
-    Header *head;
-    ScanLine *image;
-    xelval maxval;
+image_to_pnm(Header *head, ScanLine *image, xelval maxval)
 {
     int col, row, format;
     xel *pnmrow = pnm_allocrow(head->xsize);
@@ -432,8 +430,7 @@ xmalloc(bytes)
 
 
 static char *
-compression_name(compr)
-    char compr;
+compression_name(char compr)
 {
     switch( compr ) {
         case STORAGE_VERBATIM:

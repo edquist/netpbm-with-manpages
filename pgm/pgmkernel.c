@@ -24,7 +24,7 @@ main ( argc, argv )
     char *argv[];
 {
     register 	int i, j;
-    int 	argn = 1, verbose = 0, ixsize, iysize, maxval = 255;
+    int 	argn = 1, ixsize, iysize, maxval = 255;
     double 	fxsize = 0.0, fysize = 0.0, w = 6.0, kxcenter, kycenter, 
                 tmax = 0, *fkernel;
     char 	*usage = "[-weight f] width [height]";

@@ -11,7 +11,7 @@
 */
 
 #include <stdio.h>
-#include "pnm.h"
+#include <string.h>
 
 int
 main( argc, argv )
@@ -55,12 +55,15 @@ again:
     TRY("pnmgamma", pnmgamma_main);
     TRY("pnminvert", pnminvert_main);
     TRY("pnmhistmap", pnmhistmap_main);
+    TRY("pnmhisteq", pnmhisteq_main);
     TRY("pnmnlfilt", pnmnlfilt_main);
-    TRY("pnmnoraw", pnmnoraw_main);
+    TRY("pnmtoplainpnm", pnmtoplainpnm_main);
+    TRY("pnmnoraw", pnmtoplainpnm_main);
     TRY("pnmpaste", pnmpaste_main);
     TRY("pnmrotate", pnmrotate_main);
     TRY("pnmscale", pnmscale_main);
     TRY("pnmshear", pnmshear_main);
+    TRY("pnmsmooth", pnmsmooth_main);
     TRY("pnmtile", pnmtile_main);
     TRY("pnmtoddif", pnmtoddif_main);
     TRY("pnmtofits", pnmtofits_main);
@@ -68,16 +71,10 @@ again:
     TRY("pnmtorast", pnmtorast_main);
     TRY("pnmtosgi", pnmtosgi_main);
     TRY("pnmtosir", pnmtosir_main);
-#ifdef LIBTIFF
-    TRY("pnmtotiff", pnmtotiff_main);
-#endif /*LIBTIFF*/
     TRY("pnmtoxwd", pnmtoxwd_main);
     TRY("rasttopnm", rasttopnm_main);
     TRY("sgitopnm", sgitopnm_main);
     TRY("sirtopnm", sirtopnm_main);
-#ifdef LIBTIFF
-    TRY("tifftopnm", tifftopnm_main);
-#endif /*LIBTIFF*/
     TRY("xwdtopnm", xwdtopnm_main);
     TRY("zeisstopnm", zeisstopnm_main);
 

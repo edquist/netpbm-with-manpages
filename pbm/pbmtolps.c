@@ -27,7 +27,6 @@ void addstrip ARGS((int white, int black));
 void nextline ARGS((void));
 char morepoints ARGS((char cmd, int howmany_pbmtolps));
 
-
 int
 main(argc, argv)
 int             argc;
@@ -124,7 +123,9 @@ char*   argv[];
 static int prev_white = -1;
 static int prev_black = -1;
 static char cmd = '\0';
+#ifdef RUN
 static int run = 1;
+#endif
 
 void addstrip(white, black)
 int white;
@@ -166,9 +167,7 @@ void nextline()
 
 static int pointcount = 2;
 
-char morepoints(cmd, howmany_pbmtolps)
-    char cmd;
-    int howmany_pbmtolps;
+char morepoints(char cmd, int howmany_pbmtolps)
 {
         pointcount += 2;
         if (pointcount > 1000) {

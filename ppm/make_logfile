@@ -1,7 +1,0 @@
-
-Tue Apr  6 12:58:02 PDT 1999
-make lib
-
-make[1]: Entering directory `/hdc2/usr.src/netpbm-1mar94.p1/ppm'
-make[1]: *** No rule to make target `lib'.  Stop.
-make[1]: Leaving directory `/hdc2/usr.src/netpbm-1mar94.p1/ppm'

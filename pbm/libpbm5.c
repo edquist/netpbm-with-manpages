@@ -14,6 +14,7 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "pbm.h"
 #include "pbmfont.h"
 
@@ -804,6 +805,8 @@ gotblankcol:
     return fn;
     }
 
+
+
 struct font*
 pbm_loadfont( filename )
 char* filename;
@@ -817,18 +820,19 @@ char* filename;
     pm_close( fp );
 
     if (line[0] == PBM_MAGIC1 && 
-	(line[1] == PBM_MAGIC2 || line[1] == RPBM_MAGIC2))
-    {
-	return pbm_loadpbmfont( filename );
-    }
-    else if (!strncmp(line, "STARTFONT", 9)) {
-	if (!(fn = pbm_loadbdffont( filename )))
-	    pm_error( "could not load BDF font file" );
-	return fn;
-    }
-    else
-	pm_error( "font file not in a recognized format ");
+        (line[1] == PBM_MAGIC2 || line[1] == RPBM_MAGIC2)) {
+        return pbm_loadpbmfont( filename );
+    } else if (!strncmp(line, "STARTFONT", 9)) {
+        if (!(fn = pbm_loadbdffont( filename )))
+          pm_error( "could not load BDF font file" );
+        return fn;
+    } else {
+      pm_error( "font file not in a recognized format ");
+      return NULL;  /* should never reach here */
+  }
 }
+
+
 
 struct font* pbm_loadpbmfont( filename )
 char* filename;
@@ -944,7 +948,7 @@ char* name;
 {
 	FILE* fp;
 	char line[1024], *arg[32], *b, *hex;
-	int i, n, numchar, hdig, encoding;
+	int n, numchar, hdig, encoding;
 	struct font* font;
 	struct glyph* glyph;
 
@@ -956,8 +960,14 @@ char* name;
 	if (!(font = (struct font*)malloc(sizeof(struct font))))
 		pm_error("no memory for font");
 	font->oldfont = 0;
-	for (i = 0; i < 256; i++)
-		font->glyph[i] = 0;
+    { 
+        /* Initialize all characters to nonexistent; we will fill the ones we
+           find in the bdf file later.
+        */
+        int i;
+        for (i = 0; i < 256; i++) 
+            font->glyph[i] = NULL;
+    }
 
 	while (readline(fp, line, arg) >= 0) {
 		if (!strcmp(arg[0], "COMMENT"))
@@ -1021,6 +1031,7 @@ char* name;
 				
 				b = glyph->bmap;
 				for (n = glyph->height; n > 0; n--) {
+                    int i;  /* dot counter */
 					if (readline(fp, line, arg) < 0) { fclose(fp); return 0; }
 					hex = line;
 					for (i = glyph->width; i > 0; i -= 4) {
@@ -1041,7 +1052,11 @@ char* name;
 
 				expect("ENDCHAR");
 
-				font->glyph[encoding] = glyph;
+                if (encoding < 256)
+                    /* We ignore any characters with codes that don't fit 
+                       in 8 bits.  We may want to change this someday.
+                       */
+                    font->glyph[encoding] = glyph;
 
 				numchar--;
 			}

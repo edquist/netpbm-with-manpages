@@ -19,6 +19,7 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "ppm.h"
 
 /* x must be signed for the following to work correctly */
@@ -28,29 +29,27 @@ int
 main(argc, argv)
 char **argv;
 {
-	FILE *ifp,*vf,*uf,*yf;
+	FILE *vf,*uf,*yf;
 	pixel          *pixelrow1,*pixelrow2;
 	register pixel *pP1,*pP2;
-	int             rows, cols, format, row;
+	int             rows, cols, row;
 	register int    col;
-	pixval          maxval;
 	char		*usage="<basename> <width> <height> [-ccir601]";
-	long int  y,u,v,y0,y1,y2,y3,u0,u1,u2,u3,v0,v1,v2,v3;
+	long int  u,v,y0,y1,y2,y3,u0,u1,u2,u3,v0,v1,v2,v3;
 	unsigned char  *y1buf,*y2buf,*ubuf,*vbuf;
 	char 		ufname[256],vfname[256],yfname[256];
-/* Whether to create YUV in JFIF(JPEG) or CCIR.601(MPEG) scale */
-	int		ccir601=0;
+	int		ccir601=0; 
+        /* Whether to create YUV in JFIF(JPEG) or CCIR.601(MPEG) scale */
+
 
 
 	ppm_init(&argc, argv);
 
 	if ((argc>5) || (argc<4)) pm_usage(usage);
 
-        if (argc==5)
-                if (!strncmp(argv[4],"-c",2))
-                        ccir601 = 1;
-		else
-			pm_usage(usage);
+    if (argc==5) {
+        if (strncmp(argv[4],"-c",2) != 0) ccir601 = 1;
+    } else pm_usage(usage);
 
 	strcpy(ufname,argv[1]);
 	strcpy(vfname,argv[1]);

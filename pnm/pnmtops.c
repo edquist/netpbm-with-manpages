@@ -15,7 +15,7 @@
 **
 */
 
-
+#include <string.h>
 #include "pnm.h"
 
 #define MARGIN 0.95

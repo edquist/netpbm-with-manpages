@@ -1,10 +1,8 @@
-#ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_unix.c,v 1.6 93/08/25 09:34:24 sam Exp $";
-#endif
+/* $Header: /cvsroot/osrs/libtiff/libtiff/tif_unix.c,v 1.2 1999/09/24 03:05:12 warmerda Exp $ */
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
- * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
+ * Copyright (c) 1988-1997 Sam Leffler
+ * Copyright (c) 1991-1997 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -30,23 +28,24 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_unix.c,v 1.
  * TIFF Library UNIX-specific Routines.
  */
 #include "tiffiop.h"
+#include <sys/types.h>
 #include <unistd.h>
 #include <stdlib.h>
 
 static tsize_t
 _tiffReadProc(thandle_t fd, tdata_t buf, tsize_t size)
 {
-	return (read((int) fd, buf, (size_t) size));
+	return ((tsize_t) read((int) fd, buf, (size_t) size));
 }
 
 static tsize_t
 _tiffWriteProc(thandle_t fd, tdata_t buf, tsize_t size)
 {
-	return (write((int) fd, buf, (size_t) size));
+	return ((tsize_t) write((int) fd, buf, (size_t) size));
 }
 
 static toff_t
-_tiffSeekProc(thandle_t fd, off_t off, int whence)
+_tiffSeekProc(thandle_t fd, toff_t off, int whence)
 {
 	return ((toff_t) lseek((int) fd, (off_t) off, whence));
 }
@@ -71,7 +70,7 @@ _tiffSizeProc(thandle_t fd)
 #endif
 }
 
-#ifdef MMAP_SUPPORT
+#ifdef HAVE_MMAP
 #include <sys/mman.h>
 
 static int
@@ -92,20 +91,23 @@ _tiffMapProc(thandle_t fd, tdata_t* pbase, toff_t* psize)
 static void
 _tiffUnmapProc(thandle_t fd, tdata_t base, toff_t size)
 {
+	(void) fd;
 	(void) munmap(base, (off_t) size);
 }
-#else /* !MMAP_SUPPORT */
+#else /* !HAVE_MMAP */
 static int
 _tiffMapProc(thandle_t fd, tdata_t* pbase, toff_t* psize)
 {
+	(void) fd; (void) pbase; (void) psize;
 	return (0);
 }
 
 static void
 _tiffUnmapProc(thandle_t fd, tdata_t base, toff_t size)
 {
+	(void) fd; (void) base; (void) size;
 }
-#endif /* !MMAP_SUPPORT */
+#endif /* !HAVE_MMAP */
 
 /*
  * Open a TIFF file descriptor for read/writing.
@@ -137,6 +139,12 @@ TIFFOpen(const char* name, const char* mode)
 	m = _TIFFgetMode(mode, module);
 	if (m == -1)
 		return ((TIFF*)0);
+
+/* for cygwin */        
+#ifdef O_BINARY
+        m |= O_BINARY;
+#endif        
+        
 #ifdef _AM29K
 	fd = open(name, m);
 #else
@@ -150,19 +158,58 @@ TIFFOpen(const char* name, const char* mode)
 }
 
 void*
-_TIFFmalloc(size_t s)
+_TIFFmalloc(tsize_t s)
 {
-	return (malloc(s));
+	return (malloc((size_t) s));
 }
 
 void
-_TIFFfree(void* p)
+_TIFFfree(tdata_t p)
 {
 	free(p);
 }
 
 void*
-_TIFFrealloc(void* p, size_t s)
+_TIFFrealloc(tdata_t p, tsize_t s)
 {
-	return (realloc(p, s));
+	return (realloc(p, (size_t) s));
 }
+
+void
+_TIFFmemset(tdata_t p, int v, tsize_t c)
+{
+	memset(p, v, (size_t) c);
+}
+
+void
+_TIFFmemcpy(tdata_t d, const tdata_t s, tsize_t c)
+{
+	memcpy(d, s, (size_t) c);
+}
+
+int
+_TIFFmemcmp(const tdata_t p1, const tdata_t p2, tsize_t c)
+{
+	return (memcmp(p1, p2, (size_t) c));
+}
+
+static void
+unixWarningHandler(const char* module, const char* fmt, va_list ap)
+{
+	if (module != NULL)
+		fprintf(stderr, "%s: ", module);
+	fprintf(stderr, "Warning, ");
+	vfprintf(stderr, fmt, ap);
+	fprintf(stderr, ".\n");
+}
+TIFFErrorHandler _TIFFwarningHandler = unixWarningHandler;
+
+static void
+unixErrorHandler(const char* module, const char* fmt, va_list ap)
+{
+	if (module != NULL)
+		fprintf(stderr, "%s: ", module);
+	vfprintf(stderr, fmt, ap);
+	fprintf(stderr, ".\n");
+}
+TIFFErrorHandler _TIFFerrorHandler = unixErrorHandler;

@@ -23,6 +23,7 @@
 
 */
 
+#include <string.h>
 #include "pnm.h"
 
 /* Prototypes */
@@ -278,12 +279,10 @@ int main(argc, argv)
 
     for (i = 0; i <= (int) maxval; i++) {
 
-	/* Yick.  If PGM_BIGGRAYS is defined (I thought they were little
-	   guys, about four foot, with funny eyes...) the following
-	   calculation can overflow a 32 bit long.  So, we do it in
-	   floating point.  Since this happens only maxval times, the
-	   inefficiency is trivial compared to the every-pixel code above
-	   and below. */
+	/* Yick.  With 16 bit grays, the following calculation can
+       overflow a 32 bit long.  So, we do it in floating point.  Since
+       this happens only maxval times, the inefficiency is trivial
+       compared to the every-pixel code above and below. */
 
 	lumamap[0][i] = (gray) (((((double) pixsum * maxval)) / pixels) + 0.5);
 	if (lumahist[i] > 0) {
@@ -309,7 +308,7 @@ int main(argc, argv)
             "  Luminosity map    Number of\n Original    New     Pixels\n");
 	for (i = 0; i <= (int) maxval; i++) {
 	    if (lumahist[i] > 0) {
-                fprintf(stderr,"%6d -> %6d  %8d\n", i,
+                fprintf(stderr,"%6d -> %6d  %8ld\n", i,
 			lumamap[0][i], lumahist[i]);
 	    }
 	}

@@ -12,19 +12,38 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "ppm.h"
+#include "pgm.h"
 #include "tga.h"
+#include "shhopt.h"
 
 #define MAXCOLORS 16384
 
 static int mapped, rlencoded;
 
 static pixel ColorMap[MAXCOLORS];
+static gray AlphaMap[MAXCOLORS];
 static int RLE_count = 0, RLE_flag = 0;
 
+struct cmdline_info {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *input_filename;
+    int headerdump;
+    char *alpha_filename;
+    int alpha_stdout;
+} cmdline;
+
+
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p);
 static void readtga ARGS(( FILE* ifp, struct ImageHeader* tgaP ));
-static void get_map_entry ARGS(( FILE* ifp, pixel* Value, int Size ));
-static void get_pixel ARGS(( FILE* ifp, pixel* dest, int Size ));
+static void get_map_entry ARGS(( FILE* ifp, pixel* Value, int Size,
+                                 gray* Alpha));
+static void get_pixel ARGS(( FILE* ifp, pixel* dest, int Size, gray* alpha_p));
 static unsigned char getbyte ARGS(( FILE* ifp ));
 
 int
@@ -36,62 +55,60 @@ main( argc, argv )
     int i;
     unsigned int temp1, temp2;
     FILE* ifp;
-    int argn, debug, rows, cols, row, col, realrow, truerow, baserow;
+    FILE *imageout_file, *alpha_file;
+    int rows, cols, row, col, realrow, truerow, baserow;
     int maxval;
-    pixel** pixels;
-    char* usage = " [-debug] [tgafile]";
-
+    pixel** pixels;   /* The image array in ppm format */
+    gray** alpha;     /* The alpha channel array in pgm format */
 
     ppm_init( &argc, argv );
 
-    argn = 1;
-    debug = 0;
+    parse_command_line(argc, argv, &cmdline);
 
-    if ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
-	{
-	if ( pm_keymatch( argv[argn], "-debug", 2 ) )
-	    debug = 1;
-	else
-	    pm_usage( usage );
-	++argn;
-	}
-
-    if ( argn != argc )
-	{
-	ifp = pm_openr( argv[argn] );
-	++argn;
-	}
+    if ( cmdline.input_filename != NULL ) 
+        ifp = pm_openr( cmdline.input_filename );
     else
-	ifp = stdin;
+        ifp = stdin;
 
-    if ( argn != argc )
-	pm_usage( usage );
+    if (cmdline.alpha_stdout)
+        alpha_file = stdout;
+    else if (cmdline.alpha_filename == NULL) 
+        alpha_file = NULL;
+    else {
+        alpha_file = pm_openw(cmdline.alpha_filename);
+    }
+
+    if (cmdline.alpha_stdout) 
+        imageout_file = NULL;
+    else
+        imageout_file = stdout;
+
 
     /* Read the Targa file header. */
     readtga( ifp, &tga_head );
-    if ( debug )
+    if ( cmdline.headerdump )
 	{
-	pm_message( "IDLength = %d\n", (int) tga_head.IDLength );
-	pm_message( "CoMapType = %d\n", (int) tga_head.CoMapType );
-	pm_message( "ImgType = %d\n", (int) tga_head.ImgType );
-	pm_message( "Index_lo = %d\n", (int) tga_head.Index_lo );
-	pm_message( "Index_hi = %d\n", (int) tga_head.Index_hi );
-	pm_message( "Length_lo = %d\n", (int) tga_head.Length_lo );
-	pm_message( "Length_hi = %d\n", (int) tga_head.Length_hi );
-	pm_message( "CoSize = %d\n", (int) tga_head.CoSize );
-	pm_message( "X_org_lo = %d\n", (int) tga_head.X_org_lo );
-	pm_message( "X_org_hi = %d\n", (int) tga_head.X_org_hi );
-	pm_message( "Y_org_lo = %d\n", (int) tga_head.Y_org_lo );
-	pm_message( "Y_org_hi = %d\n", (int) tga_head.Y_org_hi );
-	pm_message( "Width_lo = %d\n", (int) tga_head.Width_lo );
-	pm_message( "Width_hi = %d\n", (int) tga_head.Width_hi );
-	pm_message( "Height_lo = %d\n", (int) tga_head.Height_lo );
-	pm_message( "Height_hi = %d\n", (int) tga_head.Height_hi );
-	pm_message( "PixelSize = %d\n", (int) tga_head.PixelSize );
-	pm_message( "AttBits = %d\n", (int) tga_head.AttBits );
-	pm_message( "Rsrvd = %d\n", (int) tga_head.Rsrvd );
-	pm_message( "OrgBit = %d\n", (int) tga_head.OrgBit );
-	pm_message( "IntrLve = %d\n", (int) tga_head.IntrLve );
+	pm_message( "IDLength = %d", (int) tga_head.IDLength );
+	pm_message( "CoMapType = %d", (int) tga_head.CoMapType );
+	pm_message( "ImgType = %d", (int) tga_head.ImgType );
+	pm_message( "Index_lo = %d", (int) tga_head.Index_lo );
+	pm_message( "Index_hi = %d", (int) tga_head.Index_hi );
+	pm_message( "Length_lo = %d", (int) tga_head.Length_lo );
+	pm_message( "Length_hi = %d", (int) tga_head.Length_hi );
+	pm_message( "CoSize = %d", (int) tga_head.CoSize );
+	pm_message( "X_org_lo = %d", (int) tga_head.X_org_lo );
+	pm_message( "X_org_hi = %d", (int) tga_head.X_org_hi );
+	pm_message( "Y_org_lo = %d", (int) tga_head.Y_org_lo );
+	pm_message( "Y_org_hi = %d", (int) tga_head.Y_org_hi );
+	pm_message( "Width_lo = %d", (int) tga_head.Width_lo );
+	pm_message( "Width_hi = %d", (int) tga_head.Width_hi );
+	pm_message( "Height_lo = %d", (int) tga_head.Height_lo );
+	pm_message( "Height_hi = %d", (int) tga_head.Height_hi );
+	pm_message( "PixelSize = %d", (int) tga_head.PixelSize );
+	pm_message( "AttBits = %d", (int) tga_head.AttBits );
+	pm_message( "Rsrvd = %d", (int) tga_head.Rsrvd );
+	pm_message( "OrgBit = %d", (int) tga_head.OrgBit );
+	pm_message( "IntrLve = %d", (int) tga_head.IntrLve );
 	}
     rows = ( (int) tga_head.Height_lo ) + ( (int) tga_head.Height_hi ) * 256;
     cols = ( (int) tga_head.Width_lo ) + ( (int) tga_head.Width_hi ) * 256;
@@ -138,9 +155,6 @@ main( argc, argv )
 	    pm_error(
 		"unknown colormap pixel size - %d", tga_head.CoSize );
 	    }
-	if ( maxval > PPM_MAXMAXVAL )
-	    pm_error(
-"CoSize is too large - try reconfiguring with PGM_BIGGRAYS\n    or without PPM_PACKCOLORS" );
 	}
     else
 	{ /* Not colormap, so figure maxval from PixelSize. */
@@ -161,9 +175,6 @@ main( argc, argv )
 	    default:
 	    pm_error( "unknown pixel size - %d", tga_head.PixelSize );
 	    }
-	if ( maxval > PPM_MAXMAXVAL )
-	    pm_error(
-"PixelSize is too large - try reconfiguring with PGM_BIGGRAYS\n    or without PPM_PACKCOLORS" );
 	}
 
     /* If required, read the color map information. */
@@ -174,7 +185,8 @@ main( argc, argv )
 	if ( ( temp1 + temp2 + 1 ) >= MAXCOLORS )
 	    pm_error( "too many colors - %d", ( temp1 + temp2 + 1 ) );
 	for ( i = temp1; i < ( temp1 + temp2 ); ++i )
-	    get_map_entry( ifp, &ColorMap[i], (int) tga_head.CoSize );
+	    get_map_entry( ifp, &ColorMap[i], (int) tga_head.CoSize,
+                       &AlphaMap[i]);
 	}
 
     /* Check run-length encoding. */
@@ -187,6 +199,7 @@ main( argc, argv )
 
     /* Read the Targa file body and convert to portable format. */
     pixels = ppm_allocarray( cols, rows );
+    alpha = pgm_allocarray( cols, rows );
     truerow = 0;
     baserow = 0;
     for ( row = 0; row < rows; ++row )
@@ -196,7 +209,8 @@ main( argc, argv )
 	    realrow = rows - realrow - 1;
 
 	for ( col = 0; col < cols; ++col )
-	    get_pixel( ifp, &(pixels[realrow][col]), (int) tga_head.PixelSize );
+	    get_pixel( ifp, &(pixels[realrow][col]), (int) tga_head.PixelSize,
+                   &(alpha[realrow][col]) );
 	if ( tga_head.IntrLve == TGA_IL_Four )
 	    truerow += 4;
 	else if ( tga_head.IntrLve == TGA_IL_Two )
@@ -208,8 +222,14 @@ main( argc, argv )
 	}
     pm_close( ifp );
 
-    ppm_writeppm( stdout, pixels, cols, rows, (pixval) maxval, 0 );
-    pm_close( stdout );
+    if (imageout_file ) 
+        ppm_writeppm( imageout_file, pixels, cols, rows, (pixval) maxval, 0 );
+    if (alpha_file)
+        pgm_writepgm( alpha_file, alpha, cols, rows, (pixval) maxval, 0);
+    if (imageout_file) 
+        pm_close( imageout_file );
+    if (alpha_file)
+        pm_close( alpha_file );
 
     exit( 0 );
     }
@@ -250,18 +270,20 @@ readtga( ifp, tgaP )
     }
 
 static void
-get_map_entry( ifp, Value, Size )
+get_map_entry( ifp, Value, Size, Alpha )
     FILE* ifp;
     pixel* Value;
     int Size;
+    gray* Alpha;
     {
-    unsigned char j, k, r, g, b;
+    unsigned char j, k, r, g, b, a;
 
     /* Read appropriate number of bytes, break into rgb & put in map. */
     switch ( Size )
 	{
 	case 8:				/* Grey scale, read and triplicate. */
 	r = g = b = getbyte( ifp );
+    a = 0;
 	break;
 
 	case 16:			/* 5 bits each of red green and blue. */
@@ -271,30 +293,38 @@ get_map_entry( ifp, Value, Size )
 	r = ( k & 0x7C ) >> 2;
 	g = ( ( k & 0x03 ) << 3 ) + ( ( j & 0xE0 ) >> 5 );
 	b = j & 0x1F;
+    a = 0;
 	break;
 
-	case 32:
+	case 32:            /* 8 bits each of blue, green, red, and alpha */
 	case 24:			/* 8 bits each of blue green and red. */
 	b = getbyte( ifp );
 	g = getbyte( ifp );
 	r = getbyte( ifp );
 	if ( Size == 32 )
-	    (void) getbyte( ifp );	/* Read alpha byte & throw away. */
+	    a = getbyte( ifp );
+    else 
+        a = 0;
 	break;
 
 	default:
 	pm_error( "unknown colormap pixel size (#2) - %d", Size );
 	}
     PPM_ASSIGN( *Value, r, g, b );
+    *Alpha = a;
     }
 
+
+
 static void
-get_pixel( ifp, dest, Size )
+get_pixel( ifp, dest, Size, alpha_p )
     FILE* ifp;
     pixel* dest;
+    gray* alpha_p;
     int Size;
     {
     static pixval Red, Grn, Blu;
+    static pixval Alpha;
     unsigned char j, k;
     static unsigned int l;
 
@@ -328,6 +358,7 @@ get_pixel( ifp, dest, Size )
 	{
 	case 8:				/* Grey scale, read and triplicate. */
 	Red = Grn = Blu = l = getbyte( ifp );
+    Alpha = 0;
 	break;
 
 	case 16:			/* 5 bits each of red green and blue. */
@@ -338,15 +369,18 @@ get_pixel( ifp, dest, Size )
 	Red = ( k & 0x7C ) >> 2;
 	Grn = ( ( k & 0x03 ) << 3 ) + ( ( j & 0xE0 ) >> 5 );
 	Blu = j & 0x1F;
+    Alpha = 0;
 	break;
 
-	case 32:
-	case 24:			/* 8 bits each of blue green and red. */
+	case 32:            /* 8 bits each of blue, green, red, and alpha */
+	case 24:			/* 8 bits each of blue, green, and red. */
 	Blu = getbyte( ifp );
 	Grn = getbyte( ifp );
 	Red = getbyte( ifp );
 	if ( Size == 32 )
-	    (void) getbyte( ifp );	/* Read alpha byte & throw away. */
+	    Alpha = getbyte( ifp );
+    else
+        Alpha = 0;
 	l = 0;
 	break;
 
@@ -355,11 +389,15 @@ get_pixel( ifp, dest, Size )
 	}
 
 PixEncode:
-    if ( mapped )
-	*dest = ColorMap[l];
-    else
-	PPM_ASSIGN( *dest, Red, Grn, Blu );
+    if ( mapped ) {
+        *dest = ColorMap[l];
+        *alpha_p = AlphaMap[l];
+    } else {
+        PPM_ASSIGN( *dest, Red, Grn, Blu );
+        *alpha_p = Alpha;
     }
+    }
+
 
 static unsigned char
 getbyte( ifp )
@@ -372,3 +410,46 @@ getbyte( ifp )
 
     return c;
     }
+
+
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p) {
+/*----------------------------------------------------------------------------
+   Note that many of the strings that this function returns in the
+   *cmdline_p structure are actually in the supplied argv array.  And
+   sometimes, one of these strings is actually just a suffix of an entry
+   in argv!
+-----------------------------------------------------------------------------*/
+    optStruct *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions on how to parse our options.
+         */
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENTRY(0,   "headerdump", OPT_FLAG,   &cmdline_p->headerdump,     0);
+    OPTENTRY('d', "debug",      OPT_FLAG,   &cmdline_p->headerdump,     0);
+    OPTENTRY(0,   "alphaout",   OPT_STRING, &cmdline_p->alpha_filename, 0);
+
+    /* Set the defaults */
+    cmdline_p->headerdump = 0;
+    cmdline_p->alpha_filename = NULL;
+
+    pm_optParseOptions(&argc, argv, option_def, 0);
+        /* Uses and sets argc, argv, and all of *cmdline_p. */
+
+    if (argc - 1 == 0)
+        cmdline_p->input_filename = NULL;  /* he wants stdin */
+    else if (argc - 1 == 1)
+        cmdline_p->input_filename = strdup(argv[1]);
+    else 
+        pm_error("Too many arguments.  The only argument accepted\n"
+                 "is the input file specificaton");
+
+    if (cmdline_p->alpha_filename && 
+        strcmp(cmdline_p->alpha_filename, "-") == 0 )
+        cmdline_p->alpha_stdout = 1;
+    else 
+        cmdline_p->alpha_stdout = 0;
+}
+

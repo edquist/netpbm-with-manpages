@@ -41,6 +41,7 @@
 */
 
 #include <stdio.h>
+#include <string.h>
 #include "pbm.h"
 
 #define SOLID_0 0
@@ -54,7 +55,7 @@ static void putbit ARGS(( bit b ));
 static void putitem ARGS(( void ));
 static void putrow ARGS(( void ));
 static void flushrow ARGS ((void));
-static void putstring ARGS((register char *p, register int n));
+static void putstring ARGS((register unsigned char *p, register int n));
 
 int
 main( argc, argv )
@@ -156,13 +157,13 @@ putitem( )
 
 static void
 putstring (p, n)
-register char *p;
+register unsigned char *p;
 register int n;
 {
 #ifdef DEBUG
     fprintf (stderr, "Bitstring, length: %d, pos %d\n", n, outcol);
 #endif
-    (void) putc(0x80, stdout);		/* a Bit string */
+    (void) putc((char) 0x80, stdout);     /* a Bit string */
     (void) putc(n, stdout);	/* count */
     fwrite( p, n, 1, stdout );
 }

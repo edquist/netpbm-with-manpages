@@ -40,9 +40,10 @@ ppm_readppminitrest( file, colsP, rowsP, maxvalP )
 
     /* Read maxval. */
     maxval = pbm_getint( file );
-    if ( maxval > PPM_MAXMAXVAL )
-	pm_error(
-"maxval is too large - try reconfiguring with PGM_BIGGRAYS\n    or without PPM_PACKCOLORS" );
+    if ( maxval > PPM_OVERALLMAXVAL )
+	pm_error("maxval (%d) is too large.\n"
+             "The maximum allowed by the PPM is %d.",
+             maxval, PPM_OVERALLMAXVAL); 
     *maxvalP = maxval;
     }
 
@@ -101,46 +102,46 @@ ppm_readppmrow( file, pixelrow, cols, maxval, format )
     switch ( format )
 	{
 	case PPM_FORMAT:
-	for ( col = 0, pP = pixelrow; col < cols; ++col, ++pP )
-	    {
-	    r = pbm_getint( file );
+        for ( col = 0, pP = pixelrow; col < cols; ++col, ++pP ) 
+        {
+            r = pbm_getint( file );
 #ifdef DEBUG
-	    if ( r > maxval )
-		pm_error( "r value out of bounds (%u > %u)", r, maxval );
+            if ( r > maxval )
+                pm_error( "r value out of bounds (%u > %u)", r, maxval );
 #endif /*DEBUG*/
-	    g = pbm_getint( file );
+            g = pbm_getint( file );
 #ifdef DEBUG
-	    if ( g > maxval )
-		pm_error( "g value out of bounds (%u > %u)", g, maxval );
+            if ( g > maxval )
+                pm_error( "g value out of bounds (%u > %u)", g, maxval );
 #endif /*DEBUG*/
-	    b = pbm_getint( file );
+            b = pbm_getint( file );
 #ifdef DEBUG
-	    if ( b > maxval )
-		pm_error( "b value out of bounds (%u > %u)", b, maxval );
+            if ( b > maxval )
+                pm_error( "b value out of bounds (%u > %u)", b, maxval );
 #endif /*DEBUG*/
-	    PPM_ASSIGN( *pP, r, g, b );
+            PPM_ASSIGN( *pP, r, g, b );
 	    }
 	break;
 
 	case RPPM_FORMAT:
-	for ( col = 0, pP = pixelrow; col < cols; ++col, ++pP )
+	for ( col = 0; col < cols; ++col ) 
 	    {
-	    r = pbm_getrawbyte( file );
+	    r = pgm_getrawsample( file, maxval );
 #ifdef DEBUG
 	    if ( r > maxval )
 		pm_error( "r value out of bounds (%u > %u)", r, maxval );
 #endif /*DEBUG*/
-	    g = pbm_getrawbyte( file );
+	    g = pgm_getrawsample( file, maxval );
 #ifdef DEBUG
 	    if ( g > maxval )
 		pm_error( "g value out of bounds (%u > %u)", g, maxval );
 #endif /*DEBUG*/
-	    b = pbm_getrawbyte( file );
+	    b = pgm_getrawsample( file, maxval );
 #ifdef DEBUG
 	    if ( b > maxval )
 		pm_error( "b value out of bounds (%u > %u)", b, maxval );
 #endif /*DEBUG*/
-	    PPM_ASSIGN( *pP, r, g, b );
+	    PPM_ASSIGN( pixelrow[col], r, g, b );
 	    }
 	break;
 

@@ -1,10 +1,8 @@
-#ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_dumpmode.c,v 1.33 93/08/26 14:24:23 sam Exp $";
-#endif
+/* $Header: /cvsroot/osrs/libtiff/libtiff/tif_dumpmode.c,v 1.1.1.1 1999/07/27 21:50:27 mike Exp $ */
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
- * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
+ * Copyright (c) 1988-1997 Sam Leffler
+ * Copyright (c) 1991-1997 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -39,6 +37,7 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_dumpmode.c,
 static int
 DumpModeEncode(TIFF* tif, tidata_t pp, tsize_t cc, tsample_t s)
 {
+	(void) s;
 	while (cc > 0) {
 		tsize_t n;
 
@@ -50,7 +49,7 @@ DumpModeEncode(TIFF* tif, tidata_t pp, tsize_t cc, tsample_t s)
 		 * data buffer to avoid extra copy.
 		 */
 		if (tif->tif_rawcp != pp)
-			memcpy(tif->tif_rawcp, pp, n);
+			_TIFFmemcpy(tif->tif_rawcp, pp, n);
 		tif->tif_rawcp += n;
 		tif->tif_rawcc += n;
 		pp += n;
@@ -68,6 +67,7 @@ DumpModeEncode(TIFF* tif, tidata_t pp, tsize_t cc, tsample_t s)
 static int
 DumpModeDecode(TIFF* tif, tidata_t buf, tsize_t cc, tsample_t s)
 {
+	(void) s;
 	if (tif->tif_rawcc < cc) {
 		TIFFError(tif->tif_name,
 		    "DumpModeDecode: Not enough data for scanline %d",
@@ -79,7 +79,7 @@ DumpModeDecode(TIFF* tif, tidata_t buf, tsize_t cc, tsample_t s)
 	 * data buffer to avoid extra copy.
 	 */
 	if (tif->tif_rawcp != buf)
-		memcpy(buf, tif->tif_rawcp, cc);
+		_TIFFmemcpy(buf, tif->tif_rawcp, cc);
 	tif->tif_rawcp += cc;
 	tif->tif_rawcc -= cc;
 	return (1);
@@ -100,8 +100,9 @@ DumpModeSeek(TIFF* tif, uint32 nrows)
  * Initialize dump mode.
  */
 int
-TIFFInitDumpMode(TIFF* tif)
+TIFFInitDumpMode(TIFF* tif, int scheme)
 {
+	(void) scheme;
 	tif->tif_decoderow = DumpModeDecode;
 	tif->tif_decodestrip = DumpModeDecode;
 	tif->tif_decodetile = DumpModeDecode;

@@ -55,9 +55,9 @@ char* argv[];
 	pm_usage( usage );
 
     maxval = pm_bitstomaxval( bitspersample );
-    if ( maxval > PGM_MAXMAXVAL )
+    if ( maxval > PGM_OVERALLMAXVAL )
 	pm_error(
-	    "bits/sample is too large - try reconfiguring with PGM_BIGGRAYS" );
+	    "bits/sample (%d) is too large." );
 
     pgm_writepgminit( stdout, cols, rows, (gray) maxval, 0 );
     grayrow = pgm_allocrow( ( cols + 7 ) / 8 * 8 );

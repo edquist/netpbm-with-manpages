@@ -15,23 +15,35 @@
 
 #define NC 256			/* Total number of colors		*/
 #define NS 256			/* Max number of shades in primary	*/
+#define NS_WIDTH 8      /* Number of bits to hold a shade value */
+
+/* Besides having to have enough memory available, the limiting factor
+   in the dithering matrix power is the size of the dithering value.
+   We need twice the dimension of the matrix plus space for the shade
+   value in an unsigned int.  
+*/
+#define MAX_DITH_POWER ((sizeof(unsigned int)*8 - NS_WIDTH) / 2)
 
 typedef unsigned char ubyte;
 
-static int dith_nr  =   5;	/* number of red shades			*/
-static int dith_ng  =   9;	/* number of green shades		*/
-static int dith_nb  =   5;	/* number of blue shades		*/
-static int dith_nc  = 225;	/* total number of colors 5 x 9 x 5	*/
-static int dith_dim =   4;	/* dimension of the dither matrix	*/
-static int dith_dm2 =  16;	/* dim square				*/
-static int **dith_mat; 		/* the dithering matrix			*/
+static unsigned int dith_nr  =   5;	/* number of red shades			*/
+static unsigned int dith_ng  =   9;	/* number of green shades		*/
+static unsigned int dith_nb  =   5;	/* number of blue shades		*/
+static unsigned int dith_nc  = 225;	/* total number of colors 5 x 9 x 5	*/
+static unsigned int dith_power;     /* base 2 log of dither matrix dimension */
+static unsigned int dith_dim;      	/* dimension of the dither matrix	*/
+static unsigned int dith_dm2;      	/* dith_dim squared				*/
+static unsigned int **dith_mat; 	/* the dithering matrix			*/
+static int debug;
 
 /* prototypes */
-static int dith_value ARGS((int y, int x, int size));
-static void dith_matrix ARGS((int dim));
-void dith_setup ARGS((int dim, int nr, int ng, int nb, pixel *ptab));
-int dith_color ARGS((float r, float g, float b));
-void dith_dither ARGS((int w, int h, register pixel *t, register pixel *i, register pixel *o));
+static unsigned int 
+dith_value (unsigned int y, unsigned int x, unsigned int dith_power);
+static void dith_matrix(void);
+static void dith_setup (unsigned int dith_power, 
+                        unsigned int nr, unsigned int ng, unsigned int nb, 
+                        pixel *ptab);
+
 /* COLOR():
  *	returns the index in the color table for the
  *      r, g, b values specified.
@@ -53,15 +65,15 @@ void dith_dither ARGS((int w, int h, register pixel *t, register pixel *i, regis
 #define DITHER(p,d,s) ((ubyte) ((LEVELS(s) * (p) + (d)) / (dith_dm2 * NS)))
 
 
-/* dith_value():
- *	Return the value of a dither matrix of size x size at x, y 
+/* 
+ *	Return the value of a dither matrix of which is 2**size elements
+ *  square at Row x, Column y.
  *	[graphics gems, p. 714]
  */
-static int
-dith_value(y, x, size)
-int y, x, size;
-{
-    register int d;
+static unsigned int
+dith_value(unsigned int y, unsigned int x, const unsigned int dith_power) { 
+
+    unsigned int d;
 
     /*
      * Think of d as the density. At every iteration, d is shifted
@@ -72,58 +84,63 @@ int y, x, size;
      * This whole thing interleaves a checkerboard pattern and y's bits
      * which is what you want.
      */
-    for (d = 0; size-- > 0; x >>= 1, y >>= 1)
-	d = (d << 2) | (((x & 1) ^ (y & 1)) << 1) | (y & 1);
+    int i;
+    for (i = 0, d = 0; i < dith_power; i++, x >>= 1, y >>= 1)
+        d = (d << 2) | (((x & 1) ^ (y & 1)) << 1) | (y & 1);
     return(d);
 } /* end dith_value */
 
 
-/* dith_matrix():
+/*
  *	Form the dithering matrix for the dimension specified
  *	(Scaled by NS)
+ *
+ *  Note that we assume 'dith_dim' is small enough that the dith_mat_sz
+ *  computed within fits in an int.  Otherwise, results are undefined.
  */
 static void
-dith_matrix(dim)
-int dim;
+dith_matrix(void)
 {
-    int x, y, *dat;
+    unsigned int x, y, *dat;
 
-    dith_dim = (1 << dim);
-    dith_dm2 = dith_dim * dith_dim;
+    {
+        const unsigned int dith_mat_sz = 
+            (dith_dim * sizeof(int *)) + /* pointers */
+            (dith_dim * dith_dim * sizeof(int)); /* data */
+        dith_mat = (unsigned int **) malloc(dith_mat_sz);
 
-    dith_mat = (int **) malloc((dith_dim * sizeof(int *)) + /* pointers */
-			       (dith_dm2 * sizeof(int)));   /* data */
-
-    if (dith_mat == NULL) 
-	pm_error("out of memory");
-
-    dat =  (int *) &dith_mat[dith_dim];
+        if (dith_mat == NULL) 
+            pm_error("Out of memory.  "
+                     "Cannot allocate %d bytes for dithering matrix.",
+                     dith_mat_sz);
+    }
+    dat = (unsigned int *) &dith_mat[dith_dim];
     for (y = 0; y < dith_dim; y++)
-	dith_mat[y] = &dat[y * dith_dim];
+        dith_mat[y] = &dat[y * dith_dim];
 
     for (y = 0; y < dith_dim; y++) {
-	for (x = 0; x < dith_dim; x++) {
-	     dith_mat[y][x] = NS * dith_value(y, x, dim);
-#ifdef DEBUG
-	     (void) fprintf(stderr, "%4d ", dith_mat[y][x]);
-#endif
-	}
-#ifdef DEBUG
-	(void) fprintf(stderr, "\n");
-#endif
+        for (x = 0; x < dith_dim; x++) {
+            dith_mat[y][x] = NS * dith_value(y, x, dith_power);
+            if (debug)
+                (void) fprintf(stderr, "%4d ", dith_mat[y][x]);
+        }
+        if (debug)
+            (void) fprintf(stderr, "\n");
     }
 } /* end dith_matrix */
 
     
-/* dith_setup():
+/*        
  *	Setup the dithering parameters, lookup table and dithering matrix
  */
 void
-dith_setup(dim, nr, ng, nb, ptab)
-int dim, nr, ng, nb;
-pixel *ptab;
+dith_setup(const unsigned int dith_power, 
+           const unsigned int nr, 
+           const unsigned int ng, 
+           const unsigned int nb, 
+           pixel ptab[])
 {
-    register int r, g, b, i;
+    unsigned int r, g, b, i;
 
     dith_nr  = nr;
     dith_ng  = ng;
@@ -149,48 +166,40 @@ pixel *ptab;
 		           (b * (NC-1) / (dith_nb - 1)));
 	    }
     
-    dith_matrix(dim);
+    if (dith_power > MAX_DITH_POWER) {
+        pm_error("Dithering matrix power %d is too large.  Must be <= %d",
+                 dith_power, MAX_DITH_POWER);
+    } else {
+        dith_dim = (1 << dith_power);
+        dith_dm2 = dith_dim * dith_dim;
+    }
+
+    dith_matrix();
 } /* end dith_setup */
 
 
-/* dith_color():
- *  Return the closest color index for the one we ask
+/* 
+ *  Dither whole image
  */
-int
-dith_color(r, g, b)
-float r, g, b;
-{
-    int rr, gg, bb;
+static void
+dith_dither(const unsigned int width, const unsigned int height, 
+            const pixel * const ptab, 
+            pixel ** const input, pixel ** const output) {
 
-    rr = r * (dith_nr - 1);
-    gg = g * (dith_ng - 1);
-    bb = b * (dith_nb - 1);
-    return((int) COLOR(rr, gg, bb));
-} /* end dith_color */
+    const unsigned int dm = (dith_dim - 1);  /* A mask */
+    unsigned int row, col; 
 
+    for (row = 0; row < height; row++)
+        for (col = 0; col < width; col++) {
+            const unsigned int d = dith_mat[row & dm][(width-col-1) & dm];
+            const pixel input_pixel = input[row][col];
+            output[row][col] = 
+                ptab[COLOR(DITHER(PPM_GETR(input_pixel), d, dith_nr), 
+                           DITHER(PPM_GETG(input_pixel), d, dith_ng), 
+                           DITHER(PPM_GETB(input_pixel), d, dith_nb))];
 
-/* dith_dither():
- *  Dither height scanlines at a time
- */
-void
-dith_dither(w, h, t, i, o)
-int w, h;
-register pixel *t;
-register pixel *i;
-register pixel *o;
-{
-    int y, dm = (dith_dim - 1);
-    register int x, d;
-    register int *m;
-
-    for (y = 0; y < h; y++)
-	for (m = dith_mat[y & dm], x = w; --x >= 0;i++) {
-	    d = m[x & dm];
-	    *o++ = t[COLOR(DITHER(PPM_GETR(*i), d, dith_nr), 
-		           DITHER(PPM_GETG(*i), d, dith_ng), 
-		           DITHER(PPM_GETB(*i), d, dith_nb))];
-	}
-} /* end dith_dither */
+        }
+}
 
 
 int
@@ -200,23 +209,26 @@ main( argc, argv )
     {
     FILE* ifp;
     pixel ptab[256];
-    pixel **ipixels, **opixels;
+    pixel **ipixels;        /* Input image */
+    pixel **opixels;        /* Output image */
     int cols, rows;
     pixval maxval;
-    int argn;
+    unsigned int argn;
     char* usage = 
-	"[-dim <num>] [-red <num>] [-green <num>] [-blue <num>] [pbmfile]";
+	"[-dim <num>] [-red <num>] [-green <num>] [-blue <num>] [ppmfile]";
 
 
     ppm_init( &argc, argv );
 
+    dith_power = 4;  /* default */
+    debug = 0; /* default */
     argn = 1;
 
     while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
 	{
 	if ( pm_keymatch( argv[argn], "-dim", 1) &&  argn + 1 < argc ) {
 	    argn++;
-	    if (sscanf(argv[argn], "%d", &dith_dim) != 1)
+	    if (sscanf(argv[argn], "%d", &dith_power) != 1)
 		pm_usage( usage );
 	}
 	else if ( pm_keymatch( argv[argn], "-red", 1 ) && argn + 1 < argc ) {
@@ -233,6 +245,9 @@ main( argc, argv )
 	    argn++;
 	    if (sscanf(argv[argn], "%d", &dith_nb) != 1)
 		pm_usage( usage );
+	}
+	else if ( pm_keymatch( argv[argn], "-debug", 6 )) {
+        debug = 1;
 	}
 	else
 	    pm_usage( usage );
@@ -254,8 +269,8 @@ main( argc, argv )
     pm_close( ifp );
     opixels = ppm_allocarray(cols, rows);
     maxval = 255;
-    dith_setup(dith_dim, dith_nr, dith_ng, dith_nb, ptab);
-    dith_dither(cols, rows, ptab, &ipixels[0][0], &opixels[0][0]);
+    dith_setup(dith_power, dith_nr, dith_ng, dith_nb, ptab);
+    dith_dither(cols, rows, ptab, ipixels, opixels);
     ppm_writeppm(stdout, opixels, cols, rows, maxval, 0);
     pm_close(stdout);
     exit(0);

@@ -10,6 +10,7 @@
 #define DUMPCOLORS 0
 #define DUMPERRORS 0
 
+#include <string.h>
 #include <stdio.h>
 #include <math.h>
 #include "ppm.h"
@@ -190,9 +191,7 @@ main(argc, argv)
   register pixel *pP;
   int rows, cols, row;
   register int col;
-  int limitcol;
   int i, j, k;
-  char *ccP;
   int *errP;
   unsigned char *clutP;
   int nearest;

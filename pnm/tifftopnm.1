@@ -1,37 +1,83 @@
-.TH tifftopnm 1 "13 January 1991"
+.TH tifftopnm 1 "02 April 2000"
 .IX tifftopnm
 .SH NAME
-tifftopnm - convert a TIFF file into a portable anymap
+tifftopnm \- convert a TIFF file into a portable anymap
 .SH SYNOPSIS
 .B tifftopnm
-.RB [ -headerdump ]
-.RI tifffile
+\fR[\fB--alphaout=\fR{\fIalpha-filename\fR,\fB-\fR}]
+.RB [ --headerdump ]
+.I tiff-filename
+
 .SH DESCRIPTION
 Reads a TIFF file as input.
 .IX TIFF
 Produces a portable anymap as output.
 The type of the output file depends on the input file - if it's
-black & white, a
+black & white, generates a
 .I pbm
-file is written, else if it's grayscale a
+file;
+if it's grayscale, generates a
 .I pgm
-file, else a
+file; otherwise, a
 .I ppm
 file.  The program tells you which type it is writing.
+.PP
+This program cannot read every possible TIFF file -- there are myriad
+variations of the TIFF format.  However, it does understand monochrome
+and gray scale, RGB, RGBA (red/green/blue with alpha channel), CMYK
+(Cyan-Magenta-Yellow-Black ink color separation), and color palette
+TIFF files.  An RGB file can have either single plane (interleaved)
+color or multiple plane format.
+.PP
+One reason this program isn't as general as TIFF programs often are is
+that it does not use the TIFFRGBAImageGet() function of the TIFF
+library to read TIFF files.  Rather, it uses the more primitive
+TIFFReadScanLine() function and decodes it itself.
+.PP
+There is no fundamental reason that this program could not read other
+kinds of TIFF files; the existing limitations are mainly because no one
+has asked for more.
+
+The 
+.I tiff-filename
+argument names the reguar file that contains the Tiff image.  You
+cannot use Standard Input or any other special file because the Tiff
+library must be able to perform seeks on it.
+
 .SH OPTIONS
 .TP
-.B -headerdump
+.BI --alphaout= alpha-filename
+.B tifftopnm creates a PGM (portable graymap) file containing the alpha channel
+values in the input image.  If the input image doesn't contain an alpha
+channel, the 
+.I alpha-filename
+file contains all zero (transparent) alpha values.  If you don't specify
+.BR --alphaout ,
+.B tifftopnm
+does not generate an alpha file, and if the input image has an alpha channel,
+.B tifftopnm
+simply discards it.
+
+If you specify
+.B -
+as the filename, 
+.B tifftopnm
+writes the alpha output to Standard Output and discards the image.
+
+See 
+.BR pnmcomp (1)
+for one way to use the alpha output file.
+.TP
+.B --headerdump
 Dump TIFF file information to stderr.  This information may be useful 
 in debugging TIFF file conversion problems.  
 .PP
-All flags can be abbreviated to their shortest unique prefix.
+All options can be abbreviated to their shortest unique prefix.
 .SH "SEE ALSO"
-pnmtotiff(1), pnm(5)
-.SH BUGS
-This program is not self-contained.  To use it you must fetch the
-TIFF Software package listed in the OTHER.SYSTEMS file and configure
-PBMPLUS to use libtiff.  See PBMPLUS's Makefile for details on this
-configuration.
+.BR pnmtotiff (1), 
+.BR pnmtotiffcmyk (1), 
+.BR pnmcomp (1),
+.BR pnm (5)
 .SH AUTHOR
 Derived by Jef Poskanzer from tif2ras.c, which is
 Copyright (c) 1990 by Sun Microsystems, Inc.

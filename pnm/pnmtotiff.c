@@ -22,6 +22,7 @@
 */
 
 #include "pnm.h"
+#include <fcntl.h>
 #ifdef VMS
 #ifdef SYSV
 #undef SYSV
@@ -68,7 +69,7 @@ main( argc, argv )
     pnm_init( &argc, argv );
 
     argn = 1;
-    compression = COMPRESSION_LZW;
+    compression = COMPRESSION_NONE;
     g3options = 0;
     fillorder = FILLORDER_MSB2LSB;
     predictor = 0;
@@ -176,6 +177,10 @@ main( argc, argv )
 	}
 
     /* Open output file. */
+    fcntl( 1, F_SETFL, O_NONBLOCK ) ; 
+      /* acooke dec99 - otherwise blocks on read inside 
+         next line (Linux i386) 
+         */
     tif = TIFFFdOpen( 1, "Standard Output", "w" );
     if ( tif == NULL )
 	pm_error( "error opening standard output as TIFF file" );

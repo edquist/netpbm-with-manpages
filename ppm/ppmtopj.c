@@ -91,15 +91,13 @@ char *argv[];
 {
 	pixel **pixels;
 	FILE *ifp;
-	int argn, rows, cols, colors, r, c, k, m, p;
+	int argn, rows, cols, r, c, k, p;
 	pixval maxval;
-	int planes = 3;
 	unsigned char *obuf, *op, *cbuf;
 	int render_mode = C_RENDER_NONE;
 	int back_scale = C_BACK_SCALE_DARK;
 	int gamma = 0;
 	int mode = C_TRANS_MODE_STD;
-	int deciwidth = 0, deciheight = 0;
 	int center = 0;
 	int xoff = 0, yoff = 0;
 	/*

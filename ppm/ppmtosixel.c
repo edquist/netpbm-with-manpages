@@ -13,11 +13,12 @@
 #include "ppm.h"
 #include "ppmcmap.h"
 
-int WriteHeader ARGS((void));
-int WriteColorMap ARGS((colorhist_vector chv, int colors, pixval maxval));
-int WriteRawImage ARGS((colorhash_table cht, int rows, int cols));
-int WritePackedImage ARGS((colorhash_table cht, int rows, int cols));
-int WriteEnd ARGS((void));
+static void WriteHeader ARGS((void));
+static void WriteColorMap 
+  ARGS((colorhist_vector chv, int colors, pixval maxval));
+static void WriteRawImage ARGS((colorhash_table cht, int rows, int cols));
+static void WritePackedImage ARGS((colorhash_table cht, int rows, int cols));
+static void WriteEnd ARGS((void));
 #define MAXVAL 100
 #define MAXCOLORS 256
 
@@ -30,14 +31,15 @@ static pixel** pixels;   /* stored ppm pixmap input */
 static colorhash_table cht;
 int margin;
 
+
+
 int
 main( argc, argv )
     int argc;
     char* argv[];
-    {
+{
     FILE* ifp;
     int argn, rows, cols, colors;
-    int Red, Grn, Blue, rownum, colnum;
     int raw;
     pixval maxval;
     colorhist_vector chv;
@@ -77,7 +79,7 @@ main( argc, argv )
     pixels = ppm_readppm( ifp, &cols, &rows, &maxval );
     pm_close( ifp );
 
-    /* Print a warning if we're could to lose accuracy when rescaling colors. */
+    /* Print a warning if we could lose accuracy when rescaling colors. */
     if ( maxval > MAXVAL )
 	pm_message(
 	    "maxval is not %d - automatically rescaling colors", MAXVAL );
@@ -92,7 +94,6 @@ main( argc, argv )
     /* Make a hash table for fast color lookup. */
     cht = ppm_colorhisttocolorhash( chv, colors );
 
-    pm_message( "delivering sixel image..." );
     WriteHeader();
     WriteColorMap( chv, colors, maxval );
     if ( raw == 1 )
@@ -101,11 +102,15 @@ main( argc, argv )
 	WritePackedImage( cht, rows, cols );
     WriteEnd();
 
-    exit( 0 );
-    }
+    /* If the program failed, it previously aborted with nonzero completion
+       code, via various function calls.
+    */
+    return 0;
+}
 
 
-int
+
+static void
 WriteHeader()
     {
     if ( margin == 1 )
@@ -115,11 +120,10 @@ WriteHeader()
     printf( "\"1;1\n" );  /* set aspect ratio 1:1 */
     }
 
-int
-WriteColorMap( chv, colors, maxval )
-    colorhist_vector chv;
-    int colors;
-    pixval maxval;
+
+
+static void
+WriteColorMap( colorhist_vector chv, int colors, pixval maxval )
     {
     register int colornum;
     pixel p;
@@ -135,7 +139,9 @@ WriteColorMap( chv, colors, maxval )
     printf( "\n" );
     }
 
-int
+
+
+static void
 WriteRawImage( cht, rows, cols )
     colorhash_table cht;
     int rows, cols;
@@ -155,7 +161,9 @@ WriteRawImage( cht, rows, cols )
 	}
     }
 
-int
+
+
+static void
 WritePackedImage( cht, rows, cols )
     colorhash_table cht;
     int rows, cols;
@@ -197,7 +205,9 @@ WritePackedImage( cht, rows, cols )
 	}
     }
 
-int
+
+
+static void
 WriteEnd()
     {
     if ( margin == 1 )

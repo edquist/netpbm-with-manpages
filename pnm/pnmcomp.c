@@ -26,6 +26,8 @@ static char     *usage =
 /* prototypes */
 void composite ARGS((int xoff, int yoff, FILE *ifp, FILE *ofp));
 
+
+
 int
 main(argc, argv)
 int     argc;
@@ -103,7 +105,14 @@ char    *argv[];
 
         pm_close(ifp);
         pm_close(ofp);
+
+        /* If the program failed, it previously aborted with nonzero completion
+           code, via various function calls.
+        */
+        return 0;
 }
+
+
 
 void composite(xoff, yoff, ifp, ofp)
 int     xoff, yoff;
@@ -111,7 +120,7 @@ FILE    *ifp, *ofp;
 {
         int     x, y, x0, y0;
         int     r,g,b;
-        xelval  v, maxv, omaxv;
+        xelval  maxv, omaxv;
         xel     *pixels;
         double  f;
         int     rows, cols, type, otype;

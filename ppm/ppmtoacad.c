@@ -58,10 +58,10 @@ static void outrun(colour, ysize, y, xstart, xend)
 
     if (curcol != colour) {
         if (dxbmode) {
-            putchar(136);
+            putchar((char)136);
             (void) pm_writelittleshort(stdout, colour);
         } else {
-            (void) pm_writelittleshort(stdout, 0xFF00 | colour);
+            (void) pm_writelittleshort(stdout, (short) 0xFF00 | colour);
         }
         curcol = colour;
     }
@@ -110,27 +110,34 @@ static void outrun(colour, ysize, y, xstart, xend)
                 stdout, (int) ((xend + 1) * aspect + 0.4999));
             (void) pm_writelittleshort(stdout, yb - yspan);
         } else {
-            (void) pm_writelittleshort(stdout, 0xFD00); /* Solid fill header */
-            (void) pm_writelittleshort(stdout, 4);      /* Vertices to follow */
+            (void) pm_writelittleshort(stdout, (short) 0xFD00); 
+              /* Solid fill header */
+            (void) pm_writelittleshort(stdout, 4);      
+              /* Vertices to follow */
             (void) pm_writelittleshort(stdout, -2);     /* Fill type */
 
-            (void) pm_writelittleshort(stdout, 0xFD00); /* Solid fill vertex */
+            (void) pm_writelittleshort(stdout, (short)0xFD00); 
+              /* Solid fill vertex */
             (void) pm_writelittleshort(stdout, xstart);
             (void) pm_writelittleshort(stdout, yb);
 
-            (void) pm_writelittleshort(stdout, 0xFD00); /* Solid fill vertex */
+            (void) pm_writelittleshort(stdout, (short) 0xFD00); 
+              /* Solid fill vertex */
             (void) pm_writelittleshort(stdout, xend + 1);
             (void) pm_writelittleshort(stdout, yb);
 
-            (void) pm_writelittleshort(stdout, 0xFD00); /* Solid fill vertex */
+            (void) pm_writelittleshort(stdout, (short) 0xFD00); 
+              /* Solid fill vertex */
             (void) pm_writelittleshort(stdout, xend + 1);
             (void) pm_writelittleshort(stdout, yb - yspan);
 
-            (void) pm_writelittleshort(stdout, 0xFD00); /* Solid fill vertex */
+            (void) pm_writelittleshort(stdout, (short) 0xFD00); 
+              /* Solid fill vertex */
             (void) pm_writelittleshort(stdout, xstart);
             (void) pm_writelittleshort(stdout, yb - yspan);
 
-            (void) pm_writelittleshort(stdout, 0xFD00); /* Solid fill trailer */
+            (void) pm_writelittleshort(stdout, (short) 0xFD00); 
+              /* Solid fill trailer */
             (void) pm_writelittleshort(stdout, 4); /* Vertices that precede */
             (void) pm_writelittleshort(stdout, -2);     /* Fill type */
         }
@@ -170,7 +177,7 @@ static void slideout(xdots, ydots, ncolours, red, green, blue)
     ysize = polymode ? ydots : (ydots - 1);
     if (dxbmode) {
         fwrite(dxbhead, 19, 1, stdout); /* DXB file header */
-        putchar(135);                 /* Number mode */
+        putchar((char)135);                 /* Number mode */
         (void) pm_writelittleshort(stdout, 0);        /* ...short integers */
     } else {
         fwrite(sldhead, 17, 1, stdout); /* Slide file header */
@@ -248,7 +255,8 @@ static void slideout(xdots, ydots, ncolours, red, green, blue)
     if (dxbmode) {
         putchar(0);                   /* DXB end sentinel */
     } else {
-        (void) pm_writelittleshort(stdout, 0xFC00); /* End of file marker */
+        (void) pm_writelittleshort(stdout, (short) 0xFC00); 
+          /* End of file marker */
     }
     pm_freerow((char *) acadmap);
 }

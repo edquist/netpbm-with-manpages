@@ -12,8 +12,8 @@ void nextrow ARGS((FILE *ifd, int row));
 #define PBM_INVERT(p) ((p) == PBM_WHITE ? PBM_BLACK : PBM_WHITE)
 
 /* input bitmap size and storage */
-int rows, columns, format ;
-bit *inrow[3] ;
+static int rows, columns, format ;
+static bit *inrow[3] ;
 
 #define thisrow (1)
 
@@ -56,7 +56,7 @@ main(argc, argv)
    if (argc > 3)
       pm_usage("[-connect] [pbmfile]");
 
-   if (argv[1][0] == '-') {
+   if (argc > 1 && argv[1][0] == '-') {
       connect = atoi(argv[1]+1);
       argv++; argc--;
    }

@@ -28,6 +28,7 @@
 **  - expanded line buffer to from 500 to 2048 for bigger files
 */
 
+#include <string.h>
 #include "ppm.h"
 
 void ReadXPMFile();
@@ -65,7 +66,7 @@ strstr(s1, s2)
 
 #endif
 
-void
+int
 main(argc, argv)
     int argc;
     char *argv[];
@@ -103,7 +104,10 @@ main(argc, argv)
 	ppm_writeppmrow(stdout, pixrow, cols, (pixval) PPM_MAXMAXVAL, 0);
     }
 
-    exit(0);
+    /* If the program failed, it previously aborted with nonzero completion
+       code, via various function calls.
+    */
+    return 0;
 }
 
 #define MAX_LINE 2048

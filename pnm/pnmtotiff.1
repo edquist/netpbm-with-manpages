@@ -21,13 +21,18 @@ Produces a TIFF file as output.
 .SH OPTIONS
 .PP
 By default,
-.I pnmtotiff
-creates a TIFF file with LZW compression.
-This is your best bet most of the time.
-However, some TIFF readers can't deal with it.
-If you want to try another compression scheme or tweak some of the
-other even more obscure output options, there are a number of
-flags to play with.
+.B pnmtotiff
+creates a TIFF file with no compression.  This is your best bet most
+of the time.  If you want to try another compression scheme or tweak
+some of the other even more obscure output options, there are a number
+of flags to play with.
+.PP
+Actually, the best default would be to use LZW compression, which is 
+what 
+.B pnmtotiff 
+used to do by default.  However, the Tiff library no longer does LZW
+compression due to concerns with violating Unisys's patent on LZW
+compression.
 .PP
 The
 .BR -none ,
@@ -38,7 +43,13 @@ and
 .BR -g4
 options are used to override the default and set the compression
 scheme used in creating the output file.  The CCITT Group 3 and Group
-4 compression algorithms can only be used with bilevel data.  The
+4 compression algorithms can only be used with bilevel data.  
+.B -lzw
+doesn't really work because the Tiff library doesn't do LZW
+compression.  It used to, but its developers removed the function out
+of concern about violating Unisys's patent.  This option remains in
+case you use a Tiff library that cooperates, now or in the future.
+The
 .B -2d
 and
 .B -fill
@@ -55,7 +66,7 @@ differencing before it is encoded; a value of 1 forces each scanline
 to be encoded without differencing.
 .P
 By default,
-.I pnmtotiff
+.B pnmtotiff
 creates a TIFF file with msb-to-lsb fill order.
 The
 .B -msb2lsb
@@ -70,13 +81,23 @@ option can be used to set the number of rows (scanlines) in each
 strip of data in the output file.  By default, the output file has
 the number of rows per strip set to a value that will ensure each
 strip is no more than 8 kilobytes long.
-.SH BUGS
-This program is not self-contained.  To use it you must fetch the
-TIFF Software package listed in the OTHER.SYSTEMS file and configure
-PBMPLUS to use libtiff.  See PBMPLUS's Makefile for details on this
-configuration.
+
+.SH NOTES
+There are myriad variations of the TIFF format, and this program generates
+only a few of them.  
+.B pnmtotiff
+creates a grayscale TIFF file if its input is a PBM (monochrome) or PGM
+(grayscale) file.  If the input is a PPM (color) file and there are 256
+colors or fewer, 
+.B pnmtotiff
+generates a color palette TIFF file.
+If there are more colors than that, 
+.B pnmtotiff
+generates an RGB (not RGBA) single plane TIFF file.  Use
+.B pnmtotiffcmyk
+to generate the cyan-magenta-yellow-black ink color separation TIFF format.
 .SH "SEE ALSO"
-tifftopnm(1), pnm(5)
+tifftopnm(1), pnmtotiffcmyk(1), pnm(5)
 .SH AUTHOR
 Derived by Jef Poskanzer from ras2tiff.c, which is
 Copyright (c) 1990 by Sun Microsystems, Inc.

@@ -17,7 +17,7 @@ main( argc, argv )
     int argc;
     char* argv[];
     {
-    register bit color, gray, rowcolor;
+    register bit color, gray;
     bit* bitrow;
     register bit* bP;
     int argn, rows, cols, row, col;
@@ -62,24 +62,28 @@ main( argc, argv )
     pbm_writepbminit( stdout, cols, rows, 0 );
     bitrow = pbm_allocrow( cols );
 
-    if ( gray )
-	rowcolor = PBM_WHITE;  /* arbitrarily make the corner white */
-    for ( row = 0; row < rows; ++row )
-	{
-	if ( gray )
-	    {
-	    color = rowcolor;
-	    rowcolor = 1 - rowcolor;
-	    }
-        for ( col = 0, bP = bitrow; col < cols; ++col, ++bP )
-	    {
-	    *bP = color;
-	    if ( gray )
-		color = 1 - color;
-	    }
-	pbm_writepbmrow( stdout, bitrow, cols, 0 );
-	}
+    if (gray) {
+        register bit rowcolor;
+        rowcolor = PBM_WHITE;  /* arbitrarily make the corner white */
+        for ( row = 0; row < rows; ++row ) {
+            color = rowcolor;
+            rowcolor = 1 - rowcolor;
 
+            for ( col = 0, bP = bitrow; col < cols; ++col, ++bP ) {
+                *bP = color;
+                color = 1 - color;
+            }
+            pbm_writepbmrow( stdout, bitrow, cols, 0 );
+        }
+    } else {
+        for ( row = 0; row < rows; ++row ) {
+            for ( col = 0, bP = bitrow; col < cols; ++col, ++bP ) {
+                *bP = color;
+            }
+            pbm_writepbmrow( stdout, bitrow, cols, 0 );
+        }
+    }
     pm_close( stdout );
     exit( 0 );
-    }
+}
+    

@@ -1,10 +1,8 @@
-#ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_read.c,v 1.55 93/08/26 14:26:43 sam Exp $";
-#endif
+/* $Header: /cvsroot/osrs/libtiff/libtiff/tif_read.c,v 1.3 1999/11/27 21:48:25 warmerda Exp $ */
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
- * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
+ * Copyright (c) 1988-1997 Sam Leffler
+ * Copyright (c) 1991-1997 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -39,6 +37,9 @@ static	int TIFFFillTile(TIFF*, ttile_t);
 static	int TIFFStartStrip(TIFF*, tstrip_t);
 static	int TIFFStartTile(TIFF*, ttile_t);
 static	int TIFFCheckRead(TIFF*, int);
+
+#define	NOSTRIP	((tstrip_t) -1)			/* undefined state */
+#define	NOTILE	((ttile_t) -1)			/* undefined state */
 
 /*
  * Seek to a random row+sample in a file.
@@ -80,18 +81,12 @@ TIFFSeek(TIFF* tif, uint32 row, tsample_t sample)
 			return (0);
 	}
 	if (row != tif->tif_row) {
-		if (tif->tif_seek) {
-			/*
-			 * Seek forward to the desired row.
-			 */
-			if (!(*tif->tif_seek)(tif, row - tif->tif_row))
-				return (0);
-			tif->tif_row = row;
-		} else {
-			TIFFError(tif->tif_name,
-		    "Compression algorithm does not support random access");
+		/*
+		 * Seek forward to the desired row.
+		 */
+		if (!(*tif->tif_seek)(tif, row - tif->tif_row))
 			return (0);
-		}
+		tif->tif_row = row;
 	}
 	return (1);
 }
@@ -103,17 +98,18 @@ TIFFReadScanline(TIFF* tif, tdata_t buf, uint32 row, tsample_t sample)
 
 	if (!TIFFCheckRead(tif, 0))
 		return (-1);
-	if (e = TIFFSeek(tif, row, sample)) {
+	if( (e = TIFFSeek(tif, row, sample)) != 0) {
 		/*
 		 * Decompress desired row into user buffer.
 		 */
 		e = (*tif->tif_decoderow)
-		    (tif, buf, tif->tif_scanlinesize, sample);
+		    (tif, (tidata_t) buf, tif->tif_scanlinesize, sample);
 		tif->tif_row++;
 		if (e)
-			(*tif->tif_postdecode)(tif, buf, tif->tif_scanlinesize);
+			(*tif->tif_postdecode)(tif, (tidata_t) buf,
+			    tif->tif_scanlinesize);
 	}
-	return (e ? 1 : -1);
+	return (e > 0 ? 1 : -1);
 }
 
 /*
@@ -146,9 +142,9 @@ TIFFReadEncodedStrip(TIFF* tif, tstrip_t strip, tdata_t buf, tsize_t size)
 		size = stripsize;
 	else if (size > stripsize)
 		size = stripsize;
-	if (TIFFFillStrip(tif, strip) &&
-    (*tif->tif_decodestrip)(tif, buf, size, strip / td->td_stripsperimage)) {
-		(*tif->tif_postdecode)(tif, buf, size);
+	if (TIFFFillStrip(tif, strip) && (*tif->tif_decodestrip)(tif,
+	    (tidata_t) buf, size, (tsample_t)(strip / td->td_stripsperimage))) {
+		(*tif->tif_postdecode)(tif, (tidata_t) buf, size);
 		return (size);
 	} else
 		return ((tsize_t) -1);
@@ -161,6 +157,8 @@ TIFFReadRawStrip1(TIFF* tif,
 	TIFFDirectory *td = &tif->tif_dir;
 
 	if (!isMapped(tif)) {
+		tsize_t cc;
+
 		if (!SeekOK(tif, td->td_stripoffset[strip])) {
 			TIFFError(module,
 			    "%s: Seek error at scanline %lu, strip %lu",
@@ -168,20 +166,29 @@ TIFFReadRawStrip1(TIFF* tif,
 			    (u_long) tif->tif_row, (u_long) strip);
 			return (-1);
 		}
-		if (!ReadOK(tif, buf, size)) {
-			TIFFError(module, "%s: Read error at scanline %lu",
-			    tif->tif_name, (u_long) tif->tif_row);
+		cc = TIFFReadFile(tif, buf, size);
+		if (cc != size) {
+			TIFFError(module,
+		"%s: Read error at scanline %lu; got %lu bytes, expected %lu",
+			    tif->tif_name,
+			    (u_long) tif->tif_row,
+			    (u_long) cc,
+			    (u_long) size);
 			return (-1);
 		}
 	} else {
-		if (td->td_stripoffset[strip] + size > tif->tif_size) {
+		if (((tsize_t) (td->td_stripoffset[strip] + size))
+                     > tif->tif_size) {
 			TIFFError(module,
-			    "%s: Seek error at scanline %lu, strip %lu",
+    "%s: Read error at scanline %lu, strip %lu; got %lu bytes, expected %lu",
 			    tif->tif_name,
-			    (u_long) tif->tif_row, (u_long) strip);
+			    (u_long) tif->tif_row,
+			    (u_long) strip,
+			    (u_long) tif->tif_size - td->td_stripoffset[strip],
+			    (u_long) size);
 			return (-1);
 		}
-		memcpy(buf, tif->tif_base + td->td_stripoffset[strip], size);
+		_TIFFmemcpy(buf, tif->tif_base + td->td_stripoffset[strip], size);
 	}
 	return (size);
 }
@@ -197,13 +204,19 @@ TIFFReadRawStrip(TIFF* tif, tstrip_t strip, tdata_t buf, tsize_t size)
 	tsize_t bytecount;
 
 	if (!TIFFCheckRead(tif, 0))
-		return (-1);
+		return ((tsize_t) -1);
 	if (strip >= td->td_nstrips) {
 		TIFFError(tif->tif_name, "%lu: Strip out of range, max %lu",
 		    (u_long) strip, (u_long) td->td_nstrips);
-		return (-1);
+		return ((tsize_t) -1);
 	}
 	bytecount = td->td_stripbytecount[strip];
+	if (bytecount <= 0) {
+		TIFFError(tif->tif_name,
+		    "%lu: Invalid strip byte count, strip %lu",
+		    (u_long) bytecount, (u_long) strip);
+		return ((tsize_t) -1);
+	}
 	if (size != (tsize_t)-1 && size < bytecount)
 		bytecount = size;
 	return (TIFFReadRawStrip1(tif, strip, buf, bytecount, module));
@@ -222,8 +235,14 @@ TIFFFillStrip(TIFF* tif, tstrip_t strip)
 	tsize_t bytecount;
 
 	bytecount = td->td_stripbytecount[strip];
+	if (bytecount <= 0) {
+		TIFFError(tif->tif_name,
+		    "%lu: Invalid strip byte count, strip %lu",
+		    (u_long) bytecount, (u_long) strip);
+		return (0);
+	}
 	if (isMapped(tif) &&
-	    (td->td_fillorder == tif->tif_fillorder || (tif->tif_flags & TIFF_NOBITREV))) {
+	    (isFillOrder(tif, td->td_fillorder) || (tif->tif_flags & TIFF_NOBITREV))) {
 		/*
 		 * The image is mapped into memory and we either don't
 		 * need to flip bits or the compression routine is going
@@ -238,14 +257,19 @@ TIFFFillStrip(TIFF* tif, tstrip_t strip)
 		if ((tif->tif_flags & TIFF_MYBUFFER) && tif->tif_rawdata)
 			_TIFFfree(tif->tif_rawdata);
 		tif->tif_flags &= ~TIFF_MYBUFFER;
-		if (td->td_stripoffset[strip] + bytecount > tif->tif_size) {
+		if (((tsize_t) td->td_stripoffset[strip] + bytecount)
+                                                        > tif->tif_size) {
 			/*
 			 * This error message might seem strange, but it's
 			 * what would happen if a read were done instead.
 			 */
-			TIFFError(module, "%s: Read error on strip %lu",
-			    tif->tif_name, (u_long) strip);
-			tif->tif_curstrip = -1;		/* unknown state */
+			TIFFError(module,
+		    "%s: Read error on strip %lu; got %lu bytes, expected %lu",
+			    tif->tif_name,
+			    (u_long) strip,
+			    (u_long) tif->tif_size - td->td_stripoffset[strip],
+			    (u_long) bytecount);
+			tif->tif_curstrip = NOSTRIP;
 			return (0);
 		}
 		tif->tif_rawdatasize = bytecount;
@@ -258,7 +282,7 @@ TIFFFillStrip(TIFF* tif, tstrip_t strip)
 		 *  the size of a buffer we'll use?).
 		 */
 		if (bytecount > tif->tif_rawdatasize) {
-			tif->tif_curstrip = -1;		/* unknown state */
+			tif->tif_curstrip = NOSTRIP;
 			if ((tif->tif_flags & TIFF_MYBUFFER) == 0) {
 				TIFFError(module,
 				"%s: Data buffer too small to hold strip %lu",
@@ -266,13 +290,13 @@ TIFFFillStrip(TIFF* tif, tstrip_t strip)
 				return (0);
 			}
 			if (!TIFFReadBufferSetup(tif, 0,
-			    roundup(bytecount, 1024)))
+			    TIFFroundup(bytecount, 1024)))
 				return (0);
 		}
 		if (TIFFReadRawStrip1(tif, strip, (u_char *)tif->tif_rawdata,
 		    bytecount, module) != bytecount)
 			return (0);
-		if (td->td_fillorder != tif->tif_fillorder &&
+		if (!isFillOrder(tif, td->td_fillorder) &&
 		    (tif->tif_flags & TIFF_NOBITREV) == 0)
 			TIFFReverseBits(tif->tif_rawdata, bytecount);
 	}
@@ -319,9 +343,9 @@ TIFFReadEncodedTile(TIFF* tif, ttile_t tile, tdata_t buf, tsize_t size)
 		size = tilesize;
 	else if (size > tilesize)
 		size = tilesize;
-	if (TIFFFillTile(tif, tile) && 
-	    (*tif->tif_decodetile)(tif, buf, size, tile/td->td_stripsperimage)) {
-		(*tif->tif_postdecode)(tif, buf, size);
+	if (TIFFFillTile(tif, tile) && (*tif->tif_decodetile)(tif,
+	    (tidata_t) buf, size, (tsample_t)(tile/td->td_stripsperimage))) {
+		(*tif->tif_postdecode)(tif, (tidata_t) buf, size);
 		return (size);
 	} else
 		return (-1);
@@ -334,6 +358,8 @@ TIFFReadRawTile1(TIFF* tif,
 	TIFFDirectory *td = &tif->tif_dir;
 
 	if (!isMapped(tif)) {
+		tsize_t cc;
+
 		if (!SeekOK(tif, td->td_stripoffset[tile])) {
 			TIFFError(module,
 			    "%s: Seek error at row %ld, col %ld, tile %ld",
@@ -343,24 +369,31 @@ TIFFReadRawTile1(TIFF* tif,
 			    (long) tile);
 			return ((tsize_t) -1);
 		}
-		if (!ReadOK(tif, buf, size)) {
-			TIFFError(module, "%s: Read error at row %ld, col %ld",
-			    tif->tif_name,
-			    (long) tif->tif_row,
-			    (long) tif->tif_col);
-			return ((tsize_t) -1);
-		}
-	} else {
-		if (td->td_stripoffset[tile] + size > tif->tif_size) {
+		cc = TIFFReadFile(tif, buf, size);
+		if (cc != size) {
 			TIFFError(module,
-			    "%s: Seek error at row %ld, col %ld, tile %ld",
+	    "%s: Read error at row %ld, col %ld; got %lu bytes, expected %lu",
 			    tif->tif_name,
 			    (long) tif->tif_row,
 			    (long) tif->tif_col,
-			    (long) tile);
+			    (u_long) cc,
+			    (u_long) size);
 			return ((tsize_t) -1);
 		}
-		memcpy(buf, tif->tif_base + td->td_stripoffset[tile], size);
+	} else {
+		if (((tsize_t) (td->td_stripoffset[tile] + size))
+                                                         > tif->tif_size) {
+			TIFFError(module,
+    "%s: Read error at row %ld, col %ld, tile %ld; got %lu bytes, expected %lu",
+			    tif->tif_name,
+			    (long) tif->tif_row,
+			    (long) tif->tif_col,
+			    (long) tile,
+			    (u_long) tif->tif_size - td->td_stripoffset[tile],
+			    (u_long) size);
+			return ((tsize_t) -1);
+		}
+		_TIFFmemcpy(buf, tif->tif_base + td->td_stripoffset[tile], size);
 	}
 	return (size);
 }
@@ -401,8 +434,14 @@ TIFFFillTile(TIFF* tif, ttile_t tile)
 	tsize_t bytecount;
 
 	bytecount = td->td_stripbytecount[tile];
+	if (bytecount <= 0) {
+		TIFFError(tif->tif_name,
+		    "%lu: Invalid tile byte count, tile %lu",
+		    (u_long) bytecount, (u_long) tile);
+		return (0);
+	}
 	if (isMapped(tif) &&
-	    (td->td_fillorder == tif->tif_fillorder || (tif->tif_flags & TIFF_NOBITREV))) {
+	    (isFillOrder(tif, td->td_fillorder) || (tif->tif_flags & TIFF_NOBITREV))) {
 		/*
 		 * The image is mapped into memory and we either don't
 		 * need to flip bits or the compression routine is going
@@ -417,8 +456,9 @@ TIFFFillTile(TIFF* tif, ttile_t tile)
 		if ((tif->tif_flags & TIFF_MYBUFFER) && tif->tif_rawdata)
 			_TIFFfree(tif->tif_rawdata);
 		tif->tif_flags &= ~TIFF_MYBUFFER;
-		if (td->td_stripoffset[tile] + bytecount > tif->tif_size) {
-			tif->tif_curtile = -1;		/* unknown state */
+		if ( ((tsize_t) (td->td_stripoffset[tile] + bytecount))
+                                                         > tif->tif_size) {
+			tif->tif_curtile = NOTILE;
 			return (0);
 		}
 		tif->tif_rawdatasize = bytecount;
@@ -431,7 +471,7 @@ TIFFFillTile(TIFF* tif, ttile_t tile)
 		 *  the size of a buffer we'll use?).
 		 */
 		if (bytecount > tif->tif_rawdatasize) {
-			tif->tif_curtile = -1;		/* unknown state */
+			tif->tif_curtile = NOTILE;
 			if ((tif->tif_flags & TIFF_MYBUFFER) == 0) {
 				TIFFError(module,
 				"%s: Data buffer too small to hold tile %ld",
@@ -439,13 +479,13 @@ TIFFFillTile(TIFF* tif, ttile_t tile)
 				return (0);
 			}
 			if (!TIFFReadBufferSetup(tif, 0,
-			    roundup(bytecount, 1024)))
+			    TIFFroundup(bytecount, 1024)))
 				return (0);
 		}
 		if (TIFFReadRawTile1(tif, tile, (u_char *)tif->tif_rawdata,
 		    bytecount, module) != bytecount)
 			return (0);
-		if (td->td_fillorder != tif->tif_fillorder &&
+		if (!isFillOrder(tif, td->td_fillorder) &&
 		    (tif->tif_flags & TIFF_NOBITREV) == 0)
 			TIFFReverseBits(tif->tif_rawdata, bytecount);
 	}
@@ -476,8 +516,8 @@ TIFFReadBufferSetup(TIFF* tif, tdata_t bp, tsize_t size)
 		tif->tif_rawdata = (tidata_t) bp;
 		tif->tif_flags &= ~TIFF_MYBUFFER;
 	} else {
-		tif->tif_rawdatasize = roundup(size, 1024);
-		tif->tif_rawdata = (tdata_t) _TIFFmalloc(tif->tif_rawdatasize);
+		tif->tif_rawdatasize = TIFFroundup(size, 1024);
+		tif->tif_rawdata = (tidata_t) _TIFFmalloc(tif->tif_rawdatasize);
 		tif->tif_flags |= TIFF_MYBUFFER;
 	}
 	if (tif->tif_rawdata == NULL) {
@@ -499,11 +539,17 @@ TIFFStartStrip(TIFF* tif, tstrip_t strip)
 {
 	TIFFDirectory *td = &tif->tif_dir;
 
+	if ((tif->tif_flags & TIFF_CODERSETUP) == 0) {
+		if (!(*tif->tif_setupdecode)(tif))
+			return (0);
+		tif->tif_flags |= TIFF_CODERSETUP;
+	}
 	tif->tif_curstrip = strip;
 	tif->tif_row = (strip % td->td_stripsperimage) * td->td_rowsperstrip;
 	tif->tif_rawcp = tif->tif_rawdata;
 	tif->tif_rawcc = td->td_stripbytecount[strip];
-	return (tif->tif_predecode == NULL || (*tif->tif_predecode)(tif));
+	return ((*tif->tif_predecode)(tif,
+			(tsample_t)(strip / td->td_stripsperimage)));
 }
 
 /*
@@ -515,16 +561,22 @@ TIFFStartTile(TIFF* tif, ttile_t tile)
 {
 	TIFFDirectory *td = &tif->tif_dir;
 
+	if ((tif->tif_flags & TIFF_CODERSETUP) == 0) {
+		if (!(*tif->tif_setupdecode)(tif))
+			return (0);
+		tif->tif_flags |= TIFF_CODERSETUP;
+	}
 	tif->tif_curtile = tile;
 	tif->tif_row =
-	    (tile % howmany(td->td_imagewidth, td->td_tilewidth)) *
+	    (tile % TIFFhowmany(td->td_imagewidth, td->td_tilewidth)) *
 		td->td_tilelength;
 	tif->tif_col =
-	    (tile % howmany(td->td_imagelength, td->td_tilelength)) *
+	    (tile % TIFFhowmany(td->td_imagelength, td->td_tilelength)) *
 		td->td_tilewidth;
 	tif->tif_rawcp = tif->tif_rawdata;
 	tif->tif_rawcc = td->td_stripbytecount[tile];
-	return (tif->tif_predecode == NULL || (*tif->tif_predecode)(tif));
+	return ((*tif->tif_predecode)(tif,
+			(tsample_t)(tile/td->td_stripsperimage)));
 }
 
 static int
@@ -544,20 +596,31 @@ TIFFCheckRead(TIFF* tif, int tiles)
 }
 
 void
-TIFFNoPostDecode(TIFF* tif, tidata_t buf, tsize_t cc)
+_TIFFNoPostDecode(TIFF* tif, tidata_t buf, tsize_t cc)
 {
+    (void) tif; (void) buf; (void) cc;
 }
 
 void
-TIFFSwab16BitData(TIFF* tif, tidata_t buf, tsize_t cc)
+_TIFFSwab16BitData(TIFF* tif, tidata_t buf, tsize_t cc)
 {
+    (void) tif;
     assert((cc & 1) == 0);
     TIFFSwabArrayOfShort((uint16*) buf, cc/2);
 }
 
 void
-TIFFSwab32BitData(TIFF* tif, tidata_t buf, tsize_t cc)
+_TIFFSwab32BitData(TIFF* tif, tidata_t buf, tsize_t cc)
 {
+    (void) tif;
     assert((cc & 3) == 0);
     TIFFSwabArrayOfLong((uint32*) buf, cc/4);
+}
+
+void
+_TIFFSwab64BitData(TIFF* tif, tidata_t buf, tsize_t cc)
+{
+    (void) tif;
+    assert((cc & 7) == 0);
+    TIFFSwabArrayOfDouble((double*) buf, cc/8);
 }

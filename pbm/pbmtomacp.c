@@ -45,6 +45,7 @@ char *argv[];
   argn = 1;
   fdout = stdout;
   lflg = rflg = tflg = bflg = 0;
+  left = right = top = bottom = 0;  /* To quiet compiler warning */
 
   while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
   { switch ( argv[argn][1] )
@@ -204,7 +205,7 @@ bit **bits;
  */
 static int
 packit( pb, bits )
-bit *pb, *bits;
+     bit *pb, *bits;
 { register int charcount, npb, newcount, flg;
   bit temp[72];
   bit *count, *srcb, *destb, save;
@@ -216,36 +217,35 @@ bit *pb, *bits;
   npb = 0;
   charcount = BYTES_WIDE;
   flg = EQUAL;
-  while( charcount )
-  { save = *srcb++;
-    charcount--;
-    newcount = 1;
-    while( (*srcb == save) && charcount )
-    { srcb++;
-      newcount++;
+  while( charcount ) { 
+      save = *srcb++;
       charcount--;
-    }
-    if( newcount > 2 )
-    { count = destb++;
-      *count = 257 - newcount;
-      *destb++ = save;
-      npb += 2;
-      flg = EQUAL;
-    }
-    else
-    { if( flg == EQUAL )
-      { count = destb++;
-	*count = newcount - 1;
-	npb++;
+      newcount = 1;
+      while( (*srcb == save) && charcount ) { 
+          srcb++;
+          newcount++;
+          charcount--;
       }
-      else
-	*count += newcount;
-      while( newcount-- )
-      { *destb++ = save;
-        npb++;
-      }
-      flg = UNEQUAL;
-  } }
+      if( newcount > 2 ) { 
+          count = destb++;
+          *count = 257 - newcount;
+          *destb++ = save;
+          npb += 2;
+          flg = EQUAL;
+      } else { 
+          if( flg == EQUAL ) { 
+              count = destb++;
+              *count = newcount - 1;
+              npb++;
+          } else
+            *count += newcount;
+          while( newcount-- ) { 
+              *destb++ = save;
+              npb++;
+          }
+          flg = UNEQUAL;
+      } 
+  }
   return npb;
 } /* packit */
 

@@ -29,13 +29,10 @@ main( argc, argv )
     gray* grayrow;
     register gray* gP;
     int argn, row, i;
-    float rowskip, toskip;
     register int col, val, val2;
     int rows=0, cols=0, image_num= -1, image_count, byte_word, check_word;
     int maxval;
     BYTE buf[BIORAD_HEADER_LENGTH];
-    char* pos;
-    long nread = 0;
     char* usage = "[-image#] [Bioradfile]";
 
 
@@ -97,9 +94,6 @@ main( argc, argv )
     {
 	maxval = 65535;   /* Perhaps this should be something else */
 
-#ifndef PGM_BIGGRAYS
-	pm_error( "Input image is a word image, PbmPlus is compiled for bytes only" );
-#endif
     }
 
     pm_message( "Image size: %d cols, %d rows", cols, rows);

@@ -30,6 +30,7 @@
  ** reading from stdin.
  */
 
+#include <string.h>
 #include "pnm.h"
 
 /* Do what you have to, to get a sensible value here.  This may not be so */
@@ -38,7 +39,7 @@
 /* #include <values.h> */
 #include <float.h>
 
-static struct FITS_Header {
+struct FITS_Header {
   int simple;		/* basic format or not */
   int bitpix;		/* number of bits per pixel */
   int naxis;		/* number of axes */
@@ -61,7 +62,6 @@ int argc;
 char* argv[];
 {
   FILE* ifp;
-  register gray* gP;
   int argn, imagenum, image, row;
   register int col;
   xelval maxval;
@@ -217,7 +217,7 @@ char* argv[];
     }
 
 
-  maxval = min( h.datamax - h.datamin, PNM_MAXMAXVAL );
+  maxval = min( h.datamax - h.datamin, PNM_OVERALLMAXVAL );
   scale = 1.0;
   /* Just in case we have a file with constant value. */
   if ( h.datamin != h.datamax )
@@ -229,7 +229,7 @@ char* argv[];
   /*   awk '{min = $1; max = $2}\                     */
   /*         END {print "min=" min; " max=" max}'`    */
   if (printmax) {
-    printf( "%lf %lf\n", h.datamin, h.datamax);
+    printf( "%f %f\n", h.datamin, h.datamax);
     pm_close( ifp );
     pm_close( stdout );
     exit( 0 );

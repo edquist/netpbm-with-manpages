@@ -12,14 +12,17 @@
 
 #include "pbm.h"
 #include "version.h"
-#include "compile.h"
+#include "../compile.h"
 #include "libpbm.h"
+#include "shhopt.h"
+
 #if __STDC__
 #include <stdarg.h>
 #else /*__STDC__*/
 #include <varargs.h>
 #endif /*__STDC__*/
-
+#include <string.h>
+#include <errno.h>
 
 /* Variable-sized arrays. */
 
@@ -140,6 +143,17 @@ pm_keymatch( str, keyword, minchars )
     }
 
 
+/* Wrapper for Shhopt, to get it into the shared library */
+
+void 
+pm_optParseOptions(int *argc, char *argv[],
+                   optStruct opt[], int allowNegNum) {
+
+    optParseOptions(argc, argv, opt, allowNegNum);
+
+}
+
+
 /* Log base two hacks. */
 
 int
@@ -180,7 +194,8 @@ pm_maxvaltobits( maxval )
         return 16;
     else
         pm_error( "maxval of %d is too large!", maxval );
-    }
+        return -1;  /* Should never come here */
+}
 
 int
 pm_bitstomaxval( bits )
@@ -234,11 +249,13 @@ pm_init( argcP, argv )
     showmessages = 1;
     for ( argn = 1; argn < *argcP; ++argn )
         {
-        if ( pm_keymatch( argv[argn], "-quiet", 6 ) )
+        if ( pm_keymatch( argv[argn], "-quiet", 6 ) ||
+             pm_keymatch( argv[argn], "--quiet", 7 ) )
             {
             showmessages = 0;
             }
-        else if ( pm_keymatch( argv[argn], "-version", 7 ) )
+        else if ( pm_keymatch( argv[argn], "-version", 8 ) ||
+            pm_keymatch( argv[argn], "--version", 9 ) )
             {
             pm_message( "Version: %s", PBMPLUS_VERSION );
 #if defined(COMPILE_TIME) && defined(COMPILED_BY)
@@ -295,9 +312,6 @@ pm_init( argcP, argv )
                 pm_message( "RGB_DB= Env-var %s (unset)", RGB_DB );
 #endif /* A_RGBENV */
 #endif /*RGB_DB*/
-#ifdef LIBTIFF
-            pm_message( "LIBTIFF defined" );
-#endif /*LIBTIFF*/
             exit( 0 );
             }
         else
@@ -331,11 +345,7 @@ void
 pm_perror( reason )
     char* reason;
     {
-#ifndef A_STRERROR
-    extern char* sys_errlist[];
-#endif /* A_STRERROR */
-    extern int errno;
-    char* e;
+    const char* e;
 
 #ifdef A_STRERROR
     e = strerror(errno);

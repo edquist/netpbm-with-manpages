@@ -1,0 +1,149 @@
+# This is a make file inclusion, to be included in all the
+# Netpbm make files.
+
+# This file is meant to contain rules that are substantially the same
+# in each of the pbm, pgm, ppm, and pnm subdirectory makes, to avoid
+# duplication of effort.
+
+# The following variables must be set in any make file that uses these
+# rules:
+#
+# LIBROOT: pbm, pgm, ppm, or pnm, whichever is the root of library names
+# for this build.
+# MAJ: major number of shared libraries
+# MIN: minor number of shared libraries
+# LIBOBJECTS: list of the object files that make up the library
+#
+#   The minor number in the filename corresponds to the point release of
+#   Netpbm at which the library last changed.  Do not change the major 
+#   number (and soname) unless the new library is not backward compatible.
+# BINARIES: list of all the executables that need to be installed.
+# INSTALLBINARIES: directory where they need to be installed.
+# SCRIPTS: list of all the scripts that need to be installed
+# INSTALLSCRIPTS: directory where they need to be installed.
+# MANUALS1: list of all the topic names of Section 1 man pages that need
+# to be installed (e.g. "pnmtotiff" for the Pnmtotiff man page).
+# SUFFIXMANUALS1: suffix for Section 1 man pages (typically "1").
+# INSTALLMANUALS1: directory where Section 1 man pages need to go.
+# (Analogous variables for Sections 3 and 5)
+# INTERFACE_HEADERS: list of interface header (.h) files that need to be
+# installed.
+# INSTALLLIBS: directory where they need to be installed.
+# MANCP: command to use to copy man pages where they belong.  Typically "cp".
+# MERGENAME: name of the merged executable (e.g. pbmmerge).
+# MERGE_OBJECTS: list of object files that make up the merged executable,
+#   not counting the master object (e.g. pbmmerge.o)
+# NOMERGEBINARIES: list of executables that stand on their own even in a 
+#   "merge" build.
+# NETPBMLIBS: list of Netpbm libraries needed by the merged executable
+#   being built
+# LIBLIBS: list of Netpbm libraries needed by the Netpbm library being built.
+# CC: C compiler command for the merge main object
+# CFLAGS: C compiler general options for the merge main object
+# LD: linker command for the merged executable
+# LDFLAGS: linker options for the merged executable
+# INCLUDE: For the case of a "make dep" only, this is the list of header
+#   directories in which to resolve inclusions by C files.
+
+$(MERGENAME).o: $(MERGENAME).c
+	$(CC) $(CFLAGS) -Wno-implicit -c -o $@ $<
+
+$(MERGENAME): $(MERGENAME).o $(MERGE_OBJECTS) $(NETPBMLIBS) 
+	$(LD) $(LDFLAGS) -o $@ $< $(MERGE_OBJECTS) -lm $(NETPBMLIBS)
+
+# Before Netpbm 8.4, we did hard links instead of symbolic.  A user
+# requested symbolic, and I couldn't see a reason for hard (original reason
+# may have been lack of symbolic capability), so I changed it.  -Bryan
+.PHONY: install.merge
+install.merge: $(MERGENAME) $(NOMERGEBINARIES) install.script
+	cd $(INSTALLBINARIES) ; rm -f $(BINARIES)
+ifneq ($(MERGENAME)x,x)
+	cp $(MERGENAME) $(INSTALLBINARIES)
+	strip $(INSTALLBINARIES)/$(MERGENAME)
+	cd $(INSTALLBINARIES) ; \
+	   for i in $(BINARIES) $(MERGE_ALIASES) ; \
+             do ln -s $(MERGENAME) $$i ; \
+             done
+endif
+ifneq ($(NOMERGEBINARIES)x,x)
+	cd $(INSTALLBINARIES) ; rm -f $(NOMERGEBINARIES)
+	cp $(NOMERGEBINARIES) $(INSTALLBINARIES)
+	cd $(INSTALLBINARIES) ; strip $(NOMERGEBINARIES)
+endif
+
+.PHONY: install.bin.common
+install.bin.common: $(BINARIES) install.script
+	cd $(INSTALLBINARIES) ; rm -f $(BINARIES)
+	cp $(BINARIES) $(INSTALLBINARIES)
+	cd $(INSTALLBINARIES) ; strip $(BINARIES)
+
+.PHONY: install.script
+install.script: $(SCRIPTS)
+ifneq ($(SCRIPTS)x,x)
+	cd $(INSTALLSCRIPTS) ; rm -f $(SCRIPTS)
+	cp $(SCRIPTS) $(INSTALLSCRIPTS)
+	cd $(INSTALLSCRIPTS) ; chmod +x $(SCRIPTS)
+endif
+
+.PHONY: install.man
+install.man:
+ifneq ($(MANUALS1)x,x)
+	for i in $(MANUALS1) ; do \
+	    rm -f $(INSTALLMANUALS1)/$$i.$(SUFFIXMANUALS1) ; \
+	    $(MANCP) $$i.1 $(INSTALLMANUALS1)/$$i.$(SUFFIXMANUALS1) ; \
+	done
+endif
+ifneq ($(MANUALS3)x,x)
+	for i in $(MANUALS3) ; do \
+	    rm -f $(INSTALLMANUALS3)/$$i.$(SUFFIXMANUALS3) ; \
+	    $(MANCP) $$i.3 $(INSTALLMANUALS3)/$$i.$(SUFFIXMANUALS3) ; \
+	done
+endif
+ifneq ($(MANUALS5)x,x)
+	for i in $(MANUALS5) ; do \
+	    rm -f $(INSTALLMANUALS5)/$$i.$(SUFFIXMANUALS5) ; \
+	    $(MANCP) $$i.5 $(INSTALLMANUALS5)/$$i.$(SUFFIXMANUALS5) ; \
+	done
+endif
+
+.PHONY: install.hdr
+install.hdr:
+# You only need to install the interface header files if you are going to
+# compile programs that use the Netpbm libraries.  Alternatively, you may
+# prefer not to "install" them, but just to access the Netpbm source
+# directory when you compile your programs.
+	cd $(INSTALLHDRS) ; rm -f $(INTERFACE_HEADERS)
+	cp $(INTERFACE_HEADERS) $(INSTALLHDRS)
+
+# The libxxx.so link is needed to link the executables.
+lib$(LIBROOT).so: lib$(LIBROOT).so.$(MAJ)
+	ln -sf $< $@
+# The libxxx.so.MAJ link is only needed to test the programs without
+# installing the libraries (in that case, you also need to direct the 
+# dynamic linker to the source directories, e.g. set LD_LIBRARY_PATH).
+lib$(LIBROOT).so.$(MAJ): lib$(LIBROOT).so.$(MAJ).$(MIN)
+	ln -sf $< $@
+lib$(LIBROOT).so.$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBLIBS)
+	$(LD) $(LDSHLIB) -Wl,-soname,lib$(LIBROOT).so.$(MAJ) -o $@ \
+          $(LIBOBJECTS) $(LIBLIBS) -lc
+
+lib$(LIBROOT).a: $(LIBOBJECTS)
+	-rm -f $@
+	ar rc $@ $(LIBOBJECTS)
+	-ranlib $@
+
+
+.PHONY: install.lib.common
+install.lib.common: lib$(LIBROOT).so.$(MAJ).$(MIN) 
+	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so.$(MAJ).*
+	cp $< $(INSTALLLIBS)
+	cd $(INSTALLLIBS) ; ln -sf $< lib$(LIBROOT).so
+	cd $(INSTALLLIBS) ; ln -sf $< lib$(LIBROOT).so.$(MAJ)
+
+.PHONY: dep
+dep Makefile.depend:
+# We use -MG here because of ../compile.h.  It need not exist
+# before the first make after a clean.
+	$(CC) -MM -MG $(INCLUDE) *.c >Makefile.depend
+
+include Makefile.depend

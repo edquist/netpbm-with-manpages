@@ -101,3 +101,21 @@ void ppmd_fill ARGS(( pixel** pixels, int cols, int rows, pixval maxval, char* f
 ** do the actual drawing.  As usual, it takes a drawproc and clientdata;
 ** you could define drawprocs to do stipple fills and such.
 */
+
+/* Text drawing routines. */
+
+void ppmd_text ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int x, int y, int height, int angle, char *s, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata ));
+/* Draws the null-terminated string s left justified at the point
+** (x, y).  The text will be height pixels high and will be aligned on a
+** baseline inclined angle degrees with the X axis.  The supplied
+** drawproc and clientdata are passed to ppmd_line() which performs the
+** actual drawing.
+*/
+
+void ppmd_text_box ARGS((int height, int angle, char *s, int *left, int *top, int *right, int *bottom));
+/* Calculates the extents box for text drawn by ppm_text with the given
+** string, size, and orientation.  Most extent box calculations should use
+** an angle specification of zero to calculate the unrotated box enclosing
+** the text.  If you need the extents of rotated text, however, you can
+** call ppmd_text_box with a nonzero angle.
+*/

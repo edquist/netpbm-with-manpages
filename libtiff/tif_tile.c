@@ -1,10 +1,8 @@
-#ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_tile.c,v 1.15 93/08/26 14:27:29 sam Exp $";
-#endif
+/* $Header: /cvsroot/osrs/libtiff/libtiff/tif_tile.c,v 1.1.1.1 1999/07/27 21:50:27 mike Exp $ */
 
 /*
- * Copyright (c) 1991, 1992 Sam Leffler
- * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
+ * Copyright (c) 1991-1997 Sam Leffler
+ * Copyright (c) 1991-1997 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -40,23 +38,23 @@ ttile_t
 TIFFComputeTile(TIFF* tif, uint32 x, uint32 y, uint32 z, tsample_t s)
 {
 	TIFFDirectory *td = &tif->tif_dir;
-	u_long dx = td->td_tilewidth;
-	u_long dy = td->td_tilelength;
-	u_long dz = td->td_tiledepth;
+	uint32 dx = td->td_tilewidth;
+	uint32 dy = td->td_tilelength;
+	uint32 dz = td->td_tiledepth;
 	ttile_t tile = 1;
 
 	if (td->td_imagedepth == 1)
 		z = 0;
-	if (dx == (u_long) -1)
+	if (dx == (uint32) -1)
 		dx = td->td_imagewidth;
-	if (dy == (u_long) -1)
+	if (dy == (uint32) -1)
 		dy = td->td_imagelength;
-	if (dz == (u_long) -1)
+	if (dz == (uint32) -1)
 		dz = td->td_imagedepth;
 	if (dx != 0 && dy != 0 && dz != 0) {
-		u_long xpt = howmany(td->td_imagewidth, dx); 
-		u_long ypt = howmany(td->td_imagelength, dy); 
-		u_long zpt = howmany(td->td_imagedepth, dz); 
+		uint32 xpt = TIFFhowmany(td->td_imagewidth, dx); 
+		uint32 ypt = TIFFhowmany(td->td_imagelength, dy); 
+		uint32 zpt = TIFFhowmany(td->td_imagedepth, dz); 
 
 		if (td->td_planarconfig == PLANARCONFIG_SEPARATE) 
 			tile = (xpt*ypt*zpt)*s +
@@ -73,6 +71,7 @@ TIFFComputeTile(TIFF* tif, uint32 x, uint32 y, uint32 z, tsample_t s)
  * Check an (x,y,z,s) coordinate
  * against the image bounds.
  */
+int
 TIFFCheckTile(TIFF* tif, uint32 x, uint32 y, uint32 z, tsample_t s)
 {
 	TIFFDirectory *td = &tif->tif_dir;
@@ -108,21 +107,21 @@ ttile_t
 TIFFNumberOfTiles(TIFF* tif)
 {
 	TIFFDirectory *td = &tif->tif_dir;
-	u_long dx = td->td_tilewidth;
-	u_long dy = td->td_tilelength;
-	u_long dz = td->td_tiledepth;
+	uint32 dx = td->td_tilewidth;
+	uint32 dy = td->td_tilelength;
+	uint32 dz = td->td_tiledepth;
 	ttile_t ntiles;
 
-	if (dx == (u_long) -1)
+	if (dx == (uint32) -1)
 		dx = td->td_imagewidth;
-	if (dy == (u_long) -1)
+	if (dy == (uint32) -1)
 		dy = td->td_imagelength;
-	if (dz == (u_long) -1)
+	if (dz == (uint32) -1)
 		dz = td->td_imagedepth;
-	ntiles = (dx != 0 && dy != 0 && dz != 0) ?
-	    (howmany(td->td_imagewidth, dx) * howmany(td->td_imagelength, dy) *
-		howmany(td->td_imagedepth, dz)) :
-	    0;
+	ntiles = (dx == 0 || dy == 0 || dz == 0) ? 0 :
+	    (TIFFhowmany(td->td_imagewidth, dx) *
+	     TIFFhowmany(td->td_imagelength, dy) *
+	     TIFFhowmany(td->td_imagedepth, dz));
 	if (td->td_planarconfig == PLANARCONFIG_SEPARATE)
 		ntiles *= td->td_samplesperpixel;
 	return (ntiles);
@@ -142,7 +141,7 @@ TIFFTileRowSize(TIFF* tif)
 	rowsize = td->td_bitspersample * td->td_tilewidth;
 	if (td->td_planarconfig == PLANARCONFIG_CONTIG)
 		rowsize *= td->td_samplesperpixel;
-	return (howmany(rowsize, 8));
+	return ((tsize_t) TIFFhowmany(rowsize, 8));
 }
 
 /*
@@ -159,7 +158,8 @@ TIFFVTileSize(TIFF* tif, uint32 nrows)
 		return ((tsize_t) 0);
 #ifdef YCBCR_SUPPORT
 	if (td->td_planarconfig == PLANARCONFIG_CONTIG &&
-	    td->td_photometric == PHOTOMETRIC_YCBCR) {
+	    td->td_photometric == PHOTOMETRIC_YCBCR &&
+	    !isUpSampled(tif)) {
 		/*
 		 * Packed YCbCr data contain one Cb+Cr for every
 		 * HorizontalSampling*VerticalSampling Y values.
@@ -169,17 +169,17 @@ TIFFVTileSize(TIFF* tif, uint32 nrows)
 		 * YCbCr data for the extended image.
 		 */
 		tsize_t w =
-		    roundup(td->td_tilewidth, td->td_ycbcrsubsampling[0]);
-		tsize_t rowsize = howmany(w*td->td_bitspersample, 8);
+		    TIFFroundup(td->td_tilewidth, td->td_ycbcrsubsampling[0]);
+		tsize_t rowsize = TIFFhowmany(w*td->td_bitspersample, 8);
 		tsize_t samplingarea =
 		    td->td_ycbcrsubsampling[0]*td->td_ycbcrsubsampling[1];
-		nrows = roundup(nrows, td->td_ycbcrsubsampling[1]);
-		/* NB: don't need howmany here 'cuz everything is rounded */
+		nrows = TIFFroundup(nrows, td->td_ycbcrsubsampling[1]);
+		/* NB: don't need TIFFhowmany here 'cuz everything is rounded */
 		tilesize = nrows*rowsize + 2*(nrows*rowsize / samplingarea);
 	} else
 #endif
 		tilesize = nrows * TIFFTileRowSize(tif);
-	return (tilesize * td->td_tiledepth);
+	return ((tsize_t)(tilesize * td->td_tiledepth));
 }
 
 /*
@@ -189,4 +189,31 @@ tsize_t
 TIFFTileSize(TIFF* tif)
 {
 	return (TIFFVTileSize(tif, tif->tif_dir.td_tilelength));
+}
+
+/*
+ * Compute a default tile size based on the image
+ * characteristics and a requested value.  If a
+ * request is <1 then we choose a size according
+ * to certain heuristics.
+ */
+void
+TIFFDefaultTileSize(TIFF* tif, uint32* tw, uint32* th)
+{
+	(*tif->tif_deftilesize)(tif, tw, th);
+}
+
+void
+_TIFFDefaultTileSize(TIFF* tif, uint32* tw, uint32* th)
+{
+	(void) tif;
+	if (*(int32*) tw < 1)
+		*tw = 256;
+	if (*(int32*) th < 1)
+		*th = 256;
+	/* roundup to a multiple of 16 per the spec */
+	if (*tw & 0xf)
+		*tw = TIFFroundup(*tw, 16);
+	if (*th & 0xf)
+		*th = TIFFroundup(*th, 16);
 }

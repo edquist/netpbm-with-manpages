@@ -1,10 +1,8 @@
-#ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_aux.c,v 1.21 93/08/26 14:19:50 sam Exp $";
-#endif
+/* $Header: /cvsroot/osrs/libtiff/libtiff/tif_aux.c,v 1.1.1.1 1999/07/27 21:50:27 mike Exp $ */
 
 /*
- * Copyright (c) 1991, 1992 Sam Leffler
- * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
+ * Copyright (c) 1991-1997 Sam Leffler
+ * Copyright (c) 1991-1997 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -44,13 +42,15 @@ TIFFDefaultTransferFunction(TIFFDirectory* td)
 
 	tf[0] = (uint16 *)_TIFFmalloc(n * sizeof (uint16));
 	tf[0][0] = 0;
-	for (i = 1; i < n; i++)
-		tf[0][i] = (uint16)floor(65535.*pow(i/(n-1.), 2.2) + .5);
+	for (i = 1; i < n; i++) {
+		double t = (double)i/((double) n-1.);
+		tf[0][i] = (uint16)floor(65535.*pow(t, 2.2) + .5);
+	}
 	if (td->td_samplesperpixel - td->td_extrasamples > 1) {
 		tf[1] = (uint16 *)_TIFFmalloc(n * sizeof (uint16));
-		memcpy(tf[1], tf[0], n * sizeof (uint16));
+		_TIFFmemcpy(tf[1], tf[0], n * sizeof (uint16));
 		tf[2] = (uint16 *)_TIFFmalloc(n * sizeof (uint16));
-		memcpy(tf[2], tf[0], n * sizeof (uint16));
+		_TIFFmemcpy(tf[2], tf[0], n * sizeof (uint16));
 	}
 }
 
@@ -62,7 +62,7 @@ TIFFDefaultRefBlackWhite(TIFFDirectory* td)
 	td->td_refblackwhite = (float *)_TIFFmalloc(6*sizeof (float));
 	for (i = 0; i < 3; i++) {
 	    td->td_refblackwhite[2*i+0] = 0;
-	    td->td_refblackwhite[2*i+1] = 1L<<td->td_bitspersample;
+	    td->td_refblackwhite[2*i+1] = (float)((1L<<td->td_bitspersample)-1L);
 	}
 }
 #endif
@@ -75,6 +75,7 @@ TIFFDefaultRefBlackWhite(TIFFDirectory* td)
  *	explcit values so that defaults exist only one
  *	place in the library -- in TIFFDefaultDirectory.
  */
+int
 TIFFVGetFieldDefaulted(TIFF* tif, ttag_t tag, va_list ap)
 {
 	TIFFDirectory *td = &tif->tif_dir;
@@ -83,7 +84,7 @@ TIFFVGetFieldDefaulted(TIFF* tif, ttag_t tag, va_list ap)
 		return (1);
 	switch (tag) {
 	case TIFFTAG_SUBFILETYPE:
-		*va_arg(ap, uint16 *) = td->td_subfiletype;
+		*va_arg(ap, uint32 *) = td->td_subfiletype;
 		return (1);
 	case TIFFTAG_BITSPERSAMPLE:
 		*va_arg(ap, uint16 *) = td->td_bitspersample;
@@ -112,14 +113,8 @@ TIFFVGetFieldDefaulted(TIFF* tif, ttag_t tag, va_list ap)
 	case TIFFTAG_PLANARCONFIG:
 		*va_arg(ap, uint16 *) = td->td_planarconfig;
 		return (1);
-	case TIFFTAG_GROUP4OPTIONS:
-		*va_arg(ap, uint32 *) = td->td_group4options;
-		return (1);
 	case TIFFTAG_RESOLUTIONUNIT:
 		*va_arg(ap, uint16 *) = td->td_resolutionunit;
-		return (1);
-	case TIFFTAG_PREDICTOR:
-		*va_arg(ap, uint16 *) = td->td_predictor;
 		return (1);
 #ifdef CMYK_SUPPORT
 	case TIFFTAG_DOTRANGE:
@@ -128,6 +123,9 @@ TIFFVGetFieldDefaulted(TIFF* tif, ttag_t tag, va_list ap)
 		return (1);
 	case TIFFTAG_INKSET:
 		*va_arg(ap, uint16 *) = td->td_inkset;
+		return (1);
+	case TIFFTAG_NUMBEROFINKS:
+		*va_arg(ap, uint16 *) = td->td_ninks;
 		return (1);
 #endif
 	case TIFFTAG_EXTRASAMPLES:
@@ -146,7 +144,7 @@ TIFFVGetFieldDefaulted(TIFF* tif, ttag_t tag, va_list ap)
 		*va_arg(ap, uint16 *) = td->td_sampleformat-1;
 		return (1);
 	case TIFFTAG_IMAGEDEPTH:
-		*va_arg(ap, uint16 *) = td->td_imagedepth;
+		*va_arg(ap, uint32 *) = td->td_imagedepth;
 		return (1);
 #ifdef YCBCR_SUPPORT
 	case TIFFTAG_YCBCRCOEFFICIENTS:
@@ -154,9 +152,9 @@ TIFFVGetFieldDefaulted(TIFF* tif, ttag_t tag, va_list ap)
 			td->td_ycbcrcoeffs = (float *)
 			    _TIFFmalloc(3*sizeof (float));
 			/* defaults are from CCIR Recommendation 601-1 */
-			td->td_ycbcrcoeffs[0] = .299;
-			td->td_ycbcrcoeffs[1] = .587;
-			td->td_ycbcrcoeffs[2] = .114;
+			td->td_ycbcrcoeffs[0] = 0.299f;
+			td->td_ycbcrcoeffs[1] = 0.587f;
+			td->td_ycbcrcoeffs[2] = 0.114f;
 		}
 		*va_arg(ap, float **) = td->td_ycbcrcoeffs;
 		return (1);
@@ -192,6 +190,7 @@ TIFFVGetFieldDefaulted(TIFF* tif, ttag_t tag, va_list ap)
  * Like TIFFGetField, but return any default
  * value if the tag is not present in the directory.
  */
+int
 TIFFGetFieldDefaulted(TIFF* tif, ttag_t tag, ...)
 {
 	int ok;

@@ -10,9 +10,23 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "ppm.h"
 #include "xim.h"
+#include "shhopt.h"
 
+struct cmdline_info {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *input_filename;
+    char *alpha_filename;
+    int alpha_stdout;
+} cmdline;
+
+
+static void
+parse_command_line(int argc, char ** argv, struct cmdline_info *cmdline_p);
 static int ReadXim ARGS(( FILE *in_fp, XimImage *xim ));
 static int ReadXimHeader ARGS(( FILE *in_fp, XimImage *header ));
 static int ReadXimImage ARGS(( FILE *in_fp, XimImage *xim ));
@@ -23,29 +37,40 @@ main( argc, argv )
     int argc;
     char *argv[];
     {
-    FILE *ifp;
+    FILE *ifp, *imageout_file, *alpha_file;
     XimImage xim;
     pixel *pixelrow, colormap[256];
+    gray *alpharow;
+       /* The alpha channel of the row we're currently converting, in pgm fmt*/
     register pixel *pP;
-    int argn, rows, cols, row, mapped;
+    gray *aP;
+    int rows, cols, row, mapped;
     register int col;
     pixval maxval;
 
 
     ppm_init( &argc, argv );
 
-    argn = 1;
+    parse_command_line(argc, argv, &cmdline);
 
-    if ( argn < argc )
-	{
-	ifp = pm_openr( argv[argn] );
-	++argn;
-	}
+    if ( cmdline.input_filename != NULL ) 
+        ifp = pm_openr( cmdline.input_filename );
     else
-	ifp = stdin;
+        ifp = stdin;
 
-    if ( argn != argc )
-	pm_usage( "[ximfile]" );
+    if (cmdline.alpha_stdout)
+        alpha_file = stdout;
+    else if (cmdline.alpha_filename == NULL) 
+        alpha_file = NULL;
+    else {
+        alpha_file = pm_openw(cmdline.alpha_filename);
+    }
+
+    if (cmdline.alpha_stdout) 
+        imageout_file = NULL;
+    else
+        imageout_file = stdout;
+
 
     if ( ! ReadXim( ifp, &xim ) )
 	pm_error( "can't read Xim file" );
@@ -65,7 +90,7 @@ main( argc, argv )
 	    /* Should be colormap[xim.colors[i].pixel], but Xim is broken. */
 	    }
 	}
-    else if ( xim.nchannels == 3 )
+    else if ( xim.nchannels == 3 || xim.nchannels == 4 )
 	{
 	mapped = 0;
 	maxval = pm_bitstomaxval( xim.bits_channel );
@@ -75,8 +100,13 @@ main( argc, argv )
 	    "unknown Xim file type, nchannels == %d, bits_channel == %d",
 	    xim.nchannels, xim.bits_channel );
 
-    ppm_writeppminit( stdout, cols, rows, maxval, 0 );
+    if (imageout_file) 
+        ppm_writeppminit( imageout_file, cols, rows, maxval, 0 );
+    if (alpha_file)
+        pgm_writepgminit( alpha_file, cols, rows, maxval, 0 );
+
     pixelrow = ppm_allocrow( cols );
+    alpharow = pgm_allocrow( cols );
 
     for ( row = 0; row < rows; ++row )
 	{
@@ -86,26 +116,38 @@ main( argc, argv )
 
 	    for ( col = 0, pP = pixelrow,
 		      xbp = xim.data + row * xim.bytes_per_line;
-		  col < cols;
-		  ++col, ++pP, ++xbp )
-		*pP = colormap[*xbp];
+              col < cols;
+              ++col, ++pP, ++xbp )
+            *pP = colormap[*xbp];
+            *aP = 0;
 	    }
 	else
 	    {
 	    register byte *xrbp, *xgbp, *xbbp;
 
-	    for ( col = 0, pP = pixelrow,
+	    for ( col = 0, pP = pixelrow, aP = alpharow,
 		      xrbp = xim.data + row * xim.bytes_per_line,
 		      xgbp = xim.grn_data + row * xim.bytes_per_line,
 		      xbbp = xim.blu_data + row * xim.bytes_per_line;
-		  col < cols;
-		  ++col, ++pP, ++xrbp, ++xgbp, ++xbbp )
-		PPM_ASSIGN( *pP, *xrbp, *xgbp, *xbbp );
+              col < cols;
+              ++col, ++pP, ++xrbp, ++xgbp, ++xbbp ) {
+            PPM_ASSIGN( *pP, *xrbp, *xgbp, *xbbp );
+            if (xim.nchannels > 3)
+                *aP = *(xim.other + row * xim.bytes_per_line + col);
+            else 
+                *aP = 0;
+        }
 	    }
-	ppm_writeppmrow( stdout, pixelrow, cols, maxval, 0 );
+    if (imageout_file) 
+        ppm_writeppmrow( imageout_file, pixelrow, cols, maxval, 0 );
+    if (alpha_file)
+        pgm_writepgmrow( alpha_file, alpharow, cols, maxval, 0 );
 	}
     pm_close( ifp );
-    pm_close( stdout );
+    if (imageout_file)
+        pm_close( imageout_file );
+    if (alpha_file)
+        pm_close( alpha_file );
     exit( 0 );
     }
 
@@ -229,10 +271,10 @@ ReadXimHeader(in_fp, header)
         header->bits_channel = 8;
     }
     if ((int)header->bytes_per_line == 0)
-        if (header->bits_channel == 1 && header->nchannels == 1)
-            header->bytes_per_line = (header->width + 7) / 8;
-        else
-            header->bytes_per_line = header->width;
+        header->bytes_per_line = 
+            (header->bits_channel == 1 && header->nchannels == 1) ?
+                (header->width + 7) / 8 :
+                header->width;
     header->datasize =(unsigned int)header->bytes_per_line * header->height;
     if (header->nchannels == 3 && header->bits_channel == 8)
         header->ncolors = 0;
@@ -298,7 +340,11 @@ ReadXimImage(in_fp, xim)
         if (!ReadImageChannel(in_fp, xim->blu_data, &xim->datasize, 0))
             return(0);
     }
-    if (xim->alpha_flag) {
+    if (xim->nchannels > 3) {
+        /* In theory, this can be any fourth channel, but the only one we
+           know about is an Alpha channel, so we'll call it that, even
+           though we process it generically.
+           */
         if ((xim->other = (byte *)malloc(xim->datasize)) == NULL) {
             pm_message("ReadXimImage: can't malloc alpha data" );
             return(0);
@@ -355,4 +401,44 @@ FILE *infp;
         *bufsize = j;
     }
     return(1);
+}
+
+
+
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p) {
+/*----------------------------------------------------------------------------
+   Note that many of the strings that this function returns in the
+   *cmdline_p structure are actually in the supplied argv array.  And
+   sometimes, one of these strings is actually just a suffix of an entry
+   in argv!
+-----------------------------------------------------------------------------*/
+    optStruct *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions on how to parse our options.
+         */
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENTRY(0,   "alphaout",   OPT_STRING, &cmdline_p->alpha_filename, 0);
+
+    /* Set the defaults */
+    cmdline_p->alpha_filename = NULL;
+
+    pm_optParseOptions(&argc, argv, option_def, 0);
+        /* Uses and sets argc, argv, and all of *cmdline_p. */
+
+    if (argc - 1 == 0)
+        cmdline_p->input_filename = NULL;  /* he wants stdin */
+    else if (argc - 1 == 1)
+        cmdline_p->input_filename = strdup(argv[1]);
+    else 
+        pm_error("Too many arguments.  The only argument accepted\n"
+                 "is the input file specificaton");
+
+    if (cmdline_p->alpha_filename && 
+        strcmp(cmdline_p->alpha_filename, "-") == 0 )
+        cmdline_p->alpha_stdout = 1;
+    else 
+        cmdline_p->alpha_stdout = 0;
 }

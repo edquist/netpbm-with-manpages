@@ -11,7 +11,7 @@
 */
 
 #include <stdio.h>
-#include "pbm.h"
+#include <string.h>
 
 int
 main( argc, argv )

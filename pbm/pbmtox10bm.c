@@ -10,6 +10,7 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "pbm.h"
 
 int

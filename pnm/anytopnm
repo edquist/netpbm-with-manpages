@@ -20,7 +20,10 @@ origfile="$1"
 file="$origfile"
 tmpfiles=""
 
-while true ; do
+# There used to be "while true" loop here that caused the file to be copied
+# out repeatedly forever.  I am baffled as to what this loop was meant to do.
+# I removed it so the program just outputs one copy of the image.
+# -Bryan 2000.04.13
 
     filetype=`file "$file"`
 
@@ -81,6 +84,15 @@ while true ; do
 	ybmtopbm "$file"
 	break
 	;;
+
+        *JPEG* | *JFIF* )
+        jpegtopnm "$file"
+        ;;
+
+        *PNG* )
+        pngtopnm "$file"
+        break
+        ;;
 
 	* )
 	# Can't figure out the file type from the magic number,
@@ -168,6 +180,13 @@ while true ; do
 	    *.ybm | *.ybm.* | *.face | *.face.* )
 	    ybmtopbm "$file"
 	    ;;
+            *.JPEG | *.jpeg | *.jpg | *.JPG )
+            jpegtopnm "$file"
+            ;;
+            *.png | *.PNG )
+            pngtopnm "$file"
+            break
+            ;;
 	    * )
 	    echo "$0: unknown file type" 1>&2
 	    exit 1
@@ -178,8 +197,6 @@ while true ; do
 	;;
 
     esac
-
-done
 
 if [ "$tmpfiles" ] ; then
     rm -f $tmpfiles

@@ -11,11 +11,15 @@
 */
 
 #include <stdio.h>
+#include <string.h>
 #include "pbm.h"
 
-int process_atk_byte ARGS((int *pcurcount, unsigned char *pcurbyte, FILE *file,
-                      unsigned char newbyte, int eolflag));
-int write_atk_bytes ARGS((FILE *file, unsigned char curbyte, unsigned int curcount));
+static void
+process_atk_byte ARGS((int *pcurcount, unsigned char *pcurbyte, 
+                  FILE *file, unsigned char newbyte, int eolflag));
+static void
+write_atk_bytes ARGS((FILE *file, unsigned char curbyte, 
+                      unsigned int curcount));
 #define DEFAULTSCALE (1<<16)
 #define RASTERVERSION 2
 #define TRUE		1
@@ -32,9 +36,8 @@ main( argc, argv )
     int rows, cols, format, padright, row;
     register int col;
     char name[100], *cp;
-    static char hexchar[] = "0123456789abcdef";
     unsigned char curbyte, newbyte;
-    int curcount, gather, line;
+    int curcount, gather;
 
 
     pbm_init ( &argc, argv );
@@ -65,11 +68,11 @@ main( argc, argv )
     padright = ( ( cols + 15 ) / 16 ) * 16 - cols;
 
     printf ("\\begindata{raster,%d}\n", 1);
-    printf ("%ld %ld %ld %ld ", RASTERVERSION, 
+    printf ("%d %d %d %d ", RASTERVERSION, 
 	     0, DEFAULTSCALE, DEFAULTSCALE);
-    printf ("%ld %ld %ld %ld\n",
+    printf ("%d %d %d %d\n",
 	     0, 0, cols, rows);	/* subraster */
-    printf ("bits %ld %ld %ld\n", 1, cols, rows);
+    printf ("bits %d %d %d\n", 1, cols, rows);
 
     for ( row = 0; row < rows; row++ )
 	{
@@ -107,11 +110,10 @@ main( argc, argv )
     exit( 0 );
   }
 
-write_atk_bytes (file, curbyte, curcount)
-     FILE *file;
-     unsigned char curbyte;
-     unsigned int curcount;
-{
+
+static void
+write_atk_bytes (FILE *file, unsigned char curbyte, unsigned int curcount) {
+
     /* codes for data stream */
 #define WHITEZERO	'f'
 #define WHITETWENTY	'z'
@@ -157,13 +159,12 @@ hex representation */
   }
 }
 
-process_atk_byte (pcurcount, pcurbyte, file, newbyte, eolflag)
-int *pcurcount;
-unsigned char *pcurbyte;
-FILE *file;
-unsigned char newbyte;
-int eolflag;
-{
+
+
+static void
+process_atk_byte (int *pcurcount, unsigned char *pcurbyte, 
+                  FILE *file, unsigned char newbyte, int eolflag) {
+
     int curcount = *pcurcount;
     unsigned char curbyte = *pcurbyte;
 

@@ -237,7 +237,7 @@ char *argv[];
 	    continue;
 	}
 	for (cmd = 0, c = 0; c < cols; c += 8, cmd++) 
-	    for (i = 0; i < 8 & c + i < cols; i++) {
+	    for (i = 0; i < 8 && c + i < cols; i++) {
 		for (p = 0; p < planes; p++) 
 		    if (mode == 0 && cmd >= imlen[r * planes + p])
 			bf[p] = 0;

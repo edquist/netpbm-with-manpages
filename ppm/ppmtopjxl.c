@@ -201,7 +201,6 @@ main(argc, argv)
    int colours, pclindex;
    colorhist_vector chv;
    colorhash_table cht;
-   char *pm_progname = argv[0];
    
    ppm_init( &argc, argv );
 
@@ -349,7 +348,7 @@ main(argc, argv)
 	 printf("%dv", ysize);
    }
    if (gamma_val != 0)
-      printf("%.3lfi", gamma_val);                    /* gamma correction */
+      printf("%.3fi", gamma_val);                    /* gamma correction */
    if (dark)
       printf("%dk", dark);              /* scaling algorithms */
    printf("%dJ", render);               /* rendering algorithm */

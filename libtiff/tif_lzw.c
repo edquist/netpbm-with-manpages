@@ -1,10 +1,8 @@
-#ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_lzw.c,v 1.49 93/08/26 14:25:12 sam Exp $";
-#endif
+/* $Header: /cvsroot/osrs/libtiff/libtiff/tif_lzw.c,v 1.5 1999/12/20 23:46:11 mwelles Exp $ */
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
- * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
+ * Copyright (c) 1988-1997 Sam Leffler
+ * Copyright (c) 1991-1997 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -26,6 +24,8 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_lzw.c,v 1.4
  * OF THIS SOFTWARE.
  */
 
+#include "tiffiop.h"
+#ifdef LZW_SUPPORT
 /*
  * TIFF Library.
  * Rev 5.0 Lempel-Ziv & Welch Compression Support
@@ -36,7 +36,8 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_lzw.c,v 1.4
  *
  * The original Berkeley copyright notice appears below in its entirety.
  */
-#include "tiffiop.h"
+#include "tif_predict.h"
+
 #include <assert.h>
 #include <stdio.h>
 
@@ -62,7 +63,7 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_lzw.c,v 1.4
  */
 #define	LZW_CHECKEOS		/* include checks for strips w/o EOI code */
 
-#define MAXCODE(n)	((1<<(n))-1)
+#define MAXCODE(n)	((1L<<(n))-1)
 /*
  * The TIFF spec specifies that encoded bit
  * strings range from 9 to 12 bits.
@@ -74,35 +75,30 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_lzw.c,v 1.4
 #define	CODE_EOI	257		/* end-of-information code */
 #define CODE_FIRST	258		/* first free code entry */
 #define	CODE_MAX	MAXCODE(BITS_MAX)
-#define	HSIZE		9001		/* 91% occupancy */
+#define	HSIZE		9001L		/* 91% occupancy */
 #define	HSHIFT		(13-8)
 #ifdef LZW_COMPAT
 /* NB: +1024 is for compatibility with old files */
-#define	CSIZE		(MAXCODE(BITS_MAX)+1024)
+#define	CSIZE		(MAXCODE(BITS_MAX)+1024L)
 #else
-#define	CSIZE		(MAXCODE(BITS_MAX)+1)
+#define	CSIZE		(MAXCODE(BITS_MAX)+1L)
 #endif
 
-typedef	void (*predictorFunc)(char* data, u_long nbytes, int stride);
-
 /*
- * State block for each open TIFF
- * file using LZW compression/decompression.
+ * State block for each open TIFF file using LZW
+ * compression/decompression.  Note that the predictor
+ * state block must be first in this data structure.
  */
 typedef	struct {
-	predictorFunc hordiff;		/* horizontal differencing method */
-	u_long	rowsize;		/* width of tile/strip/row */
-	u_short	stride;			/* horizontal diferencing stride */
-	u_short	nbits;			/* # of bits/code */
-	u_short	maxcode;		/* maximum code for lzw_nbits */
-	u_short	free_ent;		/* next free entry in hash table */
-	long	nextdata;		/* next bits of i/o */
-	long	nextbits;		/* # of valid bits in lzw_nextdata */
-} LZWState;
+	TIFFPredictorState predict;	/* predictor super class */
 
-#define	lzw_hordiff	base.hordiff
-#define	lzw_rowsize	base.rowsize
-#define	lzw_stride	base.stride
+	u_short		nbits;		/* # of bits/code */
+	u_short		maxcode;	/* maximum code for lzw_nbits */
+	u_short		free_ent;	/* next free entry in hash table */
+	long		nextdata;	/* next bits of i/o */
+	long		nextbits;	/* # of valid bits in lzw_nextdata */
+} LZWBaseState;
+
 #define	lzw_nbits	base.nbits
 #define	lzw_maxcode	base.maxcode
 #define	lzw_free_ent	base.free_ent
@@ -122,30 +118,31 @@ typedef struct code_ent {
 typedef	int (*decodeFunc)(TIFF*, tidata_t, tsize_t, tsample_t);
 
 typedef struct {
-	LZWState base;
+	LZWBaseState base;
 	long	dec_nbitsmask;		/* lzw_nbits 1 bits, right adjusted */
 	long	dec_restart;		/* restart count */
 #ifdef LZW_CHECKEOS
 	long	dec_bitsleft;		/* available bits in raw data */
 #endif
 	decodeFunc dec_decode;		/* regular or backwards compatible */
-	code_t	*dec_codep;		/* current recognized code */
-	code_t	*dec_oldcodep;		/* previously recognized code */
-	code_t	*dec_free_entp;		/* next free entry */
-	code_t	*dec_maxcodep;		/* max available entry */
-	code_t	dec_codetab[CSIZE];
+	code_t*	dec_codep;		/* current recognized code */
+	code_t*	dec_oldcodep;		/* previously recognized code */
+	code_t*	dec_free_entp;		/* next free entry */
+	code_t*	dec_maxcodep;		/* max available entry */
+	code_t*	dec_codetab;		/* kept separate for small machines */
 } LZWDecodeState;
 
 /*
  * Encoding-specific state.
  */
+typedef uint16 hcode_t;			/* codes fit in 16 bits */
 typedef struct {
 	long	hash;
-	long	code;
+	hcode_t	code;
 } hash_t;
 
 typedef struct {
-	LZWState base;
+	LZWBaseState base;
 	int	enc_oldcode;		/* last code encountered */
 	long	enc_checkpoint;		/* point at which to clear table */
 #define CHECK_GAP	10000		/* enc_ratio check interval */
@@ -153,63 +150,18 @@ typedef struct {
 	long	enc_incount;		/* (input) data bytes encoded */
 	long	enc_outcount;		/* encoded (output) bytes */
 	tidata_t enc_rawlimit;		/* bound on tif_rawdata buffer */
-	hash_t	enc_hashtab[HSIZE];
+	hash_t*	enc_hashtab;		/* kept separate for small machines */
 } LZWEncodeState;
 
-static	int LZWEncodePredRow(TIFF*, tidata_t, tsize_t, tsample_t);
-static	int LZWEncodePredTile(TIFF*, tidata_t, tsize_t, tsample_t);
+#define	LZWState(tif)		((LZWBaseState*) (tif)->tif_data)
+#define	DecoderState(tif)	((LZWDecodeState*) LZWState(tif))
+#define	EncoderState(tif)	((LZWEncodeState*) LZWState(tif))
+
 static	int LZWDecode(TIFF*, tidata_t, tsize_t, tsample_t);
 #ifdef LZW_COMPAT
 static	int LZWDecodeCompat(TIFF*, tidata_t, tsize_t, tsample_t);
 #endif
-static	int LZWDecodePredRow(TIFF*, tidata_t, tsize_t, tsample_t);
-static	int LZWDecodePredTile(TIFF*, tidata_t, tsize_t, tsample_t);
 static	void cl_hash(LZWEncodeState*);
-
-static int
-LZWCheckPredictor(TIFF* tif,
-    LZWState* sp, predictorFunc pred8bit, predictorFunc pred16bit)
-{
-	TIFFDirectory *td = &tif->tif_dir;
-
-	sp->hordiff = NULL;
-	switch (td->td_predictor) {
-	case 1:
-		break;
-	case 2:
-		sp->stride = (td->td_planarconfig == PLANARCONFIG_CONTIG ?
-		    td->td_samplesperpixel : 1);
-		switch (td->td_bitspersample) {
-		case 8:
-			sp->hordiff = pred8bit;
-			break;
-		case 16:
-			sp->hordiff = pred16bit;
-			break;
-		default:
-			TIFFError(tif->tif_name,
-    "Horizontal differencing \"Predictor\" not supported with %d-bit samples",
-			    td->td_bitspersample);
-			return (0);
-		}
-		break;
-	default:
-		TIFFError(tif->tif_name, "\"Predictor\" value %d not supported",
-		    td->td_predictor);
-		return (0);
-	}
-	if (sp->hordiff != NULL) {
-		/*
-		 * Calculate the scanline/tile-width size in bytes.
-		 */
-		if (isTiled(tif))
-			sp->rowsize = TIFFTileRowSize(tif);
-		else
-			sp->rowsize = TIFFScanlineSize(tif);
-	} else
-		sp->rowsize = 0;
-	return (1);
-}
 
 /*
  * LZW Decoder.
@@ -220,186 +172,85 @@ LZWCheckPredictor(TIFF* tif,
  * This check shouldn't be necessary because each
  * strip is suppose to be terminated with CODE_EOI.
  */
-#define	NextCode(tif, sp, bp, code, get) {				\
-	if ((sp)->dec_bitsleft < nbits) {				\
-		TIFFWarning(tif->tif_name,				\
+#define	NextCode(_tif, _sp, _bp, _code, _get) {				\
+	if ((_sp)->dec_bitsleft < nbits) {				\
+		TIFFWarning(_tif->tif_name,				\
 		    "LZWDecode: Strip %d not terminated with EOI code", \
-		    tif->tif_curstrip);					\
-		code = CODE_EOI;					\
+		    _tif->tif_curstrip);				\
+		_code = CODE_EOI;					\
 	} else {							\
-		get(sp, bp, code);					\
-		(sp)->dec_bitsleft -= nbits;				\
+		_get(_sp,_bp,_code);					\
+		(_sp)->dec_bitsleft -= nbits;				\
 	}								\
 }
 #else
 #define	NextCode(tif, sp, bp, code, get) get(sp, bp, code)
 #endif
 
-#define REPEAT4(n, op)		\
-    switch (n) {		\
-    default: { int i; for (i = n-4; i > 0; i--) { op; } } \
-    case 4:  op;		\
-    case 3:  op;		\
-    case 2:  op;		\
-    case 1:  op;		\
-    case 0:  ;			\
-    }
-#define XREPEAT4(n, op)		\
-    switch (n) {		\
-    default: { int i; for (i = n-4; i > 0; i--) { op; } } \
-    case 2:  op;		\
-    case 1:  op;		\
-    case 0:  ;			\
-    }
-
-static void
-horAcc8(register char* cp, register u_long cc, register int stride)
+static int
+LZWSetupDecode(TIFF* tif)
 {
-	if (cc > stride) {
-		cc -= stride;
+	LZWDecodeState* sp = DecoderState(tif);
+	static const char module[] = " LZWSetupDecode";
+	int code;
+
+	assert(sp != NULL);
+	if (sp->dec_codetab == NULL) {
+		sp->dec_codetab = (code_t*)_TIFFmalloc(CSIZE*sizeof (code_t));
+		if (sp->dec_codetab == NULL) {
+			TIFFError(module, "No space for LZW code table");
+			return (0);
+		}
 		/*
-		 * Pipeline the most common cases.
+		 * Pre-load the table.
 		 */
-		if (stride == 3)  {
-			u_int cr = cp[0];
-			u_int cg = cp[1];
-			u_int cb = cp[2];
-			do {
-				cc -= 3, cp += 3;
-				cp[0] = (cr += cp[0]);
-				cp[1] = (cg += cp[1]);
-				cp[2] = (cb += cp[2]);
-			} while ((long)cc > 0);
-		} else if (stride == 4)  {
-			u_int cr = cp[0];
-			u_int cg = cp[1];
-			u_int cb = cp[2];
-			u_int ca = cp[3];
-			do {
-				cc -= 4, cp += 4;
-				cp[0] = (cr += cp[0]);
-				cp[1] = (cg += cp[1]);
-				cp[2] = (cb += cp[2]);
-				cp[3] = (ca += cp[3]);
-			} while ((long)cc > 0);
-		} else  {
-			do {
-				XREPEAT4(stride, cp[stride] += *cp; cp++)
-				cc -= stride;
-			} while ((long)cc > 0);
+		for (code = 255; code >= 0; code--) {
+			sp->dec_codetab[code].value = code;
+			sp->dec_codetab[code].firstchar = code;
+			sp->dec_codetab[code].length = 1;
+			sp->dec_codetab[code].next = NULL;
 		}
 	}
-}
-
-static void
-swabHorAcc16(char* cp, u_long cc, register int stride)
-{
-	register uint16* wp = (uint16 *)cp;
-	register u_long wc = cc / 2;
-
-	if (wc > stride) {
-		TIFFSwabArrayOfShort(wp, wc);
-		wc -= stride;
-		do {
-			REPEAT4(stride, wp[stride] += wp[0]; wp++)
-			wc -= stride;
-		} while (wc > 0);
-	}
-}
-
-static void
-horAcc16(char* cp, u_long cc, register int stride)
-{
-	register uint16* wp = (uint16 *)cp;
-	register u_long wc = cc / 2;
-
-	if (wc > stride) {
-		wc -= stride;
-		do {
-			REPEAT4(stride, wp[stride] += wp[0]; wp++)
-			wc -= stride;
-		} while (wc > 0);
-	}
+	return (1);
 }
 
 /*
  * Setup state for decoding a strip.
  */
 static int
-LZWPreDecode(TIFF* tif)
+LZWPreDecode(TIFF* tif, tsample_t s)
 {
-	register LZWDecodeState *sp = (LZWDecodeState *)tif->tif_data;
+	LZWDecodeState *sp = DecoderState(tif);
 
-	if (sp == NULL) {
-		tif->tif_data = _TIFFmalloc(sizeof (LZWDecodeState));
-		if (tif->tif_data == NULL) {
-			TIFFError("LZWPreDecode",
-			    "No space for LZW state block");
-			return (0);
-		}
-		sp = (LZWDecodeState *)tif->tif_data;
-		sp->dec_decode = NULL;
-		if (!LZWCheckPredictor(tif, &sp->base, horAcc8, horAcc16))
-			return (0);
-		if (sp->lzw_hordiff) {
-			/*
-			 * Override default decoding method with
-			 * one that does the predictor stuff.
-			 */
-			tif->tif_decoderow = LZWDecodePredRow;
-			tif->tif_decodestrip = LZWDecodePredTile;
-			tif->tif_decodetile = LZWDecodePredTile;
-			/*
-			 * If the data is horizontally differenced
-			 * 16-bit data that requires byte-swapping,
-			 * then it must be byte swapped before the
-			 * accumulation step.  We do this with a
-			 * special-purpose routine and override the
-			 * normal post decoding logic that the library
-			 * setup when the directory was read.
-			 */
-			if (tif->tif_flags&TIFF_SWAB) {
-				if (sp->lzw_hordiff == horAcc16) {
-					sp->lzw_hordiff = swabHorAcc16;
-					tif->tif_postdecode = TIFFNoPostDecode;
-				} /* else handle 32-bit case... */
-			}
-		}
-		/*
-		 * Pre-load the table.
-		 */
-		{ int code;
-		  for (code = 255; code >= 0; code--) {
-			sp->dec_codetab[code].value = code;
-			sp->dec_codetab[code].firstchar = code;
-			sp->dec_codetab[code].length = 1;
-			sp->dec_codetab[code].next = NULL;
-		  }
-		}
-	}
+	(void) s;
+	assert(sp != NULL);
 	/*
 	 * Check for old bit-reversed codes.
 	 */
 	if (tif->tif_rawdata[0] == 0 && (tif->tif_rawdata[1] & 0x1)) {
 #ifdef LZW_COMPAT
 		if (!sp->dec_decode) {
-			if (sp->lzw_hordiff == NULL) {
-				/*
-				 * Override default decoding methods with
-				 * ones that deal with the old coding.
-				 * Otherwise the predictor versions set
-				 * above will call the compatibility routines
-				 * through the dec_decode method.
-				 */
-				tif->tif_decoderow = LZWDecodeCompat;
-				tif->tif_decodestrip = LZWDecodeCompat;
-				tif->tif_decodetile = LZWDecodeCompat;
-			}
 			TIFFWarning(tif->tif_name,
 			    "Old-style LZW codes, convert file");
+			/*
+			 * Override default decoding methods with
+			 * ones that deal with the old coding.
+			 * Otherwise the predictor versions set
+			 * above will call the compatibility routines
+			 * through the dec_decode method.
+			 */
+			tif->tif_decoderow = LZWDecodeCompat;
+			tif->tif_decodestrip = LZWDecodeCompat;
+			tif->tif_decodetile = LZWDecodeCompat;
+			/*
+			 * If doing horizontal differencing, must
+			 * re-setup the predictor logic since we
+			 * switched the basic decoder methods...
+			 */
+			(*tif->tif_setupdecode)(tif);
+			sp->dec_decode = LZWDecodeCompat;
 		}
 		sp->lzw_maxcode = MAXCODE(BITS_MIN);
-		sp->dec_decode = LZWDecodeCompat;
 #else /* !LZW_COMPAT */
 		if (!sp->dec_decode) {
 			TIFFError(tif->tif_name,
@@ -419,9 +270,17 @@ LZWPreDecode(TIFF* tif)
 	sp->dec_restart = 0;
 	sp->dec_nbitsmask = MAXCODE(BITS_MIN);
 #ifdef LZW_CHECKEOS
-	sp->dec_bitsleft = tif->tif_rawdatasize << 3;
+	sp->dec_bitsleft = tif->tif_rawcc << 3;
 #endif
 	sp->dec_free_entp = sp->dec_codetab + CODE_FIRST;
+	/*
+	 * Zero entries that are not yet filled in.  We do
+	 * this to guard against bogus input data that causes
+	 * us to index into undefined entries.  If you can
+	 * come up with a way to safely bounds-check input codes
+	 * while decoding then you can remove this operation.
+	 */
+	_TIFFmemset(sp->dec_free_entp, 0, (CSIZE-CODE_FIRST)*sizeof (code_t));
 	sp->dec_oldcodep = &sp->dec_codetab[-1];
 	sp->dec_maxcodep = &sp->dec_codetab[sp->dec_nbitsmask-1];
 	return (1);
@@ -437,7 +296,7 @@ LZWPreDecode(TIFF* tif)
 		nextdata = (nextdata<<8) | *(bp)++;		\
 		nextbits += 8;					\
 	}							\
-	code = (nextdata >> (nextbits-nbits)) & nbitsmask;	\
+	code = (hcode_t)((nextdata >> (nextbits-nbits)) & nbitsmask);	\
 	nextbits -= nbits;					\
 }
 
@@ -452,21 +311,23 @@ codeLoop(TIFF* tif)
 static int
 LZWDecode(TIFF* tif, tidata_t op0, tsize_t occ0, tsample_t s)
 {
-	LZWDecodeState *sp = (LZWDecodeState *)tif->tif_data;
+	LZWDecodeState *sp = DecoderState(tif);
 	char *op = (char*) op0;
 	long occ = (long) occ0;
 	char *tp;
 	u_char *bp;
-	int code, nbits, nextbits, len;
-	long nextdata, nbitsmask;
+	hcode_t code;
+	int len;
+	long nbits, nextbits, nextdata, nbitsmask;
 	code_t *codep, *free_entp, *maxcodep, *oldcodep;
 
+	(void) s;
 	assert(sp != NULL);
 	/*
 	 * Restart interrupted output operation.
 	 */
 	if (sp->dec_restart) {
-		int residue;
+		long residue;
 
 		codep = sp->dec_codep;
 		residue = codep->length - sp->dec_restart;
@@ -526,7 +387,7 @@ LZWDecode(TIFF* tif, tidata_t op0, tsize_t occ0, tsample_t s)
 			NextCode(tif, sp, bp, code, GetNextCode);
 			if (code == CODE_EOI)
 				break;
-			*op++ = code, occ--;
+			*op++ = (char) code, occ--;
 			oldcodep = sp->dec_codetab + code;
 			continue;
 		}
@@ -591,11 +452,11 @@ LZWDecode(TIFF* tif, tidata_t op0, tsize_t occ0, tsample_t s)
 			}
 			op += len, occ -= len;
 		} else
-			*op++ = code, occ--;
+			*op++ = (char) code, occ--;
 	}
 
 	tif->tif_rawcp = (tidata_t) bp;
-	sp->lzw_nbits = nbits;
+	sp->lzw_nbits = (u_short) nbits;
 	sp->lzw_nextdata = nextdata;
 	sp->lzw_nextbits = nextbits;
 	sp->dec_nbitsmask = nbitsmask;
@@ -617,13 +478,13 @@ LZWDecode(TIFF* tif, tidata_t op0, tsize_t occ0, tsample_t s)
  * Decode a "hunk of data" for old images.
  */
 #define	GetNextCodeCompat(sp, bp, code) {			\
-	nextdata |= *(bp)++ << nextbits;			\
+	nextdata |= (u_long) *(bp)++ << nextbits;		\
 	nextbits += 8;						\
 	if (nextbits < nbits) {					\
-		nextdata |= *(bp)++ << nextbits;		\
+		nextdata |= (u_long) *(bp)++ << nextbits;	\
 		nextbits += 8;					\
 	}							\
-	code = nextdata & nbitsmask;				\
+	code = (hcode_t)(nextdata & nbitsmask);			\
 	nextdata >>= nbits;					\
 	nextbits -= nbits;					\
 }
@@ -631,21 +492,22 @@ LZWDecode(TIFF* tif, tidata_t op0, tsize_t occ0, tsample_t s)
 static int
 LZWDecodeCompat(TIFF* tif, tidata_t op0, tsize_t occ0, tsample_t s)
 {
-	LZWDecodeState *sp = (LZWDecodeState *)tif->tif_data;
+	LZWDecodeState *sp = DecoderState(tif);
 	char *op = (char*) op0;
 	long occ = (long) occ0;
 	char *tp;
 	u_char *bp;
-	int code, nbits, nextbits;
-	long nextdata, nbitsmask;
+	int code, nbits;
+	long nextbits, nextdata, nbitsmask;
 	code_t *codep, *free_entp, *maxcodep, *oldcodep;
 
+	(void) s;
 	assert(sp != NULL);
 	/*
 	 * Restart interrupted output operation.
 	 */
 	if (sp->dec_restart) {
-		int residue;
+		long residue;
 
 		codep = sp->dec_codep;
 		residue = codep->length - sp->dec_restart;
@@ -750,7 +612,7 @@ LZWDecodeCompat(TIFF* tif, tidata_t op0, tsize_t occ0, tsample_t s)
 			tp = op;
 			do {
 				*--tp = codep->value;
-			} while (codep = codep->next);
+			} while( (codep = codep->next) != NULL);
 		} else
 			*op++ = code, occ--;
 	}
@@ -772,442 +634,69 @@ LZWDecodeCompat(TIFF* tif, tidata_t op0, tsize_t occ0, tsample_t s)
 	}
 	return (1);
 }
+static int _LZWtrue(TIFF* tif) { (void) tif; return (1); }
 #endif /* LZW_COMPAT */
 
 /*
- * Decode a scanline and apply the predictor routine.
- */
-static int
-LZWDecodePredRow(TIFF* tif, tidata_t op0, tsize_t occ0, tsample_t s)
-{
-	LZWDecodeState *sp = (LZWDecodeState *)tif->tif_data;
-
-	assert(sp != NULL);
-	assert(sp->dec_decode != NULL);
-	if ((*sp->dec_decode)(tif, op0, occ0, s)) {
-		(*sp->lzw_hordiff)((char *)op0, occ0, sp->lzw_stride);
-		return (1);
-	} else
-		return (0);
-}
-
-/*
- * Decode a tile/strip and apply the predictor routine.
- * Note that horizontal differencing must be done on a
- * row-by-row basis.  The width of a "row" has already
- * been calculated at pre-decode time according to the
- * strip/tile dimensions.
- */
-static int
-LZWDecodePredTile(TIFF* tif, tidata_t op0, tsize_t occ0, tsample_t s)
-{
-	LZWDecodeState *sp = (LZWDecodeState *)tif->tif_data;
-	u_long rowsize;
-
-	assert(sp != NULL);
-	assert(sp->dec_decode != NULL);
-	if (!(*sp->dec_decode)(tif, op0, occ0, s))
-		return (0);
-	rowsize = sp->lzw_rowsize;
-	assert(rowsize > 0);
-	while ((long)occ0 > 0) {
-		(*sp->lzw_hordiff)((char*)op0, rowsize, sp->lzw_stride);
-		occ0 -= rowsize;
-		op0 += rowsize;
-	}
-	return (1);
-}
-
-/*
  * LZW Encoding.
+ * 
+ * LZW Encoding Removed 11/22/99 due to Unisys's control of patent,
+ * and their demand for payment even from software developers. 
+ * 
  */
-
-static void
-horDiff8(register char* cp, register u_long cc, register int stride)
-{
-	if (cc > stride) {
-		cc -= stride;
-		/*
-		 * Pipeline the most common cases.
-		 */
-		if (stride == 3) {
-			int r1, g1, b1;
-			int r2 = cp[0];
-			int g2 = cp[1];
-			int b2 = cp[2];
-			do {
-				r1 = cp[3]; cp[3] = r1-r2; r2 = r1;
-				g1 = cp[4]; cp[4] = g1-g2; g2 = g1;
-				b1 = cp[5]; cp[5] = b1-b2; b2 = b1;
-				cp += 3;
-			} while ((long)(cc -= 3) > 0);
-		} else if (stride == 4) {
-			int r1, g1, b1, a1;
-			int r2 = cp[0];
-			int g2 = cp[1];
-			int b2 = cp[2];
-			int a2 = cp[3];
-			do {
-				r1 = cp[4]; cp[4] = r1-r2; r2 = r1;
-				g1 = cp[5]; cp[5] = g1-g2; g2 = g1;
-				b1 = cp[6]; cp[6] = b1-b2; b2 = b1;
-				a1 = cp[7]; cp[7] = a1-a2; a2 = a1;
-				cp += 4;
-			} while ((long)(cc -= 4) > 0);
-		} else {
-			cp += cc - 1;
-			do {
-				REPEAT4(stride, cp[stride] -= cp[0]; cp--)
-			} while ((long)(cc -= stride) > 0);
-		}
-	}
-}
-
-static void
-horDiff16(char* cp, u_long cc, register int stride)
-{
-	register int16 *wp = (int16*)cp;
-	register u_long wc = cc/2;
-
-	if (wc > stride) {
-		wc -= stride;
-		wp += wc - 1;
-		do {
-			REPEAT4(stride, wp[stride] -= wp[0]; wp--)
-			wc -= stride;
-		} while (wc > 0);
-	}
-}
-
-/*
- * Reset encoding state at the start of a strip.
- */
-static int
-LZWPreEncode(TIFF* tif)
-{
-	register LZWEncodeState *sp = (LZWEncodeState *)tif->tif_data;
-
-	if (sp == NULL) {
-		tif->tif_data = _TIFFmalloc(sizeof (LZWEncodeState));
-		if (tif->tif_data == NULL) {
-			TIFFError("LZWPreEncode",
-			    "No space for LZW state block");
-			return (0);
-		}
-		sp = (LZWEncodeState *)tif->tif_data;
-		if (!LZWCheckPredictor(tif, &sp->base, horDiff8, horDiff16))
-			return (0);
-		if (sp->lzw_hordiff != NULL) {
-			tif->tif_encoderow = LZWEncodePredRow;
-			tif->tif_encodestrip = LZWEncodePredTile;
-			tif->tif_encodetile = LZWEncodePredTile;
-		}
-	}
-	sp->lzw_nbits = BITS_MIN;
-	sp->lzw_maxcode = MAXCODE(BITS_MIN);
-	sp->lzw_free_ent = CODE_FIRST;
-	sp->lzw_nextbits = 0;
-	sp->lzw_nextdata = 0;
-	sp->enc_checkpoint = CHECK_GAP;
-	sp->enc_ratio = 0;
-	sp->enc_incount = 0;
-	sp->enc_outcount = 0;
-	/*
-	 * The 4 here insures there is space for 2 max-sized
-	 * codes in LZWEncode and LZWPostDecode.
-	 */
-	sp->enc_rawlimit = tif->tif_rawdata + tif->tif_rawdatasize-1 - 4;
-	cl_hash(sp);		/* clear hash table */
-	sp->enc_oldcode = -1;	/* generates CODE_CLEAR in LZWEncode */
-	return (1);
-}
-
-#define	CALCRATIO(sp, rat) {					\
-	if (incount > 0x007fffff) { /* NB: shift will overflow */\
-		rat = outcount >> 8;				\
-		rat = (rat == 0 ? 0x7fffffff : incount/rat);	\
-	} else							\
-		rat = (incount<<8) / outcount;			\
-}
-#define	PutNextCode(op, c) {					\
-	nextdata = (nextdata << nbits) | c;			\
-	nextbits += nbits;					\
-	*op++ = nextdata >> (nextbits-8);			\
-	nextbits -= 8;						\
-	if (nextbits >= 8) {					\
-		*op++ = nextdata >> (nextbits-8);		\
-		nextbits -= 8;					\
-	}							\
-	outcount += nbits;					\
-}
-
-/*
- * Encode a chunk of pixels.
- *
- * Uses an open addressing double hashing (no chaining) on the 
- * prefix code/next character combination.  We do a variant of
- * Knuth's algorithm D (vol. 3, sec. 6.4) along with G. Knott's
- * relatively-prime secondary probe.  Here, the modular division
- * first probe is gives way to a faster exclusive-or manipulation. 
- * Also do block compression with an adaptive reset, whereby the
- * code table is cleared when the compression ratio decreases,
- * but after the table fills.  The variable-length output codes
- * are re-sized at this point, and a CODE_CLEAR is generated
- * for the decoder. 
- */
-static int
-LZWEncode(TIFF* tif, tidata_t bp, tsize_t cc, tsample_t s)
-{
-	register LZWEncodeState *sp = (LZWEncodeState *)tif->tif_data;
-	register long fcode;
-	register hash_t *hp;
-	register int h, c, ent, disp;
-	long incount, outcount, checkpoint;
-	long nextdata, nextbits;
-	int free_ent, maxcode, nbits;
-	tidata_t op, limit;
-
-	if (sp == NULL)
-		return (0);
-	/*
-	 * Load local state.
-	 */
-	incount = sp->enc_incount;
-	outcount = sp->enc_outcount;
-	checkpoint = sp->enc_checkpoint;
-	nextdata = sp->lzw_nextdata;
-	nextbits = sp->lzw_nextbits;
-	free_ent = sp->lzw_free_ent;
-	maxcode = sp->lzw_maxcode;
-	nbits = sp->lzw_nbits;
-	op = tif->tif_rawcp;
-	limit = sp->enc_rawlimit;
-	ent = sp->enc_oldcode;
-
-	if (ent == -1 && cc > 0) {
-		/*
-		 * NB: This is safe because it can only happen
-		 *     at the start of a strip where we know there
-		 *     is space in the data buffer.
-		 */
-		PutNextCode(op, CODE_CLEAR);
-		ent = *bp++; cc--; incount++;
-	}
-	while (cc > 0) {
-		c = *bp++; cc--; incount++;
-		fcode = ((long)c << BITS_MAX) + ent;
-		h = (c << HSHIFT) ^ ent;	/* xor hashing */
-		hp = &sp->enc_hashtab[h];
-		if (hp->hash == fcode) {
-			ent = hp->code;
-			continue;
-		}
-		if (hp->hash >= 0) {
-			/*
-			 * Primary hash failed, check secondary hash.
-			 */
-			disp = HSIZE - h;
-			if (h == 0)
-				disp = 1;
-			do {
-				if ((hp -= disp) < sp->enc_hashtab)
-					hp += HSIZE;
-				if (hp->hash == fcode) {
-					ent = hp->code;
-					goto hit;
-				}
-			} while (hp->hash >= 0);
-		}
-		/*
-		 * New entry, emit code and add to table.
-		 */
-		/*
-		 * Verify there is space in the buffer for the code
-		 * and any potential Clear code that might be emitted
-		 * below.  The value of limit is setup so that there
-		 * are at least 4 bytes free--room for 2 codes.
-		 */
-		if (op > limit) {
-			tif->tif_rawcc = op - tif->tif_rawdata;
-			TIFFFlushData1(tif);
-			op = tif->tif_rawdata;
-		}
-		PutNextCode(op, ent);
-		ent = c;
-		hp->code = free_ent++;
-		hp->hash = fcode;
-		if (free_ent == CODE_MAX-1) {
-			/* table is full, emit clear code and reset */
-			cl_hash(sp);
-			sp->enc_ratio = 0;
-			incount = 0;
-			outcount = 0;
-			free_ent = CODE_FIRST;
-			PutNextCode(op, CODE_CLEAR);
-			nbits = BITS_MIN;
-			maxcode = MAXCODE(BITS_MIN);
-		} else {
-			/*
-			 * If the next entry is going to be too big for
-			 * the code size, then increase it, if possible.
-			 */
-			if (free_ent > maxcode) {
-				nbits++;
-				assert(nbits <= BITS_MAX);
-				maxcode = MAXCODE(nbits);
-			} else if (incount >= checkpoint) {
-				long rat;
-				/*
-				 * Check compression ratio and, if things seem
-				 * to be slipping, clear the hash table and
-				 * reset state.  The compression ratio is a
-				 * 24+8-bit fractional number.
-				 */
-				checkpoint = incount+CHECK_GAP;
-				CALCRATIO(sp, rat);
-				if (rat <= sp->enc_ratio) {
-					cl_hash(sp);
-					sp->enc_ratio = 0;
-					incount = 0;
-					outcount = 0;
-					free_ent = CODE_FIRST;
-					PutNextCode(op, CODE_CLEAR);
-					nbits = BITS_MIN;
-					maxcode = MAXCODE(BITS_MIN);
-				} else
-					sp->enc_ratio = rat;
-			}
-		}
-	hit:
-		;
-	}
-
-	/*
-	 * Restore global state.
-	 */
-	sp->enc_incount = incount;
-	sp->enc_outcount = outcount;
-	sp->enc_checkpoint = checkpoint;
-	sp->enc_oldcode = ent;
-	sp->lzw_nextdata = nextdata;
-	sp->lzw_nextbits = nextbits;
-	sp->lzw_free_ent = free_ent;
-	sp->lzw_maxcode = maxcode;
-	sp->lzw_nbits = nbits;
-	tif->tif_rawcp = op;
-	return (1);
-}
-
-static int
-LZWEncodePredRow(TIFF* tif, tidata_t bp, tsize_t cc, tsample_t s)
-{
-	LZWEncodeState *sp = (LZWEncodeState *)tif->tif_data;
-
-	assert(sp != NULL);
-	assert(sp->lzw_hordiff != NULL);
-/* XXX horizontal differencing alters user's data XXX */
-	(*sp->lzw_hordiff)((char *)bp, cc, sp->lzw_stride);
-	return (LZWEncode(tif, bp, cc, s));
-}
-
-static int
-LZWEncodePredTile(TIFF* tif, tidata_t bp0, tsize_t cc0, tsample_t s)
-{
-	LZWEncodeState *sp = (LZWEncodeState *)tif->tif_data;
-	u_long cc = cc0, rowsize;
-	u_char *bp = bp0;
-
-	assert(sp != NULL);
-	assert(sp->lzw_hordiff != NULL);
-	rowsize = sp->lzw_rowsize;
-	assert(rowsize > 0);
-	while ((long)cc > 0) {
-		(*sp->lzw_hordiff)((char *)bp, rowsize, sp->lzw_stride);
-		cc -= rowsize;
-		bp += rowsize;
-	}
-	return (LZWEncode(tif, bp0, cc0, s));
-}
-
-/*
- * Finish off an encoded strip by flushing the last
- * string and tacking on an End Of Information code.
- */
-static int
-LZWPostEncode(TIFF* tif)
-{
-	register LZWEncodeState *sp = (LZWEncodeState *)tif->tif_data;
-	tidata_t op = tif->tif_rawcp;
-	long nextbits = sp->lzw_nextbits;
-	long nextdata = sp->lzw_nextdata;
-	long outcount = sp->enc_outcount;
-	int nbits = sp->lzw_nbits;
-
-	if (op > sp->enc_rawlimit) {
-		tif->tif_rawcc = op - tif->tif_rawdata;
-		TIFFFlushData1(tif);
-		op = tif->tif_rawdata;
-	}
-	if (sp->enc_oldcode != -1) {
-		PutNextCode(op, sp->enc_oldcode);
-		sp->enc_oldcode = -1;
-	}
-	PutNextCode(op, CODE_EOI);
-	if (nextbits > 0) 
-		*op++ = nextdata << (8-nextbits);
-	tif->tif_rawcc = op - tif->tif_rawdata;
-	return (1);
-}
-
-/*
- * Reset encoding hash table.
- */
-static void
-cl_hash(LZWEncodeState* sp)
-{
-	register hash_t *hp = &sp->enc_hashtab[HSIZE-1];
-	register long i = HSIZE-8;
-
- 	do {
-		i -= 8;
-		hp[-7].hash = -1;
-		hp[-6].hash = -1;
-		hp[-5].hash = -1;
-		hp[-4].hash = -1;
-		hp[-3].hash = -1;
-		hp[-2].hash = -1;
-		hp[-1].hash = -1;
-		hp[ 0].hash = -1;
-		hp -= 8;
-	} while (i >= 0);
-    	for (i += 8; i > 0; i--, hp--)
-		hp->hash = -1;
-}
 
 static void
 LZWCleanup(TIFF* tif)
 {
 	if (tif->tif_data) {
+		if (tif->tif_mode == O_RDONLY) {
+			if (DecoderState(tif)->dec_codetab)
+				_TIFFfree(DecoderState(tif)->dec_codetab);
+		} 
 		_TIFFfree(tif->tif_data);
 		tif->tif_data = NULL;
 	}
 }
 
 int
-TIFFInitLZW(TIFF* tif)
+TIFFInitLZW(TIFF* tif, int scheme)
 {
+	assert(scheme == COMPRESSION_LZW);
+	/*
+	 * Allocate state block so tag methods have storage to record values.
+	 */
+	tif->tif_data = (tidata_t) _TIFFmalloc(sizeof (LZWDecodeState));
+	if (tif->tif_data == NULL)
+	  goto bad;
+	if (tif->tif_mode == O_RDONLY) {
+	  DecoderState(tif)->dec_codetab = NULL;
+	  DecoderState(tif)->dec_decode = NULL;
+	} 
+	/*
+	 * Install codec methods.
+	 */
+	tif->tif_setupdecode = LZWSetupDecode;
 	tif->tif_predecode = LZWPreDecode;
 	tif->tif_decoderow = LZWDecode;
 	tif->tif_decodestrip = LZWDecode;
 	tif->tif_decodetile = LZWDecode;
-	tif->tif_preencode = LZWPreEncode;
-	tif->tif_postencode = LZWPostEncode;
-	tif->tif_encoderow = LZWEncode;
-	tif->tif_encodestrip = LZWEncode;
-	tif->tif_encodetile = LZWEncode;
+	tif->tif_setupencode = _LZWtrue; 
+	tif->tif_preencode = _TIFFNoPreCode;
+	tif->tif_postencode = _LZWtrue;
+	tif->tif_encoderow = _TIFFNoRowEncode; 
+	tif->tif_encodestrip = _TIFFNoStripEncode; 
+	tif->tif_encodetile = _TIFFNoTileEncode; 
 	tif->tif_cleanup = LZWCleanup;
+	/*
+	 * Setup predictor setup.
+	 */
+	(void) TIFFPredictorInit(tif);
 	return (1);
+bad:
+	TIFFError("TIFFInitLZW", "No space for LZW state block");
+	return (0);
 }
+
 
 /*
  * Copyright (c) 1985, 1986 The Regents of the University of California.
@@ -1229,3 +718,5 @@ TIFFInitLZW(TIFF* tif)
  * IMPLIED WARRANTIES, INCLUDING, WITHOUT LIMITATION, THE IMPLIED
  * WARRANTIES OF MERCHANTIBILITY AND FITNESS FOR A PARTICULAR PURPOSE.
  */
+
+#endif /* LZW_SUPPORT */

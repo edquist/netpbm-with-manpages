@@ -31,10 +31,10 @@ struct box
     };
 
 static colorhist_vector mediancut ARGS(( colorhist_vector chv, int colors, int sum, pixval maxval, int newcolors ));
-static int redcompare ARGS(( colorhist_vector ch1, colorhist_vector ch2 ));
-static int greencompare ARGS(( colorhist_vector ch1, colorhist_vector ch2 ));
-static int bluecompare ARGS(( colorhist_vector ch1, colorhist_vector ch2 ));
-static int sumcompare ARGS(( box_vector b1, box_vector b2 ));
+static int redcompare ARGS((  const void *ch1, const void *ch2 ));
+static int greencompare ARGS(( const void *ch1, const void * ch2 ));
+static int bluecompare ARGS(( const void * ch1, const void * ch2 ));
+static int sumcompare ARGS(( const void * b1, const void * b2 ));
 
 int
 main( argc, argv )
@@ -473,15 +473,15 @@ mediancut( chv, colors, sum, maxval, newcolors )
 	if ( rl >= gl && rl >= bl )
 	    qsort(
 		(char*) &(chv[indx]), clrs, sizeof(struct colorhist_item),
-		redcompare );
+		&redcompare );
 	else if ( gl >= bl )
 	    qsort(
 		(char*) &(chv[indx]), clrs, sizeof(struct colorhist_item),
-		greencompare );
+		&greencompare );
 	else
 	    qsort(
 		(char*) &(chv[indx]), clrs, sizeof(struct colorhist_item),
-		bluecompare );
+		&bluecompare );
 	}
 #endif /*LARGE_LUM*/
 	
@@ -591,29 +591,25 @@ mediancut( chv, colors, sum, maxval, newcolors )
     }
 
 static int
-redcompare( ch1, ch2 )
-    colorhist_vector ch1, ch2;
+redcompare( const void *ch1, const void *ch2 )
     {
-    return (int) PPM_GETR( ch1->color ) - (int) PPM_GETR( ch2->color );
+    return (int) PPM_GETR( ((colorhist_vector)ch1)->color ) - 
+      (int) PPM_GETR( ((colorhist_vector)ch2)->color );
     }
 
 static int
-greencompare( ch1, ch2 )
-    colorhist_vector ch1, ch2;
-    {
-    return (int) PPM_GETG( ch1->color ) - (int) PPM_GETG( ch2->color );
-    }
+greencompare( const void *ch1, const void *ch2 ) {
+    return (int) PPM_GETG(((colorhist_vector) ch1)->color ) - 
+      (int) PPM_GETG( ((colorhist_vector)ch2)->color );
+}
 
 static int
-bluecompare( ch1, ch2 )
-    colorhist_vector ch1, ch2;
-    {
-    return (int) PPM_GETB( ch1->color ) - (int) PPM_GETB( ch2->color );
-    }
+bluecompare(const void *ch1, const void *ch2 ) {
+    return (int) PPM_GETB(((colorhist_vector)ch1)->color ) - 
+      (int) PPM_GETB(((colorhist_vector)ch2)->color );
+}
 
 static int
-sumcompare( b1, b2 )
-    box_vector b1, b2;
-    {
-    return b2->sum - b1->sum;
+sumcompare(const void *b1, const void *b2 ) {
+    return(((box_vector)b2)->sum - ((box_vector)b1)->sum);
     }

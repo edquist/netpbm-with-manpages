@@ -10,12 +10,13 @@
 ** implied warranty.
 */
 
+#include <string.h>
+
 #include "pbm.h"
 #include "pbmfont.h"
 
 static void fix_control_chars ARGS(( char* buf ));
 static void fill_rect ARGS(( bit** bits, int row0, int col0, int height, int width, bit color ));
-static void copy_rect ARGS(( bit** fbits, int frow0, int fcol0, int height, int width, bit** tbits, int trow0, int tcol0 ));
 
 int
 main( argc, argv )
@@ -26,12 +27,8 @@ main( argc, argv )
     int argn, rows, cols, row, col;
     struct font* fn;
     char* fontname;
-    int frows, fcols;
-    FILE* ifp;
     int dump;
-    int char_width, char_height, char_awidth, char_aheight, vmargin, hmargin;
-    int char_row0[95];
-    int char_col0[95];
+    int vmargin, hmargin;
     char buf[5000];
     char** lp;
     struct glyph* glyph;
@@ -105,10 +102,10 @@ main( argc, argv )
     else
 	{ /* Read text from stdin. */
 	lines = 0;
-	while ( gets( buf ) != NULL )
+	while ( fgets( buf, sizeof(buf), stdin ) != NULL )
 	    {
 	    int l;
-
+        
 	    fix_control_chars( buf );
 	    l = strlen( buf );
 	    if ( lines >= maxlines )
@@ -144,29 +141,29 @@ main( argc, argv )
     maxwidth = 0;
     maxleftb = 0;
     for ( line = 0; line < lines; ++line ) {
-	int isfirst = 1;
 	int x = 0;
 	int bwid = 0;
 	char lastch;
+    int isfirst;   /* logical */
+    
+    isfirst = 1;   /* initial assumption */
 
-	for ( cp = lp[line]; *cp != '\0'; ++cp ) {
-	    if (!fn->glyph[*cp])
-		continue;
-	    if (isfirst) {
-		isfirst = 0;
-		if (fn->glyph[*cp]->x < 0)
-			x = -fn->glyph[*cp]->x;
-		    else
-			bwid += fn->glyph[*cp]->x;
-
-		    bwid += x;
-	    }
-	    bwid += fn->glyph[*cp]->xadd;
-	    lastch = *cp;
+	for ( lastch = *(cp = lp[line]); *cp != '\0'; lastch=*(cp++) ) {
+	    if (fn->glyph[(int)lastch]) {
+            if (isfirst) {
+                isfirst = 0;
+                if (fn->glyph[(int)lastch]->x < 0) 
+                  x = -fn->glyph[(int)lastch]->x;
+                else
+                  bwid += fn->glyph[(int)lastch]->x;
+                bwid += x;
+            }
+            bwid += fn->glyph[(int)lastch]->xadd;
+        }
 	}
 	if (!isfirst) {
-	    bwid -= fn->glyph[lastch]->xadd;
-	    bwid += fn->glyph[lastch]->width + fn->glyph[lastch]->x;
+	    bwid -= fn->glyph[(int)lastch]->xadd;
+	    bwid += fn->glyph[(int)lastch]->width + fn->glyph[(int)lastch]->x;
 	}
 
 	if (bwid > maxwidth)
@@ -190,7 +187,7 @@ main( argc, argv )
 	    {
 	    int h, w, y;
 
-	    if (!(glyph = fn->glyph[*cp]))
+	    if (!(glyph = fn->glyph[(int)*cp]))
 		continue;
 
 	    y = row + fn->maxheight + fn->y - glyph->height - glyph->y;
@@ -219,6 +216,10 @@ fix_control_chars( buf )
     {
     int i, j, n, l;
 
+    /* chop off terminating newline */
+    if (strlen(buf) >= 1 && buf[strlen(buf)-1] == '\n')
+        buf[strlen(buf)-1] = '\0';
+    
     for ( i = 0; buf[i] != '\0'; ++i )
 	{
 	if ( buf[i] == '\t' )
@@ -255,16 +256,3 @@ fill_rect( bits, row0, col0, height, width, color )
 	    bits[row][col] = color;
     }
 
-static void
-copy_rect( fbits, frow0, fcol0, height, width, tbits, trow0, tcol0 )
-    bit** fbits;
-    int frow0, fcol0, height, width;
-    bit** tbits;
-    int trow0, tcol0;
-    {
-    int row, col;
-
-    for ( row = 0; row < height; ++row )
-	for ( col = 0; col < width; ++col )
-	    tbits[trow0 + row][tcol0 + col] = fbits[frow0 + row][fcol0 + col];
-    }

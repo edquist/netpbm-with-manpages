@@ -30,8 +30,8 @@ main( argc, argv )
 #define SCALE 1024
 #define HALFSCALE 512
     long threshval, sum;
-    long* thiserr;
-    long* nexterr;
+    long* thiserr;  /* used for Floyd-Steinberg stuff */
+    long* nexterr;  /* used for Floyd-Steinberg stuff */
     long* temperr;
 
 
@@ -90,19 +90,24 @@ main( argc, argv )
     pbm_writepbminit( stdout, newcols, newrows, 0 );
     newbitrow = pbm_allocrow( newcols );
 
-    if ( halftone == QT_FS )
-	{
-	/* Initialize Floyd-Steinberg. */
-	thiserr = (long*) malloc( ( newcols + 2 ) * sizeof(long) );
-	nexterr = (long*) malloc( ( newcols + 2 ) * sizeof(long) );
-	if ( thiserr == 0 || nexterr == 0 )
-	    pm_error( "out of memory" );
+    if ( halftone == QT_FS ) {
+        /* Initialize Floyd-Steinberg. */
+        thiserr = (long*) malloc( ( newcols + 2 ) * sizeof(long) );
+        nexterr = (long*) malloc( ( newcols + 2 ) * sizeof(long) );
+        if ( thiserr == 0 || nexterr == 0 )
+          pm_error( "out of memory" );
 
-	srandom( (int) ( time( 0 ) ^ getpid( ) ) );
-	for ( col = 0; col < newcols + 2; ++col )
-	    thiserr[col] = ( random( ) % SCALE - HALFSCALE ) / 4;
+        srandom( (int) ( time( 0 ) ^ getpid( ) ) );
+        for ( col = 0; col < newcols + 2; ++col )
+          thiserr[col] = ( random( ) % SCALE - HALFSCALE ) / 4;
 	    /* (random errors in [-SCALE/8 .. SCALE/8]) */
-	}
+	} else {
+        /* These variables are meaningless in this case, and the values
+           should never be used.
+           */
+        thiserr = NULL;
+        nexterr = NULL;
+    }
     direction = 1;
 
     for ( row = 0; row < newrows; ++row )
@@ -198,3 +203,5 @@ main( argc, argv )
 
     exit( 0 );
     }
+
+

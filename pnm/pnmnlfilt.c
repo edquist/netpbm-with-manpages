@@ -50,6 +50,17 @@
 #include <math.h>
 #include "pnm.h"
 
+/* MXIVAL is the maximum input sample value we can handle.
+   It is limited by our willingness to allocate storage in various arrays
+   that are indexed by sample values.
+
+   We use PPM_MAXMAXVAL because that used to be the maximum possible
+   sample value in the format, and most images still limit themselves to
+   this value.
+   */
+
+#define MXIVAL PPM_MAXMAXVAL   
+
 double hex_area ARGS((double, double, double, double, double));
 int atfilt_setup ARGS((double, double, double));
 int atfilt0 ARGS((int *)), atfilt1 ARGS((int *)), atfilt2 ARGS((int *));
@@ -102,15 +113,19 @@ char* argv[];
 
         pnm_readpnminit( ifp, &cols, &rows, &maxval, &format );
 
+        if (maxval > MXIVAL) 
+            pm_error("The maxval of the input image (%d) is too large.\n"
+                     "This program's limit is %d.", 
+                     maxval, MXIVAL);
+
         oformat = PNM_FORMAT_TYPE(format);
-        omaxval = PPM_MAXMAXVAL;        /* force output to max precision */
+        /* force output to max precision without forcing new 2-byte format */
+        omaxval = min(maxval, PPM_MAXMAXVAL);
 
         atfunc = atfuncs[atfilt_setup(alpha,radius,(double)omaxval/(double)maxval)];
 
         if ( oformat < PGM_TYPE )
                 {
-                if (PGM_MAXMAXVAL > PPM_MAXMAXVAL)
-                        pm_error( "Can't handle pgm input file as maxval is too big" );
                 oformat = RPGM_FORMAT;
                 pm_message( "promoting file to PGM" );
                 }
@@ -286,7 +301,6 @@ char* argv[];
         exit( 0 );
         }
 
-#define MXIVAL PPM_MAXMAXVAL    /* maximum input value */
 #define NOIVAL (MXIVAL + 1)             /* number of possible input values */
 
 #define SCALEB 8                                /* scale bits */
@@ -412,7 +426,7 @@ double alpha,radius,maxscale;   /* alpha, radius and amount to scale input pixel
                 int i;
                 double hexhoff,hexvoff;
                 double tabscale,mtabscale;
-                double v0,v1,v2,v3,m0,m1,m2,me0,me1,me2,h0,h1,h2,h3;
+                double v0,v1,v2,v3,m0,m1,m2,h0,h1,h2,h3;
 
                 hexhoff = radius/2;                 /* horizontal offset of virtical hex centers */
                 hexvoff = 3.0 * radius/sqrt(12.0);      /* virtical offset of virtical hex centers */

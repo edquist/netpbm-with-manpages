@@ -36,6 +36,7 @@
 */
 
 #include <stdio.h>
+#include <string.h>
 #include "pbm.h"
 
 #define TRUE 1
@@ -55,9 +56,9 @@ static void putitem ARGS(( void ));
 
 int
 main( argc, argv )
-    int argc;
-    char* argv[];
-    {
+     int argc;
+     char* argv[];
+{
     FILE* ifp;
     bit* bitrow;
     register bit* bP;
@@ -78,163 +79,167 @@ main( argc, argv )
 
     /* Check for flags. */
     if (argc > argn + 1)
-	pm_usage(usage);
+      pm_usage(usage);
 
     if (argc == argn)
-	ifp = pm_openr( argv[argn-1] );
+      ifp = pm_openr( argv[argn-1] );
     else
-	ifp = stdin;
+      ifp = stdin;
 
     pbm_readpbminit(ifp, &cols, &rows, &format);
     bitrow = pbm_allocrow(cols);
 
     /* Round cols up to the nearest multiple of 8. */
     rucols = ( cols + 7 ) / 8;
-    bytesperrow = rucols;			/* GraphOn uses bytes */
+    bytesperrow = rucols;       /* GraphOn uses bytes */
     rucols = rucols * 8;
     padright = rucols - cols;
 
     for (i = 0; i < BUFSIZE; ++i )
-	buffer[i] = 0;
+      buffer[i] = 0;
     putinit();
 
     /* Start donwloading screen raster */
     printf("\033P0;1;0;4;1;%d;%d;1!R1/", rows, rucols);
 
-    linerepeat = 63;			/*  63 means "Start new picture" */
-    for (row = 0; row < rows; row++)
-    {
-      /* Store scan line data in the new scan line vector */
-      scanlineptr = newscanline;
-      pbm_readpbmrow(ifp, bitrow, cols, format);
-      /* Transfer raster graphics */
-      for (col = 0, bP = bitrow; col < cols; col++, bP++)
-	putbit(*bP);
-      for (col = 0; col < padright; col++)
-	putbit(0);
-      
-      /* XOR data from the new scan line with data from the old scan line */
-      for (i = 0; i < bytesperrow; i++)
-	diff[i] = oldscanline[i]^newscanline[i];
+    linerepeat = 63; /*  63 means "Start new picture" */
+    nout = 0;  /* To prevent compiler warning */
+    for (row = 0; row < rows; row++) {
+        /* Store scan line data in the new scan line vector */
+        scanlineptr = newscanline;
+        pbm_readpbmrow(ifp, bitrow, cols, format);
+        /* Transfer raster graphics */
+        for (col = 0, bP = bitrow; col < cols; col++, bP++)
+          putbit(*bP);
+        for (col = 0; col < padright; col++)
+          putbit(0);
+        
+        /* XOR data from the new scan line with data from old scan line */
+        for (i = 0; i < bytesperrow; i++)
+          diff[i] = oldscanline[i]^newscanline[i];
+        
+        /*
+         ** If the difference map is different from current internal buffer,
+         ** encode the difference and put it in the output buffer. 
+         ** Else, increase the counter for the current buffer by one.
+         */
+        
+        if ((bcmp(buffer, diff, bytesperrow) != 0) || (row == 0)) {
+            /*    
+             **Since the data in the buffer has changed, send the
+             **scan line repeat count to cause the old line(s) to
+             **be plotted on the screen, copy the new data into
+             **the internal buffer, and reset the counters.  
+             */
+              
+            putchar(linerepeat);
+            for (i = 0; i < bytesperrow; ++i)
+              buffer[i] = diff[i];
+            nbyte = 0;          /* Internal buffer byte counter */
+            nout = 0;           /* Output buffer byte counter */
+              
+            /* Run length encode the new internal buffr (= difference map) */
+            while (TRUE) {
+                ucount = 0;     /* Unique items counter */
+                do              /* Find unique patterns */
+                  {
+                      olditem = buffer[nbyte++];
+                      ucount++;
+                  } while ((olditem != buffer[nbyte])
+                           && (ucount < min(bytesperrow, MAX_REPEAT)));
+                  
+                if ((ucount != MAX_REPEAT) && (nbyte != bytesperrow)) {
+                    /* Back up to the last truly unique pattern */
+                    ucount--;
+                    nbyte--;
+                }
 
-      /*
-      ** If the difference map is different from the current internal buffer,
-      ** encode the difference and put it in the output buffer. 
-      ** Else, increase the counter for the current buffer by one.
-      */
+                if (ucount > 0) { 
+                    /* Output the unique patterns */
+                    outbuffer[nout++] = 
+                      (ucount-1) | PLOT_ARBITRARY_DATA_MASK;
+                    for (i = nbyte-ucount; i < nbyte; i++)
+                      outbuffer[nout++] = buffer[i];
+                }
 
-      if ((bcmp(buffer, diff, bytesperrow) != 0) || (row == 0))
-      {
-	/*
-	** Since the data in the buffer has changed, send the scan line
-	** repeat count to cause the old line(s) to be plotted on the screen,
-	** copy the new data into the internal buffer, and reset the counters.
-	*/
-	putchar(linerepeat);
-	for (i = 0; i < bytesperrow; ++i)
-	    buffer[i] = diff[i];
-	nbyte = 0;			/* Internal buffer byte counter */
-	nout = 0;			/* Output buffer byte counter */
+                /*
+                 ** If we already are at the end of the current scan
+                 ** line, skip the rest of the encoding and start
+                 ** with a new scan line.  
+                 */
 
-	/* Run length encode the new internal buffer (= difference map) */
-	while (TRUE)
-	{
-	  ucount = 0;			/* Unique items counter */
-	  do				/* Find unique patterns */
-	  {
-	    olditem = buffer[nbyte++];
-	    ucount++;
-	  } while ((olditem != buffer[nbyte])
-	    && (ucount < min(bytesperrow, MAX_REPEAT)));
+                if (nbyte >= bytesperrow)
+                  goto nextrow;
+                  
+                ecount = 0;     /* Equal items counter */
+                do              /* Find equal patterns */
+                  {
+                      olditem = buffer[nbyte++];
+                      ecount++;
+                  } while ((olditem == buffer[nbyte])
+                           && (ecount < min(bytesperrow, MAX_REPEAT)));
+                  
+                if (ecount > 1) {
+                    /* More than 1 equal pattern */
+                    if (olditem == '\0') {
+                        /* White patterns */
+                        if (nbyte >= bytesperrow-1) {
+                            /* No more valid data ahead */
+                            outbuffer[nout++] = 
+                              (ecount-2) | SKIP_AND_PLOT_MASK;
+                            outbuffer[nout++] = buffer[nbyte-1];
+                        } 
+                        else { 
+                            /* More valid data ahead */
+                            outbuffer[nout++] = 
+                              (ecount-1) | SKIP_AND_PLOT_MASK;
+                            outbuffer[nout++] = buffer[nbyte++];
+                        } 
+                    }
+                    else { 
+                        /* Non-white patterns */
+                        outbuffer[nout++] = (ecount-1) | REPEAT_PLOT_MASK;
+                        outbuffer[nout++] = olditem;
+                    } /* if (olditem == '\0') */
+                } /* if (ecount > 1) */
+                else
+                  nbyte--;      /* No equal items found */
+                  
+                if (nbyte >= bytesperrow)
+                  goto nextrow;
+            } /* while (TRUE) */
+              
+          nextrow: printf("%d/", nout+1); /* Total bytes to xfer = nout+1 */
+            fflush(stdout);
 
-	  if ((ucount != MAX_REPEAT) && (nbyte != bytesperrow))
-	  {
-	    /* Back up to the last truly unique pattern */
-	    ucount--;
-	    nbyte--;
-	  }
+            /* Output the plot data */
+            write(1, outbuffer, nout);
 
-	  if (ucount > 0)		/* Output the unique patterns */
-	  {
-	    outbuffer[nout++] = (ucount-1) | PLOT_ARBITRARY_DATA_MASK;
-	    for (i = nbyte-ucount; i < nbyte; i++)
-	      outbuffer[nout++] = buffer[i];
-	  }
-
-	  /*
-	  ** If we already are at the end of the current scan line, skip the
-	  ** rest of the encoding and start with a new scan line.
-	  */
-	  if (nbyte >= bytesperrow)
-	    goto nextrow;
-
-	  ecount = 0;			/* Equal items counter */
-	  do				/* Find equal patterns */
-	  {
-	    olditem = buffer[nbyte++];
-	    ecount++;
-	  } while ((olditem == buffer[nbyte])
-	    && (ecount < min(bytesperrow, MAX_REPEAT)));
-
-	  if (ecount > 1)			/* More than 1 equal pattern */
-	  {
-	    if (olditem == '\0')		/* White patterns */
-	    {
-	      if (nbyte >= bytesperrow-1)	/* No more valid data ahead */
-	      {
-		outbuffer[nout++] = (ecount-2) | SKIP_AND_PLOT_MASK;
-		outbuffer[nout++] = buffer[nbyte-1];
-	      } 
-	      else				/* More valid data ahead */
-	      {
-		outbuffer[nout++] = (ecount-1) | SKIP_AND_PLOT_MASK;
-		outbuffer[nout++] = buffer[nbyte++];
-	      } 
-	    }
-	    else				/* Non-white patterns */
-	    {
-	      outbuffer[nout++] = (ecount-1) | REPEAT_PLOT_MASK;
-	      outbuffer[nout++] = olditem;
-	    } /* if (olditem == '\0') */
-	  } /* if (ecount > 1) */
-	  else
-	    nbyte--;				/* No equal items found */
-
-	  if (nbyte >= bytesperrow)
-	    goto nextrow;
-	} /* while (TRUE) */
-
-nextrow: printf("%d/", nout+1);		/* Total bytes to transfer = nout+1 */
-        fflush(stdout);
-
-	/* Output the plot data */
-	write(1, outbuffer, nout);
-
-	/* Reset the counters */
-	linerepeat = 0;
+            /* Reset the counters */
+            linerepeat = 0;
+        } else {
+            linerepeat++;
+            if (linerepeat == 62) /* 62 lines max, then restart */
+              {
+                  putchar(linerepeat);
+                  printf("%d/", nout+1);
+                  fflush(stdout);
+                  write(1, outbuffer, nout);
+                  linerepeat = 0;
+              }
+        }
+        
+        /* Now we are ready for a new scan line */
+        for (i = 0; i < bytesperrow; ++i)
+          oldscanline[i] = newscanline[i];
     }
-    else
-    {
-      linerepeat++;
-      if (linerepeat == 62)		/* 62 lines max, then restart */
-      {
-	putchar(linerepeat);
-	printf("%d/", nout+1);
-	fflush(stdout);
-	write(1, outbuffer, nout);
-	linerepeat = 0;
-      }
-    }
-
-    /* Now we are ready for a new scan line */
-    for (i = 0; i < bytesperrow; ++i)
-	oldscanline[i] = newscanline[i];
-  }
-  putchar(linerepeat);			/* For the last line(s) to be plotted */
-  pm_close(ifp);
-  putrest();
-  exit(0);
+    putchar(linerepeat);        /* For the last line(s) to be plotted */
+    pm_close(ifp);
+    putrest();
+    exit(0);
 }
+
+
 
 static int item, bitsperitem, bitshift;
 

@@ -29,7 +29,7 @@ main( argc, argv )
     xel bgcolor, fgcolor;
     int argn, rows, cols, format, newformat, bgflag, fgflag, bgonly, fgonly;
     int bgalias, fgalias;
-    register int row, col, i;
+    register int row, col;
     double fmask[9], weight;
     xelval maxval, value, valuer, valueg, valueb;
     char* usage = "[-bgcolor <color>] [-fgcolor <color>] [-bonly] [-fonly] [-balias] [-falias] [-weight <w>] [pnmfile]";

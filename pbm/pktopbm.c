@@ -5,6 +5,7 @@
   */
 
 #include <stdio.h>
+#include <string.h>
 #include "pbm.h"
 
 #define NAMELENGTH 80

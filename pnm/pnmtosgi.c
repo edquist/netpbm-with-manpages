@@ -135,11 +135,8 @@ main(argc, argv)
 
 
 static void
-write_header(cols, rows, maxval, bpc, dimensions, channels, imagename)
-    int cols, rows;
-    xelval maxval;
-    int bpc, dimensions, channels;
-    char *imagename;
+write_header(int cols, int rows, xelval maxval, int bpc, int dimensions, 
+             int channels, char *imagename)
 {
     int i;
 
@@ -226,8 +223,7 @@ xmalloc(bytes)
 }
 
 static void
-put_big_short(s)
-    short s;
+put_big_short(short s)
 {
     if ( pm_writebigshort( stdout, s ) == -1 )
         pm_error( "write error" );
@@ -244,19 +240,15 @@ put_big_long(l)
 
 
 static void
-put_short_as_byte(s)
-    short s;
+put_short_as_byte(short s)
 {
     put_byte((unsigned char)s);
 }
 
 
 static long *
-build_channels(ifp, cols, rows, maxval, format, bpc, channels)
-    FILE *ifp;
-    int cols, rows;
-    xelval maxval;
-    int format, bpc, channels;
+build_channels(FILE *ifp, int cols, int rows, xelval maxval, 
+               int format, int bpc, int channels)
 {
     int i, row, col, sgirow;
     long *table = NULL;

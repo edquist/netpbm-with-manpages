@@ -25,7 +25,7 @@ char* argv[];
     register xel* xP;
     char* dumpname;
     int rows, cols, format, row, col;
-    int i, m, n;
+    int m, n;
     int grayscale;
     xelval maxval;
     char* usage = "[pnmfile]";

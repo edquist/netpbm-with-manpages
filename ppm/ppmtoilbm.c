@@ -42,6 +42,7 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "ppm.h"
 #include "ppmcmap.h"
 #include "ilbm.h"
@@ -111,7 +112,6 @@ static void init_read ARGS((FILE *fp, int *colsP, int *rowsP, pixval *maxvalP, i
 static void write_body ARGS((void));
 static void write_camg ARGS((void));
 static void alloc_body_array ARGS((int rows, int nPlanes));
-static void free_body_array ARGS((void));
 #define PAD(n)      odd(n)  /* pad to a word */
 static int closest_color ARGS((colorhist_vector chv, int colors, pixval cmaxval, pixel *pP));
 static floydinfo *init_floyd ARGS((int cols, pixval maxval, int alternate));
@@ -425,11 +425,10 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-compress", 3) ) {
             compr_force = 1;
-            if( compr_type == cmpNone )
-                if( DEF_COMPRESSION == cmpNone )
-                    compr_type = cmpByteRun1;
-                else
-                    compr_type = DEF_COMPRESSION;
+            if( compr_type == cmpNone ) 
+                compr_type = (DEF_COMPRESSION == cmpNone) ? 
+                                  cmpByteRun1 : 
+                                  DEF_COMPRESSION;
         }
         else
         if( pm_keymatch(argv[argn], "-nocompress", 4) ) {
@@ -717,15 +716,6 @@ ppm_to_ham(fp, cols, rows, maxval, hambits, nocolor)
             pm_message("warning - %s compression increases BODY size by %d%%", cmpNAME[compr_type], 100*(bodysize-oldsize)/oldsize);
         else
             pm_message("BODY compression (%s): %d%%", cmpNAME[compr_type], 100*(oldsize-bodysize)/oldsize);
-#if 0
-        if( bodysize > oldsize && !compr_force ) {
-            pm_message("%s compression would increase body size by %d%%", cmpNAME[compr_type], 100*(bodysize-oldsize)/oldsize);
-            pm_message("writing uncompressed image");
-            free_body_array();
-            compr_type = cmpNone;
-            bodysize = oldsize;
-        }
-#endif
     }
 
 
@@ -766,11 +756,9 @@ ppm_to_ham(fp, cols, rows, maxval, hambits, nocolor)
 
 
 static long
-do_ham_body(ifp, ofp, cols, rows, maxval, hammaxval, nPlanes, colbits, nocolor)
-    FILE *ifp, *ofp;
-    int cols, rows;
-    pixval maxval, hammaxval;
-    int nPlanes, colbits, nocolor;
+do_ham_body(FILE *ifp, FILE *ofp, int cols, int rows, 
+            pixval maxval, pixval hammaxval, 
+            int nPlanes, int colbits, int nocolor)
 {
     register int col, row;
     pixel *pP;
@@ -935,10 +923,7 @@ ppm_to_24(fp, cols, rows, maxval)
 
 
 static long
-do_24_body(ifp, ofp, cols, rows, maxval)
-    FILE *ifp, *ofp;
-    int cols, rows;
-    pixval maxval;
+do_24_body(FILE *ifp, FILE *ofp, int cols, int rows, pixval maxval)
 {
     register int row, col;
     pixel *pP;
@@ -1052,11 +1037,8 @@ ppm_to_direct(fp, cols, rows, maxval, dcol)
 
 
 static long
-do_direct_body(ifp, ofp, cols, rows, maxval, dcol)
-    FILE *ifp, *ofp;
-    int cols, rows;
-    pixval maxval;
-    DirectColor *dcol;
+do_direct_body(FILE *ifp, FILE *ofp, int cols, int rows, pixval maxval, 
+               DirectColor *dcol)
 {
     register int row, col;
     pixel *pP;
@@ -1176,12 +1158,8 @@ ppm_to_std(fp, cols, rows, maxval, chv, colors, nPlanes)
 
 
 static long
-do_std_body(ifp, ofp, cols, rows, maxval, chv, colors, nPlanes)
-    FILE *ifp, *ofp;
-    int cols, rows;
-    pixval maxval;
-    colorhist_vector chv;
-    int colors, nPlanes;
+do_std_body(FILE *ifp, FILE *ofp, int cols, int rows, 
+            pixval maxval, colorhist_vector chv, int colors, int nPlanes)
 {
     colorhash_table cht;
     register int row, col;
@@ -1485,11 +1463,7 @@ runbyte1(size)
 
 
 static int
-closest_color(chv, colors, cmaxval, pP)
-    colorhist_vector chv;
-    int colors;
-    pixval cmaxval;
-    pixel *pP;
+closest_color(colorhist_vector chv, int colors, pixval cmaxval, pixel *pP)
 {
     /* Search colormap for closest match.       */
     /* algorithm taken from ppmquant.c   -IUW   */
@@ -1524,10 +1498,7 @@ closest_color(chv, colors, cmaxval, pP)
 /************ floyd-steinberg error diffusion ************/
 
 static floydinfo *
-init_floyd(cols, maxval, alternate)
-    int cols;
-    pixval maxval;
-    int alternate;
+init_floyd(int cols, pixval maxval, int alternate)
 {
     register int i;
     floydinfo *fi;
@@ -1735,22 +1706,12 @@ colorstobpp(colors)
     }
     pm_error("too many planes (max %d)", MAXPLANES);
     /*NOTREACHED*/
+    return -1;
 }
 
 
-#if 0
 static void
-put_fourchars(str)
-    char* str;
-{
-    fputs( str, stdout );
-}
-#endif
-
-
-static void
-put_big_short(s)
-    short s;
+put_big_short(short s)
 {
     if ( pm_writebigshort( stdout, s ) == -1 )
         pm_error( "write error" );
@@ -1777,8 +1738,7 @@ put_byte(b)
 
 
 static pixval *
-make_val_table(oldmaxval, newmaxval)
-    pixval oldmaxval, newmaxval;
+make_val_table(pixval oldmaxval, pixval newmaxval)
 {
     int i;
     pixval *table;

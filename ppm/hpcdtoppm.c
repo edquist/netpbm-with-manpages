@@ -27,6 +27,7 @@
 
 #ifndef OWN_WRITE
 
+#include <string.h>
 #include "ppm.h"
 
 #else
@@ -1077,7 +1078,7 @@ struct ph1
 
 
 static void druckeid()
-{int i;
+{
  struct ph1 *d;
  char ss[100];
 
@@ -1114,27 +1115,6 @@ db(d->idx)
 struct pcdword
  { uBYTE high,low;
  };
-
-static int lpt[1024];
-
-static void readlpt(w,h)
-  dim w,h;
- {int i;
-  struct pcdword *ptr;
-
-  EREADBUF;
-
-  ptr = (struct pcdword *)sbuffer;
-
-  for(i=0;i<h/4;i++,ptr++)
-   {lpt[i] = ((int)ptr->high)<<8 | ptr->low ;
-   }
-
-
-  
- }
-
-
 
 #define E ((unsigned long) 1)
 
@@ -1413,7 +1393,7 @@ static long Skip4Base()
    cd_offset = L_Head + L_Base16 + L_Base4 + L_Base ;
    SEEK(cd_offset+3);          
    EREADBUF;    
-   cd_offhelp=(((long)sbuffer[510])<<8)|sbuffer[511] + 1;
+   cd_offhelp=((((long)sbuffer[510])<<8) | sbuffer[511]) + 1;
 
    cd_offset+=cd_offhelp;
 

@@ -11,7 +11,7 @@
 */
 
 #include <stdio.h>
-#include "ppm.h"
+#include <string.h>
 
 int
 main( argc, argv )
@@ -38,6 +38,8 @@ again:
 
 #define TRY(s,m) { if ( strcmp( cp, s ) == 0 ) exit( m( argc, argv ) ); }
 
+    TRY("ppmcie", ppmcie_main);
+    TRY("ppmlabel", ppmlabel_main);
     TRY("bmptoppm", bmptoppm_main);
     TRY("gouldtoppm", gouldtoppm_main);
     TRY("ilbmtoppm", ilbmtoppm_main);

@@ -12,7 +12,7 @@
 
 #include "pgm.h"
 
-static int hist[PGM_MAXMAXVAL+1];
+static int hist[PGM_OVERALLMAXVAL+1];
 
 int
 main( argc, argv )

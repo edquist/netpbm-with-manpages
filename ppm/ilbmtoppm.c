@@ -23,6 +23,7 @@
 **  - options -ignore, -isham, -isehb and -adjustcolors
 */
 
+#include <string.h>
 #include "ppm.h"
 #include "ilbm.h"
 
@@ -474,8 +475,8 @@ ham_to_ppm(ifp, bmhd, colormap, colors, pchginfo)
     }
 
     maxval = pm_bitstomaxval(hambits);
-    if( maxval > PPM_MAXMAXVAL )
-        pm_error("nPlanes is too large - try reconfiguring with PGM_BIGGRAYS\n    or without PPM_PACKCOLORS" );
+    if( maxval > PPM_OVERALLMAXVAL )
+        pm_error("nPlanes (%d) is too large.", hambits);
 
     /* scale colormap to new maxval */
     if( colormap && maxval != MAXCOLVAL )
@@ -598,8 +599,9 @@ direct_to_ppm(ifp, bmhd, dcol)
         pm_message("rescaling colors to %d bits", pm_maxvaltobits(maxval));
     }
 
-    if( maxval > PPM_MAXMAXVAL )
-        pm_error("too many planes - try reconfiguring with PGM_BIGGRAYS\n    or without PPM_PACKCOLORS" );
+    if( maxval > PPM_OVERALLMAXVAL )
+        pm_error("too many planes (%d)", 
+                 max(redplanes,max(greenplanes, blueplanes)));
 
     Rrow = alloc_rawrow(cols);
     Grow = alloc_rawrow(cols);
@@ -673,8 +675,8 @@ std_to_ppm(ifp, bmhd, colormap, colors, pchginfo, viewportmodes)
         maxval = pm_bitstomaxval(bmhd->nPlanes);
         pm_message("no colormap - interpreting values as grayscale");
     }
-    if( maxval > PPM_MAXMAXVAL )
-        pm_error("nPlanes is too large - try reconfiguring with PGM_BIGGRAYS\n    or without PPM_PACKCOLORS" );
+    if( maxval > PPM_OVERALLMAXVAL )
+        pm_error("nPlanes is too large: %d", bmhd->nPlanes);
 
     if( pchgflag )
         init_pchg(pchginfo, colormap, colors, maxval);
@@ -1215,11 +1217,7 @@ PCHG_DecompHuff(src, dest, tree, origsize)
 
 
 static void
-init_pchg(pchginfo, colormap, colors, newmaxval)
-    PCHGInfo *pchginfo;
-    pixel *colormap;
-    int colors;
-    pixval newmaxval;
+init_pchg(PCHGInfo *pchginfo, pixel *colormap, int colors, pixval newmaxval)
 {
     PCHGHeader    *PCHG    = pchginfo->PCHG;
     pixval oldmaxval       = pchginfo->maxval;
@@ -1291,10 +1289,7 @@ adjust_colormap(pchginfo, row)
 
 
 static void
-scale_colormap(colormap, colors, oldmaxval, newmaxval)
-    pixel *colormap;
-    int colors;
-    pixval oldmaxval, newmaxval;
+scale_colormap(pixel *colormap, int colors, pixval oldmaxval, pixval newmaxval)
 {
     int i, r, g, b;
 

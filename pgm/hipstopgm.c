@@ -88,9 +88,6 @@ char* argv[];
 	default:
 	pm_error( "unknown pixel format %d", h.pixel_format );
 	}
-    if ( maxval > PGM_MAXMAXVAL )
-	pm_error(
-	  "bits_per_pixel is too large - try reconfiguring with PGM_BIGGRAYS" );
 
     pgm_writepgminit( stdout, cols, rows, (gray) maxval, 0 );
     grayrow = pgm_allocrow( cols );

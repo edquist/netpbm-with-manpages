@@ -10,6 +10,7 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "ppm.h"
 
 static void canonstr ARGS((char* str));
@@ -104,13 +105,13 @@ ppm_parsecolor( colorname, maxval )
         cp = colorname + 4;
         r = g = b = 0;
         for ( i = 0; *cp != '/'; ++i, ++cp )
-            r = r * 16 + hexit[*cp];
+            r = r * 16 + hexit[(int)*cp];
         r = rgbnorm( r, lmaxval, i, colorname );
         for ( i = 0, ++cp; *cp != '/'; ++i, ++cp )
-            g = g * 16 + hexit[*cp];
+            g = g * 16 + hexit[(int)*cp];
         g = rgbnorm( g, lmaxval, i, colorname );
         for ( i = 0, ++cp; *cp != '\0'; ++i, ++cp )
-            b = b * 16 + hexit[*cp];
+            b = b * 16 + hexit[(int)*cp];
         b = rgbnorm( b, lmaxval, i, colorname );
         if ( r < 0 || r > lmaxval || g < 0 || g > lmaxval || b < 0 || b > lmaxval )
             pm_error( inval, colorname );
@@ -134,42 +135,48 @@ ppm_parsecolor( colorname, maxval )
         switch ( strlen( colorname ) )
             {
             case 4:
-            r = hexit[colorname[1]];
-            g = hexit[colorname[2]];
-            b = hexit[colorname[3]];
+            r = hexit[(int)colorname[1]];
+            g = hexit[(int)colorname[2]];
+            b = hexit[(int)colorname[3]];
             r = rgbnorm( r, lmaxval, 1, colorname );
             g = rgbnorm( g, lmaxval, 1, colorname );
             b = rgbnorm( b, lmaxval, 1, colorname );
             break;
 
             case 7:
-            r = ( hexit[colorname[1]] << 4 ) + hexit[colorname[2]];
-            g = ( hexit[colorname[3]] << 4 ) + hexit[colorname[4]];
-            b = ( hexit[colorname[5]] << 4 ) + hexit[colorname[6]];
+            r = ( hexit[(int)colorname[1]] << 4 ) + hexit[(int)colorname[2]];
+            g = ( hexit[(int)colorname[3]] << 4 ) + hexit[(int)colorname[4]];
+            b = ( hexit[(int)colorname[5]] << 4 ) + hexit[(int)colorname[6]];
             r = rgbnorm( r, lmaxval, 2, colorname );
             g = rgbnorm( g, lmaxval, 2, colorname );
             b = rgbnorm( b, lmaxval, 2, colorname );
             break;
 
             case 10:
-            r = ( hexit[colorname[1]] << 8 ) + ( hexit[colorname[2]] << 4 ) +
-                hexit[colorname[3]];
-            g = ( hexit[colorname[4]] << 8 ) + ( hexit[colorname[5]] << 4 ) +
-                hexit[colorname[6]];
-            b = ( hexit[colorname[7]] << 8 ) + ( hexit[colorname[8]] << 4 ) +
-                hexit[colorname[9]];
+            r = ( hexit[(int)colorname[1]] << 8 ) +
+              ( hexit[(int)colorname[2]] << 4 ) +
+                hexit[(int)colorname[3]];
+            g = ( hexit[(int)colorname[4]] << 8 ) + 
+              ( hexit[(int)colorname[5]] << 4 ) +
+                hexit[(int)colorname[6]];
+            b = ( hexit[(int)colorname[7]] << 8 ) + 
+              ( hexit[(int)colorname[8]] << 4 ) +
+                hexit[(int)colorname[9]];
             r = rgbnorm( r, lmaxval, 3, colorname );
             g = rgbnorm( g, lmaxval, 3, colorname );
             b = rgbnorm( b, lmaxval, 3, colorname );
             break;
 
             case 13:
-            r = ( hexit[colorname[1]] << 12 ) + ( hexit[colorname[2]] << 8 ) +
-                ( hexit[colorname[3]] << 4 ) + hexit[colorname[4]];
-            g = ( hexit[colorname[5]] << 12 ) + ( hexit[colorname[6]] << 8 ) +
-                ( hexit[colorname[7]] << 4 ) + hexit[colorname[8]];
-            b = ( hexit[colorname[9]] << 12 ) + ( hexit[colorname[10]] << 8 ) +
-                ( hexit[colorname[11]] << 4 ) + hexit[colorname[12]];
+            r = ( hexit[(int)colorname[1]] << 12 ) + 
+              ( hexit[(int)colorname[2]] << 8 ) +
+                ( hexit[(int)colorname[3]] << 4 ) + hexit[(int)colorname[4]];
+            g = ( hexit[(int)colorname[5]] << 12 ) + 
+              ( hexit[(int)colorname[6]] << 8 ) +
+                ( hexit[(int)colorname[7]] << 4 ) + hexit[(int)colorname[8]];
+            b = ( hexit[(int)colorname[9]] << 12 ) + 
+              ( hexit[(int)colorname[10]] << 8 ) +
+                ( hexit[(int)colorname[11]] << 4 ) + hexit[(int)colorname[12]];
             r = rgbnorm( r, lmaxval, 4, colorname );
             g = rgbnorm( g, lmaxval, 4, colorname );
             b = rgbnorm( b, lmaxval, 4, colorname );
@@ -216,18 +223,20 @@ ppm_parsecolor( colorname, maxval )
             pm_error( "can't open color names database - set %s to correct path", RGB_DB );
 #endif /* A_RGBENV */
         canonstr( colorname );
-        while ( fgets( buf1, sizeof(buf1), f ) != NULL )
-            {
-            if ( sscanf( buf1, "%ld %ld %ld %[^\n]", &r, &g, &b, buf2 ) != 4 )
-                {
-                pm_message(
-                    "can't parse color names database line - \"%s\"", buf1 );
-                continue;
+        while ( fgets( buf1, sizeof(buf1), f ) != NULL ) {
+            if (buf1[0] != '\0' && buf1[0] != '!' && buf1[0] != '#') {
+                if ( sscanf( buf1, "%ld %ld %ld %[^\n]", &r, &g, &b, buf2 ) 
+                     != 4 ) {
+                    pm_message(
+                        "can't parse color names database line - \"%s\"", 
+                        buf1 );
+                    continue;
                 }
-            canonstr( buf2 );
-            if ( strcmp( colorname, buf2 ) == 0 )
-                goto gotit;
+                canonstr( buf2 );
+                if ( strcmp( colorname, buf2 ) == 0 )
+                    goto gotit;
             }
+        }
         (void) fclose( f );
         pm_error( "unknown color - \"%s\"", colorname );
 

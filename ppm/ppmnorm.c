@@ -19,8 +19,6 @@
 
 #include "lum.h"
 
-#define MAXMAXVAL 1023
-
 int
 main( argc, argv )
 int argc;
@@ -32,7 +30,7 @@ char *argv[];
     pixval maxval;
     int argn, rows, cols, format, row;
     int i, size, cutoff, count, val;
-    int hist[MAXMAXVAL+1];
+    int hist[PPM_OVERALLMAXVAL+1];
 
     float bpercent, wpercent;
     int range, bvalue, wvalue;

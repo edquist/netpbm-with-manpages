@@ -190,8 +190,8 @@ ppm_to_16col_pcx(pixels, cols, rows, cmap, colors, cht)
 #ifdef DEBUG
     pm_message("done!");
 #endif
-    pm_freerow(planesrow);
-    pm_freerow(rawrow);
+    pm_freerow((void*)planesrow);
+    pm_freerow((void*)rawrow);
 }
 
 
@@ -232,7 +232,7 @@ ppm_to_256col_pcx(pixels, cols, rows, cmap, colors, cht)
 #ifdef DEBUG
     pm_message("done!");
 #endif
-    pm_freerow(rawrow);
+    pm_freerow((void*)rawrow);
 }
 
 
@@ -275,9 +275,9 @@ ppm_to_truecol_pcx(pixels, cols, rows, maxval)
 #ifdef DEBUG
     pm_message("done!");
 #endif
-    pm_freerow(bluerow);
-    pm_freerow(greenrow);
-    pm_freerow(redrow);
+    pm_freerow((void*)bluerow);
+    pm_freerow((void*)greenrow);
+    pm_freerow((void*)redrow);
 }
 
 

@@ -1,10 +1,8 @@
-#ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_msdos.c,v 1.7 93/08/25 09:29:44 sam Exp $";
-#endif
+/* $Header: /cvsroot/osrs/libtiff/libtiff/tif_msdos.c,v 1.1.1.1 1999/07/27 21:50:27 mike Exp $ */
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
- * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
+ * Copyright (c) 1988-1997 Sam Leffler
+ * Copyright (c) 1991-1997 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -29,10 +27,11 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_msdos.c,v 1
 /*
  * TIFF Library MSDOS-specific Routines.
  */
-#include "tiffiop.h"
-#if defined(__WATCOMC__) || defined(__BORLANDC__)
+#if defined(__WATCOMC__) || defined(__BORLANDC__) || defined(_MSC_VER)
 #include <io.h>		/* for open, close, etc. function prototypes */
+#include <stdio.h>
 #endif
+#include "tiffiop.h"
 
 static tsize_t 
 _tiffReadProc(thandle_t fd, tdata_t buf, tsize_t size)
@@ -116,26 +115,65 @@ TIFFOpen(const char* name, const char* mode)
 }
 
 #ifdef __GNUC__
-extern	char *malloc();
-extern	char *realloc();
+extern	char* malloc();
+extern	char* realloc();
 #else
 #include <malloc.h>
 #endif
 
-void *
-_TIFFmalloc(size_t s)
+tdata_t
+_TIFFmalloc(tsize_t s)
 {
-	return (malloc(s));
+	return (malloc((size_t) s));
 }
 
 void
-_TIFFfree(void* p)
+_TIFFfree(tdata_t p)
 {
 	free(p);
 }
 
-void *
-_TIFFrealloc(void* p, size_t s)
+tdata_t
+_TIFFrealloc(tdata_t p, tsize_t s)
 {
-	return (realloc(p, s));
+	return (realloc(p, (size_t) s));
 }
+
+void
+_TIFFmemset(tdata_t p, int v, tsize_t c)
+{
+	memset(p, v, (size_t) c);
+}
+
+void
+_TIFFmemcpy(tdata_t d, const tdata_t s, tsize_t c)
+{
+	memcpy(d, s, (size_t) c);
+}
+
+int
+_TIFFmemcmp(const tdata_t p1, const tdata_t p2, tsize_t c)
+{
+	return (memcmp(p1, p2, (size_t) c));
+}
+
+static void
+msdosWarningHandler(const char* module, const char* fmt, va_list ap)
+{
+	if (module != NULL)
+		fprintf(stderr, "%s: ", module);
+	fprintf(stderr, "Warning, ");
+	vfprintf(stderr, fmt, ap);
+	fprintf(stderr, ".\n");
+}
+TIFFErrorHandler _TIFFwarningHandler = msdosWarningHandler;
+
+static void
+msdosErrorHandler(const char* module, const char* fmt, va_list ap)
+{
+	if (module != NULL)
+		fprintf(stderr, "%s: ", module);
+	vfprintf(stderr, fmt, ap);
+	fprintf(stderr, ".\n");
+}
+TIFFErrorHandler _TIFFerrorHandler = msdosErrorHandler;

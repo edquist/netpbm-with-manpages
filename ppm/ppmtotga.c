@@ -10,6 +10,7 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "ppm.h"
 #include "ppmcmap.h"
 #include "tga.h"
@@ -36,7 +37,6 @@ main( argc, argv )
     FILE* ifp;
     pixel** pixels;
     register pixel* pP;
-    pixel p;
     int argn, rle_flag, rows, cols, ncolors, row, col, i, format, realrow;
     pixval maxval;
     colorhist_vector chv;

@@ -49,6 +49,7 @@ pixel* ppm_allocrow();
 
 #else
 
+#include <string.h>
 #include "ppm.h"
 
 #endif /* STANDALONE */
@@ -1342,6 +1343,13 @@ int mode;
 	}
 }
 
+#ifndef VMS
+#define AMI_OP != 
+#else
+#define AMI_OP ==
+#endif
+
+
 static int
 blit(srcRect, srcBounds, srcwid, srcplane, pixSize, dstRect, dstBounds, dstwid, colour_map, mode)
 struct Rect* srcRect;
@@ -1355,6 +1363,13 @@ int dstwid;
 struct RGBColour* colour_map;
 int mode;
 {
+/* I can't tell what the result value of this function is supposed to mean,
+   but I found several return statements that did not set it to anything,
+   and several calls that examine it.  I'm guessing that "1" is the 
+   appropriate thing to return in those cases, so I made it so.
+   -Bryan 00.03.02
+*/
+
 	struct Rect clipsrc;
 	struct Rect clipdst;
 	register byte* src;
@@ -1375,7 +1390,7 @@ int mode;
 	transfer_func trf;
 
 	if (ps_text)
-		return;
+		return(1);
 
 	/* almost got it.  clip source rect with source bounds.
 	 * clip dest rect with dest bounds.  if source and
@@ -1395,7 +1410,7 @@ int mode;
 		bi->dstRect = clipdst;
 		bi->colour_map = colour_map;
 		bi->mode = mode;
-		return 0;
+		return(0);
 	}
 
 	if (verbose) {
@@ -1434,7 +1449,7 @@ int mode;
 		fprintf(stderr,
 		  "picttoppm: standalone version can't scale rectangles yet, sorry.\n");
 		fprintf(stderr, "picttoppm: skipping this rectangle.\n");
-		return;
+		return(1);
 #else
 		FILE*	pnmscale;
 		char*	tmpfile = tmpnam((char*)0);
@@ -1469,15 +1484,10 @@ int mode;
 		}
 #endif /* AMIGA or VMS */
 
-/* This should really be PPM_MAXMAXVAL, but that can be big, and then
- * I'd have to conditionally output raw/not-raw PPM, which is a pain.
- */
-#define MY_MAXVAL (255)
-
 		fprintf(pnmscale, "P6\n%d %d\n%d\n",
-			rectwidth(&clipsrc), rectheight(&clipsrc), MY_MAXVAL);
+			rectwidth(&clipsrc), rectheight(&clipsrc), PPM_MAXMAXVAL);
 
-#define REDEPTH(c, oldmax)  ((c) * ((MY_MAXVAL) + 1) / (oldmax + 1))
+#define REDEPTH(c, oldmax)  ((c) * ((PPM_MAXMAXVAL) + 1) / (oldmax + 1))
 
 		switch (pixSize) {
 		case 8:
@@ -1533,11 +1543,7 @@ int mode;
                         rectwidth(&clipsrc), rectheight(&clipsrc), 0);
                 ami_result = system(command);
                 unlink(ami_tmpfile);
-#ifndef VMS
-                if( ami_result != 0 ) {
-#else
-                if( ami_result == 0 ) {
-#endif
+                if( ami_result AMI_OP 0 ) {
                     unlink(tmpfile);
                     pm_perror("pnmscale failed");
                 }
@@ -1589,7 +1595,7 @@ int mode;
 		pm_close(scaled);
 		ppm_freerow(row);
 		unlink(tmpfile);
-		return;
+		return(1);
 #endif /* STANDALONE */
 	}
 
@@ -1709,8 +1715,10 @@ int mode;
 			}
 		}
 	}
-	return 1;
+	return(1);
 }
+
+
 
 #if __STDC__
 static byte*
@@ -2162,7 +2170,7 @@ int x, y;
 struct RGBColour* clr;
 transfer_func trf;
 {
-	register i;
+	register int i;
 	struct RGBColour dst;
 
 	if (x < clip_rect.left || x >= clip_rect.right ||
@@ -2184,7 +2192,7 @@ transfer_func trf;
 static void draw_pen_rect(r)
 struct Rect* r;
 {
-	register i = PIXEL_INDEX(r->left, r->top);
+	register int i = PIXEL_INDEX(r->left, r->top);
 	register int x, y;
 	struct RGBColour dst;
 	int rowadd = rowlen - (r->right - r->left);
@@ -2241,9 +2249,7 @@ int x, y;
  *
  * Paul Heckbert	3 Sep 85
  */
-static void scan_line(x1,y1,x2,y2)
-     short x1,y1,x2,y2;
-{
+static void scan_line(short x1, short y1, short x2, short y2) {
     int d, x, y, ax, ay, sx, sy, dx, dy;
 
 	if (pen_width == 0 && pen_height == 0)
@@ -2417,7 +2423,7 @@ static void poly_sort(sort_index, points)
      int sort_index;
      struct Point points[];
 {
-  int d,i,j,k,temp;
+  int d, i, j, temp;
 
   /* initialize and set up sort interval */
   d = 4;
@@ -2818,10 +2824,7 @@ int version;
 }
 
 static
-void picComment(type, length)
-word type;
-int length;
-{
+void picComment(word type, int length) {
 	switch (type) {
 	case 150:
 		if (verbose) pm_message("TextBegin");
@@ -2968,17 +2971,6 @@ rectheight(r)
 struct Rect* r;
 {
 	return r->bottom - r->top;
-}
-
-static int
-rectequal(r1, r2)
-struct Rect* r1;
-struct Rect* r2;
-{
-	return r1->top == r2->top &&
-		   r1->bottom == r2->bottom &&
-		   r1->left == r2->left &&
-		   r1->right == r2->right;
 }
 
 static int
@@ -3324,7 +3316,7 @@ int style;
 		if (best->loaded)
 			return best->loaded;
 
-		if (best->loaded = pbm_loadbdffont(best->filename))
+		if ((best->loaded = pbm_loadbdffont(best->filename)))
 			return best->loaded;
 	}
 

@@ -1,10 +1,8 @@
-#ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_next.c,v 1.19 93/08/25 09:30:03 sam Exp $";
-#endif
+/* $Header: /cvsroot/osrs/libtiff/libtiff/tif_next.c,v 1.2 1999/11/27 21:43:28 warmerda Exp $ */
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
- * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
+ * Copyright (c) 1988-1997 Sam Leffler
+ * Copyright (c) 1991-1997 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -26,12 +24,13 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_next.c,v 1.
  * OF THIS SOFTWARE.
  */
 
+#include "tiffiop.h"
+#ifdef NEXT_SUPPORT
 /*
  * TIFF Library.
  *
  * NeXT 2-bit Grey Scale Compression Algorithm Support
  */
-#include "tiffiop.h"
 
 #define SETPIXEL(op, v) {			\
 	switch (npixels++ & 3) {		\
@@ -55,6 +54,7 @@ NeXTDecode(TIFF* tif, tidata_t buf, tsize_t occ, tsample_t s)
 	tidata_t row;
 	tsize_t scanline;
 
+	(void) s;
 	/*
 	 * Each scanline is assumed to start off as all
 	 * white (we assume a PhotometricInterpretation
@@ -75,7 +75,7 @@ NeXTDecode(TIFF* tif, tidata_t buf, tsize_t occ, tsample_t s)
 			 */
 			if (cc < scanline)
 				goto bad;
-			memcpy(row, bp, scanline);
+			_TIFFmemcpy(row, bp, scanline);
 			bp += scanline;
 			cc -= scanline;
 			break;
@@ -89,7 +89,7 @@ NeXTDecode(TIFF* tif, tidata_t buf, tsize_t occ, tsample_t s)
 			n = (bp[2] * 256) + bp[3];
 			if (cc < 4+n)
 				goto bad;
-			memcpy(row+off, bp+4, n);
+			_TIFFmemcpy(row+off, bp+4, n);
 			bp += 4+n;
 			cc -= 4+n;
 			break;
@@ -111,7 +111,7 @@ NeXTDecode(TIFF* tif, tidata_t buf, tsize_t occ, tsample_t s)
 				n &= 0x3f;
 				while (n-- > 0)
 					SETPIXEL(op, grey);
-				if (npixels >= imagewidth)
+				if (npixels >= (int) imagewidth)
 					break;
 				if (cc == 0)
 					goto bad;
@@ -131,10 +131,12 @@ bad:
 }
 
 int
-TIFFInitNeXT(TIFF* tif)
+TIFFInitNeXT(TIFF* tif, int scheme)
 {
+	(void) scheme;
 	tif->tif_decoderow = NeXTDecode;
 	tif->tif_decodestrip = NeXTDecode;
 	tif->tif_decodetile = NeXTDecode;
 	return (1);
 }
+#endif /* NEXT_SUPPORT */

@@ -40,6 +40,13 @@ pbm_getc( file )
     return ch;
     }
 
+
+
+/* This is useful for PBM files.  It used to be used for PGM and PPM files
+   too, since the sample size was always one byte.  Now, use pbm_getrawsample()
+   for PGM and PPM files.
+*/
+
 unsigned char
 pbm_getrawbyte( file )
     FILE* file;
@@ -48,7 +55,7 @@ pbm_getrawbyte( file )
 
     iby = getc( file );
     if ( iby == EOF )
-	pm_error( "EOF / read error" );
+	pm_error( "EOF / read error reading a one-byte sample" );
     return (unsigned char) iby;
     }
 

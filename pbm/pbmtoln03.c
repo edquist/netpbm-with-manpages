@@ -108,7 +108,7 @@ void convert (width, height, format)
    int height ;
    int format ;
 {
-   register i ;
+   register int i ;
    unsigned char *sixel ;               /* A row of sixels */
    int sixel_row ;
 
@@ -159,6 +159,7 @@ void convert (width, height, format)
    }
 
 
+
 int
 main (argc, argv)
    int argc ;
@@ -166,7 +167,6 @@ main (argc, argv)
 {
    int argc_copy = argc ;
    char **argv_copy = argv ;
-   int ch ;
    int argn;
    char *usage = "[-left <nn>] [-right <nn>] [-top <nn>] [-bottom <nn>] [-formlength <nn>] [pbmfile]";
 
@@ -179,7 +179,6 @@ main (argc, argv)
    char *opt_form_length = opt_bottom_margin;
 
    int width, height, format ;
-
 
    pbm_init (&argc_copy, argv_copy) ;
 
@@ -233,11 +232,6 @@ main (argc, argv)
    /* Initialise pbm file */
    pbm_readpbminit (input, &width, &height, &format) ;
 
-#ifdef notdef
-   fprintf (stderr, "width: %d, height: %d, format: %d\n", width,
-            height, format) ;
-#endif
-
    if (format != PBM_FORMAT && format != RPBM_FORMAT)
       pm_error ("input not in PBM format") ;
 
@@ -265,6 +259,11 @@ main (argc, argv)
 
    /* Terminate sixel data */
    print ("\033\\\n") ;
-   }
+
+   /* If the program failed, it previously aborted with nonzero completion
+      code, via various function calls.
+   */
+   return 0;
+}
 
 

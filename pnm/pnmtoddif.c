@@ -1,7 +1,3 @@
-#ifndef lint
-static char *RCSid = "$Id: pnmtoddif.c,v 1.6 1993/01/25 08:14:06 neideck Exp neideck $";
-#endif
-
 /*
  * $Log: pnmtoddif.c,v $
  * Revision 1.6  1993/01/25  08:14:06  neideck
@@ -34,6 +30,7 @@ static char *RCSid = "$Id: pnmtoddif.c,v 1.6 1993/01/25 08:14:06 neideck Exp nei
 
 */
 
+#include <string.h>
 #include "pnm.h"
 
 /* The structure we use to convey all sorts of "magic" data to the DDIF */

@@ -11,7 +11,7 @@
 /* prototypes */
 int get_image ARGS((long length));
 int get_imghdr ARGS((int length));
-int usage ARGS((void));
+static void usage ARGS((void));
 /* Global variables */
 
 FILE *spotfile;			/* The input file */
@@ -67,7 +67,7 @@ get_image(length)
       || pm_readbigshort (spotfile, &linehdr.spectseq) == -1
       || pm_readbiglong (spotfile, &linehdr.linetime) == -1
       || pm_readbiglong (spotfile, &linehdr.leftpixmar) == -1
-      | pm_readbiglong (spotfile, &linehdr.rightpixmar) == -1)
+      || pm_readbiglong (spotfile, &linehdr.rightpixmar) == -1)
     pm_error ("EOF / read error reading line header");
 
 				/* Now read in the line data */
@@ -88,10 +88,10 @@ get_image(length)
       Lastcol = numpixels;
     Diff = Lastcol - Firstcol;
 				/* Print out the header */
-    printf("P5\n%d %d\n255\n", Diff, Lastline - Firstline);
+    printf("P5\n%ld %ld\n255\n", Diff, Lastline - Firstline);
 				/* Inform about the image size */
     if (Colbool) fprintf(stderr, "Color image, ");
-    fprintf(stderr, "%d pixels wide\n", numpixels);
+    fprintf(stderr, "%ld pixels wide\n", numpixels);
   }
 
 				/* Output the line */
@@ -157,6 +157,8 @@ get_imghdr(length)
   return (length - 56);
 }
 
+
+static void
 usage()
 {
   fprintf(stderr,

@@ -31,7 +31,7 @@ main( argc, argv )
     {
     FILE* ifp;
     bit* bitrow;
-    int argn, rows, cols, format, row, col, i;
+    int argn, rows, cols, format, row, i;
     char* usage = " [-reversebits] [pbmfile]";
 
 

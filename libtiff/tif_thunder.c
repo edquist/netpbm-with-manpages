@@ -1,10 +1,8 @@
-#ifndef lint
-static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_thunder.c,v 1.22 93/08/25 09:33:40 sam Exp $";
-#endif
+/* $Header: /cvsroot/osrs/libtiff/libtiff/tif_thunder.c,v 1.1.1.1 1999/07/27 21:50:27 mike Exp $ */
 
 /*
- * Copyright (c) 1988, 1989, 1990, 1991, 1992 Sam Leffler
- * Copyright (c) 1991, 1992 Silicon Graphics, Inc.
+ * Copyright (c) 1988-1997 Sam Leffler
+ * Copyright (c) 1991-1997 Silicon Graphics, Inc.
  *
  * Permission to use, copy, modify, distribute, and sell this software and 
  * its documentation for any purpose is hereby granted without fee, provided
@@ -26,12 +24,13 @@ static char rcsid[] = "$Header: /usr/people/sam/tiff/libtiff/RCS/tif_thunder.c,v
  * OF THIS SOFTWARE.
  */
 
+#include "tiffiop.h"
+#ifdef THUNDER_SUPPORT
 /*
  * TIFF Library.
  *
  * ThunderScan 4-bit Compression Algorithm Support
  */
-#include "tiffiop.h"
 
 /*
  * ThunderScan uses an encoding scheme designed for
@@ -134,6 +133,7 @@ ThunderDecodeRow(TIFF* tif, tidata_t buf, tsize_t occ, tsample_t s)
 {
 	tidata_t row = buf;
 	
+	(void) s;
 	while ((long)occ > 0) {
 		if (!ThunderDecode(tif, row, tif->tif_dir.td_imagewidth))
 			return (0);
@@ -144,9 +144,11 @@ ThunderDecodeRow(TIFF* tif, tidata_t buf, tsize_t occ, tsample_t s)
 }
 
 int
-TIFFInitThunderScan(TIFF* tif)
+TIFFInitThunderScan(TIFF* tif, int scheme)
 {
+	(void) scheme;
 	tif->tif_decoderow = ThunderDecodeRow;
 	tif->tif_decodestrip = ThunderDecodeRow;
 	return (1);
 }
+#endif /* THUNDER_SUPPORT */

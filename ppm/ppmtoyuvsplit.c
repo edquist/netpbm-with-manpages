@@ -34,6 +34,7 @@
 #define myLONG long
 #endif
 
+#include <string.h>
 #include "ppm.h"
 
 int
@@ -46,7 +47,7 @@ char **argv;
         int             rows, cols, format, row;
         register int    col;
         pixval          maxval;
-        myLONG y,u,v,y0,y1,y2,y3,u0,u1,u2,u3,v0,v1,v2,v3;
+        myLONG u,v,y0,y1,y2,y3,u0,u1,u2,u3,v0,v1,v2,v3;
         unsigned char  *y1buf,*y2buf,*ubuf,*vbuf;
         char            ufname[256],vfname[256],yfname[256];
 

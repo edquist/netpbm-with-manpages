@@ -35,12 +35,8 @@ main( argc, argv )
     char *tempfn;
     char *pnmfn;
     int argn;
-    int col, row;
     int format, forceplain;
     int cols, rows;
-    int newmaxval;		/* normally xelval, but want int here */
-    xelval g;
-    xel *outputrow;
     int pid, status;
     int DUMPFLAG = FALSE;
     char *usage = "[-size width height] [-dump dumpfile] [pnmfile]";
@@ -122,27 +118,34 @@ main( argc, argv )
 	    pm_error( "could not create temporary convolution file" );
 	}
 
-    /* Generate mean value for all pixels in convolution matrix. */
-    g = rows * cols + 1;
 
-    /* Make sure newmaxval is not larger than PNM_MAXMAXVAL or else
-    ** newmaxval will overrun its defined data size and become garbage.
-    */
-    newmaxval = ( rows * cols ) * 2;
-    if ( newmaxval > PNM_MAXMAXVAL )
-	pm_error( "generated maxval is too large: %d", newmaxval );
+    {
+        const xelval convmaxval = rows * cols * 2;
+          /* normalizing factor for our convolution matrix */
+        const xelval g = rows * cols + 1;
+          /* weight of all pixels in our convolution matrix */
+        int col, row;
+        xel *outputrow;
 
-    pnm_writepnminit( cofp, cols, rows, newmaxval, format, forceplain );
-    outputrow = pnm_allocrow( cols );
+        if ( convmaxval > PNM_OVERALLMAXVAL )
+            pm_error("The convolution matrix is too large.  "
+                     "Width x Height x 2\n"
+                     "must not exceed %d and it is %d.",
+                     PNM_OVERALLMAXVAL, convmaxval);
 
-    for ( row = 0; row < rows; ++ row )
-	{
-	for ( col = 0; col < cols; ++col )
-	    PNM_ASSIGN1( outputrow[col], g );
-	pnm_writepnmrow( cofp, outputrow, cols, newmaxval, format, forceplain );
-	}
-    pm_close( cofp );
-    pnm_freerow( outputrow );
+        pnm_writepnminit( cofp, cols, rows, convmaxval, format, forceplain );
+        outputrow = pnm_allocrow( cols );
+
+        for ( row = 0; row < rows; ++ row ) 
+        {
+            for ( col = 0; col < cols; ++col )
+                PNM_ASSIGN1( outputrow[col], g );
+            pnm_writepnmrow( cofp, outputrow, cols, convmaxval, 
+                            format, forceplain );
+        }
+        pm_close( cofp );
+        pnm_freerow( outputrow );
+    }
 
     /* If we're only going to dump the file, now is the time to stop. */
     if ( DUMPFLAG )
