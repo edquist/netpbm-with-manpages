@@ -1,4 +1,4 @@
-.TH pnmquant 1 "07 November 2001"
+.TH pnmquant 1 "20 January 2002"
 .IX pnmquant
 .SH NAME
 pnmquant - quantize the colors in a Netpbm image to a smaller set
@@ -10,13 +10,6 @@ pnmquant - quantize the colors in a Netpbm image to a smaller set
 .RB [ -nofloyd | -nofs ]
 .RB [ -spreadbrightness | -spreadluminosity ]
 .I ncolors
-.RI [ pnmfile ]
-.br
-.B pnmquant
-.RB [ -floyd | -fs ]
-.RB [ -nofloyd | -nofs ]
-.B -mapfile
-.I mapfile
 .RI [ pnmfile ]
 .fi
 
@@ -31,132 +24,39 @@ Reads a PNM image as input.  Chooses
 colors to best represent the image, maps the existing colors
 to the new ones, and writes a PNM image as output.
 .IX "colormap reduction"
-.PP
-The quantization method is Heckbert's "median cut".
-.IX "median cut"
-See the section QUANTIZATION METHOD.
-.PP
-Alternately, you can skip the color-choosing step by specifying your
-own set of colors with the
-.B -mapfile
-option.  The
-.I mapfile
-is just a
-.I pnm
-file; it can be any shape, all that matters is the colors in it.
-For instance, to quantize down to the 8-color IBM TTL color set, you
-might use:
-.nf
-    P3
-    8 1
-    255
-      0   0   0
-    255   0   0
-      0 255   0
-      0   0 255
-    255 255   0
-    255   0 255
-      0 255 255
-    255 255 255
-.fi
-If you want to quantize one image to use the colors in another one,
-just use the second one as the mapfile.  You don't have to reduce it
-down to only one pixel of each color, just use it as is.
 
-If you use a mapfile, the output image has the same maxval and the
-same format (PGM, PGM, PPM) as the mapfile.  Otherwise, the output
-maxval and format are the same as for the input, except that the
-maxval may be less in some cases where the quantization process
-reduces the necessary resolution.
+This program is simply a combination of 
+.B pnmcolormap
+and 
+.BR pnmremap ,
+where the colors of the input are remapped using a color map which is
+generated from the colors in that same input.  The options have the
+same meaning as in those programs.  See their documentation to
+understand
+.BR pnmquant .
 
-.PP
-The
-.BR -floyd / -fs
-option enables a Floyd-Steinberg error diffusion step.
-.IX Floyd-Steinberg
-.IX "error diffusion"
-Floyd-Steinberg gives vastly better results on images where the unmodified
-quantization has banding or other artifacts, especially when going to a
-small number of colors such as the above IBM set.
-However, it does take substantially more CPU time, so the default is off.
-
-.BR -nofloyd / -nofs
-means not to use the Floyd-Steinberg error diffusion.  This is the default.
+It is much faster to call 
+.B pnmcolormap
+and
+.B pnmremap
+directly than to run 
+.BR pnmquant .
+.B pnmquant
+is just a convenience.
 
 .B ppmquant
-is an older program that does the same thing as
+is an older program which does the same thing as 
+.BR pnmquant ,
+but on only PPM images.  It is, however, faster than either
 .B pnmquant
-except it always sees the input image and colormap file as a PPM image
-(even if it is PBM or PGM), and consequently its output is always PPM.
-Also, it doesn't have some of the more recent features.  But it is a
-little faster.
-
-
-.SH QUANTIZATION METHOD
-
-A quantization method is a way to choose which colors, being fewer in 
-number than in the input, you want in the output.
-.B pnmquant
-uses Heckbert's "median cut" quantization method.
-
-This method involves separating all the colors into "boxes," each
-holding colors that represent about the same number of pixels.  You
-start with one box and split boxes in two until the number of boxes is
-the same as the number of colors you want in the output, and choose
-one color to represent each box.
-
-When you split a box, you do it so that all the colors in one sub-box
-are "greater" than all the colors in the other.  "Greater," for a
-particular box, means it is brighter in the color component
-(red, green, blue) which has the largest spread in that box.
-.B pnmquant
-gives you two ways to define "largest spread.":  1) largest spread of
-brightness; 2) largest spread of contribution to the luminosity of the
-color.  E.g. red is weighted much more than blue.  Select among these
-with the 
-.B -spreadbrightness
-and
-.B -spreadluminosity
-options.  The default is 
-.BR -spreadbrightness .
-
-.B pnmcut
-provides three ways of choosing a color to represent a box: 1) the
-center color - the color halfway between the greatest and least colors
-in the box, using the above definition of "greater"; 2) the mean of
-the colors (each component averaged separately by brightness) in the
-box; 3) the mean weighted by the number of pixels of a color in the
-image.
-
-Note that in all three methods, there may be colors in the output which
-do not appear in the input at all.
-
-Select among these with the
-.BR -center ,
-.BR -meancolor ,
-and
-.BR -meanpixel
-options.  The default is
-.BR -center .
-
-
-
-.SH REFERENCES
-"Color Image Quantization for Frame Buffer Display" by Paul Heckbert,
-SIGGRAPH '82 Proceedings, page 297.
+or
+.BR ppmcolormap / pnmremap .
 
 .SH "SEE ALSO"
+.BR pnmcolormap (1),
+.BR pnmremap (1),
 .BR ppmquantall (1), 
 .BR pnmdepth (1), 
 .BR ppmdither (1), 
 .BR ppmquant (1),
-.BR ppm (5)
-
-.SH AUTHOR
-Copyright (C) 1989, 1991 by Jef Poskanzer.
-.\" Permission to use, copy, modify, and distribute this software and its
-.\" documentation for any purpose and without fee is hereby granted, provided
-.\" that the above copyright notice appear in all copies and that both that
-.\" copyright notice and this permission notice appear in supporting
-.\" documentation.  This software is provided "as is" without express or
-.\" implied warranty.
+.BR pnm (5)
