@@ -1,0 +1,64 @@
+.TH pamtopnm 1 "03 August 2000"
+.IX pamtopnm
+.SH NAME
+pamtopnm - convert PAM image to PBM, PGM, or PPM
+
+.SH SYNOPSIS
+.B pamtopnm
+.RB [ -assume ]
+.RI [ pnmfile ]
+
+All options may be abbreviated to the shortest unique prefix.
+
+.SH DESCRIPTION
+Reads a PAM image as input.  Produces an equivalent PBM, PGM, or PPM
+(i.e. PNM) image, whichever is most appropriate, as output.
+
+You don't need to do this conversion if you are feeding the image to 
+a program that reads PNM images with a current Netpbm library.  The Netpbm
+library functions automatically do the translation.  E.g. if a program
+uses the Netpbm 
+.B ppm_readppm()
+function to read a PPM image and you supply a compatible PAM image as
+input, it looks to the program as if it is reading a PPM image.
+
+.B pamtopnm
+assumes the PAM image represents the information required for a PBM,
+PGM, or PPM image if its tuple type is "BLACKANDWHITE", "GRAYSCALE",
+or "RGB" and its depth and maxval are appropriate.  If this is not
+the case, 
+.B pamtopnm
+fails.  
+
+However, you can override the tuple type requirement with the 
+.B -assume
+option.  
+
+
+.SH OPTIONS
+.TP 
+.B -assume
+When you specify 
+.BR -assume ,
+you tell 
+.B pamtopnm
+that you personally vouch for the fact that the tuples contain the same
+data as belongs in the channels of a PBM, PGM, or PPM file.  The depth
+must still conform, though, so to truly force a conversion, you may have
+to run the input through 
+.B pamchannel
+first.  But be careful with 
+.BR -assume .
+When you -assume, you make an -ass of u and me.
+
+.SH "SEE ALSO"
+.BR pbmtopgm (1),
+.BR pgmtopbm (1),
+.BR pgmtoppm (1),
+.BR ppmtopgm (1),
+.BR pam (5),
+.BR pnm (5),
+.BR pbm (5),
+.BR pgm (5),
+.BR ppm (5)
+

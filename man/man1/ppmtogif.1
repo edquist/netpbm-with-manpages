@@ -14,6 +14,11 @@ ppmtogif - convert a portable pixmap into a GIF file
 .SH DESCRIPTION
 Reads a portable pixmap as input.
 Produces a GIF file as output.
+
+This program creates only individual GIF images.  To combine multiple GIF
+images into an animated GIF, use 
+.BR gifsicle .
+
 .IX GIF
 .SH OPTIONS
 .TP
@@ -57,6 +62,8 @@ All flags can be abbreviated to their shortest unique prefix.
 .BR giftopnm (1), 
 .BR ppmquant (1), 
 .BR pngtopnm (1),
+.BR gifsicle (1)
+<http://www.lcdf.org/gifsicle>,
 .BR ppm (5).
 .SH AUTHOR
 Based on GIFENCOD by David Rowley <mgardi@watdcsu.waterloo.edu>.

@@ -4,9 +4,13 @@
 pnminterp \- scale up portable anymap by interpolating between pixels.
 .SH SYNOPSIS
 .B pnminterp
-.RB [ -bdh ]
+.RB [ -blackedge ]
+.RB [ -dropedge ]
 .I N
 .RI [ pnmfile ]
+
+You can use the minimum unique abbreviation of the options.
+
 .SH DESCRIPTION
 Pnminterp scales up pictures, producing output with one
 .IR N x N
@@ -17,8 +21,9 @@ between pixels, producing better-looking output.
 To scale up to non-integer pixel sizes, e.g. 2.5, try
 .BR pnminterp-gen (1)
 instead.
+
 .SH OPTIONS
-Other than usage help, the options let you select alternative methods
+The options let you select alternative methods
 of dealing with the right/bottom edges of the picture. Since the
 interpolation is done between the top-left corners of the scaled-up
 pixels, it's not obvious what to do with the right/bottom edges. The
@@ -29,17 +34,14 @@ other possibilities, listed below.
 .PP
 .PD 0
 .TP
-.I -b
+.B -blackedge
 interpolate to black at right/bottom edges.
 .TP
-.I -d
+.B -dropedge
 drop one (source) pixel at right/bottom edges. This is arguably more
 logical than the default behaviour, but it means producing output
 which is a slightly odd size.
-.TP
-.I -h
-give usage help.
-.PD 1
+
 .SH BUGS
 Usually produces fairly ugly output for PBMs. For most PBM input
 you'll probably want to reduce the `noise' first using something like
@@ -51,5 +53,6 @@ resolution if the input is (say) a 16-bit PGM.
 .BR pnmenlarge (1),
 .BR pnmscale (1),
 .BR pnmnlfilt (1)
+
 .SH AUTHOR
 Russell Marks (russell.marks@ntlworld.com).

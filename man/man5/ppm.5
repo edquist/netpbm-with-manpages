@@ -26,10 +26,7 @@ scanner in question uses."
 The format definition is as follows.
 .PP
 A PPM file consists of a sequence of one or more PPM images. There are
-no data, delimiters, or padding before, after, or between images.  A
-common subformat, and the only one defined before July 2000, has
-exactly one image.  Most tools to process PPM files ignore any data
-after the first image.
+no data, delimiters, or padding before, after, or between images.  
 .PP
 Each PPM image consists of the following:
 .IP - 2
@@ -71,7 +68,7 @@ are comments and are ignored.
 .PP
 Note that you can use
 .B pnmdepth
-To convert between a the format with 1 byte per sample and the one
+to convert between a the format with 1 byte per sample and the one
 with 2 bytes per sample.
 .PP
 There is actually another version of the PPM format that is fairly rare:
@@ -114,9 +111,13 @@ accepting anything that looks remotely like a pixmap.
 
 .SH COMPATIBILITY
 
-Before April 2000, a raw format PBM file could not have a maxval greater
+Before April 2000, a raw format PPM file could not have a maxval greater
 than 255.  Hence, it could not have more than one byte per sample.  Old
 programs may depend on this.
+
+Before July 2000, there could be at most one image in a PPM file.  As
+a result, most tools to process PPM files ignore (and don't read) any
+data after the first image.
 
 .SH "SEE ALSO"
 giftopnm(1), gouldtoppm(1), ilbmtoppm(1), imgtoppm(1), mtvtoppm(1),
