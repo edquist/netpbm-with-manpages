@@ -202,16 +202,10 @@ and background is insufficient, the
 option may yield unattractive results which resemble simple blurring
 of the original image.
 .PP
-Unless Netpbm is built with the PGM_BIGGRAYS option (which
-most people don't use, since it causes PGM and PPM files to be
-written in the much larger and slower ASCII format rather
-than raw binary), the largest convolution kernel 
+Because Netpbm used to have a maximum maxval of 255, which meant that 
+the largest convolution kernel 
 .B pnmconvol
-can
-use is 11 by 11, since the offset, encoded as the 
-.I maxval of
-the kernel file, cannot exceed 255.  To allow more diffuse shadows
-without requiring PGM_BIGGRAYS,
+could use was 11 by 11,
 .B ppmshadow
 includes a horrid, CPU-time-burning kludge which, if a blur of greater
 than 11 is requested, performs an initial convolution with an 11×11
