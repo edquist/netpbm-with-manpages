@@ -1,6 +1,6 @@
 /*----------------------------------------------------------------------------
    These are declarations for use with the Portable Arbitrary Map (PAM)
-   format and the Neptbm library functions specific to them.
+   format and the Netpbm library functions specific to them.
 -----------------------------------------------------------------------------*/
 
 #ifndef PAM_H
@@ -169,7 +169,7 @@ void
 pnm_checkpam(struct pam * const pamP, const enum pm_check_type check_type, 
              enum pm_check_code * const retvalP);
 
-double 
+extern double 
 pnm_lumin_factor[3];
 
 void

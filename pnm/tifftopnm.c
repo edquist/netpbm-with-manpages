@@ -128,12 +128,13 @@ static void read_directory(TIFF * const tif,
                            unsigned int *   const rows_p,
                            bool             const headerdump) {
 /*----------------------------------------------------------------------------
-   Read various values of TIFF tags from the TIFF directory, and default 
-   them if not in there.  Exit program with error message if required tags
-   aren't there or values are inconsistent or beyond our capabilities.
-   if 'headerdump' is true, issue informational messages about what we find.
+   Read various values of TIFF tags from the TIFF directory, and
+   default them if not in there and make guesses where values are
+   invalid.  Exit program with error message if required tags aren't
+   there or values are inconsistent or beyond our capabilities.  if
+   'headerdump' is true, issue informational messages about what we
+   find.
 -----------------------------------------------------------------------------*/
-
     int rc;
     unsigned short tiff_bps;
     unsigned short tiff_spp;
@@ -150,6 +151,18 @@ static void read_directory(TIFF * const tif,
                  "has %d bits per sample.", *bps_p);
 
     rc = TIFFGetFieldDefaulted(tif, TIFFTAG_FILLORDER, &fillorder_p);
+    /* There is a bug in the program Scanimage, and apparently in the Tiff
+       library as well, in that Scanimage produces a Tiff image with a
+       FILLORDER value of 0 (which is invalid) and the Tiff library simply
+       returns that as the value of the tag.  We correct for that now by
+       issuing a warning and assuming MSB2LSB.
+    */
+    if (*fillorder_p != FILLORDER_MSB2LSB &&
+        *fillorder_p != FILLORDER_LSB2MSB) {
+        pm_message("Warning: invalid value in Tiff input for the FILLORDER "
+                   "tag: %u.  Assuming msb-to-lsb.");
+        *fillorder_p = FILLORDER_MSB2LSB;
+    }
     rc = TIFFGetField(tif, TIFFTAG_SAMPLESPERPIXEL, &tiff_spp);
     *spp_p = (rc == 0) ? 1: tiff_spp;
 

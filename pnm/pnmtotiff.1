@@ -50,8 +50,10 @@ The
 .BR -packbits ,
 .BR -lzw ,
 .BR -g3 ,
+.BR -g4 ,
+.BR -flate ,
 and
-.BR -g4
+.BR -adobeflat
 options are used to override the default and set the compression
 scheme used in creating the output file.  The CCITT Group 3 and Group
 4 compression algorithms can only be used with bilevel data.  
@@ -94,7 +96,7 @@ considerable confusion about the meaning of fill order.  Some believe
 it means whether 16 bit sample values in the Tiff image are
 little-endian or big-endian.  This is totally erroneous (The
 endianness of integers in a Tiff image is designated by the image's
-magic number).  However, ImageMagick and Netpbm both have been known
+magic number).  However, ImageMagick and older Netpbm both have been known
 to implement that interpretation.  2001.09.06.
 
 If the image does not have sub-byte pixels, these options have no effect

@@ -8,7 +8,7 @@
 ** The non-LZW GIF generation stuff was adapted from the Independent
 ** JPEG Group's djpeg on 2001.09.29.  The uncompressed output subroutines
 ** are derived directly from the corresponding subroutines in djpeg's
-** wrgif.c source file.  It's copyright notice say:
+** wrgif.c source file.  Its copyright notice say:
 
  * Copyright (C) 1991-1997, Thomas G. Lane.
  * This file is part of the Independent JPEG Group's software.

@@ -386,7 +386,7 @@ if ($platform eq "GNU") {
 
     # Red Hat Linux doesn't have 'ginstall', for some crazy reason, but
     # of course 'install' is GNU install.
-    my $ginstall_result = `ginstall --version`;
+    my $ginstall_result = `ginstall --version 2>/dev/null`;
     if (!$ginstall_result) {
         # System doesn't have 'ginstall', so use 'install' instead.
         push(@Makefile_config, "INSTALL = install\n");
@@ -441,7 +441,7 @@ if ($platform eq "GNU") {
     push(@Makefile_config, "NETWORKLD = NONE\n");
     # Though it may not have the link as "ginstall", "install" in a Windows
     # Unix environment is usually GNU install.
-    my $ginstall_result = `ginstall --version`;
+    my $ginstall_result = `ginstall --version 2>/dev/null`;
     if (!$ginstall_result) {
         # System doesn't have 'ginstall', so use 'install' instead.
         push(@Makefile_config, "INSTALL = install\n");

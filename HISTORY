@@ -69,6 +69,13 @@ package's home to Sourceforge.
 
 CHANGE HISTORY 
 --------------
+
+01.12.10 BJH  Release 9.22
+
+              Fix bug: pnm_luminosity_factor must be "extern" in pam.h
+
+              pnmtotiff: Accept invalid FILLORDER value - assume msb-to-lsb.
+
 01.12.01 BJH  Release 9.21
 
               Add pamdeinterlace.
