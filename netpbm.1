@@ -20,7 +20,7 @@ to overlay one image on top of another.  Or use
 .B pbmtext
 to create an image of text.  Or reduce the number of colors in an image
 with 
-.BR ppmquant .
+.BR pnmquant .
 
 .SH The Netpbm Formats
 
@@ -181,6 +181,9 @@ convert Netpbm formats to Palm pixmap
 .TP
 .B jbigtopbm    
 convert JBIG BIE (compressed bitmap) to PBM
+.TP
+.B pamtopnm
+convert a PAM image to PBM, PGM, or PPM
 .TP
 .B pbmtojbig    
 convert PBM to JBIG BIE (compressed bitmap)
@@ -601,14 +604,20 @@ scale an image with high precision
 .B pnmscalefixed 
 scale an image quickly with low precision
 .TP              
+.B pnmenlarge    
+enlarge an image N times
+.TP              
 .B ppmdither     
 ordered dither for color images
 .TP              
 .B ppmquant      
-quantize colors in an image down to a specified number
+quantize colors in a color image down to fewer colors
+.TP              
+.B pnmquant      
+quantize colors/shades in a color or grayscale image down to fewer
 .TP              
 .B ppmquantall   
-quantize colors down to a specified number on many files
+quantize colors on many files
 .TP              
 .B ppmrelief     
 run a Laplacian Relief filter on a PPM
@@ -630,30 +639,41 @@ mix (overlay) two images.
 .TP              
 .B pnmcrop       
 crop all like-colored borders off an image
+.TP
+.B pamcut
+select a rectangular region from an image
 .TP              
 .B pnmcut        
-select a rectangular region from an image
+obsolete version of 
+.B pamcut
+(kept because it may have fewer bugs)
+.TP
+.B pamdeinterlace
+remove every other row from an image
+.TP
+.B pamchannel
+extract a single plane (channel, e.g. R, G, or B) from an image
 .TP              
 .B pnmdepth      
 change the maxval in an image
 .TP              
-.B pnmenlarge    
-enlarge an image N times
-.TP              
 .B pnmflip       
 perform one or more flip operations on an image
 .TP              
-.B pnminterp     
-scale up an image by interpolating between pixels
+.B pamstretch
+scale up an image by inserting interpolated pixels
 .TP              
-.B pnminterp-gen 
-scale by non-integer values using pnminterp and pnmscale
+.B pamstretch-gen 
+scale by non-integer values using pamstretch and pnmscale
 .TP              
 .B pnminvert     
 invert an image
 .TP              
 .B pnmgamma      
 perform gamma correction on an image
+.TP
+.B pnmhisteq
+histogram equalize image to increase contrast
 .TP              
 .B pnmmargin     
 add a margin to an image
@@ -736,6 +756,9 @@ print a histogram of the values in a PGM image
 .B ppmhist       
 print a histogram of a PPM
 .TP
+.B pnmhistmap
+draw a histogram of a PGM or PPM
+.TP
 .B ppmtomap      
 generate a map of all colors in an image
 
@@ -783,10 +806,6 @@ Display PBM image on AT&T 4425 ASCII terminal with gfx chars
     
 .SS Uncatalogued As Yet
 
-.TP
-.B pnmhisteq
-.TP
-.B pnmhistmap
 .TP
 .B pnmnlfilt
 .TP
@@ -990,6 +1009,11 @@ library, but they do not have as fancy font capabilities (see
 .B ppmlabel
 for an example of use of the Netpbm character drawing functions).
 
+.B GD
+is a library of graphics routines that is part of PHP.  It has a subset of
+Netpbm's functions and has been found to resize images more slowly and with
+less quality.
+
 .B pnm2ppa 
 converts to HP's "Winprinter" format (for HP 710, 720, 820,
 1000, etc).  It is a superset of Netpbm's 
@@ -1063,6 +1087,12 @@ To dump (interpret) an EXIF header: Exifdump
 (http://www.sentex.net/~mwandel/jhead).
 
 A Python EXIF library and dumper:  http://pyexif.sourceforge.net.
+
+Latex2html converts Latex document source to HTML document source.  Part
+of that involves graphics, and Latex2html uses Netpbm tools for some of
+that.  But Latex2html through its history has had some rather esoteric
+codependencies with Netpbm.  Older Latex2html doesn't work with current
+Netpbm.  Latex2html-99.2beta8 works, though.
 
 
 .SS Other Graphics Formats

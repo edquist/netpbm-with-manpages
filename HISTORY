@@ -69,6 +69,44 @@ package's home to Sourceforge.
 
 CHANGE HISTORY 
 --------------
+01.12.01 BJH  Release 9.21
+
+              Add pamdeinterlace.
+
+              Add pnmquant.
+
+              pnmtops: Accept maxval > 255 input.
+         
+              Rename pnminterp to the more informative pnmstretch.
+
+              pamstretch: add -xscale, -yscale options
+
+              pbmtolj: Add -copies option
+
+              ppmtogif: Add secret -h option to make Latex2html configure
+              program work.
+
+              ppmquant: output maxval controlled by colormap maxval,
+              not input maxval.
+
+              pbmclean: Add -black and -white options.  Thanks
+              Michael Sternberg <sternberg@phys.uni-paderborn.de>.
+
+              xpmtoppm: Don't require input to start with a comment.
+              Thanks MINAMI <minami@chem.s.u-tokyo.ac.jp>.
+
+              xpmtoppm: Fix bug introduced with 9.20 with XPM 1 files.
+
+              pnmcut, pamcut: fix bug with cut that begins past right edge
+              of image.
+         
+              pamcut: Same fix as in pnmcut in 9.9.  Also fix black fill.  
+
+              pnmtotiff:  Process one row at a time instead of reading
+              entire image into memory.
+
+              pnmstretch: convert from pnm to pam - pamstretch.
+
 01.10.05 BJH  Release 9.20
 
               ppmtogif: Add -nolzw option.
@@ -79,7 +117,7 @@ CHANGE HISTORY
 
               ilbmtoppm: Correct cmyk -> rgb transformation.
 
-              ppmtompeg: Fix bug do to missing "breaks".  Thanks
+              ppmtompeg: Fix bug due to missing "breaks".  Thanks
               Wolfgang Mueller <muellerw@pc7143.unige.ch>    
 
               eyuvtoppm: fix memory leak, speed up by allocating working

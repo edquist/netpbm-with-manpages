@@ -19,7 +19,7 @@
 **    the "c" of "ac" and then had problems with "c"
 **    as color.
 **    
-**  - Now understands multword X11 color names
+**  - Now understands multiword X11 color names
 **  
 **  - Now reads multiple color keys. Takes the color
 **    of the hightest available key. Lines no longer need
@@ -105,15 +105,43 @@ parse_command_line(int argc, char ** argv,
 }
 
 
+static char lastInputLine[MAX_LINE+1];
+    /* contents of line most recently read from input */
+static bool backup;
+    /* TRUE means next read should be a reread of the most recently read
+       line, i.e. lastInputLine, instead of a read from the input file.
+    */
+
 
 static void
 getline(char * const line, int const size, FILE * const stream) {
+/*----------------------------------------------------------------------------
+   Read the next line from the input file 'stream', through the one-line
+   buffer lastInputLine[].
 
-    if (fgets(line, MAX_LINE, stream) == NULL)
-        pm_error("EOF or read error on input file");
-    if (strlen(line) == MAX_LINE - 1)
-        pm_error("Input file has line that is too long (longer than "
-                 "%d bytes).", MAX_LINE - 1);
+   If 'backup' is true, the "next line" is the previously read line, i.e.
+   the one in that one-line buffer.  Otherwise, the "next line" is the next
+   line from the real file.  After reading the backed up line, we reset 
+   'backup' to false.
+
+   Return the line as a null terminated string in *line, which is an
+   array of 'size' bytes.
+-----------------------------------------------------------------------------*/
+    if (size > MAX_LINE+1)
+        pm_error("INTERNAL ERROR: getline() received 'size' parameter "
+                 "which is out of bounds");
+
+    if (backup) {
+        strncpy(line, lastInputLine, size); 
+        backup = FALSE;
+    } else {
+        if (fgets(line, size, stream) == NULL)
+            pm_error("EOF or read error on input file");
+        if (strlen(line) == size - 1)
+            pm_error("Input file has line that is too long (longer than "
+                     "%d bytes).", size - 1);
+        strncpy(lastInputLine, line, MAX_LINE);
+    }
 }
 
 
@@ -208,7 +236,7 @@ interpretXpm3ColorTableLine(char line[], int const seqNum,
        interprets the name, and I believe it only takes single word 
        color specifications.  -Bryan 2001.05.06.
     */
-    char str2[MAX_LINE];    
+    char str2[MAX_LINE+1];    
     char *t1;
     char *t2;
     int endOfEntry;   /* boolean */
@@ -315,9 +343,10 @@ readXpm3Header(FILE * const stream, int * const widthP, int * const heightP,
                pixel ** const colorsP, int ** const ptabP,
                int * const transparentP) {
 /*----------------------------------------------------------------------------
-  Read the header of the XPM file on stream 'stream'.  Assume the stream
-  is presently positioned to the second line of the file and it is a 
-  Version 3 XPM file.  Leave the stream positioned after the header.
+  Read the header of the XPM file on stream 'stream'.  Assume the
+  getline() stream is presently positioned to the beginning of the
+  file and it is a Version 3 XPM file.  Leave the stream positioned
+  after the header.
 
   We have two ways to return the colormap, depending on the number of
   characters per pixel in the XPM:  
@@ -340,7 +369,7 @@ readXpm3Header(FILE * const stream, int * const widthP, int * const heightP,
   Return as *transColorNumberP the value of the XPM color number that
   represents a transparent pixel, or -1 if no color number does.
 -----------------------------------------------------------------------------*/
-    char line[MAX_LINE];
+    char line[MAX_LINE+1];
     
     *widthP = *heightP = *ncolorsP = *chars_per_pixelP = -1;
 
@@ -404,30 +433,30 @@ readXpm1Header(FILE * const stream, int * const widthP, int * const heightP,
                int * const chars_per_pixelP, int * const ncolorsP, 
                pixel ** const colorsP, int ** const ptabP) {
 /*----------------------------------------------------------------------------
-  Read the header of the XPM file on stream 'stream'.  Assume the stream
-  is presently positioned to the second line of the file and it is a 
-  Version 1 XPM file.  Leave the stream positioned after the header.
+  Read the header of the XPM file on stream 'stream'.  Assume the
+  getline() stream is presently positioned to the beginning of the
+  file and it is a Version 1 XPM file.  Leave the stream positioned
+  after the header.
   
   Return the information from the header the same as for readXpm3Header.
 -----------------------------------------------------------------------------*/
-    char line[MAX_LINE], str1[MAX_LINE], str2[MAX_LINE];
+    char line[MAX_LINE+1], str1[MAX_LINE+1], str2[MAX_LINE+1];
     char *t1;
     char *t2;
     int format, v;
-    register int i, j;
-    int flag;
+    int i, j;
+    bool processedStaticChar;  
+        /* We have read up to and interpreted the "static char..." line */
 
     *widthP = *heightP = *ncolorsP = *chars_per_pixelP = format = -1;
-    flag = 0;				/* to avoid getting twice a line */
 
     /* Read the initial defines. */
-    for (;;) {
-        if (flag)
-            getline(line, sizeof(line), stream);
-        else
-            flag++;
+    processedStaticChar = FALSE;
+    while (!processedStaticChar) {
+        getline(line, sizeof(line), stream);
 
         if (sscanf(line, "#define %s %d", str1, &v) == 2) {
+            char *t1;
             if ((t1 = strrchr(str1, '_')) == NULL)
                 t1 = str1;
             else
@@ -447,9 +476,13 @@ readXpm1Header(FILE * const stream, int * const widthP, int * const heightP,
                 t1 = line;
             else
                 ++t1;
-            break;
+            processedStaticChar = TRUE;
         }
     }
+    /* File is positioned to "static char" line, which is in line[] and
+       t1 points to position of last "_" in the line, or the beginning of
+       the line if there is no "_"
+    */
     if (format == -1)
         pm_error("missing or invalid format", 0, 0, 0, 0, 0);
     if (format != 1)
@@ -606,7 +639,7 @@ ReadXPMFile(FILE * const stream, int * const widthP, int * const heightP,
    In the colormap, put black for the transparent color, if the XPM 
    image contains one.
 -----------------------------------------------------------------------------*/
-    char line[MAX_LINE], str1[MAX_LINE];
+    char line[MAX_LINE+1], str1[MAX_LINE+1];
     int totalpixels;
     int *cursor;  /* cursor into *dataP */
     int *maxcursor;  /* value of above cursor for last pixel in image */
@@ -615,8 +648,11 @@ ReadXPMFile(FILE * const stream, int * const widthP, int * const heightP,
     int ncolors;
     int chars_per_pixel;
 
+    backup = FALSE;
+
     /* Read the header line */
     getline(line, sizeof(line), stream);
+    backup = TRUE;  /* back up so next read reads this line again */
     
     rc = sscanf(line, "/* %s */", str1);
     if (rc == 1 && strncmp(str1, "XPM", 3) == 0) {
@@ -635,6 +671,8 @@ ReadXPMFile(FILE * const stream, int * const widthP, int * const heightP,
         pm_error("Could not get %d bytes of memory for image", totalpixels);
     cursor = *dataP;
     maxcursor = *dataP + totalpixels - 1;
+	getline(line, sizeof(line), stream); 
+        /* read next line (first line may not always start with comment) */
     while (cursor <= maxcursor) {
         if (strncmp(line, "/*", 2) == 0) {
             /* It's a comment.  Ignore it. */

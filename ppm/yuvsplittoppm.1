@@ -1,22 +1,15 @@
 .TH yuvsplittoppm 1 "26 August 93"
 .IX yuvsplittoppm
 .SH NAME
-yuvplittoppm - convert a Y- an U- and a V-file into a portable pixmap.
+yuvplittoppm - convert a Y- and U- and a V-file into a portable pixmap.
 .SH SYNOPSIS
 .B yuvsplittoppm 
 .I basename width height
 [-ccir601]
 .SH DESCRIPTION
 Reads three files, containing the YUV components, as input.
-These files are
-.I basename
-.Y,
-.I basename
-.U
-and
-.I basename
-.V .
-Produces a portable pixmap on stdout.
+These files are \fIbasename\fP.Y, \fIbasename\fP.U, and
+\fIbasename\fP.V.  Produces a portable pixmap on stdout.
 
 Since the YUV files are raw files, the dimensions
 .I width

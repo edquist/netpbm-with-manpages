@@ -5,7 +5,7 @@ include $(BUILDDIR)/Makefile.config
 LIBROOT = pnm
 LIBPNM = $(NETPBMSHLIBPREFIX)$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 16
+MIN = 21
 
 ifeq ($(STATICLIB_TOO),y)
 EXTRA_STATICLIB = lib$(LIBROOT).$(STATICLIBSUFFIX)
@@ -103,11 +103,12 @@ endif
 # build.
 
 PORTBINARIES =  fitstopnm gemtopnm giftopnm pamchannel pamcut \
-		pamfile pamoil pamtopnm \
+		pamdeinterlace pamfile pamoil pamstretch pamtopnm \
 		pnmalias pnmarith pnmcat pnmcomp pnmconvol pnmcrop \
 		pnmcut pnmdepth pnmenlarge pnmfile pnmflip pnmhisteq \
-		pnmhistmap pnminterp pnminvert pnmmontage pnmpad pnmpaste \
-		pnmsmooth pnmsplit pnmtile pnmtoddif pnmtofits \
+		pnmhistmap pnminvert pnmmontage pnmpad pnmpaste \
+		pnmquant pnmsmooth pnmsplit \
+		pnmtile pnmtoddif pnmtofits \
 		pnmtoplainpnm pnmtops pnmtorast \
 		pnmtosgi pnmtosir pnmtoxwd pstopnm \
 		rasttopnm sgitopnm sirtopnm xwdtopnm zeisstopnm
@@ -144,7 +145,7 @@ MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
 
 
 BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES)
-SCRIPTS = anytopnm pnmindex pnminterp-gen pnmmargin
+SCRIPTS = anytopnm pnmindex pnmmargin pamstretch-gen 
 # MERGE_ALIASES is additional names to be linked to the merge binary which are
 # alternate names for a program whose source is called something else.
 # Every name here must be referenced in pnmmerge.c.
@@ -154,7 +155,7 @@ OBJECTS = $(patsubst %, %.o, $(BINARIES)) exif.o
 
 MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
-LIBOBJECTS = libpnm1.o libpnm2.o libpnm3.o libpnm4.o libpam.o
+LIBOBJECTS = libpnm1.o libpnm2.o libpnm3.o libpnm4.o libpam.o libpammap.o
 
 MANUALS1 = $(BINARIES) $(SCRIPTS)
 MANUALS3 = libpnm
@@ -233,6 +234,10 @@ install.bin: install.bin.common
 	cd $(INSTALLBINARIES) ; \
 	rm -f gemtopbm ; \
 	$(SYMLINK) gemtopnm$(EXE) gemtopbm
+# backward compatibility: program used to be pnminterp
+	cd $(INSTALLBINARIES) ; \
+	rm -f pnminterp ; \
+	$(SYMLINK) pamstretch$(EXE) pnminterp
 # In October 2001, pnmtojpeg replaced ppmtojpeg
 	cd $(INSTALLBINARIES) ; \
 	rm -f ppmtojpeg ; \
@@ -256,6 +261,11 @@ install.lib: install.lib.common
 
 .PHONY: install.man
 install.man: install.man.common
+# The following are for programs that have been renamed
+	rm $(INSTALLMANUALS1)/pnmnowraw.*
+	rm $(INSTALLMANUALS1)/gemtopnm.*
+	rm $(INSTALLMANUALS1)/pnminterp.*
+	rm $(INSTALLMANUALS1)/ppmtojpeg.*
 ifneq ($(BUILD_FIASCO), N) 
 	$(MAKE) -C fiasco install.man
 endif

@@ -47,12 +47,20 @@ libpbm - functions to read and write PBM image files
 .B FILE *pm_openw(char *
 .IB name );
 
+.B FILE *pm_openr_seekable(const char *
+.IB name );
+
 .B FILE *pm_close(FILE *
 .IB fp );
 
 .B char *pm_read_unknown_size(FILE *
 .IB fp ", long *" nread );
 
+.B unsigned int pm_tell(FILE * 
+.IB fileP );
+
+.B void pm_seek(FILE * 
+.IB fileP ", unsigned long " filepos );
 
 .B bit **pbm_allocarray(int
 .IB cols ",  int " rows );
@@ -199,6 +207,38 @@ is taken to mean Standard Input.
 opens the given file for writing, with appropriate error checking.
 .B pm_close()
 closes the file descriptor, with appropriate error checking.
+
+.B pm_openr_seekable()
+appears to open the file just like 
+.BR pm_openr() ,
+but the file thus opened is guaranteed to be seekable (you can use
+ftell() and fseek() on it).  
+.B pm_openr_seekable() 
+pulls this off by copying the entire file to a temporary file and
+giving you the handle of the temporary file, if it has to.  If the 
+file you name is a regular file, it's already seekable so 
+.B pm_openr_seekable()
+just does the same thing as
+.BR pm_openr() .
+But if it is, say, a pipe, it isn't seekable.  So 
+.B pm_openr_seekable()
+reads the pipe until EOF into a temporary file, then opens that temporary
+file and returns the handle of the temporary file.  The temporary file is
+seekable.  
+
+The file
+.B pm_openr_seekable()
+creates is one that the operating system recognizes as temporary, so
+when you close the file, by any means, it gets deleted.
+
+You need a seekable file if you intend to make multiple passes through
+the file.  The only alternative is to read the entire image into
+memory and work from that copy.  That may use too much memory.  Note
+that the image takes less space in the file cache than in a buffer in
+memory.  As much as 96 times less space!  Each sample is an integer in
+the buffer, which is usually 96 bits.  In the file, a sample may be as
+small as 1 bit and rarely more than 8 bits.
+
 .B pm_read_unknown_size()
 reads an entire file or input stream of unknown size to a buffer.
 Allocate memory more memory as needed. The calling routine has to free
@@ -209,6 +249,14 @@ the allocated buffer with
 returns a pointer to the allocated buffer. The
 .BR nread
 argument returns the number of bytes read.
+
+.BR pm_tell() 
+returns a handle for the current position of the file, whether it be
+the header or a row of the raster.  Use the handle as an argument to
+.B pm_seek()
+to reposition the file there later.  The file must be seekable (which 
+you can ensure by opening it with
+.BR pm_openr_seekable() ) or this may fail.
 
 .SS ENDIAN I/O
 .Ss

@@ -13,6 +13,7 @@ libpnm - functions to support pnm and pam programs
 #include <pam.h>
 
 struct pam inpam, outpam;
+unsigned int row;
 
 pnm_init(&argc, argv);
 
@@ -26,10 +27,12 @@ pnm_writepaminit(&outpam);
 tuplerow = pnm_allocpamrow(&inpam);      
 
 for (row = 0; row < inpam.height; row++) {
+    unsigned int col;
     pnm_readpamrow(&inpam, tuplerow);
     for (column = 0; column < inpam.width; column++) {
-        for (sample = 0; sample < inpam.depth; column++) {
-            grand_total += tuplerow[row][column][sample];
+        unsigned int plane;
+        for (plane = 0; plane < inpam.depth; column++) {
+            grand_total += tuplerow[row][column][plane];
         }           
     }
     pnm_writepamrow(&outpam, tuplerow);
@@ -116,7 +119,7 @@ pnm_freepamrow(tuplerow);
 .BI "int *" colsP , 
 .BI "int *" rowsP , 
 .br
-.BI "xelval *" maxvalP " );"
+.BI "xelval *" maxvalP ", "int * " formatP " );"
 
 .B void pnm_writepaminit(
 .BI "struct pam *" pamP );

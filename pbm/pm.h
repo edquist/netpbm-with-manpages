@@ -27,7 +27,7 @@
 
 /* NOTE: do not use "bool" as a type in an external interface.  It could
    have different definitions on either side of the interface.  Even if both
-   sides include this interface header file, the conditional compliation
+   sides include this interface header file, the conditional compilation
    here means one side may use the typedef below and the other side may
    use some other definition.  For an external interface, be safe and just
    use "int".

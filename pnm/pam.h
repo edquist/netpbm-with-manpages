@@ -3,6 +3,9 @@
    format and the Neptbm library functions specific to them.
 -----------------------------------------------------------------------------*/
 
+#ifndef PAM_H
+#define PAM_H
+
 #include "pnm.h"
 
 typedef unsigned long sample;
@@ -106,6 +109,28 @@ typedef sample *tuple;
    one can simply use pnm_init() and pnm_nextimage() from pnm.h.
 */
 
+char
+stripeq(const char * const comparand, const char * const comparator);
+
+int
+pnm_tupleequal(const struct pam * const pamP, 
+               tuple              const comparand, 
+               tuple              const comparator);
+
+void
+pnm_assigntuple(const struct pam * const pamP,
+                tuple              const dest,
+                tuple              const source);
+
+void
+pnm_scaletuple(const struct pam * const pamP,
+               tuple              const dest,
+               tuple              const source, 
+               sample             const newmaxval);
+
+void
+createBlackTuple(const struct pam * const pamP, tuple * const blackTupleP);
+
 #define pnm_allocpamtuple(pamP) \
     ((tuple) pm_allocrow(1, (pamP)->depth*sizeof(sample)))
 
@@ -144,7 +169,12 @@ void
 pnm_checkpam(struct pam * const pamP, const enum pm_check_type check_type, 
              enum pm_check_code * const retvalP);
 
+double 
+pnm_lumin_factor[3];
+
 void
 pnm_YCbCrtuple(const tuple tuple, 
                double * const YP, double * const CbP, double * const CrP);
 
+
+#endif

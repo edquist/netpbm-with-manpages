@@ -103,9 +103,16 @@ char* ppm_colorname ARGS(( pixel* colorP, pixval maxval, int hexok ));
 
 /* Luminance, Chrominance macros. */
 
-#define PPM_LUMIN(p) ( 0.299 * PPM_GETR(p) \
-                       + 0.587 * PPM_GETG(p) \
-                       + 0.114 * PPM_GETB(p) )
+/* The following are weights of the red, green, and blue components
+   respectively in the luminosity of a color
+*/
+#define PPM_LUMINR (0.2989)
+#define PPM_LUMING (0.5866)
+#define PPM_LUMINB (0.1145)
+
+#define PPM_LUMIN(p) ( PPM_LUMINR * PPM_GETR(p) \
+                       + PPM_LUMING * PPM_GETG(p) \
+                       + PPM_LUMINB * PPM_GETB(p) )
 #define PPM_CHROM_R(p) ( 0.5 * PPM_GETR(p) \
                          - 0.41869 * PPM_GETG(p) \
                          - 0.08131 * PPM_GETB(p) )

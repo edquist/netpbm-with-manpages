@@ -116,15 +116,50 @@ struct cmdline_info {
 
 
 static void
+handleLatex2htmlHack(void) {
+/*----------------------------------------------------------------------------
+  This program used to put out a "usage" message when it saw an option
+  it didn't understand.  Latex2html's configure program does a
+  ppmtogif -h (-h was never a valid option) to elicit that message and
+  then parses the message to see if it included the strings
+  "-interlace" and "-transparent".  That way it knows if the
+  'ppmtogif' program it found has those options or not.  I don't think
+  any 'ppmtogif' you're likely to find today lacks those options, but
+  latex2html checks anyway, and we don't want it to conclude that we
+  don't have them.
+
+  So we issue a special error message just to trick latex2html into
+  deciding that we have -interlace and -transparent options.  The function
+  is not documented in the man page.  We would like to see Latex2html 
+  either stop checking or check like configure programs usually do -- 
+  try the option and see if you get success or failure.
+
+  -Bryan 2001.11.14
+-----------------------------------------------------------------------------*/
+     pm_error("latex2html, you should just try the -interlace and "
+             "-transparent options to see if they work instead of "
+             "expecting a 'usage' message from -h");
+}
+
+
+
+static void
 parse_command_line(int argc, char ** argv,
                    struct cmdline_info *cmdline_p) {
 /*----------------------------------------------------------------------------
+   Parse the program arguments (given by argc and argv) into a form
+   the program can deal with more easily -- a cmdline_info structure.
+   If the syntax is invalid, issue a message and exit the program via
+   pm_error().
+
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
     optStruct3 opt;  /* set by OPTENT3 */
     optEntry *option_def = malloc(100*sizeof(optEntry));
     unsigned int option_def_index;
+
+    unsigned int latex2htmlhack;
 
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0,   "interlace",   OPT_FLAG,   
@@ -143,6 +178,8 @@ parse_command_line(int argc, char ** argv,
             &cmdline_p->alpha_filespec, NULL, 0);
     OPTENT3(0,   "alphacolor",  OPT_STRING, 
             &cmdline_p->alphacolor,     NULL, 0);
+    OPTENT3(0,   "h",           OPT_FLAG, 
+            NULL,                       &latex2htmlhack, 0);
     
     /* Set the defaults */
     cmdline_p->mapfile = NULL;
@@ -160,6 +197,9 @@ parse_command_line(int argc, char ** argv,
 
     pm_optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+
+    if (latex2htmlhack) 
+        handleLatex2htmlHack();
 
     if (argc-1 == 0) 
         cmdline_p->input_filespec = "-";

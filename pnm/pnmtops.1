@@ -35,9 +35,10 @@ run your image through
 first.
 
 If you specify no output dimensioning options, the output image is 
-dimensioned such that 72 pixels of the input image generate one inch of
-output image.  Except if that would exceed the default page size
-(8.5 inches by 11 inches), the output image is shrunk enough to fit.
+dimensioned as if you had specified
+.BR -scale=1.0 ,
+which means aproximately 72 pixels of the input image generate one
+inch of output (if that fits the page).
 
 Use 
 .BR -imagewidth ,
@@ -74,8 +75,8 @@ or
 .TP
 .B -equalpixels
 This option causes the output image to have the same number of pixels
-as the input image.  So if the output is 600 dpi and your image is 3000
-pixels wide, the output image would be 5 inches wide.
+as the input image.  So if the output device is 600 dpi and your image
+is 3000 pixels wide, the output image would be 5 inches wide.
 
 You cannot use
 .B -equalpixels
@@ -90,6 +91,18 @@ or
 tells how big you want the image on the page.  The value is the number of
 inches of output image that you want 72 pixels of the input to generate.
 
+But
+.B pnmtops 
+rounds the number to something that is an integral number of output
+device pixels.  E.g. if the output device is 300 dpi and you specify
+.BR -scale=1.0 ,
+then 75 (not 72) pixels of input becomes one inch of output (4 output
+pixels for each input pixel).  Note that the 
+.B -dpi
+option tell
+.B pnmtops
+how many pixels per inch the output device generates.
+
 If the size so specified does not fit on the page (as measured either
 by the 
 .B -width
@@ -99,7 +112,7 @@ options or the default page size of 8.5 inches by 11 inches),
 .B pnmtops
 ignores the
 .B -scale
-options, issues a warning, and scales the image to fit on the page.
+option, issues a warning, and scales the image to fit on the page.
 
 .TP
 .B -dpi
@@ -115,6 +128,7 @@ option.
 
 .TP
 .B -width
+.br
 .B -height
 These options specify the dimensions of the page on which the output is
 to be printed.  This affects the size of the output image.

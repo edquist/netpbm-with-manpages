@@ -414,9 +414,9 @@ STATICLIBSUFFIX = a
 #prefixes are used when multiple alternative forms of a library are
 #available.  The first prefix in this list is what we use to name the
 #Netpbm shared libraries.
-SHLIBPREFIXLIST = "lib"
+SHLIBPREFIXLIST = lib
 #Cygwin:
-#SHLIBPREFIXLIST = "cyg lib"
+#SHLIBPREFIXLIST = cyg lib
 
 NETPBMSHLIBPREFIX = $(firstword $(SHLIBPREFIXLIST))
 

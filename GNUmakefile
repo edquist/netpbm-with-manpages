@@ -117,6 +117,8 @@ $(MERGELIST):
 .PHONY: merge
 merge:  $(MERGELIST)
 
+# The following generates a warning message if two of these variables are
+# set to the same directory.  That's OK.
 $(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5) $(INSTALLHDRS) \
     $(INSTALLSTATICLIBS) $(INSTALLBINARIES) $(INSTALLLIBS):
 	$(SRCDIR)/mkinstalldirs $@

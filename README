@@ -1,6 +1,6 @@
 
                            N E T P B M
-                           Release 9.20
+                           Release 9.21
 
 Netpbm is a toolkit for manipulation of graphic images, including
 conversion of images between a variety of different formats.  There
@@ -269,7 +269,7 @@ The tricky part of installing the shared (runtime) libraries is
 telling your system where to find them in the event that you invoke a
 Netpbm program.  And that varies from one system to the next.
 
-On a GNU libc system (essentially, any Linux-based system), if you put
+On a GNU libc system (essentially, any Linux system), if you put
 the Netpbm shared libraries in a conventional spot (say, /lib) and
 reboot your system, chances are you will have no trouble running
 Netpbm programs.  But if you want to fine tune things, read up on

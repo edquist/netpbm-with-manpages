@@ -528,8 +528,8 @@ main(int argc, char * argv[]) {
     if (alpha_file != NULL) 
         pgm_writepgminit( alpha_file, cols, rows, (gray) maxval, 0 );
 
-    xelrow = pnm_allocrow( cols );
-    alpharow = pgm_allocrow( cols );
+    xelrow = pnm_allocrow(cols);
+    alpharow = pgm_allocrow(cols);
 
     for ( row = 0; row < rows; ++row ) {
         /* Read one row of samples into samplebuf[] */
@@ -635,6 +635,11 @@ main(int argc, char * argv[]) {
         if (alpha_file != NULL) 
             pgm_writepgmrow( alpha_file, alpharow, cols, (gray) maxval, 0);
     }
+    
+    pgm_freerow(alpharow);
+    pnm_freerow(xelrow);
+    free(samplebuf);
+    free(scanbuf);
 
     if (imageout_file != NULL) 
         pm_close( imageout_file );

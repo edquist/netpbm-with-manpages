@@ -401,7 +401,7 @@ main(int argc, char *argv[]) {
                 output_row[col-leftcol] = xelrow[col];
             }
             /* Put in right padding */
-            for (col = cols; col <= rightcol; col++) {
+            for (col = max(cols, leftcol); col <= rightcol; col++) {
                 output_row[col-leftcol] = black_xel;
             }
             pnm_writepnmrow(stdout, output_row, output_cols, 

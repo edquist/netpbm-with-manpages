@@ -82,17 +82,17 @@
 #define RGBENV "RGBDEF"    /* name of env-var */
 
 /* CONFIGURE: Normally, PPM handles a pixel as a struct of three grays.
-** If grays are stored in bytes, that's 24 bits per color pixel; if
-** grays are stored as shorts, that's 48 bits per color pixel.  PPM
-** can also be configured to pack the three grays into a single longword,
-** 10 bits each, 30 bits per pixel.
+** If grays are represented as chars, that's 24 bits per color pixel; if
+** grays are represented as ints, that's usually 96 bits per color pixel.  PPM
+** can be modified to pack the three samples into a single longword,
+** 10 bits each, for 32 bits per pixel.
 **
-** If you don't
-** need more than 10 bits for each color component, AND you care more about
-** memory use than speed, then this option might be a win.  Under these
-** circumstances it will make some of the programs use 1.5 times less space,
-** but all of the programs will run about 1.4 times slower.
-**
+** If you don't need more than 10 bits for each color component, AND
+** you care more about memory use than speed, then this option might
+** be a win.  Under these circumstances it will make some of the
+** programs use 3 times less space, but all of the programs will run
+** slower.  In one test, it was 1.4 times slower.
+** 
 */
 /* #define PPM_PACKCOLORS */
 

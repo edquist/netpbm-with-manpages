@@ -19,11 +19,11 @@
        but we hope not.
        */
 
-struct cmdline_info {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filespec;  /* Filespecs of input files */
+    char *inputFilespec;  /* Filespecs of input files */
 
     /* The following describe the rectangle the user wants to cut out. 
        the value UNSPEC for any of them indicates that value was not
@@ -45,7 +45,7 @@ struct cmdline_info {
 
 
 
-static tuple black_tuple;  
+tuple blackTuple;  
    /* A "black" tuple.  Unless our input image is PBM, PGM, or PPM, we
       don't really know what "black" means, so this is just something
       arbitrary in that case.
@@ -53,28 +53,8 @@ static tuple black_tuple;
 
 
 static void
-create_black_tuple(const struct pam pam, tuple *black_tupleP) {
-    *black_tupleP = pnm_allocpamtuple(&pam);
-    if (pam.format == PAM_FORMAT) {
-        /* In this format, we don't know the meaning of "black", so we
-           just punt.
-           */
-        int i;
-        for (i = 0; i < pam.depth; i++) 
-            (*black_tupleP)[i] = 0;
-    } else {
-        xel black_xel;
-        black_xel = pnm_blackxel(pam.maxval, pam.format);
-        PPM_ASSIGN(black_xel, 
-                   (*black_tupleP)[0], (*black_tupleP)[1], (*black_tupleP)[2]);
-    }
-}
-
-
-
-static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdline_p) {
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo *cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
@@ -87,35 +67,35 @@ parse_command_line(int argc, char ** argv,
     unsigned int option_def_index;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0,   "left",       OPT_INT,    &cmdline_p->left,           0);
-    OPTENTRY(0,   "right",      OPT_INT,    &cmdline_p->right,          0);
-    OPTENTRY(0,   "top",        OPT_INT,    &cmdline_p->top,            0);
-    OPTENTRY(0,   "bottom",     OPT_INT,    &cmdline_p->bottom,         0);
-    OPTENTRY(0,   "width",      OPT_INT,    &cmdline_p->width,          0);
-    OPTENTRY(0,   "height",     OPT_INT,    &cmdline_p->height,         0);
-    OPTENTRY(0,   "pad",        OPT_FLAG,   &cmdline_p->pad,            0);
-    OPTENTRY(0,   "verbose",    OPT_FLAG,   &cmdline_p->verbose,        0);
+    OPTENTRY(0,   "left",       OPT_INT,    &cmdlineP->left,           0);
+    OPTENTRY(0,   "right",      OPT_INT,    &cmdlineP->right,          0);
+    OPTENTRY(0,   "top",        OPT_INT,    &cmdlineP->top,            0);
+    OPTENTRY(0,   "bottom",     OPT_INT,    &cmdlineP->bottom,         0);
+    OPTENTRY(0,   "width",      OPT_INT,    &cmdlineP->width,          0);
+    OPTENTRY(0,   "height",     OPT_INT,    &cmdlineP->height,         0);
+    OPTENTRY(0,   "pad",        OPT_FLAG,   &cmdlineP->pad,            0);
+    OPTENTRY(0,   "verbose",    OPT_FLAG,   &cmdlineP->verbose,        0);
 
     /* Set the defaults */
-    cmdline_p->left = UNSPEC;
-    cmdline_p->right = UNSPEC;
-    cmdline_p->top = UNSPEC;
-    cmdline_p->bottom = UNSPEC;
-    cmdline_p->width = UNSPEC;
-    cmdline_p->height = UNSPEC;
-    cmdline_p->pad = FALSE;
-    cmdline_p->verbose = FALSE;
+    cmdlineP->left = UNSPEC;
+    cmdlineP->right = UNSPEC;
+    cmdlineP->top = UNSPEC;
+    cmdlineP->bottom = UNSPEC;
+    cmdlineP->width = UNSPEC;
+    cmdlineP->height = UNSPEC;
+    cmdlineP->pad = FALSE;
+    cmdlineP->verbose = FALSE;
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = TRUE;  /* We may have parms that are negative numbers */
 
     pm_optParseOptions2(&argc, argv, opt, 0);
-        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
-    if (cmdline_p->width < 0)
+    if (cmdlineP->width < 0)
         pm_error("-width may not be negative.");
-    if (cmdline_p->height < 0)
+    if (cmdlineP->height < 0)
         pm_error("-height may not be negative.");
 
     if ((argc-1) != 0 && (argc-1) != 1 && (argc-1) != 4 && (argc-1) != 5)
@@ -124,18 +104,18 @@ parse_command_line(int argc, char ** argv,
 
     switch (argc-1) {
     case 0:
-        cmdline_p->input_filespec = "-";
+        cmdlineP->inputFilespec = "-";
         break;
     case 1:
-        cmdline_p->input_filespec = argv[1];
+        cmdlineP->inputFilespec = argv[1];
         break;
     case 4:
     case 5: {
         int warg, harg;  /* The "width" and "height" command line arguments */
 
-        if (sscanf(argv[1], "%d", &cmdline_p->left) != 1)
+        if (sscanf(argv[1], "%d", &cmdlineP->left) != 1)
             pm_error("Invalid number for left column argument");
-        if (sscanf(argv[2], "%d", &cmdline_p->top) != 1)
+        if (sscanf(argv[2], "%d", &cmdlineP->top) != 1)
             pm_error("Invalid number for right column argument");
         if (sscanf(argv[3], "%d", &warg) != 1)
             pm_error("Invalid number for width argument");
@@ -143,24 +123,24 @@ parse_command_line(int argc, char ** argv,
             pm_error("Invalid number for height argument");
 
         if (warg > 0) {
-            cmdline_p->width = warg;
-            cmdline_p->right = UNSPEC;
+            cmdlineP->width = warg;
+            cmdlineP->right = UNSPEC;
         } else {
-            cmdline_p->width = UNSPEC;
-            cmdline_p->right = warg -1;
+            cmdlineP->width = UNSPEC;
+            cmdlineP->right = warg -1;
         }
         if (harg > 0) {
-            cmdline_p->height = harg;
-            cmdline_p->bottom = UNSPEC;
+            cmdlineP->height = harg;
+            cmdlineP->bottom = UNSPEC;
         } else {
-            cmdline_p->height = UNSPEC;
-            cmdline_p->bottom = harg - 1;
+            cmdlineP->height = UNSPEC;
+            cmdlineP->bottom = harg - 1;
         }
 
         if (argc-1 == 4)
-            cmdline_p->input_filespec = "-";
+            cmdlineP->inputFilespec = "-";
         else
-            cmdline_p->input_filespec = argv[5];
+            cmdlineP->inputFilespec = argv[5];
         break;
     }
     }
@@ -169,12 +149,12 @@ parse_command_line(int argc, char ** argv,
 
 
 static void
-compute_cut_bounds(const int cols, const int rows,
-                   const int leftarg, const int rightarg, 
-                   const int toparg, const int bottomarg,
-                   const int widtharg, const int heightarg,
-                   int * const leftcol_p, int * const rightcol_p,
-                   int * const toprow_p, int * const bottomrow_p) {
+computeCutBounds(const int cols, const int rows,
+                 const int leftarg, const int rightarg, 
+                 const int toparg, const int bottomarg,
+                 const int widtharg, const int heightarg,
+                 int * const leftcolP, int * const rightcolP,
+                 int * const toprowP, int * const bottomrowP) {
 /*----------------------------------------------------------------------------
    From the values given on the command line 'leftarg', 'rightarg',
    'toparg', 'bottomarg', 'widtharg', and 'heightarg', determine what
@@ -184,8 +164,8 @@ compute_cut_bounds(const int cols, const int rows,
    Any except 'widtharg' and 'heightarg' may be negative to indicate
    relative to the far edge.  'widtharg' and 'heightarg' are positive.
 
-   Return the location of the rectangle as *leftcol_p, *rightcol_p,
-   *toprow_p, and *bottomrow_p.  
+   Return the location of the rectangle as *leftcolP, *rightcolP,
+   *toprowP, and *bottomrowP.  
 -----------------------------------------------------------------------------*/
 
     int leftcol, rightcol, toprow, bottomrow;
@@ -221,32 +201,32 @@ compute_cut_bounds(const int cols, const int rows,
     /* Sort out left, right, and width specifications */
 
     if (leftcol == UNSPEC && rightcol == UNSPEC && widtharg == UNSPEC) {
-        *leftcol_p = 0;
-        *rightcol_p = cols - 1;
+        *leftcolP = 0;
+        *rightcolP = cols - 1;
     }
     if (leftcol == UNSPEC && rightcol == UNSPEC && widtharg != UNSPEC) {
-        *leftcol_p = 0;
-        *rightcol_p = 0 + widtharg - 1;
+        *leftcolP = 0;
+        *rightcolP = 0 + widtharg - 1;
     }
     if (leftcol == UNSPEC && rightcol != UNSPEC && widtharg == UNSPEC) {
-        *leftcol_p = 0;
-        *rightcol_p = rightcol;
+        *leftcolP = 0;
+        *rightcolP = rightcol;
     }
     if (leftcol == UNSPEC && rightcol != UNSPEC && widtharg != UNSPEC) {
-        *leftcol_p = rightcol - widtharg + 1;
-        *rightcol_p = rightcol;
+        *leftcolP = rightcol - widtharg + 1;
+        *rightcolP = rightcol;
     }
     if (leftcol != UNSPEC && rightcol == UNSPEC && widtharg == UNSPEC) {
-        *leftcol_p = leftcol;
-        *rightcol_p = cols - 1;
+        *leftcolP = leftcol;
+        *rightcolP = cols - 1;
     }
     if (leftcol != UNSPEC && rightcol == UNSPEC && widtharg != UNSPEC) {
-        *leftcol_p = leftcol;
-        *rightcol_p = leftcol + widtharg - 1;
+        *leftcolP = leftcol;
+        *rightcolP = leftcol + widtharg - 1;
     }
     if (leftcol != UNSPEC && rightcol != UNSPEC && widtharg == UNSPEC) {
-        *leftcol_p = leftcol;
-        *rightcol_p = rightcol;
+        *leftcolP = leftcol;
+        *rightcolP = rightcol;
     }
     if (leftcol != UNSPEC && rightcol != UNSPEC && widtharg != UNSPEC) {
         pm_error("You may not specify left, right, and width.\n"
@@ -257,32 +237,32 @@ compute_cut_bounds(const int cols, const int rows,
     /* Sort out top, bottom, and height specifications */
 
     if (toprow == UNSPEC && bottomrow == UNSPEC && heightarg == UNSPEC) {
-        *toprow_p = 0;
-        *bottomrow_p = rows - 1;
+        *toprowP = 0;
+        *bottomrowP = rows - 1;
     }
     if (toprow == UNSPEC && bottomrow == UNSPEC && heightarg != UNSPEC) {
-        *toprow_p = 0;
-        *bottomrow_p = 0 + heightarg - 1;
+        *toprowP = 0;
+        *bottomrowP = 0 + heightarg - 1;
     }
     if (toprow == UNSPEC && bottomrow != UNSPEC && heightarg == UNSPEC) {
-        *toprow_p = 0;
-        *bottomrow_p = bottomrow;
+        *toprowP = 0;
+        *bottomrowP = bottomrow;
     }
     if (toprow == UNSPEC && bottomrow != UNSPEC && heightarg != UNSPEC) {
-        *toprow_p = bottomrow - heightarg + 1;
-        *bottomrow_p = bottomrow;
+        *toprowP = bottomrow - heightarg + 1;
+        *bottomrowP = bottomrow;
     }
     if (toprow != UNSPEC && bottomrow == UNSPEC && heightarg == UNSPEC) {
-        *toprow_p = toprow;
-        *bottomrow_p = rows - 1;
+        *toprowP = toprow;
+        *bottomrowP = rows - 1;
     }
     if (toprow != UNSPEC && bottomrow == UNSPEC && heightarg != UNSPEC) {
-        *toprow_p = toprow;
-        *bottomrow_p = toprow + heightarg - 1;
+        *toprowP = toprow;
+        *bottomrowP = toprow + heightarg - 1;
     }
     if (toprow != UNSPEC && bottomrow != UNSPEC && heightarg == UNSPEC) {
-        *toprow_p = toprow;
-        *bottomrow_p = bottomrow;
+        *toprowP = toprow;
+        *bottomrowP = bottomrow;
     }
     if (toprow != UNSPEC && bottomrow != UNSPEC && heightarg != UNSPEC) {
         pm_error("You may not specify top, bottom, and height.\n"
@@ -294,9 +274,9 @@ compute_cut_bounds(const int cols, const int rows,
 
 
 static void
-reject_out_of_bounds(const int cols, const int rows, 
-                     const int leftcol, const int rightcol, 
-                     const int toprow, const int bottomrow) {
+rejectOutOfBounds(const int cols, const int rows, 
+                  const int leftcol, const int rightcol, 
+                  const int toprow, const int bottomrow) {
 
     /* Reject coordinates off the edge */
 
@@ -338,7 +318,7 @@ reject_out_of_bounds(const int cols, const int rows,
 
 
 static void
-write_black_rows(struct pam outpam, const int rows, tuple * const output_row){
+writeBlackRows(struct pam outpam, const int rows, tuple * const outputRow){
 /*----------------------------------------------------------------------------
    Write out 'rows' rows of black tuples of the image described by 'outpam'.
 
@@ -347,8 +327,8 @@ write_black_rows(struct pam outpam, const int rows, tuple * const output_row){
     int row;
     for (row = 0; row < rows; row++) {
         int col;
-        for (col = 0; col < outpam.width; col++) output_row[col] = black_tuple;
-        pnm_writepamrow(&outpam, output_row);
+        for (col = 0; col < outpam.width; col++) outputRow[col] = blackTuple;
+        pnm_writepamrow(&outpam, outputRow);
     }
 }
 
@@ -358,35 +338,35 @@ int
 main(int argc, char *argv[]) {
 
     FILE* ifp;
-    tuple* input_row;   /* Row from input image */
-    tuple* output_row;  /* Row of output image */
+    tuple* inputRow;   /* Row from input image */
+    tuple* outputRow;  /* Row of output image */
     int row;
     int leftcol, rightcol, toprow, bottomrow;
-    struct cmdline_info cmdline;
+    struct cmdlineInfo cmdline;
     struct pam pam;   /* Input PAM image */
     struct pam outpam;  /* Output PAM image */
 
     pnm_init( &argc, argv );
 
-    parse_command_line(argc, argv, &cmdline);
+    parseCommandLine(argc, argv, &cmdline);
 
-    ifp = pm_openr(cmdline.input_filespec);
+    ifp = pm_openr(cmdline.inputFilespec);
 
     pnm_readpaminit(ifp, &pam, sizeof(pam));
 
-    input_row = pnm_allocpamrow(&pam);
+    inputRow = pnm_allocpamrow(&pam);
 
-    create_black_tuple(pam, &black_tuple);
+    createBlackTuple(&pam, &blackTuple);
 
-    compute_cut_bounds(pam.width, pam.height, 
-                       cmdline.left, cmdline.right, 
-                       cmdline.top, cmdline.bottom, 
-                       cmdline.width, cmdline.height, 
-                       &leftcol, &rightcol, &toprow, &bottomrow);
+    computeCutBounds(pam.width, pam.height, 
+                     cmdline.left, cmdline.right, 
+                     cmdline.top, cmdline.bottom, 
+                     cmdline.width, cmdline.height, 
+                     &leftcol, &rightcol, &toprow, &bottomrow);
 
     if (!cmdline.pad)
-        reject_out_of_bounds(pam.width, pam.height, leftcol, rightcol, 
-                             toprow, bottomrow);
+        rejectOutOfBounds(pam.width, pam.height, leftcol, rightcol, 
+                          toprow, bottomrow);
 
     if (cmdline.verbose) {
         pm_message("Image goes from Row 0, Column 0 through Row %d, Column %d",
@@ -402,7 +382,7 @@ main(int argc, char *argv[]) {
 
     pnm_writepaminit(&outpam);
 
-    output_row = pnm_allocpamrow(&outpam);
+    outputRow = pnm_allocpamrow(&outpam);
 
     /* Implementation note:  If speed is ever an issue, we can probably
        speed up significantly the non-padding case by writing a special
@@ -410,27 +390,27 @@ main(int argc, char *argv[]) {
        */
 
     /* Write out top padding */
-    write_black_rows(outpam, 0 - toprow, output_row);
+    writeBlackRows(outpam, 0 - toprow, outputRow);
     
     /* Read input and write out rows extracted from it */
     for (row = 0; row < pam.height; row++) {
-        pnm_readpamrow(&pam, input_row);
+        pnm_readpamrow(&pam, inputRow);
         if (row >= toprow && row <= bottomrow) {
             int col;
             /* Put in left padding */
             for (col = leftcol; col < 0; col++) { 
-                output_row[col-leftcol] = black_tuple;
+                outputRow[col-leftcol] = blackTuple;
             }
             /* Put in extracted columns */
-            for (col = max(leftcol, 0); col < min(rightcol, pam.width-1); 
+            for (col = max(leftcol, 0); col <= min(rightcol, pam.width-1); 
                  col++) {
-                output_row[col-leftcol] = input_row[col];
+                outputRow[col-leftcol] = inputRow[col];
             }
             /* Put in right padding */
-            for (col = pam.width-1; col <= rightcol; col++) {
-                output_row[col-leftcol] = input_row[col];
+            for (col = max(pam.width, leftcol); col <= rightcol; col++) {
+                outputRow[col-leftcol] = blackTuple;
             }
-            pnm_writepamrow(&outpam, output_row);
+            pnm_writepamrow(&outpam, outputRow);
         }
     }
     /* Note that we may be tempted just to quit after reaching the bottom
@@ -438,14 +418,14 @@ main(int argc, char *argv[]) {
        for the process that's feeding us the image.
        */
     /* Write out bottom padding */
-    write_black_rows(outpam, bottomrow - (pam.height-1), output_row);
+    writeBlackRows(outpam, bottomrow - (pam.height-1), outputRow);
 
-    pnm_freepamtuple(black_tuple);
-    pnm_freepamrow(output_row);
-    pnm_freepamrow(input_row);
+    pnm_freepamtuple(blackTuple);
+    pnm_freepamrow(outputRow);
+    pnm_freepamrow(inputRow);
     pm_close(pam.file);
     pm_close(outpam.file);
     
-    exit( 0 );
+    exit(0);
 }
 

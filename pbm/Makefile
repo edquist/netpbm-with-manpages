@@ -109,6 +109,7 @@ $(BUILDDIR)/shhopt/libshhopt.a:
 .PHONY: clean
 clean: clean.common
 	rm -f thinkjettopbm.c
+	rm -f compile.h
 	$(MAKE) -C pbmtoppa clean
 
 FORCE:

@@ -68,6 +68,83 @@ stripeq(const char * const comparand, const char * const comparator) {
 
 
 
+int
+pnm_tupleequal(const struct pam * const pamP, 
+               tuple              const comparand, 
+               tuple              const comparator) {
+
+    /* TODO: For speed reasons, we should probably make this an inline */
+
+    unsigned int plane;
+    bool equal;
+
+    equal = TRUE;  /* initial value */
+    for (plane = 0; plane < pamP->depth; ++plane) 
+        if (comparand[plane] != comparator[plane])
+            equal = FALSE;
+
+    return equal;
+}
+
+
+
+
+void
+pnm_assigntuple(const struct pam * const pamP,
+                tuple              const dest,
+                tuple              const source) {
+
+    /* TODO: For speed reasons, we should probably make this an inline */
+
+    unsigned int plane;
+    for (plane = 0; plane < pamP->depth; ++plane) {
+        dest[plane] = source[plane];
+    }
+}
+
+
+
+void
+pnm_scaletuple(const struct pam * const pamP,
+               tuple              const dest,
+               tuple              const source, 
+               sample             const newmaxval) {
+
+    /* TODO: For speed reasons, we should probably make this an inline */
+
+    unsigned int plane;
+    for (plane = 0; plane < pamP->depth; ++plane) 
+        dest[plane] = 
+            (source[plane] * newmaxval + (pamP->maxval/2)) / pamP->maxval;
+}
+
+
+ 
+void
+createBlackTuple(const struct pam * const pamP, tuple * const blackTupleP) {
+/*----------------------------------------------------------------------------
+   Create a "black" tuple.  By that we mean a tuple all of whose elements
+   are zero.  If it's an RGB, grayscale, or b&w pixel, that means it's black.
+-----------------------------------------------------------------------------*/
+    *blackTupleP = pnm_allocpamtuple(pamP);
+    if (pamP->format == PAM_FORMAT) {
+        /* In this format, we don't know the meaning of "black", so we
+           just punt.
+           */
+        int i;
+        for (i = 0; i < pamP->depth; i++) 
+            (*blackTupleP)[i] = 0;
+    } else {
+        xel black_xel;
+        black_xel = pnm_blackxel(pamP->maxval, pamP->format);
+        (*blackTupleP)[0] = PPM_GETR(black_xel);
+        (*blackTupleP)[1] = PPM_GETG(black_xel);
+        (*blackTupleP)[2] = PPM_GETB(black_xel);
+    }
+}
+
+
+
 tuple *
 pnm_allocpamrow(struct pam * const pamP) {
     const int bytes_per_tuple = pamP->depth * sizeof(sample);
@@ -635,6 +712,9 @@ pnm_checkpam(struct pam *const pamP, const enum pm_check_type check_type,
 
 
 
+
+double pnm_lumin_factor[3] = {PPM_LUMINR, PPM_LUMING, PPM_LUMINB};
+
 void
 pnm_YCbCrtuple(const tuple tuple, 
                double * const YP, double * const CbP, double * const CrP) {
@@ -646,7 +726,7 @@ pnm_YCbCrtuple(const tuple tuple,
     const int grn = tuple[PAM_GRN_PLANE];
     const int blu = tuple[PAM_BLU_PLANE];
     
-    *YP  = (+ 0.2989 * red + 0.5866 * grn + 0.1145 * blu);
+    *YP  = (+ PPM_LUMINR * red + PPM_LUMING * grn + PPM_LUMINB * blu);
     *CbP = (- 0.1687 * red - 0.3312 * grn + 0.5000 * blu);
     *CrP = (+ 0.5000 * red - 0.4183 * grn - 0.0816 * blu);
 }
