@@ -2,11 +2,11 @@ typedef unsigned char uchar;
 
 #define MAX_COMMENT 1000
 
-//--------------------------------------------------------------------------
-// This structure stores Exif header image elements in a simple manner
-// Used to store camera data as extracted from the various ways that it can be
-// stored in an exif header
-//--------------------------------------------------------------------------
+/*--------------------------------------------------------------------------
+  This structure stores Exif header image elements in a simple manner
+  Used to store camera data as extracted from the various ways that it can be
+  stored in an exif header
+--------------------------------------------------------------------------*/
 typedef struct {
     char  CameraMake   [32];
     char  CameraModel  [40];

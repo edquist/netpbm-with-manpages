@@ -149,15 +149,8 @@ rgbnorm(const long rgb, const long lmaxval, const int n,
 
 
 
-#if __STDC__
 pixel
 ppm_parsecolor( char* colorname, pixval maxval )
-#else /*__STDC__*/
-pixel
-ppm_parsecolor( colorname, maxval )
-    char* colorname;
-    pixval maxval;
-#endif /*__STDC__*/
     {
     int hexit[256], i;
     pixel p;

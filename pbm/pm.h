@@ -40,6 +40,9 @@
 #ifndef __cplusplus
 typedef int bool;
 #endif
+#elif defined(__DECC)
+/* Tru64 defines TRUE in standard header files, but not bool. 2001.09.21 */
+typedef int bool;
 #endif
 
 #undef max

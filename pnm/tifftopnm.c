@@ -69,7 +69,6 @@ struct cmdline_info {
     */
     char *input_filename;
     unsigned int headerdump;
-    unsigned int respectfillorder;
     char *alpha_filename;
     int alpha_stdout;
 } cmdline;
@@ -99,8 +98,6 @@ parse_command_line(int argc, char ** argv,
             OPT_FLAG,   NULL, &cmdline_p->headerdump, 0);
     OPTENT3(0,   "alphaout",   
             OPT_STRING, &cmdline_p->alpha_filename, &alpha_spec, 0);
-    OPTENT3('h', "respectfillorder", 
-            OPT_FLAG,   NULL, &cmdline_p->respectfillorder, 0);
 
     optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
 
@@ -129,8 +126,7 @@ static void read_directory(TIFF * const tif,
                            unsigned short * const fillorder_p,
                            unsigned int *   const cols_p,
                            unsigned int *   const rows_p,
-                           bool             const headerdump,
-                           bool             const respectfillorder) {
+                           bool             const headerdump) {
 /*----------------------------------------------------------------------------
    Read various values of TIFF tags from the TIFF directory, and default 
    them if not in there.  Exit program with error message if required tags
@@ -141,7 +137,6 @@ static void read_directory(TIFF * const tif,
     int rc;
     unsigned short tiff_bps;
     unsigned short tiff_spp;
-    unsigned short tiff_fillorder;
 
     if (headerdump)
         TIFFPrintDirectory(tif, stderr, TIFFPRINT_NONE);
@@ -154,15 +149,7 @@ static void read_directory(TIFF * const tif,
                  "1-8 or 16 bits per sample.  The input Tiff image "
                  "has %d bits per sample.", *bps_p);
 
-    rc = TIFFGetFieldDefaulted(tif, TIFFTAG_FILLORDER, &tiff_fillorder);
-    if (respectfillorder)
-        *fillorder_p = tiff_fillorder;
-    else {
-        *fillorder_p = FILLORDER_MSB2LSB;
-        if (tiff_fillorder != *fillorder_p)
-            pm_message("WARNING: Ignoring Tiff FILLORDER tag.  "
-                       "See -respectfillorder option for explanation.");
-    }
+    rc = TIFFGetFieldDefaulted(tif, TIFFTAG_FILLORDER, &fillorder_p);
     rc = TIFFGetField(tif, TIFFTAG_SAMPLESPERPIXEL, &tiff_spp);
     *spp_p = (rc == 0) ? 1: tiff_spp;
 
@@ -522,7 +509,7 @@ main(int argc, char * argv[]) {
 
     read_directory(tif, &bps, &spp, &photomet, &planarconfig, &fillorder,
                    &cols, &rows, 
-                   cmdline.headerdump, cmdline.respectfillorder);
+                   cmdline.headerdump);
 
     analyze_image_type(tif, bps, spp, photomet, 
                        &maxval, &format, colormap, cmdline.headerdump);

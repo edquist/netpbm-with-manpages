@@ -316,55 +316,55 @@ pm_init(int * const argcP, char * argv[]) {
 #endif /* O_BINARY */
 
     if (pm_show_version) {
-            pm_message( "Using libpbm from Netpbm Version: %s", PBMPLUS_VERSION );
+        pm_message( "Using libpbm from Netpbm Version: %s", NETPBM_VERSION );
 #if defined(COMPILE_TIME) && defined(COMPILED_BY)
-            pm_message( "Compiled %s by user \"%s\"",
-                        COMPILE_TIME, COMPILED_BY );
+        pm_message( "Compiled %s by user \"%s\"",
+                    COMPILE_TIME, COMPILED_BY );
 #endif
 #ifdef BSD
-            pm_message( "BSD defined" );
+        pm_message( "BSD defined" );
 #endif /*BSD*/
 #ifdef SYSV
 #ifdef VMS
-            pm_message( "VMS & SYSV defined" );
+        pm_message( "VMS & SYSV defined" );
 #else
-            pm_message( "SYSV defined" );
+        pm_message( "SYSV defined" );
 #endif
 #endif /*SYSV*/
 #ifdef MSDOS
-            pm_message( "MSDOS defined" );
+        pm_message( "MSDOS defined" );
 #endif /*MSDOS*/
 #ifdef AMIGA
-            pm_message( "AMIGA defined" );
+        pm_message( "AMIGA defined" );
 #endif /* AMIGA */
 #ifdef PBMPLUS_BROKENPUTC1
-            pm_message( "PBMPLUS_BROKENPUTC1 defined" );
+        pm_message( "PBMPLUS_BROKENPUTC1 defined" );
 #endif /*PBMPLUS_BROKENPUTC1*/
 #ifdef PBMPLUS_BROKENPUTC2
-            pm_message( "PBMPLUS_BROKENPUTC2 defined" );
+        pm_message( "PBMPLUS_BROKENPUTC2 defined" );
 #endif /*PBMPLUS_BROKENPUTC2*/
 #ifdef PPM_PACKCOLORS
-            pm_message( "PPM_PACKCOLORS defined" );
+        pm_message( "PPM_PACKCOLORS defined" );
 #endif /*PPM_PACKCOLORS*/
 #ifdef DEBUG
-            pm_message( "DEBUG defined" );
+        pm_message( "DEBUG defined" );
 #endif /*DEBUG*/
 #ifdef NEED_VFPRINTF1
-            pm_message( "NEED_VFPRINTF1 defined" );
+        pm_message( "NEED_VFPRINTF1 defined" );
 #endif /*NEED_VFPRINTF1*/
 #ifdef NEED_VFPRINTF2
-            pm_message( "NEED_VFPRINTF2 defined" );
+        pm_message( "NEED_VFPRINTF2 defined" );
 #endif /*NEED_VFPRINTF2*/
-            pm_message( "RGB_ENV='%s'", RGBENV );
-            rgbdef = getenv(RGBENV);
-            if( rgbdef )
-                pm_message( "RGBENV= '%s' (env vbl set to '%s')", 
-                            RGBENV, rgbdef );
-            else
-                pm_message( "RGBENV= '%s' (env vbl is unset)", RGBENV);
-            exit( 0 );
+        pm_message( "RGB_ENV='%s'", RGBENV );
+        rgbdef = getenv(RGBENV);
+        if( rgbdef )
+            pm_message( "RGBENV= '%s' (env vbl set to '%s')", 
+                        RGBENV, rgbdef );
+        else
+            pm_message( "RGBENV= '%s' (env vbl is unset)", RGBENV);
+        exit( 0 );
     }
-    }
+}
 
 /* Error handling. */
 

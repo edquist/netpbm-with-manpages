@@ -1,18 +1,18 @@
 /*===========================================================================*
- * psearch.c								     *
- *									     *
- *	Procedures concerned with the P-frame motion search		     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	SetPixelSearch							     *
- *	SetPSearchAlg							     *
- *	SetSearchRange							     *
- *	MotionSearchPreComputation					     *
- *	PMotionSearch							     *
- *	PSearchName							     *
- *	PSubSampleSearch						     *
- *	PLogarithmicSearch						     *
- *									     *
+ * psearch.c                                     *
+ *                                       *
+ *  Procedures concerned with the P-frame motion search          *
+ *                                       *
+ * EXPORTED PROCEDURES:                              *
+ *  SetPixelSearch                               *
+ *  SetPSearchAlg                                *
+ *  SetSearchRange                               *
+ *  MotionSearchPreComputation                       *
+ *  PMotionSearch                                *
+ *  PSearchName                              *
+ *  PSubSampleSearch                             *
+ *  PLogarithmicSearch                           *
+ *                                       *
  *===========================================================================*/
 
 /*
@@ -97,9 +97,9 @@
  * GLOBAL VARIABLES *
  *==================*/
 
-int **pmvHistogram = NULL;	/* histogram of P-frame motion vectors */
-int **bbmvHistogram = NULL;	/* histogram of B-frame motion vectors */
-int **bfmvHistogram = NULL;	/* histogram of B-frame motion vectors */
+int **pmvHistogram = NULL;  /* histogram of P-frame motion vectors */
+int **bbmvHistogram = NULL; /* histogram of B-frame motion vectors */
+int **bfmvHistogram = NULL; /* histogram of B-frame motion vectors */
 int pixelFullSearch;
 int searchRangeP,searchRangeB;
 int psearchAlg;
@@ -118,30 +118,30 @@ int psearchAlg;
  *
  * PMotionSearch
  *
- *	compute the best P-frame motion vector we can
- *	
+ *  compute the best P-frame motion vector we can
+ *  
  *
- * RETURNS:	TRUE	    =	motion vector valid
- *		FALSE	    =	motion vector invalid; should code I-block
+ * RETURNS: TRUE        =   motion vector valid
+ *      FALSE       =   motion vector invalid; should code I-block
  *
- * PRECONDITIONS:	The relevant block in 'current' is valid (it has not
- *			been dct'd).  Thus, the data in 'current' can be
- *			accesed through y_blocks, cr_blocks, and cb_blocks.
- *			This is not the case for the blocks in 'prev.'
- *			Therefore, references into 'prev' should be done
- *			through the struct items ref_y, ref_cr, ref_cb
+ * PRECONDITIONS:   The relevant block in 'current' is valid (it has not
+ *          been dct'd).  Thus, the data in 'current' can be
+ *          accesed through y_blocks, cr_blocks, and cb_blocks.
+ *          This is not the case for the blocks in 'prev.'
+ *          Therefore, references into 'prev' should be done
+ *          through the struct items ref_y, ref_cr, ref_cb
  *
- * POSTCONDITIONS:	current, prev should be unchanged.
- *			Some computation could be saved by requiring
- *			the dct'd difference to be put into current's block
- *			elements here, depending on the search technique.
- *			However, it was decided that it mucks up the code
- *			organization a little, and the saving in computation
- *			would be relatively little (if any).
+ * POSTCONDITIONS:  current, prev should be unchanged.
+ *          Some computation could be saved by requiring
+ *          the dct'd difference to be put into current's block
+ *          elements here, depending on the search technique.
+ *          However, it was decided that it mucks up the code
+ *          organization a little, and the saving in computation
+ *          would be relatively little (if any).
  *
- * NOTES:	the search procedure need not check the (0,0) motion vector
- *		the calling procedure has a preference toward (0,0) and it
- *		will check it itself
+ * NOTES:   the search procedure need not check the (0,0) motion vector
+ *      the calling procedure has a preference toward (0,0) and it
+ *      will check it itself
  *
  * SIDE EFFECTS:    none
  *
@@ -158,23 +158,23 @@ PMotionSearch(currentBlock, prev, by, bx, motionY, motionX)
     /* CALL SEARCH PROCEDURE */
 
     switch(psearchAlg) {
-	case PSEARCH_SUBSAMPLE:
-	    PSubSampleSearch(currentBlock, prev, by, bx, motionY, motionX, searchRangeP);
-	    break;
-	case PSEARCH_EXHAUSTIVE:
-	    PLocalSearch(currentBlock, prev, by, bx, motionY, motionX,
-			 0x7fffffff, searchRangeP);
-	    break;
-	case PSEARCH_LOGARITHMIC:
-	    PLogarithmicSearch(currentBlock, prev, by, bx, motionY, motionX, searchRangeP);
-	    break;
-	case PSEARCH_TWOLEVEL:
-	    PTwoLevelSearch(currentBlock, prev, by, bx, motionY, motionX,
-			    0x7fffffff, searchRangeP);
-	    break;
-	default:
-	    fprintf(stderr, "ILLEGAL PSEARCH ALG:  %d\n", psearchAlg);
-	    exit(1);
+    case PSEARCH_SUBSAMPLE:
+        PSubSampleSearch(currentBlock, prev, by, bx, motionY, motionX, searchRangeP);
+        break;
+    case PSEARCH_EXHAUSTIVE:
+        PLocalSearch(currentBlock, prev, by, bx, motionY, motionX,
+             0x7fffffff, searchRangeP);
+        break;
+    case PSEARCH_LOGARITHMIC:
+        PLogarithmicSearch(currentBlock, prev, by, bx, motionY, motionX, searchRangeP);
+        break;
+    case PSEARCH_TWOLEVEL:
+        PTwoLevelSearch(currentBlock, prev, by, bx, motionY, motionX,
+                0x7fffffff, searchRangeP);
+        break;
+    default:
+        fprintf(stderr, "ILLEGAL PSEARCH ALG:  %d\n", psearchAlg);
+        exit(1);
     }
 
     return TRUE;
@@ -185,9 +185,9 @@ PMotionSearch(currentBlock, prev, by, bx, motionY, motionX)
  *
  * SetPixelSearch
  *
- *	set the pixel search type (half or full)
+ *  set the pixel search type (half or full)
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    pixelFullSearch
  *
@@ -197,13 +197,13 @@ SetPixelSearch(searchType)
     char *searchType;
 {
     if ( (strcmp(searchType, "FULL") == 0 ) || ( strcmp(searchType, "WHOLE") == 0 )) {
-	pixelFullSearch = TRUE;
+    pixelFullSearch = TRUE;
     } else if ( strcmp(searchType, "HALF") == 0 ) {
-	pixelFullSearch = FALSE;
+    pixelFullSearch = FALSE;
     } else {
-	fprintf(stderr, "ERROR:  Invalid pixel search type:  %s\n",
-		searchType);
-	exit(1);
+    fprintf(stderr, "ERROR:  Invalid pixel search type:  %s\n",
+        searchType);
+    exit(1);
     }
 }
 
@@ -212,9 +212,9 @@ SetPixelSearch(searchType)
  *
  * SetPSearchAlg
  *
- *	set the P-search algorithm
+ *  set the P-search algorithm
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    psearchAlg
  *
@@ -224,16 +224,16 @@ SetPSearchAlg(alg)
     char *alg;
 {
     if ( strcmp(alg, "EXHAUSTIVE") == 0 ) {
-	psearchAlg = PSEARCH_EXHAUSTIVE;
+    psearchAlg = PSEARCH_EXHAUSTIVE;
     } else if (strcmp(alg, "SUBSAMPLE") == 0 ) {
-	psearchAlg = PSEARCH_SUBSAMPLE;
+    psearchAlg = PSEARCH_SUBSAMPLE;
     } else if ( strcmp(alg, "LOGARITHMIC") == 0 ) {
-	psearchAlg = PSEARCH_LOGARITHMIC;
+    psearchAlg = PSEARCH_LOGARITHMIC;
     } else if ( strcmp(alg, "TWOLEVEL") == 0 ) {
-	psearchAlg = PSEARCH_TWOLEVEL;
+    psearchAlg = PSEARCH_TWOLEVEL;
     } else {
-	fprintf(stderr, "ERROR:  Invalid psearch algorithm:  %s\n", alg);
-	exit(1);
+    fprintf(stderr, "ERROR:  Invalid psearch algorithm:  %s\n", alg);
+    exit(1);
     }
 }
 
@@ -242,9 +242,9 @@ SetPSearchAlg(alg)
  *
  * PSearchName
  *
- *	returns a string containing the name of the search algorithm
+ *  returns a string containing the name of the search algorithm
  *
- * RETURNS:	pointer to the string
+ * RETURNS: pointer to the string
  *
  * SIDE EFFECTS:    none
  *
@@ -255,17 +255,18 @@ PSearchName()
     char *retval;
 
     switch(psearchAlg) {
-	case PSEARCH_EXHAUSTIVE:
-	    retval = "EXHAUSTIVE";
-	case PSEARCH_SUBSAMPLE:
-	    retval = "SUBSAMPLE";
-	case PSEARCH_LOGARITHMIC:
-	    retval = "LOGARITHMIC";
-	case PSEARCH_TWOLEVEL:
-	    retval = "TWOLEVEL";
-	default:
-	    exit(1);
-	    break;
+    case PSEARCH_EXHAUSTIVE:
+        retval = "EXHAUSTIVE";break;
+    case PSEARCH_SUBSAMPLE:
+        retval = "SUBSAMPLE";break;
+    case PSEARCH_LOGARITHMIC:
+        retval = "LOGARITHMIC";break;
+    case PSEARCH_TWOLEVEL:
+        retval = "TWOLEVEL";break;
+    default:
+        fprintf(stderr, "ERROR:  Illegal PSEARCH ALG:  %d\n", psearchAlg);
+        exit(1);
+        break;
     }
     return retval;
 }
@@ -275,9 +276,9 @@ PSearchName()
  *
  * SetSearchRange
  *
- *	sets the range of the search to the given number of pixels
+ *  sets the range of the search to the given number of pixels
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    searchRange*, fCode
  *
@@ -288,38 +289,38 @@ SetSearchRange(pixelsP,pixelsB)
 {
     register int index;
 
-    searchRangeP = 2*pixelsP;	/* +/- 'pixels' pixels */
+    searchRangeP = 2*pixelsP;   /* +/- 'pixels' pixels */
     searchRangeB = 2*pixelsB;
     searchRangeB = 2*pixelsB;
 
     if ( computeMVHist ) {
       int max_search;
       max_search=(searchRangeP>searchRangeB) ? 
-	((searchRangeP>searchRangeB)?searchRangeP:searchRangeB)
-	  : ((searchRangeB>searchRangeB)?searchRangeB:searchRangeB);
-	
-	pmvHistogram = (int **) malloc((2*searchRangeP+3)*sizeof(int *));
-	bbmvHistogram = (int **) malloc((2*searchRangeB+3)*sizeof(int *));
-	bfmvHistogram = (int **) malloc((2*searchRangeB+3)*sizeof(int *));
-	for ( index = 0; index < 2*max_search+3; index++ ) {
-	    pmvHistogram[index] = (int *) calloc(2*searchRangeP+3, sizeof(int));
-	    bbmvHistogram[index] = (int *) calloc(2*searchRangeB+3, sizeof(int));
-	    bfmvHistogram[index] = (int *) calloc(2*searchRangeB+3, sizeof(int));
-	}
+    ((searchRangeP>searchRangeB)?searchRangeP:searchRangeB)
+      : ((searchRangeB>searchRangeB)?searchRangeB:searchRangeB);
+    
+    pmvHistogram = (int **) malloc((2*searchRangeP+3)*sizeof(int *));
+    bbmvHistogram = (int **) malloc((2*searchRangeB+3)*sizeof(int *));
+    bfmvHistogram = (int **) malloc((2*searchRangeB+3)*sizeof(int *));
+    for ( index = 0; index < 2*max_search+3; index++ ) {
+        pmvHistogram[index] = (int *) calloc(2*searchRangeP+3, sizeof(int));
+        bbmvHistogram[index] = (int *) calloc(2*searchRangeB+3, sizeof(int));
+        bfmvHistogram[index] = (int *) calloc(2*searchRangeB+3, sizeof(int));
+    }
     }
 }
 
 
 /*===========================================================================*
  *
- *				USER-MODIFIABLE
+ *              USER-MODIFIABLE
  *
  * MotionSearchPreComputation
  *
- *	do whatever you want here; this is called once per frame, directly
- *	after reading
+ *  do whatever you want here; this is called once per frame, directly
+ *  after reading
  *
- * RETURNS:	whatever
+ * RETURNS: whatever
  *
  * SIDE EFFECTS:    whatever
  *
@@ -336,15 +337,15 @@ MotionSearchPreComputation(frame)
  *
  * PSubSampleSearch
  *
- *	uses the subsampling algorithm to compute the P-frame vector
+ *  uses the subsampling algorithm to compute the P-frame vector
  *
- * RETURNS:	motion vector
+ * RETURNS: motion vector
  *
  * SIDE EFFECTS:    none
  *
  * REFERENCE:  Liu and Zaccarin:  New Fast Algorithms for the Estimation
- *		of Block Motion Vectors, IEEE Transactions on Circuits
- *		and Systems for Video Technology, Vol. 3, No. 2, 1993.
+ *      of Block Motion Vectors, IEEE Transactions on Circuits
+ *      and Systems for Video Technology, Vol. 3, No. 2, 1993.
  *
  *===========================================================================*/
 int32
@@ -359,132 +360,132 @@ PSubSampleSearch(currentBlock, prev, by, bx, motionY, motionX, searchRange)
 {
     register int mx, my;
     int32 diff, bestBestDiff;
-    int	    stepSize;
+    int     stepSize;
     register int x;
-    int	    bestMY[4], bestMX[4], bestDiff[4];
-    int	    leftMY, leftMX;
-    int	    rightMY, rightMX;
+    int     bestMY[4], bestMX[4], bestDiff[4];
+    int     leftMY, leftMX;
+    int     rightMY, rightMX;
 
     stepSize = (pixelFullSearch ? 2 : 1);
 
     COMPUTE_MOTION_BOUNDARY(by,bx,stepSize,leftMY,leftMX,rightMY,rightMX);
 
     if ( searchRange < rightMY ) {
-	rightMY = searchRange;
+    rightMY = searchRange;
     }
 
     if ( searchRange < rightMX ) {
-	rightMX = searchRange;
+    rightMX = searchRange;
     }
 
     for ( x = 0; x < 4; x++ ) {
-	bestMY[x] = 0;
-	bestMX[x] = 0;
-	bestDiff[x] = 0x7fffffff;
+    bestMY[x] = 0;
+    bestMX[x] = 0;
+    bestDiff[x] = 0x7fffffff;
     }
 
     /* do A pattern */
     for ( my = -searchRange; my < rightMY; my += 2*stepSize ) {
-	if ( my < leftMY ) {
-	    continue;
-	}
+    if ( my < leftMY ) {
+        continue;
+    }
 
-	for ( mx = -searchRange; mx < rightMX; mx += 2*stepSize ) {
-	    if ( mx < leftMX ) {
-		continue;
-	    }
+    for ( mx = -searchRange; mx < rightMX; mx += 2*stepSize ) {
+        if ( mx < leftMX ) {
+        continue;
+        }
 
-	    diff = LumMotionErrorA(currentBlock, prev, by, bx, my, mx, bestDiff[0]);
+        diff = LumMotionErrorA(currentBlock, prev, by, bx, my, mx, bestDiff[0]);
 
-	    if ( diff < bestDiff[0] ) {
-		bestMY[0] = my;
-		bestMX[0] = mx;
-		bestDiff[0] = diff;
-	    }
-	}
+        if ( diff < bestDiff[0] ) {
+        bestMY[0] = my;
+        bestMX[0] = mx;
+        bestDiff[0] = diff;
+        }
+    }
     }
 
     /* do B pattern */
     for ( my = stepSize-searchRange; my < rightMY; my += 2*stepSize ) {
-	if ( my < leftMY ) {
-	    continue;
-	}
+    if ( my < leftMY ) {
+        continue;
+    }
 
-	for ( mx = -searchRange; mx < rightMX; mx += 2*stepSize ) {
-	    if ( mx < leftMX ) {
-		continue;
-	    }
+    for ( mx = -searchRange; mx < rightMX; mx += 2*stepSize ) {
+        if ( mx < leftMX ) {
+        continue;
+        }
 
-	    diff = LumMotionErrorB(currentBlock, prev, by, bx, my, mx, bestDiff[1]);
+        diff = LumMotionErrorB(currentBlock, prev, by, bx, my, mx, bestDiff[1]);
 
-	    if ( diff < bestDiff[1] ) {
-		bestMY[1] = my;
-		bestMX[1] = mx;
-		bestDiff[1] = diff;
-	    }
-	}
+        if ( diff < bestDiff[1] ) {
+        bestMY[1] = my;
+        bestMX[1] = mx;
+        bestDiff[1] = diff;
+        }
+    }
     }
 
     /* do C pattern */
     for ( my = stepSize-searchRange; my < rightMY; my += 2*stepSize ) {
-	if ( my < leftMY ) {
-	    continue;
-	}
+    if ( my < leftMY ) {
+        continue;
+    }
 
-	for ( mx = stepSize-searchRange; mx < rightMX; mx += 2*stepSize ) {
-	    if ( mx < leftMX ) {
-		continue;
-	    }
+    for ( mx = stepSize-searchRange; mx < rightMX; mx += 2*stepSize ) {
+        if ( mx < leftMX ) {
+        continue;
+        }
 
-	    diff = LumMotionErrorC(currentBlock, prev, by, bx, my, mx, bestDiff[2]);
+        diff = LumMotionErrorC(currentBlock, prev, by, bx, my, mx, bestDiff[2]);
 
-	    if ( diff < bestDiff[2] ) {
-		bestMY[2] = my;
-		bestMX[2] = mx;
-		bestDiff[2] = diff;
-	    }
-	}
+        if ( diff < bestDiff[2] ) {
+        bestMY[2] = my;
+        bestMX[2] = mx;
+        bestDiff[2] = diff;
+        }
+    }
     }
 
     /* do D pattern */
     for ( my = -searchRange; my < rightMY; my += 2*stepSize ) {
-	if ( my < leftMY ) {
-	    continue;
-	}
+    if ( my < leftMY ) {
+        continue;
+    }
 
-	for ( mx = stepSize-searchRange; mx < rightMX; mx += 2*stepSize ) {
-	    if ( mx < leftMX ) {
-		continue;
-	    }
+    for ( mx = stepSize-searchRange; mx < rightMX; mx += 2*stepSize ) {
+        if ( mx < leftMX ) {
+        continue;
+        }
 
-	    diff = LumMotionErrorD(currentBlock, prev, by, bx, my, mx, bestDiff[3]);
+        diff = LumMotionErrorD(currentBlock, prev, by, bx, my, mx, bestDiff[3]);
 
-	    if ( diff < bestDiff[3] ) {
-		bestMY[3] = my;
-		bestMX[3] = mx;
-		bestDiff[3] = diff;
-	    }
-	}
+        if ( diff < bestDiff[3] ) {
+        bestMY[3] = my;
+        bestMX[3] = mx;
+        bestDiff[3] = diff;
+        }
+    }
     }
 
     /* first check old motion */
     if ( (*motionY >= leftMY) && (*motionY < rightMY) &&
-	 (*motionX >= leftMX) && (*motionX < rightMX) ) {
-	bestBestDiff = LumMotionError(currentBlock, prev, by, bx, *motionY, *motionX, 0x7fffffff);
+     (*motionX >= leftMX) && (*motionX < rightMX) ) {
+    bestBestDiff = LumMotionError(currentBlock, prev, by, bx, *motionY, *motionX, 0x7fffffff);
     } else {
-	bestBestDiff = 0x7fffffff;
+    bestBestDiff = 0x7fffffff;
     }
 
     /* look at Error of 4 different motion vectors */
     for ( x = 0; x < 4; x++ ) {
-	bestDiff[x] = LumMotionError(currentBlock, prev, by, bx,
-				 bestMY[x], bestMX[x], bestBestDiff);
+    bestDiff[x] = LumMotionError(currentBlock, prev, by, bx,
+                 bestMY[x], bestMX[x], bestBestDiff);
 
-	if ( bestDiff[x] < bestBestDiff ) {
-	    bestBestDiff = bestDiff[x];
-	    *motionY = bestMY[x];
-	    *motionX = bestMX[x];
-	}
+    if ( bestDiff[x] < bestBestDiff ) {
+        bestBestDiff = bestDiff[x];
+        *motionY = bestMY[x];
+        *motionX = bestMX[x];
+    }
     }
 
     return bestBestDiff;
@@ -495,9 +496,9 @@ PSubSampleSearch(currentBlock, prev, by, bx, motionY, motionX, searchRange)
  *
  * PLogarithmicSearch
  *
- *	uses logarithmic search to compute the P-frame vector
+ *  uses logarithmic search to compute the P-frame vector
  *
- * RETURNS:	motion vector
+ * RETURNS: motion vector
  *
  * SIDE EFFECTS:    none
  *
@@ -516,13 +517,13 @@ PLogarithmicSearch(currentBlock, prev, by, bx, motionY, motionX, searchRange)
 {
     register int mx, my;
     int32 diff, bestDiff;
-    int	    stepSize;
-    int	    leftMY, leftMX;
-    int	    rightMY, rightMX;
-    int	    tempRightMY, tempRightMX;
-    int	    spacing;
-    int	    centerX, centerY;
-    int	    newCenterX, newCenterY;
+    int     stepSize;
+    int     leftMY, leftMX;
+    int     rightMY, rightMX;
+    int     tempRightMY, tempRightMX;
+    int     spacing;
+    int     centerX, centerY;
+    int     newCenterX, newCenterY;
 
     stepSize = (pixelFullSearch ? 2 : 1);
 
@@ -531,85 +532,85 @@ PLogarithmicSearch(currentBlock, prev, by, bx, motionY, motionX, searchRange)
     bestDiff = 0x7fffffff;
 
     /* grid spacing */
-    if ( stepSize == 2 ) {	/* make sure spacing is even */
-	spacing = (searchRange+1)/2;
-	if ( (spacing % 2) != 0 ) {
-	    spacing--;
-	}
+    if ( stepSize == 2 ) {  /* make sure spacing is even */
+    spacing = (searchRange+1)/2;
+    if ( (spacing % 2) != 0 ) {
+        spacing--;
+    }
     } else {
-	spacing = (searchRange+1)/2;
+    spacing = (searchRange+1)/2;
     }
     centerX = 0;
     centerY = 0;
 
     while ( spacing >= stepSize ) {
-	newCenterY = centerY;
-	newCenterX = centerX;
+    newCenterY = centerY;
+    newCenterX = centerX;
 
-	tempRightMY = rightMY;
-	if ( centerY+spacing+1 < tempRightMY ) {
-	    tempRightMY = centerY+spacing+1;
-	}
-	tempRightMX = rightMX;
-	if ( centerX+spacing+1 < tempRightMX ) {
-	    tempRightMX = centerX+spacing+1;
-	}
+    tempRightMY = rightMY;
+    if ( centerY+spacing+1 < tempRightMY ) {
+        tempRightMY = centerY+spacing+1;
+    }
+    tempRightMX = rightMX;
+    if ( centerX+spacing+1 < tempRightMX ) {
+        tempRightMX = centerX+spacing+1;
+    }
 
-	for ( my = centerY-spacing; my < tempRightMY; my += spacing ) {
-	    if ( my < leftMY ) {
-		continue;
-	    }
+    for ( my = centerY-spacing; my < tempRightMY; my += spacing ) {
+        if ( my < leftMY ) {
+        continue;
+        }
 
-	    for ( mx = centerX-spacing; mx < tempRightMX; mx += spacing ) {
-		if ( mx < leftMX ) {
-		    continue;
-		}
+        for ( mx = centerX-spacing; mx < tempRightMX; mx += spacing ) {
+        if ( mx < leftMX ) {
+            continue;
+        }
 
-		diff = LumMotionError(currentBlock, prev, by, bx, my, mx, bestDiff);
+        diff = LumMotionError(currentBlock, prev, by, bx, my, mx, bestDiff);
 
-		if ( diff < bestDiff ) {
-		    newCenterY = my;
-		    newCenterX = mx;
+        if ( diff < bestDiff ) {
+            newCenterY = my;
+            newCenterX = mx;
 
-		    bestDiff = diff;
-		}
-	    }
-	}
+            bestDiff = diff;
+        }
+        }
+    }
 
-	centerY = newCenterY;
-	centerX = newCenterX;
+    centerY = newCenterY;
+    centerX = newCenterX;
 
-	if ( stepSize == 2 ) {	/* make sure spacing is even */
-	    if ( spacing == 2 ) {
-		spacing = 0;
-	    } else {
-		spacing = (spacing+1)/2;
-		if ( (spacing % 2) != 0 ) {
-		    spacing--;
-		}
-	    }
-	} else {
-	    if ( spacing == 1 ) {
-		spacing = 0;
-	    } else {
-		spacing = (spacing+1)/2;
-	    }
-	}
+    if ( stepSize == 2 ) {  /* make sure spacing is even */
+        if ( spacing == 2 ) {
+        spacing = 0;
+        } else {
+        spacing = (spacing+1)/2;
+        if ( (spacing % 2) != 0 ) {
+            spacing--;
+        }
+        }
+    } else {
+        if ( spacing == 1 ) {
+        spacing = 0;
+        } else {
+        spacing = (spacing+1)/2;
+        }
+    }
     }
 
     /* check old motion -- see if it's better */
     if ( (*motionY >= leftMY) && (*motionY < rightMY) &&
-	 (*motionX >= leftMX) && (*motionX < rightMX) ) {
-	diff = LumMotionError(currentBlock, prev, by, bx, *motionY, *motionX, bestDiff);
+     (*motionX >= leftMX) && (*motionX < rightMX) ) {
+    diff = LumMotionError(currentBlock, prev, by, bx, *motionY, *motionX, bestDiff);
     } else {
-	diff = 0x7fffffff;
+    diff = 0x7fffffff;
     }
 
     if ( bestDiff < diff ) {
-	*motionY = centerY;
-	*motionX = centerX;
+    *motionY = centerY;
+    *motionX = centerX;
     } else {
-	bestDiff = diff;
+    bestDiff = diff;
     }
 
     return bestDiff;
@@ -620,9 +621,9 @@ PLogarithmicSearch(currentBlock, prev, by, bx, motionY, motionX, searchRange)
  *
  * PLocalSearch
  *
- *	uses local exhaustive search to compute the P-frame vector
+ *  uses local exhaustive search to compute the P-frame vector
  *
- * RETURNS:	motion vector
+ * RETURNS: motion vector
  *
  * SIDE EFFECTS:    none
  *
@@ -640,11 +641,11 @@ PLocalSearch(currentBlock, prev, by, bx, motionY, motionX, bestSoFar, searchRang
 {
     register int mx, my;
     int32 diff, bestDiff;
-    int	    stepSize;
-    int	    leftMY, leftMX;
-    int	    rightMY, rightMX;
-    int	    distance;
-    int	    tempRightMY, tempRightMX;
+    int     stepSize;
+    int     leftMY, leftMX;
+    int     rightMY, rightMX;
+    int     distance;
+    int     tempRightMY, tempRightMX;
 
     stepSize = (pixelFullSearch ? 2 : 1);
 
@@ -652,74 +653,74 @@ PLocalSearch(currentBlock, prev, by, bx, motionY, motionX, bestSoFar, searchRang
 
     /* try old motion vector first */
     if ( VALID_MOTION(*motionY, *motionX) ) {
-	bestDiff = LumMotionError(currentBlock, prev, by, bx, *motionY, *motionX, bestSoFar);
+    bestDiff = LumMotionError(currentBlock, prev, by, bx, *motionY, *motionX, bestSoFar);
 
-	if ( bestSoFar < bestDiff ) {
-	    bestDiff = bestSoFar;
-	}
+    if ( bestSoFar < bestDiff ) {
+        bestDiff = bestSoFar;
+    }
     } else {
-	*motionY = 0;
-	*motionX = 0;
+    *motionY = 0;
+    *motionX = 0;
 
-	bestDiff = bestSoFar;
+    bestDiff = bestSoFar;
     }
 
     /* try a spiral pattern */    
     for ( distance = stepSize; distance <= searchRange;
-	  distance += stepSize ) {
-	tempRightMY = rightMY;
-	if ( distance < tempRightMY ) {
-	    tempRightMY = distance;
-	}
-	tempRightMX = rightMX;
-	if ( distance < tempRightMX ) {
-	    tempRightMX = distance;
-	}
+      distance += stepSize ) {
+    tempRightMY = rightMY;
+    if ( distance < tempRightMY ) {
+        tempRightMY = distance;
+    }
+    tempRightMX = rightMX;
+    if ( distance < tempRightMX ) {
+        tempRightMX = distance;
+    }
 
-	/* do top, bottom */
-	for ( my = -distance; my < tempRightMY;
-	      my += max(tempRightMY+distance-stepSize, stepSize) ) {
-	    if ( my < leftMY ) {
-		continue;
-	    }
+    /* do top, bottom */
+    for ( my = -distance; my < tempRightMY;
+          my += max(tempRightMY+distance-stepSize, stepSize) ) {
+        if ( my < leftMY ) {
+        continue;
+        }
 
-	    for ( mx = -distance; mx < tempRightMX; mx += stepSize ) {
-		if ( mx < leftMX ) {
-		    continue;
-		}
+        for ( mx = -distance; mx < tempRightMX; mx += stepSize ) {
+        if ( mx < leftMX ) {
+            continue;
+        }
 
-		diff = LumMotionError(currentBlock, prev, by, bx, my, mx, bestDiff);
+        diff = LumMotionError(currentBlock, prev, by, bx, my, mx, bestDiff);
 
-		if ( diff < bestDiff ) {
-		    *motionY = my;
-		    *motionX = mx;
-		    bestDiff = diff;
-		}
-	    }
-	}
+        if ( diff < bestDiff ) {
+            *motionY = my;
+            *motionX = mx;
+            bestDiff = diff;
+        }
+        }
+    }
 
-	/* do left, right */
-	for ( mx = -distance; mx < tempRightMX;
-	      mx += max(tempRightMX+distance-stepSize, stepSize) ) {
-	    if ( mx < leftMX ) {
-		continue;
-	    }
+    /* do left, right */
+    for ( mx = -distance; mx < tempRightMX;
+          mx += max(tempRightMX+distance-stepSize, stepSize) ) {
+        if ( mx < leftMX ) {
+        continue;
+        }
 
-	    for ( my = -distance+stepSize; my < tempRightMY-stepSize;
-		  my += stepSize ) {
-		if ( my < leftMY ) {
-		    continue;
-		}
+        for ( my = -distance+stepSize; my < tempRightMY-stepSize;
+          my += stepSize ) {
+        if ( my < leftMY ) {
+            continue;
+        }
 
-		diff = LumMotionError(currentBlock, prev, by, bx, my, mx, bestDiff);
+        diff = LumMotionError(currentBlock, prev, by, bx, my, mx, bestDiff);
 
-		if ( diff < bestDiff ) {
-		    *motionY = my;
-		    *motionX = mx;
-		    bestDiff = diff;
-		}
-	    }
-	}
+        if ( diff < bestDiff ) {
+            *motionY = my;
+            *motionX = mx;
+            bestDiff = diff;
+        }
+        }
+    }
     }
 
     return bestDiff;
@@ -730,11 +731,11 @@ PLocalSearch(currentBlock, prev, by, bx, motionY, motionX, bestSoFar, searchRang
  *
  * PTwoLevelSearch
  *
- *	uses two-level search to compute the P-frame vector
- *	first does exhaustive full-pixel search, then looks at neighboring
- *	half-pixel motion vectors
+ *  uses two-level search to compute the P-frame vector
+ *  first does exhaustive full-pixel search, then looks at neighboring
+ *  half-pixel motion vectors
  *
- * RETURNS:	motion vector
+ * RETURNS: motion vector
  *
  * SIDE EFFECTS:    none
  *
@@ -753,11 +754,11 @@ PTwoLevelSearch(currentBlock, prev, by, bx, motionY, motionX, bestSoFar, searchR
     register int mx, my;
     register int   loopInc;
     int32 diff, bestDiff;
-    int	    leftMY, leftMX;
-    int	    rightMY, rightMX;
-    int	    distance;
-    int	    tempRightMY, tempRightMX;
-    int	    xOffset, yOffset;
+    int     leftMY, leftMX;
+    int     rightMY, rightMX;
+    int     distance;
+    int     tempRightMY, tempRightMX;
+    int     xOffset, yOffset;
 
     /* exhaustive full-pixel search first */
 
@@ -768,33 +769,33 @@ PTwoLevelSearch(currentBlock, prev, by, bx, motionY, motionX, bestSoFar, searchR
 
     /* convert vector into full-pixel vector */
     if ( *motionY > 0 ) {
-	if ( ((*motionY) % 2) == 1 ) {
-	    (*motionY)--;
-	}
+    if ( ((*motionY) % 2) == 1 ) {
+        (*motionY)--;
+    }
     } else if ( ((-(*motionY)) % 2) == 1 ) {
-	(*motionY)++;
+    (*motionY)++;
     }
 
     if ( *motionX > 0 ) {
-	if ( ((*motionX) % 2) == 1 ) {
-	    (*motionX)--;
-	}
+    if ( ((*motionX) % 2) == 1 ) {
+        (*motionX)--;
+    }
     } else if ( ((-(*motionX)) % 2) == 1 ) {
-	(*motionX)++;
+    (*motionX)++;
     }
 
     /* try old motion vector first */
     if ( VALID_MOTION(*motionY, *motionX) ) {
-	bestDiff = LumMotionError(currentBlock, prev, by, bx, *motionY, *motionX, bestSoFar);
+    bestDiff = LumMotionError(currentBlock, prev, by, bx, *motionY, *motionX, bestSoFar);
 
-	if ( bestSoFar < bestDiff ) {
-	    bestDiff = bestSoFar;
-	}
+    if ( bestSoFar < bestDiff ) {
+        bestDiff = bestSoFar;
+    }
     } else {
-	*motionY = 0;
-	*motionX = 0;
+    *motionY = 0;
+    *motionX = 0;
 
-	bestDiff = bestSoFar;
+    bestDiff = bestSoFar;
     }
 
     rightMY++;
@@ -802,58 +803,58 @@ PTwoLevelSearch(currentBlock, prev, by, bx, motionY, motionX, bestSoFar, searchR
 
     /* try a spiral pattern */    
     for ( distance = 2; distance <= searchRange; distance += 2 ) {
-	tempRightMY = rightMY;
-	if ( distance < tempRightMY ) {
-	    tempRightMY = distance;
-	}
-	tempRightMX = rightMX;
-	if ( distance < tempRightMX ) {
-	    tempRightMX = distance;
-	}
+    tempRightMY = rightMY;
+    if ( distance < tempRightMY ) {
+        tempRightMY = distance;
+    }
+    tempRightMX = rightMX;
+    if ( distance < tempRightMX ) {
+        tempRightMX = distance;
+    }
 
-	/* do top, bottom */
-	loopInc = max(tempRightMY+distance-2, 2);
-	for ( my = -distance; my < tempRightMY; my += loopInc ) {
-	    if ( my < leftMY ) {
-		continue;
-	    }
+    /* do top, bottom */
+    loopInc = max(tempRightMY+distance-2, 2);
+    for ( my = -distance; my < tempRightMY; my += loopInc ) {
+        if ( my < leftMY ) {
+        continue;
+        }
 
-	    for ( mx = -distance; mx < tempRightMX; mx += 2 ) {
-		if ( mx < leftMX ) {
-		    continue;
-		}
+        for ( mx = -distance; mx < tempRightMX; mx += 2 ) {
+        if ( mx < leftMX ) {
+            continue;
+        }
 
-		diff = LumMotionError(currentBlock, prev, by, bx, my, mx, bestDiff);
+        diff = LumMotionError(currentBlock, prev, by, bx, my, mx, bestDiff);
 
-		if ( diff < bestDiff ) {
-		    *motionY = my;
-		    *motionX = mx;
-		    bestDiff = diff;
-		}
-	    }
-	}
+        if ( diff < bestDiff ) {
+            *motionY = my;
+            *motionX = mx;
+            bestDiff = diff;
+        }
+        }
+    }
 
-	/* do left, right */
-	loopInc = max(tempRightMX+distance-2, 2);
-	for ( mx = -distance; mx < tempRightMX; mx += loopInc ) {
-	    if ( mx < leftMX ) {
-		continue;
-	    }
+    /* do left, right */
+    loopInc = max(tempRightMX+distance-2, 2);
+    for ( mx = -distance; mx < tempRightMX; mx += loopInc ) {
+        if ( mx < leftMX ) {
+        continue;
+        }
 
-	    for ( my = -distance+2; my < tempRightMY-2; my += 2 ) {
-		if ( my < leftMY ) {
-		    continue;
-		}
+        for ( my = -distance+2; my < tempRightMY-2; my += 2 ) {
+        if ( my < leftMY ) {
+            continue;
+        }
 
-		diff = LumMotionError(currentBlock, prev, by, bx, my, mx, bestDiff);
+        diff = LumMotionError(currentBlock, prev, by, bx, my, mx, bestDiff);
 
-		if ( diff < bestDiff ) {
-		    *motionY = my;
-		    *motionX = mx;
-		    bestDiff = diff;
-		}
-	    }
-	}
+        if ( diff < bestDiff ) {
+            *motionY = my;
+            *motionX = mx;
+            bestDiff = diff;
+        }
+        }
+    }
     }
 
     /* now look at neighboring half-pixels */
@@ -864,18 +865,18 @@ PTwoLevelSearch(currentBlock, prev, by, bx, motionY, motionX, bestSoFar, searchR
     rightMX--;
 
     for ( yOffset = -1; yOffset <= 1; yOffset++ ) {
-	for ( xOffset = -1; xOffset <= 1; xOffset++ ) {
-	    if ( (yOffset == 0) && (xOffset == 0) )
-		continue;
+    for ( xOffset = -1; xOffset <= 1; xOffset++ ) {
+        if ( (yOffset == 0) && (xOffset == 0) )
+        continue;
 
-	    if ( VALID_MOTION(my+yOffset, mx+xOffset) &&
-		 ((diff = LumMotionError(currentBlock, prev, by, bx,
-			 my+yOffset, mx+xOffset, bestDiff)) < bestDiff) ) {
-		*motionY = my+yOffset;
-		*motionX = mx+xOffset;
-		bestDiff = diff;
-	    }
-	}
+        if ( VALID_MOTION(my+yOffset, mx+xOffset) &&
+         ((diff = LumMotionError(currentBlock, prev, by, bx,
+             my+yOffset, mx+xOffset, bestDiff)) < bestDiff) ) {
+        *motionY = my+yOffset;
+        *motionX = mx+xOffset;
+        bestDiff = diff;
+        }
+    }
     }
 
     return bestDiff;
@@ -887,7 +888,7 @@ ShowPMVHistogram(fpointer)
     FILE *fpointer;
 {
     register int x, y;
-    int	*columnTotals;
+    int *columnTotals;
     int rowTotal;
 
     columnTotals = (int *) calloc(2*searchRangeP+3, sizeof(int));
@@ -895,32 +896,32 @@ ShowPMVHistogram(fpointer)
 #ifdef COMPLETE_DISPLAY
     fprintf(fpointer, "    ");
     for ( y = 0; y < 2*searchRange+3; y++ ) {
-	fprintf(fpointer, "%3d ", y-searchRangeP-1);
+    fprintf(fpointer, "%3d ", y-searchRangeP-1);
     }
     fprintf(fpointer, "\n");
 #endif
 
     for ( x = 0; x < 2*searchRangeP+3; x++ ) {
 #ifdef COMPLETE_DISPLAY
-	fprintf(fpointer, "%3d ", x-searchRangeP-1);
+    fprintf(fpointer, "%3d ", x-searchRangeP-1);
 #endif
-	rowTotal = 0;
-	for ( y = 0; y < 2*searchRangeP+3; y++ ) {
-	    fprintf(fpointer, "%3d ", pmvHistogram[x][y]);
-	    rowTotal += pmvHistogram[x][y];
-	    columnTotals[y] += pmvHistogram[x][y];
-	}
+    rowTotal = 0;
+    for ( y = 0; y < 2*searchRangeP+3; y++ ) {
+        fprintf(fpointer, "%3d ", pmvHistogram[x][y]);
+        rowTotal += pmvHistogram[x][y];
+        columnTotals[y] += pmvHistogram[x][y];
+    }
 #ifdef COMPLETE_DISPLAY
-	fprintf(fpointer, "%4d\n", rowTotal);
+    fprintf(fpointer, "%4d\n", rowTotal);
 #else
-	fprintf(fpointer, "\n");
+    fprintf(fpointer, "\n");
 #endif
     }
 
 #ifdef COMPLETE_DISPLAY
     fprintf(fpointer, "Tot ");
     for ( y = 0; y < 2*searchRangeP+3; y++ ) {
-	fprintf(fpointer, "%3d ", columnTotals[y]);
+    fprintf(fpointer, "%3d ", columnTotals[y]);
     }
 #endif
     fprintf(fpointer, "\n");
@@ -932,7 +933,7 @@ ShowBBMVHistogram(fpointer)
     FILE *fpointer;
 {
     register int x, y;
-    int	*columnTotals;
+    int *columnTotals;
     int rowTotal;
 
     fprintf(fpointer, "B-frame Backwards:\n");
@@ -942,32 +943,32 @@ ShowBBMVHistogram(fpointer)
 #ifdef COMPLETE_DISPLAY
     fprintf(fpointer, "    ");
     for ( y = 0; y < 2*searchRangeB+3; y++ ) {
-	fprintf(fpointer, "%3d ", y-searchRangeB-1);
+    fprintf(fpointer, "%3d ", y-searchRangeB-1);
     }
     fprintf(fpointer, "\n");
 #endif
 
     for ( x = 0; x < 2*searchRangeB+3; x++ ) {
 #ifdef COMPLETE_DISPLAY
-	fprintf(fpointer, "%3d ", x-searchRangeB-1);
+    fprintf(fpointer, "%3d ", x-searchRangeB-1);
 #endif
-	rowTotal = 0;
-	for ( y = 0; y < 2*searchRangeB+3; y++ ) {
-	    fprintf(fpointer, "%3d ", bbmvHistogram[x][y]);
-	    rowTotal += bbmvHistogram[x][y];
-	    columnTotals[y] += bbmvHistogram[x][y];
-	}
+    rowTotal = 0;
+    for ( y = 0; y < 2*searchRangeB+3; y++ ) {
+        fprintf(fpointer, "%3d ", bbmvHistogram[x][y]);
+        rowTotal += bbmvHistogram[x][y];
+        columnTotals[y] += bbmvHistogram[x][y];
+    }
 #ifdef COMPLETE_DISPLAY
-	fprintf(fpointer, "%4d\n", rowTotal);
+    fprintf(fpointer, "%4d\n", rowTotal);
 #else
-	fprintf(fpointer, "\n");
+    fprintf(fpointer, "\n");
 #endif
     }
 
 #ifdef COMPLETE_DISPLAY
     fprintf(fpointer, "Tot ");
     for ( y = 0; y < 2*searchRangeB+3; y++ ) {
-	fprintf(fpointer, "%3d ", columnTotals[y]);
+    fprintf(fpointer, "%3d ", columnTotals[y]);
     }
 #endif
     fprintf(fpointer, "\n");
@@ -979,7 +980,7 @@ ShowBFMVHistogram(fpointer)
     FILE *fpointer;
 {
     register int x, y;
-    int	*columnTotals;
+    int *columnTotals;
     int rowTotal;
 
     fprintf(fpointer, "B-frame Forwards:\n");
@@ -989,32 +990,32 @@ ShowBFMVHistogram(fpointer)
 #ifdef COMPLETE_DISPLAY
     fprintf(fpointer, "    ");
     for ( y = 0; y < 2*searchRangeB+3; y++ ) {
-	fprintf(fpointer, "%3d ", y-searchRangeB-1);
+    fprintf(fpointer, "%3d ", y-searchRangeB-1);
     }
     fprintf(fpointer, "\n");
 #endif
 
     for ( x = 0; x < 2*searchRangeB+3; x++ ) {
 #ifdef COMPLETE_DISPLAY
-	fprintf(fpointer, "%3d ", x-searchRangeB-1);
+    fprintf(fpointer, "%3d ", x-searchRangeB-1);
 #endif
-	rowTotal = 0;
-	for ( y = 0; y < 2*searchRangeB+3; y++ ) {
-	    fprintf(fpointer, "%3d ", bfmvHistogram[x][y]);
-	    rowTotal += bfmvHistogram[x][y];
-	    columnTotals[y] += bfmvHistogram[x][y];
-	}
+    rowTotal = 0;
+    for ( y = 0; y < 2*searchRangeB+3; y++ ) {
+        fprintf(fpointer, "%3d ", bfmvHistogram[x][y]);
+        rowTotal += bfmvHistogram[x][y];
+        columnTotals[y] += bfmvHistogram[x][y];
+    }
 #ifdef COMPLETE_DISPLAY
-	fprintf(fpointer, "%4d\n", rowTotal);
+    fprintf(fpointer, "%4d\n", rowTotal);
 #else
-	fprintf(fpointer, "\n");
+    fprintf(fpointer, "\n");
 #endif
     }
 
 #ifdef COMPLETE_DISPLAY
     fprintf(fpointer, "Tot ");
     for ( y = 0; y < 2*searchRangeB+3; y++ ) {
-	fprintf(fpointer, "%3d ", columnTotals[y]);
+    fprintf(fpointer, "%3d ", columnTotals[y]);
     }
 #endif
     fprintf(fpointer, "\n");

@@ -117,16 +117,18 @@ $(MERGELIST):
 .PHONY: merge
 merge:  $(MERGELIST)
 
+$(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5) $(INSTALLHDRS) \
+    $(INSTALLSTATICLIBS) $(INSTALLBINARIES) $(INSTALLLIBS):
+	$(SRCDIR)/mkinstalldirs $@
+
 .PHONY: install.bin
-install.bin:
-	$(SRCDIR)/mkinstalldirs $(INSTALLBINARIES)
+install.bin: $(INSTALLBINARIES)
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.bin ; \
 	done
 
 .PHONY: install-merge
-install.merge:
-	$(SRCDIR)/mkinstalldirs $(INSTALLBINARIES)
+install.merge: $(INSTALLBINARIES)
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.merge ; \
 	done
@@ -135,16 +137,15 @@ install.merge:
 ifeq ($(NETPBMLIBTYPE),unixstatic)
 install.lib:
 else
-install.lib:
-	$(SRCDIR)/mkinstalldirs $(INSTALLLIBS)
+install.lib: $(INSTALLLIBS)
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.lib ; \
 	done
 endif
+
+
 .PHONY: install.man
-install.man:
-	$(SRCDIR)/mkinstalldirs \
-	    $(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5)
+install.man: $(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5)
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.man ; \
 	rm -f $(INSTALLMANUALS1)/netpbm.$(SUFFIXMANUALS1) ; \
@@ -155,21 +156,17 @@ install.man:
 .PHONY: install-dev
 install-dev: install.hdr install.staticlib
 
-$(INSTALLHDRS):
-	$(SRCDIR)/mkinstalldirs $(INSTALLHDRS)
-
 .PHONY: install.hdr
 install.hdr: $(INSTALLHDRS) $(SRCDIR)/pm_config.h
-	$(INSTALL) -c -m$(INSTALL_PERM_HDR) \
+# See notes in Makefile.common about how $(INSTALL) varies from one 
+# platform to another.
+	$(INSTALL) -c -m $(INSTALL_PERM_HDR) \
 	    $(SRCDIR)/pm_config.h $(INSTALLHDRS)
-	$(INSTALL) -c -m$(INSTALL_PERM_HDR) \
+	$(INSTALL) -c -m $(INSTALL_PERM_HDR) \
 	    $(SRCDIR)/shhopt/shhopt.h $(INSTALLHDRS)
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.hdr ; \
 	done
-
-$(INSTALLSTATICLIBS):
-	$(SRCDIR)/mkinstalldirs $(INSTALLSTATICLIBS)
 
 ifeq ($(STATICLIB_TOO),y)
 BUILD_STATIC = y

@@ -57,10 +57,11 @@ static void
 parseCommandLine(int argc, char ** argv,
                  struct cmdline_info *cmdlineP) {
 
-    optStruct3 opt;
-    unsigned int option_def_index = 0;
+    optStruct3 opt;   /* Set by OPTENT3 */
+    unsigned int option_def_index;
     optEntry *option_def = malloc(100*sizeof(optEntry));
 
+    option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3('w', "width",     OPT_UINT,  &cmdlineP->width,   NULL,         0);
     OPTENT3('h', "height",    OPT_UINT,  &cmdlineP->height,  NULL,         0);
     
@@ -142,6 +143,26 @@ AllocIntArray(unsigned int const cols, unsigned int const rows) {
 
 
 
+static void
+allocateStorage(int const cols, int const rows,
+                int *** const YP, int *** const UP, int *** const VP,
+                pixel *** const pixelsP, 
+                uint8 *** const orig_yP, uint8 *** const orig_cbP,
+                uint8 *** const orig_crP) {
+
+    *YP = AllocIntArray(cols, rows);
+    *UP = AllocIntArray(cols, rows);
+    *VP = AllocIntArray(cols, rows);
+
+    *pixelsP = ppm_allocarray(cols, rows);
+
+    *orig_yP  = AllocUint8Array(cols, rows);
+    *orig_cbP = AllocUint8Array(cols, rows);
+    *orig_crP = AllocUint8Array(cols, rows);
+}
+
+
+
 static void 
 FreeArray(void ** const array, unsigned int const rows) {
 
@@ -154,18 +175,39 @@ FreeArray(void ** const array, unsigned int const rows) {
 
 
 
+static void
+freeStorage(int const rows,
+            int ** const Y, int ** const U, int ** const V,
+            pixel ** const pixels, 
+            uint8 ** const orig_y, uint8 ** const orig_cb,
+            uint8 ** const orig_cr) {
+    
+    FreeArray((void**) orig_y, rows); 
+    FreeArray((void**) orig_cb, rows); 
+    FreeArray((void**) orig_cr, rows);
+
+    ppm_freearray(pixels, rows);
+
+    FreeArray((void**) Y, rows);
+    FreeArray((void**) U, rows);
+    FreeArray((void**) V, rows);
+}
+
+
+
 static void 
 YUVtoPPM(unsigned int const cols, unsigned int const rows,
          uint8 ** const orig_y, uint8 ** const orig_cb, uint8 ** const orig_cr,
-         pixel *** pixelsP ) {
+         pixel ** const pixels, 
+         int ** const Y, int ** const U, int ** const V) {
+/*----------------------------------------------------------------------------
+   Convert the YUV image in arrays orig_y[][], orig_cb[][], and orig_cr[][]
+   to a PPM image in the array (already allocated) pixels[][].
+
+   Use the preallocated areas Y[][], U[][], and V[][] for working space.
+-----------------------------------------------------------------------------*/
     
-    int ** const Y = AllocIntArray(cols, rows);
-    int ** const U = AllocIntArray(cols, rows);
-    int ** const V = AllocIntArray(cols, rows);
-
     int y;
-
-    *pixelsP = ppm_allocarray(cols, rows);
 
     for ( y = 0; y < rows/2; y ++ ) {
         int x;
@@ -200,7 +242,7 @@ YUVtoPPM(unsigned int const cols, unsigned int const rows,
             g = CHOP((int)(tempG >> 16));
             b = CHOP((int)(tempB >> 16));
             
-            PPM_ASSIGN((*pixelsP)[y][x], r, g, b);
+            PPM_ASSIGN(pixels[y][x], r, g, b);
         }
     }
 }
@@ -210,17 +252,13 @@ YUVtoPPM(unsigned int const cols, unsigned int const rows,
 static void 
 ReadYUV(FILE * const yuvfile,
         unsigned int const cols, unsigned int const rows,
-        uint8 *** const orig_yP, 
-        uint8 *** const orig_cbP, 
-        uint8 *** const orig_crP,
+        uint8 ** const orig_y, 
+        uint8 ** const orig_cb, 
+        uint8 ** const orig_cr,
         bool * const eofP) {
 
     unsigned int y;
     int c;
-
-    *orig_yP  = AllocUint8Array(cols, rows);
-    *orig_cbP = AllocUint8Array(cols, rows);
-    *orig_crP = AllocUint8Array(cols, rows);
 
     c = fgetc(yuvfile);
     if (c < 0)
@@ -231,13 +269,13 @@ ReadYUV(FILE * const yuvfile,
     }
     if (!*eofP) {
         for (y = 0; y < rows; y++)            /* Y */
-            fread((*orig_yP)[y], 1, cols, yuvfile);
+            fread(orig_y[y], 1, cols, yuvfile);
         
         for (y = 0; y < rows / 2; y++)            /* U */
-            fread((*orig_cbP)[y], 1, cols / 2, yuvfile);
+            fread(orig_cb[y], 1, cols / 2, yuvfile);
         
         for (y = 0; y < rows / 2; y++)            /* V */
-            fread((*orig_crP)[y], 1, cols / 2, yuvfile);
+            fread(orig_cr[y], 1, cols / 2, yuvfile);
         if (feof(yuvfile))
             pm_error("Premature end of file reading EYUV input file");
     }
@@ -252,32 +290,47 @@ main(int argc, char **argv) {
     struct cmdline_info cmdline;
     unsigned int frameSeq;
 
+    /* The following are addresses of malloc'ed storage areas for use by
+       subroutines.
+    */
+    int ** Y;
+    int ** U;
+    int ** V;
+    uint8 **orig_y, **orig_cb, **orig_cr;
+    pixel ** pixels;
+
     ppm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
+    /* Allocate all the storage once, to save time. */
+    allocateStorage(cmdline.width, cmdline.height,
+                    &Y, &U, &V, &pixels, &orig_y, &orig_cb, &orig_cr);
+
     ifp = pm_openr(cmdline.input_filespec);
 
     for (frameSeq = 0; !feof(ifp); frameSeq++) {
-        uint8 **orig_y, **orig_cb, **orig_cr;
-        pixel ** pixels;
         bool eof;
 
         ReadYUV(ifp, cmdline.width, cmdline.height, 
-                &orig_y, &orig_cb, &orig_cr, &eof);
+                orig_y, orig_cb, orig_cr, &eof);
         if (!eof) {
             pm_message("Converting Frame %u", frameSeq);
 
             YUVtoPPM(cmdline.width, cmdline.height, orig_y, orig_cb, orig_cr, 
-                     &pixels);
-            FreeArray((void**) orig_y, cmdline.height); 
-            FreeArray((void**) orig_cb, cmdline.height); 
-            FreeArray((void**) orig_cr, cmdline.height);
+                     pixels, Y, U, V);
             ppm_writeppm(stdout, pixels, cmdline.width, cmdline.height, 
                          255, FALSE);
-            ppm_freearray(pixels, cmdline.height);
         }
     }
+
+    freeStorage(cmdline.height, Y, U, V, pixels, orig_y, orig_cb, orig_cr);
+
     pm_close(ifp);
     exit(0);
 }
+
+
+
+
+

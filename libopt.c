@@ -99,7 +99,9 @@ parse_prefixlist(const char * const prefixlist,
         if (strlen(prlist) <= 0) 
             *errorP = true;
         else {
-            char * lasts;
+            /* NOTE: Mac OS X, at least, does not have strtok_r().
+               2001.09.24
+            */
             char * token;
             int num_tokens;
             int i;
@@ -108,14 +110,14 @@ parse_prefixlist(const char * const prefixlist,
                 parsed_prefixes[i] = NULL;
             }
             num_tokens = 0;
-            token = strtok_r(prlist, " ", &lasts);
+            token = strtok(prlist, " ");
             *errorP = false;  /* initial value */
             while (token != NULL && num_tokens < MAX_PREFIXES && !*errorP) {
                 parsed_prefixes[num_tokens] = strdup (token);
                 if (parsed_prefixes[num_tokens] == NULL) 
                     *errorP = true;
                 num_tokens++;
-                token = strtok_r(NULL, " ", &lasts);
+                token = strtok(NULL, " ");
             }
             for (i = num_tokens; i < MAX_PREFIXES + 1 && !*errorP;  i++) {
                 parsed_prefixes[i] = strdup("");

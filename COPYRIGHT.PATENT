@@ -68,5 +68,11 @@ A good substitute for GIF if the patents are a problem is PNG (see
 pngtopnm, pnmtopng), which was developed with a primary purpose of not
 using any patented technology.
 
+You can also use the -nolzw option on ppmtogif to avoid using the LZW
+patent.  The images so generated are larger than traditional
+LZW-compressed GIFs, but any GIF decoder can decode them just the
+same.
+
 The jbigtopnm and pnmtojbig programs use arithmetic coding patents and
 other patents covering various aspects of the "front end."
+

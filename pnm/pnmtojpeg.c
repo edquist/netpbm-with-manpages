@@ -581,10 +581,14 @@ translate_row(const pixel pnm_buffer[],
       break;
   case 3:
       for (column = 0; column < width; column++) {
-          jpeg_buffer[column*3+0] = translate[(int)PPM_GETR(pnm_buffer[column])];
-          jpeg_buffer[column*3+1] = translate[(int)PPM_GETG(pnm_buffer[column])];
-          jpeg_buffer[column*3+2] = translate[(int)PPM_GETB(pnm_buffer[column])];
+          jpeg_buffer[column*3+0] = 
+              translate[(int)PPM_GETR(pnm_buffer[column])];
+          jpeg_buffer[column*3+1] = 
+              translate[(int)PPM_GETG(pnm_buffer[column])];
+          jpeg_buffer[column*3+2] = 
+              translate[(int)PPM_GETB(pnm_buffer[column])];
       }
+      break;
   default:
       pm_error("INTERNAL ERROR: invalid number of input components in "
                "translate_row()");

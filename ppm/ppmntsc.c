@@ -6,7 +6,8 @@
    The derivation was done by Bryan Henderson on 2000.04.21 to convert
    it from operating on the RLE format to operating on the PPM format
    and to rewrite it in a cleaner style, taking advantage of modern C
-   compiler technology.  */
+   compiler technology.  
+*/
 
 
 /*
@@ -57,9 +58,9 @@ static struct cmdline_info {
        in a form easy for the program to use.
     */
     char *input_filename;
-    int verbose;
-    int debug;
-    int pal;
+    unsigned int verbose;
+    unsigned int debug;
+    unsigned int pal;
     enum {ALL, LEGAL_ONLY, ILLEGAL_ONLY, CORRECTED_ONLY} output;
 } cmdline;
 
@@ -79,25 +80,15 @@ make_legal_yiq_b(const pixel input,
                  enum legalize * const action_p);
 
 
-int
-main(int argc, char **argv) {
-    
-    FILE* ifp;
-    int hicount, locount;
+static void
+convert_one_image(FILE * const ifp, struct cmdline_info const cmdline, 
+                  bool * const eofP, 
+                  int * const hicountP, int * const locountP) {
 
     /* Parameters of input image: */
     int rows, cols;
     pixval maxval;
     int format;
-
-    ppm_init(&argc, argv);
-
-    parse_command_line(argc, argv, &cmdline);
-
-    if (cmdline.input_filename != NULL) 
-        ifp = pm_openr(cmdline.input_filename);
-    else
-        ifp = stdin;
 
     ppm_readppminit(ifp, &cols, &rows, &maxval, &format);
     ppm_writeppminit(stdout, cols, rows, maxval, FALSE);
@@ -105,9 +96,9 @@ main(int argc, char **argv) {
         pixel* const input_row = ppm_allocrow(cols);
         pixel* const output_row = ppm_allocrow(cols);
         pixel last_illegal_pixel;
-            /* Value of the illegal pixel we most recently processed */
+        /* Value of the illegal pixel we most recently processed */
         pixel black;
-            /* A constant - black pixel */
+        /* A constant - black pixel */
 
         PPM_ASSIGN(black, 0, 0, 0);
 
@@ -115,16 +106,16 @@ main(int argc, char **argv) {
         {
             int row;
 
-            hicount = 0; locount = 0;  /* initial values */
+            *hicountP = 0; *locountP = 0;  /* initial values */
 
             for (row = 0; row < rows; ++row) {
                 int col;
                 ppm_readppmrow(ifp, input_row, cols, maxval, format);
                 for (col = 0; col < cols; ++col) {
                     pixel corrected;
-                        /* Corrected or would-be corrected value for pixel */
+                    /* Corrected or would-be corrected value for pixel */
                     enum legalize action;
-                        /* What action was used to make pixel legal */
+                    /* What action was used to make pixel legal */
                     if (cmdline.pal)
                         make_legal_yuv_b(input_row[col],
                                          &corrected,
@@ -135,9 +126,9 @@ main(int argc, char **argv) {
                                          &action);
                         
                     if (action == LOWER_SAT) 
-                        hicount++;
+                        (*hicountP)++;
                     if (action == RAISE_SAT)
-                        locount++;
+                        (*locountP)++;
                     if (cmdline.debug) report_mapping(input_row[col],
                                                       corrected);
                     switch (cmdline.output) {
@@ -164,10 +155,48 @@ main(int argc, char **argv) {
         ppm_freerow(output_row);
         ppm_freerow(input_row);
     }
+}
+
+
+int
+main(int argc, char **argv) {
+    
+    FILE* ifp;
+    int total_hicount, total_locount;
+    int image_count;
+
+    bool eof;
+
+    ppm_init(&argc, argv);
+
+    parse_command_line(argc, argv, &cmdline);
+
+    if (cmdline.input_filename != NULL) 
+        ifp = pm_openr(cmdline.input_filename);
+    else
+        ifp = stdin;
+
+    image_count = 0;    /* initial value */
+    total_hicount = 0;  /* initial value */
+    total_locount = 0;  /* initial value */
+
+    eof = FALSE;
+    while (!eof) {
+        int hicount, locount;
+        convert_one_image(ifp, cmdline, &eof, &hicount, &locount);
+        image_count++;
+        total_hicount += hicount;
+        total_locount += locount;
+        ppm_nextimage(ifp, &eof);
+    }
+
 
 	if (cmdline.verbose) {
-           pm_message("%d pixels were above the saturation limit.\n", hicount);
-           pm_message("%d pixels were below the saturation limit.\n", locount);
+        pm_message("%d images processed.", image_count);
+        pm_message("%d pixels were above the saturation limit.", 
+                   total_hicount);
+        pm_message("%d pixels were below the saturation limit.", 
+                   total_locount);
     }
     
     pm_close(ifp);
@@ -437,28 +466,26 @@ parse_command_line(int argc, char ** argv,
    sometimes, one of these strings is actually just a suffix of an entry
    in argv!
 -----------------------------------------------------------------------------*/
-    optStruct *option_def = malloc(100*sizeof(optStruct));
+    optStruct3 opt;
+    optEntry *option_def = malloc(100*sizeof(optStruct));
         /* Instructions to OptParseOptions on how to parse our options.
          */
     unsigned int option_def_index;
-    int legalonly, illegalonly, correctedonly;
+    unsigned int legalonly, illegalonly, correctedonly;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY('v', "verbose",        OPT_FLAG,   &cmdline_p->verbose,        0);
-    OPTENTRY('V', "debug",          OPT_FLAG,   &cmdline_p->debug,          0);
-    OPTENTRY('p', "pal",            OPT_FLAG,   &cmdline_p->pal,            0);
-    OPTENTRY('l', "legalonly",      OPT_FLAG,   &legalonly,                 0);
-    OPTENTRY('i', "illegalonly",    OPT_FLAG,   &illegalonly,               0);
-    OPTENTRY('c', "correctedonly",  OPT_FLAG,   &correctedonly,             0);
+    OPTENT3('v', "verbose",        OPT_FLAG, NULL,  &cmdline_p->verbose,  0);
+    OPTENT3('V', "debug",          OPT_FLAG, NULL,  &cmdline_p->debug,    0);
+    OPTENT3('p', "pal",            OPT_FLAG, NULL,  &cmdline_p->pal,      0);
+    OPTENT3('l', "legalonly",      OPT_FLAG, NULL,  &legalonly,           0);
+    OPTENT3('i', "illegalonly",    OPT_FLAG, NULL,  &illegalonly,         0);
+    OPTENT3('c', "correctedonly",  OPT_FLAG, NULL,  &correctedonly,       0);
 
-    /* Set the defaults */
-    cmdline_p->verbose = FALSE;
-    cmdline_p->debug = FALSE;
-    cmdline_p->pal = FALSE;
-    legalonly = illegalonly = correctedonly = FALSE;
+    opt.opt_table = option_def;
+    opt.short_allowed = TRUE;
+    opt.allowNegNum = FALSE;
 
-    pm_optParseOptions(&argc, argv, option_def, 0);
-        /* Uses and sets argc, argv, and all of *cmdline_p. */
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
 
     if (argc - 1 == 0)
         cmdline_p->input_filename = NULL;  /* he wants stdin */

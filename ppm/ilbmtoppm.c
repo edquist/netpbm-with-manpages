@@ -580,10 +580,16 @@ read_cmyk(ifp, iffid, chunksize, cmap)
         y = get_byte(ifp, iffid, &chunksize);
         k = get_byte(ifp, iffid, &chunksize);
 
-        c = MAXCOLVAL - min(MAXCOLVAL, c*(MAXCOLVAL-k)+k);  /* cyan -> red */
-        m = MAXCOLVAL - min(MAXCOLVAL, m*(MAXCOLVAL-k)+k);  /* magenta -> green */
-        y = MAXCOLVAL - min(MAXCOLVAL, y*(MAXCOLVAL-k)+k);  /* yellow -> blue */
-        PPM_ASSIGN(cmap->color[i], c, m, y);
+        {
+            pixval const red = 
+                MAXCOLVAL - min(MAXCOLVAL, c*(MAXCOLVAL-k)/MAXCOLVAL+k); 
+            pixval const green = 
+                MAXCOLVAL - min(MAXCOLVAL, m*(MAXCOLVAL-k)/MAXCOLVAL+k);
+            pixval const blue = 
+                MAXCOLVAL - min(MAXCOLVAL, y*(MAXCOLVAL-k)/MAXCOLVAL+k);
+
+            PPM_ASSIGN(cmap->color[i], red, green, blue);
+        }
     }
     chunk_end(ifp, iffid, chunksize);
     return cmap;

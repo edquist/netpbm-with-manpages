@@ -9,9 +9,15 @@ The following changes were made to shhopt for Netpbm:
   could be an abbreviation of -width; that's not the same thing as a
   short option.
 
+- optParseOptions3() added.  Advantages over optParseOptions2(): 
+  Tells you whether (how many times, actually) an option was
+  specified - no need to play games with defaults.  Also, no need
+  to initialize an option value variable.
+
 - optStruct longName changed from char * to const char * to avoid
   compiler warnings (with -Wwrite-strings) when you assign a string
   literal to it (which is the normal case).
 
-Note that pbmplus.h contains the OPTENTRY macro, which makes shhopt much
-easier to use.
+- OPTENTRY/OPTENT3 macros added for declaring the option definition
+  array.
+

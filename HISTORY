@@ -69,9 +69,31 @@ package's home to Sourceforge.
 
 CHANGE HISTORY 
 --------------
+01.10.05 BJH  Release 9.20
+
+              ppmtogif: Add -nolzw option.
+
+              ppmntsc: do multiple images
+
+              pnmtojpeg: fix bug from 9.19 causing crash on most images.
+
+              ilbmtoppm: Correct cmyk -> rgb transformation.
+
+              ppmtompeg: Fix bug do to missing "breaks".  Thanks
+              Wolfgang Mueller <muellerw@pc7143.unige.ch>    
+
+              eyuvtoppm: fix memory leak, speed up by allocating working
+              storage only once.
+
+              libopt.c: replace strtok_r() with strtok() so it compiles on
+              Mac OS X.
+         
+              exif.h: remove C++ comments
+
 01.09.18 BJH  Release 9.19
 
-              pnmtotiff: fix bug causing compile to fail with old Tiff library
+              pnmtotiff: fix bug from 9.17 causing compile to fail
+              with old Tiff library
 
               pnmtojpeg: Add -exif option.
 
@@ -93,12 +115,12 @@ CHANGE HISTORY
 
 01.09.04 BJH  Release 9.18
 
+              Fix bug from 9.17: -lm now needed in jpegtopnm link.
+
               jpegtopnm: Add -dumpexif and -exif options.
 
               pnmtotiff: Fix bug: 16 bit samples byte-swapped on little-
               endian machines.
-
-              Add -lm now needed in jpegtopnm link.
 
               Remove C++ comments from exif.c
 
@@ -131,8 +153,6 @@ CHANGE HISTORY
               Install development package (header files, static libraries)
               by default.  Add ability to build both static and shared
               libraries.
-
-              giftopnm: Fix bug with malformed GIFs that end prematurely.
 
               Add merge/nonmerge to Makefile.config/configure, in place
               of special make targets.
@@ -200,6 +220,9 @@ CHANGE HISTORY
 
               Change format specs to state that sample values are
               nonlinear instead of linear.
+
+              pnmtopalm/palmtopnm: Handle PalmOS 4.0 16 bit direct
+              color format.  Thanks  Bill Janssen  <janssen@parc.xerox.com>.
 
               pnmgamma: Add CIE Rec 709 gamma correction option.
 
