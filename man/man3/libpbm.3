@@ -1,27 +1,111 @@
 .TH libpbm 3
 .SH NAME
-libpbm - functions to support portable bitmap programs
+libpbm - functions to read and write PBM image files
 .SH SYNOPSIS
-.de Ss
-.sp
-.ft CW
-.nf
-..
-.de Se
-.fi
-.ft P
-.sp
-..
-.Ss
-#include <pbm.h>
-cc ... libpbm.a
-.Se
+.B #include <pbm.h>
+
+.B int pm_keymatch(char * 
+.IB str , 
+.B char * 
+.IB keyword , 
+.B int 
+.IB minchars );
+
+.B int pm_maxvaltobits(int
+.IB maxval );
+
+.B int pm_bitstomaxval(int
+.IB bits );
+
+.B void pm_message(char * 
+.IB fmt , 
+.B ... );
+
+.B void pm_error(char * 
+.IB fmt , 
+.B ... );
+
+.B void pm_perror(char * 
+.IB fmt , 
+.B ... );
+
+.B void pm_usage(char *
+.IB usage );
+
+.B FILE *pm_openr(char *
+.IB name )
+
+.B FILE *pm_openw(char *
+.IB name );
+
+.B FILE *pm_close(FILE *
+.IB fp );
+
+.B char *pm_read_unknown_size(FILE *
+.IB fp ", long *" nread );
+
+
+.B bit **pbm_allocarray(int
+.IB cols ",  int " rows );
+
+.B bit *pbm_allocrow(int
+.IB cols );
+
+.B pbm_freearray(bit 
+.BI ** bits ", int " rows );
+
+.B pbm_freerow(bit
+.BI * bitrow );
+
+.B void pbm_readpbminit(FILE *
+.IB fp ", int *" colsP ", int *" rowsP ", int *" formatP );
+
+.B void pbm_readpbmrow(FILE *
+.IB fp ", bit *" bitrow ", int " cols ", int " format );
+
+.B void pbm_readpbmrow_packed(FILE *
+.IB fp , 
+.br
+.BI "unsigned char * const " packed_bits ,
+.BI "const int " cols ,
+.BI "const int " format );
+
+.B void bit** pbm_readpbm(FILE *
+.IB fp ", int *" colsP ", int *" rowsP );
+
+.B void pbm_writepbminit(FILE *
+.IB fp ", int " cols ", int " rows ", int " forceplain );
+
+.B void pbm_writepbmrow(FILE *
+.IB fp ", bit *" bitrow ", int " cols ", int " forceplain );
+
+.B void pbm_writepbm(FILE *
+.IB fp ", bit **" bits ", int " cols ", int " rows ", int " forceplain );
+
+.BI "#define pbm_packed_bytes(" cols ") ..."
+
+.BI "int pm_readbigshort(FILE *" in ", short *" sP );
+
+.BI "int pm_writebigshort(FILE *" out ", short " s );
+
+.BI "int pm_readbiglong(FILE *" in ", long *" lP );
+
+.BI "int pm_writebiglong(FILE *" out ", long " l );
+
+.BI "int pm_readlittleshort(FILE *" in ", short *" sP );
+
+.BI "int pm_writelittleshort(FILE *" out ", short " s );
+
+.BI "int pm_readlittlelong(FILE *" in ", long *" lP );
+
+.BI "int pm_writelittlelong(FILE *" out ", long " l );
+
+
 .SH DESCRIPTION - PACKAGE-WIDE ROUTINES
+
 .SS KEYWORD MATCHING
-.Ss
-int pm_keymatch( char* str, char* keyword, int minchars )
-.Se
-Does a case-insensitive match of
+.B pm_keymatch()
+does a case-insensitive match of
 .BR str
 against
 .BR keyword .
@@ -31,155 +115,172 @@ can be a leading sunstring of
 but at least
 .BR minchars
 must be present.
+
 .SS LOG BASE TWO
-.Ss
-int pm_maxvaltobits( int maxval )
-int pm_bitstomaxval( int bits )
-.Se
-Convert between a maxval and the minimum number of bits required
+.B pm_maxvaltobits()
+and 
+.B pm_bitstomaxval()
+convert between a maxval and the minimum number of bits required
 to hold it.
+
 .SS MESSAGES AND ERRORS
-.Ss
-void pm_message( char* fmt, ... )
-.Se
+.B pm_message
+is a
 .BR printf()
 style routine to write an informational message.
-.Ss
-void pm_error( char* fmt, ... )
-.Se
+.B pm_error()
+is a 
 .BR printf()
 style routine to write an error message and abort.
-.Ss
-void pm_usage( char* usage )
-.Se
-Write a usage message.
+.B pm_usage()
+writes a usage message.
 The string should indicate what arguments are to be provided to the program.
-.SS GENERIC FILE MANAGEMENT
-.Ss
-FILE* pm_openr( char* name )
-.Se
-Open the given file for reading, with appropriate error checking.
-A filename of "-" is taken as equivalent to stdin.
-.Ss
-FILE* pm_openw( char* name )
-.Se
-Open the given file for writing, with appropriate error checking.
-.Ss
-void pm_close( FILE* fp )
-.Se
-Close the file descriptor, with appropriate error checking.
+
+.SS GENERIC FILE ACCESS
+.B pm_openr()
+opens the given file for reading, with appropriate error checking.
+A filename of 
+.B - 
+is taken to mean Standard Input.
+.B pm_openw()
+opens the given file for writing, with appropriate error checking.
+.B pm_close()
+closes the file descriptor, with appropriate error checking.
+.B pm_read_unknown_size()
+reads an entire file or input stream of unknown size to a buffer.
+Allocate memory more memory as needed. The calling routine has to free
+the allocated buffer with
+.BR free() .
+
+.BR pm_read_unknown_size()
+returns a pointer to the allocated buffer. The
+.BR nread
+argument returns the number of bytes read.
+
 .SS ENDIAN I/O
 .Ss
-int pm_readbigshort( FILE* in, short* sP )
-int pm_writebigshort( FILE* out, short s )
-int pm_readbiglong( FILE* in, long* lP )
-int pm_writebiglong( FILE* out, long l )
-int pm_readlittleshort( FILE* in, short* sP )
-int pm_writelittleshort( FILE* out, short s )
-int pm_readlittlelong( FILE* in, long* lP )
-int pm_writelittlelong( FILE* out, long l )
-.Se
-Routines to read and write short and long ints in either big- or
+.BR pm_readbigshort() , 
+.BR pm_writebigshort() ,
+.BR pm_readbiglong() , 
+.BR pm_writebiglong() ,
+.BR pm_readlittleshort() , 
+.BR pm_writelittleshort() ,
+.BR pm_readlittlelong() , 
+and
+.B pm_writelittlelong()
+are routines to read and write short and long ints in either big- or
 little-endian byte order.
+
 .SH DESCRIPTION - PBM-SPECIFIC ROUTINES
+
 .SS TYPES AND CONSTANTS
-.Ss
-typedef ... bit;
-#define PBM_WHITE ...
-#define PBM_BLACK ...
-.Se
-each
+.B typedef ... bit;
+
+.B #define PBM_WHITE ...
+
+.B #define PBM_BLACK ...
+
+Each
 .BR bit
 should contain only the values of
 .BR PBM_WHITE
 or
 .BR PBM_BLACK .
-.Ss
-#define PBM_FORMAT ...
-#define RPBM_FORMAT ...
-#define PBM_TYPE PBM_FORMAT
-#define PBM_FORMAT_TYPE(f) ...
-.Se
-For distinguishing different file formats and types.
+
+.B #define PBM_FORMAT ...
+
+.B #define RPBM_FORMAT ...
+
+.B #define PBM_TYPE PBM_FORMAT
+
+.B #define 
+.BI PBM_FORMAT_TYPE( f ") ..."
+
+These are for distinguishing different file formats and types.
+
 .SS INITIALIZATION
-.Ss
-void pbm_init( int* argcP, char* argv[] )
-.Se
-All PBM programs must call this routine.
+All PBM programs must call 
+.B pbm_init
+just after invocation, before processing arguments.
+
 .SS MEMORY MANAGEMENT
-.Ss
-bit** pbm_allocarray( int cols, int rows )
-.Se
-Allocate an array of bits.
-.Ss
-bit* pbm_allocrow( int cols )
-.Se
-Allocate a row of the given number of bits.
-.Ss
-void pbm_freearray( bit** bits, int rows )
-.Se
-Free the array allocated with
+.B pbm_allocarray()
+allocates an array of bits.
+.B pbm_allocrow()
+allocates a row of the given number of bits.
+.B pbm_freearray()
+frees the array allocated with
 .BR pbm_allocarray()
-containing the given number
-of rows.
-.Ss
-void pbm_freerow( bit* bitrow )
-.Se
-Free a row of bits.
-.SS READING FILES
-.Ss
-void pbm_readpbminit( FILE* fp, int* colsP, int* rowsP, int* formatP )
-.Se
-Read the header from a PBM file, filling in the rows, cols and format
+containing the given number of rows.
+.B pbm_freerow()
+frees a row of bits.
+
+.SS READING PBM IMAGE FILES
+.B pbm_readpbminit()
+reads the header from a PBM file, filling in the rows, cols and format
 variables.
-.Ss
-void pbm_readpbmrow( FILE* fp, bit* bitrow, int cols, int format )
-.Se
-Read a row of bits into the bitrow array.
-Format and cols were filled in by
+.B pbm_readpbmrow()
+reads a row of bits into the 
+.I bitrow 
+array.  Format and cols were filled in by
 .BR pbm_readpbminit() .
-.Ss
-bit** pbm_readpbm( FILE* fp, int* colsP, int* rowsP )
-.Se
-Read an entire bitmap file into memory, returning the allocated array and
+.B pbm_readpbmrow_packed()
+is like 
+.B pbm_readrow()
+except instead of returning a 
+.B bits
+array, it returns an array 
+.I packed_bits
+of bytes with the pixels of the image row packed into them.  The
+pixels are in order from left to right across the row and from the
+beginning of the array to the end.  Within a byte, the bits are in
+order from the most significant bit to the least significant bit.  If
+the number of pixels in the row is not a multiple of 8, the last byte
+returned is padded on the least signficant bit side with undefined
+bits.  White is represented by a
+.B PBM_WHITE
+bit; black by
+.BR PBM_BLACK .
+
+.B pbm_readpbm()
+reads an entire bitmap file into memory, returning the allocated array and
 filling in the rows and cols variables.
 This function combines
 .BR pbm_readpbminit() ,
 .BR pbm_allocarray()
 and
 .BR pbm_readpbmrow() .
-.Ss
-char* pm_read_unknown_size( FILE* fp, long* nread )
-.Se
-Read an entire file or input stream of unknown size to a buffer.
-Allocate memory more memory as needed. The calling routine has
-to free the allocated buffer with
-.BR free() .
-.BR pm_read_unknown_size()
-returns a pointer to the allocated buffer. The
-.BR nread
-argument returns the number of bytes read.
-.SS WRITING FILES
-.Ss
-void pbm_writepbminit( FILE* fp, int cols, int rows, int forceplain )
-.Se
-Write the header for a portable bitmap file.
-The forceplain flag forces a plain-format file to be written, as opposed
-to a raw-format one.
-.Ss
-void pbm_writepbmrow( FILE* fp, bit* bitrow, int cols, int forceplain )
-.Se
-Write a row from a portable bitmap.
-.Ss
-void pbm_writepbm( FILE* fp, bit** bits, int cols, int rows, int forceplain )
-.Se
-Write the header and all data for a portable bitmap.
-This function combines
+
+.SS WRITING PBM IMAGE FILES
+.B pbm_writepbminit()
+writes the header for a PBM file.  
+.I forceplain
+is a boolean value specifying that a plain format (text) file to be
+written, as opposed to a raw format (binary) one.
+.B pbm_writepbmrow()
+writes a row to a PBM file.
+.B pbm_writepbmrow_packed()
+is the same as 
+.B pbm_writepbmrow()
+except that you supply the row to write as an array of bytes packed with
+bits instead of as a 
+.B bits
+array.  The format of
+.I packed_bits 
+is the same as that returned by 
+.BR pbm_readpbmrow() .
+
+.B pbm_writepbm()
+writes the header and all data to a PBM file.  This function
+combines
 .BR pbm_writepbminit()
 and
 .BR pbm_writepbmrow() .
 .SH "SEE ALSO"
-libpgm(3), libppm(3), libpnm(3)
+.BR libpgm (3), 
+.BR libppm (3), 
+.BR libpnm (3), 
+.BR pbm (5)
 .SH AUTHOR
 Copyright (C) 1989, 1991 by Tony Hansen and Jef Poskanzer.
 .\" Permission to use, copy, modify, and distribute this software and its
