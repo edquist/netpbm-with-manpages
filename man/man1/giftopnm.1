@@ -1,4 +1,4 @@
-.TH giftopnm 1 "29 September 1993"
+.TH giftopnm 1 "20 May 2000"
 .IX giftopnm
 .SH NAME
 giftopnm - convert a GIF file into a portable anymap
@@ -15,14 +15,13 @@ Reads a GIF file for input, and outputs portable anymap.
 .SH OPTIONS
 .TP
 .B -verbose
-Produces verbose output about the GIF file input.
+Produce verbose output about the GIF file input.
 .TP
 .B -comments
-Only outputs GIF89 comment fields.
+Only output GIF89 comment fields.
 .TP
 .B -image
-Output the specified gif image from the
-input gif archive (where
+Output the specified gif image from the input GIF archive (where
 .I N
 is '1', '2', '20'...).
 Normally there is only one image per file, so this option
@@ -33,7 +32,8 @@ All flags can be abbreviated to their shortest unique prefix.
 This does not correctly handle the Plain Text Extension of the GIF89
 standard, since I did not have any example input files containing them.
 .SH "SEE ALSO"
-ppmtogif(1), ppm(5)
+.BR ppmtogif (1), 
+.BR ppm(5) .
 .SH AUTHOR
 Copyright (c) 1993 by David Koblas (koblas@netcom.com)
 .\" Permission to use, copy, modify, and distribute this software and its
@@ -41,3 +41,33 @@ Copyright (c) 1993 by David Koblas (koblas@netcom.com)
 .\" provided that the above copyright notice appear in all copies and that
 .\" both that copyright notice and this permission notice appear in
 .\" supporting documentation.
+
+.SH LICENSE
+If you use
+.BR ppmtogif ,
+you are using a patent on the LZW compression method which is owned by
+Unisys, and in all probability you do not have a license from Unisys
+to do so.  Unisys typically asks $5000 for a license for trivial use
+of the patent.  Unisys has never enforced the patent against trivial
+users.  The patent expires in 2003.
+
+Rumor has it that IBM also owns a patent covering 
+.BR ppmtogif .
+
+A replacement for the GIF format that does not require any patents to use
+is the PNG format.
+
+.SH LICENSE
+If you use
+.BR giftoppm ,
+you are using a patent on the LZW compression method which is owned by
+Unisys, and in all probability you do not have a license from Unisys
+to do so.  Unisys typically asks $5000 for a license for trivial use
+of the patent.  Unisys has never enforced the patent against trivial
+users.  The patent expires in 2003.
+
+Rumor has it that IBM also owns a patent covering 
+.BR giftoppm .
+
+A replacement for the GIF format that does not require any patents to use
+is the PNG format.

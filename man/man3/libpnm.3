@@ -132,6 +132,17 @@ This function combines
 .BR pnm_writepnminit()
 and
 .BR pnm_writepnmrow() .
+.SS MISCELLANEOUS
+
+.B pnm_check() 
+checks for the common file integrity error where the file is the wrong
+size to contain all the image data.
+
+.B pnm_check() 
+is identical to 
+.BR ppm_check() .
+
+
 .SS FORMAT PROMOTION
 .Ss
 void pnm_promoteformatrow( xel* xelrow, int cols, xelval maxval, int format, xelval newmaxval, int newformat )

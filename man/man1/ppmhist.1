@@ -4,12 +4,28 @@
 ppmhist - print a histogram of a portable pixmap
 .SH SYNOPSIS
 .B ppmhist
+.RB [ -map ]
+.RB [ -nomap ]
 .RI [ ppmfile ]
 .SH DESCRIPTION
 Reads a portable pixmap as input.
 Generates a histogram of the colors in the pixmap.
+
+.SH OPTIONS
+
+.TP
+.B -map
+Generates a PPM file of the colormap for the image, with the color
+histogram as comments.
+.TP
+.B -nomap
+Generates the histogram for human reading.  This is the default.
+
 .SH "SEE ALSO"
-ppm(5), pgmhist(1)
+.BR ppm (5), 
+.BR pgmhist (1),
+.BR ppmtomap (1),
+.BR pnmhistmap (1)
 .SH AUTHOR
 Copyright (C) 1989 by Jef Poskanzer.
 .\" Permission to use, copy, modify, and distribute this software and its

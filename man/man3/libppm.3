@@ -132,6 +132,18 @@ This function combines
 .BR ppm_writeppminit()
 and
 .BR ppm_writeppmrow() .
+
+.SS MISCELLANEOUS
+
+.B ppm_check() 
+checks for the common file integrity error where the file is the wrong
+size to contain all the image data.
+
+.B ppm_check() 
+is analogous to 
+.BR pbm_check() ,
+but works on PPM, PGM, and PBM files.
+
 .SS COLOR NAMES
 .Ss
 pixel ppm_parsecolor( char* colorname, pixval maxval )

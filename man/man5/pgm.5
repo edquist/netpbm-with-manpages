@@ -33,7 +33,7 @@ value is represented in pure binary by either 1 or 2 bytes.  If the
 Maxval is less than 256, it is 1 byte.  Otherwise, it is 2 bytes.  The
 most significant byte is first.
 .IP - 2
-Characters from a "#" to the next end-of-line, before the height line,
+Characters from a "#" to the next end-of-line, before the maxval line,
 are comments and are ignored.
 .PP
 Note that you can use
@@ -77,6 +77,12 @@ P2
 .PP
 Programs that read this format should be as lenient as possible,
 accepting anything that looks remotely like a graymap.
+
+.SH COMPATIBILITY
+
+Before April 2000, a raw format PBM file could not have a maxval greater
+than 255.  Hence, it could not have more than one byte per sample.  Old
+programs may depend on this.
 
 .SH "SEE ALSO"
 fitstopgm(1), fstopgm(1), hipstopgm(1), lispmtopgm(1), psidtopgm(1),
