@@ -74,6 +74,10 @@ libpgm - functions to support portable graymap (PGM) programs
 .BI "gray " maxval , 
 .BI "int " forceplain " );"
 
+.B void pgm_nextimage(
+.BI "FILE *" file ,
+.BI "int * const " eofP );
+
 .B void pgm_check(
 .BI "FILE * " file ,
 .BI "const enum pm_check_type " check_type , 
@@ -185,8 +189,8 @@ are the values returned by
 .BR pgm_readpgminit() .
 
 .B pgm_readpgm()
-reads an entire graymap file into memory, returning the allocated array as
-its return value and returning the information from the header as
+reads an entire PGM image into memory, returning the allocated array
+as its return value and returning the information from the header as
 .IR rows , 
 .IR cols , 
 and
@@ -220,13 +224,22 @@ must be the same as was used with
 .BR pgm_writepgminit() .
 
 .B pgm_writepgm()
-write the header and all data for a portable graymap.  This function
-combines
+write the header and all data for a PGM image.  This function combines
 .B pgm_writepgminit()
 and
 .BR pgm_writepgmrow() .
 
 .SS MISCELLANEOUS
+
+.B pgm_nextimage()
+positions a PGM input file to the next image in it (so that a subsequent
+.B pgm_readpgminit()
+reads its header).
+
+.B pgm_nextimage()
+is analogous to 
+.BR pbm_nextimage() ,
+but works on PGM and PBM files.
 
 .B pgm_check() 
 checks for the common file integrity error where the file is the wrong

@@ -1,29 +1,137 @@
 .TH libppm 3
 .SH NAME
-libppm - functions to support portable pixmap programs
+libppm - functions to support portable pixmap (PPM) programs
+
 .SH SYNOPSIS
-.de Ss
-.sp
-.ft CW
-.nf
-..
-.de Se
-.fi
-.ft P
-.sp
-..
-.Ss
-#include <ppm.h>
-cc ... libppm.a libpgm.a libpbm.a
-.Se
+.B #include <ppm.h>
+
+.B void ppm_init( 
+.BI "int *" argcP , 
+.BI "char *" argv []
+.B );
+
+.B pixel ** ppm_allocarray(
+.BI "int " cols , 
+.BI "int " rows " );"
+
+.B "pixel * ppm_allocrow("
+.BI "int " cols " );"
+
+.B void ppm_freearray(
+.BI "pixel **" pixels , 
+.BI "int " rows " );"
+
+.B void ppm_freerow(
+.BI "pixel *" pixelrow ");"
+
+.B void ppm_readppminit( 
+.BI "FILE *" fp , 
+.BI "int *" colsP , 
+.BI "int *" rowsP , 
+.BI "pixval *" maxvalP , 
+.BI "int *" formatP " );"
+
+.B void ppm_readppmrow( 
+.BI "FILE *" fp , 
+.BI "pixel *" pixelrow , 
+.BI "int " cols , 
+.BI "pixval " maxval , 
+.BI "int " format " );"
+
+.B pixel ** ppm_readppm( 
+.BI "FILE *" fp , 
+.BI "int *" colsP , 
+.BI "int *" rowsP , 
+.BI "pixvalP *" maxvalP " );"
+
+.B void ppm_writeppminit( 
+.B "FILE * " fp , 
+.BI "int " cols , 
+.BI "int " rows , 
+.BI "pixval " maxval , 
+.BI "int " forceplain " );"
+
+.B void ppm_writeppmrow( 
+.BI "FILE *" fp ,  
+.BI "pixel *" pixelrow , 
+.BI "int "cols , 
+.BI "pixval " maxval , 
+.BI "int " forceplain " );"
+
+.B void ppm_writeppm( 
+.BI "FILE *" fp , 
+.BI "pixel ** " pixels , 
+.BI "int " cols , 
+.BI "int " rows , 
+.BI "pixval " maxval , 
+.BI "int " forceplain " );"
+
+.B void ppm_writeppm( 
+.BI "FILE *" fp , 
+.BI "pixel **" pixels , 
+.BI "int " cols , 
+.BI "int " rows , 
+.BI "pixval " maxval , 
+.BI "int " forceplain " );"
+
+.B void ppm_nextimage(
+.BI "FILE *" file ,
+.BI "int * const " eofP );
+
+.B void ppm_check(
+.BI "FILE * " file ,
+.BI "const enum pm_check_type " check_type , 
+.BI "const int " format , 
+.BI "const int " cols , 
+.BI "const int " rows ,
+.BI "const int " maxval ,
+.br
+.BI "enum pm_check_code * const " retval );
+
+.B typedef ... pixel;
+.B typedef ... pixval;
+
+.B #define PPM_MAXMAXVAL ...
+
+.B #define PPM_OVERALLMAXVAL ...
+
+.B #define PPM_FORMAT ...
+
+.B #define RPPM_FORMAT ...
+
+.B #define PPM_TYPE PPM_FORMAT
+
+.B #define 
+.BI PPM_FORMAT_TYPE( format )
+.B ...
+
+.B extern pixval ppm_pbmmaxval;
+
+.BI "pixval PPM_GETR( pixel " p )
+.BI "pixval PPM_GETG( pixel " p )
+.BI "pixval PPM_GETB( pixel " p )
+
+.BI "void PPM_ASSIGN( pixel " p ", " 
+.BI "pixval " red ", pixval " grn ", pixval " blu )
+
+.BI "int PPM_EQUAL( pixel " p ", pixel " q )
+
+.BI "void PPM_DEPTH( pixel " newp ", pixel " p ", "
+.BI "pixval " oldmaxval ", pixval " newmaxval )
+
+.BI "float PPM_LUMIN( pixel " p )
+
+.BI "float PPM_CHROM_R( pixel " p )
+
+.BI "float PPM_CHROM_B( pixel " p )
+
+.BI "pixel ppm_parsecolor( char *" colorname ", pixval " maxval )
+
+.BI "char * ppm_colorname( pixel *" colorP ", pixval " maxval ", int " hexok )
+
+
 .SH DESCRIPTION
 .SS TYPES AND CONSTANTS
-.Ss
-typedef ... pixel;
-typedef ... pixval;
-#define PPM_MAXMAXVAL ...
-extern pixval ppm_pbmmaxval;
-.Se
 Each
 .BR pixel
 contains three
@@ -36,104 +144,155 @@ and
 is the maxval used when a PPM program reads a PBM file.
 Normally it is 1; however, for some programs, a larger value gives better
 results.
-.Ss
-#define PPM_FORMAT ...
-#define RPPM_FORMAT ...
-#define PPM_TYPE PPM_FORMAT
-int PPM_FORMAT_TYPE( int format )
-.Se
-For distinguishing different file formats and types.
-.Ss
-pixval PPM_GETR( pixel p )
-pixval PPM_GETG( pixel p )
-pixval PPM_GETB( pixel p )
-.Se
-These three macros retrieve the red, green or blue value from the given
-pixel.
-.Ss
-void PPM_ASSIGN( pixel p, pixval red, pixval grn, pixval blu )
-.Se
-This macro assigns the given red, green and blue values to the pixel.
-.Ss
-int PPM_EQUAL( pixel p, pixel q )
-.Se
-This macro checks two pixels for equality.
-.Ss
-void PPM_DEPTH( pixel newp, pixel p, pixval oldmaxval, pixval newmaxval )
-.Se
-This macro scales the colors of pixel
-.BR p
-according the old and new maximum values and assigns the new values to
-.BR newp .
+
+.SS MANIPULATING PIXELS
+The macros 
+.BR PPM_GETR ,
+.BR PPM_GETG ,
+and
+.B PPM_GETB
+retrieve the red, green, or blue sample, respectively, from the given pixel.
+
+The
+.B PPM_ASSIGN
+macro assigns the given values to the red, green, and blue samples of
+the given pixel.
+
+The
+.B PPM_EQUAL
+macro tests two pixels for equality.
+
+The
+.B PPM_DEPTH
+macro
+scales the colors of pixel
+.I p
+according the old and new maxvals and assigns the new values to
+.IR newp .
 It is intended to make writing ppmtowhatever easier.
-.Ss
-float PPM_LUMIN( pixel p )
-.Se
-This macro determines the luminance of the pixel
-.BR p .
+
+The
+.BR PPM_LUMIN ,
+.BR PPM_CHROM_R ,
+and
+.BR PPM_CHROM_B ,
+macros determine the luminance, red chrominance, and blue chrominance,
+respectively, of the pixel
+.IR p .
+The scale of all these values is the same as the scale of the input samples
+(i.e. 0 to maxval for luminance, -maxval/2 to maxval/2 for chrominance).
+
+Note that the macros do it by floating point multiplication.  If you are
+computing these values over an entire image, it may be significantly faster
+to do it with multiplication tables instead.  Compute all the possible
+products once up front, then for each pixel, just look up the products in 
+the tables.
+
+.SS INITIALIZATION
+
+All PPM programs must call
+.B ppm_init() 
+just after invocation, before they process their arguments.
+
 .SS MEMORY MANAGEMENT
-.Ss
-pixel** ppm_allocarray( int cols, int rows )
-.Se
-Allocate an array of pixels.
-.Ss
-pixel* ppm_allocrow( int cols )
-.Se
-Allocate a row of the given number of pixels.
-.Ss
-void ppm_freearray( pixel** pixels, int rows )
-.Se
-Free the array allocated with
-.BR ppm_allocarray()
-containing the given number
-of rows.
-.Ss
-void ppm_freerow( pixel* pixelrow )
-.Se
-Free a row of pixels.
-.SS READING PPM FILES
-.Ss
-void ppm_readppminit( FILE* fp, int* colsP, int* rowsP, pixval* maxvalP, int* formatP )
-.Se
-Read the header from a PPM file, filling in the rows, cols, maxval and format
-variables.
-.Ss
-void ppm_readppmrow( FILE* fp, pixel* pixelrow, int cols, pixval maxval, int format )
-.Se
-Read a row of pixels into the pixelrow array.
-Format, cols, and maxval were filled in by
+.B ppm_allocarray()
+allocates an array of pixels.
+
+.B ppm_allocrow()
+allocates a row of the given number of pixels.
+
+.B ppm_freearray()
+frees the array allocated with
+.B ppm_allocarray()
+containing the given number of rows.
+
+.B ppm_freerow()
+frees a row of pixelss allocated with 
+.BR ppm_allocrow() .
+
+
+.SS READING FILES
+
+If a function in this section is called on a PBM or PGM format file,
+it translates the PBM or PGM file into a PPM file on the fly and
+functions as if it were called on the equivalent PPM file.  The
+.I format
+value returned by 
+.B ppm_readppminit() 
+is, however, not translated.  It represents the actual format of the
+PBM or PGM file.
+
+.B ppm_readppminit()
+reads the header of a PPM file, returning all the information from the header
+and leaving the file positioned just after the header.
+
+.B ppm_readppmrow()
+reads a row of pixels into the 
+.I pixelrow 
+array.  
+.IR format , 
+.IR cols , 
+and 
+.I maxval 
+are the values returned by 
 .BR ppm_readppminit() .
-.Ss
-pixel** ppm_readppm( FILE* fp, int* colsP, int* rowsP, pixval* maxvalP )
-.Se
-Read an entire pixmap file into memory, returning the allocated array and
-filling in the rows, cols and maxval variables.
+
+.B ppm_readppm()
+reads an entire PPM image into memory, returning the allocated array as
+its return value and returning the information from the header as
+.IR rows , 
+.IR cols , 
+and
+.IR maxval .
 This function combines
 .BR ppm_readppminit() ,
-.BR ppm_allocarray()
+.BR ppm_allocarray() ,
 and
 .BR ppm_readppmrow() .
+
+
 .SS WRITING FILES
-.Ss
-void ppm_writeppminit( FILE* fp, int cols, int rows, pixval maxval, int forceplain )
-.Se
-Write the header for a portable pixmap file.
-The forceplain flag forces a plain-format file to be written, as opposed
-to a raw-format one.
-.Ss
-void ppm_writeppmrow( FILE* fp, pixel* pixelrow, int cols, pixval maxval, int forceplain )
-.Se
-Write a row from a portable pixmap.
-.Ss
-void ppm_writeppm( FILE* fp, pixel** pixels, int cols, int rows, pixval maxval, int forceplain )
-.Se
-Write the header and all data for a portable pixmap.
-This function combines
-.BR ppm_writeppminit()
+.B ppm_writeppminit()
+writes the header for a PPM file and leaves it positioned just after
+the header.
+
+.I forceplain
+is a logical value that tells
+.B ppm_writeppminit() 
+to write a header for a plain PPM format file, as opposed to a raw PPM
+format file.
+
+.B ppm_writeppmrow()
+writes the row 
+.I pixelrow
+to a PPM file.  For meaningful results, 
+.IR cols ,
+.IR maxval ,
+and
+.I forceplain
+must be the same as was used with
+.BR ppm_writeppminit() .
+
+.B ppm_writeppm()
+write the header and all data for a PPM image.  This function
+combines
+.B ppm_writeppminit()
 and
 .BR ppm_writeppmrow() .
 
+
+
 .SS MISCELLANEOUS
+
+.B ppm_nextimage()
+positions a PPM input file to the next image in it (so that a subsequent
+.B ppm_readppminit()
+reads its header).
+
+.B ppm_nextimage()
+is analogous to 
+.BR pbm_nextimage() ,
+but works on PPM, PGM, and PBM files.
 
 .B ppm_check() 
 checks for the common file integrity error where the file is the wrong
@@ -145,27 +304,53 @@ is analogous to
 but works on PPM, PGM, and PBM files.
 
 .SS COLOR NAMES
-.Ss
-pixel ppm_parsecolor( char* colorname, pixval maxval )
-.Se
-Parses an ASCII color name into a pixel.
-The color can be specified in three ways.  One, as a name, assuming
-that a pointer to an X11-style color names file was compiled in.  Two,
-as an X11-style hexadecimal number: #rgb, #rrggbb, #rrrgggbbb, or
-#rrrrggggbbbb.  Three, as a triplet of decimal floating point numbers
-separated by commas: r.r,g.g,b.b.
-.Ss
-char* ppm_colorname( pixel* colorP, pixval maxval, int hexok )
-.Se
-Returns a pointer to a string describing the given color.
-If the X11 color names file is available and the color appears in
-it, that name is returned.
-Otherwise, if the hexok flag is true then a hexadecimal colorspec
-is returned; if hexok is false and the X11 color names file is
-available, then the closest matching color is returned;
-otherwise, it's an error.
+.B ppm_parsecolor()
+Interprets a color specification and returns a pixel of the color that
+it indicates.  The color specification is ASCII text, in one of
+three formats:  1) a name, as defined in the system's 
+X11-style color names file (e.g. 
+.BR rgb.txt ).  
+2) an X11-style
+hexadecimal triple: #rgb, #rrggbb, #rrrgggbbb, or #rrrrggggbbbb.
+3) A triplet of decimal floating point numbers separated by
+commas: r.r,g.g,b.b.
+
+.B ppm_colorname()
+Returns a string that describes the color of the given pixel.
+If an X11-style color names file (e.g. 
+.BR rgb.txt ) 
+is available and the color appears in
+it, 
+.B ppm_colorname()
+returns the name of the color from the file.
+If the color does not appear in a X11-style color file and
+.I hexok 
+is true, 
+.B ppm_colorname()
+returns a
+hexadecimal color specification triple (#rrggbb).
+If a X11-style color file is available but the color does not appear in 
+it and 
+.I hexok
+is false,
+.B ppm_colorname()
+returns the name of the closest matching color in the color file.
+Finally, if their is no X11-style color file available and 
+.I hexok
+is false,
+.B ppm_colorname()
+fails and exits the program with an error message.
+
+The string returned is in static libppm library storage which is overwritten
+by every call to
+.BR ppm_colorname() .
+
+
 .SH "SEE ALSO"
-pbm(3), pgm(3)
+.BR pbm (5), 
+.BR pgm (5), 
+.BR libpbm (3)
+
 .SH AUTHOR
 Copyright (C) 1989, 1991 by Tony Hansen and Jef Poskanzer.
 .\" Permission to use, copy, modify, and distribute this software and its
