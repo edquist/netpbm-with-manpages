@@ -13,7 +13,10 @@ pnmtotiff - convert a PNM image to a TIFF file
 .RB [ -rowsperstrip
 .IR n ]
 .RB [ -minisblack ]
+.RB [ -truecolor ]
+.RB [ -color ]
 .RI [ pnmfile ]
+
 
 Minimum unambiguous abbreviations of options are acceptable.
 
@@ -127,6 +130,46 @@ always produced "minimum is black," due to a bug.  In either case,
 sets the photometric interpretation tag in the TIFF output according
 to which photometric is actually used.
 
+.B -truecolor
+tells
+.B pnmtotiff
+to produce the 24-bit RGB form of TIFF output if it is producing a
+color TIFF image.  Without this option,
+.B pnmtotiff
+produces a colormapped (paletted) 8-bit TIFF image unless there are more
+than 256 colors (and in the latter case, issues a warning).
+
+The 
+.B -truecolor
+option can prevent 
+.B pnmtotiff
+from making two passes through the input file, thus improving speed and
+memory usage.  See the section MULTIPLE PASSES.
+
+If 
+.B pnmtotiff
+produces a grayscale TIFF image, this option has no effect.
+
+.B -color
+tells
+.B pnmtotiff
+to produce a color, as opposed to grayscale, TIFF image if the input is
+PPM, even if it contains only shades of gray.  Without this option, 
+.B pnmtotiff
+produces a grayscale TIFF image if the input is PPM and contains only
+shades of gray, and at most 256 shades.  Otherwise, it produces a color
+TIFF output.  For PBM and PGM input, 
+.B pnmtotiff
+always produces grayscale TIFF output and this option has no effect.
+
+The 
+.B -color
+option can prevent 
+.B pnmtotiff
+from making two passes through the input file, thus improving speed and
+memory usage.  See the section MULTIPLE PASSES.
+
+
 .SH NOTES
 There are myriad variations of the TIFF format, and this program generates
 only a few of them.  
@@ -150,6 +193,28 @@ of the PNM input.  If the maxval is less than 256, the bits per sample in
 the output is the smallest number that can encode the maxval.  If the 
 maxval is greater than or equal to 256, there are 16 bits per sample in 
 the output.
+
+.SS Multiple Passes
+
+.B pnmtotiff
+reads the input image once if it can, and otherwise twice.  It needs that
+second pass to analyze the colors in the image and generate a color map
+(pallette) and determine if the image is grayscale.  So the second
+pass only happens when the input is PPM.  And you can avoid it then by
+specifying both the
+.B -truecolor
+and
+.B -color
+options.
+
+If the input image is small enough to fit in your system's file cache,
+the second pass is very fast.  If not, it requires reading from disk
+twice, which can be slow.  
+
+When the input is from a file that cannot be rewound and reread, 
+.B pnmtotiff
+reads the entire input image into a temporary file which can, and works
+from that.  Even if it only needs one pass.
 
 .SH "SEE ALSO"
 .BR tifftopnm (1), 

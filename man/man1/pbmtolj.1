@@ -1,7 +1,8 @@
 .TH pbmtolj 1 "22 April 2000"
 .IX pbmtolj
 .SH NAME
-pbmtolj - convert a portable bitmap into HP LaserJet format
+pbmtolj - convert a PBM image to HP LaserJet format
+
 .SH SYNOPSIS
 .B pbmtolj
 .RB [ -resolution
@@ -12,12 +13,15 @@ pbmtolj - convert a portable bitmap into HP LaserJet format
 .RB [ -delta ]
 .RB [ -compress ]
 .RI [ pbmfile ]
+.RB [ -copies
+.IR N ]
+
 .SH DESCRIPTION
-Reads a portable bitmap as input.
-Produces HP LaserJet data as output.
+Reads a PBM image as input.  Produces HP LaserJet data as output.
 .IX "HP LaserJet"
 .PP
 Note that there is no ljtopbm tool.
+
 .SH OPTIONS
 .TP
 .B -resolution
@@ -43,10 +47,18 @@ Enables use of delta-between-rows compression.
 .TP
 .B -compress
 Enables use of both TIFF packbits, and delta-between-rows compression.
+.TP
+.B -copies
+Specifies the the number of copies. The default is 1.  This option controls
+the "number of copies" printer control; 
+.B pbmtolj
+generates only one copy of the image.
 .PP
 All flags can be abbreviated to their shortest unique prefix.
+
 .SH "SEE ALSO"
-pbm(5)
+.BR pbm (5)
+
 .SH AUTHOR
 Copyright (C) 1988 by Jef Poskanzer and Michael Haberler.
 .B -float

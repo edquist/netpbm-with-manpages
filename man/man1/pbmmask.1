@@ -46,7 +46,9 @@ An interesting variation on this is to pipe the mask through the
 .IX pnmsmooth
 script before using it.  This makes the boundary between the two images less
 sharp.
-.OPTIONS
+
+
+.SH OPTIONS
 .TP
 .B -expand
 Expands the mask by one pixel out from the image.
@@ -54,8 +56,15 @@ This is useful if you want a little white border around your image.
 (A better solution might be to turn the
 .I pbmlife
 tool into a general cellular automaton tool...)
+
+
 .SH "SEE ALSO"
-pnmpaste(1), pnminvert(1), pbm(5), pnmarith(1), pnmsmooth(1)
+.BR ppmcolormask (1),
+.BR pnmpaste (1), 
+.BR pnminvert (1), 
+.BR pbm (5), 
+.BR pnmarith (1), 
+.BR pnmsmooth (1)
 .SH AUTHOR
 Copyright (C) 1988 by Jef Poskanzer.
 .\" Permission to use, copy, modify, and distribute this software and its

@@ -559,8 +559,8 @@ and
 .B format
 are the values for the image (i.e. information from the file's header).
 
-.B colorhist_vector ppm_computecolorhist( pixel ** const pixels, 
-.B const int cols, const int rows, const int maxcolors, int * const colorsP )
+.B colorhist_vector ppm_computecolorhist( pixel ** pixels, 
+.B int cols, int rows, int maxcolors, int * colorsP )
 
 This is like 
 .B ppm_computecolorhash()
@@ -583,6 +583,19 @@ new
 .B colorhist_vector 
 as its return value and the actual number of colors in the image as
 .BR *colorsP .
+
+.B colorhist_vector ppm_computecolorhist2( FILE * ifp,
+.br
+.B int cols, int rows, int maxcolors, pixval maxval, int format,
+.br
+.B int * colorsP )
+
+This is the same as
+.B ppm_computecolorhist()
+except that instead of feeding it an array of pixels in storage, you give
+it an open file stream and it reads the image from the file.  The file must
+be positioned after the header, at the raster.  Upon return, the file is 
+still open, but its position is undefined.
 
 .SH "SEE ALSO"
 .BR pbm (5), 
