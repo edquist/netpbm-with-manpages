@@ -27,7 +27,7 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *inputFilespec;  /* Filespecs of input files */
+    const char *inputFilespec;  /* Filespecs of input files */
 
     unsigned int dpiX;     /* horiz component of DPI option */
     unsigned int dpiY;     /* vert component of DPI option */

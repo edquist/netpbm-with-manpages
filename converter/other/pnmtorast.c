@@ -39,7 +39,7 @@ main( argc, argv )
     struct pixrect* pr;
     unsigned char* data;
     register unsigned char* byteP;
-    char* usage = "[-standard|-rle] [pnmfile]";
+    const char* const usage = "[-standard|-rle] [pnmfile]";
 
     pnm_init( &argc, argv );
 

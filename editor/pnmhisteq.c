@@ -160,7 +160,7 @@ int main(argc, argv)
     xel *grayrow;
     pixel *pixrow;
     FILE *rmap = NULL, *wmap = NULL;
-    char *usage = "[-gray] [-verbose] [-rmap pgmfile] [-wmap pgmfile] [pnmfile]";
+    const char * const usage = "[-gray] [-verbose] [-rmap pgmfile] [-wmap pgmfile] [pnmfile]";
 
     pnm_init(&argc, argv);
 

@@ -134,7 +134,7 @@ int main(int argc, char *argv[]) {
     char CID[6] =  { 0, 3, 0, 8, 8, 8 }; 
         /*data for the configure image data command*/
 
-    char *usage = "[-noreset][-float][-delta][-gamma <val>] [-resolution N] "
+    const char * const usage = "[-noreset][-float][-delta][-gamma <val>] [-resolution N] "
         "[ppmfile]\n\tresolution = [75|100|150|300|600] (dpi)";
 
     ppm_init( &argc, argv );

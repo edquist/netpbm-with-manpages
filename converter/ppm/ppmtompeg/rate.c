@@ -167,15 +167,23 @@ static int Qscale;	       /* Clipped, truncated quantization value */
 static FILE *RC_FILE;
 #endif
 
-static char *Frame_header1 = "  Fm         #     Bit      GOP                    V                ";
-static char *Frame_header2 = "   #  type   MBs   Alloc    left  Ni Np Nb  N_act  buff   Q_rc Qscale";
-static char *Frame_header3 = "----     -  ----  ------ -------  -- -- --  -----  ------ ----   ----";
-static char *Frame_trailer1 = "                      avg          virt     %    GOP      %     VBV";
-static char *Frame_trailer2 = "    Sx    Qx      Xx  act N_act  buffer alloc    left  left     buf  delay";
-static char *Frame_trailer3 = "------ --.-- -------  --- --.-- -------   --- -------   --- ------- ------";
+static const char * const Frame_header1 = 
+"  Fm         #     Bit      GOP                    V                ";
+static const char * const Frame_header2 = 
+"   #  type   MBs   Alloc    left  Ni Np Nb  N_act  buff   Q_rc Qscale";
+static const char * const Frame_header3 = 
+"----     -  ----  ------ -------  -- -- --  -----  ------ ----   ----";
+static const char * const Frame_trailer1 = 
+"                      avg          virt     %    GOP      %     VBV";
+static const char * const Frame_trailer2 = 
+"    Sx    Qx      Xx  act N_act  buffer alloc    left  left     buf  delay";
+static const char * const Frame_trailer3 = 
+"------ --.-- -------  --- --.-- -------   --- -------   --- ------- ------";
 
-static char *MB_header1 = "MB#  #bits  Q mqt     Dj  Q_j   actj  N_act  totbits b/MB %alloc %done";
-static char *MB_header2 = "---  ----- -- --- ------  ---  -----  --.--   ------ ----    ---   ---";
+static const char * const MB_header1 = 
+"MB#  #bits  Q mqt     Dj  Q_j   actj  N_act  totbits b/MB %alloc %done";
+static const char * const MB_header2 = 
+"---  ----- -- --- ------  ---  -----  --.--   ------ ----    ---   ---";
 
 static char rc_buffer[101];
 
@@ -350,7 +358,7 @@ MpegFrame   *frame;
   float tempX, tempY, tempZ;
   int result;
   int frameType;
-  char *strPtr;
+  const char *strPtr;
   
   minimumBits = (bit_rate / (8 * frameRateRounded));
   
@@ -459,7 +467,7 @@ int type;
 {
   int totalBits, frameComplexity, pctAllocUsed, pctGOPUsed;
   float avgQuant;
-  char *strPtr;
+  const char *strPtr;
   
   totalBits = rc_totalFrameBits;
   avgQuant = ((float) rc_totalQuant / (float) rc_numBlocks);

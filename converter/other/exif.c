@@ -46,7 +46,7 @@ static int MotorolaOrder = 0;
 
 typedef struct {
     unsigned short Tag;
-    char * Desc;
+    const char * Desc;
 }TagTable_t;
 
 
@@ -105,7 +105,7 @@ static int BytesPerFormat[] = {0,1,1,2,4,8,1,1,2,4,8,4,8};
 #define TAG_THUMBNAIL_OFFSET  0x0201
 #define TAG_THUMBNAIL_LENGTH  0x0202
 
-static TagTable_t TagTable[] = {
+static TagTable_t const TagTable[] = {
   {   0x100,   "ImageWidth"},
   {   0x101,   "ImageLength"},
   {   0x102,   "BitsPerSample"},

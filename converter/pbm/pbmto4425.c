@@ -30,9 +30,9 @@ int argc;
 char *argv[];
 {
   int argn;
-  char *pbmfile;
+  const char *pbmfile;
   FILE *pbmfp;
-  char *usage="[pbmfile]";
+  const char *usage="[pbmfile]";
 
   pbm_init( &argc, argv );
   for(argn = 1;

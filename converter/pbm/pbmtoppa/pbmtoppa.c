@@ -182,7 +182,7 @@ set_printer_specific_defaults()
 
 
 static void 
-show_usage(char* prog)
+show_usage(const char* const prog)
 {
   printf("usage: %s [ options ] [ <infile> [ <outfile> ] ]\n\n",prog);
   printf("  Prints a pbm- or pbmraw-format <infile> to HP720/820/1000-format <outfile>.\n\n");
@@ -280,7 +280,7 @@ dump_config()
 
 
 static void 
-read_config_file(char* fname)
+read_config_file(const char* const fname)
 {
   FILE* cfgfile=fopen(fname,"r");
   char line[1024],key[14],buf[10];
@@ -362,7 +362,7 @@ read_config_file(char* fname)
 
 
 
-char* defaultcfgfile="/etc/pbmtoppa.conf";
+const char* const defaultcfgfile="/etc/pbmtoppa.conf";
 
 
 

@@ -38,7 +38,7 @@ main( argc, argv )
     register int bitsperitem;
     register int item;
     int firstitem;
-    char* hexchar = "084c2a6e195d3b7f";
+    const char* const hexchar = "084c2a6e195d3b7f";
 
 
     pbm_init( &argc, argv );

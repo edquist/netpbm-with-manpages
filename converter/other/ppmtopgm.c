@@ -151,7 +151,7 @@ int
 main(int argc, char *argv[]) {
 
     FILE* ifP;
-    char * inputFilespec;
+    const char * inputFilespec;
     int eof;
     
     ppm_init( &argc, argv );

@@ -60,8 +60,8 @@ integer smallestch = MAXPKCHAR ;
 integer largestch = -1;
 integer emwidth  = 0;
 integer checksum ;
-char *codingscheme = "GRAPHIC" ;
-char *familyname = "PBM" ;
+const char *codingscheme = "GRAPHIC" ;
+const char *familyname = "PBM" ;
 
 integer widthtab[MAXWIDTHTAB] = {0}; /* TFM widths */
 integer numwidth = 1;      /* number of entries in width table */
@@ -232,7 +232,7 @@ static void pknyb(a)
 static void writepreamble()
 {
    integer i ;
-   char *comment = "PBMtoPK 2.4 output" ;
+   const char * const comment = "PBMtoPK 2.4 output" ;
    
    pbmtopk_pkbyte(247) ;				/* PRE command */
    pbmtopk_pkbyte(89) ;				/* PK file type */
@@ -771,7 +771,7 @@ main(argc, argv)
 {
    integer i, hesc, vesc, xoff, yoff, tfwid, tfdep, tfhgt, tfital ;
    byte flags ;
-   char *usage = "pkfile[.pk] tfmfile[.tfm] dpi [-s designsize] [-p num param...]\n\
+   const char * const usage = "pkfile[.pk] tfmfile[.tfm] dpi [-s designsize] [-p num param...]\n\
         [-C codingscheme ] [-F family] [-c num | <char>]...\n\
    <char> is:\n\
         [-W tfmwidth] [-H tfmheight] [-D tfmdepth] [-I ital_corr] [-h horiz]\n\

@@ -60,9 +60,7 @@ gcd(int n, int m)
   return (g);
 }
 
-/* Any decent optimizing compiler will inline these. */
-static int imax(int n, int m) { return (n > m ? n : m); }
-static int imin(int n, int m) { return (n < m ? n : m); }
+static __inline__ int imax(int n, int m) { return (n > m ? n : m); }
 
 static int 
 checkcollision(coord *locs, coord *szs, coord *cloc, coord *csz, int n)
@@ -177,13 +175,13 @@ main(int argc, char **argv)
   int i, j, k, l;
   unsigned int q[10];
   coord *coords;
-  char* usage = 
+  const char* const usage = 
       "[-0|-1|...|-9] [-header=headerfile] [-data=datafile] [-quality=n]\n"
       "    [-prefix=defprefix] [KEY:]pnmfile ...";
   tuple *t;
-  char *headfname = 0;
-  char *datafname = 0;
-  char *prefix = "";
+  const char *headfname = NULL;
+  const char *datafname = NULL;
+  const char *prefix = "";
   FILE *header;
   FILE *data;
   char **names;

@@ -20,17 +20,14 @@
 
 #define DDA_SCALE 8192
 
-#if __STDC__
 void
-ppmd_point_drawproc( pixel** pixels, int cols, int rows, pixval maxval, int x, int y, char* clientdata )
-#else /*__STDC__*/
-void
-ppmd_point_drawproc( pixels, cols, rows, maxval, x, y, clientdata )
-    pixel** pixels;
-    int cols, rows, x, y;
-    pixval maxval;
-    char* clientdata;
-#endif /*__STDC__*/
+ppmd_point_drawproc(pixel**     const pixels, 
+                    int         const cols, 
+                    int         const rows, 
+                    pixval      const maxval, 
+                    int         const x, 
+                    int         const y, 
+                    const void* const clientdata )
     {
     if ( x >= 0 && x < cols && y >= 0 && y < rows )
 	pixels[y][x] = *( (pixel*) clientdata );
@@ -39,19 +36,19 @@ ppmd_point_drawproc( pixels, cols, rows, maxval, x, y, clientdata )
 
 /* Simple fill routine. */
 
-#if __STDC__
 void
-ppmd_filledrectangle( pixel** pixels, int cols, int rows, pixval maxval, int x, int y, int width, int height, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata )
-#else /*__STDC__*/
-void
-ppmd_filledrectangle( pixels, cols, rows, maxval, x, y, width, height, drawprocP, clientdata )
-    pixel** pixels;
-    int cols, rows, x, y, width, height;
-    pixval maxval;
-    void (*drawprocP)();
-    char* clientdata;
-#endif /*__STDC__*/
-    {
+ppmd_filledrectangle(pixel** const pixels, 
+                     int const cols, 
+                     int const rows, 
+                     pixval const maxval, 
+                     int const x, 
+                     int const y, 
+                     int const width, 
+                     int const height, 
+                     void (*drawprocP)(pixel**, int, int, pixval, 
+                                       int, int, const void*), 
+                     const void* const clientdata )
+{
     register int cx, cy, cwidth, cheight, col, row;
 
     /* Clip. */
@@ -113,19 +110,18 @@ ppmd_setlineclip( clip )
     return old;
     }
 
-#if __STDC__
 void
-ppmd_line( pixel** pixels, int cols, int rows, pixval maxval, int x0, int y0, int x1, int y1, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata )
-#else /*__STDC__*/
-void
-ppmd_line( pixels, cols, rows, maxval, x0, y0, x1, y1, drawprocP, clientdata )
-    pixel** pixels;
-    int cols, rows, x0, y0, x1, y1;
-    pixval maxval;
-    void (*drawprocP)();
-    char* clientdata;
-#endif /*__STDC__*/
-    {
+ppmd_line(pixel**      const pixels, 
+          int          const cols, 
+          int          const rows, 
+          pixval       const maxval, 
+          int          const x0, 
+          int          const y0, 
+          int          const x1, 
+          int          const y1, 
+          void (*drawprocP)(pixel**, int, int, pixval, int, int, const void*),
+          const void * const clientdata)
+{
     register int cx0, cy0, cx1, cy1;
 
     /* Special case zero-length lines. */
@@ -283,19 +279,21 @@ ppmd_line( pixels, cols, rows, maxval, x0, y0, x1, y1, drawprocP, clientdata )
     }
 
 #define SPLINE_THRESH 3
-#if __STDC__
 void
-ppmd_spline3( pixel** pixels, int cols, int rows, pixval maxval, int x0, int y0, int x1, int y1, int x2, int y2, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata )
-#else /*__STDC__*/
-void
-ppmd_spline3( pixels, cols, rows, maxval, x0, y0, x1, y1, x2, y2, drawprocP, clientdata )
-    pixel** pixels;
-    int cols, rows, x0, y0, x1, y1, x2, y2;
-    pixval maxval;
-    void (*drawprocP)();
-    char* clientdata;
-#endif /*__STDC__*/
-    {
+ppmd_spline3(pixel** const pixels, 
+             int     const cols, 
+             int const rows, 
+             pixval const maxval, 
+             int const x0, 
+             int const y0, 
+             int const x1, 
+             int const y1, 
+             int const x2, 
+             int const y2, 
+             void (*drawprocP)(pixel**, int, int, pixval, 
+                               int, int, const void*), 
+             const void* const clientdata )
+{
     register int xa, ya, xb, yb, xc, yc, xp, yp;
 
     xa = ( x0 + x1 ) / 2;
@@ -326,20 +324,21 @@ ppmd_spline3( pixels, cols, rows, maxval, x0, y0, x1, y1, x2, y2, drawprocP, cli
 	    pixels, cols, rows, maxval, xb, yb, x2, y2, drawprocP, clientdata );
     }
 
-#if __STDC__
 void
-ppmd_polyspline( pixel** pixels, int cols, int rows, pixval maxval, int x0, int y0, int nc, int* xc, int* yc, int x1, int y1, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata )
-#else /*__STDC__*/
-void
-ppmd_polyspline( pixels, cols, rows, maxval, x0, y0, nc, xc, yc, x1, y1, drawprocP, clientdata )
-    pixel** pixels;
-    int cols, rows, x0, y0, nc, x1, y1;
-    int* xc;
-    int* yc;
-    pixval maxval;
-    void (*drawprocP)();
-    char* clientdata;
-#endif /*__STDC__*/
+ppmd_polyspline(pixel** const pixels, 
+                int const cols, 
+                int const rows, 
+                pixval const maxval, 
+                int const x0, 
+                int const y0, 
+                int const nc, 
+                int* const xc, 
+                int* const yc, 
+                int const x1, 
+                int const y1, 
+                void (*drawprocP)(pixel**, int, int, pixval, 
+                                  int, int, const void*), 
+                const void* const clientdata )
     {
     register int i, x, y, xn, yn;
 
@@ -360,19 +359,18 @@ ppmd_polyspline( pixels, cols, rows, maxval, x0, y0, nc, xc, yc, x1, y1, drawpro
 	drawprocP, clientdata );
     }
 
-#if __STDC__
 void
-ppmd_circle( pixel** pixels, int cols, int rows, pixval maxval, int cx, int cy, int radius, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata )
-#else /*__STDC__*/
-void
-ppmd_circle( pixels, cols, rows, maxval, cx, cy, radius, drawprocP, clientdata )
-    pixel** pixels;
-    int cols, rows, cx, cy, radius;
-    pixval maxval;
-    void (*drawprocP)();
-    char* clientdata;
-#endif /*__STDC__*/
-    {
+ppmd_circle(pixel** const pixels, 
+            int const cols, 
+            int const rows, 
+            pixval const maxval, 
+            int const cx, 
+            int const cy, 
+            int const radius, 
+            void (*drawprocP)(pixel**, int, int, pixval, 
+                              int, int, const void*), 
+            const void* const clientdata)
+{
     register int x0, y0, x, y, prevx, prevy, nopointsyet;
     register long sx, sy, e;
 
@@ -452,18 +450,15 @@ ppmd_fill_init( )
     return (char*) fh;
     }
 
-#if __STDC__
 void
-ppmd_fill_drawproc( pixel** pixels, int cols, int rows, pixval maxval, int x, int y, char* clientdata )
-#else /*__STDC__*/
-void
-ppmd_fill_drawproc( pixels, cols, rows, maxval, x, y, clientdata )
-    pixel** pixels;
-    int cols, rows, x, y;
-    pixval maxval;
-    char* clientdata;
-#endif /*__STDC__*/
-    {
+ppmd_fill_drawproc(pixel** const pixels, 
+                   int const cols, 
+                   int const rows, 
+                   pixval const maxval, 
+                   int const x, 
+                   int const y, 
+                   const void* const clientdata)
+{
     register fillobj* fh;
     register coord* cp;
     register coord* ocp;
@@ -565,19 +560,15 @@ yx_compare( const void *c1, const void *c2 )
     return 0;
     }
 
-#if __STDC__
 void
-ppmd_fill( pixel** pixels, int cols, int rows, pixval maxval, char* fillhandle, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata )
-#else /*__STDC__*/
-void
-ppmd_fill( pixels, cols, rows, maxval, fillhandle, drawprocP, clientdata )
-    pixel** pixels;
-    int cols, rows;
-    pixval maxval;
-    char* fillhandle;
-    void (*drawprocP)();
-    char* clientdata;
-#endif /*__STDC__*/
+ppmd_fill(pixel** const pixels, 
+          int const cols, 
+          int const rows, 
+          pixval const maxval, 
+          char* const fillhandle, 
+          void (*drawprocP)(pixel**, int, int, pixval, 
+                            int, int, const void*), 
+          const void* const clientdata)
     {
     register fillobj* fh;
     int pedge, eq;
@@ -1035,30 +1026,32 @@ static long icos(deg)
 		  and cliendata are passed to ppmd_line which performs	the
 		  actual drawing. */
 
-#if __STDC__
 void
-ppmd_text(pixel** pixels, int cols, int rows, pixval maxval, int x, int y, int height, int angle, char *s, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata)
-#else /*__STDC__*/
-void
-ppmd_text(pixels, cols, rows, maxval, x, y, height, angle, s, drawprocP, clientdata)
-    pixel** pixels;
-    int cols, rows, x, y, height, angle;
-    char *s;
-    pixval maxval;
-    void (*drawprocP)();
-    char* clientdata;
-#endif /*__STDC__*/
+ppmd_text(pixel**      const pixels, 
+          int          const cols, 
+          int          const rows, 
+          pixval       const maxval, 
+          int          const xpos, 
+          int          const ypos, 
+          int          const height, 
+          int          const angle, 
+          const char * const sArg, 
+          void (*drawprocP)(pixel**, int, int, pixval, int, int, const void*), 
+          const void*  const clientdata)
 {
-    int xpos = x, ypos = y;
     long rotsin, rotcos;
+    int x, y;
+    const char * s;
 
     x = y = 0;
     rotsin = isin(-angle);
     rotcos = icos(-angle);
+
+    s = sArg;
     while (*s) {
-	unsigned char ch = *s++;
-	int pen = 1;
-	int u;
+        unsigned char ch = *s++;
+        int pen = 1;
+        int u;
 
         if (ch >= ' ' && ch < 127) {
             ch -= ' ';
@@ -1097,8 +1090,8 @@ ppmd_text(pixels, cols, rows, maxval, x, y, height, angle, s, drawprocP, clientd
 			    tx2 = xpos + (mx2 * rotcos - my2 * rotsin) / 65536;
 			    ty2 = ypos + (mx2 * rotsin + my2 * rotcos) / 65536;
 			    ppmd_line(pixels, cols, rows, maxval,
-				tx1, ty1, tx2, ty2,
-				drawprocP, clientdata);
+                          tx1, ty1, tx2, ty2,
+                          drawprocP, clientdata);
 			}
 			lx = nx;
 			ly = ny;
@@ -1117,18 +1110,14 @@ ppmd_text(pixels, cols, rows, maxval, x, y, height, angle, s, drawprocP, clientd
 /* EXTENTS_DRAWPROC  --  Drawproc which just accumulates the extents
 			 rectangle bounding the text. */
 
-/* ARGSUSED */
-#if __STDC__
-static void extents_drawproc (pixel** pixels, int cols, int rows,
-			      pixval maxval, int x, int y, char* clientdata)
-#else
-static void extents_drawproc (pixels, cols, rows,
-			      maxval, x, y, clientdata)
-pixel** pixels;
-int cols, rows, x, y;
-pixval maxval;
-char* clientdata;
-#endif
+static void 
+extents_drawproc (pixel**      const pixels, 
+                  int          const cols, 
+                  int          const rows,
+                  pixval       const maxval, 
+                  int          const x, 
+                  int          const y, 
+                  const void * const clientdata)
 {
     extleft = MIN(extleft, x);
     exttop = MIN(exttop, y);
@@ -1144,22 +1133,21 @@ char* clientdata;
 		      for post-rotation text, however, you can set angle
 		      nonzero and it will be calculated correctly. */
 
-#if __STDC__
 void
-ppmd_text_box(int height, int angle, char *s, int *left, int *top, int *right, int *bottom)
-#else /*__STDC__*/
-void
-ppmd_text_box(height, angle, s, left, top, right, bottom)
-    int height, angle;
-    char *s;
-    int *left, *top, *right, *bottom;
-#endif /*__STDC__*/
+ppmd_text_box(int const height, 
+              int const angle, 
+              const char * const s, 
+              int * const left, 
+              int * const top, 
+              int * const right, 
+              int * const bottom)
 {
     extleft = 32767;
     exttop = 32767;
     extright = -32767;
     extbottom = -32767;
-    ppmd_text((pixel **) NULL, 32767, 32767, 255, 1000, 1000, height, angle, s, extents_drawproc, (char *) NULL);
+    ppmd_text(NULL, 32767, 32767, 255, 1000, 1000, height, angle, s, 
+              extents_drawproc, NULL);
     *left = extleft - 1000; 
     *top = exttop - 1000;
     *right = extright - 1000;

@@ -185,7 +185,7 @@ main(argc, argv)
    integer bmx=0, bmy=0;
    integer set_bmx=0, set_bmy=0;
    bit row[MAXROWWIDTH+1] ;
-   char *usage = "pkfile[.pk] [-d] [[-x width] [-y height] [-c num] pbmfile]...";
+   const char * const usage = "pkfile[.pk] [-d] [[-x width] [-y height] [-c num] pbmfile]...";
    
    pbm_init(&argc, argv);
    for (i = 0 ; i < MAXPKCHAR ; i ++) filename[i] = NULL ;

@@ -19,13 +19,13 @@ PORTBINARIES = pamcut pamdeinterlace pamdice pamfunc pamoil pamstretch \
 	       pgmbentley pgmenhance  \
 	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut pnmenlarge \
 	       pnmflip pnmhisteq pnminvert pnmmontage pnmnorm pnmpad pnmpaste \
-	       pnmremap pnmsmooth pnmstitch pnmtile \
+	       pnmremap pnmsmooth pnmtile \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
 	       ppmdim ppmdist ppmdither ppmflash  ppmmix \
 	       ppmquant ppmrelief ppmshift ppmspread ppmtv
 MATHBINARIES = pgmabel pgmedge \
 	       pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed \
-	       pnmshear ppmlabel ppmntsc 
+	       pnmshear pnmstitch ppmlabel ppmntsc 
 
 # We don't include programs that have special library dependencies in the
 # merge scheme, because we don't want those dependencies to prevent us

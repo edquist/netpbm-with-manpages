@@ -32,7 +32,7 @@ main(argc, argv)
 	FILE           *ifp;
 	pixel          *pixrow;
 	int             argn, rows, cols, row;
-	char           *usage = "<width> <height> [yuvfile]";
+	const char     * const usage = "<width> <height> [yuvfile]";
     struct yuv {
         /* This is an element of a YUV file.  It describes two 
            side-by-side pixels.

@@ -18,7 +18,7 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *inputFilespec;  /* Filespecs of input files */
+    const char *inputFilespec;  /* Filespecs of input files */
     char *transparent;    /* -transparent value.  Null if unspec */
     unsigned int depth;     /* -depth value.  0 if unspec */
     unsigned int maxdepth;     /* -maxdepth value.  0 if unspec */

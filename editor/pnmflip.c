@@ -10,7 +10,160 @@
 ** implied warranty.
 */
 
+/* 
+   There is some fancy virtual memory management in this program to avoid
+   page thrashing when you flip a large image in a columns-for-rows
+   way (e.g. -transpose).
+   
+   The page thrashing we're trying to avoid could happen because the
+   output of the transformation is stored in an array of xels in
+   virtual memory.  An xel array is stored in column-first order,
+   meaning that all the columns of particular row are contiguous, the
+   next row is next to that, etc.  If you fill up that array by
+   filling in Column 0 sequentially in every row from top to bottom,
+   you will touch a lot of different virtual memory pages, and every
+   one has to be paged in as you touch it.
+
+   If the number of virtual memory pages you touch exceeds the amount
+   of real memory the process can get, then by the time you hit the bottom
+   of the xel array, the pages that hold the top are already paged out.
+   So if you go back and do Column 1 from top to bottom, you will again
+   touch lots of pages and have to page in every one of them.  Do this 
+   for 100 columns, and you might page in every page in the array 100 times
+   each, putting a few bytes in the page each time.
+
+   That is very expensive.  Instead, you'd like to keep the same pages in
+   real memory as long as possible and fill them up as much as you can 
+   before paging them out and working on a new set of pages.  You can do
+   that by doing Column 0 from top to say Row 10, then Column 1 from top
+   to Row 10, etc. all the way across the image.  Assuming 10 rows fits
+   in real memory, you will keep the virtual memory for the first 10 rows
+   of the xel array in real memory until you've filled them in completely.
+   Now you go back and do Column 0 from Row 11 to Row 20, then Column 1
+   from Row 11 to Row 20, and so on.
+
+   So why are we even trying to fill in column by column instead of just
+   filling in row by row?  Because we're reading an input image row by row
+   and transforming it in such a way that a row of the input becomes
+   a column of the output.  In order to fill in a whole row of the output,
+   we'd have to read a whole column of the input, and then we have the same
+   page thrashing problem in the input.
+
+   So the optimal procedure is to do N output rows in each pass, where
+   N is the largest number of rows we can fit in real memory.  In each
+   pass, we read certain columns of every row of the input and output
+   every column of certain rows of the output.  The output rows get
+   paged in once per pass and stay in real memory throughout the pass.
+   Note that every page of the input gets paged in in each pass too.
+
+*/
+
+#include <limits.h>
 #include "pnm.h"
+#include "shhopt.h"
+
+enum flipType {LEFTRIGHT, TOPBOTTOM, TRANSPOSE, ROT90, ROT180, ROT270};
+
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    const char *inputFilespec;  /* Filespec of input file */
+    enum flipType flipType;
+    unsigned int availableMemory;
+    unsigned int pageSize;
+    unsigned int verbose;
+};
+
+
+
+static void
+parseCommandLine(int argc, char ** const argv,
+                 struct cmdlineInfo * const cmdlineP) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
+
+    unsigned int option_def_index;
+
+    unsigned int lr, tb, xy, r90, r270, r180;
+    unsigned int memsizeSpec, pagesizeSpec;
+    unsigned int memsizeOpt;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENT3(0, "lr",        OPT_FLAG,    NULL, &lr,      0);
+    OPTENT3(0, "leftright", OPT_FLAG,    NULL, &lr,      0);
+    OPTENT3(0, "tb",        OPT_FLAG,    NULL, &tb,      0);
+    OPTENT3(0, "topbottom", OPT_FLAG,    NULL, &tb,      0);
+    OPTENT3(0, "xy",        OPT_FLAG,    NULL, &xy,      0);
+    OPTENT3(0, "transpose", OPT_FLAG,    NULL, &xy,      0);
+    OPTENT3(0, "r90",       OPT_FLAG,    NULL, &r90,     0);
+    OPTENT3(0, "rotate90",  OPT_FLAG,    NULL, &r90,     0);
+    OPTENT3(0, "ccw",       OPT_FLAG,    NULL, &r90,     0);
+    OPTENT3(0, "r180",      OPT_FLAG,    NULL, &r180,    0);
+    OPTENT3(0, "rotate180", OPT_FLAG,    NULL, &r180,    0);
+    OPTENT3(0, "r270",      OPT_FLAG,    NULL, &r270,    0);
+    OPTENT3(0, "rotate270", OPT_FLAG,    NULL, &r270,    0);
+    OPTENT3(0, "cw",        OPT_FLAG,    NULL, &r270,    0);
+    OPTENT3(0, "verbose",   OPT_FLAG,    NULL, &cmdlineP->verbose,       0);
+    OPTENT3(0, "memsize",   OPT_UINT,    &memsizeOpt, 
+            &memsizeSpec,       0);
+    OPTENT3(0, "pagesize",  OPT_UINT,    &cmdlineP->pageSize,
+            &pagesizeSpec,      0);
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We don't parms that are negative numbers */
+
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+    if (lr + tb + xy + r90 + r180 + r270 > 1)
+        pm_error("You may specify only one type of flip.");
+
+    if (lr)
+        cmdlineP->flipType = LEFTRIGHT;
+    else if (tb)
+        cmdlineP->flipType = TOPBOTTOM;
+    else if (xy)
+        cmdlineP->flipType = TRANSPOSE;
+    else if (r90)
+        cmdlineP->flipType = ROT90;
+    else if (r180)
+        cmdlineP->flipType = ROT180;
+    else if (r270)
+        cmdlineP->flipType = ROT270;
+    else
+        pm_error("You must specify an option such as -topbottom to indicate "
+                 "what kind of flip you want.");
+
+    if (memsizeSpec) {
+        if (memsizeOpt > UINT_MAX / 1024 / 1024)
+            pm_error("-memsize value too large: %u MiB.  Maximum this program "
+                     "can handle is %u MiB", 
+                     memsizeOpt, UINT_MAX / 1024 / 1024);
+        cmdlineP->availableMemory = memsizeOpt * 1024 *1024;
+    } else
+        cmdlineP->availableMemory = UINT_MAX;
+
+    if (!pagesizeSpec)
+        cmdlineP->pageSize = 4*1024;         
+
+    if (argc-1 == 0) 
+        cmdlineP->inputFilespec = "-";
+    else if (argc-1 != 1)
+        pm_error("Program takes zero or one argument (filename).  You "
+                 "specified %d", argc-1);
+    else
+        cmdlineP->inputFilespec = argv[1];
+}
+
+
 
 struct xformMatrix {
     int a;
@@ -21,141 +174,83 @@ struct xformMatrix {
     int f;
 };
 
+
+
 static void
-leftright( int * const aP, int * const bP, int * const cP, 
-           int * const dP, int * const eP, int * const fP ) {
-    *aP = - *aP;
-    *cP = - *cP;
-    *eP = - *eP + 1;
+leftright(struct xformMatrix * const xformP) {
+    xformP->a = - xformP->a;
+    xformP->c = - xformP->c;
+    xformP->e = - xformP->e + 1;
 }
 
 
 
 static void
-topbottom( int * const aP, int * const bP, int * const cP, 
-           int * const dP, int * const eP, int * const fP ) {
-    *bP = - *bP;
-    *dP = - *dP;
-    *fP = - *fP + 1;
+topbottom(struct xformMatrix * const xformP) {
+    xformP->b = - xformP->b;
+    xformP->d = - xformP->d;
+    xformP->f = - xformP->f + 1;
 }
 
 
 
 static void
-transpose( int * const aP, int * const bP, int * const cP, 
-           int * const dP, int * const eP, int * const fP ) {
+swap(int * const xP, int * const yP) {
 
-    register int t;
-    
-    t = *aP;
-    *aP = *bP;
-    *bP = t;
-    t = *cP;
-    *cP = *dP;
-    *dP = t;
-    t = *eP;
-    *eP = *fP;
-    *fP = t;
+    int const t = *xP;
+
+    *xP = *yP;
+    *yP = t;
 }
 
 
 
 static void
-parseCommandLine( int argc, char * argv[], const char ** const inputFilespec,
-                  struct xformMatrix * const xformP ) {
-
-    const char* const usage = 
-        "[-leftright|-lr] [-topbottom|-tb] [-transpose|-xy]\n"
-        "            [-rotate90|-r90|-ccw] [-rotate270|r270|-cw]\n"
-        "            [-rotate180|-r180] [pnmfile]";
-
-    int a, b, c, d, e, f;
-
-    int argn;
-
-    argn = 1;
-    
-    /* Just check the validity of arguments here. */
-    while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' ) 	{
-        if ( pm_keymatch( argv[argn], "-lr", 2 ) ||
-             pm_keymatch( argv[argn], "-leftright", 2 ) )
-	    { }
-        else if ( pm_keymatch( argv[argn], "-tb", 3 ) ||
-                  pm_keymatch( argv[argn], "-topbottom", 3 ) )
-	    { }
-        else if ( pm_keymatch( argv[argn], "-xy", 2 ) ||
-                  pm_keymatch( argv[argn], "-transpose", 3 ) )
-	    { }
-        else if ( pm_keymatch( argv[argn], "-r90", 3 ) ||
-                  pm_keymatch( argv[argn], "-rotate90", 8 ) ||
-                  pm_keymatch( argv[argn], "-ccw", 3 ) )
-	    { }
-        else if ( pm_keymatch( argv[argn], "-r270", 3 ) ||
-                  pm_keymatch( argv[argn], "-rotate270", 8 ) ||
-                  pm_keymatch( argv[argn], "-cw", 3 ) )
-	    { }
-        else if ( pm_keymatch( argv[argn], "-r180", 3 ) ||
-                  pm_keymatch( argv[argn], "-rotate180", 8 ) )
-	    { }
-        else
-            pm_usage( usage );
-        ++argn;
-	}
-
-    if ( argn != argc ) 
-        *inputFilespec = argv[argn++];
-    else
-        *inputFilespec = "-";
-
-    if ( argn != argc )
-        pm_usage( usage );
-
-    /* Now go through the flags again, this time accumulating transforms. */
-    a = 1; b = 0;
-    c = 0; d = 1;
-    e = 0; f = 0;
-    argn = 1;
-    while ( argn < argc && argv[argn][0] == '-' ) {
-        if ( pm_keymatch( argv[argn], "-lr", 2 ) ||
-             pm_keymatch( argv[argn], "-leftright", 2 ) )
-            leftright( &a, &b, &c, &d, &e, &f );
-        else if ( pm_keymatch( argv[argn], "-tb", 3 ) ||
-                  pm_keymatch( argv[argn], "-topbottom", 3 ) )
-            topbottom( &a, &b, &c, &d, &e, &f );
-        else if ( pm_keymatch( argv[argn], "-xy", 2 ) ||
-                  pm_keymatch( argv[argn], "-transpose", 3 ) )
-            transpose( &a, &b, &c, &d, &e, &f );
-        else if ( pm_keymatch( argv[argn], "-r90", 3 ) ||
-                  pm_keymatch( argv[argn], "-rotate90", 8 ) ||
-                  pm_keymatch( argv[argn], "-ccw", 3 ) ) {
-            transpose( &a, &b, &c, &d, &e, &f );
-            topbottom( &a, &b, &c, &d, &e, &f );
-	    } else if ( pm_keymatch( argv[argn], "-r270", 3 ) ||
-                    pm_keymatch( argv[argn], "-rotate270", 8 ) ||
-                    pm_keymatch( argv[argn], "-cw", 3 ) ) {
-            transpose( &a, &b, &c, &d, &e, &f );
-            leftright( &a, &b, &c, &d, &e, &f );
-	    } else if ( pm_keymatch( argv[argn], "-r180", 3 ) ||
-                    pm_keymatch( argv[argn], "-rotate180", 8 ) ) {
-            leftright( &a, &b, &c, &d, &e, &f );
-            topbottom( &a, &b, &c, &d, &e, &f );
-	    } else
-            pm_error( "shouldn't happen!" );
-        ++argn;
-	}
-
-    xformP->a = a;
-    xformP->b = b;
-    xformP->c = c;
-    xformP->d = d;
-    xformP->e = e;
-    xformP->f = f;
+transpose(struct xformMatrix * const xformP) {
+    swap(&xformP->a, &xformP->b);
+    swap(&xformP->c, &xformP->d);
+    swap(&xformP->e, &xformP->f);
 }
 
 
 
 static void
-transformRowByRow( FILE * const ifp, int const rows, int const cols, 
+computeXformMatrix(struct xformMatrix * const xformP, 
+                   enum flipType        const flipType) {
+
+    struct xformMatrix const nullTransform = {1, 0, 0, 1, 0, 0};
+
+    *xformP = nullTransform;   /* initial value */
+
+    switch (flipType) {
+    case LEFTRIGHT: 
+        leftright(xformP);
+        break;
+    case TOPBOTTOM:
+        topbottom(xformP);
+        break;
+    case TRANSPOSE:
+        transpose(xformP);
+        break;
+    case ROT90:
+        transpose(xformP);
+        topbottom(xformP);
+        break;
+    case ROT180:
+        leftright(xformP);
+        topbottom(xformP);
+        break;
+    case ROT270:
+        transpose(xformP);
+        leftright(xformP);
+        break;
+    }
+}
+
+
+
+static void
+transformRowByRow( FILE * const ifP, int const rows, int const cols, 
                    int const newrows, int const newcols, xelval const maxval,
                    int const format, struct xformMatrix const xform ) {
     xel* xelrow;
@@ -168,7 +263,7 @@ transformRowByRow( FILE * const ifp, int const rows, int const cols,
     
     for ( row = 0; row < rows; ++row ) {
         int col;
-        pnm_readpnmrow( ifp, xelrow, cols, maxval, format );
+        pnm_readpnmrow( ifP, xelrow, cols, maxval, format );
         for ( col = 0; col < cols; ++col ) {
             /* Transform a point:
             **
@@ -207,26 +302,128 @@ transformPoint( int const col, int const newcols,
 
 
 
-static void
-transformNonPbm( FILE * const ifp, int const rows, int const cols,
-                 int const newrows, int const newcols, xelval const maxval,
-                 int const format, struct xformMatrix const xform ) {
+static unsigned int 
+optimalSegmentSize(struct xformMatrix  const xform, 
+                   int                 const outputCols,
+                   int                 const format,
+                   unsigned int        const availableMemory,
+                   unsigned int        const pageSize) {
+/*----------------------------------------------------------------------------
+   Compute the maximum number of columns that can be transformed, one row
+   at a time, without causing page thrashing.
 
+   See comments at the top of this file for an explanation of the kind
+   of page thrashing using segments avoids.
+
+   'availableMemory' is the amount of real memory in bytes that this
+   process should expect to be able to use.
+
+   'pageSize' is the size of a page in bytes.  A page means the unit that
+   is paged in in or out.
+   
+   'outputCols' is the number of columns in each row of the output array.
+
+   'format' is the format of the output array (PPM, etc.).
+-----------------------------------------------------------------------------*/
+    unsigned int segmentSize;
+
+    if (xform.b == 0)
+        segmentSize = UINT_MAX;
+    else {
+        unsigned int const otherNeeds = 200*1024;
+            /* A wild guess at how much real memory is needed by the program
+               for purposes other than the output xel array.
+            */
+        if (otherNeeds > availableMemory)
+            segmentSize = UINT_MAX;  /* Can't prevent thrashing */
+        else {
+            unsigned int const availablePages = 
+                (availableMemory - otherNeeds) / pageSize;
+            if (availablePages <= 1)
+                segmentSize = UINT_MAX; /* Can't prevent thrashing */
+            else {
+                unsigned int bytesPerXel = 
+                    PNM_FORMAT_TYPE(format) == PBM_TYPE ? 1 : sizeof(xelval)*3;
+                unsigned int const bytesPerRow = 
+                    outputCols * bytesPerXel;
+                unsigned int rowsPerPage = 
+                    MAX(1, (pageSize + (pageSize/2)) / bytesPerRow);
+                    /* This is how many consecutive rows we can touch
+                       on average while staying within the same page.  
+                    */
+                segmentSize = availablePages * rowsPerPage;
+            }
+        }
+    }    
+    return segmentSize;
+}
+
+
+
+static void
+transformNonPbm( FILE * const ifP, 
+                 int const rows, int const cols,
+                 int const newrows, int const newcols, 
+                 xelval const maxval, int const format, 
+                 struct xformMatrix const xform,
+                 unsigned int const segmentSize,
+                 bool const verbose) {
+/*----------------------------------------------------------------------------
+  Do the transform using "pnm" library functions, as oppose to "pbm"
+  ones.
+
+  Assume input file is positioned to the raster (just after the
+  header).
+
+  'segmentSize' is the number of columns we are to process in each
+  pass.  We do each segment going from left to right.  For each
+  segment, we do each row, going from top to bottom.  For each row of
+  the segment, we do each column, going from left to right.  (The
+  reason Caller wants it done by segments is to improve virtual memory
+  reference locality.  See comments at the top of this file).
+
+  if 'segmentSize' is less than the whole image, ifP must be a seekable
+  file.
+-----------------------------------------------------------------------------*/
+    int imagepos;
+        /* The input file position of the raster.  But defined only if
+           segment size is less than whole image.
+        */
     xel* xelrow;
     xel** newxels;
-    int row;
-    
+    unsigned int startCol;
+
     xelrow = pnm_allocrow( cols );
     newxels = pnm_allocarray( newcols, newrows );
     
-    for ( row = 0; row < rows; ++row ) {
-        int col;
-        pnm_readpnmrow( ifp, xelrow, cols, maxval, format );
-        for ( col = 0; col < cols; ++col ) {
-            int newcol, newrow;
-            transformPoint( col, newcols, row, newrows, xform,
-                            &newcol, &newrow );
-            newxels[newrow][newcol] = xelrow[col];
+    if (segmentSize < cols)
+        imagepos = pm_tell(ifP);
+
+    for ( startCol = 0; startCol < cols; startCol += segmentSize) {
+        /* Do one set of columns which is small enough not to cause
+           page thrashing.
+        */
+        unsigned int const endCol = MIN(cols, startCol + segmentSize);
+        unsigned int row;
+
+        if (verbose)
+            pm_message("Transforming Columns %u up to %u", 
+                       startCol, endCol);
+
+        if (startCol > 0)
+            /* Go back to read from Row 0 again */
+            pm_seek(ifP, imagepos);
+
+        for ( row = 0; row < rows; ++row ) {
+            unsigned int col;
+            pnm_readpnmrow( ifP, xelrow, cols, maxval, format );
+
+            for ( col = startCol; col < endCol; ++col ) {
+                int newcol, newrow;
+                transformPoint( col, newcols, row, newrows, xform,
+                                &newcol, &newrow );
+                newxels[newrow][newcol] = xelrow[col];
+            }
         }
     }
     
@@ -239,11 +436,11 @@ transformNonPbm( FILE * const ifp, int const rows, int const cols,
 
 
 static void
-transformPbm( FILE * const ifp, int const rows, int const cols, 
+transformPbm( FILE * const ifP, int const rows, int const cols, 
               int const newrows, int const newcols, int const format,
               struct xformMatrix const xform ) { 
 /*----------------------------------------------------------------------------
-   This is the same as transformPgmOrPpm, except that it uses less 
+   This is the same as transformNonPbm, except that it uses less 
    memory, since the PBM buffer format uses one byte per pixel instead
    of twelve.
 -----------------------------------------------------------------------------*/
@@ -256,7 +453,7 @@ transformPbm( FILE * const ifp, int const rows, int const cols,
             
     for ( row = 0; row < rows; ++row ) {
         int col;
-        pbm_readpbmrow( ifp, bitrow, cols, format );
+        pbm_readpbmrow( ifP, bitrow, cols, format );
         for ( col = 0; col < cols; ++col ) {
             int newcol, newrow;
             transformPoint( col, newcols, row, newrows, xform,
@@ -274,48 +471,67 @@ transformPbm( FILE * const ifp, int const rows, int const cols,
 
 
 int
-main( int argc, char * argv[] ) {
-    FILE* ifp;
+main(int argc, char * argv[]) {
+    struct cmdlineInfo cmdline;
+    FILE* ifP;
     int cols, rows, format, newrows, newcols;
     xelval maxval;
-    const char * inputFilespec;
     struct xformMatrix xform;
 
-    pnm_init( &argc, argv );
+    pnm_init(&argc, argv);
 
-    parseCommandLine( argc, argv, &inputFilespec, &xform );
+    parseCommandLine(argc, argv, &cmdline);
 
-    ifp = pm_openr( inputFilespec );
+    if (cmdline.availableMemory < UINT_MAX)
+        ifP = pm_openr_seekable(cmdline.inputFilespec);
+    else
+        ifP = pm_openr(cmdline.inputFilespec);
     
-    pnm_readpnminit( ifp, &cols, &rows, &maxval, &format );
+    pnm_readpnminit(ifP, &cols, &rows, &maxval, &format);
 
-    newcols = abs( xform.a ) * cols + abs( xform.c ) * rows;
-    newrows = abs( xform.b ) * cols + abs( xform.d ) * rows;
+    computeXformMatrix(&xform, cmdline.flipType);
+
+    newcols = abs(xform.a) * cols + abs(xform.c) * rows;
+    newrows = abs(xform.b) * cols + abs(xform.d) * rows;
     
-    if ( xform.b == 0 && xform.d == 1 && xform.f == 0 ) {
+    if (xform.b == 0 && xform.d == 1 && xform.f == 0) {
         /* In this case newrow is always equal to row, so we can do the
         ** transform line by line and avoid in-memory buffering altogether.
         */
-        transformRowByRow( ifp, rows, cols, newrows, newcols, maxval, 
-                           format, xform );
+        if (cmdline.verbose)
+            pm_message("Transforming row by row");
+        transformRowByRow(ifP, rows, cols, newrows, newcols, maxval, 
+                          format, xform);
 	} else {
+        unsigned int const segmentSize = 
+            optimalSegmentSize(xform, newcols, format, 
+                               cmdline.availableMemory, cmdline.pageSize);
+    
+        if (cmdline.verbose) {
+            if (segmentSize < newcols)
+                pm_message("Transforming %u columns of %u total at a time", 
+                           segmentSize, newcols);
+            else
+                pm_message("Transforming entire image at once");
+        }
+
         /* Generic case.  Read in the anymap a line at a time and transform
         ** it into an in-memory array.
         */
-        switch ( PNM_FORMAT_TYPE(format) ) {
+        switch (PNM_FORMAT_TYPE(format)) {
         case PBM_TYPE: 
-            transformPbm( ifp, rows, cols, newrows, newcols, format, xform );
+            transformPbm(ifP, rows, cols, newrows, newcols, format, xform);
             break;
         default:
-            transformNonPbm( ifp, rows, cols, newrows, newcols, maxval,
-                             format, xform );
+            transformNonPbm(ifP, rows, cols, newrows, newcols, maxval,
+                            format, xform, segmentSize, cmdline.verbose);
             break;
         }
 	}
     
-    pm_close( ifp );
-    pm_close( stdout );
+    pm_close(ifP);
+    pm_close(stdout);
     
-    exit( 0 );
+    exit(0);
 }
 

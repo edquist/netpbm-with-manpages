@@ -22,7 +22,7 @@ main( argc, argv )
     {
     FILE* ifp;
     const xel** xels;
-    char* dumpname;
+    const char* dumpname;
     int argn, rows, cols, format, colors, i, row, col;
     int pseudodepth;
     int forcedirect, direct, grayscale;
@@ -32,7 +32,7 @@ main( argc, argv )
     colorhash_table cht;
     X11WDFileHeader h11;
     X11XColor color;
-    char* usage = "[-pseudodepth n] [-directcolor] [pnmfile]";
+    const char* const usage = "[-pseudodepth n] [-directcolor] [pnmfile]";
 
     pnm_init( &argc, argv );
 

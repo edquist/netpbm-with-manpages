@@ -1,8 +1,8 @@
 /*
- *  write.c:		Output of WFA files
+ *  write.c:        Output of WFA files
  *
- *  Written by:		Ullrich Hafner
- *		
+ *  Written by:     Ullrich Hafner
+ *      
  *  This file is part of FIASCO («F»ractal «I»mage «A»nd «S»equence «CO»dec)
  *  Copyright (C) 1994-2000 Ullrich Hafner <hafner@bigfoot.de>
  */
@@ -35,7 +35,7 @@
  
 /*****************************************************************************
 
-				prototypes
+                prototypes
   
 *****************************************************************************/
 
@@ -44,9 +44,9 @@ write_tiling (const tiling_t *tiling, bitfile_t *output);
 
 /*****************************************************************************
 
-				public code
+                public code
 
-				
+                
 *****************************************************************************/
 
 
@@ -59,13 +59,13 @@ write_next_wfa (const wfa_t *wfa, const coding_t *c, bitfile_t *output)
  *  No return value.
  */
 {
-   unsigned edges = 0;			/* number of transitions */
+   unsigned edges = 0;          /* number of transitions */
    unsigned bits;
    
    debug_message ("--------------------------------------"
-		  "--------------------------------------");
+          "--------------------------------------");
 
-   if (c->mt->number == 0)				/* first WFA */
+   if (c->mt->number == 0)              /* first WFA */
       write_header (wfa->wfainfo, output);
   
    bits = bits_processed (output);
@@ -74,7 +74,7 @@ write_next_wfa (const wfa_t *wfa, const coding_t *c, bitfile_t *output)
     *  Frame header information
     */
    {
-      const int rice_k = 8;		/* parameter of Rice Code */
+      const int rice_k = 8;     /* parameter of Rice Code */
 
       write_rice_code (wfa->states, rice_k, output);      
       write_rice_code (c->mt->frame_type, rice_k, output); 
@@ -85,7 +85,7 @@ write_next_wfa (const wfa_t *wfa, const coding_t *c, bitfile_t *output)
 
    debug_message ("frame-header: %5d bits.", bits_processed (output) - bits);
 
-   if (c->tiling->exponent)		/* write tiling permutation */
+   if (c->tiling->exponent)     /* write tiling permutation */
    {
       put_bit (output, 1);
       write_tiling (c->tiling, output);
@@ -97,7 +97,7 @@ write_next_wfa (const wfa_t *wfa, const coding_t *c, bitfile_t *output)
 
    write_tree (wfa, output);
 
-   if (c->options.prediction)		/* write nondeterministic approx. */
+   if (c->options.prediction)       /* write nondeterministic approx. */
    {
       put_bit (output, 1); 
       write_nd (wfa, output);
@@ -105,17 +105,17 @@ write_next_wfa (const wfa_t *wfa, const coding_t *c, bitfile_t *output)
    else
       put_bit (output, 0);
 
-   if (c->mt->frame_type != I_FRAME)	/* write motion compensation info */
+   if (c->mt->frame_type != I_FRAME)    /* write motion compensation info */
       write_mc (c->mt->frame_type, wfa, output);
    
    edges = write_matrices (c->options.normal_domains,
-			   c->options.delta_domains, wfa, output);
+               c->options.delta_domains, wfa, output);
 
-   if (edges)				/* found at least one approximation */
+   if (edges)               /* found at least one approximation */
       write_weights (edges, wfa, output);
 
    debug_message ("--------------------------------------"
-		  "--------------------------------------");
+          "--------------------------------------");
 }
 
 void
@@ -127,9 +127,9 @@ write_header (const wfa_info_t *wi, bitfile_t *output)
  *  No return value.
  */
 {
-   const unsigned rice_k = 8;		/* parameter of Rice Code */
-   unsigned	  bits 	 = bits_processed (output);
-   char *text;			/* next character to write */
+   const unsigned rice_k = 8;       /* parameter of Rice Code */
+   unsigned   bits   = bits_processed (output);
+   const char *text;            /* next character to write */
 
    /*
     *  Write magic number and name of initial basis
@@ -145,15 +145,15 @@ write_header (const wfa_info_t *wi, bitfile_t *output)
 
    write_rice_code (HEADER_TITLE, rice_k, output);
    for (text = wi->title;
-	text && *text && text - wi->title < MAXSTRLEN - 2;
-	text++)
+    text && *text && text - wi->title < MAXSTRLEN - 2;
+    text++)
       put_bits (output, *text, 8);
    put_bits (output, 0, 8);
    
    write_rice_code (HEADER_COMMENT, rice_k, output);
    for (text = wi->comment;
-	text && *text && text - wi->comment < MAXSTRLEN - 2;
-	text++)
+    text && *text && text - wi->comment < MAXSTRLEN - 2;
+    text++)
       put_bits (output, *text, 8);
    put_bits (output, 0, 8);
    
@@ -200,7 +200,7 @@ write_header (const wfa_info_t *wi, bitfile_t *output)
    else
       put_bit (output, NO);
 
-   if (wi->frames > 1)			/* motion compensation stuff */
+   if (wi->frames > 1)          /* motion compensation stuff */
    {
       write_rice_code (wi->fps, rice_k, output); 
       write_rice_code (wi->search_range, rice_k, output); 
@@ -214,7 +214,7 @@ write_header (const wfa_info_t *wi, bitfile_t *output)
 
 /*****************************************************************************
 
-				private code
+                private code
   
 *****************************************************************************/
 
@@ -226,23 +226,23 @@ write_tiling (const tiling_t *tiling, bitfile_t *output)
  *  No return value.
  */
 {
-   const unsigned rice_k = 8;		/* parameter of Rice Code */
-   unsigned  	  bits   = bits_processed (output);
+   const unsigned rice_k = 8;       /* parameter of Rice Code */
+   unsigned       bits   = bits_processed (output);
    
    write_rice_code (tiling->exponent, rice_k, output);
    if (tiling->method == FIASCO_TILING_VARIANCE_ASC
        || tiling->method == FIASCO_TILING_VARIANCE_DSC)
    {
-      unsigned tile;			/* current image tile */
+      unsigned tile;            /* current image tile */
 
-      put_bit (output, 1);		
+      put_bit (output, 1);      
       for (tile = 0; tile < 1U << tiling->exponent; tile++)
-	 if (tiling->vorder [tile] != -1) /* image tile is visible */
-	    put_bits (output, tiling->vorder [tile], tiling->exponent);
+     if (tiling->vorder [tile] != -1) /* image tile is visible */
+        put_bits (output, tiling->vorder [tile], tiling->exponent);
    }
    else
    {
-      put_bit (output, 0);		
+      put_bit (output, 0);      
       put_bit (output, tiling->method == FIASCO_TILING_SPIRAL_ASC);
    }
 

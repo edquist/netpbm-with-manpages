@@ -200,9 +200,10 @@ static void show_time (info_ptr)
 png_info *info_ptr;
 #endif
 {
-  static char *month[] =
-    {"", "January", "February", "March", "April", "May", "June",
-     "July", "August", "September", "October", "November", "December"};
+    static const char * const month[] = {
+        "", "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    };
 
   if (info_ptr->valid & PNG_INFO_tIME) {
     pm_message ("modification time: %02d %s %d %02d:%02d:%02d",
@@ -269,8 +270,8 @@ static int convertpng (FILE *ifp, FILE *tfp)
    * about "variable XXX might be clobbered by `longjmp' or `vfork'"
    * (stack corruption observed on Solaris 2.6 with gcc 2.8.1, even
    * in the absence of any other error condition) */
-  static char *type_string;
-  static char *alpha_string;
+  static const char *type_string;
+  static const char *alpha_string;
   static int errorlevel;
 
   errorlevel = 0;
@@ -721,7 +722,7 @@ int main (int argc, char *argv[])
   FILE *ifp, *tfp;
   int argn, errorlevel;
 
-  char *usage = "[-verbose] [-alpha | -mix] [-background color] ...\n\
+  const char * const usage = "[-verbose] [-alpha | -mix] [-background color] ...\n\
              ... [-gamma value] [-text file] [-time] [pngfile]";
 
   pnm_init (&argc, argv);

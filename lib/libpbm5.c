@@ -638,8 +638,7 @@ static struct font default_bdffont = { 14, 15, -1, -3, {
 };
 
 struct font*
-pbm_defaultfont( name )
-	char* name;
+pbm_defaultfont(const char * const name)
     {
     bit** defaultfont;
     int row, col, scol;
@@ -947,7 +946,8 @@ struct font* pbm_loadbdffont(name)
 char* name;
 {
 	FILE* fp;
-	char line[1024], *arg[32], *b, *hex;
+	char line[1024], *arg[32], *hex;
+    char *b;
 	int n, numchar, hdig, encoding;
 	struct font* font;
 	struct glyph* glyph;
@@ -1022,14 +1022,15 @@ char* name;
 				glyph->x = atoi(arg[3]);
 				glyph->y = atoi(arg[4]);
 
-				if (!(glyph->bmap = (char*)malloc(glyph->width * glyph->height)))
+				b = (char*)malloc(glyph->width * glyph->height);
+				glyph->bmap = b;
+                if (!glyph->bmap)
 					pm_error("no memory for font glyph byte map");
 
 				if (readline(fp, line, arg) < 0) { fclose(fp); return 0; }
 				if (!strcmp(arg[0], "ATTRIBUTES"))
 					if (readline(fp, line, arg) < 0) { fclose(fp); return 0; }
 				
-				b = glyph->bmap;
 				for (n = glyph->height; n > 0; n--) {
                     int i;  /* dot counter */
 					if (readline(fp, line, arg) < 0) { fclose(fp); return 0; }

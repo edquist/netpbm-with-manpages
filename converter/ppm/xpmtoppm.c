@@ -38,7 +38,7 @@
 /* number of xpmColorKeys */
 #define NKEYS 5
 
-char *xpmColorKeys[] =
+const char *xpmColorKeys[] =
 {
  "s",					/* key #1: symbol */
  "m",					/* key #2: mono visual */

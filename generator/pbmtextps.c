@@ -48,10 +48,10 @@ static struct cmdlineInfo {
     */
   int res;         /* resolution, DPI */
   int fontsize;    /* Size of font in points */
-  char *font;      /* Name of postscript font */
+  const char *font;      /* Name of postscript font */
   float stroke;    /* Width of stroke in points (only for outline font) */
   unsigned int verbose;
-  char *text;
+  const char *text;
 } cmdline;
 
 
@@ -71,6 +71,7 @@ parseCommandLine(int argc, char ** argv,
 
   unsigned int option_def_index;
   int i;
+  char * text;
   int totaltextsize = 0;
 
   option_def_index = 0;   /* incremented by OPTENTRY */
@@ -85,27 +86,30 @@ parseCommandLine(int argc, char ** argv,
   cmdlineP->fontsize = 24;
   cmdlineP->font = "Times-Roman";
   cmdlineP->stroke = -1;
-  cmdlineP->text = NULL;
 
   opt.opt_table = option_def;
   opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
   opt.allowNegNum = FALSE;
 
   optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+
+  text = NULL;
+
   for (i = 1; i < argc; i++) {
     if (i > 1) {
       totaltextsize += 1;
-      cmdlineP->text = realloc(cmdlineP->text, totaltextsize);
-      if (cmdlineP->text == NULL)
-	pm_error("out of memory");
-      strcat(cmdlineP->text, " ");
+      text = realloc(text, totaltextsize);
+      if (text == NULL)
+        pm_error("out of memory");
+      strcat(text, " ");
     } 
     totaltextsize += strlen(argv[i]);
-    cmdlineP->text = realloc(cmdlineP->text, totaltextsize);
-    if (cmdlineP->text == NULL)
+    text = realloc(text, totaltextsize);
+    if (text == NULL)
       pm_error("out of memory");
-    strcat(cmdlineP->text, argv[i]);
+    strcat(text, argv[i]);
   }
+  cmdlineP->text = text;
 }
 
 
@@ -151,7 +155,7 @@ gs_executable_name()
 {
   static char buffer[BUFFER_SIZE];
   if(! gs_exe_path) {
-    char *which = "which gs";
+    const char * const which = "which gs";
     FILE *f;
     memset(buffer, 0, BUFFER_SIZE);
     if(!(f = popen(which, "r")))
@@ -176,7 +180,7 @@ crop_executable_name()
 {
   static char buffer[BUFFER_SIZE];
   if(! pnmcrop_exe_path) {
-    char *which = "which pnmcrop";
+    const char * const which = "which pnmcrop";
     FILE *f;
     memset(buffer, 0, BUFFER_SIZE);
     if(!(f = popen(which, "r"))) {

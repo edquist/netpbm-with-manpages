@@ -86,14 +86,14 @@ open_wfa (const char *filename, wfa_info_t *wi)
     */
    {
       unsigned 	n;
-      char     *str;
+      const char     *str;
       
       if (!(input = open_bitfile (filename, "FIASCO_DATA", READ_ACCESS)))
-	 file_error (filename);
+          file_error (filename);
    
       for (str = FIASCO_MAGIC, n = strlen (FIASCO_MAGIC); n; n--)
-	 if (get_bits (input, 8) != (unsigned) *str++)
-	    error ("Input file %s is not a valid FIASCO file!", filename);
+          if (get_bits (input, 8) != (unsigned) *str++)
+              error ("Input file %s is not a valid FIASCO file!", filename);
       get_bits (input, 8);		/* fetch newline */
    }
    

@@ -24,7 +24,7 @@ main( argc, argv )
     gray** gout;
     int argn, rows, cols, row;
     register int brow, col;
-    char* usage = "[pgmfile]";
+    const char* const usage = "[pgmfile]";
 
 
     pgm_init( &argc, argv );

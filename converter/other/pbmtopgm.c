@@ -16,7 +16,7 @@ main(argc, argv)
    int rows, cols;
    FILE *ifd;
    int col, row, width, height;
-   char *usage = "<w> <h> [pbmfile]";
+   const char * const usage = "<w> <h> [pbmfile]";
    
 
    pgm_init( &argc, argv );

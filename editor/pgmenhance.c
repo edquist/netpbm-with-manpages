@@ -24,7 +24,7 @@ main(int argc, char * argv[] ) {
     float phi, omphi;
     gray maxval;
     int format;
-    char* usage = "[-N] [pgmfile]  ( 1 <= N <= 9, default = 9 )";
+    const char* const usage = "[-N] [pgmfile]  ( 1 <= N <= 9, default = 9 )";
 
     pgm_init( &argc, argv );
 

@@ -156,10 +156,13 @@ pm_freearray(char ** const its, int const rows) {
 /* Case-insensitive keyword matcher. */
 
 int
-pm_keymatch(char * const strarg, char * const keywordarg, int const minchars) {
-    register int len;
-    char *str, *keyword;
-    
+pm_keymatch(char *       const strarg, 
+            const char * const keywordarg, 
+            int          const minchars) {
+    int len;
+    const char *keyword;
+    char *str;
+
     str = strarg;
     keyword = keywordarg;
 

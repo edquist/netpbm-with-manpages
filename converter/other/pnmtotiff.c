@@ -50,7 +50,7 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filespec;  /* Filespecs of input files */
+    const char *input_filespec;  /* Filespecs of input files */
     int compression;   /* COMPRESSION Tiff tag value */
     int fillorder;     /* FILLORDER Tiff tag value */
     int g3options;     /* G3OPTIONS Tiff tag value or 0 for none */
@@ -602,7 +602,7 @@ computeRasterParm(int              const cols,
 int
 main(int argc, char *argv[]) {
     struct cmdline_info cmdline;
-    char* inf;
+    const char* inf;
     FILE* ifp;
     colorhist_vector chv;
     colorhash_table cht;

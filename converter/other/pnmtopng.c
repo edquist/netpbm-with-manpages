@@ -297,7 +297,8 @@ FILE *tfp;
   int i, j;
   int c;
   char *cp;
-  char *texterr = "pnmtopng:  unable to allocate memory for text chunks\n";
+  const char * const texterr = 
+      "pnmtopng:  unable to allocate memory for text chunks\n";
 
   info_ptr->text = (png_text *)malloc (MAXCOMMENTS * sizeof (png_text));
   if (!info_ptr->text) {
@@ -1922,7 +1923,7 @@ main(int argc, char *argv[]) {
       /* Name of user-supplied palette, file; NULL if none */
   int argn, errorlevel=0;
 
-  char *usage = "[-verbose] [-downscale] [-interlace] [-force] [-alpha file] ...\n\
+  const char * const usage = "[-verbose] [-downscale] [-interlace] [-force] [-alpha file] ...\n\
              ... [-transparent color] [-background color] [-gamma value] ...\n\
              ... [-hist] [-chroma wx wy rx ry gx gy bx by] [-phys x y unit] ...\n\
              ... [-text file] [-ztxt file] [-time [yy]yy-mm-dd hh:mm:ss] ...\n\
@@ -2092,7 +2093,7 @@ main(int argc, char *argv[]) {
   }
 
   { 
-      char *input_file;
+      const char *input_file;
       if (argn == argc)
           input_file = "-";
       else {

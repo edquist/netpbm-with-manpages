@@ -133,7 +133,7 @@ main( argc, argv )
     int min_value, max_value;
     int flags = 0;
     int argn;
-    char *usage = "[-saturation <+-s>] [-value <+-v>] [-normalize] [<ppmfile>]";
+    const char * const usage = "[-saturation <+-s>] [-value <+-v>] [-normalize] [<ppmfile>]";
     pixel *pixelP;
     pixval maxval;
     int rows, cols, format, indexv;

@@ -127,7 +127,7 @@ typedef struct {
   int nCols ;
   int nRows ;
   int maxOut ;
-  char *name ;
+  const char *name ;
 } Root ;
 
 
@@ -138,7 +138,7 @@ typedef struct {
 /* parse an arg with a float value.  name should be the full key name,
    preceded by '-' */
 static Err 
-floatArg( float *arg, char *name, int size, float lo, float hi,
+floatArg( float *arg, const char *name, int size, float lo, float hi,
           int *argn, int argc, char **argv ) {
 
   char extra ;
@@ -172,7 +172,7 @@ floatArg( float *arg, char *name, int size, float lo, float hi,
 /* parse an arg with a long value.  name should be the full key name,
    preceded by '-' */
 static Err 
-longArg( long *arg, char *name, int size, long lo, long hi,
+longArg( long *arg, const char *name, int size, long lo, long hi,
          int *argn, int argc, char **argv ) {
 
   char extra ;

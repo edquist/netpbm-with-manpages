@@ -66,7 +66,7 @@
                      * minus \ and " for string compat
                      * and ? to avoid ANSI trigraphs. */
 
-static char *printable =
+static const char * const printable =
 " .XoO+@#$%&*=-;:>,<1234567890qwertyuipasdfghjklzxcvbnmMNBVCZ\
 ASDFGHJKLPIUYTREWQ!~^/()_`'][{}|";
 
@@ -77,10 +77,10 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filespec;  /* Filespecs of input files */
-    char *name;
-    char *rgb;
-    char *alpha_filename;
+    const char *input_filespec;  /* Filespecs of input files */
+    const char *name;
+    const char *rgb;
+    const char *alpha_filename;
     int verbose;
 };
 
@@ -441,7 +441,7 @@ destroy_cmap(cixel_map * const cmap, int const ncolors) {
 static void
 writeXpmFile(FILE * const outfile, pixel ** const pixels, 
              gray ** const alpha, pixval const alphamaxval,
-             char name[], 
+             const char name[], 
              int const cols, int const rows, int const colormapsize,
              int charsPerPixel, 
              cixel_map cmap[],
@@ -494,7 +494,7 @@ writeXpmFile(FILE * const outfile, pixel ** const pixels,
 
 
 static void
-read_alpha(char filespec[], gray *** const alphaP,
+read_alpha(const char filespec[], gray *** const alphaP,
            int const cols, int const rows, pixval * const alphamaxvalP) {
 
     FILE * alpha_file;

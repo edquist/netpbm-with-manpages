@@ -787,7 +787,7 @@ int main(argc, argv)
     char *argv[];
 {
     int i;
-    char *usage = "\n\
+    const char * const usage = "\n\
 [-width|-xsize <x>] [-height|-ysize <y>] [-mesh <n>]\n\
 [-clouds] [-dimension <f>] [-power <f>] [-seed <n>]\n\
 [-hour <f>] [-inclination|-tilt <f>] [-ice <f>] [-glaciers <f>]\n\

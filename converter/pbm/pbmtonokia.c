@@ -66,12 +66,14 @@ main(int argc, char *argv[])
     unsigned int    c;
     int    argpos, output=FMT_HEX_NOL, rows, cols, row, col, p, it, len;
     char    header[32], *myname;
-    char    *network_code="62F210"; /* default is German D1 net */
+    char    network_code[6+1];
     char    *text=NULL;
 
     if ((myname=strrchr(argv[0],'/'))!=NULL) myname++; else myname=argv[0];
 
     pbm_init(&argc, argv);
+
+    strcpy(network_code, "62F210"); /* default is German D1 net */
 
     for(argpos=1;argpos<argc;argpos++) {
         if (argv[argpos][0]=='-') {
@@ -89,15 +91,17 @@ main(int argc, char *argv[])
                 else if (!strcasecmp(argv[argpos],"NGG")) output=FMT_NGG;
                 else usage(myname);
             } else if (!strcmp(argv[argpos],"-net") && argc>argpos+1) {
-                network_code=argv[++argpos];
-                if ((len=strlen(network_code))!=6) 
+                char * const network_code_arg=argv[++argpos];
+                unsigned int it;
+                len=strlen(network_code_arg);
+                if (len!=6) 
                     pm_error("Network code must be 6 hex-digits long");
-                for (it=0;it<6;it++) {
-                    if (!isxdigit(network_code[it])) 
+                for (it=0;it<strlen(network_code_arg);it++) {
+                    if (!isxdigit(network_code_arg[it])) 
                         pm_error("Network code must contain hex-digits only");
-                    if (islower(network_code[it])) 
-                        network_code[it]=toupper(network_code[it]);
+                    network_code[it]=toupper(network_code_arg[it]);
                 }
+                network_code[it] = '\0';
             } else if (!strcmp(argv[argpos],"-txt") && argc>argpos+1) {
                 text=argv[++argpos];
             }

@@ -41,17 +41,18 @@ $(BINARIES):%:%.o $(COMMON_OBJECTS) $(FIASCOLIBS) $(NETPBMLIB) \
 
 codec/libfiasco_codec.a: $(BUILDDIR)/$(SUBDIR)/codec FORCE
 	$(MAKE) -C codec -f $(SRCDIR)/$(SUBDIR)/codec/Makefile \
-		libfiasco_codec.a SRCDIR=$(SRCDIR)
+		libfiasco_codec.a SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR)
 
 input/libfiasco_input.a: $(BUILDDIR)/$(SUBDIR)/input FORCE
 	$(MAKE) -C input -f $(SRCDIR)/$(SUBDIR)/input/Makefile \
-		libfiasco_input.a SRCDIR=$(SRCDIR)
+		libfiasco_input.a SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR)
 
 output/libfiasco_output.a: $(BUILDDIR)/$(SUBDIR)/output FORCE
 	$(MAKE) -C output -f $(SRCDIR)/$(SUBDIR)/output/Makefile \
-		libfiasco_output.a SRCDIR=$(SRCDIR)
+		libfiasco_output.a SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR)
 
 lib/libfiasco_lib.a: $(BUILDDIR)/$(SUBDIR)/lib FORCE
 	$(MAKE) -C lib -f $(SRCDIR)/$(SUBDIR)/lib/Makefile \
-		libfiasco_lib.a SRCDIR=$(SRCDIR)
+		libfiasco_lib.a SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR)
+
 

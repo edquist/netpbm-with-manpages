@@ -22,10 +22,10 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *underlyingFilespec;  /* '-' if stdin */
-    char *overlayFilespec;
-    char *alphaFilespec;
-    char *outputFilespec;  /* '-' if stdout */
+    const char *underlyingFilespec;  /* '-' if stdin */
+    const char *overlayFilespec;
+    const char *alphaFilespec;
+    const char *outputFilespec;  /* '-' if stdout */
     int xoff, yoff;   /* value of xoff, yoff options */
     float opacity;
     unsigned int alphaInvert;
@@ -57,7 +57,8 @@ parseCommandLine ( int argc, char ** argv,
     unsigned int option_def_index;
 
     char *align, *valign;
-    unsigned int xoffSpec, yoffSpec, alignSpec, valignSpec, opacitySpec;
+    unsigned int xoffSpec, yoffSpec, alignSpec, valignSpec, opacitySpec,
+        alphaSpec;
 
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "invert",     OPT_FLAG,   NULL,                  
@@ -69,7 +70,7 @@ parseCommandLine ( int argc, char ** argv,
     OPTENT3(0, "opacity",    OPT_FLOAT, &cmdlineP->opacity,
             &opacitySpec,       0 );
     OPTENT3(0, "alpha",      OPT_STRING, &cmdlineP->alphaFilespec,
-            NULL,  0 );
+            &alphaSpec,  0 );
     OPTENT3(0, "align",      OPT_STRING, &align,
             &alignSpec,  0 );
     OPTENT3(0, "valign",     OPT_STRING, &valign,
@@ -79,14 +80,16 @@ parseCommandLine ( int argc, char ** argv,
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
-    /* set defaults */
-    cmdlineP->alphaFilespec = NULL;   
-    cmdlineP->xoff = 0;
-    cmdlineP->yoff = 0;
-
     optParseOptions3( &argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
+
+    if (!xoffSpec)
+        cmdlineP->xoff = 0;
+    if (!yoffSpec)
+        cmdlineP->yoff = 0;
+    if (!alphaSpec)
+        cmdlineP->alphaFilespec = NULL;
 
     if (xoffSpec & alignSpec)
         pm_error("You can't specify both xoff and align options");

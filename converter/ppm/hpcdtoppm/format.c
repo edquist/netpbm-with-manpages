@@ -137,7 +137,9 @@ static void inithuff(sINT hlen,struct myhqt *ptr,struct myhqt *TAB[])
 
 
 
-static char *pn[]={"Luma Channel","Chroma1 Channel","Chroma2 Channel"};
+static const char * const pn[]={
+    "Luma Channel","Chroma1 Channel","Chroma2 Channel"
+};
 
 
 void decode(sizeinfo *si,int fak,implane *f,implane *f1,implane *f2,sINT autosync)

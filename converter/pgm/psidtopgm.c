@@ -27,7 +27,7 @@ char* argv[];
     register int col, val;
     int maxval;
     int rows, cols, bitspersample;
-    char* usage = "<width> <height> <bits/sample> [imagedata]";
+    const char* const usage = "<width> <height> <bits/sample> [imagedata]";
 
 
     pgm_init( &argc, argv );

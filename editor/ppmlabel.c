@@ -105,7 +105,7 @@ int main(argc, argv)
   char *argv[];
 {
     FILE *ifp;
-    char *usage = "[-x <x>] [-y <y>] [-size <size>] [-angle <degrees>]\n\
+    const char * const usage = "[-x <x>] [-y <y>] [-size <size>] [-angle <degrees>]\n\
         [-colo[u]r <colourspec>] [-background transparent|<colourspec>]\n\
         [-text \"<text string>\"] [-file <filename>]\n\
         [ppmfile]\n";

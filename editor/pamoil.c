@@ -83,7 +83,7 @@ main(int argc, char *argv[] ) {
     int argn;
     int row;
     int smearFactor;
-    char* usage = "[-n <n>] [ppmfile]";
+    const char* const usage = "[-n <n>] [ppmfile]";
 
     ppm_init( &argc, argv );
 

@@ -198,7 +198,7 @@ char *argv[];
     int argn, rows, cols, colors, i, BitsPerPixel;
     pixval maxval;
     colorhist_vector chv;
-    char *usage = "[ppmfile]";
+    const char * const usage = "[ppmfile]";
     
     ppm_init(&argc, argv);
     

@@ -30,7 +30,7 @@ main(int argc, char * argv[] ) {
     double fmask[9], weight;
     xelval maxval;
     xelval newmaxval;
-    char* usage = "[-bgcolor <color>] [-fgcolor <color>] [-bonly] [-fonly] [-balias] [-falias] [-weight <w>] [pnmfile]";
+    const char* const usage = "[-bgcolor <color>] [-fgcolor <color>] [-bonly] [-fonly] [-balias] [-falias] [-weight <w>] [pnmfile]";
 
     pnm_init( &argc, argv );
 

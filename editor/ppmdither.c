@@ -208,7 +208,7 @@ main( argc, argv )
     pixval maxval;  /* Maxval of the input image */
     pixval output_maxval;  /* Maxval in the dithered output image */
     unsigned int argn;
-    char* usage = 
+    const char* const usage = 
 	"[-dim <num>] [-red <num>] [-green <num>] [-blue <num>] [ppmfile]";
     unsigned int dith_nr; /* number of red shades in output */
     unsigned int dith_ng; /* number of green shades	in output */

@@ -97,12 +97,12 @@ main(int argc, char ** argv) {
     int             format;
     int             white;
     int             black;
-    char*   name;
+    const char*   name;
     float   dpi = 300.0;
     float   sc_rows;
     float   sc_cols;
     int             i;
-    char*   usage = "[ -dpi n ] [ pbmfile ]";
+    const char*   const usage = "[ -dpi n ] [ pbmfile ]";
 
 
 	pbm_init(&argc, argv);
@@ -119,12 +119,12 @@ main(int argc, char ** argv) {
         pm_usage(usage);
 
     if (i == argc) {
-        fp = stdin;
         name = "noname";
+        fp = stdin;
+    } else {
+        name = argv[i];
+        fp = pm_openr(name);
     }
-    else
-        fp = pm_openr(name = argv[i]);
-
     pbm_readpbminit(fp, &cols, &rows, &format);
     bits = pbm_allocrow(cols);
 

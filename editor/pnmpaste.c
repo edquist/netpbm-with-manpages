@@ -28,7 +28,7 @@ main( argc, argv )
     int rows2, cols2, format2, newformat, row;
     register int col;
     char function;
-    char* usage = "[-replace|-or|-and|-xor] frompnmfile x y [intopnmfile]";
+    const char* const usage = "[-replace|-or|-and|-xor] frompnmfile x y [intopnmfile]";
 
     pnm_init( &argc, argv );
 

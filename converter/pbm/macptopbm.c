@@ -25,7 +25,7 @@ main( argc, argv )
     FILE* ifp;
     bit* bitrow;
     int argn, extraskip, scanLine, rows, cols, row, bcol, i;
-    char* usage = "[-extraskip N] [macpfile]";
+    const char* usage = "[-extraskip N] [macpfile]";
 
 
     pbm_init( &argc, argv );

@@ -165,7 +165,7 @@ enum   ERRORS { E_NONE,E_READ,E_WRITE,E_INTERN,E_ARG,E_OPT,E_MEM,E_HUFF,
 /* main.c */
 extern void         close_all(void);
 
-extern char         *ppmname,*pcdname;
+extern const char   *ppmname,*pcdname;
 extern sINT         do_diff,do_info,do_sharp,do_overskip,monochrome;
 extern sINT         do_melde,do_rep,do_crop;
 extern sINT         flvert,flhori;
@@ -184,7 +184,7 @@ extern sINT         bufpos;
 
 
 /* error.c */
-extern void         eerror(enum ERRORS,char *, int);
+extern void         eerror(enum ERRORS,const char *, int);
 
 
 /* color.c */

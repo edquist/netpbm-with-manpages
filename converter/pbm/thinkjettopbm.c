@@ -414,6 +414,8 @@ char *yytext;
 #include <unistd.h>
 #include "pbm.h"
 
+#define YY_NO_UNPUT
+
 static int yylex(void);
 static int yywrap(void);
 /* This works, but generates a warning 
@@ -589,7 +591,7 @@ YY_DECL
 	register char *yy_cp, *yy_bp;
 	register int yy_act;
 
-#line 66 "thinkjettopbm.l"
+#line 68 "thinkjettopbm.l"
 
 
 
@@ -676,7 +678,7 @@ do_action:	/* This label is used only to access EOF actions. */
 
 case 1:
 YY_RULE_SETUP
-#line 68 "thinkjettopbm.l"
+#line 70 "thinkjettopbm.l"
 {
                         rows[rowCount].bits[column++] = yytext[0]; 
                         if (column >= rows[rowCount].length) {
@@ -688,7 +690,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
-#line 77 "thinkjettopbm.l"
+#line 79 "thinkjettopbm.l"
 {
                             int l;
                             if (rowCount >= rowCapacity) {
@@ -711,7 +713,7 @@ YY_RULE_SETUP
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
-#line 97 "thinkjettopbm.l"
+#line 99 "thinkjettopbm.l"
 {
                        debug ("Match <esc>*rB\n");
                        BEGIN (0);
@@ -719,27 +721,27 @@ YY_RULE_SETUP
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
-#line 102 "thinkjettopbm.l"
+#line 104 "thinkjettopbm.l"
 { pm_error ("Unexpected character (%#x) in raster mode.\n", yytext[0]); }
 	YY_BREAK
 case 5:
 YY_RULE_SETUP
-#line 104 "thinkjettopbm.l"
+#line 106 "thinkjettopbm.l"
 { debug ("Match <esc>&l\n"); }
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
-#line 105 "thinkjettopbm.l"
+#line 107 "thinkjettopbm.l"
 { debug ("Match <esc>*r#S\n"); }
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
-#line 106 "thinkjettopbm.l"
+#line 108 "thinkjettopbm.l"
 { debug ("Match <esc>*r#w\n"); }
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 107 "thinkjettopbm.l"
+#line 109 "thinkjettopbm.l"
 {
                        debug ("Match <esc>*rA\n");
                        BEGIN (RASTERMODE);
@@ -747,12 +749,12 @@ YY_RULE_SETUP
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 112 "thinkjettopbm.l"
+#line 114 "thinkjettopbm.l"
 { /* Silently consume all other characters */ }
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 114 "thinkjettopbm.l"
+#line 116 "thinkjettopbm.l"
 ECHO;
 	YY_BREAK
 case YY_STATE_EOF(INITIAL):
@@ -1642,7 +1644,7 @@ int main()
 	return 0;
 	}
 #endif
-#line 114 "thinkjettopbm.l"
+#line 116 "thinkjettopbm.l"
 
 
 /*

@@ -46,7 +46,7 @@ int main( argc, argv )
     pixval           maxval;
     struct mediasize medias;
     char             media[16];
-    char *usage = "[-sharpness <1-4>] [-enlarge <1-3>] [-media <a,a4,as,a4s>] [-copy <1-9>] [-tiny] [-dpi300] [ppmfile]";
+    const char * const usage = "[-sharpness <1-4>] [-enlarge <1-3>] [-media <a,a4,as,a4s>] [-copy <1-9>] [-tiny] [-dpi300] [ppmfile]";
 
     ppm_init(&argc, argv);
 

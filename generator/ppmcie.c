@@ -41,7 +41,7 @@
    point. */
 
 struct colourSystem {
-    char *name;                       /* Colour system name */
+    const char *name;                       /* Colour system name */
     double xRed, yRed,                /* Red primary illuminant */
            xGreen, yGreen,            /* Green primary illuminant */
            xBlue, yBlue,              /* Blue primary illuminant */
@@ -299,9 +299,12 @@ static void xy_to_upvp(xc, yc, up, vp)
     which   sums  to  the  desired  chromaticity.   If  the  requested
     chromaticity falls outside the  Maxwell  triangle  (colour  gamut)
     formed  by the three primaries, one of the r, g, or b weights will
-    be negative.  Use inside_gamut() to test for a  valid  colour  and
-    constrain_rgb()  to  desaturate  an  outside-gamut  colour  to the
-    closest representation within the available gamut. */
+    be negative.  
+
+    Caller can use constrain_rgb() to desaturate an outside-gamut
+    colour to the closest representation within the available
+    gamut. 
+*/
 
 static void xyz_to_rgb(cs, xc, yc, zc, r, g, b)
   const struct colourSystem *cs;
@@ -341,18 +344,6 @@ static void xyz_to_rgb(cs, xc, yc, zc, r, g, b)
     *b = bx*xc + by*yc + bz*zc;
 }
 
-/*                           INSIDE_GAMUT
-
-    Test whether a requested colour is  within  the  gamut  achievable
-    with  the  primaries  of  the current colour system.  This amounts
-    simply  to  testing  whether   all   the   primary   weights   are
-    non-negative. */
-
-static int inside_gamut(r, g, b)
-  double r, g, b;
-{
-    return r >= 0 && g >= 0 && b >= 0;
-}
 
 /*                          CONSTRAIN-RGB
 
@@ -375,7 +366,7 @@ static int constrain_rgb(r, g, b)
 
     /* Add just enough white to make r, g, b all positive. */
     if (w > 0) {
-	*r += w;  *g += w; *b += w;
+        *r += w;  *g += w; *b += w;
 
         return 1;                     /* Colour modified to fit RGB gamut */
     }
@@ -433,7 +424,7 @@ int main(argc, argv)
   char *argv[];
 {
     int argn, x, y;
-    char *usage = "[-[no]black] [-[no]wpoint] [-[no]label] [-no[axes]] [-full]\n\
+    const char * const usage = "[-[no]black] [-[no]wpoint] [-[no]label] [-no[axes]] [-full]\n\
                  [-xy|-upvp] [-rec709|-ntsc|-ebu|-smpte|-hdtv|-cie]\n\
                  [-red <x> <y>] [-green <x> <y>] [-blue <x> <y>]\n\
                  [-white <x> <y>] [-gamma <g>]\n\
@@ -663,19 +654,19 @@ int main(argc, argv)
 		    cz = 1.0 - (cx + cy);
 		}
 
-                xyz_to_rgb(cs, cx, cy, cz, &jr, &jg, &jb);
+        xyz_to_rgb(cs, cx, cy, cz, &jr, &jg, &jb);
 
-                mx = Maxval;
-
-                /* Check whether the requested colour  is  within  the
-                   gamut  achievable with the given colour system.  If
-                   not, draw it in a reduced  intensity,  interpolated
-                   by desaturation to the closest within-gamut colour. */
-
-                if (constrain_rgb(&jr, &jg, &jb)) {
-                    mx = fullChart ? Maxval :
-                                     ((Maxval + 1) * 3) / 4;
-                }
+        mx = Maxval;
+        
+        /* Check whether the requested colour  is  within  the
+           gamut  achievable with the given colour system.  If
+           not, draw it in a reduced  intensity,  interpolated
+           by desaturation to the closest within-gamut colour. */
+        
+        if (constrain_rgb(&jr, &jg, &jb)) {
+            mx = fullChart ? Maxval :
+                ((Maxval + 1) * 3) / 4;
+        }
 		/* Scale to max(rgb) = 1. */
 		jmax = MAX(jr, MAX(jg, jb));
                 if (jmax > 0) {

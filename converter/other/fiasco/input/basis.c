@@ -35,8 +35,8 @@ typedef struct basis_values
 
 typedef struct
 {
-   char *filename;
-   void (*function)(basis_values_t *bv);
+    const char *filename;
+    void (*function)(basis_values_t *bv);
 } basis_file_t;
 
 /*****************************************************************************
@@ -48,9 +48,11 @@ typedef struct
 static void
 small_init (basis_values_t *bv);
 
-static const basis_file_t basis_files[] = { {"small.fco", small_init},
-					    {"small.wfa", small_init},
-					    {NULL, NULL} };
+static basis_file_t const basis_files[] = { 
+    {"small.fco", small_init},
+    {"small.wfa", small_init},
+    {NULL, NULL} 
+};
 
 /*****************************************************************************
 

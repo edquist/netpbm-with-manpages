@@ -32,9 +32,9 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filename;
+    const char *input_filename;
     unsigned int headerdump;
-    char *alpha_filename;
+    const char *alpha_filename;
     unsigned int alpha_stdout;
 } cmdline;
 

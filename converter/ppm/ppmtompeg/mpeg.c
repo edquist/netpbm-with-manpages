@@ -780,9 +780,7 @@ IncrementTCTime()
  *
  *===========================================================================*/
 void
-SetStatFileName(fileName)
-    char *fileName;
-{
+SetStatFileName(const char * const fileName) {
     strcpy(statFileName, fileName);
 }
 

@@ -49,8 +49,8 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *inputFilespec;  /* Filespec of input file */
-    char *mapFilespec;    /* Filespec of colormap file; NULL if none */
+    const char *inputFilespec;  /* Filespec of input file */
+    const char *mapFilespec;    /* Filespec of colormap file; NULL if none */
     unsigned int newcolors;   
         /* Number of colors argument; meaningless if mapFilespec non-null */
     unsigned int floyd;   /* Boolean: -floyd/-fs option */

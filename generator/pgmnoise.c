@@ -25,7 +25,7 @@ char *argv[];
 {
 	int argn, rows, cols, i, j;
 	gray *destrow;
-	char *usage = "width height\n        width and height are picture dimensions in pixels\n";
+	const char * const usage = "width height\n        width and height are picture dimensions in pixels\n";
 	time_t timenow;
 
 	/* parse in 'default' parameters */

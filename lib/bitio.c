@@ -65,7 +65,7 @@ struct bitstream
  */
 
 struct bitstream *
-pm_bitinit(FILE * const f, char * const mode) {
+pm_bitinit(FILE * const f, const char * const mode) {
 
     struct bitstream * ans;
 

@@ -28,7 +28,7 @@ main( argc, argv )
     FILE* ifp;
     int argn, expand, wcount;
     register int row, col;
-    char* usage = "[-expand] [pbmfile]";
+    const char* const usage = "[-expand] [pbmfile]";
 
 
     pbm_init( &argc, argv );

@@ -53,8 +53,10 @@ if ( stepSize == 2 ) { \
 
     void    SetPSearchAlg _ANSI_ARGS_((char *alg));
 void    SetBSearchAlg _ANSI_ARGS_((char *alg));
-char    *BSearchName _ANSI_ARGS_((void));
-char    *PSearchName _ANSI_ARGS_((void));
+const char *
+BSearchName(void);
+const char *
+PSearchName(void);
 int PLogarithmicSearch _ANSI_ARGS_((LumBlock currentBlock,
                                     MpegFrame *prev,
                                     int by, int bx,

@@ -23,7 +23,7 @@ char *argv[];
     int argn, rows, cols, format, row;
     int i, *hist, *rcount, count, size;
     register int col;
-    char *usage = "[pgmfile]";
+    const char * const usage = "[pgmfile]";
 
 
     pgm_init( &argc, argv );

@@ -51,12 +51,12 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 6
+NETPBM_MINOR_RELEASE = 7
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
-NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
+  NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
 else
-NETPBMLIBFNAME = $(NETPBMSHLIBPREFIX)netpbm$(DLLVER).$(NETPBMLIBSUFFIX)
+  NETPBMLIBFNAME = $(NETPBMSHLIBPREFIX)netpbm$(DLLVER).$(NETPBMLIBSUFFIX)
 endif
 NETPBMLIB = $(BUILDDIR)/lib/$(NETPBMLIBFNAME)
 
@@ -118,11 +118,6 @@ $(OBJECTS): %.o: %.c $(HEADERLINKS)
 # libopt is a utility program used in the make file below.
 LIBOPT = $(BUILDDIR)/buildtools/libopt
 
-LIBOPTOPT = 
-ifeq ($(NEED_RUNTIME_PATH),Y)
-  LIBOPTOPT += -runtime
-endif
-
 ifneq ($(OMIT_BUILDTOOL_RULE),1)
 $(LIBOPT): $(BUILDDIR)/buildtools
 	$(MAKE) -C $(dir $@) -f $(SRCDIR)/buildtools/Makefile \
@@ -141,18 +136,28 @@ $(BUNDLED_URTLIB): $(BUILDDIR)/urt
 	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
 endif
 
+ifneq ($(NETPBMLIB_RUNTIME_PATH)x,x)
+  ifeq ($(LINKERISGCC),Y)
+    RPATH = -Wl,--rpath,$(NETPBMLIB_RUNTIME_PATH)
+  else
+    RPATH = -R$(NETPBMLIB_RUNTIME_PATH)
+  endif
+else
+  RPATH =
+endif
+
 # Rules for conventional single-object file executables
 $(PORTBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
-	$(LD) -o $@ $@.o `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB)` \
-	  $(LDFLAGS) $(CADD)
+	$(LD) -o $@ $@.o `$(LIBOPT) $(NETPBMLIB)` \
+	  $(LDFLAGS) $(RPATH) $(CADD)
 
 MATHLIB ?= -lm
 # Same as above, but needing math functions
 $(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
-	$(LD) -o $@ $@.o $(MATHLIB) `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB)` \
-	  $(LDFLAGS) $(CADD)
+	$(LD) -o $@ $@.o $(MATHLIB) `$(LIBOPT) $(NETPBMLIB)` \
+	  $(LDFLAGS) $(RPATH) $(CADD)
 
 
 # MERGE STUFF

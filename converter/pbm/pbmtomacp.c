@@ -37,7 +37,7 @@ char *argv[];
   int left,bottom,right,top;
   int lflg, rflg, tflg, bflg;
   char name[100];
-  char *usage = "[-l left] [-r right] [-b bottom] [-t top] [pbmfile]";
+  const char * const usage = "[-l left] [-r right] [-b bottom] [-t top] [pbmfile]";
 
 
   pbm_init( &argc, argv );

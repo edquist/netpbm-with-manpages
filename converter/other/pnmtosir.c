@@ -16,19 +16,16 @@
 
 #define MAXCOLORS 256
 
-int main( argc, argv )
-int argc;
-char* argv[];
-{
+int main(int argc, char * argv[]) {
     FILE* ifp;
     xel** xels;
     register xel* xP;
-    char* dumpname;
+    const char* dumpname;
     int rows, cols, format, row, col;
     int m, n;
     int grayscale;
     xelval maxval;
-    char* usage = "[pnmfile]";
+    const char* const usage = "[pnmfile]";
     unsigned char ub;
     unsigned short Header[16];
     unsigned short LutHeader[16];
@@ -37,17 +34,17 @@ char* argv[];
     pnm_init( &argc, argv );
 
     if ( argc > 2 )
-	pm_usage( usage );
+        pm_usage( usage );
 
     if ( argc == 2 )
 	{
-	dumpname = argv[1];
-	ifp = pm_openr( argv[1] );
+        dumpname = argv[1];
+        ifp = pm_openr( argv[1] );
 	}
     else
 	{
-	dumpname = "Standard Input";
-	ifp = stdin;
+        dumpname = "Standard Input";
+        ifp = stdin;
 	}
     
     xels = pnm_readpnm( ifp, &cols, &rows, &maxval, &format );
@@ -57,19 +54,19 @@ char* argv[];
     switch ( PNM_FORMAT_TYPE(format) )
 	{
 	case PPM_TYPE:
-	grayscale = 0;
-	pm_message( "Writing a 24-bit SIR format (MGI TYPE 11)" );
-	break;
+        grayscale = 0;
+        pm_message( "Writing a 24-bit SIR format (MGI TYPE 11)" );
+        break;
 
-        case PGM_TYPE:
+    case PGM_TYPE:
         grayscale = 1;
         pm_message( "Writing a grayscale SIR format (MGI TYPE 17)" );
         break;
 
 	default:
-	grayscale = 1;
+        grayscale = 1;
         pm_message( "Writing a monochrome SIR format (MGI TYPE 17)" );
-	break;
+        break;
 	}
 
     /* Set up the header. */
@@ -78,7 +75,7 @@ char* argv[];
     if (grayscale)
         Header[2] = 17;
     else
-	Header[2] = 11;
+        Header[2] = 11;
     Header[3] = cols;
     Header[4] = rows;
     Header[5] = 0;
@@ -113,37 +110,38 @@ char* argv[];
     {
 	case PPM_TYPE:
 	    for ( row = 0; row < rows; ++row )
-		for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
-		{
-		    ub = (char) ( PPM_GETR( *xP ) * ( 255 / maxval ) ); 
-		    fputc( ub, stdout );
-		}
-            for ( row = 0; row < rows; ++row )
-                for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
-                {  
-                    ub = (char) ( PPM_GETG( *xP ) * ( 255 / maxval ) );
-                    fputc( ub, stdout );
-                }
-            for ( row = 0; row < rows; ++row )
-                for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
-                {  
-                    ub = (char) ( PPM_GETB( *xP ) * ( 255 / maxval ) );
-                    fputc( ub, stdout );
-                }
+            for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
+            {
+                ub = (char) ( PPM_GETR( *xP ) * ( 255 / maxval ) ); 
+                fputc( ub, stdout );
+            }
+        for ( row = 0; row < rows; ++row )
+            for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
+            {  
+                ub = (char) ( PPM_GETG( *xP ) * ( 255 / maxval ) );
+                fputc( ub, stdout );
+            }
+        for ( row = 0; row < rows; ++row )
+            for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
+            {  
+                ub = (char) ( PPM_GETB( *xP ) * ( 255 / maxval ) );
+                fputc( ub, stdout );
+            }
 	    break;
 
-        default:
-            for ( row = 0; row < rows; ++row )
-                for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
-                {
-		    register unsigned long val;
+    default:
+        for ( row = 0; row < rows; ++row )
+            for ( col = 0, xP = xels[row]; col < cols; ++col, ++xP )
+            {
+                register unsigned long val;
 
-		    val = PNM_GET1( *xP );
-                    ub = (char) ( val * ( 255 / maxval ) );
-                    fputc( ub, stdout );
-                }
-            break;
+                val = PNM_GET1( *xP );
+                ub = (char) ( val * ( 255 / maxval ) );
+                fputc( ub, stdout );
+            }
+        break;
     }
 
     exit( 0 );
 }
+

@@ -546,7 +546,7 @@ int main(argc, argv)
   char *argv[];
 {
     int argn;
-    char *usage = "[-verbose] [-info] [-adjust] [-scale <s>]\n\
+    const char * const usage = "[-verbose] [-info] [-adjust] [-scale <s>]\n\
                  [-dir] [-lib|-Lib <name>]\n\
                  [-xsize|-width <x>] [-ysize|-height <y>] [sldfile]";
     int scalespec = FALSE, widspec = FALSE, hgtspec = FALSE, dironly = FALSE,

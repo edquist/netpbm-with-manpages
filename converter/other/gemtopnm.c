@@ -66,7 +66,7 @@ main(argc, argv)
 	bit	*bitrow[4];
       /* One row of input, one or four planes.  (If one, only [0] is defined)*/
     xel * xelrow;  /* One row of output */
-	char *usage = "[-debug] [gem IMG file]";
+	const char * const usage = "[-debug] [gem IMG file]";
 	int argn;
 
 /* Support multiple planes by maintaining a separate row of bits for each

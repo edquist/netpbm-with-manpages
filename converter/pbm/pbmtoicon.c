@@ -108,7 +108,7 @@ putrest( )
 static void
 putitem( )
     {
-    char* hexits = "0123456789abcdef";
+    const char* hexits = "0123456789abcdef";
 
     if ( firstitem )
 	firstitem = 0;

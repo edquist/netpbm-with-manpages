@@ -25,7 +25,7 @@ char *argv[];
 	pixval maxval;
 	double dimfactor;
 	long longfactor;
-	char *usage = "dimfactor [ppmfile]\n        dimfactor: 0.0 = total blackness, 1.0 = original picture\n";
+	const char * const usage = "dimfactor [ppmfile]\n        dimfactor: 0.0 = total blackness, 1.0 = original picture\n";
 
 	/* parse in 'default' parameters */
 	ppm_init(&argc, argv);

@@ -174,7 +174,7 @@ char *argv[];
 	pm_message("computing colormap..." );
 	chv = ppm_computecolorhist(pixels, cols, rows, MAXCOLORS, &colors);
 	if (chv == (colorhist_vector) 0)
-		pm_error("too many colors - try doing a 'ppmquant %d'", MAXCOLORS);
+		pm_error("too many colors - try doing a 'pnmquant %d'", MAXCOLORS);
 	pm_message("%d colors found", colors );
 
 	/* Make a hash table for fast color lookup. */

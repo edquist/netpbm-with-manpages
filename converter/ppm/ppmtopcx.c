@@ -38,7 +38,7 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *inputFilespec;  /* '-' if stdin */
+    const char *inputFilespec;  /* '-' if stdin */
     unsigned int truecolor;   /* -24bit option */
     unsigned int packed;
     unsigned int verbose;
@@ -392,7 +392,7 @@ main(int argc, char *argv[]) {
         if (chv == NULL) {
             pm_message("too many colors - writing a 24bit PCX file");
             pm_message("if you want a non-24bit file, "
-                       " a \'ppmquant %d\'", MAXCOLORS);
+                       " a \'pnmquant %d\'", MAXCOLORS);
             truecolor = TRUE;
         } else {
             truecolor = FALSE;

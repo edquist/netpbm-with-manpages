@@ -142,11 +142,298 @@ int mult_seq_headers = 0;  /* 0 for none, N for header/N GOPs */
 /*===============================*
  * INTERNAL PROCEDURE prototypes *
  *===============================*/
-static void	ReadInputFileNames _ANSI_ARGS_((FILE *fpointer,
-						char *endInput));
 static void	ReadMachineNames _ANSI_ARGS_((FILE *fpointer));
 static int	GetAspectRatio _ANSI_ARGS_((char *p));
 static int	GetFrameRate _ANSI_ARGS_((char *p));
+
+/*===========================================================================*
+ *
+ * ReadInputFileNames
+ *
+ *	read a list of input file names
+ *
+ * RETURNS:	nothing
+ *
+ * SIDE EFFECTS:    info stored for retrieval using GetNthInputFileName
+ *
+ *===========================================================================*/
+static void
+ReadInputFileNames(FILE * const fpointer, const char * const endInput) {
+  char      input[256];
+  char      left[256], right[256];
+  char      *globPtr, *charPtr;
+  char      leftNumText[256], rightNumText[256];
+  char      skipNumText[256];
+  int	    leftNum, rightNum;
+  int	    skipNum;
+  boolean   padding;
+  int	    numPadding = 0;
+  int	    length;
+  char      full_path[MAXPATHLEN + 256];
+  FILE      *jmovie;
+
+  inputFileEntries = (InputFileEntry **) malloc(INPUT_ENTRY_BLOCK_SIZE*
+						sizeof(InputFileEntry *));
+  maxInputFileEntries = INPUT_ENTRY_BLOCK_SIZE;
+
+  length = strlen(endInput);
+
+  /* read input files up until endInput */
+  while ( (fgets(input, 256, fpointer) != NULL) &&
+	 (strncmp(input, endInput, length) != 0) ) {
+
+    /* if input is coming in via standard input, keep on looping till the 
+     * endInput string is reached so that the program points to the right 
+     * place on exit.
+     */
+    if ( stdinUsed ) {
+      continue;
+    }
+            
+    /* ignore comments and newlines */
+    if ( (input[0] == '#') || (input[0] == '\n') ) { 
+      continue;
+    }
+
+    if (input[0] == '`' ) {	/* Recurse for commands */
+      FILE *fp;
+      char cmd[300], *start, *end, tmp[300], cdcmd[110];
+
+      start = &input[1];
+      end = &input[strlen(input)-1];
+
+      while (*end != '`') {
+        end--;
+      }
+
+      end--;
+
+      if (optionSeen[OPTION_INPUT_DIR] == TRUE) {
+        sprintf(cdcmd,"cd %s;",currentPath);
+      } else {
+        strcpy(cdcmd,"");
+      }
+      strncpy(tmp,start,end-start+1);
+      sprintf(cmd,"(%s %s)", cdcmd, tmp);
+
+      fp = popen(cmd,"r");
+      if (fp == NULL) {
+        fprintf(stderr,
+                "Command failed! Could not open piped command:\n%s\n",cmd);
+        continue;
+      }
+      ReadInputFileNames(fp,"HOPE-THIS_ISNT_A_FILENAME.xyz5555");
+      continue;
+    }
+
+
+    /* get rid of trailing whitespace including newline */
+    while (isspace(input[strlen(input)-1])) {
+      input[strlen(input)-1] = '\0';
+    }
+
+    if ( numInputFileEntries == maxInputFileEntries ) {	/* more space! */
+      maxInputFileEntries += INPUT_ENTRY_BLOCK_SIZE;
+      inputFileEntries = (InputFileEntry **) realloc(inputFileEntries,
+						     maxInputFileEntries*
+						     sizeof(InputFileEntry *));
+    }
+
+    inputFileEntries[numInputFileEntries] = (InputFileEntry *)
+      malloc(sizeof(InputFileEntry));
+
+    if ( input[strlen(input)-1] == ']' ) {
+      inputFileEntries[numInputFileEntries]->glob = TRUE;
+      inputFileEntries[numInputFileEntries]->repeat = FALSE;
+
+      /* star expand */
+
+      globPtr = input;
+      charPtr = left;
+      /* copy left of '*' */
+      while ( (*globPtr != '\0') && (*globPtr != '*') ) {
+        *charPtr = *globPtr;
+        charPtr++;
+        globPtr++;
+      }
+      *charPtr = '\0';
+
+      if (*globPtr == '\0') {
+	fprintf(stderr, "WARNING: expanding non-star regular expression\n");
+	inputFileEntries[numInputFileEntries]->repeat = TRUE;
+	globPtr = input;
+	charPtr = left;
+	/* recopy left of whitespace */
+	while ( (*globPtr != '\0') && (*globPtr != '*') && 
+	        (*globPtr != ' ')  && (*globPtr != '\t')) {
+	  *charPtr = *globPtr;
+	  charPtr++;
+	  globPtr++;
+	}
+	*charPtr = '\0';
+	*right = '\0';
+      } else {
+
+	globPtr++;
+	charPtr = right;
+	/* copy right of '*' */
+	while ( (*globPtr != '\0') && (*globPtr != ' ') &&
+	       (*globPtr != '\t') ) {
+	  *charPtr = *globPtr;
+	  charPtr++;
+	  globPtr++;
+	}
+	*charPtr = '\0';
+      }
+      
+      globPtr = SkipSpacesTabs(globPtr);
+
+      if ( *globPtr != '[' ) {
+        fprintf(stderr, 
+                "ERROR:  Invalid input file expansion expression (no '[')\n");
+        exit(1);
+      }
+
+      globPtr++;
+      charPtr = leftNumText;
+      /* copy left number */
+      while ( isdigit(*globPtr) ) {
+        *charPtr = *globPtr;
+        charPtr++;
+        globPtr++;
+      }
+      *charPtr = '\0';
+
+      if ( *globPtr != '-' ) {
+        fprintf(stderr, 
+                "ERROR:  Invalid input file expansion expression (no '-')\n");
+        exit(1);
+      }
+
+      globPtr++;
+      charPtr = rightNumText;
+      /* copy right number */
+      while ( isdigit(*globPtr) ) {
+        *charPtr = *globPtr;
+        charPtr++;
+        globPtr++;
+      }
+      *charPtr = '\0';
+      if ( atoi(rightNumText) < atoi(leftNumText) ) {
+        fprintf(stderr, 
+                "ERROR:  Beginning of input range is higher than end.\n");
+        exit(1);
+      }
+
+
+      if ( *globPtr != ']' ) {
+        if ( *globPtr != '+' ) {
+          fprintf(stderr, 
+                  "ERROR:  Invalid input file expansion expression (no ']')\n");
+          exit(1);
+        }
+
+        globPtr++;
+        charPtr = skipNumText;
+        /* copy skip number */
+        while ( isdigit(*globPtr) ) {
+          *charPtr = *globPtr;
+          charPtr++;
+          globPtr++;
+        }
+        *charPtr = '\0';
+
+        if ( *globPtr != ']' ) {
+          fprintf(stderr, 
+                  "ERROR:  Invalid input file expansion expression "
+                  "(no ']')\n");
+          exit(1);
+        }
+
+        skipNum = atoi(skipNumText);
+      } else {
+        skipNum = 1;
+      }
+
+      leftNum = atoi(leftNumText);
+      rightNum = atoi(rightNumText);
+
+      if ( (leftNumText[0] == '0') && (leftNumText[1] != '\0') ) {
+        padding = TRUE;
+        numPadding = strlen(leftNumText);
+      } else {
+        padding = FALSE;
+      }
+
+      inputFileEntries[numInputFileEntries]->startID = leftNum;
+      inputFileEntries[numInputFileEntries]->endID = rightNum;
+      inputFileEntries[numInputFileEntries]->skip = skipNum;
+      inputFileEntries[numInputFileEntries]->numFiles = 
+          (rightNum-leftNum+1)/skipNum;
+      strcpy(inputFileEntries[numInputFileEntries]->left, left);
+      strcpy(inputFileEntries[numInputFileEntries]->right, right);
+      if ( padding ) {
+        inputFileEntries[numInputFileEntries]->numPadding = numPadding;
+      } else {
+        inputFileEntries[numInputFileEntries]->numPadding = -1;
+      }
+    } else {
+      strcpy(inputFileEntries[numInputFileEntries]->left, input);
+      if (baseFormat == JMOVIE_FILE_TYPE) {
+        inputFileEntries[numInputFileEntries]->glob = TRUE;
+        full_path[0] = '\0';
+        strcpy(full_path, currentPath);
+    
+        if (! stdinUsed) {
+          strcat(full_path, "/");
+          strcat(full_path, input);
+          jmovie = fopen(input, "rb"); 
+
+          if (jmovie == NULL) {
+            perror (input); 
+            exit (1);
+          }
+
+          fseek (jmovie, (8*sizeof(char)), 0);
+          fseek (jmovie, (2*sizeof(int)), 1);
+
+          if (fread (&(inputFileEntries[numInputFileEntries]->numFiles),
+                     sizeof(int), 1, jmovie) != 1) {
+            perror ("Error in reading number of frames in JMOVIE");
+            exit(1);
+          }
+          fclose (jmovie);
+        }  
+
+        strcpy(inputFileEntries[numInputFileEntries]->right,".jpg");
+        inputFileEntries[numInputFileEntries]->numPadding = -1;
+        inputFileEntries[numInputFileEntries]->startID = 1;
+        inputFileEntries[numInputFileEntries]->endID = 
+            (inputFileEntries[numInputFileEntries]->numFiles-1);
+        inputFileEntries[numInputFileEntries]->skip = 1;
+        if (! realQuiet) {
+          fprintf (stdout, 
+                   "Encoding all %d frames from JMOVIE.\n", 
+                   inputFileEntries[numInputFileEntries]->endID);
+        }
+      } else {
+        inputFileEntries[numInputFileEntries]->glob = FALSE;
+        inputFileEntries[numInputFileEntries]->numFiles = 1;
+        /* fixes a bug from version 1.3: */
+        inputFileEntries[numInputFileEntries]->numPadding = 0;
+        /* fixes a bug from version 1.4 */
+        strcpy(inputFileEntries[numInputFileEntries]->right,"\0");
+        inputFileEntries[numInputFileEntries]->startID = 0;
+        inputFileEntries[numInputFileEntries]->endID = 0;
+        inputFileEntries[numInputFileEntries]->skip = 0;
+      }
+    }
+
+    numInputFiles += inputFileEntries[numInputFileEntries]->numFiles;
+    numInputFileEntries++;
+  }
+}
+
 
 /*=====================*
  * EXPORTED PROCEDURES *
@@ -177,10 +464,11 @@ int function;
   char    input[256];
   char    *charPtr;
   boolean yuvUsed = FALSE;
-  static char *optionText[LAST_OPTION+1] = { "GOP_SIZE", "PATTERN", "PIXEL", "PQSCALE",
-                                             "OUTPUT", "RANGE", "PSEARCH_ALG", "IQSCALE", "INPUT_DIR",
-                                             "INPUT_CONVERT", "INPUT", "BQSCALE", "BASE_FILE_FORMAT",
-                                             "SLICES_PER_FRAME", "BSEARCH_ALG", "REFERENCE_FRAME"};
+  static const char * const optionText[LAST_OPTION+1] = { 
+      "GOP_SIZE", "PATTERN", "PIXEL", "PQSCALE",
+      "OUTPUT", "RANGE", "PSEARCH_ALG", "IQSCALE", "INPUT_DIR",
+      "INPUT_CONVERT", "INPUT", "BQSCALE", "BASE_FILE_FORMAT",
+      "SLICES_PER_FRAME", "BSEARCH_ALG", "REFERENCE_FRAME"};
   register int index;
   register int row, col;
 
@@ -792,287 +1080,6 @@ FILE *fpointer;
     }
 
     numMachines++;
-  }
-}
-
-
-/*===========================================================================*
- *
- * ReadInputFileNames
- *
- *	read a list of input file names
- *
- * RETURNS:	nothing
- *
- * SIDE EFFECTS:    info stored for retrieval using GetNthInputFileName
- *
- *===========================================================================*/
-static void
-  ReadInputFileNames(fpointer, endInput)
-FILE *fpointer;
-char *endInput;
-{
-  char      input[256];
-  char      left[256], right[256];
-  char      *globPtr, *charPtr;
-  char      leftNumText[256], rightNumText[256];
-  char      skipNumText[256];
-  int	    leftNum, rightNum;
-  int	    skipNum;
-  boolean   padding;
-  int	    numPadding = 0;
-  int	    length;
-  char      full_path[MAXPATHLEN + 256];
-  FILE      *jmovie;
-
-  inputFileEntries = (InputFileEntry **) malloc(INPUT_ENTRY_BLOCK_SIZE*
-						sizeof(InputFileEntry *));
-  maxInputFileEntries = INPUT_ENTRY_BLOCK_SIZE;
-
-  length = strlen(endInput);
-
-  /* read input files up until endInput */
-  while ( (fgets(input, 256, fpointer) != NULL) &&
-	 (strncmp(input, endInput, length) != 0) ) {
-
-    /* if input is coming in via standard input, keep on looping till the 
-     * endInput string is reached so that the program points to the right 
-     * place on exit.
-     */
-    if ( stdinUsed ) {
-      continue;
-    }
-            
-    /* ignore comments and newlines */
-    if ( (input[0] == '#') || (input[0] == '\n') ) { 
-      continue;
-    }
-
-    if (input[0] == '`' ) {	/* Recurse for commands */
-      FILE *fp;
-      char cmd[300], *start, *end, tmp[300], cdcmd[110];
-
-      start = &input[1];
-      end = &input[strlen(input)-1];
-
-      while (*end != '`') {
-        end--;
-      }
-
-      end--;
-
-      if (optionSeen[OPTION_INPUT_DIR] == TRUE) {
-        sprintf(cdcmd,"cd %s;",currentPath);
-      } else {
-        strcpy(cdcmd,"");
-      }
-      strncpy(tmp,start,end-start+1);
-      sprintf(cmd,"(%s %s)", cdcmd, tmp);
-
-      fp = popen(cmd,"r");
-      if (fp == NULL) {
-        fprintf(stderr,"Command failed! Could not open piped command:\n%s\n",cmd);
-        continue;
-      }
-      ReadInputFileNames(fp,"HOPE-THIS_ISNT_A_FILENAME.xyz5555");
-      continue;
-    }
-
-
-    /* get rid of trailing whitespace including newline */
-    while (isspace(input[strlen(input)-1])) {
-      input[strlen(input)-1] = '\0';
-    }
-
-    if ( numInputFileEntries == maxInputFileEntries ) {	/* more space! */
-      maxInputFileEntries += INPUT_ENTRY_BLOCK_SIZE;
-      inputFileEntries = (InputFileEntry **) realloc(inputFileEntries,
-						     maxInputFileEntries*
-						     sizeof(InputFileEntry *));
-    }
-
-    inputFileEntries[numInputFileEntries] = (InputFileEntry *)
-      malloc(sizeof(InputFileEntry));
-
-    if ( input[strlen(input)-1] == ']' ) {
-      inputFileEntries[numInputFileEntries]->glob = TRUE;
-      inputFileEntries[numInputFileEntries]->repeat = FALSE;
-
-      /* star expand */
-
-      globPtr = input;
-      charPtr = left;
-      /* copy left of '*' */
-      while ( (*globPtr != '\0') && (*globPtr != '*') ) {
-        *charPtr = *globPtr;
-        charPtr++;
-        globPtr++;
-      }
-      *charPtr = '\0';
-
-      if (*globPtr == '\0') {
-	fprintf(stderr, "WARNING: expanding non-star regular expression\n");
-	inputFileEntries[numInputFileEntries]->repeat = TRUE;
-	globPtr = input;
-	charPtr = left;
-	/* recopy left of whitespace */
-	while ( (*globPtr != '\0') && (*globPtr != '*') && 
-	        (*globPtr != ' ')  && (*globPtr != '\t')) {
-	  *charPtr = *globPtr;
-	  charPtr++;
-	  globPtr++;
-	}
-	*charPtr = '\0';
-	*right = '\0';
-      } else {
-
-	globPtr++;
-	charPtr = right;
-	/* copy right of '*' */
-	while ( (*globPtr != '\0') && (*globPtr != ' ') &&
-	       (*globPtr != '\t') ) {
-	  *charPtr = *globPtr;
-	  charPtr++;
-	  globPtr++;
-	}
-	*charPtr = '\0';
-      }
-      
-      globPtr = SkipSpacesTabs(globPtr);
-
-      if ( *globPtr != '[' ) {
-        fprintf(stderr, "ERROR:  Invalid input file expansion expression (no '[')\n");
-        exit(1);
-      }
-
-      globPtr++;
-      charPtr = leftNumText;
-      /* copy left number */
-      while ( isdigit(*globPtr) ) {
-        *charPtr = *globPtr;
-        charPtr++;
-        globPtr++;
-      }
-      *charPtr = '\0';
-
-      if ( *globPtr != '-' ) {
-        fprintf(stderr, "ERROR:  Invalid input file expansion expression (no '-')\n");
-        exit(1);
-      }
-
-      globPtr++;
-      charPtr = rightNumText;
-      /* copy right number */
-      while ( isdigit(*globPtr) ) {
-        *charPtr = *globPtr;
-        charPtr++;
-        globPtr++;
-      }
-      *charPtr = '\0';
-      if ( atoi(rightNumText) < atoi(leftNumText) ) {
-        fprintf(stderr, "ERROR:  Beginning of input range is higher than end.\n");
-        exit(1);
-      }
-
-
-      if ( *globPtr != ']' ) {
-        if ( *globPtr != '+' ) {
-          fprintf(stderr, "ERROR:  Invalid input file expansion expression (no ']')\n");
-          exit(1);
-        }
-
-        globPtr++;
-        charPtr = skipNumText;
-        /* copy skip number */
-        while ( isdigit(*globPtr) ) {
-          *charPtr = *globPtr;
-          charPtr++;
-          globPtr++;
-        }
-        *charPtr = '\0';
-
-        if ( *globPtr != ']' ) {
-          fprintf(stderr, "ERROR:  Invalid input file expansion expression (no ']')\n");
-          exit(1);
-        }
-
-        skipNum = atoi(skipNumText);
-      } else {
-        skipNum = 1;
-      }
-
-      leftNum = atoi(leftNumText);
-      rightNum = atoi(rightNumText);
-
-      if ( (leftNumText[0] == '0') && (leftNumText[1] != '\0') ) {
-        padding = TRUE;
-        numPadding = strlen(leftNumText);
-      } else {
-        padding = FALSE;
-      }
-
-      inputFileEntries[numInputFileEntries]->startID = leftNum;
-      inputFileEntries[numInputFileEntries]->endID = rightNum;
-      inputFileEntries[numInputFileEntries]->skip = skipNum;
-      inputFileEntries[numInputFileEntries]->numFiles = (rightNum-leftNum+1)/skipNum;
-      strcpy(inputFileEntries[numInputFileEntries]->left, left);
-      strcpy(inputFileEntries[numInputFileEntries]->right, right);
-      if ( padding ) {
-        inputFileEntries[numInputFileEntries]->numPadding = numPadding;
-      } else {
-        inputFileEntries[numInputFileEntries]->numPadding = -1;
-      }
-    } else {
-      strcpy(inputFileEntries[numInputFileEntries]->left, input);
-      if (baseFormat == JMOVIE_FILE_TYPE) {
-        inputFileEntries[numInputFileEntries]->glob = TRUE;
-        full_path[0] = '\0';
-        strcpy(full_path, currentPath);
-    
-        if (! stdinUsed) {
-          strcat(full_path, "/");
-          strcat(full_path, input);
-          jmovie = fopen(input, "rb"); 
-
-          if (jmovie == NULL) {
-            perror (input); 
-            exit (1);
-          }
-
-          fseek (jmovie, (8*sizeof(char)), 0);
-          fseek (jmovie, (2*sizeof(int)), 1);
-
-          if (fread (&(inputFileEntries[numInputFileEntries]->numFiles),
-                     sizeof(int), 1, jmovie) != 1) {
-            perror ("Error in reading number of frames in JMOVIE");
-            exit(1);
-          }
-          fclose (jmovie);
-        }  
-
-        strcpy(inputFileEntries[numInputFileEntries]->right,".jpg");
-        inputFileEntries[numInputFileEntries]->numPadding = -1;
-        inputFileEntries[numInputFileEntries]->startID = 1;
-        inputFileEntries[numInputFileEntries]->endID = (inputFileEntries[numInputFileEntries]->numFiles-1);
-        inputFileEntries[numInputFileEntries]->skip = 1;
-        if (! realQuiet) {
-          fprintf (stdout, "Encoding all %d frames from JMOVIE.\n", inputFileEntries[numInputFileEntries]->endID);
-        }
-      } else {
-        inputFileEntries[numInputFileEntries]->glob = FALSE;
-        inputFileEntries[numInputFileEntries]->numFiles = 1;
-        /* fixes a bug from version 1.3: */
-        inputFileEntries[numInputFileEntries]->numPadding = 0;
-        /* fixes a bug from version 1.4 */
-        strcpy(inputFileEntries[numInputFileEntries]->right,"\0");
-        inputFileEntries[numInputFileEntries]->startID = 0;
-        inputFileEntries[numInputFileEntries]->endID = 0;
-        inputFileEntries[numInputFileEntries]->skip = 0;
-      }
-    }
-
-    numInputFiles += inputFileEntries[numInputFileEntries]->numFiles;
-    numInputFileEntries++;
   }
 }
 

@@ -24,9 +24,9 @@ static int      writeands = 0;
 static int      bestqual = 0;
 static int      multippm = 0;
 static int      file_offset = 0;    /* not actually used, but useful for debug */
-static char     er_read[] = "%s: read error";
-static char *   infname;
-static char *   outfname;
+static const char     er_read[] = "%s: read error";
+static const char *   infname;
+static const char *   outfname;
 static FILE *   ifp;
 
 static int 
@@ -573,7 +573,7 @@ int main (int argc, char *argv[]) {
 
     int argn;
     int startEntry, endEntry;
-    char * usage = "[-writeands] [-allicons|-bestqual] [-multippm] "
+    const char * const usage = "[-writeands] [-allicons|-bestqual] [-multippm] "
         "[-verbose] [iconfile] [ppmdestfile]";
     MS_Ico MSIconData;
     char * outputFileBase;

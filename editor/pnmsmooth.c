@@ -44,7 +44,7 @@ main( argc, argv )
     int cols, rows;
     int pid, status;
     int DUMPFLAG = FALSE;
-    char *usage = "[-size width height] [-dump dumpfile] [pnmfile]";
+    const char * const usage = "[-size width height] [-dump dumpfile] [pnmfile]";
 
     pnm_init( &argc, argv );
 

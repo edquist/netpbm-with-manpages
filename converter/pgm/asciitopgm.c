@@ -50,7 +50,7 @@ char *argv[];
     int divisor = 1;
     int warned = 0;
     int *obuf;
-    char *usage = "[-d <val>] height width [asciifile]";
+    const char * const usage = "[-d <val>] height width [asciifile]";
 
     pgm_init( &argc, argv );
 

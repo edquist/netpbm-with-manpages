@@ -30,7 +30,7 @@ char *argv[];
 	pixel *pP = NULL, *pP2 = NULL;
 	pixval maxval;
 	int shift, nowshift;
-	char *usage = "shift [ppmfile]\n        shift: maximum number of pixels to shift a line by\n";
+	const char * const usage = "shift [ppmfile]\n        shift: maximum number of pixels to shift a line by\n";
 
 	/* parse in 'default' parameters */
 	ppm_init(&argc, argv);

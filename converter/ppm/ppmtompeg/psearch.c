@@ -122,10 +122,9 @@ PMotionSearch(LumBlock currentBlock,
  *
  *===========================================================================*/
 void
-SetPixelSearch(searchType)
-    char *searchType;
-{
-    if ( (strcmp(searchType, "FULL") == 0 ) || ( strcmp(searchType, "WHOLE") == 0 )) {
+SetPixelSearch(const char * const searchType) {
+    if ( (strcmp(searchType, "FULL") == 0 ) || 
+         ( strcmp(searchType, "WHOLE") == 0 )) {
         pixelFullSearch = TRUE;
     } else if ( strcmp(searchType, "HALF") == 0 ) {
         pixelFullSearch = FALSE;
@@ -178,10 +177,10 @@ SetPSearchAlg(alg)
  * SIDE EFFECTS:    none
  *
  *===========================================================================*/
-char *
-PSearchName()
+const char *
+PSearchName(void)
 {
-    char *retval;
+    const char *retval;
 
     switch(psearchAlg) {
     case PSEARCH_EXHAUSTIVE:

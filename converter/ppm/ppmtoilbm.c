@@ -303,7 +303,7 @@ main(argc, argv)
     int colors = 0;
     pixval cmapmaxval;      /* maxval of colors in cmap */
     char *mapfile, *transpname;
-    char *usage =
+    const char * const usage =
 "[-ilbm|-rgb8|-rgbn]\
  [-ecs|-aga] [-ham6|-ham8] [-maxplanes|-mp <n>] [-fixplanes|-fp <n>]\
  [-normal|-hamif|-hamforce|-24if|-24force|-deepif|-deepforce|-dcif|-dcforce|-cmaponly]\
@@ -669,7 +669,7 @@ main(argc, argv)
             colormap = ppm_mapfiletocolorrow(ifp, MAXCOLORS, &colors, 
                                              &cmapmaxval);
             if( colormap == NULL )
-                pm_error("too many colors - try doing a 'ppmquant %d'", 
+                pm_error("too many colors - try doing a 'pnmquant %d'", 
                          MAXCOLORS);
             pm_message("%d colors found", colors);
             break;
@@ -693,18 +693,18 @@ main(argc, argv)
                     switch( ifmode ) {
                         case MODE_HAM:
                             pm_message("too many colors for %d planes - proceeding to write a HAM%d file", maxplanes, hamplanes);
-                            pm_message("if you want a non-HAM file, try doing a 'ppmquant %d'", MAXCOLORS);
+                            pm_message("if you want a non-HAM file, try doing a 'pnmquant %d'", MAXCOLORS);
                             break;
                         case MODE_DCOL:
                             pm_message("too many colors for %d planes - proceeding to write a %d:%d:%d direct color ILBM", maxplanes, dcol.r, dcol.g, dcol.b);
-                            pm_message("if you want a non-direct color file, try doing a 'ppmquant %d'", MAXCOLORS);
+                            pm_message("if you want a non-direct color file, try doing a 'pnmquant %d'", MAXCOLORS);
                             break;
                         case MODE_DEEP:
                             pm_message("too many colors for %d planes - proceeding to write a %d-bit \'deep\' ILBM", maxplanes, deepbits*3);
-                            pm_message("if you want a non-deep file, try doing a 'ppmquant %d'", MAXCOLORS);
+                            pm_message("if you want a non-deep file, try doing a 'pnmquant %d'", MAXCOLORS);
                             break;
                         default:
-                            pm_error("too many colors for %d planes - try doing a 'ppmquant %d'", maxplanes, MAXCOLORS);
+                            pm_error("too many colors for %d planes - try doing a 'pnmquant %d'", maxplanes, MAXCOLORS);
                             break;
                     }
                 }

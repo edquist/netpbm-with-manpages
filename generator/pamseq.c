@@ -16,7 +16,7 @@ struct cmdlineInfo {
     */
     unsigned int depth;
     sample maxval;
-    char * tupletype;
+    const char * tupletype;
 };
 
 

@@ -24,7 +24,7 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filespec;  /* Filespecs of input files */
+    const char *input_filespec;  /* Filespecs of input files */
     int ncolors;      /* Number of valid entries in color0[], color1[] */
     char * colorname0[TCOLS];  /* colors user wants replaced */
     char * colorname1[TCOLS];  /* colors with which he wants them replaced */

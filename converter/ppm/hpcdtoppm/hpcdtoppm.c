@@ -24,8 +24,10 @@ sINT do_melde,do_rep,do_crop;
 sINT flhori=0,flvert=0;
 sINT bufpos=0;
 
-char *pcdname=0,*ppmname=0;
-static FILE  *fin=0,*fout=0;
+const char *pcdname=NULL;
+const char *ppmname=NULL;
+static FILE *fin=NULL;
+static FILE *fout=NULL;
 
 static char    *suba1=0,*suba2=0; /* ,*dir64=0; */
 static implane Luma, Chroma1,Chroma2;
@@ -1315,22 +1317,26 @@ static void sizecontrol(sizeinfo *si,dim w,dim h,dim sMASK)
 static void get_dir64(void)
 {
 	char	name[32];
-	char	*n, *p, *d;
+	char	*d;
+    const char *p;
+    char *n;
 	
 	d = dir64;
 
-	/* find if input filename includes a path */
-	if ((p = strrchr(pcdname,DIRSEP)) == 0)
-		p = pcdname;
-	else
-	{
-		/* copy path to start of dir64 */
-		n = pcdname;
-		p++;
-		while (n < p)
-			*d++ = *n++;
-	}
-
+    {
+        const char * const dirsep_pos = strrchr(pcdname, DIRSEP);
+        /* find if input filename includes a path */
+        if (dirsep_pos == 0)
+            p = pcdname;
+        else
+        {
+            /* copy path to start of dir64 */
+            const char *n;
+            p = dirsep_pos + 1;
+            for (n = pcdname; n < p; ++n, ++d)
+                *d = *n;
+        }
+    }
 	/* get first part of filename (the bit before .pcd) */
 	n = name; 
 	while (*p != '.' && *p != '\0')

@@ -42,8 +42,8 @@ static int      readAndMaps = 0;
 static int      file_offset = 0;    /* not actually used, but useful for debug. */
 static int      readFromStdin = 0;
 static char     er_write[] = "%s: write error";
-static char *   infname  = "";
-static char *   outfname = "-";
+static const char *   infname  = "";
+static const char *   outfname = "-";
 static FILE *   ofp;
 static FILE *   ifp;
 
@@ -84,12 +84,6 @@ static void
 writeU1 (u1 const v) {
    file_offset++;
    PutByte(v);
-}
-
-static void 
-writeU1String (char * const string, int const length) {
-   fwrite(string,sizeof(u1),length,ofp);
-   file_offset += length;
 }
 
 static  void 
@@ -398,8 +392,8 @@ createBitmap (int const bpp, pixel ** const pa,
 
 
 static void 
-addEntryToIcon (MS_Ico const MSIconData, char * const xorPPM,
-                char * const andPGM) {
+addEntryToIcon (MS_Ico const MSIconData, const char * const xorPPM,
+                const char * const andPGM) {
 
    IC_Entry entry = malloc ( sizeof (* entry) );
    FILE * xorfile;
@@ -443,7 +437,7 @@ addEntryToIcon (MS_Ico const MSIconData, char * const xorPPM,
    xorChv = ppm_computecolorhist(xorPPMarray, xorCols, xorRows, MAXCOLORS, 
                                  &colors);
    if (xorChv == (colorhist_vector) 0)
-     pm_error("%s has too many colors - try doing a 'ppmquant %d'"
+     pm_error("%s has too many colors - try doing a 'pnmquant %d'"
 	      , xorPPM, MAXCOLORS);
    if (verbose) pm_message("%d colors found", colors);
 
@@ -653,7 +647,7 @@ main (int argc, char ** argv) {
    int iconOn = 1;
    int argn;
    int offset;
-   char * usage = "[-andppms] [-output output.ico] [icon1.ppm icon2.ppm ... ]";
+   const char * const usage = "[-andppms] [-output output.ico] [icon1.ppm icon2.ppm ... ]";
    
    /*
     * usage:
@@ -706,11 +700,11 @@ main (int argc, char ** argv) {
        * If we're not using fake and maps, then we skip 1 each time.
        */
       for ( iconOn = argn; iconOn < argc ; iconOn += (readAndMaps ? 2 : 1) ) {
-	 char * xorPPM;
-	 char * andPPM;
-	 xorPPM = argv[iconOn];
-	 andPPM = (readAndMaps ? argv[iconOn+1] : "");
-	 addEntryToIcon(MSIconData, xorPPM, andPPM);
+          const char * xorPPM;
+          const char * andPPM;
+          xorPPM = argv[iconOn];
+          andPPM = (readAndMaps ? argv[iconOn+1] : "");
+          addEntryToIcon(MSIconData, xorPPM, andPPM);
       }
    }
    /*

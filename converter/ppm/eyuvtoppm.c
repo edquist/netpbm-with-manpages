@@ -47,7 +47,7 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filespec;  /* Filespecs of input file */
+    const char *input_filespec;  /* Filespecs of input file */
     unsigned int width;
     unsigned int height;
 };

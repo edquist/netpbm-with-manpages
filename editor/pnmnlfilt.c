@@ -849,7 +849,7 @@ main(int argc, char *argv[]) {
 	bool eof;  /* We've hit the end of the input stream */
     unsigned int imageSeq;  /* Sequence number of image, starting from 0 */
 
-    char* usage = "alpha radius pnmfile\n"
+    const char* const usage = "alpha radius pnmfile\n"
         "0.0 <= alpha <= 0.5 for alpha trimmed mean -or- \n"
         "1.0 <= alpha <= 2.0 for optimal estimation -or- \n"
         "-0.1 >= alpha >= -0.9 for edge enhancement\n"

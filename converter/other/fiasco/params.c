@@ -69,9 +69,14 @@ usage (const param_t *params, const char *progname, const char *synopsis,
 *****************************************************************************/
 
 int
-parseargs (param_t *usr_params, int argc, char **argv, const char *synopsis,
-	   const char *comment, const char *non_opt_string, const char *path,
-	   const char *sys_file_name, const char *usr_file_name)
+parseargs (param_t *usr_params, 
+           int argc, char **argv, 
+           const char *synopsis,
+           const char *comment, 
+           const char *non_opt_string, 
+           const char *path,
+           const char *sys_file_name, 
+           const char *usr_file_name)
 /*
  *  Perform the command line parsing.
  *  List of allowed parameters is given by 'usr_params'.
@@ -140,19 +145,19 @@ parseargs (param_t *usr_params, int argc, char **argv, const char *synopsis,
     *  Set parameters defaults
     */
    {
-      param_t *p;
-
-      for (p = usr_params; p->name != NULL; p++)
-      {
-	 set_parameter (p, p->default_value);
-	 if (p->optchar == '\0')
-	    detailed_help = YES;
-      }
+       param_t *p;
+      
+       for (p = usr_params; p->name != NULL; p++)
+       {
+           set_parameter (p, p->default_value);
+           if (p->optchar == '\0')
+               detailed_help = YES;
+       }
 
       sys_params = detailed_help ? detailed_sys_params : short_sys_params;
       
       for (p = sys_params; p->name != NULL; p++)
-	 set_parameter (p, p->default_value);
+          set_parameter (p, p->default_value);
    }
    /*
     *  Append system command line option to user parameters

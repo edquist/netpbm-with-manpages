@@ -31,7 +31,7 @@ main( argc, argv )
     int i, row;
     register int col;
     int newrows, newcols, new;
-    char* usage = "[-white|-black] -leftright|-lr [-jtop|-jbottom] pnmfile ...\n               [-white|-black] -topbottom|-tb [-jleft|-jright] pnmfile ...";
+    const char* const usage = "[-white|-black] -leftright|-lr [-jtop|-jbottom] pnmfile ...\n               [-white|-black] -topbottom|-tb [-jleft|-jright] pnmfile ...";
 
     pnm_init( &argc, argv );
 

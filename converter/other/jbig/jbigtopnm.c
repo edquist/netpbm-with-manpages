@@ -28,15 +28,6 @@ static void usage(void)
 }
 
 
-/*
- * Call-back routine for merged image output
- */
-static void 
-write_it(unsigned char *data, size_t len, void *file)
-{
-  fwrite(data, len, 1, (FILE *) file);
-}
-
 static void
 collect_image (unsigned char *data, size_t len, void *image) {
     static int cursor = 0;

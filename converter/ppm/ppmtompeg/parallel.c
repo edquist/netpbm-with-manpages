@@ -186,9 +186,7 @@ boolean val;
  *
  *===========================================================================*/
 void
-SetRemoteShell(shell)
-    char *shell;
-{
+SetRemoteShell(const char * const shell) {
     strcpy(rsh, shell);
 }
 

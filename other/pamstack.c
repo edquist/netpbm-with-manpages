@@ -22,7 +22,7 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *tupletype;       /* Tuple type for output PAM */
+    const char *tupletype;       /* Tuple type for output PAM */
     unsigned int nInput;
         /* The number of input PAMs.  At least 1, at most 16. */
     char * inputFilespec[MAX_INPUTS];

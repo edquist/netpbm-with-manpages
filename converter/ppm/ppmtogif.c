@@ -100,14 +100,14 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filespec;  /* Filespec of input file */
-    char *alpha_filespec;  /* Filespec of alpha file; NULL if none */
-    char *alphacolor;      /* -alphacolor option value or default */
+    const char *input_filespec;  /* Filespec of input file */
+    const char *alpha_filespec;  /* Filespec of alpha file; NULL if none */
+    const char *alphacolor;      /* -alphacolor option value or default */
     unsigned int interlace; /* -interlace option value */
     unsigned int sort;     /* -sort option value */
-    char *mapfile;         /* -mapfile option value.  NULL if none. */
-    char *transparent;     /* -transparent option value.  NULL if none. */
-    char *comment;         /* -comment option value; NULL if none */
+    const char *mapfile;        /* -mapfile option value.  NULL if none. */
+    const char *transparent;    /* -transparent option value.  NULL if none. */
+    const char *comment;        /* -comment option value; NULL if none */
     unsigned int nolzw;    /* -nolzw option */
 };
 
@@ -1224,8 +1224,9 @@ normalize_to_255(colorhist_vector const chv, struct cmap * const cmapP) {
 
 
 
-static void add_to_colormap(struct cmap * const cmapP, char * const
-                            colorspec, int * new_indexP) {
+static void add_to_colormap(struct cmap * const cmapP, 
+                            const char *  const colorspec, 
+                            int *         const new_indexP) {
 /*----------------------------------------------------------------------------
   Add a new entry to the colormap.  Make the color that specified by
   'colorspec', and return the index of the new entry as *new_indexP.
@@ -1246,7 +1247,7 @@ static void add_to_colormap(struct cmap * const cmapP, char * const
 
 
 static void
-colormap_from_file(char filespec[], unsigned int const maxcolors,
+colormap_from_file(const char filespec[], unsigned int const maxcolors,
                    colorhist_vector * const chvP, pixval * const maxvalP,
                    int * const colorsP) {
 /*----------------------------------------------------------------------------
@@ -1272,7 +1273,7 @@ colormap_from_file(char filespec[], unsigned int const maxcolors,
 
 
 static void
-get_alpha(char * const alpha_filespec, int const cols, int const rows,
+get_alpha(const char * const alpha_filespec, int const cols, int const rows,
           gray *** const alphaP, gray * const maxvalP) {
 
     if (alpha_filespec) {
@@ -1291,7 +1292,7 @@ get_alpha(char * const alpha_filespec, int const cols, int const rows,
 static void
 compute_ppm_colormap(pixel ** const pixels, int const cols, int const rows,
                      int const input_maxval, bool const have_alpha, 
-                     char * const mapfile, colorhist_vector * const chvP,
+                     const char * const mapfile, colorhist_vector * const chvP,
                      colorhash_table * const chtP,
                      pixval * const colormap_maxvalP, 
                      int * const colorsP) {
@@ -1333,7 +1334,7 @@ compute_ppm_colormap(pixel ** const pixels, int const cols, int const rows,
     }
 
     if (*chvP == NULL)
-        pm_error("too many colors - try doing a 'ppmquant %d'", maxcolors);
+        pm_error("too many colors - try doing a 'pnmquant %d'", maxcolors);
     pm_message("%d colors found", *colorsP);
 
     /* And make a hash table for fast lookup. */

@@ -19,15 +19,15 @@ static void putrest ARGS(( void ));
 
 int
 main( argc, argv )
-int argc;
-char* argv[];
-    {
+    int argc;
+    char* argv[];
+{
     FILE* ifp;
     gray** grays;
     register gray* gP;
     int argn, rows, cols, bps, padright, row, col;
     gray maxval, nmaxval;
-    char* usage = "[pgmfile]";
+    const char* const usage = "[pgmfile]";
 
 
     pgm_init( &argc, argv );
@@ -36,16 +36,16 @@ char* argv[];
 
     if ( argn < argc )
 	{
-	ifp = pm_openr( argv[argn] );
-	++argn;
+        ifp = pm_openr( argv[argn] );
+        ++argn;
 	}
     else
 	{
-	ifp = stdin;
+        ifp = stdin;
 	}
 
     if ( argn != argc )
-	pm_usage( usage );
+        pm_usage( usage );
 
     grays = pgm_readpgm( ifp, &cols, &rows, &maxval );
     pm_close( ifp );
@@ -53,12 +53,12 @@ char* argv[];
     /* Figure out bps. */
     bps = pm_maxvaltobits( (int) maxval );
     if ( bps > 2 && bps < 4 )
-	bps = 4;
+        bps = 4;
     else if ( bps > 4 && bps < 8 )
-	bps = 8;
+        bps = 8;
     else if ( bps > 8 )
-	pm_error(
-	    "maxval of %d is too large for FaceSaver(tm)", maxval );
+        pm_error(
+            "maxval of %d is too large for FaceSaver(tm)", maxval );
     nmaxval = pm_bitstomaxval( bps );
     
     /* Compute padding to round cols * bps up to the nearest multiple of 8. */
@@ -69,26 +69,26 @@ char* argv[];
 	{
         for ( col = 0, gP = grays[row]; col < cols; ++col, ++gP )
 	    {
-	    if ( maxval != nmaxval )
-		*gP = (int) *gP * nmaxval / maxval;
-	    putgray( *gP );
+            if ( maxval != nmaxval )
+                *gP = (int) *gP * nmaxval / maxval;
+            putgray( *gP );
 	    }
-	for ( col = 0; col < padright; ++col )
-	    putgray( 0 );
-        }
+        for ( col = 0; col < padright; ++col )
+            putgray( 0 );
+    }
 
     putrest( );
 
     exit( 0 );
-    }
+}
 
 
 static int bitspersample, item, bitsperitem, bitshift, itemsperline, items;
 
 static void
 putinit( cols, rows, bps )
-int cols, rows, bps;
-    {
+    int cols, rows, bps;
+{
     printf( "FirstName: \n" );
     printf( "LastName: \n" );
     printf( "E-mail: \n" );
@@ -107,17 +107,17 @@ int cols, rows, bps;
     item = 0;
     bitsperitem = 0;
     bitshift = 8 - bitspersample;
-    }
+}
 
 static void
 putitem( )
-    {
-    char* hexits = "0123456789abcdef";
+{
+    const char* const hexits = "0123456789abcdef";
 
     if ( itemsperline == 30 )
 	{
-	putchar( '\n' );
-	itemsperline = 0;
+        putchar( '\n' );
+        itemsperline = 0;
 	}
     putchar( hexits[item >> 4] );
     putchar( hexits[item & 15] );
@@ -126,28 +126,28 @@ putitem( )
     item = 0;
     bitsperitem = 0;
     bitshift = 8 - bitspersample;
-    }
+}
 
 #if __STDC__
 static void
 putgray( gray g )
 #else /*__STDC__*/
-static void
+    static void
 putgray( g )
-gray g;
+    gray g;
 #endif /*__STDC__*/
-    {
+{
     if ( bitsperitem == 8 )
-	putitem( );
+        putitem( );
     item += g << bitshift;
     bitsperitem += bitspersample;
     bitshift -= bitspersample;
-    }
+}
 
 static void
 putrest( )
-    {
+{
     if ( bitsperitem > 0 )
-	putitem( );
+        putitem( );
     printf( "\n" );
-    }
+}

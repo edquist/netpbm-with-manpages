@@ -63,7 +63,7 @@ article dated April 18, 2000 on the issue.
 For information from another perspective, see <http://burnallgifs.org>.
 
 The following Netpbm components may be restricted by this patent:
-ppmtogif, giftopnm.
+Ppmtogif, Giftopnm.
 
 A good substitute for GIF if the patents are a problem is PNG (see
 pngtopnm, pnmtopng), which was developed with a primary purpose of not
@@ -77,3 +77,20 @@ same.
 The jbigtopnm and pnmtojbig programs use arithmetic coding patents and
 other patents covering various aspects of the "front end."
 
+
+Forgent owns a patent it believes covers JPEG compression.  This
+patent was virtually unknown before July 2002, when Forgent began to
+enforce it.  I has successfully enforced it against two companies
+(Sony and an unnamed Japanese digital camera maker), but without court
+ruling.  This patent, U.S. Patent No. 4,698,672, expires in 2004.
+
+Philips and Lucent Technologies also own patents they claim cover
+JPEG.
+
+The following Netpbm components may be restricted by this patent:
+Jpegtopnm, Pnmtojpeg, Ppmtompeg, Tifftopnm, Pnmtotiff.
+
+The next best alternative to JPEG is probably PNG and maybe JBIG for
+bilevel (black and white) images.
+
+http://burnalljpegs.org contains information on this issue.

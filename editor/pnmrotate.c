@@ -36,7 +36,7 @@ main(int argc, char *argv[]) {
     float fangle, xshearfac, yshearfac, new0;
     int intnew0;
     register long fracnew0, omfracnew0;
-    char* usage = "[-noantialias] <angle> [pnmfile]";
+    const char* const usage = "[-noantialias] <angle> [pnmfile]";
 
     pnm_init( &argc, argv );
 

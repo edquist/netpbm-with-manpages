@@ -42,7 +42,7 @@ int interleave;
     register gray* g1P;
     register gray* g2P;
     register gray* g3P;
-    char* usage = "[-headerskip N] [-rowskip N] [-rgb|-rbg|-grb|-gbr|-brg|-bgr] [-interpixel|-interrow] <width> <height> [rawfile]";
+    const char* const usage = "[-headerskip N] [-rowskip N] [-rgb|-rbg|-grb|-gbr|-brg|-bgr] [-interpixel|-interrow] <width> <height> [rawfile]";
 
 
     ppm_init( &argc, argv );

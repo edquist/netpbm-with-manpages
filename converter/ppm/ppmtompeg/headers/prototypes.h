@@ -79,7 +79,8 @@ void	ResetBFrameStats _ANSI_ARGS_((void));
 void	ResetPFrameStats _ANSI_ARGS_((void));
 void	SetSearchRange _ANSI_ARGS_((int pixelsP, int pixelsB));
 void	ResetIFrameStats _ANSI_ARGS_((void));
-void	SetPixelSearch _ANSI_ARGS_((char *searchType));
+void
+SetPixelSearch(const char * const searchType);
 void	SetIQScale _ANSI_ARGS_((int qI));
 void	SetPQScale _ANSI_ARGS_((int qP));
 void	SetBQScale _ANSI_ARGS_((int qB));
@@ -87,7 +88,8 @@ float	EstimateSecondsPerIFrame _ANSI_ARGS_((void));
 float	EstimateSecondsPerPFrame _ANSI_ARGS_((void));
 float	EstimateSecondsPerBFrame _ANSI_ARGS_((void));
 void	SetGOPSize _ANSI_ARGS_((int size));
-void	SetStatFileName _ANSI_ARGS_((char *fileName));
+void
+SetStatFileName(const char * const fileName);
 void	SetSlicesPerFrame _ANSI_ARGS_((int number));
 void	SetBlocksPerSlice _ANSI_ARGS_((void));
 

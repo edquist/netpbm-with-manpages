@@ -25,7 +25,7 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filespec;  /* Filespecs of input file */
+    const char *input_filespec;  /* Filespecs of input file */
     float scale;
     unsigned int dpiX;     /* horiz component of DPI option */
     unsigned int dpiY;     /* vert component of DPI option */
@@ -53,7 +53,7 @@ static void rleputrest ARGS(( void ));
 
 
 static void
-parse_dpi(char * const dpiOpt, 
+parse_dpi(const char * const dpiOpt, 
           unsigned int * const dpiXP, unsigned int * const dpiYP) {
 
     char *dpistr2;
@@ -100,7 +100,7 @@ parse_command_line(int argc, char ** argv,
     unsigned int option_def_index = 0;
     optEntry *option_def = malloc(100*sizeof(optEntry));
 
-    char *dpiOpt = "300";
+    const char *dpiOpt = "300";
 
     OPTENT3(0, "scale",       OPT_FLOAT, &cmdlineP->scale, NULL,         0);
     OPTENT3(0, "dpi",         OPT_STRING, &dpiOpt,         NULL,         0);
@@ -204,9 +204,8 @@ init_putitem(bool const rle, unsigned int const bitspersample) {
 }
 
 static void
-putitem()
-    {
-    char* hexits = "0123456789abcdef";
+putitem(void) {
+    const char* const hexits = "0123456789abcdef";
 
     if ( itemsinline == 30 )
     {

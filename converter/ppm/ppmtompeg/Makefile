@@ -67,15 +67,21 @@ all: ppmtompeg
 
 include $(SRCDIR)/Makefile.common
 
+ifeq ($(NEED_RUNTIME_PATH),Y)
+  LIBOPTR = -runtime
+else
+  LIBOPTR =
+endif
+
 ppmtompeg: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) -o $@ $(LDFLAGS) $(INCLUDE) \
-          $(OBJECTS) `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(JPEGLIBX)` \
+          $(OBJECTS) `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIBX)` \
 	  $(LIB_NETWORKLD) $(MATHLIB) \
 	  $(LADD)
 
 profile: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) -o $@ -Bstatic -pg $(LDFLAGS) $(INCLUDE) \
-          $(OBJECTS) `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(JPEGLIBX)` \
+          $(OBJECTS) `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIBX)` \
 	  $(LIB_NETWORKLD) $(MATHLIB) \
 	  $(LADD)
 

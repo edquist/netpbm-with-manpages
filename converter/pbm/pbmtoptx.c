@@ -25,7 +25,7 @@ char *argv[];
     FILE *ifp;
     register bit *bitrow, *bP;
     int rows, cols, format, row, col;
-    char *usage = "[pbmfile]";
+    const char * const usage = "[pbmfile]";
 
     pbm_init( &argc, argv );
 

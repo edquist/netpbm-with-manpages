@@ -21,7 +21,7 @@ main( argc, argv )
     bit* bitrow;
     register bit* bP;
     int argn, rows, cols, row, col;
-    char* usage = "[-white|-black|-gray] <width> <height>";
+    const char* const usage = "[-white|-black|-gray] <width> <height>";
 
 
     pbm_init( &argc, argv );

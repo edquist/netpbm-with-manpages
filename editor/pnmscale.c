@@ -27,7 +27,7 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filespec;  /* Filespecs of input files */
+    const char *input_filespec;  /* Filespecs of input files */
     unsigned int xsize;
     unsigned int ysize;
     float xscale;
@@ -133,8 +133,20 @@ parse_command_line(int argc, char ** argv,
             pm_error("Too many arguments.  With -xysize, you need 2 or 3 "
                      "arguments.");
         else {
-            cmdline_p->xbox = atoi(argv[1]);
-            cmdline_p->ybox = atoi(argv[2]);
+            char * endptr;
+            cmdline_p->xbox = strtol(argv[1], &endptr, 10);
+            if (strlen(argv[1]) > 0 && *endptr != '\0')
+                pm_error("horizontal xysize not an integer: '%s'", argv[1]);
+            if (cmdline_p->xbox <= 0)
+                pm_error("horizontal size is not positive: %d", 
+                         cmdline_p->xbox);
+
+            cmdline_p->ybox = strtol(argv[2], &endptr, 10);
+            if (strlen(argv[2]) > 0 && *endptr != '\0')
+                pm_error("vertical xysize not an integer: '%s'", argv[2]);
+            if (cmdline_p->ybox <= 0)
+                pm_error("vertical size is not positive: %d", 
+                         cmdline_p->ybox);
             
             if (argc-1 < 3)
                 cmdline_p->input_filespec = "-";

@@ -37,11 +37,11 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filespec;  /* Filespecs of input files */
+    const char *input_filespec;  /* Filespecs of input files */
     int verbose;    /* -verbose option */
     int comments;   /* -comments option */
     int image_no;   /* image number he wants from input */
-    char *alpha_filename;
+    const char *alpha_filename;
     int alpha_stdout;
 };
 
@@ -200,12 +200,14 @@ getDataBlock(FILE *          const ifP,
     unsigned char count;
     bool successfulRead;
     
+    long const pos=ftell(ifP);
     successfulRead = ReadOK(ifP, &count, 1);
     if (!successfulRead) {
         pm_message("EOF or error in reading DataBlock size from file" );
         *eofP = TRUE;
         *lengthP = 0;
     } else {
+        pm_message("%d byte block at Position %ld", count, pos);
         *eofP = FALSE;
         *lengthP = count;
 
@@ -310,7 +312,7 @@ doGraphicControlExtension(FILE *         const ifP,
 
 static void
 doExtension(FILE * const ifP, int const label, struct gif89 * const gif89P) {
-    char * str;
+    const char * str;
     
     switch (label) {
     case 0x01:              /* Plain Text Extension */
@@ -365,72 +367,148 @@ doExtension(FILE * const ifP, int const label, struct gif89 * const gif89P) {
 
 
 
+struct getCodeState {
+    unsigned char buf[280];
+        /* This is the buffer through which we read the data from the 
+           stream.  We must buffer it because we have to read whole data
+           blocks at a time, but our client wants one code at a time.
+           The buffer typically contains the contents of one data block
+           plus two bytes from the previous data block.
+        */
+    int bufCount;
+        /* This is the number of bytes of contents in buf[]. */
+    int curbit;
+        /* The bit number (starting at 0) within buf[] of the next bit
+           to be returned.  If the next bit to be returned is not yet in
+           buf[] (we've already returned everything in there), this points
+           one beyond the end of the buffer contents.
+        */
+    bool streamExhausted;
+        /* The last time we read from the input stream, we got an EOD marker
+           or EOF
+        */
+};
+
+
+
+static void
+initGetCode(struct getCodeState * const getCodeStateP) {
+    
+    /* Fake a previous data block */
+    getCodeStateP->buf[0] = 0;
+    getCodeStateP->buf[1] = 0;
+    getCodeStateP->bufCount = 2;
+    getCodeStateP->curbit = getCodeStateP->bufCount * 8;
+    getCodeStateP->streamExhausted = FALSE;
+}
+
+
+
+static void
+getAnotherBlock(FILE * const ifP, 
+                struct getCodeState * const gsP) {
+
+    unsigned int count;
+    unsigned int assumed_count;
+    bool eof;
+
+    /* Shift buffer down so last two bytes are now the
+       first two bytes.  Shift 'curbit' cursor, which must
+       be somewhere in or immediately after those two
+       bytes, accordingly.
+    */
+    gsP->buf[0] = gsP->buf[gsP->bufCount-2];
+    gsP->buf[1] = gsP->buf[gsP->bufCount-1];
+
+    gsP->curbit -= (gsP->bufCount-2)*8;
+    gsP->bufCount = 2;
+        
+    /* Add the next block to the buffer */
+pm_message("about to get another block");
+    getDataBlock(ifP, &gsP->buf[gsP->bufCount], &eof, &count);
+    if (eof) {
+        pm_message("EOF encountered in image "
+                   "before EOD marker.  The GIF "
+                   "file is malformed, but we are proceeding "
+                   "anyway as if an EOD marker were at the end "
+                   "of the file.");
+        assumed_count = 0;
+    } else
+        assumed_count = count;
+
+    gsP->streamExhausted = (assumed_count == 0);
+
+    pm_message("assumed_count=%d", assumed_count);
+    gsP->bufCount += assumed_count;
+}
+
+
+
+static void
+doGetCode(FILE *                const ifP, 
+          int                   const codeSize,
+          struct getCodeState * const gsP,
+          int *                 const retvalP) {
+
+    if ((gsP->curbit+codeSize) > gsP->bufCount*8 && !gsP->streamExhausted) 
+        /* Not enough left in buffer to satisfy request.  Get the next
+           data block into the buffer.
+        */
+        getAnotherBlock(ifP, gsP);
+
+    if ((gsP->curbit+codeSize) > gsP->bufCount*8) {
+        /* If the buffer still doesn't have enough bits in it, that means
+           there were no data blocks left to read.
+        */
+        *retvalP = -1;  /* EOF */
+
+        {
+            int const bitsUnused = gsP->bufCount*8 - gsP->curbit;
+            if (bitsUnused > 0)
+                pm_message("Stream ends with a partial code "
+                           "(%d bits left in file; "
+                           "expected a %d bit code).  Ignoring.",
+                           bitsUnused, codeSize);
+        }
+    } else {
+        int i, j;
+        int code;
+        unsigned char * const buf = gsP->buf;
+
+        code = 0;  /* initial value */
+        for (i = gsP->curbit, j = 0; j < codeSize; ++i, ++j)
+            code |= ((buf[ i / 8 ] & (1 << (i % 8))) != 0) << j;
+        gsP->curbit += codeSize;
+        *retvalP = code;
+    }
+}
+
+
+
 static int
 getCode(FILE * const ifP, 
         int    const codeSize, 
-        bool   const first)
+        bool   const init)
 {
 /*----------------------------------------------------------------------------
-   If 'first', initialize the code getter.
+   If 'init', initialize the code getter.
 
    Otherwise, read and return the next lzw code from the file *ifP.
------------------------------------------------------------------------------*/
 
-    static unsigned char buf[280];
-    static int           curbit, lastbit, last_byte;
-    static bool          done;
+   'codeSize' is the number of bits in the code we are to get.
+
+   Return -1 instead of a code if we encounter the end of the file.
+-----------------------------------------------------------------------------*/
+    static struct getCodeState getCodeState;
+
     int retval;
 
-    if (first) {
-        /* Fake a previous data block */
-        buf[0] = 0;
-        buf[1] = 0;
-        last_byte  = 2;
-        curbit = 16;
-        lastbit = 16;
-
-        done = FALSE;
+    if (init) {
+        initGetCode(&getCodeState);
         retval = 0;
-    } else {
-        if ( (curbit+codeSize) >= lastbit) {
-            unsigned int count;
-            unsigned int assumed_count;
-            bool eof;
+    } else 
+        doGetCode(ifP, codeSize, &getCodeState, &retval);
 
-            if (done) {
-                if (curbit >= lastbit)
-                    pm_error("ran off the end of my bits" );
-                return -1;
-            }
-            buf[0] = buf[last_byte-2];
-            buf[1] = buf[last_byte-1];
-
-            getDataBlock(ifP, &buf[2], &eof, &count);
-            if (eof) {
-                pm_message("EOF encountered in image "
-                           "before EOD marker.  The GIF "
-                           "file is malformed, but we are proceeding "
-                           "anyway as if an EOD marker were at the end "
-                           "of the file.");
-                assumed_count = 0;
-            } else
-                assumed_count = count;
-            if (assumed_count == 0)
-                done = TRUE;
-
-            last_byte = 2 + assumed_count;
-            curbit = (curbit - lastbit) + 16;
-            lastbit = (2+assumed_count)*8 ;
-        }
-
-        retval = 0;
-        {
-            int i, j;
-            for (i = curbit, j = 0; j < codeSize; ++i, ++j)
-                retval |= ((buf[ i / 8 ] & (1 << (i % 8))) != 0) << j;
-        }
-        curbit += codeSize;
-    }
     return retval;
 }
 

@@ -33,7 +33,7 @@ char *argv[];
 	pixval r1, r2, r3, g1, g2, g3, b1, b2, b3;
 	double fadefactor;
 	long longfactor;
-	char *usage = "fadefactor ppmfile1 ppmfile2\n        fadefactor: 0.0 = only ppmfile1, 1.0 = only ppmfile2\n";
+	const char * const usage = "fadefactor ppmfile1 ppmfile2\n        fadefactor: 0.0 = only ppmfile1, 1.0 = only ppmfile2\n";
 
 	/* parse in 'default' parameters */
 	ppm_init(&argc, argv);

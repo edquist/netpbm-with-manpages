@@ -23,7 +23,7 @@ main( argc, argv )
     register bit* nbP;
     int argn, n, rows, cols, format, newrows, newcols;
     int row, col, limitcol, subrow, subcol, count, direction;
-    char* usage = "[-floyd|-fs | -threshold] [-value <val>] N [pbmfile]";
+    const char* const usage = "[-floyd|-fs | -threshold] [-value <val>] N [pbmfile]";
     int halftone;
 #define QT_FS 1
 #define QT_THRESH 2

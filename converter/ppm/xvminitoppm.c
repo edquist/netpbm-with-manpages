@@ -26,7 +26,7 @@ main(argc, argv)
     int r, g, b, i;
     pixel *pixrow;
     FILE *ifp;
-    char *usage = "[xvminipic]";
+    const char * const usage = "[xvminipic]";
     int cols, rows, maxval, col, row;
  
     ppm_init(&argc, argv);

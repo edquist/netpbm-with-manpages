@@ -11,7 +11,7 @@
 #include "hpcdtoppm.h"
 #define X(a,b) ((a == b) ? "->" : "  ")
 
-void eerror(enum ERRORS e,char *file,int line)
+void eerror(enum ERRORS const e, const char * const file, int const line)
  {
   
   switch(e)

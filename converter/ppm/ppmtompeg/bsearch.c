@@ -171,10 +171,10 @@ SetBSearchAlg(alg)
  * SIDE EFFECTS:    none
  *
  *===========================================================================*/
-char *
-BSearchName()
+const char *
+BSearchName(void)
 {
-    char *retval;
+    const char *retval;
 
     switch(bsearchAlg) {
     case BSEARCH_SIMPLE:

@@ -22,12 +22,14 @@ typedef struct {
 #define mskHasTransparentColor  2
 #define mskLasso                3       /* not supported */
 #define mskMAXKNOWN             mskLasso
-static char *   mskNAME[] = { "none", "mask plane", "transparent color", "lasso" };
+static const char * mskNAME[] = { 
+    "none", "mask plane", "transparent color", "lasso" 
+};
 
 #define cmpNone                 0
 #define cmpByteRun1             1
 #define cmpMAXKNOWN             cmpByteRun1
-static char *  cmpNAME[] = { "none", "byterun1" };
+static const char * cmpNAME[] = { "none", "byterun1" };
 
 
 /* definitions for CMAP */

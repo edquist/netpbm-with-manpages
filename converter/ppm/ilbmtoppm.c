@@ -157,7 +157,7 @@ main(argc, argv)
     IFF_ID ignorelist[MAX_IGNORE];
     int ignorecount = 0;
     char *maskname;
-    char *usage =
+    const char * const usage =
 "[-verbose] [-ignore <chunkID> [-ignore <chunkID>] ...]\
  [-isham|-isehb|-isdeep|-isnotham|-isnotehb|-isnotdeep]\
  [-cmaponly] [-adjustcolors]\

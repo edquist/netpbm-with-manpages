@@ -22,7 +22,7 @@ main(int argc, char * argv[]) {
     int argn, rows, cols, format, row;
     register int col;
     pixval maxval, mv2;
-    char* usage = "[ppmfile]";
+    const char* const usage = "[ppmfile]";
 
     ppm_init( &argc, argv );
 

@@ -5,7 +5,7 @@ struct glyph {
 	int width, height;
 	int x, y;
 	int xadd;
-	char* bmap;
+	const char* bmap;
 };
 
 struct font {
@@ -18,7 +18,7 @@ struct font {
 	int fcols, frows;
 };
 
-struct font* pbm_defaultfont ARGS(( char* which ));
+struct font* pbm_defaultfont (const char* const which);
 struct font* pbm_dissectfont ARGS(( bit** font, int frows, int fcols ));
 struct font* pbm_loadfont ARGS(( char* filename ));
 struct font* pbm_loadpbmfont ARGS(( char* filename ));

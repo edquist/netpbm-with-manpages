@@ -64,9 +64,13 @@ A prebuilt version for Windows using Mingw32 and GNU Bash is
 distributed by the GnuWin32 Project.  See
 <http://gnuwin32.sourceforge.net/packages/netpbm.htm>.
 
+You can find prebuilt versions for various Linux systems, in RPM
+format, via Rpmfind:
+<http://www.rpmfind.net/linux/rpm2html/search.php?query=netpbm>.
+
 A prebuilt version for Solaris is at
-<http://www.ibiblio.org/pub/packages/solaris/sparc/>.
-Contact Mark Ashley <Mark.Ashley@Sun.COM>.
+<http://www.ibiblio.org/pub/packages/solaris/sparc/>.  Contact Mark
+Ashley <Mark.Ashley@Sun.COM>.
 
 A prebuilt version for Irix is available at <http://freeware.sgi.com>.
 

@@ -27,7 +27,7 @@ main( argc, argv )
     xelval maxval;
     int newmaxval;
     int i;
-    char* usage = "newmaxval [pnmfile]";
+    const char* const usage = "newmaxval [pnmfile]";
 
     pnm_init( &argc, argv );
 

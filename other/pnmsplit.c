@@ -19,8 +19,8 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_file;
-    char *output_file_pattern;
+    const char *input_file;
+    const char *output_file_pattern;
     int debug;
 } cmdline;
 

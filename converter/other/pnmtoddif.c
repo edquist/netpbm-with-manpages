@@ -204,7 +204,7 @@ eoc(unsigned char ** buffer)
 
 /* Emit a simple string */
 static 
-void wr_string(unsigned char ** buffer, char * val)
+void wr_string(unsigned char ** const buffer, const char * const val)
 {
     int length;
     unsigned char *p = *buffer;
@@ -215,8 +215,10 @@ void wr_string(unsigned char ** buffer, char * val)
         exit(1);
     }
     *p++ = length;
-    while (*val) {            /* string */
-        *p++ = *val++;
+    {
+        const char * valCursor;
+        for (valCursor = val; *valCursor; ++valCursor)
+            *p++ = *valCursor;
     }
     *buffer = p;
 }
@@ -225,7 +227,7 @@ void wr_string(unsigned char ** buffer, char * val)
 
 /* Emit a ISOLATIN-1 string */
 static void 
-emit_isolatin1(unsigned char **buffer, char * val)
+emit_isolatin1(unsigned char ** const buffer, const char * const val)
 {
     int length;
     unsigned char *p = *buffer;
@@ -237,8 +239,10 @@ emit_isolatin1(unsigned char **buffer, char * val)
     }
     *p++ = length;
     *p++ = 1;             /* ISO LATIN-1 */
-    while (*val) {            /* string */
-        *p++ = *val++;
+    {
+        const char * valCursor;
+        for (valCursor = val; *valCursor; ++valCursor)
+            *p++ = *valCursor;
     }
     *buffer = p;
 }
@@ -421,7 +425,7 @@ int main(int argc, char *argv[])
     int             rows, cols;
     xelval          maxval;
     int             format;
-    char           *usage = "[-resolution x y] [pnmfile [ddiffile]]";
+    const char     * const usage = "[-resolution x y] [pnmfile [ddiffile]]";
     int             i, j;
     char           *outfile;
     int       argn;

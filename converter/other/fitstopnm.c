@@ -71,7 +71,7 @@ char* argv[];
   xel** pnmarray;
   xelval tx, txv[4];
   char* fits_name;
-  char* usage = "[-image N] [-noraw] [-scanmax] [-printmax] [-min f] [-max f] [FITSfile]";
+  const char* const usage = "[-image N] [-noraw] [-scanmax] [-printmax] [-min f] [-max f] [FITSfile]";
 
   int doscan = 0;
   int forceplain = 0;

@@ -7,7 +7,14 @@
 ** routines take a drawproc that does the actual drawing.  A drawproc draws
 ** a single point, and it looks like this:
 */
-void ppmd_point_drawproc ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int x, int y, char* clientdata ));
+void
+ppmd_point_drawproc(pixel**     const pixels, 
+                    int         const cols, 
+                    int         const rows, 
+                    pixval      const maxval, 
+                    int         const x, 
+                    int         const y, 
+                    const void* const clientdata );
 /*
 ** So, you call a drawing routine, e.g. ppmd_line(), and pass it a drawproc;
 ** it calls the drawproc for each point it wants to draw.  Why so complicated?
@@ -20,11 +27,7 @@ void ppmd_point_drawproc ARGS(( pixel** pixels, int cols, int rows, pixval maxva
 ** tricks with this arrangement that you couldn't even think of before.
 ** Still, to speed things up for the 90% case you can use this:
 */
-#if __STDC__
-#define PPMD_NULLDRAWPROC (void (*)(pixel**, int, int, pixval, int, int, char*)) 0
-#else /*__STDC__*/
-#define PPMD_NULLDRAWPROC (void (*)()) 0
-#endif /*__STDC__*/
+#define PPMD_NULLDRAWPROC NULL
 /*
 ** Just like ppmd_point_drawproc() it simply draws the point, but it's done
 ** inline, and clipping is assumed to be handled at a higher level.
@@ -55,30 +58,88 @@ int ppmd_setlineclip ARGS(( int clip ));
 ** that wants to do its own clipping.
 */
 
-void ppmd_line ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int x0, int y0, int x1, int y1, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata ));
+void
+ppmd_line(pixel**      const pixels, 
+          int          const cols, 
+          int          const rows, 
+          pixval       const maxval, 
+          int          const x0, 
+          int          const y0, 
+          int          const x1, 
+          int          const y1, 
+          void (*drawprocP)(pixel**, int, int, pixval, int, int, const void*),
+          const void * const clientdata);
 /* Draws a line from (x0, y0) to (x1, y1).
 */
 
-void ppmd_spline3 ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int x0, int y0, int x1, int y1, int x2, int y2, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata ));
+void
+ppmd_spline3(pixel** const pixels, 
+             int     const cols, 
+             int const rows, 
+             pixval const maxval, 
+             int const x0, 
+             int const y0, 
+             int const x1, 
+             int const y1, 
+             int const x2, 
+             int const y2, 
+             void (*drawprocP)(pixel**, int, int, pixval, 
+                               int, int, const void*), 
+             const void* const clientdata );
 /* Draws a three-point spline from (x0, y0) to (x2, y2), with (x1, y1) as
 ** the control point.  All drawing is done via ppmd_line(), so the routines
 ** that control it control ppmd_spline3() as well.
 */
 
-void ppmd_polyspline ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int x0, int y0, int nc, int* xc, int* yc, int x1, int y1, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata ));
+void
+ppmd_polyspline(pixel** const pixels, 
+                int const cols, 
+                int const rows, 
+                pixval const maxval, 
+                int const x0, 
+                int const y0, 
+                int const nc, 
+                int* const xc, 
+                int* const yc, 
+                int const x1, 
+                int const y1, 
+                void (*drawprocP)(pixel**, int, int, pixval, 
+                                  int, int, const void*), 
+                const void* const clientdata );
 /* Draws a bunch of splines end to end.  (x0, y0) and (x1, y1) are the initial
 ** and final points, and the xc and yc are the intermediate control points.
 ** nc is the number of these control points.
 */
 
-void ppmd_circle ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int cx, int cy, int radius, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata ));
+void
+ppmd_circle(pixel** const pixels, 
+            int const cols, 
+            int const rows, 
+            pixval const maxval, 
+            int const cx, 
+            int const cy, 
+            int const radius, 
+            void (*drawprocP)(pixel**, int, int, pixval, 
+                              int, int, const void*), 
+            const void* const clientdata);
 /* Draws a circle centered at (cx, cy) with the specified radius.
 */
 
 
 /* Simple filling routines.  Ok, so there's only one. */
 
-void ppmd_filledrectangle ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int x, int y, int width, int height, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata ));
+void
+ppmd_filledrectangle(pixel** const pixels, 
+                     int const cols, 
+                     int const rows, 
+                     pixval const maxval, 
+                     int const x, 
+                     int const y, 
+                     int const width, 
+                     int const height, 
+                     void (*drawprocP)(pixel**, int, int, pixval, 
+                                       int, int, const void*),
+                     const void* const clientdata );
 /* Fills in the rectangle [x, y, width, height].
 */
 
@@ -91,12 +152,27 @@ char* ppmd_fill_init ARGS(( void ));
 /* Returns a blank fillhandle.
 */
 
-void ppmd_fill_drawproc ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int x, int y, char* clientdata ));
+void
+ppmd_fill_drawproc(pixel** const pixels, 
+                   int const cols, 
+                   int const rows, 
+                   pixval const maxval, 
+                   int const x, 
+                   int const y, 
+                   const void* const clientdata);
 /* Use this drawproc to trace the outline you want filled.  Be sure to use
 ** the fillhandle as the clientdata.
 */
 
-void ppmd_fill ARGS(( pixel** pixels, int cols, int rows, pixval maxval, char* fillhandle, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata ));
+void
+ppmd_fill(pixel** const pixels, 
+          int const cols, 
+          int const rows, 
+          pixval const maxval, 
+          char* const fillhandle, 
+          void (*drawprocP)(pixel**, int, int, pixval, 
+                            int, int, const void*), 
+          const void* const clientdata);
 /* Once you've traced the outline, give the fillhandle to this routine to
 ** do the actual drawing.  As usual, it takes a drawproc and clientdata;
 ** you could define drawprocs to do stipple fills and such.
@@ -104,7 +180,18 @@ void ppmd_fill ARGS(( pixel** pixels, int cols, int rows, pixval maxval, char* f
 
 /* Text drawing routines. */
 
-void ppmd_text ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int x, int y, int height, int angle, char *s, void (*drawprocP)(pixel**, int, int, pixval, int, int, char*), char* clientdata ));
+void
+ppmd_text(pixel**      const pixels, 
+          int          const cols, 
+          int          const rows, 
+          pixval       const maxval, 
+          int          const xpos, 
+          int          const ypos, 
+          int          const height, 
+          int          const angle, 
+          const char * const sArg, 
+          void (*drawprocP)(pixel**, int, int, pixval, int, int, const void*), 
+          const void*  const clientdata);
 /* Draws the null-terminated string s left justified at the point
 ** (x, y).  The text will be height pixels high and will be aligned on a
 ** baseline inclined angle degrees with the X axis.  The supplied
@@ -112,7 +199,14 @@ void ppmd_text ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int x, 
 ** actual drawing.
 */
 
-void ppmd_text_box ARGS((int height, int angle, char *s, int *left, int *top, int *right, int *bottom));
+void
+ppmd_text_box(int const height, 
+              int const angle, 
+              const char * const s, 
+              int * const left, 
+              int * const top, 
+              int * const right, 
+              int * const bottom);
 /* Calculates the extents box for text drawn by ppm_text with the given
 ** string, size, and orientation.  Most extent box calculations should use
 ** an angle specification of zero to calculate the unrotated box enclosing

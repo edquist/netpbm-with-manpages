@@ -119,7 +119,7 @@ struct Pattern {
 
 typedef void (*transfer_func) ARGS(( struct RGBColour* src, struct RGBColour* dst ));
 
-static char* stage;
+static const char* stage;
 static struct Rect picFrame;
 static word* red;
 static word* green;
@@ -166,10 +166,10 @@ static int ps_cent_y;
 static int ps_cent_set;
 
 struct opdef {
-	char* name;
+	const char* name;
 	int len;
 	void (*impl) ARGS((int));
-	char* description;
+	const char* description;
 };
 
 struct blit_info {
@@ -253,9 +253,6 @@ static int rectsamesize ARGS(( struct Rect* r1, struct Rect* r2 ));
 static void rectinter ARGS(( struct Rect* r1, struct Rect* r2, struct Rect* r3 ));
 static void rectscale ARGS(( struct Rect* r, double xscale, double yscale ));
 
-static void read_rect ARGS(( struct Rect* r ));
-static void dump_rect ARGS(( char* s, struct Rect* r ));
-
 static void do_paintRect ARGS(( struct Rect* r ));
 static void paintRect ARGS(( int version ));
 static void paintSameRect ARGS(( int version ));
@@ -276,7 +273,6 @@ static void read_n ARGS(( int n, char* buf ));
 
 static struct font* get_font ARGS(( int font, int size, int style ));
 
-static int load_fontdir ARGS((char *file));
 static void read_rgb ARGS((struct RGBColour *rgb));
 static void draw_pen_rect ARGS((struct Rect *r));
 static void draw_pen ARGS((int x, int y));
@@ -308,7 +304,7 @@ static int abs_value ARGS((int x));
 
 #define NA (0)
 
-static struct opdef optable[] = {
+static struct opdef const optable[] = {
 /* 0x00 */	{ "NOP", 0, NULL, "nop" },
 /* 0x01 */	{ "Clip", NA, Clip, "clip" },
 /* 0x02 */	{ "BkPat", 8, BkPat, "background pattern" },
@@ -475,12 +471,10 @@ static struct opdef optable[] = {
 
 struct const_name {
 	int	value;
-	char* name;
+	const char* name;
 };
 
-static char* const_name ARGS(( struct const_name* table, int ct));
-
-struct const_name transfer_name[] = {
+struct const_name const transfer_name[] = {
 	{ 0,	"srcCopy" },
 	{ 1,	"srcOr" },
 	{ 2,	"srcXor" },
@@ -548,6 +542,61 @@ struct const_name ps_flip_name[] = {
 static int align = 0;
 static FILE* ifp;
 
+/* Some font searching routines */
+
+struct fontinfo {
+	int font;
+	int size;
+	int style;
+	char* filename;
+	struct font* loaded;
+	struct fontinfo* next;
+};
+
+static struct fontinfo* fontlist = 0;
+static struct fontinfo** fontlist_ins = &fontlist;
+
+
+
+static int load_fontdir(const char * const dirfile)
+{
+	FILE* fp;
+	int n, nfont;
+	char* arg[5], line[1024];
+	struct fontinfo* fontinfo;
+
+	if (!(fp = fopen(dirfile, "rb")))
+		return -1;
+	
+	nfont = 0;
+	while (fgets(line, 1024, fp)) {
+		if ((n = mk_argvn(line, arg, 5)) == 0 || arg[0][0] == '#')
+			continue;
+		if (n != 4)
+			continue;
+		if (!(fontinfo = (struct fontinfo*)malloc(sizeof(struct fontinfo))) ||
+			!(fontinfo->filename = (char*)malloc(strlen(arg[3]) + 1)))
+		{
+			pm_error("out of memory for font information");
+		}
+
+		fontinfo->font = atoi(arg[0]);
+		fontinfo->size = atoi(arg[1]);
+		fontinfo->style = atoi(arg[2]);
+		strcpy(fontinfo->filename, arg[3]);
+		fontinfo->loaded = 0;
+
+		fontinfo->next = 0;
+		*fontlist_ins = fontinfo;
+		fontlist_ins = &fontinfo->next;
+		nfont++;
+	}
+
+	return nfont;
+}
+
+
+
 int
 main(argc, argv)
 int argc;
@@ -555,7 +604,7 @@ char* argv[];
 {
 	int argn;
 	int header;
-	char* usage =
+	const char* const usage =
 "[-verbose] [-fullres] [-noheader] [-quickdraw] [-fontdir file] [pictfile]";
 
 	ppm_init( &argc, argv );
@@ -607,6 +656,38 @@ char* argv[];
 	interpret_pict();
 	exit(0);
 }
+
+static void
+read_rect(struct Rect * const r)
+{
+	r->top = read_word();
+	r->left = read_word();
+	r->bottom = read_word();
+	r->right = read_word();
+}
+
+static void
+dump_rect(const char * const s, struct Rect * const r)
+{
+	pm_message("%s (%d,%d) (%d,%d)",
+		s, r->left, r->top, r->right, r->bottom);
+}
+
+static const char*
+const_name(const struct const_name * const table, int const ct)
+{
+	static char numbuf[32];
+	int i;
+
+	for (i = 0; table[i].name; i++)
+		if (table[i].value == ct)
+			return table[i].name;
+	
+	sprintf(numbuf, "%d", ct);
+	return numbuf;
+}
+
+
 
 static void
 interpret_pict()
@@ -3020,41 +3101,6 @@ double	     yscale;
 	r->bottom *= yscale;
 }
 
-static void
-read_rect(r)
-struct Rect* r;
-{
-	r->top = read_word();
-	r->left = read_word();
-	r->bottom = read_word();
-	r->right = read_word();
-}
-
-static void
-dump_rect(s, r)
-char* s;
-struct Rect* r;
-{
-	pm_message("%s (%d,%d) (%d,%d)",
-		s, r->left, r->top, r->right, r->bottom);
-}
-
-static char*
-const_name(table, ct)
-struct const_name* table;
-int ct;
-{
-	static char numbuf[32];
-	int i;
-
-	for (i = 0; table[i].name; i++)
-		if (table[i].value == ct)
-			return table[i].name;
-	
-	sprintf(numbuf, "%d", ct);
-	return numbuf;
-}
-
 /*
  * All data in version 2 is 2-byte word aligned.  Odd size data
  * is padded with a null.
@@ -3245,58 +3291,6 @@ FILE* fp;
 }
 
 #endif /* STANDALONE */
-
-/* Some font searching routines */
-
-struct fontinfo {
-	int font;
-	int size;
-	int style;
-	char* filename;
-	struct font* loaded;
-	struct fontinfo* next;
-};
-
-static struct fontinfo* fontlist = 0;
-static struct fontinfo** fontlist_ins = &fontlist;
-
-int load_fontdir(dirfile)
-char* dirfile;
-{
-	FILE* fp;
-	int n, nfont;
-	char* arg[5], line[1024];
-	struct fontinfo* fontinfo;
-
-	if (!(fp = fopen(dirfile, "rb")))
-		return -1;
-	
-	nfont = 0;
-	while (fgets(line, 1024, fp)) {
-		if ((n = mk_argvn(line, arg, 5)) == 0 || arg[0][0] == '#')
-			continue;
-		if (n != 4)
-			continue;
-		if (!(fontinfo = (struct fontinfo*)malloc(sizeof(struct fontinfo))) ||
-			!(fontinfo->filename = (char*)malloc(strlen(arg[3]) + 1)))
-		{
-			pm_error("out of memory for font information");
-		}
-
-		fontinfo->font = atoi(arg[0]);
-		fontinfo->size = atoi(arg[1]);
-		fontinfo->style = atoi(arg[2]);
-		strcpy(fontinfo->filename, arg[3]);
-		fontinfo->loaded = 0;
-
-		fontinfo->next = 0;
-		*fontlist_ins = fontinfo;
-		fontlist_ins = &fontinfo->next;
-		nfont++;
-	}
-
-	return nfont;
-}
 
 static int abs_value(x)
 int x;

@@ -34,7 +34,7 @@
 ** 15 Aug 1997 : 000.905 :  Include of -help and -axis
 */
 
-static char* version="$VER: pgmabel 1.009 (24 Jan 2002)";
+static const char* const version="$VER: pgmabel 1.009 (24 Jan 2002)";
 
 #include <math.h>
 #include <stdlib.h>   /* for calloc */
@@ -75,7 +75,7 @@ int main( argc, argv )
     /* no verbose, calculating both sides                                */
     int verb = FALSE, left = TRUE, right = TRUE;
     int nologo = FALSE;
-    char* usage = "[-help] [-axis N] [-factor N] [-pixsize N] [-left|-right] [-verbose] [pgmfile]";
+    const char* const usage = "[-help] [-axis N] [-factor N] [-pixsize N] [-left|-right] [-verbose] [pgmfile]";
 
     pgm_init( &argc, argv );
     argn = 1;

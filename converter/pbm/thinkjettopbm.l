@@ -35,6 +35,8 @@
 #include <unistd.h>
 #include "pbm.h"
 
+#define YY_NO_UNPUT
+
 static int yylex(void);
 static int yywrap(void);
 /* This works, but generates a warning 

@@ -80,7 +80,8 @@ extern void	GetRemoteFrame _ANSI_ARGS_((MpegFrame *frame, int frameNumber));
 extern void	SendRemoteFrame _ANSI_ARGS_((int frameNumber, BitBucket *bb));
 extern void	NoteFrameDone _ANSI_ARGS_((int frameStart, int frameEnd));
 extern void	SetIOConvert _ANSI_ARGS_((boolean separate));
-void	SetRemoteShell _ANSI_ARGS_((char *shell));
+void
+SetRemoteShell(const char * const shell);
 extern void	NotifyDecodeServerReady _ANSI_ARGS_((int id));
 extern void	WaitForDecodedFrame _ANSI_ARGS_((int id));
 extern void	SendDecodedFrame _ANSI_ARGS_((MpegFrame *frame));

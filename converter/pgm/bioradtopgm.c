@@ -33,7 +33,7 @@ main( argc, argv )
     int rows=0, cols=0, image_num= -1, image_count, byte_word, check_word;
     int maxval;
     BYTE buf[BIORAD_HEADER_LENGTH];
-    char* usage = "[-image#] [Bioradfile]";
+    const char* const usage = "[-image#] [Bioradfile]";
 
 
     pgm_init( &argc, argv );

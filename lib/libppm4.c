@@ -20,7 +20,7 @@ ppm_parsecolor( char* colorname, pixval maxval )
     int hexit[256], i;
     pixel p;
     long lmaxval, r, g, b;
-    char* inval = "invalid color specifier - \"%s\"";
+    const char* const inval = "invalid color specifier - \"%s\"";
 
     for ( i = 0; i < 256; ++i )
         hexit[i] = 1234567890;

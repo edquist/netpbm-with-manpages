@@ -25,7 +25,7 @@ main( argc, argv )
     int argn, n, rows, cols, format, row;
     register int col, subrow, subcol;
     xelval maxval;
-    char* usage = "N [pnmfile]";
+    const char* const usage = "N [pnmfile]";
 
     pnm_init( &argc, argv );
 

@@ -21,14 +21,11 @@ static pixel random_color ARGS(( pixval maxval ));
 static pixel random_bright_color ARGS(( pixval maxval ));
 static pixel random_dark_color ARGS(( pixval maxval ));
 static pixel average_two_colors ARGS(( pixel p1, pixel p2 ));
-static void average_drawproc ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int col, int row, char* clientdata ));
 static void gingham2 ARGS(( pixel** pixels, int cols, int rows, pixval maxval ));
 static void gingham3 ARGS(( pixel** pixels, int cols, int rows, pixval maxval ));
 static void madras ARGS(( pixel** pixels, int cols, int rows, pixval maxval ));
 static void tartan ARGS(( pixel** pixels, int cols, int rows, pixval maxval ));
 static void poles ARGS(( pixel** pixels, int cols, int rows, pixval maxval ));
-static void sq_measurecircle_drawproc ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int col, int row, char* clientdata ));
-static void sq_rainbowcircle_drawproc ARGS(( pixel** pixels, int cols, int rows, pixval maxval, int col, int row, char* clientdata ));
 static void squig ARGS(( pixel** pixels, int cols, int rows, pixval maxval ));
 static void sq_assign_colors ARGS(( int circlecount, pixval maxval, pixel* colors ));
 static pixel random_camo_color ARGS(( pixval maxval ));
@@ -55,7 +52,7 @@ main( argc, argv )
 #define PAT_CAMO 7
 #define PAT_ANTICAMO 8
 #define PAT_TEST 9
-    char* usage = "-gingham|-g2|-gingham3|-g3|-madras|-tartan|-poles|-squig|-camo|-anticamo <width> <height>";
+    const char* const usage = "-gingham|-g2|-gingham3|-g3|-madras|-tartan|-poles|-squig|-camo|-anticamo <width> <height>";
 
 
     ppm_init( &argc, argv );
@@ -268,59 +265,45 @@ pixel p1, p2;
     return p;
     }
 
-#if __STDC__
-static void
-average_drawproc( pixel** pixels, int cols, int rows, pixval maxval, int col, int row, char* clientdata )
-#else /*__STDC__*/
-static void
-average_drawproc( pixels, cols, rows, maxval, col, row, clientdata )
-    pixel** pixels;
-    int cols, rows, col, row;
-    pixval maxval;
-    char* clientdata;
-#endif /*__STDC__*/
-    {
-    if ( col >= 0 && col < cols && row >= 0 && row < rows )
-	pixels[row][col] =
-	    average_two_colors( pixels[row][col], *( (pixel*) clientdata ) );
-    }
-
 /* Gingham stuff. */
 
-#if __STDC__
+static void
+average_drawproc(pixel** const pixels, 
+                 int const cols, 
+                 int const rows, 
+                 pixval const maxval, 
+                 int const col, 
+                 int const row, 
+                 const void* const clientdata )
+{
+    if ( col >= 0 && col < cols && row >= 0 && row < rows )
+        pixels[row][col] =
+            average_two_colors( pixels[row][col], *( (pixel*) clientdata ) );
+}
+
 static void
 gingham2( pixel** pixels, int cols, int rows, pixval maxval )
-#else /*__STDC__*/
-static void
-gingham2( pixels, cols, rows, maxval )
-    pixel** pixels;
-    int cols, rows;
-    pixval maxval;
-#endif /*__STDC__*/
-    {
-    int colso2, rowso2;
-    pixel backcolor, forecolor;
-
-    colso2 = cols / 2;
-    rowso2 = rows / 2;
-    backcolor = random_dark_color( maxval );
-    forecolor = random_bright_color( maxval );
+{
+    pixel const backcolor = random_dark_color( maxval );
+    pixel const forecolor = random_bright_color( maxval );
+    int const colso2 = cols / 2;
+    int const rowso2 = rows / 2;
 
     /* Warp. */
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 0, colso2, rows, PPMD_NULLDRAWPROC,
-	(char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 0, colso2, rows, PPMD_NULLDRAWPROC,
+        &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, colso2, 0, cols - colso2, rows,
-	PPMD_NULLDRAWPROC, (char*) &forecolor );
+        pixels, cols, rows, maxval, colso2, 0, cols - colso2, rows,
+        PPMD_NULLDRAWPROC, &forecolor );
 
     /* Woof. */
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 0, cols, rowso2, average_drawproc,
-	(char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 0, cols, rowso2, average_drawproc,
+        &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, rowso2, cols, rows - rowso2,
-	average_drawproc, (char*) &forecolor );
+        pixels, cols, rows, maxval, 0, rowso2, cols, rows - rowso2,
+        average_drawproc, &forecolor );
     }
 
 #if __STDC__
@@ -345,31 +328,31 @@ gingham3( pixels, cols, rows, maxval )
 
     /* Warp. */
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 0, colso4, rows, PPMD_NULLDRAWPROC,
-	(char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 0, colso4, rows, PPMD_NULLDRAWPROC,
+        &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, colso4, 0, colso4, rows, PPMD_NULLDRAWPROC,
-	(char*) &fore1color );
+        pixels, cols, rows, maxval, colso4, 0, colso4, rows, PPMD_NULLDRAWPROC,
+        &fore1color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 2 * colso4, 0, colso4, rows,
-	PPMD_NULLDRAWPROC, (char*) &fore2color );
+        pixels, cols, rows, maxval, 2 * colso4, 0, colso4, rows,
+        PPMD_NULLDRAWPROC, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 3 * colso4, 0, cols - colso4, rows,
-	PPMD_NULLDRAWPROC, (char*) &fore1color );
+        pixels, cols, rows, maxval, 3 * colso4, 0, cols - colso4, rows,
+        PPMD_NULLDRAWPROC, &fore1color );
 
     /* Woof. */
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 0, cols, rowso4, average_drawproc,
-	(char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 0, cols, rowso4, average_drawproc,
+        &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, rowso4, cols, rowso4, average_drawproc,
-	(char*) &fore1color );
+        pixels, cols, rows, maxval, 0, rowso4, cols, rowso4, average_drawproc,
+        &fore1color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 2 * rowso4, cols, rowso4,
-	average_drawproc, (char*) &fore2color );
+        pixels, cols, rows, maxval, 0, 2 * rowso4, cols, rowso4,
+        average_drawproc, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 3 * rowso4, cols, rows - rowso4,
-	average_drawproc, (char*) &fore1color );
+        pixels, cols, rows, maxval, 0, 3 * rowso4, cols, rows - rowso4,
+        average_drawproc, &fore1color );
     }
 
 #if __STDC__
@@ -403,103 +386,104 @@ madras( pixels, cols, rows, maxval )
 
     /* Warp. */
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 0, cols2, rows, PPMD_NULLDRAWPROC,
-	(char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 0, cols2, rows, PPMD_NULLDRAWPROC,
+        &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, cols2, 0, cols3, rows, PPMD_NULLDRAWPROC,
-	(char*) &fore1color );
+        pixels, cols, rows, maxval, cols2, 0, cols3, rows, PPMD_NULLDRAWPROC,
+        &fore1color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, cols2 + cols3, 0, cols2, rows,
-	PPMD_NULLDRAWPROC, (char*) &backcolor );
+        pixels, cols, rows, maxval, cols2 + cols3, 0, cols2, rows,
+        PPMD_NULLDRAWPROC, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 2 * cols2 + cols3, 0, cols2, rows,
-	PPMD_NULLDRAWPROC, (char*) &fore2color );
+        pixels, cols, rows, maxval, 2 * cols2 + cols3, 0, cols2, rows,
+        PPMD_NULLDRAWPROC, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 3 * cols2 + cols3, 0, cols2, rows,
-	PPMD_NULLDRAWPROC, (char*) &backcolor );
+        pixels, cols, rows, maxval, 3 * cols2 + cols3, 0, cols2, rows,
+        PPMD_NULLDRAWPROC, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 4 * cols2 + cols3, 0, cols6a, rows,
-	PPMD_NULLDRAWPROC, (char*) &fore1color );
+        pixels, cols, rows, maxval, 4 * cols2 + cols3, 0, cols6a, rows,
+        PPMD_NULLDRAWPROC, &fore1color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 4 * cols2 + cols3 + cols6a, 0, cols2, rows,
-	PPMD_NULLDRAWPROC, (char*) &backcolor );
+        pixels, cols, rows, maxval, 4 * cols2 + cols3 + cols6a, 0, cols2, rows,
+        PPMD_NULLDRAWPROC, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 5 * cols2 + cols3 + cols6a, 0, cols3, rows,
-	PPMD_NULLDRAWPROC, (char*) &fore2color );
+        pixels, cols, rows, maxval, 5 * cols2 + cols3 + cols6a, 0, cols3, rows,
+        PPMD_NULLDRAWPROC, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 5 * cols2 + 2 * cols3 + cols6a, 0, cols2,
-	rows, PPMD_NULLDRAWPROC, (char*) &backcolor );
+        pixels, cols, rows, maxval, 5 * cols2 + 2 * cols3 + cols6a, 0, cols2,
+        rows, PPMD_NULLDRAWPROC, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 6 * cols2 + 2 * cols3 + cols6a, 0, cols3,
-	rows, PPMD_NULLDRAWPROC, (char*) &fore2color );
+        pixels, cols, rows, maxval, 6 * cols2 + 2 * cols3 + cols6a, 0, cols3,
+        rows, PPMD_NULLDRAWPROC, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 6 * cols2 + 3 * cols3 + cols6a, 0, cols2,
-	rows, PPMD_NULLDRAWPROC, (char*) &backcolor );
+        pixels, cols, rows, maxval, 6 * cols2 + 3 * cols3 + cols6a, 0, cols2,
+        rows, PPMD_NULLDRAWPROC, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 7 * cols2 + 3 * cols3 + cols6a, 0, cols6b,
-	rows, PPMD_NULLDRAWPROC, (char*) &fore1color );
+        pixels, cols, rows, maxval, 7 * cols2 + 3 * cols3 + cols6a, 0, cols6b,
+        rows, PPMD_NULLDRAWPROC, &fore1color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 7 * cols2 + 3 * cols3 + cols6a + cols6b, 0,
-	cols2, rows, PPMD_NULLDRAWPROC, (char*) &backcolor );
+        pixels, cols, rows, maxval, 7 * cols2 + 3 * cols3 + cols6a + cols6b, 0,
+        cols2, rows, PPMD_NULLDRAWPROC, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 8 * cols2 + 3 * cols3 + cols6a + cols6b, 0,
-	cols2, rows, PPMD_NULLDRAWPROC, (char*) &fore2color );
+        pixels, cols, rows, maxval, 8 * cols2 + 3 * cols3 + cols6a + cols6b, 0,
+        cols2, rows, PPMD_NULLDRAWPROC, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 9 * cols2 + 3 * cols3 + cols6a + cols6b, 0,
-	cols2, rows, PPMD_NULLDRAWPROC, (char*) &backcolor );
+        pixels, cols, rows, maxval, 9 * cols2 + 3 * cols3 + cols6a + cols6b, 0,
+        cols2, rows, PPMD_NULLDRAWPROC, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 10 * cols2 + 3 * cols3 + cols6a + cols6b, 0,
-	cols3, rows, PPMD_NULLDRAWPROC, (char*) &fore1color );
+        pixels, cols, rows, maxval, 10 * cols2 + 3 * cols3 + cols6a + cols6b, 
+        0, cols3, rows, PPMD_NULLDRAWPROC, &fore1color );
 
     /* Woof. */
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 0, cols, rows2, average_drawproc,
-	(char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 0, cols, rows2, average_drawproc,
+        &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, rows2, cols, rows3, average_drawproc,
-	(char*) &fore2color );
+        pixels, cols, rows, maxval, 0, rows2, cols, rows3, average_drawproc,
+        &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, rows2 + rows3, cols, rows2,
-	average_drawproc, (char*) &backcolor );
+        pixels, cols, rows, maxval, 0, rows2 + rows3, cols, rows2,
+        average_drawproc, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 2 * rows2 + rows3, cols, rows2,
-	average_drawproc, (char*) &fore1color );
+        pixels, cols, rows, maxval, 0, 2 * rows2 + rows3, cols, rows2,
+        average_drawproc, &fore1color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 3 * rows2 + rows3, cols, rows2,
-	average_drawproc, (char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 3 * rows2 + rows3, cols, rows2,
+        average_drawproc, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 4 * rows2 + rows3, cols, rows6a,
-	average_drawproc, (char*) &fore2color );
+        pixels, cols, rows, maxval, 0, 4 * rows2 + rows3, cols, rows6a,
+        average_drawproc, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 4 * rows2 + rows3 + rows6a, cols, rows2,
-	average_drawproc, (char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 4 * rows2 + rows3 + rows6a, cols, rows2,
+        average_drawproc, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 5 * rows2 + rows3 + rows6a, cols, rows3,
-	average_drawproc, (char*) &fore1color );
+        pixels, cols, rows, maxval, 0, 5 * rows2 + rows3 + rows6a, cols, rows3,
+        average_drawproc, &fore1color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 5 * rows2 + 2 * rows3 + rows6a, cols,
-	rows2, average_drawproc, (char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 5 * rows2 + 2 * rows3 + rows6a, cols,
+        rows2, average_drawproc, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 6 * rows2 + 2 * rows3 + rows6a, cols,
-	rows3, average_drawproc, (char*) &fore1color );
+        pixels, cols, rows, maxval, 0, 6 * rows2 + 2 * rows3 + rows6a, cols,
+        rows3, average_drawproc, &fore1color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 6 * rows2 + 3 * rows3 + rows6a, cols,
-	rows2, average_drawproc, (char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 6 * rows2 + 3 * rows3 + rows6a, cols,
+        rows2, average_drawproc, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 7 * rows2 + 3 * rows3 + rows6a, cols,
-	rows6b, average_drawproc, (char*) &fore2color );
+        pixels, cols, rows, maxval, 0, 7 * rows2 + 3 * rows3 + rows6a, cols,
+        rows6b, average_drawproc, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 7 * rows2 + 3 * rows3 + rows6a + rows6b,
-	cols, rows2, average_drawproc, (char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 7 * rows2 + 3 * rows3 + rows6a + rows6b,
+        cols, rows2, average_drawproc, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 8 * rows2 + 3 * rows3 + rows6a + rows6b,
-	cols, rows2, average_drawproc, (char*) &fore1color );
+        pixels, cols, rows, maxval, 0, 8 * rows2 + 3 * rows3 + rows6a + rows6b,
+        cols, rows2, average_drawproc, &fore1color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 9 * rows2 + 3 * rows3 + rows6a + rows6b,
-	cols, rows2, average_drawproc, (char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 9 * rows2 + 3 * rows3 + rows6a + rows6b,
+        cols, rows2, average_drawproc, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 10 * rows2 + 3 * rows3 + rows6a + rows6b,
-	cols, rows3, average_drawproc, (char*) &fore2color );
+        pixels, cols, rows, maxval, 0, 
+        10 * rows2 + 3 * rows3 + rows6a + rows6b,
+        cols, rows3, average_drawproc, &fore2color );
     }
 
 #if __STDC__
@@ -533,55 +517,55 @@ tartan( pixels, cols, rows, maxval )
 
     /* Warp. */
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 0, cols5a, rows, PPMD_NULLDRAWPROC,
-	(char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 0, cols5a, rows, PPMD_NULLDRAWPROC,
+        &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, cols5a, 0, cols1, rows, PPMD_NULLDRAWPROC,
-	(char*) &fore1color );
+        pixels, cols, rows, maxval, cols5a, 0, cols1, rows, PPMD_NULLDRAWPROC,
+        &fore1color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, cols5a + cols1, 0, cols5b, rows,
-	PPMD_NULLDRAWPROC, (char*) &backcolor );
+        pixels, cols, rows, maxval, cols5a + cols1, 0, cols5b, rows,
+        PPMD_NULLDRAWPROC, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, cols10 + cols1, 0, cols3, rows,
-	PPMD_NULLDRAWPROC, (char*) &fore2color );
+        pixels, cols, rows, maxval, cols10 + cols1, 0, cols3, rows,
+        PPMD_NULLDRAWPROC, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, cols10 + cols1 + cols3, 0, cols1, rows,
-	PPMD_NULLDRAWPROC, (char*) &backcolor );
+        pixels, cols, rows, maxval, cols10 + cols1 + cols3, 0, cols1, rows,
+        PPMD_NULLDRAWPROC, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, cols10 + 2 * cols1 + cols3, 0, cols3, rows,
-	PPMD_NULLDRAWPROC, (char*) &fore2color );
+        pixels, cols, rows, maxval, cols10 + 2 * cols1 + cols3, 0, cols3, rows,
+        PPMD_NULLDRAWPROC, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, cols10 + 2 * cols1 + 2 * cols3, 0, cols1,
-	rows, PPMD_NULLDRAWPROC, (char*) &backcolor );
+        pixels, cols, rows, maxval, cols10 + 2 * cols1 + 2 * cols3, 0, cols1,
+        rows, PPMD_NULLDRAWPROC, (char*) &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, cols10 + 3 * cols1 + 2 * cols3, 0, cols3,
-	rows, PPMD_NULLDRAWPROC, (char*) &fore2color );
+        pixels, cols, rows, maxval, cols10 + 3 * cols1 + 2 * cols3, 0, cols3,
+        rows, PPMD_NULLDRAWPROC, &fore2color );
 
     /* Woof. */
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 0, cols, rows5a, average_drawproc,
-	(char*) &backcolor );
+        pixels, cols, rows, maxval, 0, 0, cols, rows5a, average_drawproc,
+        &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, rows5a, cols, rows1, average_drawproc,
-	(char*) &fore1color );
+        pixels, cols, rows, maxval, 0, rows5a, cols, rows1, average_drawproc,
+        &fore1color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, rows5a + rows1, cols, rows5b,
-	average_drawproc, (char*) &backcolor );
+        pixels, cols, rows, maxval, 0, rows5a + rows1, cols, rows5b,
+        average_drawproc, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, rows10 + rows1, cols, rows3,
-	average_drawproc, (char*) &fore2color );
+        pixels, cols, rows, maxval, 0, rows10 + rows1, cols, rows3,
+        average_drawproc, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, rows10 + rows1 + rows3, cols, rows1,
-	average_drawproc, (char*) &backcolor );
+        pixels, cols, rows, maxval, 0, rows10 + rows1 + rows3, cols, rows1,
+        average_drawproc, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, rows10 + 2 * rows1 + rows3, cols, rows3,
-	average_drawproc, (char*) &fore2color );
+        pixels, cols, rows, maxval, 0, rows10 + 2 * rows1 + rows3, cols, rows3,
+        average_drawproc, &fore2color );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, rows10 + 2 * rows1 + 2 * rows3, cols,
-	rows1, average_drawproc, (char*) &backcolor );
+        pixels, cols, rows, maxval, 0, rows10 + 2 * rows1 + 2 * rows3, cols,
+        rows1, average_drawproc, &backcolor );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, rows10 + 3 * rows1 + 2 * rows3, cols,
-	rows3, average_drawproc, (char*) &fore2color );
+        pixels, cols, rows, maxval, 0, rows10 + 3 * rows1 + 2 * rows3, cols,
+        rows3, average_drawproc, &fore2color );
     }
 
 /* Poles stuff. */
@@ -656,41 +640,35 @@ static int sq_radius, sq_circlecount;
 static pixel sq_colors[SQ_MAXCIRCLE_POINTS];
 static int sq_xoffs[SQ_MAXCIRCLE_POINTS], sq_yoffs[SQ_MAXCIRCLE_POINTS];
 
-#if __STDC__
 static void
-sq_measurecircle_drawproc( pixel** pixels, int cols, int rows, pixval maxval, int col, int row, char* clientdata )
-#else /*__STDC__*/
-static void
-sq_measurecircle_drawproc( pixels, cols, rows, maxval, col, row, clientdata )
-    pixel** pixels;
-    int cols, rows, col, row;
-    pixval maxval;
-    char* clientdata;
-#endif /*__STDC__*/
-    {
+sq_measurecircle_drawproc(pixel** const pixels, 
+                          int const cols, 
+                          int const rows, 
+                          pixval const maxval, 
+                          int const col, 
+                          int const row, 
+                          const void* const clientdata)
+{
     sq_xoffs[sq_circlecount] = col;
     sq_yoffs[sq_circlecount] = row;
     ++sq_circlecount;
-    }
+}
 
-#if __STDC__
 static void
-sq_rainbowcircle_drawproc( pixel** pixels, int cols, int rows, pixval maxval, int col, int row, char* clientdata )
-#else /*__STDC__*/
-static void
-sq_rainbowcircle_drawproc( pixels, cols, rows, maxval, col, row, clientdata )
-    pixel** pixels;
-    int cols, rows, col, row;
-    pixval maxval;
-    char* clientdata;
-#endif /*__STDC__*/
-    {
+sq_rainbowcircle_drawproc(pixel** const pixels, 
+                          int const cols, 
+                          int const rows, 
+                          pixval const maxval, 
+                          int const col, 
+                          int const row, 
+                          const void* const clientdata )
+{
     int i;
 
     for ( i = 0; i < sq_circlecount; ++i )
 	ppmd_point_drawproc(
 	    pixels, cols, rows, maxval, col + sq_xoffs[i], row + sq_yoffs[i],
-	    (char*) &(sq_colors[i]) );
+	    &(sq_colors[i]) );
     }
 
 #if __STDC__
@@ -710,8 +688,8 @@ squig( pixels, cols, rows, maxval )
     /* Clear image to black. */
     PPM_ASSIGN( color, 0, 0, 0 );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 0, cols, rows, PPMD_NULLDRAWPROC,
-	(char*) &color );
+        pixels, cols, rows, maxval, 0, 0, cols, rows, PPMD_NULLDRAWPROC,
+        &color );
 
     /* Draw the squigs. */
     (void) ppmd_setlinetype( PPMD_LINETYPE_NODIAGS );
@@ -723,7 +701,7 @@ squig( pixels, cols, rows, maxval )
 	sq_circlecount = 0;
 	ppmd_circle(
 	    pixels, cols, rows, maxval, 0, 0, sq_radius,
-	    sq_measurecircle_drawproc, 0 );
+	    sq_measurecircle_drawproc, NULL );
 	sq_assign_colors( sq_circlecount, maxval, sq_colors );
 
 	/* Choose wrap-around point. */
@@ -810,13 +788,13 @@ squig( pixels, cols, rows, maxval )
 
 	ppmd_line(
 	    pixels, cols, rows, maxval, x0, y0, x1, y1,
-	    sq_rainbowcircle_drawproc, 0 );
+	    sq_rainbowcircle_drawproc, NULL );
 	ppmd_polyspline(
 	    pixels, cols, rows, maxval, x1, y1, SQ_POINTS, xc, yc, x2, y2,
-	    sq_rainbowcircle_drawproc, 0 );
+	    sq_rainbowcircle_drawproc, NULL );
 	ppmd_line(
 	    pixels, cols, rows, maxval, x2, y2, x3, y3,
-	    sq_rainbowcircle_drawproc, 0 );
+	    sq_rainbowcircle_drawproc, NULL );
 	}
     }
 
@@ -1007,8 +985,8 @@ camo( pixels, cols, rows, maxval, antiflag )
     else
 	color = random_camo_color( maxval );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 0, cols, rows, PPMD_NULLDRAWPROC,
-	(char*) &color );
+        pixels, cols, rows, maxval, 0, 0, cols, rows, PPMD_NULLDRAWPROC,
+        &color );
 
     n = ( rows * cols ) / ( BLOBRAD * BLOBRAD ) * 5;
     for ( i = 0; i < n; ++i )
@@ -1048,7 +1026,7 @@ camo( pixels, cols, rows, maxval, antiflag )
 	    color = random_anticamo_color( maxval );
 	else
 	    color = random_camo_color( maxval );
-	ppmd_fill( pixels, cols, rows, maxval, fh, PPMD_NULLDRAWPROC, (char*) &color );
+	ppmd_fill( pixels, cols, rows, maxval, fh, PPMD_NULLDRAWPROC, &color );
 	}
     }
 
@@ -1071,19 +1049,28 @@ test( pixels, cols, rows, maxval )
     /* Clear image to black. */
     PPM_ASSIGN( color, 0, 0, 0 );
     ppmd_filledrectangle(
-	pixels, cols, rows, maxval, 0, 0, cols, rows, PPMD_NULLDRAWPROC,
-	(char*) &color );
+        pixels, cols, rows, maxval, 0, 0, cols, rows, PPMD_NULLDRAWPROC,
+        &color );
 
     fh = ppmd_fill_init();
 
-    ppmd_line( pixels, cols, rows, maxval, cols/8, rows/8, cols/2, rows/4, ppmd_fill_drawproc, fh );
-    ppmd_line( pixels, cols, rows, maxval, cols/2, rows/4, cols-cols/8, rows/8, ppmd_fill_drawproc, fh );
-    ppmd_line( pixels, cols, rows, maxval, cols-cols/8, rows/8, cols/2, rows/2, ppmd_fill_drawproc, fh );
-    ppmd_spline3( pixels, cols, rows, maxval, cols/2, rows/2, cols/2-cols/16, rows/2-rows/10, cols/2-cols/8, rows/2, ppmd_fill_drawproc, fh );
-    ppmd_spline3( pixels, cols, rows, maxval, cols/2-cols/8, rows/2, cols/4+cols/16, rows/2+rows/10, cols/4, rows/2, ppmd_fill_drawproc, fh );
-    ppmd_line( pixels, cols, rows, maxval, cols/4, rows/2, cols/8, rows/2, ppmd_fill_drawproc, fh );
-    ppmd_line( pixels, cols, rows, maxval, cols/8, rows/2, cols/8, rows/8, ppmd_fill_drawproc, fh );
+    ppmd_line( pixels, cols, rows, maxval, 
+               cols/8, rows/8, cols/2, rows/4, ppmd_fill_drawproc, fh );
+    ppmd_line( pixels, cols, rows, maxval, 
+               cols/2, rows/4, cols-cols/8, rows/8, ppmd_fill_drawproc, fh );
+    ppmd_line( pixels, cols, rows, maxval, 
+               cols-cols/8, rows/8, cols/2, rows/2, ppmd_fill_drawproc, fh );
+    ppmd_spline3( pixels, cols, rows, maxval, 
+                  cols/2, rows/2, cols/2-cols/16, rows/2-rows/10, 
+                  cols/2-cols/8, rows/2, ppmd_fill_drawproc, fh );
+    ppmd_spline3( pixels, cols, rows, maxval, 
+                  cols/2-cols/8, rows/2, cols/4+cols/16, rows/2+rows/10, 
+                  cols/4, rows/2, ppmd_fill_drawproc, fh );
+    ppmd_line( pixels, cols, rows, maxval, 
+               cols/4, rows/2, cols/8, rows/2, ppmd_fill_drawproc, fh );
+    ppmd_line( pixels, cols, rows, maxval, 
+               cols/8, rows/2, cols/8, rows/8, ppmd_fill_drawproc, fh );
 
     PPM_ASSIGN( color, maxval, maxval, maxval );
-    ppmd_fill( pixels, cols, rows, maxval, fh, PPMD_NULLDRAWPROC, (char*) &color );
+    ppmd_fill( pixels, cols, rows, maxval, fh, PPMD_NULLDRAWPROC, &color );
     }

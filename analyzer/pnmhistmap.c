@@ -165,7 +165,7 @@ main (int argc, char ** argv) {
 
     FILE *ifp;
     int argn = 1;
-    char *usage = "[-white] [-black] [-max maxvalue] [-verbose] [pnmfile]";
+    const char * const usage = "[-white] [-black] [-max maxvalue] [-verbose] [pnmfile]";
 
     pnm_init (&argc, argv);
 

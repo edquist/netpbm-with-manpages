@@ -19,7 +19,7 @@
 
 #define MAXCOLORS 1024
 
-char *usage="[-nopack] [-gamma <n>] [-presentation] [-dark]\n\
+const char * const usage="[-nopack] [-gamma <n>] [-presentation] [-dark]\n\
             [-diffuse] [-cluster] [-dither]\n\
             [-xshift <s>] [-yshift <s>]\n\
             [-xshift <s>] [-yshift <s>]\n\
@@ -48,26 +48,26 @@ static double gamma_val = 0.0;
 #define DIM 0
 #define REAL 1
 #define BOOL 2
-static struct options {
-   char *name;
-   int type;
-   char *value;
+static const struct options {
+    const char *name;
+    int type;
+    void *value;
 } options[] = {
-   {"-gamma",        REAL, (char *)&gamma_val },
-   {"-presentation", BOOL, (char *)&quality },
-   {"-width",        DIM,  (char *)&xsize },
-   {"-xsize",        DIM,  (char *)&xsize },
-   {"-height",       DIM,  (char *)&ysize },
-   {"-ysize",        DIM,  (char *)&ysize },
-   {"-xscale",       REAL, (char *)&xscale },
-   {"-yscale",       REAL, (char *)&yscale },
-   {"-xshift",       DIM,  (char *)&xshift },
-   {"-yshift",       DIM,  (char *)&yshift },
-   {"-dark",         BOOL, (char *)&dark },
-   {"-diffuse",      BOOL, (char *)&diffuse },
-   {"-dither",       BOOL, (char *)&dither },
-   {"-cluster",      BOOL, (char *)&cluster },
-   {"-nopack",       BOOL, (char *)&nopack },
+   {"-gamma",        REAL, &gamma_val },
+   {"-presentation", BOOL, &quality },
+   {"-width",        DIM,  &xsize },
+   {"-xsize",        DIM,  &xsize },
+   {"-height",       DIM,  &ysize },
+   {"-ysize",        DIM,  &ysize },
+   {"-xscale",       REAL, &xscale },
+   {"-yscale",       REAL, &yscale },
+   {"-xshift",       DIM,  &xshift },
+   {"-yshift",       DIM,  &yshift },
+   {"-dark",         BOOL, &dark },
+   {"-diffuse",      BOOL, &diffuse },
+   {"-dither",       BOOL, &dither },
+   {"-cluster",      BOOL, &cluster },
+   {"-nopack",       BOOL, &nopack },
 };
 
 #define putword(w) (putchar(((w)>>8) & 255), putchar((w) & 255))
@@ -276,7 +276,7 @@ main(argc, argv)
    fprintf( stderr, "(Computing colormap..." ); fflush( stderr );
    chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colours );
    if ( chv == (colorhist_vector) 0 )
-      pm_error("too many colours; reduce with ppmquant");
+      pm_error("too many colours; reduce with pnmquant");
    fprintf( stderr, "  Done.  %d colors found.)\n", colours );
 
    /* And make a hash table for fast lookup. */

@@ -68,8 +68,11 @@
  * EXTERNAL PROCEDURE prototypes *
  *===============================*/
 
-extern void	ReadFrame _ANSI_ARGS_((MpegFrame *frame, char *fileName,
-				       char *conversion, boolean addPath));
+void
+ReadFrame(MpegFrame *  const frame, 
+          const char * const fileName, 
+          const char * const conversion, 
+          boolean      const addPath);
 extern void	SetFileType _ANSI_ARGS_((char *conversion));
 extern void	SetFileFormat _ANSI_ARGS_((char *format));
 extern FILE	*ReadIOConvert _ANSI_ARGS_((char *fileName));

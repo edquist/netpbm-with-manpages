@@ -119,11 +119,10 @@ void	SetResize(set)
  *
  *===========================================================================*/
 void
-ReadFrame(frame, fileName, conversion, addPath)
-    MpegFrame *frame;
-    char *fileName;
-    char *conversion;
-    boolean addPath;
+ReadFrame(MpegFrame *  const frame, 
+          const char * const fileName, 
+          const char * const conversion, 
+          boolean      const addPath)
 {
     FILE    *ifp;
     char    command[1024];
@@ -166,7 +165,8 @@ time(&diskStartTime);
 #endif
 
     if ( fileType == ANY_FILE_TYPE ) {
-    char *convertPtr, *commandPtr, *charPtr;
+      const char *convertPtr;
+      char *commandPtr, *charPtr;
 
       if ( stdinUsed ) {
         fprintf(stderr, "ERROR : cannot use stdin with INPUT_CONVERT.\n");

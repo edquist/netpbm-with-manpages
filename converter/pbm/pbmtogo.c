@@ -70,7 +70,7 @@ main( argc, argv )
     unsigned char diff[BUFSIZE];
     unsigned char buffer[BUFSIZE];
     unsigned char outbuffer[2*(BUFSIZE+1)];	/* Worst case.  Should malloc */
-    char* usage = "[-c] [pbmfile]";
+    const char* usage = "[-c] [pbmfile]";
 
 
     pbm_init( &argc, argv );

@@ -21,8 +21,8 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filespec;  /* Filespecs of input files */
-    char *tupletype;       /* Tuple type for output PAM */
+    const char *input_filespec;  /* Filespecs of input files */
+    const char *tupletype;       /* Tuple type for output PAM */
     int n_channel;
         /* The number of channels to extract.  At least 1, at most 16. */
     unsigned int channel_to_extract[MAX_CHANNELS];

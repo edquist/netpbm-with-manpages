@@ -67,7 +67,7 @@ main( argc, argv )
     unsigned char *lutr, *lutg, *lutb;
     long nread = 0;
     unsigned char* byteP;
-    char* usage = "[-pgm|-ppm] [Zeissfile]";
+    const char* const usage = "[-pgm|-ppm] [Zeissfile]";
 
 
     pnm_init( &argc, argv );

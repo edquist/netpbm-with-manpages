@@ -70,7 +70,7 @@ main( argc, argv )
     register int bitsperitem;
     register int item;
     int firstitem;
-    char* hexchar = "0123456789abcdef";
+    const char* const hexchar = "0123456789abcdef";
 
 
     pbm_init( &argc, argv );

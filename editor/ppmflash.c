@@ -36,7 +36,7 @@ char *argv[];
 	pixval maxval;
 	double flashfactor;
 	long longfactor;
-	char* usage = "flashfactor [ppmfile]\n        flashfactor: 0.0 = original picture, 1.0 = total whiteout\n";
+	const char* const usage = "flashfactor [ppmfile]\n        flashfactor: 0.0 = original picture, 1.0 = total whiteout\n";
 
 	/* parse in 'default' parameters */
 	ppm_init( &argc, argv );

@@ -273,7 +273,7 @@ int main(argc, argv)
     pixval maxval;
     colorhist_vector chv;
     unsigned char *Red, *Green, *Blue;
-    char *usage =
+    const char * const usage =
         "[-poly] [-dxb] [-white] [-background <col>]\n\
                   [-aspect <f>] [-8] [ppmfile]";
 

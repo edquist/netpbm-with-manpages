@@ -38,7 +38,7 @@ main(argc, argv)
 	bit		*bitrow;
 	short res;
 	int black, white;
-	char *usage = "[-debug] [pi3file]";
+	const char * const usage = "[-debug] [pi3file]";
 	int argn = 1;
 
 	pbm_init( &argc, argv );

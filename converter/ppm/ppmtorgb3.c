@@ -23,7 +23,7 @@ main( argc, argv )
     FILE* redfile;
     FILE* grnfile;
     FILE* blufile;
-    char* basename;
+    const char* basename;
     char filename[100];
     char* cp;
     pixel* pixelrow;

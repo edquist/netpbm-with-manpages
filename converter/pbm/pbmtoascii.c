@@ -73,7 +73,7 @@ char* argv[];
     char* line;
     register char* lP;
     char* carr;
-    char* usage = "[-1x2|-2x4] [pbmfile]";
+    const char* usage = "[-1x2|-2x4] [pbmfile]";
 
     pbm_init( &argc, argv );
 

@@ -32,7 +32,7 @@ main( argc, argv )
     float fthreshval;
     int clump_size;
     gray maxval;
-    char* usage = "[-floyd|-fs  | -hilbert | -threshold | -dither8|-d8 |\n     -cluster3|-c3|-cluster4|-c4|-cluster8|-c8] [-value <val>] [-clump <size>] [pgmfile]";
+    const char* const usage = "[-floyd|-fs  | -hilbert | -threshold | -dither8|-d8 |\n     -cluster3|-c3|-cluster4|-c4|-cluster8|-c8] [-value <val>] [-clump <size>] [pgmfile]";
     int halftone;
 #define QT_FS 1
 #define QT_THRESH 2

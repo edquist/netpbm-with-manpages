@@ -20,7 +20,7 @@ struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *input_filespec;  /* Filespecs of input files */
+    const char *input_filespec;  /* Filespecs of input files */
     unsigned int map;         /* -map option */
     unsigned int noheader;    /* -noheader option */
     unsigned int hexcolor;    /* -hexcolor option */
@@ -41,7 +41,7 @@ parse_command_line(int argc, char ** argv,
     unsigned int option_def_index;
     
     unsigned int nomap;  /* dummy option for backward compatibility */
-    char * sort_type;
+    const char * sort_type;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
     OPTENT3(0,   "map",      OPT_FLAG, NULL,  &cmdline_p->map,         0);

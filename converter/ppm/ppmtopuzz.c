@@ -49,7 +49,7 @@ main( argc, argv )
     if ( chv == (colorhist_vector) 0 )
 	{
 	pm_message(
-	    "too many colors - try doing a 'ppmquant %d'", MAXCOLORS );
+	    "too many colors - try doing a 'pnmquant %d'", MAXCOLORS );
 	exit( 1 );
 	}
     pm_message( "%d colors found", colors );

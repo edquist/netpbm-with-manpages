@@ -32,7 +32,7 @@ char *argv[];
 	pixval r1, g1, b1;
 	int amount;
 	time_t timenow;
-	char *usage = "amount [ppmfile]\n        amount: # of pixels to displace a pixel by at most\n";
+	const char * const usage = "amount [ppmfile]\n        amount: # of pixels to displace a pixel by at most\n";
 
 	/* parse in 'default' parameters */
 	ppm_init(&argc, argv);

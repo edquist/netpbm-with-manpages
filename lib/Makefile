@@ -80,16 +80,10 @@ libnetpbm.$(NETPBMLIBSUFFIX): $(SONAME)
 	rm -f $@
 	$(SYMLINK) $< $@
 
-ifeq ($(NETPBMLIB_RUNTIME_DIR)x,x)
-  RPATH =
-else
-  RPATH = -rpath $(NETPBMLIB_RUNTIME_DIR)
-endif
-
 $(SONAME): \
     $(LIBOBJECTS) $(LIBOBJECTS_X) 
 	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
-          -lc $(CADD) $RPATH \
+          -lc $(CADD) \
 	  -soname libnetpbm.$(NETPBMLIBSUFFIX) \
 	  -set_version `perl -e 'print "sgi$(MAJ).".join(":sgi$(MAJ).",(0..$(MIN)))."\n"'`
 endif

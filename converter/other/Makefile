@@ -90,24 +90,30 @@ HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h pam.h \
 
 include $(SRCDIR)/Makefile.common
 
+ifeq ($(NEED_RUNTIME_PATH),Y)
+  LIBOPTR = -runtime
+else
+  LIBOPTR =
+endif
+
 tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
-	  `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(TIFFLIB) $(TIFFJPEGLIB)` \
+	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(TIFFLIB) $(TIFFJPEGLIB)` \
 	   $(MATHLIB) $(TIFFLIB_LDFLAGS) $(CADD)
 
 pngtopnm pnmtopng: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
-	  `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(PNGLIB) $(ZLIB)` \
+	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(PNGLIB) $(ZLIB)` \
 	  $(MATHLIB) $(CADD)
 
 jpegtopnm: %: %.o exif.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< exif.o \
-	  `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(JPEGLIB)` \
+	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIB)` \
 	  $(MATHLIB) $(CADD) 
 
 pnmtojpeg: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
-	  `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(JPEGLIB)` \
+	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIB)` \
 	   $(CADD)
 
 # If URTLIB is BUNDLED_URTLIB, then we're responsible for building it, which

@@ -66,6 +66,7 @@
 #define SWAP(a,b) {y=(a);(a)=(b);(b)=y;}
 
 
+static bool sortit = FALSE;
 
 static float *
 vector (int nl, int nh)
@@ -106,7 +107,7 @@ matrix (int nrl, int nrh, int ncl, int nch)
 }
 
 static void 
-results (char *c, float *a)
+results (const char * const c, const float * const a)
 {
   int i;
 
@@ -794,7 +795,8 @@ f14_maxcorr (float **P, int Ng)
   reduction (Q, Ng);
   /* Finding eigenvalue for nonsymetric matrix using QR algorithm */
   hessenberg (Q, Ng, x, iy);
-  /* simplesrt(Ng,x); */
+  if (sortit)
+      simplesrt(Ng,x);
   /* Returns the sqrt of the second largest eigenvalue of Q */
   for (i = 2, tmp = x[1]; i <= Ng; ++i)
     tmp = (tmp > x[i]) ? tmp : x[i];
@@ -813,7 +815,7 @@ main (int argc, char *argv[]) {
   float sentropy[4], svar[4], entropy[4], dvar[4], dentropy[4];
   float icorr[4], maxcorr[4];
   gray maxval;
-  char *usage = "[-d <d>] [pgmfile]";
+  const char * const usage = "[-d <d>] [pgmfile]";
 
 
     pgm_init( &argc, argv );

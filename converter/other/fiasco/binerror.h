@@ -29,7 +29,7 @@
 #endif
 
 _EXTERN_TYPE int   error_line;
-_EXTERN_TYPE char *error_file;
+_EXTERN_TYPE const char *error_file;
 
 void
 init_error_handling (const char *name);

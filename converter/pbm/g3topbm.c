@@ -50,7 +50,7 @@ main( argc, argv )
     {
     FILE* ifp;
     int argn, rows, cols, row, col, i;
-    char* usage = "[-kludge][-reversebits][-stretch] [g3file]";
+    const char* usage = "[-kludge][-reversebits][-stretch] [g3file]";
 
 
     pbm_init( &argc, argv );

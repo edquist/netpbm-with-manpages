@@ -34,7 +34,7 @@ char* argv[];
 	pixval maxval;
 	colorhist_vector chv;
 	char rgb[CLUTCOLORS];
-	char* windowname;
+	const char* windowname;
 	char* thischar;
 	char* thisline;
 	char* space;
@@ -42,7 +42,7 @@ char* argv[];
 	register char* p;
 	int display, expand;
 	int rleflag, winflag;
-	char* usage = "[-windowname windowname] [-expand expand] [-display display] [-rle] [ppmfile]";
+	const char* const usage = "[-windowname windowname] [-expand expand] [-display display] [-rle] [ppmfile]";
 
 
 	ppm_init( &argc, argv );
@@ -106,7 +106,7 @@ char* argv[];
 	pm_message("computing colormap..." );
 	chv = ppm_computecolorhist(pixels, cols, rows, MAXCOLORS, &colors);
 	if (chv == (colorhist_vector) 0)
-	pm_error( "too many colors - try doing a 'ppmquant %d'", MAXCOLORS );
+	pm_error( "too many colors - try doing a 'pnmquant %d'", MAXCOLORS );
 	pm_message("%d colors found", colors );
 
 	/* Turn the ppm colormap into an ICR colormap. */

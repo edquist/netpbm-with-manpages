@@ -122,7 +122,7 @@ main( int argc, char **argv )
     }
 
     if (verbose) {
-        char *ctype;
+        const char *ctype;
         if (compressionType == PALM_COMPRESSION_RLE)
             ctype = "rle (Palm OS 3.5)";
         else if (compressionType == PALM_COMPRESSION_SCANLINE)

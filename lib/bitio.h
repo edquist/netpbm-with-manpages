@@ -37,7 +37,7 @@
 typedef struct bitstream	*BITSTREAM;
 
 struct bitstream *
-pm_bitinit(FILE * const f, char * const mode);
+pm_bitinit(FILE * const f, const char * const mode);
 
 /*
  * pm_bitfini() - deallocate the given BITSTREAM.

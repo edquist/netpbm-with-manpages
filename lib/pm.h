@@ -94,7 +94,7 @@ pm_freerow(char* const itrow);
 
 /* Obsolete -- use shhopt instead */
 int 
-pm_keymatch (char* const str, char* const keyword, int const minchars);
+pm_keymatch (char* const str, const char* const keyword, int const minchars);
 
 
 int 

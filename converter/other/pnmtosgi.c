@@ -30,7 +30,6 @@ static void put_big_short ARGS((short s));
 static void put_big_long ARGS((long l));
 #define put_byte(b)     (void)(putc((unsigned char)(b), stdout))
 static void put_short_as_byte ARGS((short s));
-static void write_header ARGS((int cols, int rows, xelval maxval, int bpc, int dimensions, int channels, char *imagename));
 static void write_table  ARGS((long *table, int tabsize));
 static void write_channels ARGS((int cols, int rows, int channels, void (*put) ARGS((short)) ));
 static long * build_channels ARGS((FILE *ifp, int cols, int rows, xelval maxval, int format, int bpc, int channels));
@@ -51,6 +50,43 @@ static ScanElem * rletemp;
 static xel * pnmrow;
 
 
+static void
+write_header(int const cols, 
+             int const rows, 
+             xelval const maxval, 
+             int const bpc, 
+             int const dimensions, 
+             int const channels, 
+             const char * const imagename)
+{
+    int i;
+
+#ifdef DEBUG
+    pm_message("writing header");
+#endif
+
+    put_big_short(SGI_MAGIC);
+    put_byte(storage);
+    put_byte((char)bpc);
+    put_big_short(dimensions);
+    put_big_short(cols);
+    put_big_short(rows);
+    put_big_short(channels);
+    put_big_long(0);                /* PIXMIN */
+    put_big_long(maxval);           /* PIXMAX */
+    for( i = 0; i < 4; i++ )
+        put_byte(0);
+    for( i = 0; i < 79 && imagename[i] != '\0'; i++ )
+        put_byte(imagename[i]);
+    for(; i < 80; i++ )
+        put_byte(0);
+    put_big_long(CMAP_NORMAL);
+    for( i = 0; i < 404; i++ )
+        put_byte(0);
+}
+
+
+
 int
 main(argc, argv)
     int argc;
@@ -58,10 +94,10 @@ main(argc, argv)
 {
     FILE *ifp;
     int argn;
-    char *usage = "[-verbatim|-rle] [-imagename <name>] [pnmfile]";
+    const char * const usage = "[-verbatim|-rle] [-imagename <name>] [pnmfile]";
     int cols, rows, format;
     xelval maxval, newmaxval;
-    char *imagename = "no name";
+    const char *imagename = "no name";
     int bpc, dimensions, channels;
     long *table = NULL;
 
@@ -133,37 +169,6 @@ main(argc, argv)
         write_channels(cols, rows, channels, put_big_short);
 
     exit(0);
-}
-
-
-static void
-write_header(int cols, int rows, xelval maxval, int bpc, int dimensions, 
-             int channels, char *imagename)
-{
-    int i;
-
-#ifdef DEBUG
-    pm_message("writing header");
-#endif
-
-    put_big_short(SGI_MAGIC);
-    put_byte(storage);
-    put_byte((char)bpc);
-    put_big_short(dimensions);
-    put_big_short(cols);
-    put_big_short(rows);
-    put_big_short(channels);
-    put_big_long(0);                /* PIXMIN */
-    put_big_long(maxval);           /* PIXMAX */
-    for( i = 0; i < 4; i++ )
-        put_byte(0);
-    for( i = 0; i < 79 && imagename[i] != '\0'; i++ )
-        put_byte(imagename[i]);
-    for(; i < 80; i++ )
-        put_byte(0);
-    put_big_long(CMAP_NORMAL);
-    for( i = 0; i < 404; i++ )
-        put_byte(0);
 }
 
 

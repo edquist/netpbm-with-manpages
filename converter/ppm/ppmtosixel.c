@@ -43,7 +43,7 @@ main( argc, argv )
     int raw;
     pixval maxval;
     colorhist_vector chv;
-    char* usage = "[-raw] [-margin] [ppmfile]";
+    const char* const usage = "[-raw] [-margin] [ppmfile]";
 
 
     ppm_init( &argc, argv );
@@ -88,7 +88,7 @@ main( argc, argv )
     pm_message( "computing colormap..." );
     chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colors );
     if ( chv == (colorhist_vector) 0 )
-	pm_error( "too many colors - try doing a 'ppmquant %d'", MAXCOLORS );
+	pm_error( "too many colors - try doing a 'pnmquant %d'", MAXCOLORS );
     pm_message( "%d colors found", colors );
 
     /* Make a hash table for fast color lookup. */
@@ -147,7 +147,7 @@ WriteRawImage( cht, rows, cols )
     int rows, cols;
     {
     int rownum, colnum, b;
-    char* sixel = "@ACGO_";
+    const char* sixel = "@ACGO_";
     register pixel* pP;
 
     for ( rownum = 0; rownum < rows; ++rownum )
@@ -169,7 +169,7 @@ WritePackedImage( cht, rows, cols )
     int rows, cols;
     {
     int rownum, colnum, b, repeat, thiscolor, nextcolor;
-    char* sixel = "@ACGO_";
+    const char* sixel = "@ACGO_";
     register pixel* pP;
 
     for ( rownum = 0; rownum < rows; ++rownum )

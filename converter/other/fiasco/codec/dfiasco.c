@@ -310,6 +310,7 @@ fiasco_decoder_delete (fiasco_decoder_t *decoder)
       free_video (dfiasco->video);
       close_bitfile (dfiasco->input);
       strcpy (dfiasco->id, " ");
+      free_dfiasco(dfiasco);
       Free (decoder);
    }
    catch

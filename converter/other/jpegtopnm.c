@@ -250,6 +250,7 @@ parse_command_line(const int argc, char ** argv,
  * Note this code relies on a non-suspending data source.
  */
 
+#if 0
 static unsigned int
 jpeg_getc (j_decompress_ptr cinfo)
 /* Read next byte */
@@ -265,7 +266,6 @@ jpeg_getc (j_decompress_ptr cinfo)
 }
 
 
-#if 0
 static boolean
 print_text_marker (j_decompress_ptr cinfo) {
 /*----------------------------------------------------------------------------
@@ -531,10 +531,10 @@ set_color_spaces(const J_COLOR_SPACE jpeg_color_space,
 
 
 
-static char *
+static const char *
 colorspace_name(const J_COLOR_SPACE jpeg_color_space) {
 
-    char *retval;
+    const char *retval;
 
     switch(jpeg_color_space) {
     case JCS_UNKNOWN: retval = "JCS_UNKNOWN"; break;

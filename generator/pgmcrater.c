@@ -315,7 +315,7 @@ int main(argc, argv)
     int i;
     Boolean gammaspec = FALSE, numspec = FALSE,
 	    widspec = FALSE, hgtspec = FALSE;
-    char *usage = "[-number <n>] [-width|-xsize <w>]\n\
+    const char * const usage = "[-number <n>] [-width|-xsize <w>]\n\
                   [-height|-ysize <h>] [-gamma <f>]";
 
     DepthBias = sqrt(0.5);	      /* Get exact value for depth bias */

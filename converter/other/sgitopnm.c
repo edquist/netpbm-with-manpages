@@ -46,7 +46,8 @@ static short get_byte_as_short ARGS((FILE *f));
 static void readerr ARGS((FILE *f));
 static void * xmalloc ARGS((int bytes));
 #define MALLOC(n, type)     (type *)xmalloc((n) * sizeof(type))
-static char * compression_name ARGS((char compr));
+static const char *
+compression_name(char compr);
 static void       read_bytes ARGS((FILE *ifp, int n, char *buf));
 static Header *   read_header ARGS((FILE *ifp, int channel));
 static TabEntry * read_table ARGS((FILE *ifp, int tablen));
@@ -67,7 +68,7 @@ main(argc, argv)
 {
     FILE *ifp;
     int argn;
-    char *usage = "[-verbose] [-channel n] [sgifile]";
+    const char * const usage = "[-verbose] [-channel n] [sgifile]";
     TabEntry *table = NULL;
     ScanLine *image;
     Header *head;
@@ -462,7 +463,7 @@ xmalloc(bytes)
 }
 
 
-static char *
+static const char *
 compression_name(char compr)
 {
     switch( compr ) {

@@ -13,7 +13,7 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *inputFilespec;  /* Filespecs of input files */
+    const char *inputFilespec;  /* Filespecs of input files */
     bool flipWhite;
     bool flipBlack;
     unsigned int connect;

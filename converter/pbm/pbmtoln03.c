@@ -158,16 +158,16 @@ main (int argc, char **argv) {
    int argc_copy = argc ;
    char **argv_copy = argv ;
    int argn;
-   char *usage = "[-left <nn>] [-right <nn>] [-top <nn>] "
+   const char * const usage = "[-left <nn>] [-right <nn>] [-top <nn>] "
        "[-bottom <nn>] [-formlength <nn>] [pbmfile]";
 
    /* Options */
    /* These defaults are for a DEC LN03 with A4 paper (2400x3400 pixels) */
-   char *opt_left_margin = "0";
-   char *opt_top_margin = opt_left_margin;
-   char *opt_right_margin = "2400";
-   char *opt_bottom_margin = "3400";
-   char *opt_form_length = opt_bottom_margin;
+   const char *opt_left_margin = "0";
+   const char *opt_top_margin = opt_left_margin;
+   const char *opt_right_margin = "2400";
+   const char *opt_bottom_margin = "3400";
+   const char *opt_form_length = opt_bottom_margin;
 
    int width, height, format ;
 

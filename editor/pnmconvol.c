@@ -145,7 +145,7 @@ main(int argc, char * argv[] )
     xel** cxels;
     int argn, cformat;
     xelval cmaxval;
-    char* usage = "<convolutionfile> [pnmfile]";
+    const char* const usage = "<convolutionfile> [pnmfile]";
     int convolve_type;
 
     pnm_init( &argc, argv );

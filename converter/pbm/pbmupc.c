@@ -40,7 +40,7 @@ main( argc, argv )
     char* manufcode;
     char* prodcode;
     int sum, p, lc0, lc1, lc2, lc3, lc4, rc0, rc1, rc2, rc3, rc4;
-    char* usage = "[-s1|-s2] <type> <manufac> <product>";
+    const char* const usage = "[-s1|-s2] <type> <manufac> <product>";
 
 
     pbm_init( &argc, argv );

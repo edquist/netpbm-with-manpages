@@ -61,9 +61,11 @@ static int compress_row ARGS((unsigned char *op, unsigned char *oe, unsigned cha
 
 char *testimage;
 
-static char *rmode[] = { "none", "snap", "bw", "dither", "diffuse", 
-			 "monodither", "monodiffuse", "clusterdither", 
-			 "monoclusterdither", NULL };
+static const char * const rmode[] = { 
+    "none", "snap", "bw", "dither", "diffuse", 
+    "monodither", "monodiffuse", "clusterdither", 
+    "monoclusterdither", NULL 
+};
 
 /*
  * Run-length encoding for the PaintJet. We have pairs of <instances>
@@ -106,7 +108,7 @@ char *argv[];
 	int posscale = C_BEGIN_RASTER_MARGIN | C_BEGIN_RASTER_NOSCALE;
 	int resolution = C_RESOLUTION_180DPI;
 
-	char *usage = "[-center] [-xpos <pos>] [-ypos <pos>] [-gamma <val>] [-back <dark|lite>] [-rle] [-render <none|snap|bw|dither|diffuse|monodither|monodiffuse|clusterdither|monoclusterdither>] [ppmfile]";
+	const char * const usage = "[-center] [-xpos <pos>] [-ypos <pos>] [-gamma <val>] [-back <dark|lite>] [-rle] [-render <none|snap|bw|dither|diffuse|monodither|monodiffuse|clusterdither|monoclusterdither>] [ppmfile]";
 
 
 	ppm_init( &argc, argv );

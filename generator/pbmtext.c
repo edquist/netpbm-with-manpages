@@ -293,7 +293,7 @@ insert_characters(bit ** const bits, const char ** const lp, const int lines,
 
 
 static void
-flow_text(char **lp[], const char input_text[], int *linesP,
+flow_text(const char **lp[], const char input_text[], int *linesP,
           const int width, 
           struct font * const font_p, const float intercharacter_space) {
 /* under construction */
@@ -303,7 +303,7 @@ flow_text(char **lp[], const char input_text[], int *linesP,
 
 
 static void
-truncate_text(char **lp[], const char *input_text[], const int lines,
+truncate_text(const char **lp[], const char *input_text[], const int lines,
               const int width, 
               struct font * const font_p, const float intercharacter_space) {
 /* under construction */
@@ -368,24 +368,26 @@ truncate_text(char **lp[], const char *input_text[], const int lines,
 
 static void
 get_text(const char cmdline_text[], struct font * const fn, 
-         char *** const input_textP, int * linesP) {
+         const char *** const input_textP, int * linesP) {
 
     int maxlines;  
         /* Maximum number of lines for which we presently have space
            in the text array 
-           */
+        */
+
+    char ** input_text;
 
     maxlines = 50;  /* initial value */
-    *input_textP = (char**) malloc(maxlines * sizeof(char*));
-    if (*input_textP == NULL)
+    input_text = (char**) malloc(maxlines * sizeof(char*));
+    if (input_text == NULL)
         pm_error("out of memory");
 
     if (cmdline_text) {
-        (*input_textP)[0] = malloc(strlen(cmdline_text)+1);
-        if ((*input_textP)[0] == NULL)
+        input_text[0] = malloc(strlen(cmdline_text)+1);
+        if (input_text[0] == NULL)
             pm_error("Out of memory.");
-        strcpy((*input_textP)[0], cmdline_text);
-        fix_control_chars((*input_textP)[0], fn);
+        strcpy(input_text[0], cmdline_text);
+        fix_control_chars(input_text[0], fn);
         *linesP = 1;
     } else {
         /* Read text from stdin. */
@@ -396,24 +398,25 @@ get_text(const char cmdline_text[], struct font * const fn,
             fix_control_chars(buf, fn);
             if (*linesP >= maxlines) {
                 maxlines *= 2;
-                *input_textP = (char**) realloc((char*) *input_textP, 
+                input_text = (char**) realloc((char*) input_text, 
                                                 maxlines * sizeof(char*));
-                if(*input_textP == NULL)
+                if(input_text == NULL)
                     pm_error( "out of memory" );
             }
-            (*input_textP)[*linesP] = (char*) malloc(strlen(buf) + 1);
-            if ((*input_textP)[*linesP] == NULL)
+            input_text[*linesP] = (char*) malloc(strlen(buf) + 1);
+            if (input_text[*linesP] == NULL)
                 pm_error( "out of memory" );
-            strcpy((*input_textP)[*linesP], buf);
+            strcpy(input_text[*linesP], buf);
             ++(*linesP);
 	    }
 	}
+    *input_textP = (const char **) input_text;
 }
 
 
 
 static void
-compute_image_width(char ** const lp, const int lines,
+compute_image_width(const char ** const lp, const int lines,
                     const struct font * const fn,
                     const float intercharacter_space,
                     int * const maxwidthP, int * maxleftbP) {
@@ -442,8 +445,8 @@ main(int argc, char *argv[]) {
     int rows, cols;
     struct font* fn;
     int vmargin, hmargin;
-    char** input_text;
-    char** lp;
+    const char** input_text;
+    const char** lp;
     int lines;
     int maxwidth;
         /* width in pixels of the longest line of text in the image */

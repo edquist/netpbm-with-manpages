@@ -38,7 +38,7 @@ main( argc, argv )
     xelval maxval;
     register unsigned short color;
     char card[81];
-    char* usage = "[-max f] [-min f] [pnmfile]";
+    const char* const usage = "[-max f] [-min f] [pnmfile]";
 
     pnm_init( &argc, argv );
 

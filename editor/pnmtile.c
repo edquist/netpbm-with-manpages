@@ -22,7 +22,7 @@ main( argc, argv )
     register xel* xelrow;
     xelval maxval;
     int rows, cols, format, width, height, row, col;
-    char* usage = "width height [pnmfile]";
+    const char* const usage = "width height [pnmfile]";
 
     pnm_init( &argc, argv );
 

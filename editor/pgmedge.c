@@ -20,7 +20,7 @@ main(int argc, char *argv[] ) {
     int argn, rows, cols, format, row;
     register int col;
     gray maxval;
-    char *usage = "[pgmfile]";
+    const char * const usage = "[pgmfile]";
 
     pgm_init( &argc, argv );
 
