@@ -77,10 +77,6 @@
 #   filename (no directory path) goes in this variable.  Each of these 
 #   files must be the target of a rule in Makefile.common.
 
-# libopt is a utility program used in the make file below.
-$(BUILDDIR)/libopt:
-	$(MAKE) -C $(BUILDDIR) libopt
-
 # Some day, SRCSUBDIR will be the subdirectory of the source tree that
 # corresponds to the current directory, which is a build subdirectory.
 # For example, the source might be in /usr/src/netpbm (so 
@@ -132,7 +128,12 @@ $(OBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
 	$(CC) -c $(INCLUDE) $(CFLAGS) $(CDEBUG) -o $@ $<
 
-LIBOPT = $(BUILDDIR)/libopt
+# libopt is a utility program used in the make file below.
+LIBOPT = $(BUILDDIR)/buildtools/libopt
+
+$(LIBOPT): 
+	$(MAKE) -C $(@D) $(@F)
+
 
 # Rules for conventional single-object file executables
 $(PORTBINARIES): %: %.o $(NETPBMLIBS) $(LIBOPT)
@@ -152,7 +153,7 @@ $(MERGE_OBJECTS): %.o2: $(SRCSUBDIR)/%.c $(HEADERLINKS)
 	$(CC) -c $(INCLUDE) $(CFLAGS) "-Dmain=main_$*" $(CDEBUG) -o $@ $<
 
 merge.h: 
-	$(SRCDIR)/make_merge.sh $(MERGEBINARIES)
+	$(SRCDIR)/buildtools/make_merge.sh $(MERGEBINARIES)
 
 $(MERGENAME).o: $(SRCSUBDIR)/$(MERGENAME).c merge.h $(HEADERLINKS)
 	$(CC) $(CFLAGS) -Wno-implicit $(INCLUDE) $(CDEBUG) -c -o $@ $<
@@ -343,7 +344,7 @@ endif
 
 .PHONY: install.hdr
 install.hdr:
-# You only need to install the interface header files if you are going to
+# You need to install the interface header files only if you are going to
 # compile programs that use the Netpbm libraries.  Alternatively, you may
 # prefer not to "install" them, but just to access the Netpbm source
 # directory when you compile your programs.

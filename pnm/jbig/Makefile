@@ -3,8 +3,6 @@ BUILDDIR = $(SRCDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-LIBOPT = $(BUILDDIR)/libopt
-
 PNMDIR = $(BUILDDIR)/pnm
 LIBPNM = $(NETPBMSHLIBPREFIX)pnm.$(NETPBMLIBSUFFIX)
 

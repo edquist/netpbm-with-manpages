@@ -328,6 +328,10 @@ static void ProcessExifDir(unsigned char * DirStart,
     for (de=0;de<NumDirEntries;de++){
         int Tag, Format, Components;
         unsigned char * ValuePtr;
+            /* This actually can point to a variety of things; it must be
+               cast to other types when used.  But we use it as a byte-by-byte
+               cursor, so we declare it as a pointer to a generic byte here.
+            */
         int ByteCount;
         unsigned char * DirEntry;
         DirEntry = DirStart+2+12*de;
@@ -393,8 +397,8 @@ static void ProcessExifDir(unsigned char * DirStart,
                     */
                     fprintf(stderr, "\"");
                     for (a=0;a<ByteCount;a++){
-                        if (isprint((ValuePtr)[a])){
-                            putc((ValuePtr)[a], stderr);
+                        if (isprint(((char*)ValuePtr)[a])){
+                            putc(((char*)ValuePtr)[a], stderr);
                         }
                     }
                     fprintf(stderr, "\"\n");
@@ -410,15 +414,15 @@ static void ProcessExifDir(unsigned char * DirStart,
         switch(Tag){
 
             case TAG_MAKE:
-                strncpy(ImageInfoP->CameraMake, ValuePtr, 31);
+                strncpy(ImageInfoP->CameraMake, (char*)ValuePtr, 31);
                 break;
 
             case TAG_MODEL:
-                strncpy(ImageInfoP->CameraModel, ValuePtr, 39);
+                strncpy(ImageInfoP->CameraModel, (char*)ValuePtr, 39);
                 break;
 
             case TAG_DATETIME_ORIGINAL:
-                strncpy(ImageInfoP->DateTime, ValuePtr, 19);
+                strncpy(ImageInfoP->DateTime, (char*)ValuePtr, 19);
                 break;
 
             case TAG_USERCOMMENT:
@@ -427,8 +431,8 @@ static void ProcessExifDir(unsigned char * DirStart,
                 */
                 for (a=ByteCount;;){
                     a--;
-                    if ((ValuePtr)[a] == ' '){
-                        (ValuePtr)[a] = '\0';
+                    if (((char*)ValuePtr)[a] == ' '){
+                        ((char*)ValuePtr)[a] = '\0';
                     }else{
                         break;
                     }
@@ -438,16 +442,17 @@ static void ProcessExifDir(unsigned char * DirStart,
                 /* Copy the comment */
                 if (memcmp(ValuePtr, "ASCII",5) == 0){
                     for (a=5;a<10;a++){
-                        int c;
-                        c = (ValuePtr)[a];
+                        char c;
+                        c = ((char*)ValuePtr)[a];
                         if (c != '\0' && c != ' '){
-                            strncpy(ImageInfoP->Comments, a+ValuePtr, 199);
+                            strncpy(ImageInfoP->Comments, (char*)ValuePtr+a, 
+                                    199);
                             break;
                         }
                     }
                     
                 }else{
-                    strncpy(ImageInfoP->Comments, ValuePtr, 199);
+                    strncpy(ImageInfoP->Comments, (char*)ValuePtr, 199);
                 }
                 break;
 
@@ -643,8 +648,9 @@ static void ProcessExifDir(unsigned char * DirStart,
    Process a EXIF marker
    Describes all the drivel that most digital cameras include...
 --------------------------------------------------------------------------*/
-void process_EXIF (unsigned char * CharBuf, unsigned int length,
-                   ImageInfo_t * ImageInfoP, int const ShowTags)
+void 
+process_EXIF (unsigned char * CharBuf, unsigned int length,
+              ImageInfo_t * ImageInfoP, int const ShowTags)
 {
     int ExifSettingsLength;
     unsigned char * LastExifRefd;
@@ -713,7 +719,8 @@ void process_EXIF (unsigned char * CharBuf, unsigned int length,
    Show the collected image info, displaying camera F-stop and shutter
    speed in a consistent and legible fashion.
 --------------------------------------------------------------------------*/
-void ShowImageInfo(ImageInfo_t * const ImageInfoP)
+void 
+ShowImageInfo(ImageInfo_t * const ImageInfoP)
 {
     if (ImageInfoP->CameraMake[0]){
         fprintf(stderr, "Camera make  : %s\n",ImageInfoP->CameraMake);

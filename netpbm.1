@@ -102,7 +102,8 @@ command shell, but are also designed to be used by programs.  A common
 characteristic of Netpbm programs is that they are simple, fundamental
 building blocks.  They are most powerful when stacked in pipelines.
 Netpbm programs do not use graphical user interfaces (in fact, none of
-them display graphics at all) and do not seek input from a user.
+them display graphics at all, except for a very simple Linux Svgalib
+displayer) and do not seek input from a user.
 
 Each of these programs has its own man page.
 
@@ -770,9 +771,15 @@ draw a histogram of a PGM or PPM
 .TP
 .B ppmtomap      
 generate a map of all colors in an image
+.TP
+.B ppm3d
+generate a blue/green 3D glasses image from two images
 
 .SS Miscellaneous
 
+.TP
+.B ppmsvgalib
+display a PPM image on a Linux virtual console using Svgalib
 .TP
 .B pbmmask       
 create a mask bitmap from a regular bitmap
@@ -823,8 +830,6 @@ Display PBM image on AT&T 4425 ASCII terminal with gfx chars
 .B pnmtosgi
 .TP
 .B pnmtosir
-.TP
-.B ppm3d
 .TP
 .B ppmflash
 .TP
@@ -928,10 +933,13 @@ name its output file and you want the output to go through a Netpbm tool.
 Netpbm contains primitive building blocks.  It certainly is not a complete
 graphics library.
 
-The first thing you will need to make use of any of these tools is a viewer.
+The first thing you will want to make use of any of these tools is a viewer.
+(On GNU/Linux, you can use 
+.B ppmsvgalib 
+in a pinch, but it is pretty limiting).
 .B zgv 
-is a good viewer to use on a GNU/Linux system with the SVGALIB
-graphics display driver library.  You can find
+is a good full service viewer to use on a GNU/Linux system with the
+SVGALIB graphics display driver library.  You can find
 .B zgv 
 at 
 .B ftp://ftp.ibiblio.org/pub/Linux/apps/graphics/viewers/svga .

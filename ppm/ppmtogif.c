@@ -95,10 +95,6 @@ struct gif_dest {
     int code_counter;   /* counts output symbols */
 };
 
-static void BumpPixel ARGS(( void ));
-static void Putword ARGS(( int w, FILE* fp ));
-static void writeerr ARGS(( void ));
-
 struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
@@ -217,6 +213,17 @@ parse_command_line(int argc, char ** argv,
 
 static int __inline__ sqr(const int x) {
     return x*x;
+}
+
+
+/*
+ * Write out a word to the GIF file
+ */
+static void
+Putword(int const w, FILE * const fp) {
+
+    fputc( w & 0xff, fp );
+    fputc( (w / 256) & 0xff, fp );
 }
 
 
@@ -654,7 +661,7 @@ output( code_int const code, FILE * const outfile ) {
         fflush( g_outfile );
 
         if( ferror( g_outfile ) )
-                writeerr();
+            pm_error( "error writing output file" );
     }
 }
 
@@ -951,17 +958,11 @@ write_raster_uncompressed(pixel ** const pixels, pixval const input_maxval,
 
 
 
-static void
-writeerr()
-{
-        pm_error( "error writing output file" );
-}
-
 /******************************************************************************
  *
  * GIF Specific routines
  *
- ******************************************************************************/
+ *****************************************************************************/
 
 static void
 writeGifHeader(FILE * const fp,
@@ -1096,15 +1097,6 @@ GIFEncode(FILE * const fp,
     fclose( fp );
 }
 
-/*
- * Write out a word to the GIF file
- */
-static void
-Putword(int const w, FILE * const fp) {
-
-    fputc( w & 0xff, fp );
-    fputc( (w / 256) & 0xff, fp );
-}
 
 
 static int

@@ -20,7 +20,7 @@ struct cmdline_info {
     */
     char *input_filespec;  /* Filespec of input file */
     unsigned int headerskip;
-    double rowskip;
+    float rowskip;
     int bottomfirst;  /* the -bottomfirst/-bt option */
     int autosize;  /* User wants us to figure out the size */
     int width;
@@ -261,8 +261,8 @@ main(int argc, char *argv[] ) {
                     grayrow[col] = pixels_2[rowpos+col];
             } else {
                 grayrow[col] = read_from_file(ifp, cmdline.bpp, 
-                                              cmdline.littleendian, 
-                                              row, col);
+                                              row, col,
+                                              cmdline.littleendian);
             }
         for ( toskip += cmdline.rowskip; toskip >= 1.0; toskip -= 1.0 ) {
             /* Note that if we're using a buffer, cmdline.rowskip is zero */

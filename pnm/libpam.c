@@ -461,7 +461,7 @@ get_sample(FILE *file, const int bytes) {
         int n_read;
 
         n_read = fread(inval, bytes, 1, file);
-        if (n_read < bytes) 
+        if (n_read < 1) 
             pm_error("EOF/error reading %d byte sample from file.", bytes);
         value = 0;  /* initial value */
         cursor = 0;

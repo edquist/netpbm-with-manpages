@@ -79,7 +79,6 @@ static char    *ifname;
 static int GetByte ARGS((FILE * fp));
 static short GetShort ARGS((FILE * fp));
 static long GetLong ARGS((FILE * fp));
-static void readto ARGS((FILE *fp, unsigned long *ppos, unsigned long dst));
 static void BMPreadfileheader ARGS((FILE *fp, unsigned long *ppos,
     unsigned long *poffBits));
 static void BMPreadinfoheader ARGS((FILE *fp, unsigned long *ppos,

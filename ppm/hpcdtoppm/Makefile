@@ -2,8 +2,6 @@ SRCDIR = ../..
 BUILDDIR = $(SRCDIR)
 include $(BUILDDIR)/Makefile.config
 
-LIBOPT = $(BUILDDIR)/libopt
-
 PPMDIR = $(BUILDDIR)/ppm
 LIBPPM = $(NETPBMSHLIBPREFIX)ppm.$(NETPBMLIBSUFFIX)
 

@@ -52,7 +52,7 @@ INSTALL = ginstall
 #Tru64:
 #INSTALL = installbsd
 #OSF1:
-#INSTALL = installosf
+#INSTALL = $(SRCDIR)/buildtools/installosf
 #Red Hat Linux:
 #INSTALL = install
 
@@ -76,7 +76,7 @@ SYMLINKEXE = ln -s
 
 #MANCP =	$(INSTALL) -c -m $(INSTALL_PERM_MAN)
 #DJGPP/Windows:
-MANCP = $(SRCDIR)/mantocat
+MANCP = $(SRCDIR)/buildtools/mantocat
 
 AR = ar
 RANLIB = ranlib

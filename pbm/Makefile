@@ -99,7 +99,7 @@ include $(SRCDIR)/Makefile.common
 # else, so it was really sloppy.
 
 compile.h:
-	$(SRCDIR)/stamp-date
+	$(SRCDIR)/buildtools/stamp-date
 
 $(BUILDDIR)/shhopt/shhopt.o:
 	cd ../shhopt; $(MAKE) shhopt.o

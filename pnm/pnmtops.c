@@ -26,7 +26,8 @@ struct cmdline_info {
     */
     char *input_filespec;  /* Filespecs of input file */
     float scale;
-    unsigned int dpi;
+    unsigned int dpiX;     /* horiz component of DPI option */
+    unsigned int dpiY;     /* vert component of DPI option */
     unsigned int width;              /* in 1/72 inch */
     unsigned int height;             /* in 1/72 inch */
     unsigned int mustturn;
@@ -51,6 +52,39 @@ static void rleputrest ARGS(( void ));
 
 
 static void
+parse_dpi(char * const dpiOpt, 
+          unsigned int * const dpiXP, unsigned int * const dpiYP) {
+
+    char *dpistr2;
+    unsigned int dpiX, dpiY;
+
+    dpiX = strtol(dpiOpt, &dpistr2, 10);
+    if (dpistr2 == dpiOpt) 
+        pm_error("Invalid value for -dpi: '%s'.  Must be either number "
+                 "or NxN ", dpiOpt);
+    else {
+        if (*dpistr2 == '\0') {
+            *dpiXP = dpiX;
+            *dpiYP = dpiX;
+        } else if (*dpistr2 == 'x') {
+            char * dpistr3;
+
+            dpistr2++;  /* Move past 'x' */
+            dpiY = strtol(dpistr2, &dpistr3, 10);        
+            if (dpistr3 != dpistr2 && *dpistr3 == '\0') {
+                *dpiXP = dpiX;
+                *dpiYP = dpiY;
+            } else {
+                pm_error("Invalid value for -dpi: '%s'.  Must be either "
+                         "number or NxN", dpiOpt);
+            }
+        }
+    }
+}
+
+
+
+static void
 parse_command_line(int argc, char ** argv,
                    struct cmdline_info *cmdlineP) {
 
@@ -64,8 +98,10 @@ parse_command_line(int argc, char ** argv,
     unsigned int option_def_index = 0;
     optEntry *option_def = malloc(100*sizeof(optEntry));
 
+    char *dpiOpt = "300";
+
     OPTENT3(0, "scale",       OPT_FLOAT, &cmdlineP->scale, NULL,         0);
-    OPTENT3(0, "dpi",         OPT_UINT,  &cmdlineP->dpi,   NULL,         0);
+    OPTENT3(0, "dpi",         OPT_STRING, &dpiOpt,         NULL,         0);
     OPTENT3(0, "width",       OPT_FLOAT, &width,           NULL,         0);
     OPTENT3(0, "height",      OPT_FLOAT, &height,          NULL,         0);
     OPTENT3(0, "turn",        OPT_FLAG,  NULL, &cmdlineP->mustturn,      0);
@@ -81,7 +117,6 @@ parse_command_line(int argc, char ** argv,
     
     /* DEFAULTS */
     cmdlineP->scale = 1.0;
-    cmdlineP->dpi = 300;
     width = 8.5;
     height = 11.0;
 
@@ -95,6 +130,8 @@ parse_command_line(int argc, char ** argv,
         pm_error("You cannot specify both -turn and -noturn");
     if (center && nocenter)
         pm_error("You cannot specify both -center and -nocenter");
+
+    parse_dpi(dpiOpt, &cmdlineP->dpiX, &cmdlineP->dpiY);
 
     cmdlineP->center  = !nocenter;
     cmdlineP->canturn = !noturn;
@@ -337,7 +374,8 @@ rleputrest()
 
 
 static void
-compute_image_position(int const dpi, int const icols, int const irows,
+compute_image_position(int const dpiX, int const dpiY, 
+                       int const icols, int const irows,
                        bool const mustturn, bool const canturn,
                        bool const center,
                        int const pagewid, int const pagehgt, 
@@ -400,8 +438,8 @@ compute_image_position(int const dpi, int const icols, int const irows,
         rows = irows;
     }
     if (equalpixels) {
-        *scolsP = (72.0/dpi)*cols;
-        *srowsP = (72.0/dpi)*rows;
+        *scolsP = (72.0/dpiX)*cols;
+        *srowsP = (72.0/dpiY)*rows;
     } else if (imagewidth > 0 || imageheight > 0) {
         float scale;
 
@@ -418,17 +456,19 @@ compute_image_position(int const dpi, int const icols, int const irows,
         /* He didn't give us a bounding box for the image so figure
            out output image size from other inputs.
         */
-        const int devpix = dpi / 72.0 + 0.5;        
+        const int devpixX = dpiX / 72.0 + 0.5;        
+        const int devpixY = dpiY / 72.0 + 0.5;        
             /* How many device pixels make up 1/72 inch, rounded to
                nearest integer */
-        const float pixfac = 72.0 / dpi * devpix;  /* 1, approx. */
+        const float pixfacX = 72.0 / dpiX * devpixX;  /* 1, approx. */
+        const float pixfacY = 72.0 / dpiY * devpixY;  /* 1, approx. */
         float scale;
 
         scale = min(requested_scale, 
                     min((float)pagewid/cols, (float)pagehgt/rows));
 
-        *scolsP = scale * cols * pixfac;
-        *srowsP = scale * rows * pixfac;
+        *scolsP = scale * cols * pixfacX;
+        *srowsP = scale * rows * pixfacY;
         
         if (scale != requested_scale)
             pm_message("warning, image too large for page, rescaling to %g", 
@@ -596,7 +636,8 @@ static void
 convert_page(FILE *ifp, const int turnflag, const int turnokflag, 
              const int rle, const int nosetpage, 
              const int center, const float scale,
-             const int dpi, const int pagewid, const int pagehgt,
+             const int dpiX, const int dpiY, 
+             const int pagewid, const int pagehgt,
              const int imagewidth, const int imageheight, 
              const bool equalpixels,
              const char name[]) {
@@ -634,7 +675,7 @@ convert_page(FILE *ifp, const int turnflag, const int turnokflag,
     /* In positioning/scaling the image, we treat the input image as if
        it has a density of 72 pixels per inch.
     */
-    compute_image_position(dpi, inpam.width, inpam.height, 
+    compute_image_position(dpiX, dpiY, inpam.width, inpam.height, 
                            turnflag, turnokflag, center,
                            pagewid, pagehgt, scale, imagewidth, imageheight,
                            equalpixels,
@@ -706,7 +747,8 @@ main(int argc, char * argv[]) {
             convert_page(ifp, cmdline.mustturn, cmdline.canturn, 
                          cmdline.rle, cmdline.nosetpage, 
                          cmdline.center, cmdline.scale,
-                         cmdline.dpi, cmdline.width, cmdline.height, 
+                         cmdline.dpiX, cmdline.dpiY,
+                         cmdline.width, cmdline.height, 
                          cmdline.imagewidth, cmdline.imageheight, 
                          cmdline.equalpixels, name);
             pnm_nextimage(ifp, &eof);

@@ -3,6 +3,8 @@
 use strict;
 use English;
 
+my ($TRUE, $FALSE) = (1,0);
+
 # This program generates Makefile.config, which is included by all of the
 # Netpbm makefiles.  You run this program as the first step in building 
 # Netpbm.  (The second step is 'make').
@@ -25,6 +27,7 @@ use English;
 # in Makefile.config.in.
 
 sub symlink_command();
+sub getsvga($);
 
 my $config_in_path;
 if (@ARGV > 0) {
@@ -164,35 +167,6 @@ if ($platform eq "WINDOWS") {
         exit 12;
     }
 }
-my $install_prefix;
-
-print("Enter the installation directory (the prefix on all installation\n");
-print("paths for 'make install').  This is not built into any programs;\n");
-print("It is used only by 'make install'.\n");
-print("\n");
-
-{
-    my $default;
-    if ($platform eq "TRU64") {
-        $default = "/usr/local1/DEC/packages/netpbm";
-    } elsif ($platform eq "WINDOWS" and stat("/djgpp")) {
-        $default = "/djgpp";
-    } elsif ($platform eq "WINDOWS" and $subplatform eq "cygwin") {
-        $default = "/usr/local";
-    } else {
-        $default = "/usr/local/netpbm";
-    }
-
-    print("install prefix ($default)=> ");
-    my $response = <STDIN>;
-    chomp($response);
-    if ($response eq "") {
-        $response = $default;
-    }
-    $install_prefix = $response;
-}
-print("\n");
-
 my $compiler;
 
 if ($platform eq "SOLARIS") {
@@ -246,7 +220,7 @@ print("\n");
 print("\n");
 
 my ($netpbmlibtype, $netpbmlibsuffix, $shlibprefixlist);
-
+my $willBuildShared;
 
 print("Do you want static-linked Netpbm libraries or shared?\n");
 print("\n");
@@ -262,6 +236,7 @@ print("\n");
         $response = $default;
     }
     if ($response eq "shared") {
+        $willBuildShared = $TRUE;
         if ($platform eq "WINDOWS") {
             $netpbmlibtype = "dll";
             $netpbmlibsuffix = "dll";
@@ -286,6 +261,7 @@ print("\n");
             $shlibprefixlist = "lib";
         }
     } elsif ($response eq "static") {
+        $willBuildShared = $FALSE;
         $netpbmlibtype = "unixstatic";
         $netpbmlibsuffix = "a";
         $shlibprefixlist = "lib"; # not used in Makefile static
@@ -327,6 +303,141 @@ if ($netpbmlibtype eq "unixshared" or $netpbmlibtype eq "dll") {
 } else {
     $staticlib_too = "n";
 }
+print("\n");
+
+
+#******************************************************************************
+#
+#  INSTALLATION QUESTIONS
+#
+#*****************************************************************************
+
+print("The remaining questions concern how Netpbm is installed when you do\n");
+print("'make install'.  None of these answers affect what gets built by\n");
+print("'make'.  In particular, none of the directory paths you specify\n");
+print("are built into any Netpbm program or library -- you can move them\n");
+print("around as you like.\n");
+print("\n");
+
+my $install_prefix;
+
+print("Enter the installation directory.  Everything gets installed under\n");
+print("This directory.  If you want to spread Netpbm across your system,\n");
+print("specify '/'\n");
+print("\n");
+
+{
+    my $default;
+    if ($platform eq "TRU64") {
+        $default = "/usr/local1/DEC/packages/netpbm";
+    } elsif ($platform eq "WINDOWS" and stat("/djgpp")) {
+        $default = "/djgpp";
+    } elsif ($platform eq "WINDOWS" and $subplatform eq "cygwin") {
+        $default = "/usr/local";
+    } else {
+        $default = "/usr/local/netpbm";
+    }
+
+    print("install prefix ($default)=> ");
+    my $response = <STDIN>;
+    chomp($response);
+    if ($response eq "") {
+        $response = $default;
+    }
+    $install_prefix = $response;
+}
+print("\n");
+
+my $installbinaries;
+
+print("Enter the install location for programs, relative to " .
+      "$install_prefix.\n");
+print("\n");
+{
+    my $default;
+    if ($platform eq "WINDOWS") {
+        $default = "bin/netpbm";
+    } else {
+        $default = "bin";
+    }
+    print("program directory ($default)=> ");
+    my $response = <STDIN>;
+    chomp($response);
+    if ($response eq "") {
+        $response = $default;
+    } elsif (substr($response,0,1) eq "/") {
+        die("Cannot start with '/'.  This is a _relative_ path.");
+    }
+    $installbinaries = '$(INSTALL_PREFIX)/' . $response;
+}
+print("\n");
+
+my $installlibs;
+
+if ($willBuildShared) {
+    print("Enter the install location for shared (runtime) libraries,\n");
+    print("relative to $install_prefix.\n");
+    print("\n");
+    {
+        my $default = "lib";
+        print("library directory ($default)=> ");
+        my $response = <STDIN>;
+        chomp($response);
+        if ($response eq "") {
+            $response = $default;
+        } elsif (substr($response,0,1) eq "/") {
+            die("Cannot start with '/'.  This is a _relative_ path.");
+        }
+        $installlibs = '$(INSTALL_PREFIX)/' . $response;
+    }
+}
+print("\n");
+
+my $installstaticlibs;
+
+print("Enter the install location for linktime libraries,\n");
+print("relative to $install_prefix.\n");
+print("These are libraries that get used when you build a program that\n");
+print("is not in the Netpbm package, but uses the Netpbm subroutine\n");
+print("libraries.  This includes both static-linking libraries and\n");
+print("stubs for shared libraries\n");
+print("\n");
+{
+    my $default = "lib";
+    print("link directory ($default)=> ");
+    my $response = <STDIN>;
+    chomp($response);
+    if ($response eq "") {
+        $response = $default;
+    } elsif (substr($response,0,1) eq "/") {
+        die("Cannot start with '/'.  This is a _relative_ path.");
+    }
+    $installstaticlibs = '$(INSTALL_PREFIX)/' . $response;
+}
+print("\n");
+
+my $installhdrs;
+
+print("Enter the install location for interface headers,\n");
+print("relative to $install_prefix.\n");
+print("These get used when you compile a program which is not in the\n");
+print("Netpbm package, but uses the Netpbm subroutine libraries.\n");
+print("\n");
+{
+    my $default = "include";
+    print("header directory ($default)=> ");
+    my $response = <STDIN>;
+    chomp($response);
+    if ($response eq "") {
+        $response = $default;
+    } elsif (substr($response,0,1) eq "/") {
+        die("Cannot start with '/'.  This is a _relative_ path.");
+    }
+    $installhdrs = '$(INSTALL_PREFIX)/' . $response;
+}
+print("\n");
+
+my ($linuxsvgahdr, $linuxsvgalib) = getsvga($platform);
 
 #******************************************************************************
 #
@@ -366,12 +477,6 @@ push(@Makefile_config, "####Lines below were added by 'configure' based on " .
 
 
 push(@Makefile_config, "DEFAULT_TARGET = $default_target\n");
-push(@Makefile_config, "INSTALL_PREFIX = $install_prefix\n");
-push(@Makefile_config, "# Some people specify PREFIX= on the command line, " .
-     "because that's conventional\n");
-push(@Makefile_config, 'ifneq ($(PREFIX)x,x)', "\n");
-push(@Makefile_config, '  INSTALL_PREFIX = $(PREFIX)', "\n");
-push(@Makefile_config, 'endif', "\n");
 
 push(@Makefile_config, "NETPBMLIBTYPE=$netpbmlibtype\n");
 push(@Makefile_config, "NETPBMLIBSUFFIX=$netpbmlibsuffix\n");
@@ -428,15 +533,15 @@ if ($platform eq "GNU") {
 } elsif ($platform eq "IRIX") {
     push(@Makefile_config, "CC=cc\n");
     push(@Makefile_config, "INSTALL = install\n");
-    push(@Makefile_config, 'MANCP = $(SRCDIR)/mantocat', "\n");
+    push(@Makefile_config, 'MANCP = $(SRCDIR)/buildtools/mantocat', "\n");
     push(@Makefile_config, 'RANLIB =', "\n");
-    push(@Makefile_config, 'CFLAG = -n32 -O3', "\n");
+    push(@Makefile_config, 'CFLAGS = -n32 -O3', "\n");
     push(@Makefile_config, 'LDFLAGS = -n32', "\n");
     push(@Makefile_config, 'LDSHLIB = -shared -n32');
 } elsif ($platform eq "WINDOWS") {
     # Until 9.15 (June 2001), we set MANCP here because it appeared that DJGPP
     # required it.  Now I'm not sure.
-#    push(@Makefile_config, 'MANCP = $(SRCDIR)/mantocat', "\n");
+#    push(@Makefile_config, 'MANCP = $(SRCDIR)/buildtools/mantocat', "\n");
     push(@Makefile_config, "EXE = .exe\n");
     push(@Makefile_config, "NETWORKLD = NONE\n");
     # Though it may not have the link as "ginstall", "install" in a Windows
@@ -457,8 +562,6 @@ if ($platform eq "GNU") {
     push(@Makefile_config, 'PNGHDR_DIR = /usr/include', "\n");
     push(@Makefile_config, 'ZLIB_DIR = /usr/lib', "\n");
     push(@Makefile_config, 'ZHDR_DIR = /usr/include', "\n");
-    push(@Makefile_config, 'INSTALLBINARIES = $(INSTALL_PREFIX)/bin/netpbm', "\n");
-
 } elsif ($platform eq "BEOS") {
     push(@Makefile_config, "LDSHLIB = -nostart\n");
 } elsif ($platform eq "NETBSD") {
@@ -519,8 +622,40 @@ if (!$flex_result) {
     my $key = <STDIN>;
 }
 
+if (defined($linuxsvgahdr)) {
+    push(@Makefile_config, "LINUXSVGAHDR_DIR = $linuxsvgahdr\n");
+}
+if (defined($linuxsvgalib)) {
+    push(@Makefile_config, "LINUXSVGALIB_DIR = $linuxsvgalib\n");
+}
 
-# Now write it out
+push(@Makefile_config, "INSTALL_PREFIX = $install_prefix\n");
+push(@Makefile_config, "# Some people specify PREFIX= on the command line, " .
+     "because that's conventional\n");
+push(@Makefile_config, 'ifneq ($(PREFIX)x,x)', "\n");
+push(@Makefile_config, '  INSTALL_PREFIX = $(PREFIX)', "\n");
+push(@Makefile_config, 'endif', "\n");
+
+if (defined($installbinaries)) {
+    push(@Makefile_config, "INSTALLBINARIES = $installbinaries\n");
+}
+if (defined($installlibs)) {
+    push(@Makefile_config, "INSTALLLIBS = $installlibs\n");
+}
+if (defined($installstaticlibs)) {
+    push(@Makefile_config, "INSTALLSTATICLIBS = $installstaticlibs\n");
+}
+if (defined($installhdrs)) {
+    push(@Makefile_config, "INSTALLHDRS = $installhdrs\n");
+}
+
+
+
+#******************************************************************************
+#
+#  WRITE OUT THE FILE
+#
+#*****************************************************************************
 
 open(MAKEFILE_CONFIG, ">Makefile.config") or
     die("Unable to open Makefile.config for writing in the current " .
@@ -538,8 +673,10 @@ print("\n");
 print("Note, however, that we have only made a rough guess at your \n");
 print("configuration, and you may want to look at Makefile.config and\n");
 print("edit it to your requirements and taste before doing the make. \n");
-          
+
+exit 0;          
     
+
 
 sub symlink_command() {
 
@@ -568,4 +705,60 @@ sub symlink_command() {
     }
     return $retval;
 }
+
+sub getsvga($) {
+    my ($platform) = @_;
+
+    my ($linuxsvgahdr, $linuxsvgalib);
+
+    if ($platform eq "GNU") {
+        # Look for SVGALIB 
+        if (-f "/usr/include/vga.h") {
+            $linuxsvgahdr = "/usr/include";
+        } elsif (-d "/usr/include/svgalib") {
+            $linuxsvgahdr = "/usr/include/svgalib";
+        } else {
+            print("Cannot find the include files for SVGALIB.  Enter the " .
+                  "directory where they reside, or NONE.  " .
+                  "If NONE, a default " .
+                  "make will not build programs that require " .
+                  "the SVGALIB library.\n");
+
+            print("Svgalib header location (NONE)=> ");
+
+            my $response = <STDIN>;
+            chomp($response);
+            if ($response eq "") {
+                $response = "NONE";
+            }
+            $linuxsvgahdr = $response;
+        }
+        if ($linuxsvgahdr eq "NONE") {
+            $linuxsvgalib = "NONE";
+        } else {
+            if (-f "/usr/lib/svgalib.so") {
+                $linuxsvgalib = "/usr/lib/svgalib.so";
+            } elsif (-d "/usr/link/svgalib") {
+                $linuxsvgalib = "/usr/link/svgalib";
+            } else {
+                print("Cannot find the link libraries for SVGALIB.  " .
+                      "Enter the " .
+                      "directory where they reside, or NONE.  If NONE, " .
+                      "a default make will not build programs that require " .
+                      "the SVGALIB library.\n");
+
+                print("Svgalib link lib location (NONE)=> ");
+
+                my $response = <STDIN>;
+                chomp($response);
+                if ($response eq "") {
+                    $response = "NONE";
+                }
+                $linuxsvgalib = $response;
+            }
+        }
+    }
+    return($linuxsvgahdr, $linuxsvgalib);
+}
+
 

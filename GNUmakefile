@@ -80,12 +80,6 @@ nonmerge: $(SUBDIRS)
 $(SUBDIRS):
 	$(MAKE) -C $@ -f $(SRCDIR)/$@/Makefile all
 
-#libopt is a utility program used by the make files
-libopt: libopt.o
-	$(LD) $(LDFLAGS) -o $@ $< $(CDEBUG)
-libopt.o: $(SRCDIR)/libopt.c
-	$(CC) -c $(CFLAGS) -DSHLIBPREFIXLIST="\"$(SHLIBPREFIXLIST)\"" -o $@ $<
-
 .PHONY: config
 config: Makefile.config
 
@@ -123,7 +117,7 @@ merge:  $(MERGELIST)
 # set to the same directory.  That's OK.
 $(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5) $(INSTALLHDRS) \
     $(INSTALLSTATICLIBS) $(INSTALLBINARIES) $(INSTALLLIBS):
-	$(SRCDIR)/mkinstalldirs $@
+	$(SRCDIR)/buildtools/mkinstalldirs $@
 
 .PHONY: install.bin
 install.bin: $(INSTALLBINARIES)
@@ -145,6 +139,7 @@ install.lib: $(INSTALLLIBS)
 	for i in $(SUBDIRS) ; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.lib ; \
 	done
+	$(SRCDIR)/buildtools/try_ldconfig
 endif
 
 
@@ -200,15 +195,14 @@ install.sharedlibstub: $(INSTALLSTATICLIBS)
 
 .PHONY: clean
 clean:
-	rm -f libopt libopt.o
-	for i in $(SUBDIRS) urt shhopt ; do \
+	for i in $(SUBDIRS) urt shhopt buildtools; do \
 	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile clean ; \
 	done
 
 .PHONY: distclean
 distclean: clean
 	rm -f Makefile.config
-	$(SRCDIR)/empty_depend
+	$(SRCDIR)/buildtools/empty_depend
 
 .PHONY: dep
 dep:

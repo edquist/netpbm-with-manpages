@@ -30,7 +30,7 @@ colors from the colormap).
 
 Two reasons to do this are: 1) you want to reduce the number of colors
 in the input image; and 2) you need to feed the image to something that
-can only handle certain colors.
+can handle only certain colors.
 
 To reduce colors, you can generate the colormap with 
 .BR ppmcolormap .  
@@ -38,7 +38,9 @@ Example:
 
 .B ppmcolormap testimg.ppm 256 >colormap.ppm
 .br
-.B ppmremap -map=colormap.ppm testimg.ppm >reduced_testimg.ppm
+.B ppmremap -map=colormap.ppm testimg.ppm 
+.br
+.B >reduced_testimg.ppm
 
 To limit colors to a certain set, a typical example is to create an image
 for posting on the World Wide Web, where different browsers know different
@@ -61,10 +63,10 @@ input PNM file.
 
 .B OPTIONS
 .TP
-.B floyd
-.B fs
-.B nofloyd
-.B nofs
+.B -floyd
+.B -fs
+.B -nofloyd
+.B -nofs
 These options determine whether Floyd-Steinberg dithering is done.
 Without Floyd-Steinberg, the selection of output color of a pixel is based
 on the color of only the corresponding input pixel.  With Floyd-Steinberg,
@@ -75,50 +77,58 @@ adjacent, through a map that contains only black and white, it might
 result in an output of black, black, white, white.  Pixel-by-pixel
 mapping would instead map both the gray pixels to the same color.
 
-.B fs
+.B -fs
 is a synomym for
-.BR floyd .
-.B nofs
+.BR -floyd .
+.B -nofs
 is a synonym for
-.BR nofloyd .
+.BR -nofloyd .
 
 The default is 
 .BR -nofloyd .
 
 .TP
-.B firstisdefault
+.B -firstisdefault
 This affects what happens with a pixel in the input image whose color is not
 in the map file.  If you specify neither
-.B firstisdefault
+.B -firstisdefault
 nor
-.BR missingcolor ,
+.BR -missingcolor ,
 .B pnmremap
 chooses for the output the color in the map which is closest to the
 color in the input.  With
-.BR firstisdefault ,
+.BR -firstisdefault ,
 .B pnmremap
 instead uses the first color in the colormap.
 
+If you specify 
+.BR -firstisdefault ,
+the maxval of your input must match the maxval of your colormap.
+
 .TP
-.B missingcolor=\fIcolor
+.B -missingcolor=\fIcolor
 This affects what happens with a pixel in the input image whose color is not
 in the map file.  If you specify neither
-.B firstisdefault
+.B -firstisdefault
 nor
-.BR missingcolor ,
+.BR -missingcolor ,
 .B pnmremap
 chooses for the output the color in the map which is closest to the
 color in the input.
 With
-.BR missingcolor ,
+.BR -missingcolor ,
 .B pnmremap 
 uses 
 .IR color .
 .I color
 need not be in the colormap.
 
+If you specify 
+.BR -missingcolor ,
+the maxval of your input must match the maxval of your colormap.
+
 .TP
-.B verbose
+.B -verbose
 Display helpful messages about the mapping process.
 
 

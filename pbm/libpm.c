@@ -246,7 +246,7 @@ pm_lcm(const unsigned int x,
 
 
 void
-pm_init(const char progname[], unsigned int const flags) {
+pm_init(const char * const progname, unsigned int const flags) {
 /*----------------------------------------------------------------------------
    Initialize static variables that Netpbm library routines use.
 

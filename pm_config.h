@@ -19,6 +19,22 @@
 
 **************************************************************************/
 
+/* uint32n is a 32 bit unsigned integer.  There are a bunch of other
+   conventional names for this data type, but we don't know any that 
+   are available in all compilation environments, or absent in all
+   compilation environments, so we have to make up our own that we hope
+   no one else defines.
+
+   We don't know today of any environment where "unsigned int" is not
+   32 bits, but we also don't know that there aren't any, so we have 
+   infrastructure here for the eventuality that we find one where 
+   uint32n has to be something else.  If you understand the standards
+   and conventions for 32 bit vs 64 bit, please enlighten the Netpbm
+   maintainer.  2002.01.16.
+*/
+typedef unsigned int uint32n;
+typedef signed int int32n;
+
 #if defined(USG) || defined(SVR4) || defined(VMS) || defined(__SVR4)
 #define SYSV
 #endif

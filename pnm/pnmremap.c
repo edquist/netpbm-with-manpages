@@ -8,6 +8,17 @@
 
   By Bryan Henderson, San Jose, CA 2001.12.17
 
+  Derived from ppmquant, originally by Jef Poskanzer.
+
+  Copyright (C) 1989, 1991 by Jef Poskanzer.
+  Copyright (C) 2001 by Bryan Henderson.
+
+  Permission to use, copy, modify, and distribute this software and its
+  documentation for any purpose and without fee is hereby granted, provided
+  that the above copyright notice appear in all copies and that both that
+  copyright notice and this permission notice appear in supporting
+  documentation.  This software is provided "as is" without express or
+  implied warranty.
 ******************************************************************************/
 
 #include <limits.h>
@@ -179,25 +190,6 @@ adjustDepth(struct pam * const pamP,
 
 
 static void
-adjustMaxval(struct pam * const pamP,
-             tuple *      const tupleRow,
-             unsigned int const newMaxval) {
-/*----------------------------------------------------------------------------
-  Change the maxval of the raster row tupleRow[] of the image described
-  by *pamP to match a user-supplied color map.
------------------------------------------------------------------------------*/
-    if (newMaxval != pamP->maxval) {
-        int col;
-
-        for (col = 0; col < pamP->width; ++col)
-            pnm_scaletuple(pamP,
-                           tupleRow[col], tupleRow[col], newMaxval);
-    }
-}
-
-
-
-static void
 computeColorMapFromMap(struct pam *   const mappamP, 
                        tuple **       const maptuples, 
                        tupletable *   const colormapP,
@@ -293,37 +285,47 @@ floydAdjustColor(struct pam *   const pamP,
     unsigned int plane;
 
     for (plane = 0; plane < pamP->depth; ++plane) {
-        sample const s =
+        long int const s =
             tuple[plane] + fserrP->thiserr[plane][col+1] / FS_SCALE;
-        tuple[plane] = max(0, min(pamP->maxval, s));
+        tuple[plane] = min(pamP->maxval, max(0,s));
     }
 }
 
 
 
 static void
-floydPropagateErr(struct pam *   const pamP, 
+floydPropagateErr(struct pam *   const inpamP, 
                   struct fserr * const fserrP, 
                   int            const col, 
                   tuple          const oldtuple, 
+                  struct pam *   const outpamP,
                   tuple          const newtuple) {
 /*----------------------------------------------------------------------------
   Propagate Floyd-Steinberg error terms.
------------------------------------------------------------------------------*/
 
-    if (fserrP->fsForward) {
-        unsigned int plane;
-        for (plane = 0; plane < pamP->depth; ++plane) {
-            long const err = (oldtuple[plane] - newtuple[plane]) * FS_SCALE;
+  The error is due to substituting the tuple value 'newtuple'
+  (described by *inpamP) for the tuple value 'oldtuple' (described by
+  *oldpamP).  The error terms are meant to be used to introduce a
+  compensating error into the future selection of tuples nearby in the
+  image.
+
+  We assume *inpamP and *outpamP specify the same tuple depth.
+-----------------------------------------------------------------------------*/
+    float const maxvalNormalizer = inpamP->maxval / outpamP->maxval;
+    
+    unsigned int plane;
+    for (plane = 0; plane < inpamP->depth; ++plane) {
+        long const newSampleNormalized = (long)
+            (maxvalNormalizer*newtuple[plane] + 0.5);
+        long const oldSample = oldtuple[plane];
+        long const err = (oldSample - newSampleNormalized) * FS_SCALE;
+            
+        if (fserrP->fsForward) {
             fserrP->thiserr[plane][col + 2] += ( err * 7 ) / 16;
             fserrP->nexterr[plane][col    ] += ( err * 3 ) / 16;
             fserrP->nexterr[plane][col + 1] += ( err * 5 ) / 16;
             fserrP->nexterr[plane][col + 2] += ( err     ) / 16;
-        }
-    } else {
-        unsigned int plane;
-        for (plane = 0; plane < pamP->depth; ++plane) {
-            long const err = (oldtuple[plane] - newtuple[plane]) * FS_SCALE;
+        } else {
             fserrP->thiserr[plane][col    ] += ( err * 7 ) / 16;
             fserrP->nexterr[plane][col + 2] += ( err * 3 ) / 16;
             fserrP->nexterr[plane][col + 1] += ( err * 5 ) / 16;
@@ -350,9 +352,81 @@ floydSwitchDir(struct pam * const pamP, struct fserr * const fserrP) {
 
 
 static void
+searchColormapCloseSimple(struct pam * const pamP,
+                          tupletable   const colormap, 
+                          int          const colors,
+                          tuple        const tuple,
+                          int *        const colormapIndexP) {
+
+    unsigned int i;
+    unsigned long dist;
+    dist = ULONG_MAX;
+    for (i = 0; i < colors; ++i) {
+        unsigned long newdist;  /* candidate for new 'dist' value */
+        unsigned int plane;
+
+        newdist = 0;
+        for (plane=0; plane < pamP->depth; ++plane) 
+            newdist += sqr(tuple[plane] - colormap[i]->tuple[plane]);
+        if (newdist < dist) {
+            *colormapIndexP = i;
+            dist = newdist;
+        }
+    }
+}
+
+
+
+static void
+searchColormapCloseComplex(struct pam * const pamP,
+                           tupletable   const colormap, 
+                           int          const colors,
+                           sample       const colormapMaxval,
+                           tuple        const tuple,
+                           int *        const colormapIndexP) {
+
+    unsigned int i;
+    unsigned int const divider = colormapMaxval < 256 ? 1 : 2;
+    /* We divide our sum by this to make sure it fits in a "long" */
+    unsigned long dist;
+    /* The closest distance we've found so far between the value of
+           tuple 'tuple' and a tuple in the colormap.  This is measured as
+           the square of the cartesian distance between the tuples, except
+           that it's divided by 'divider' (above) to make sure it will fit
+           in a 'long' (minimum: 32 bits).  Note that each sample can be
+           up to 65535 (PPM_OVERALLMAXVAL).  
+        */
+    float const maxvalNormalizer = (float) colormapMaxval/pamP->maxval;
+
+    dist = ULONG_MAX;  /* initial value */
+
+    for (i = 0; i < colors; ++i) {
+        unsigned long newdist;  /* candidate for new 'dist' value */
+        unsigned int plane;
+
+        newdist = 0;
+
+        for (plane=0; plane < pamP->depth; ++plane) {
+            sample const normalizedSample = (sample)
+                (tuple[plane] * maxvalNormalizer) + 0.5;
+            
+            newdist += sqr(normalizedSample - colormap[i]->tuple[plane])
+                / divider;
+        }
+        if (newdist < dist) {
+            *colormapIndexP = i;
+            dist = newdist;
+        }
+    }
+}
+
+
+
+static void
 searchColormapClose(struct pam * const pamP,
                     tupletable   const colormap, 
                     int          const colors,
+                    sample       const colormapMaxval,
                     tuple        const tuple,
                     int *        const colormapIndexP) {
 /*----------------------------------------------------------------------------
@@ -360,35 +434,14 @@ searchColormapClose(struct pam * const pamP,
    least 1) for the color closest to that of tuple 'tuple'.  Return
    its index as *colormapIndexP.
 -----------------------------------------------------------------------------*/
-    unsigned int i;
-    unsigned long dist;
-    /* The closest distance we've found so far between the color of
-       pixel *pP and a color in the colormap.  This is measured as
-       the square of the cartesian distance between the colors,
-       except that if maxval > 255, it's divided by 16 so that it
-       will fit in a 32 bit word.  Note that each sample can be up
-       to 65535 (PPM_OVERALLMAXVAL).
-    */
-    dist = ULONG_MAX;  /* initial value */
-    for (i = 0; i < colors; ++i) {
-        unsigned long newdist;  /* candidate for new 'dist' value */
-
-        if (pamP->maxval < 256) {
-            unsigned int plane;
-            newdist = 0;
-            for (plane=0; plane < pamP->depth; ++plane) 
-                newdist += sqr(tuple[plane] - colormap[i]->tuple[plane]);
-        } else {
-            unsigned int plane;
-            newdist = 0;
-            for (plane=0; plane < pamP->depth; ++plane) 
-                newdist += sqr(tuple[plane] - colormap[i]->tuple[plane]) / 16;
-        }
-        if (newdist < dist) {
-            *colormapIndexP = i;
-            dist = newdist;
-        }
-    }
+    if (pamP->maxval == colormapMaxval && colormapMaxval < 256) 
+        /* Do a fast computation for this usual case */
+        searchColormapCloseSimple(pamP, colormap, colors, 
+                                  tuple, colormapIndexP);
+    else 
+        /* Do a general computation that works for all maxvals */
+        searchColormapCloseComplex(pamP, colormap, colors, colormapMaxval,
+                                   tuple, colormapIndexP);
 }
 
 
@@ -405,6 +458,10 @@ searchColormapExact(struct pam * const pamP,
    least 1) for the color of tuple 'tuple'.  If it's in the map, return its
    index as *colormapIndexP and return *foundP == TRUE.  Otherwise,
    return *foundP = FALSE.
+
+   We assume the maxval of the colormap and of 'tuple' are the same,
+   to wit pamP->maxval.  It doesn't make a lot of sense to call this 
+   subroutine otherwise, because an exact match would be difficult.
 -----------------------------------------------------------------------------*/
     unsigned int i;
     bool found;
@@ -430,6 +487,7 @@ lookupThroughHash(struct pam * const pamP,
                   bool         const needExactMatch,
                   tupletable   const colormap, 
                   unsigned int const colormapSize,
+                  sample       const colormapMaxval,
                   tuplehash    const colorhash,       
                   int *        const colormapIndexP,
                   bool *       const usehashP) {
@@ -438,7 +496,10 @@ lookupThroughHash(struct pam * const pamP,
    it's in there, return its index as *colormapIndexP.  If not, return
    *colormapIndexP == -1.
 
-   If 'exactMatch' isn't true, we find the closest color in the color map,
+   If 'needExactMatch' is true, we assume colormapMaxval == pamP->maxval,
+   i.e. the colormap and the input image have the same maxval.
+
+   If 'needExactMatch' isn't true, we find the closest color in the color map,
    and never return *colormapIndex == -1.
 
    lookaside at the hash table 'colorhash' to possibly avoid the cost of
@@ -460,8 +521,8 @@ lookupThroughHash(struct pam * const pamP,
             if (!found)
                 *colormapIndexP = -1;
         } else 
-            searchColormapClose(pamP, colormap, colormapSize, tuple, 
-                                colormapIndexP);
+            searchColormapClose(pamP, colormap, colormapSize, 
+                                colormapMaxval, tuple, colormapIndexP);
     }        
     if (*usehashP) {
         bool fits;
@@ -478,7 +539,8 @@ lookupThroughHash(struct pam * const pamP,
 
 
 static void
-convertRow(struct pam * const pamP, tuple tuplerow[],
+convertRow(struct pam * const inpamP, tuple tuplerow[],
+           struct pam * const outpamP,
            tupletable const colormap, unsigned int newcolors,
            tuplehash const colorhash, bool *usehashP,
            bool const floyd, enum missingMethod const missingMethod, 
@@ -500,15 +562,15 @@ convertRow(struct pam * const pamP, tuple tuplerow[],
         */
     
     if (floyd)
-        floydInitRow(pamP, fserrP);
+        floydInitRow(inpamP, fserrP);
 
     *missingCountP = 0;  /* initial value */
     
     if ((!floyd) || fserrP->fsForward) {
         col = 0;
-        limitcol = pamP->width;
+        limitcol = inpamP->width;
     } else {
-        col = pamP->width - 1;
+        col = inpamP->width - 1;
         limitcol = -1;
     }
     do {
@@ -518,29 +580,30 @@ convertRow(struct pam * const pamP, tuple tuplerow[],
             */
 
         if (floyd) 
-            floydAdjustColor(pamP, tuplerow[col], fserrP, col);
-        
-        lookupThroughHash(pamP, tuplerow[col], 
-                          missingMethod != MISSING_CLOSE, colormap, newcolors,
+            floydAdjustColor(inpamP, tuplerow[col], fserrP, col);
+
+        lookupThroughHash(inpamP, tuplerow[col], 
+                          missingMethod != MISSING_CLOSE, colormap, 
+                          newcolors, outpamP->maxval,
                           colorhash, &colormapIndex, usehashP);
         if (floyd)
-            floydPropagateErr(pamP, fserrP, col, tuplerow[col], 
-                              colormap[colormapIndex]->tuple);
+            floydPropagateErr(inpamP, fserrP, col, tuplerow[col], 
+                              outpamP, colormap[colormapIndex]->tuple);
 
         if (colormapIndex == -1) {
             ++*missingCountP;
             switch (missingMethod) {
             case MISSING_SPECIFIED:
-                pnm_assigntuple(pamP, tuplerow[col], defaultColor);
+                pnm_assigntuple(outpamP, tuplerow[col], defaultColor);
                 break;
             case MISSING_FIRST:
-                pnm_assigntuple(pamP, tuplerow[col], colormap[0]->tuple);
+                pnm_assigntuple(outpamP, tuplerow[col], colormap[0]->tuple);
                 break;
             default:
                 pm_error("Internal error: invalid value of missingMethod");
             }
         } else 
-            pnm_assigntuple(pamP, tuplerow[col], 
+            pnm_assigntuple(outpamP, tuplerow[col], 
                             colormap[colormapIndex]->tuple);
 
         if (floyd && !fserrP->fsForward) 
@@ -550,7 +613,7 @@ convertRow(struct pam * const pamP, tuple tuplerow[],
     } while (col != limitcol);
 
     if (floyd)
-        floydSwitchDir(pamP, fserrP);
+        floydSwitchDir(inpamP, fserrP);
 }
 
 
@@ -571,6 +634,13 @@ copyRaster(struct pam *   const inpamP,
     tuple * tuplerow = pnm_allocpamrow(inpamP);
     int row;
     
+    if (outpamP->maxval != inpamP->maxval && missingMethod != MISSING_CLOSE)
+        pm_error("The maxval of the colormap (%u) is not equal to the "
+                 "maxval of the input image (%u).  This allowable only "
+                 "if you are doing an approximate mapping (i.e. you don't "
+                 "specify -firstisdefault or -missingcolor)",
+                 (unsigned int)outpamP->maxval, (unsigned int)inpamP->maxval);
+
     usehash = TRUE;
 
     if (floyd)
@@ -586,13 +656,12 @@ copyRaster(struct pam *   const inpamP,
         /* The following modify tuplerow, to make it consistent with
            *outpamP instead of *inpamP.
         */
-        adjustMaxval(inpamP, tuplerow, outpamP->maxval);
         adjustDepth(inpamP, tuplerow, outpamP->depth); 
 
         /* The following both consults and adds to 'colorhash' and
            its associated 'usehash'.  It modifies 'tuplerow' too.
         */
-        convertRow(inpamP, tuplerow, colormap, colormapSize, 
+        convertRow(inpamP, tuplerow, outpamP, colormap, colormapSize,
                    colorhash, &usehash,
                    floyd, missingMethod, defaultColor, &fserr, &missingCount);
             

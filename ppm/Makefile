@@ -21,8 +21,18 @@ LIBPBM = $(NETPBMSHLIBPREFIX)pbm.$(NETPBMLIBSUFFIX)
 
 INCLUDE= -I$(SRCDIR)/shhopt
 
+ifneq ($(LINUXSVGAHDR_DIR),NONE)
+  INCLUDE += -I$(LINUXSVGAHDR_DIR)
+endif
+
 NETPBMLIBS = $(LIBPPM) $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
 LIBLIBS = $(PBMDIR)/$(LIBPBM) $(PGMDIR)/$(LIBPGM)
+
+ifeq ($(LINUXSVGALIB_DIR),NONE)
+  LINUXSVGALD =
+else
+  LINUXSVGALD = -L$(LINUXSVGALIB_DIR) -lvga -lm
+endif
 
 PORTBINARIES =	411toppm bmptoppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
 		leaftoppm mtvtoppm neotoppm \
@@ -48,10 +58,15 @@ PORTBINARIES =	411toppm bmptoppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
 
 MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
 NOMERGEBINARIES =
+ifneq ($(LINUXSVGAHDR_DIR),NONE)
+  ifneq ($(LINUXSVGALIB_DIR),NONE)
+    NOMERGEBINARIES += ppmsvgalib
+  endif
+endif
 
-MATHBINARIES = ppmcie ppmforge ppmlabel ppmntsc ppmpat ppmqvga ppmtomap
+MATHBINARIES = ppmcie ppmforge ppmlabel ppmntsc ppmpat ppmqvga
 BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES) 
-SCRIPTS = ppmfade ppmrainbow ppmquantall ppmshadow
+SCRIPTS = ppmfade ppmrainbow ppmquantall ppmshadow ppmtomap
 
 OBJECTS = $(patsubst %, %.o, $(BINARIES))
 
@@ -67,6 +82,10 @@ MANUALS5 = ppm
 MERGENAME= ppmmerge
 
 INTERFACE_HEADERS = ppm.h ppmcmap.h ppmfloyd.h
+
+ppmsvgalib: %: %.o $(NETPBMLIBS) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $< `$(LIBOPT) $(NETPBMLIBS)` $(LINUXSVGALD) \
+	   $(CDEBUG) 
 
 .PHONY: all
 all: $(LIBPPM) $(BINARIES) $(EXTRA_STATICLIB)

@@ -50,7 +50,7 @@ INSTALL = ginstall
 #Tru64:
 #INSTALL = installbsd
 #OSF1:
-#INSTALL = installosf
+#INSTALL = $(SRCDIR)/buildtools/installosf
 #Red Hat Linux:
 #INSTALL = install
 
@@ -67,12 +67,20 @@ SYMLINK = ln -s
 
 # Normally the man pages are installed using "install".  But via this
 # variable, you can use something else, for example a script that
-# calls compress or pack.  Mantocat, included with Netpbm, is used on
-# systems which use man pages in the "cat" format.
+# calls compress or pack.  Mantocat, Mantocatgz, and Cpgz are build tools
+# in the Netpbm package that install in other ways.
+
+# This installation isn't really right -- where there is any transformation
+# necessary, we should do it as part of build, and then install with a normal
+# $(INSTALL) command.  But we're not going to put a lot of work into 
+# installing man pages since our goal is to replace them with HTML soon.
+# 2002.01.13.
 
 MANCP =	$(INSTALL) -c -m $(INSTALL_PERM_MAN)
 #DJGPP/Windows:
-#MANCP = $(SRCDIR)/mantocat
+#MANCP = $(SRCDIR)/buildtools/mantocat
+#MANCP = $(SRCDIR)/buildtools/mantocatgz
+#MANCP = $(SRCDIR)/buildtools/cpgz
 
 AR = ar
 RANLIB = ranlib
@@ -276,6 +284,15 @@ ZHDR_DIR = /usr/include
 
 URTHDR_DIR = $(SRCDIR)/urt
 URTLIB_DIR = $(SRCDIR)/urt
+
+# The Linux SVGA library (Svgalib) is a facility for displaying graphics
+# on the Linux console.  It is required by Ppmsvgalib.
+
+LINUXSVGAHDR_DIR = NONE
+LINUXSVGALIB_DIR = NONE
+
+#LINUXSVGALIB_DIR = /usr/lib
+#LINUXSVGAHDR_DIR = /usr/include/svgalib
 
 # These are -l options to link in the network libraries.  Often, these are
 # built into the standard C library, so this can be null.  If you don't 

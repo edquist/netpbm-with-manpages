@@ -28,18 +28,6 @@ static unsigned int dith_dm2;      	/* dith_dim squared				*/
 static unsigned int **dith_mat; 	/* the dithering matrix			*/
 static int debug;
 
-/* prototypes */
-static unsigned int 
-dith_value (unsigned int y, unsigned int x, unsigned int dith_power);
-static void dith_matrix(void);
-static void
-dith_setup(const unsigned int dith_power, 
-           const unsigned int dith_nr, 
-           const unsigned int dith_ng, 
-           const unsigned int dith_nb, 
-           const pixval output_maxaval,
-           pixel ** const ptab_p);
-
 /* COLOR():
  *	returns the index in the color table for the
  *      r, g, b values specified.
@@ -281,7 +269,7 @@ main( argc, argv )
     ipixels = ppm_readppm( ifp, &cols, &rows, &maxval );
     pm_close( ifp );
     opixels = ppm_allocarray(cols, rows);
-    output_maxval = pm_lcm(dith_nr, dith_ng, dith_nb, PPM_MAXMAXVAL);
+    output_maxval = pm_lcm(dith_nr-1, dith_ng-1, dith_nb-1, PPM_MAXMAXVAL);
     dith_setup(dith_power, dith_nr, dith_ng, dith_nb, output_maxval, &ptab);
     dith_dither(cols, rows, maxval, ptab, ipixels, opixels,
                 dith_nr, dith_ng, dith_nb, output_maxval);

@@ -36,16 +36,8 @@
 
 typedef struct bitstream	*BITSTREAM;
 
-/*
- * pm_bitinit() - allocate and return a BITSTREAM for the given FILE*.
- *
- * mode must be one of "r" or "w", according to whether you will be
- * reading from or writing to the BITSTREAM.
- *
- * Returns 0 on error.
- */
-
-extern BITSTREAM pm_bitinit ARGS((FILE *f, char *mode));
+struct bitstream *
+pm_bitinit(FILE * const f, char * const mode);
 
 /*
  * pm_bitfini() - deallocate the given BITSTREAM.

@@ -1,6 +1,6 @@
 
                               NETPBM
-                           Release 9.23  
+                           Release 9.24
 
 Netpbm is a toolkit for manipulation of graphic images, including
 conversion of images between a variety of different formats.  There
@@ -306,10 +306,7 @@ run 'configure' (if you don't use 'configure', set NETPBMLIBTYPE as
 directed in Makefile.config).
 
 If you do this, you probably want to do a merge build instead of the
-normal build:
-
-  make merge
-  make install-merge
+normal build (there's a question for that in the Configure program).
 
 This creates several large ("merged") programs that contain the
 functions of lots of smaller programs.  When you invoke a merged
@@ -319,8 +316,8 @@ and Ppmtobmp get merged into a program called Ppmmerge.  You install
 it with a symbolic link such that when you invoke 'ppmtogif' you get
 'ppmmerge'.  When you invoke 'ppmtogif', Ppmmerge executes Ppmtogif.
 
-Hence, 'make install-merge' installs the large merged programs and
-creates lots of symbolic links to them.
+Hence, 'make install' installs the large merged programs and creates
+lots of symbolic links to them.
 
 The point of this is to reduce the duplication of all the library 
 functions across large numbers of programs.

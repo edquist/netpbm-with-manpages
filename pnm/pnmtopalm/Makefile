@@ -4,8 +4,6 @@ SRCSUBDIR = $(SRCDIR)/pnm/pnmtopalm
 
 include $(BUILDDIR)/Makefile.config
 
-LIBOPT = $(BUILDDIR)/libopt
-
 PNMDIR = $(BUILDDIR)/pnm
 LIBPNM = $(NETPBMSHLIBPREFIX)pnm.$(NETPBMLIBSUFFIX)
 
@@ -44,7 +42,7 @@ install.bin: install.bin.common
 # The following probably ought to be a separate install.data target, but
 # today this is the only place in Netpbm that installs data files, and we're
 # too lazy to add install.data to the whole package.  2001.01.07 BJH
-	$(SRCDIR)/mkinstalldirs $(INSTALLDATA)
+	$(SRCDIR)/buildtools/mkinstalldirs $(INSTALLDATA)
 	for x in palmcolor8.map palmgray1.map palmgray2.map palmgray4.map ;\
 	do \
 	   $(INSTALL) -c -m $(INSTALL_PERM_DATA) $(SRCSUBDIR)/$$x \

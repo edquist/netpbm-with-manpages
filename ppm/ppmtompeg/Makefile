@@ -61,16 +61,16 @@ MP_MISC = Makefile huff.table parse_huff.pl
 .PHONY: all merge
 all merge: ppmtompeg
 
-LIBOPT=$(BUILDDIR)/libopt
-
 ppmtompeg: $(MP_ALL_OBJS) $(NETPBMLIBS) $(LIBOPT)
 	$(LD) -o $@ $(LDFLAGS) $(INCLUDE) \
-          $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(LIB_NETWORKLD) -lm \
+          $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(LIB_NETWORKLD) \
+	  -lm \
 	  $(CDEBUG)
 
 profile: $(MP_ALL_OBJS) $(NETPBMLIBS) $(LIBOPT)
 	$(LD) -o $@ -Bstatic -pg $(LDFLAGS) $(INCLUDE) \
-          $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(LIB_NETWORKLD) -lm \
+          $(MP_ALL_OBJS) `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) $(LIB_NETWORKLD) \
+	-lm \
 	  $(CDEBUG)
 
 

@@ -490,7 +490,7 @@ computeColorMapFromMap(pixel ** const pixels, int const cols, int const rows,
 
     if (mapmaxval != maxval) {
         int row;
-        pm_message("rescaling input image to max colormap maxval");
+        pm_message("rescaling input image to match colormap maxval");
         for (row = 0; row < rows; ++row) {
             int col;
             for (col = 0; col < cols; ++col)
@@ -554,7 +554,7 @@ floydAdjustColor(pixel * const pixelP, pixval const maxval,
 /*----------------------------------------------------------------------------
   Use Floyd-Steinberg errors to adjust actual color.
 -----------------------------------------------------------------------------*/
-    pixval sr, sg, sb;
+    long int sr, sg, sb;
 
     sr = PPM_GETR(*pixelP) + fserrP->thisrerr[col + 1] / FS_SCALE;
     sg = PPM_GETG(*pixelP) + fserrP->thisgerr[col + 1] / FS_SCALE;

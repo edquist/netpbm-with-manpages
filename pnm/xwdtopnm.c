@@ -301,7 +301,7 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
 	    if ( getc( file ) == EOF )
 		pm_error( "couldn't read rest of X11 XWD file header" );
 
-    if (cmdline.debug) pm_message("ncolors=%ld", h11P->ncolors);
+    if (cmdline.debug) pm_message("ncolors=%d", h11P->ncolors);
 	/* Check whether we can handle this dump. */
 	if ( h11P->pixmap_depth > 24 )
 	    pm_error( "can't handle X11 pixmap_depth > 24" );
@@ -309,12 +309,12 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
 	    pm_error( "can't handle X11 bits_per_rgb > 24" );
 	if ( h11P->pixmap_format != ZPixmap && h11P->pixmap_depth != 1 )
 	    pm_error(
-		"can't handle X11 pixmap_format %ld with depth != 1",
+		"can't handle X11 pixmap_format %d with depth != 1",
 		h11P->pixmap_format );
 	if ( h11P->bitmap_unit != 8 && h11P->bitmap_unit != 16 &&
 	     h11P->bitmap_unit != 32 )
 	    pm_error(
-		"X11 bitmap_unit (%ld) is non-standard - can't handle",
+		"X11 bitmap_unit (%d) is non-standard - can't handle",
 		h11P->bitmap_unit );
 
 	grayscale = 1;
@@ -426,7 +426,7 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
     *blue_maskP = h11P->blue_mask;
 	}
     else
-	pm_error( "unknown XWD file version: %ld", h11P->file_version );
+	pm_error( "unknown XWD file version: %d", h11P->file_version );
 
     }
 
@@ -870,7 +870,7 @@ main( int argc, char *argv[] ) {
 /* Byte-swapping junk. */
 
 union cheat {
-    long l;
+    uint32n l;
     short s;
     unsigned char c[4];
     };

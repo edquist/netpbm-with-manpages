@@ -104,7 +104,7 @@ PORTBINARIES =  fitstopnm gemtopnm giftopnm pamchannel pamcut \
 		pnmalias pnmarith pnmcat pnmcomp pnmconvol pnmcrop \
 		pnmcut pnmdepth pnmenlarge pnmfile pnmflip pnmhisteq \
 		pnmhistmap pnminvert pnmmontage pnmpad pnmpaste \
-		pnmremap pnmquant pnmsmooth pnmsplit \
+		pnmremap pnmsmooth pnmsplit \
 		pnmtile pnmtoddif pnmtofits \
 		pnmtoplainpnm pnmtops pnmtorast \
 		pnmtosgi pnmtosir pnmtoxwd pstopnm \
@@ -142,7 +142,7 @@ MERGEBINARIES = $(PORTBINARIES) $(MATHBINARIES)
 
 
 BINARIES = $(MERGEBINARIES) $(NOMERGEBINARIES)
-SCRIPTS = anytopnm pnmindex pnmmargin pamstretch-gen 
+SCRIPTS = anytopnm pamstretch-gen pnmindex pnmmargin pnmquant 
 # MERGE_ALIASES is additional names to be linked to the merge binary which are
 # alternate names for a program whose source is called something else.
 # Every name here must be referenced in pnmmerge.c.
@@ -160,7 +160,7 @@ MANUALS5 = pam pnm
 
 MERGENAME = pnmmerge
 
-INTERFACE_HEADERS = pnm.h pam.h
+INTERFACE_HEADERS = pnm.h pam.h pammap.h
 
 .PHONY: all
 all: $(LIBPNM) $(BINARIES) $(EXTRA_STATICLIB)
