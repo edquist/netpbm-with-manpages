@@ -5,7 +5,7 @@ include $(BUILDDIR)/Makefile.config
 LIBROOT = pnm
 LIBPNM = $(NETPBMSHLIBPREFIX)$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 21
+MIN = 23
 
 ifeq ($(STATICLIB_TOO),y)
 EXTRA_STATICLIB = lib$(LIBROOT).$(STATICLIBSUFFIX)
@@ -21,9 +21,6 @@ LIBPGM = $(NETPBMSHLIBPREFIX)pgm.$(NETPBMLIBSUFFIX)
 
 PBMDIR = $(BUILDDIR)/pbm
 LIBPBM = $(NETPBMSHLIBPREFIX)pbm.$(NETPBMLIBSUFFIX)
-
-TIFFDIR = $(BUILDDIR)/libtiff
-LIBTIFF = $(NETPBMSHLIBPREFIX)tiff.$(NETPBMLIBSUFFIX)
 
 URTDIR = $(BUILDDIR)/urt
 LIBURT = librle.a
@@ -107,12 +104,12 @@ PORTBINARIES =  fitstopnm gemtopnm giftopnm pamchannel pamcut \
 		pnmalias pnmarith pnmcat pnmcomp pnmconvol pnmcrop \
 		pnmcut pnmdepth pnmenlarge pnmfile pnmflip pnmhisteq \
 		pnmhistmap pnminvert pnmmontage pnmpad pnmpaste \
-		pnmquant pnmsmooth pnmsplit \
+		pnmremap pnmquant pnmsmooth pnmsplit \
 		pnmtile pnmtoddif pnmtofits \
 		pnmtoplainpnm pnmtops pnmtorast \
 		pnmtosgi pnmtosir pnmtoxwd pstopnm \
 		rasttopnm sgitopnm sirtopnm xwdtopnm zeisstopnm
-MATHBINARIES =	pnmgamma pnmnlfilt pnmpsnr pnmrotate \
+MATHBINARIES =	pnmcolormap pnmgamma pnmnlfilt pnmpsnr pnmrotate \
 	pnmscale pnmscalefixed pnmshear
 
 # We don't include programs that have special library dependencies in the
@@ -163,7 +160,7 @@ MANUALS5 = pam pnm
 
 MERGENAME = pnmmerge
 
-INTERFACE_HEADERS = pnm.h
+INTERFACE_HEADERS = pnm.h pam.h
 
 .PHONY: all
 all: $(LIBPNM) $(BINARIES) $(EXTRA_STATICLIB)
@@ -181,9 +178,11 @@ endif
 	$(MAKE) -C pnmtopalm all
 
 # The Tiff library references math functions.
+# dsc@clara.net reports his Tiff library depending on Zlib on 2001.12.26.
+# it never did before.
 tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
-	  $(TIFFLD) $(JPEGLD) -lm $(TIFFLIB_LDFLAGS) $(CDEBUG)
+	  $(TIFFLD) $(ZLD) $(JPEGLD) -lm $(TIFFLIB_LDFLAGS) $(CDEBUG)
 
 pngtopnm pnmtopng: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
@@ -262,10 +261,9 @@ install.lib: install.lib.common
 .PHONY: install.man
 install.man: install.man.common
 # The following are for programs that have been renamed
-	rm $(INSTALLMANUALS1)/pnmnowraw.*
-	rm $(INSTALLMANUALS1)/gemtopnm.*
-	rm $(INSTALLMANUALS1)/pnminterp.*
-	rm $(INSTALLMANUALS1)/ppmtojpeg.*
+	rm -f $(INSTALLMANUALS1)/pnmnoraw.*
+	rm -f $(INSTALLMANUALS1)/gemtopnm.*
+	rm -f $(INSTALLMANUALS1)/pnminterp.*
 ifneq ($(BUILD_FIASCO), N) 
 	$(MAKE) -C fiasco install.man
 endif

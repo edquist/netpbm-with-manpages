@@ -80,7 +80,13 @@ typedef int bool;
 
 
 void 
-pm_init (int* const argcP, char* argv[]);
+pm_init(const char * const progname, unsigned int const flags);
+
+void 
+pm_proginit(int* const argcP, char* argv[]);
+
+void
+pm_setMessage(int const newState, int * const oldStateP);
 
 void
 pm_nextimage(FILE * const file, int * const eofP);
@@ -117,14 +123,24 @@ pm_lcm (const unsigned int x,
         const unsigned int z,
         const unsigned int limit);
 
-void 
+/* GNU_PRINTF_ATTR lets the GNU compiler check pm_message() and pm_error()
+   calls to be sure the arguments match the format string, thus preventing
+   runtime segmentation faults and incorrect messages.
+*/
+#ifdef __GNUC__
+#define GNU_PRINTF_ATTR __attribute__ ((format (printf, 1,2)))
+#else
+#define GNU_PRINTF_ATTR
+#endif
+
+void GNU_PRINTF_ATTR
 pm_message (const char format[], ...);     
 
-void 
+void GNU_PRINTF_ATTR
 pm_error (const char reason[], ...);       
 
 /* Obsolete - use helpful error message instead */
-void 
+void
 pm_perror (const char reason[]);           
 
 /* Obsolete - use shhopt and man page instead */

@@ -193,7 +193,7 @@ parse_command_line(int argc, char ** argv,
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
-    opt.allowNegNum = FALSE;  /* We may have parms that are negative numbers */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
     pm_optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdline_p and others. */
@@ -592,6 +592,10 @@ output( code_int const code, FILE * const outfile ) {
  * code in turn.  When the buffer fills up empty it and start over.
 
 -----------------------------------------------------------------------------*/
+    /* Note: this initialization of static variables by the loader must go
+       if we want to use the compressor more than once per invocation
+       (e.g. we want to create a multi-image gif).
+    */
     static unsigned long cur_accum = 0;
     static int cur_bits = 0;
 
@@ -640,7 +644,9 @@ output( code_int const code, FILE * const outfile ) {
         while( cur_bits > 0 ) {
                 char_out( (unsigned int)(cur_accum & 0xff) );
                 cur_accum >>= 8;
-                cur_bits -= 8;
+                cur_bits -= 8;  
+                    /* ?? what if cur_bits < 8?  Apparently only an issue 
+                       if we extend this program to do multiple images */
         }
 
         flush_char();
@@ -991,7 +997,7 @@ writeGifHeader(FILE * const fp,
     B = 0x80;       /* Yes, there is a color map */
 
     /* OR in the resolution */
-    B |= (Resolution - 1) << 5;
+    B |= (Resolution - 1) << 4;
 
     /* OR in the Bits per Pixel */
     B |= (BitsPerPixel - 1);

@@ -276,7 +276,7 @@ main(argc, argv)
    fprintf( stderr, "(Computing colormap..." ); fflush( stderr );
    chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colours );
    if ( chv == (colorhist_vector) 0 )
-      pm_error("too many colours; reduce with ppmquant", 0,0,0,0,0 );
+      pm_error("too many colours; reduce with ppmquant");
    fprintf( stderr, "  Done.  %d colors found.)\n", colours );
 
    /* And make a hash table for fast lookup. */
@@ -306,7 +306,7 @@ main(argc, argv)
    if ((inrow = (char *)malloc((unsigned)bpp)) == NULL ||
        (outrow = (char *)malloc((unsigned)bpp*2)) == NULL ||
        (runcnt = (signed char *)malloc((unsigned)bpp)) == NULL)
-      pm_error("can't allocate space for row", 0,0,0,0,0);
+      pm_error("can't allocate space for row");
 
    /* set up image details */
    if (xscale != 0.0)

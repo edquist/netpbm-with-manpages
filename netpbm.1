@@ -567,6 +567,9 @@ generate a CIE color map PPM image
 .TP
 .B pbmpage       
 create a printer test pattern page in PBM format
+.TP
+.B ppmcolors
+create a color map (PPM image) containing all possible colors of given maxval
 
 
 .SS Image Editors
@@ -609,6 +612,12 @@ enlarge an image N times
 .TP              
 .B ppmdither     
 ordered dither for color images
+.TP
+.B pnmcolormap
+Choose the N best colors to represent an image; create a colormap
+.TP
+.B pnmremap
+Replace colors in an image with those from a color map
 .TP              
 .B ppmquant      
 quantize colors in a color image down to fewer colors

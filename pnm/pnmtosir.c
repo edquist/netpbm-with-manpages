@@ -58,17 +58,17 @@ char* argv[];
 	{
 	case PPM_TYPE:
 	grayscale = 0;
-	pm_message( "Writing a 24-bit SIR format (MGI TYPE 11)",0,0,0,0,0 );
+	pm_message( "Writing a 24-bit SIR format (MGI TYPE 11)" );
 	break;
 
         case PGM_TYPE:
         grayscale = 1;
-        pm_message( "Writing a grayscale SIR format (MGI TYPE 17)",0,0,0,0,0 );
+        pm_message( "Writing a grayscale SIR format (MGI TYPE 17)" );
         break;
 
 	default:
 	grayscale = 1;
-        pm_message( "Writing a monochrome SIR format (MGI TYPE 17)",0,0,0,0,0 );
+        pm_message( "Writing a monochrome SIR format (MGI TYPE 17)" );
 	break;
 	}
 

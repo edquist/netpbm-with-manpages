@@ -731,7 +731,8 @@ save_exif(struct jpeg_decompress_struct const cinfo,
     if (markerP) {
         pm_writebigshort(exif_file, markerP->data_length+2);
         if (ferror(exif_file))
-            pm_error("Write of Exif header to %s failed on first byte.");
+            pm_error("Write of Exif header to %s failed on first byte.",
+                     exif_filespec);
         else {
             int rc;
 
@@ -745,7 +746,7 @@ save_exif(struct jpeg_decompress_struct const cinfo,
         /* There is no Exif header in the image */
         pm_writebigshort(exif_file, 0);
         if (ferror(exif_file))
-            pm_error("Write of Exif header file '%s' failed.");
+            pm_error("Write of Exif header file '%s' failed.", exif_filespec);
     }
     pm_close(exif_file);
 }

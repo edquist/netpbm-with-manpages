@@ -128,7 +128,7 @@ main( argc, argv )
 	pm_error( "invalid rows: %d", rows );
 
     if (cols*rows != nread-1024)
-	pm_error( "Hmm, %d rows, %d cols, %d total image size",
+	pm_error( "Hmm, %d rows, %d cols, %ld total image size",
 		 rows, cols, nread-1024);
 
     /* Choose pgm or ppm */

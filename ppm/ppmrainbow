@@ -35,7 +35,9 @@ die "invalid width and/or height\n" unless $Twid >= 1 && $Thgt >= 1;
 
 my $verboseCommand = $verbose ? "set -x;" : "";
 
-die $usage unless @ARGV;
+if (@ARGV < 1) {
+    die("You must specify at least one color as an argument");
+}
 
 my $numcol = scalar @ARGV;
 push @ARGV, $ARGV[0];

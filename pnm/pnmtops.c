@@ -36,6 +36,7 @@ struct cmdline_info {
     unsigned int imagewidth;         /* in 1/72 inch; zero if unspec */
     unsigned int imageheight;        /* in 1/72 inch; zero if unspec */
     unsigned int equalpixels;
+    unsigned int nosetpage;
 };
 
 
@@ -76,6 +77,7 @@ parse_command_line(int argc, char ** argv,
     OPTENT3(0, "equalpixels", OPT_FLAG,  NULL, &cmdlineP->equalpixels,   0);
     OPTENT3(0, "imagewidth",  OPT_FLOAT, &imagewidth,  &imagewidth_spec, 0);
     OPTENT3(0, "imageheight", OPT_FLOAT, &imageheight, &imageheight_spec,0);
+    OPTENT3(0, "nosetpage",   OPT_FLAG,  NULL, &cmdlineP->nosetpage,     0);
     
     /* DEFAULTS */
     cmdlineP->scale = 1.0;
@@ -139,12 +141,12 @@ static unsigned int repeat, itembuf[128], count, repeatitem, repeatcount;
 
 
 static void
-init_putitem(bool const rleflag, unsigned int const bitspersample) {
+init_putitem(bool const rle, unsigned int const bitspersample) {
 
     itemsinline = 0;
     items = 0;
 
-    if (rleflag) {
+    if (rle) {
         rleitem = 0;
         rlebitsinitem = 0;
         rlebitshift = 8 - bitspersample;
@@ -379,8 +381,16 @@ compute_image_position(int const dpi, int const icols, int const irows,
         /* Number of columns, rows of input xels in the output, as
            rotated if applicable
         */
+    bool shouldturn;  /* The image fits the page better if we turn it */
+    
+    if (icols > irows && pagehgt > pagewid)
+        shouldturn = TRUE;
+    else if (irows > icols && pagewid > pagehgt)
+        shouldturn = TRUE;
+    else
+        shouldturn = FALSE;
 
-    if (mustturn || (canturn && icols > irows )) {
+    if (mustturn || (canturn && shouldturn)) {
         *turnedP = TRUE;
         cols = irows;
         rows = icols;
@@ -443,7 +453,9 @@ putinit(const char name[], int const icols, int const irows,
         float const scols, float const srows,
         float const llx, float const lly,
         int const padright, int const bps,
-        bool const color, bool const turned, int const rleflag) {
+        int const pagewid, int const pagehgt,
+        bool const color, bool const turned, int const rle,
+        bool const nosetpage) {
 /*----------------------------------------------------------------------------
    Write out to Standard Output the headers stuff for the Postscript
    file (everything up to the raster).
@@ -457,7 +469,7 @@ putinit(const char name[], int const icols, int const irows,
         (int) llx, (int) lly,
         (int) ( llx + scols + 0.5 ), (int) ( lly + srows + 0.5 ) );
     printf( "%%%%EndComments\n" );
-    if (rleflag) {
+    if (rle) {
         printf( "/rlestr1 1 string def\n" );
         printf( "/readrlestring {\n" );             /* s -- nr */
         printf( "  /rlestr exch def\n" );           /* - */
@@ -503,6 +515,9 @@ putinit(const char name[], int const icols, int const irows,
         printf( "/picstr %d string def\n", ( icols + padright ) * bps / 8 );
     printf( "%%%%EndProlog\n" );
     printf( "%%%%Page: 1 1\n" );
+    if (!nosetpage)
+        printf( "<< /PageSize [ %d %d ] /ImagingBBox null >> setpagedevice\n",
+                pagewid, pagehgt);
     printf( "gsave\n" );
     printf( "%g %g translate\n", llx, lly );
     printf( "%g %g scale\n", scols, srows );
@@ -554,7 +569,7 @@ compute_depth(xelval const input_maxval, unsigned int * const bitspersampleP,
 
 static void
 convert_row(struct pam * const pamP, tuple * const tuplerow, 
-            unsigned int const ps_maxval, const bool rleflag, 
+            unsigned int const ps_maxval, const bool rle, 
             unsigned int const padright) {
 
     unsigned int plane;
@@ -562,16 +577,16 @@ convert_row(struct pam * const pamP, tuple * const tuplerow,
     for (plane = 0; plane < pamP->depth; ++plane) {
         unsigned int col;
         for (col= 0; col < pamP->width; ++col) 
-            if ( rleflag )
+            if ( rle )
                 rleputxelval(tuplerow[col][plane]);
             else
                 putxelval(tuplerow[col][plane]);
         for (col = 0; col < padright; ++col)
-            if (rleflag)
+            if (rle)
                 rleputxelval(0);
         else
             putxelval(0);
-        if (rleflag)
+        if (rle)
             rleflush();
     }
 }
@@ -579,7 +594,8 @@ convert_row(struct pam * const pamP, tuple * const tuplerow,
 
 static void
 convert_page(FILE *ifp, const int turnflag, const int turnokflag, 
-             const int rleflag, const int center, const float scale,
+             const int rle, const int nosetpage, 
+             const int center, const float scale,
              const int dpi, const int pagewid, const int pagehgt,
              const int imagewidth, const int imageheight, 
              const bool equalpixels,
@@ -605,8 +621,9 @@ convert_page(FILE *ifp, const int turnflag, const int turnokflag,
     if (!STRSEQ(inpam.tuple_type, PAM_PBM_TUPLETYPE) &&
         !STRSEQ(inpam.tuple_type, PAM_PGM_TUPLETYPE) &&
         !STRSEQ(inpam.tuple_type, PAM_PPM_TUPLETYPE))
-        pm_error("Unrecognized tuple type %u.  This program accepts only "
-                 "PBM, PGM, PPM, and equivalent PAM input images");
+        pm_error("Unrecognized tuple type %s.  This program accepts only "
+                 "PBM, PGM, PPM, and equivalent PAM input images", 
+                 inpam.tuple_type);
 
     compute_depth(inpam.maxval, &bitspersample, &ps_maxval);
     {
@@ -625,16 +642,18 @@ convert_page(FILE *ifp, const int turnflag, const int turnokflag,
 
     putinit(name, inpam.width, inpam.height, 
             scols, srows, llx, lly, padright, bitspersample, 
-            STRSEQ(inpam.tuple_type, PAM_PPM_TUPLETYPE), turned, rleflag );
+            pagewid, pagehgt,
+            STRSEQ(inpam.tuple_type, PAM_PPM_TUPLETYPE), 
+            turned, rle, nosetpage );
 
-    init_putitem(rleflag, bitspersample);
+    init_putitem(rle, bitspersample);
 
     for (row = 0; row < inpam.height; ++row) {
         pnm_readpamrow(&inpam, tuplerow);
-        convert_row(&inpam, tuplerow, ps_maxval, rleflag, padright);
+        convert_row(&inpam, tuplerow, ps_maxval, rle, padright);
     }
 
-    if (rleflag)
+    if (rle)
         rleputrest();
     else
         putrest();
@@ -685,7 +704,8 @@ main(int argc, char * argv[]) {
         eof = FALSE;  /* There is always at least one image */
         for (image_seq = 0; !eof; image_seq++) {
             convert_page(ifp, cmdline.mustturn, cmdline.canturn, 
-                         cmdline.rle, cmdline.center, cmdline.scale,
+                         cmdline.rle, cmdline.nosetpage, 
+                         cmdline.center, cmdline.scale,
                          cmdline.dpi, cmdline.width, cmdline.height, 
                          cmdline.imagewidth, cmdline.imageheight, 
                          cmdline.equalpixels, name);

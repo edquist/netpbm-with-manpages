@@ -24,7 +24,7 @@ ppm_writeppminit(FILE* file, int cols, int rows, pixval maxval,
                  int forceplain) {
 
     if (maxval > PPM_OVERALLMAXVAL && !forceplain) 
-        pm_error("too-large maxval passed to ppm_writeppminit(): %d.\n",
+        pm_error("too-large maxval passed to ppm_writeppminit(): %d.\n"
                  "Maximum allowed by the PPM format is %d.",
                  maxval, PPM_OVERALLMAXVAL);
 

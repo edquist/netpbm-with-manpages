@@ -78,9 +78,9 @@ char *argv[];
     if ( sscanf( argv[argn++], "%d", &cols ) != 1 )
 	pm_usage( usage );
     if ( rows < 1 )
-	pm_error( "height is less than 1", 0,0,0,0,0 );
+	pm_error( "height is less than 1" );
     if ( cols < 1 )
-	pm_error( "width is less than 1", 0,0,0,0,0 );
+	pm_error( "width is less than 1" );
 
     if ( argc > argn + 1 )
 	pm_usage( usage );
@@ -99,7 +99,7 @@ char *argv[];
      * NOTE that we assume the user specified a sufficiently large width!
      */
     if ((obuf = (int *) calloc (cols, sizeof (int))) == NULL)
-	pm_error( "malloc error", 0,0,0,0,0 );		/* wimpy message! */
+	pm_error( "malloc error" );		/* wimpy message! */
     grays = pgm_allocarray( cols, rows );
     row = i = 0;
     while ( row < rows )

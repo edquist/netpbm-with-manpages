@@ -433,8 +433,7 @@ BMPwritebits(FILE *fp, const unsigned long cx, const unsigned long cy,
 
                 if(rc == -1)
                 {
-                        pm_error("couldn't write row %d"
-                                 ,y);
+                        pm_error("couldn't write row %ld", y);
                 }
                 if(rc%4)
                 {

@@ -26,8 +26,9 @@ struct pam {
        backward compatibility between library functions and calling programs
        as this structure grows.
        */
-    int size;   /* The storage size of this entire structure, in bytes */
-    int len;    
+    unsigned int size;   
+        /* The storage size of this entire structure, in bytes */
+    unsigned int len;    
         /* The length, in bytes, of the information in this structure.
            The information starts in the first byte and is contiguous.  
            This cannot be greater than 'size'
@@ -38,17 +39,19 @@ struct pam {
            unless the PAM image is really a view of a PBM, PGM, or PPM
            image.  Then it's PBM_FORMAT, RPBM_FORMAT, etc.
            */
-    int plainformat;
+    unsigned int plainformat;
         /* Logical:  the format above is a plain (text) format as opposed
            to a raw (binary) format.  This is entirely redundant with the
            'format' member and exists as a separate member only for 
            computational speed.
-           */
+        */
     int height;  /* Height of image in rows */
-    int width;   /* Width of image in number of columns (tuples per row) */
-    int depth;   /* Depth of image (number of samples in each tuple). */
+    int width;   
+        /* Width of image in number of columns (tuples per row) */
+    unsigned int depth;   
+        /* Depth of image (number of samples in each tuple). */
     sample maxval;  /* Maximum defined value for a sample */
-    int bytes_per_sample;  
+    unsigned int bytes_per_sample;  
         /* Number of bytes used to represent each sample in the image file.
            Note that this is strictly a function of 'maxval'.  It is in a
            a separate member for computational speed.
@@ -163,7 +166,7 @@ void
 pnm_writepamrow(struct pam * const pamP, const tuple * const tuplerow);
 
 void 
-pnm_writepam(struct pam * const pamP, const tuple * const * const tuplearray);
+pnm_writepam(struct pam * const pamP, tuple ** const tuplearray);
 
 void
 pnm_checkpam(struct pam * const pamP, const enum pm_check_type check_type, 

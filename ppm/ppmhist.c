@@ -15,14 +15,17 @@
 
 #define MAXCOLORS 100000
 
+enum sort {SORT_BY_FREQUENCY, SORT_BY_RGB};
+
 struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
     char *input_filespec;  /* Filespecs of input files */
-    int map;    /* -map option */
-    int noheader;    /* -noheader option */
-    int hexcolor;    /* -hexcolor option */
+    unsigned int map;         /* -map option */
+    unsigned int noheader;    /* -noheader option */
+    unsigned int hexcolor;    /* -hexcolor option */
+    enum sort sort;           /* -sort option */
 };
 
 
@@ -34,31 +37,28 @@ parse_command_line(int argc, char ** argv,
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
-    optStruct *option_def = malloc(100*sizeof(optStruct));
-        /* Instructions to OptParseOptions2 on how to parse our options.
-         */
-    optStruct2 opt;
-
+    optStruct3 opt;  /* set by OPTENT3 */
+    optEntry *option_def = malloc(100*sizeof(optEntry));
     unsigned int option_def_index;
     
-    int nomap;  /* dummy option for backward compatibility */
+    unsigned int nomap;  /* dummy option for backward compatibility */
+    char * sort_type;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0,   "map",         OPT_FLAG,   &cmdline_p->map,         0);
-    OPTENTRY(0,   "nomap",       OPT_FLAG,   &nomap,                  0);
-    OPTENTRY(0,   "noheader",    OPT_FLAG,   &cmdline_p->noheader,    0);
-    OPTENTRY(0,   "hexcolor",    OPT_FLAG,   &cmdline_p->hexcolor,    0);
+    OPTENT3(0,   "map",      OPT_FLAG, NULL,  &cmdline_p->map,         0);
+    OPTENT3(0,   "nomap",    OPT_FLAG, NULL,  &nomap,                  0);
+    OPTENT3(0,   "noheader", OPT_FLAG, NULL,  &cmdline_p->noheader,    0);
+    OPTENT3(0,   "hexcolor", OPT_FLAG, NULL,  &cmdline_p->hexcolor,    0);
+    OPTENT3(0,   "sort",     OPT_STRING, &sort_type, NULL,             0);
 
-    /* Set the defaults */
-    cmdline_p->map = FALSE;
-    cmdline_p->noheader = FALSE;
-    cmdline_p->hexcolor = FALSE;
-    
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
-    opt.allowNegNum = FALSE;  /* We may have parms that are negative numbers */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
-    pm_optParseOptions2(&argc, argv, opt, 0);
+    /* Set defaults */
+    sort_type = "frequency";
+
+    pm_optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdline_p and others. */
 
     if (argc-1 == 0) 
@@ -71,6 +71,14 @@ parse_command_line(int argc, char ** argv,
 
     if (cmdline_p->hexcolor && cmdline_p->map)
         pm_error("You cannot specify both -hexcolor and -map");
+
+    if (strcmp(sort_type, "frequency") == 0)
+        cmdline_p->sort = SORT_BY_FREQUENCY;
+    else if (strcmp(sort_type, "rgb") == 0)
+        cmdline_p->sort = SORT_BY_RGB;
+    else
+        pm_error("Invalid -sort value: '%s'.  The valid values are "
+                 "'frequency' and 'rgb'.", sort_type);
 }
 
 
@@ -78,6 +86,24 @@ parse_command_line(int argc, char ** argv,
 static int
 countcompare(const void *ch1, const void *ch2) {
     return ((colorhist_vector)ch2)->value - ((colorhist_vector)ch1)->value;
+}
+
+
+static int
+rgbcompare(const void * arg1, const void * arg2) {
+
+    colorhist_vector const ch1 = (colorhist_vector) arg1;
+    colorhist_vector const ch2 = (colorhist_vector) arg2;
+
+    int retval;
+
+    retval = (PPM_GETR(ch1->color) - PPM_GETR(ch2->color));
+    if (retval == 0) {
+        retval = (PPM_GETG(ch1->color) - PPM_GETG(ch2->color));
+        if (retval == 0)
+            retval = (PPM_GETB(ch1->color) - PPM_GETB(ch2->color));
+    }
+    return retval;
 }
 
 
@@ -90,6 +116,10 @@ main(int argc, char *argv[] ) {
     colorhist_vector chv;
     int rows, cols, colors, i;
     pixval maxval;
+    int (*compare_function)(const void *, const void *);
+        /* The compare function to be used with qsort() to sort the
+           histogram for output
+        */
 
     ppm_init( &argc, argv );
 
@@ -105,8 +135,15 @@ main(int argc, char *argv[] ) {
     if ( chv == (colorhist_vector) 0 )
         pm_error( "too many colors - try doing a ppmquant" );
 
-    /* Sort by count. */
-    qsort( (char*) chv, colors, sizeof(struct colorhist_item), countcompare );
+    switch (cmdline.sort) {
+    case SORT_BY_FREQUENCY:
+        compare_function = countcompare; break;
+    case SORT_BY_RGB:
+        compare_function = rgbcompare; break;
+    }
+
+    qsort((char*) chv, colors, sizeof(struct colorhist_item), 
+          compare_function);
 
     /* And print the histogram. */
     if (cmdline.map) 

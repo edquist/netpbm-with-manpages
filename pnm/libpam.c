@@ -192,8 +192,8 @@ pnm_allocpamarray(struct pam * const pamP) {
     
     tuplearray = malloc(pamP->height * sizeof(tuple*));
     if (tuplearray == NULL) 
-        pm_error("Out of storage allocating the row pointer section of "
-                 "a %d row array", pamP->height);
+        pm_error("Out of memory allocating the row pointer section of "
+                 "a %u row array", pamP->height);
 
     for (row = 0; row < pamP->height; row++) {
         tuplearray[row] = pnm_allocpamrow(pamP);
@@ -527,7 +527,17 @@ pnm_readpam(FILE *file, struct pam * const pamP, const int size) {
 
 
 void 
-pnm_writepam(struct pam *const pamP, const tuple * const * const tuplearray);
+pnm_writepam(struct pam *const pamP, tuple ** const tuplearray) {
+
+    int row;
+
+    pnm_writepaminit(pamP);
+    
+    for (row = 0; row < pamP->height; row++) 
+        pnm_writepamrow(pamP, tuplearray[row]);
+}
+
+
 
 void 
 pnm_writepaminit(struct pam *const pamP) {
@@ -568,7 +578,7 @@ pnm_writepaminit(struct pam *const pamP) {
             pm_error("pnm_writepaminit() got PPM format, but depth = %d "
                      "instead of 3, as required for PPM.", pamP->depth);
         if (pamP->maxval > PPM_OVERALLMAXVAL) 
-            pm_error("pnm_writepaminit() got PPM format, but maxval = %d, "
+            pm_error("pnm_writepaminit() got PPM format, but maxval = %ld, "
                      "which exceeds the maximum allowed for PPM: %d", 
                      pamP->maxval, PPM_OVERALLMAXVAL);
         ppm_writeppminit(pamP->file, pamP->width, pamP->height, 
@@ -580,7 +590,7 @@ pnm_writepaminit(struct pam *const pamP) {
             pm_error("pnm_writepaminit() got PGM format, but depth = %d "
                      "instead of 1, as required for PGM.", pamP->depth);
         if (pamP->maxval > PGM_OVERALLMAXVAL)
-            pm_error("pnm_writepaminit() got PGM format, but maxval = %d, "
+            pm_error("pnm_writepaminit() got PGM format, but maxval = %ld, "
                      "which exceeds the maximum allowed for PGM: %d", 
                      pamP->maxval, PGM_OVERALLMAXVAL);
         pgm_writepgminit(pamP->file, pamP->width, pamP->height, 
@@ -592,7 +602,7 @@ pnm_writepaminit(struct pam *const pamP) {
             pm_error("pnm_writepaminit() got PBM format, but depth = %d "
                      "instead of 1, as required for PBM.", pamP->depth);
         if (pamP->maxval != 1) 
-            pm_error("pnm_writepaminit() got PBM format, but maxval = %d "
+            pm_error("pnm_writepaminit() got PBM format, but maxval = %ld "
                      "instead of 1, as required for PBM.", pamP->maxval);
         pbm_writepbminit(pamP->file, pamP->width, pamP->height, 0);
         break;

@@ -19,7 +19,7 @@
 
 void
 pbm_init(int *argcP, char *argv[]) {
-    pm_init(argcP, argv);
+    pm_proginit(argcP, argv);
 }
 
 

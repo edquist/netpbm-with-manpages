@@ -158,11 +158,11 @@ parse_command_line(int argc, char ** argv,
                  cmdline_p->rowsperstrip);
 
     if (cmdline_p->xresolution != -1 && cmdline_p->xresolution < 1)
-        pm_error("-xresolution must be positive.  You specified %d.",
+        pm_error("-xresolution must be positive.  You specified %f.",
                  cmdline_p->xresolution);
 
     if (cmdline_p->yresolution != -1 && cmdline_p->yresolution < 1)
-        pm_error("-yresolution must be positive.  You specified %d.",
+        pm_error("-yresolution must be positive.  You specified %f.",
                  cmdline_p->yresolution);
 
     if (argc-1 == 0) 

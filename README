@@ -1,6 +1,6 @@
 
-                           N E T P B M
-                           Release 9.22
+                              NETPBM
+                           Release 9.23  
 
 Netpbm is a toolkit for manipulation of graphic images, including
 conversion of images between a variety of different formats.  There
@@ -98,13 +98,17 @@ converting from JPEG to PPM first), and if you don't have the JPEG
 library and don't say so in Makefile.config, you won't be able to
 build Ppmtompeg at all.
 
-To build or use Pnmtopng and Pngtopnm, you need the zlib compression
-library and the PNG library (libpng).  You can get zlib from
+To build or use Pnmtopng and Pngtopnm, you need the Zlib compression
+library and the PNG library (libpng).  You can get Zlib from
 ftp://quest.jpl.nasa.gov/pub/zlib or
 ftp://metalab.unc.edu/pub/Linux/libs.  You can get libpng from
 http://www.libpng.org/pub/png/libpng.html or
 http://libpng.sourceforge.net.  Older libpng won't work -- you get
 unresolved external references to png_sig_cmp and png_set_sig_bytes.
+
+You may also need the Zlib to build the Tiff converters, in the same
+way as the Tiff converters require the JPEG libraries, as explained
+above.
 
 Pstopnm (the Postscript to PNM image converter) requires Ghostscript
 (installed with the name 'gs' in your command search path).  And it 
@@ -144,6 +148,11 @@ The 'configure' program is not GNU Autoconf -- it is a simple program
 specific to Netpbm that prompts you for information about your system.
 If your system is not typical, you'll have to do a little more work,
 as described below under "custom installation."
+
+When you don't set up the build properly (and Configure is unable to guess
+your configuration), the build error messages you get are anything but 
+indicative of your mistake.  So if you have build error messages you can't
+interpret, see the COMMON BUILD ERROR MESSAGES section.
 
 
 The only tricky part about installing is setting up the shared libraries
@@ -315,6 +324,19 @@ creates lots of symbolic links to them.
 
 The point of this is to reduce the duplication of all the library 
 functions across large numbers of programs.
+
+
+COMMON BUILD ERROR MESSAGES
+---------------------------
+
+When you fail to configure Netpbm properly for your environment (and
+the Configure program isn't smart enough to do it for you), the error
+messages you get are anything but indicative of your mistake.  I've
+compiled some of the common ones that have been reported to me here
+with explanations of the root cause.
+
+[actually, I don't have any yet.  Email me yours and I'll add it.]
+
 
 
 SUPPORT

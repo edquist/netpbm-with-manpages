@@ -10,12 +10,6 @@
 ** implied warranty.
 */
 
-/* TODO: This should be converted to use the PAM functions.  It would
-   be a lot cleaner, because of all it's triplicate red/green/blue code,
-   which would just be a for loop in PAM.
-*/
-
-
 #include <limits.h>
 
 #include "ppm.h"
@@ -50,7 +44,7 @@ struct fserr {
 };
 
 
-struct cmdline_info {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
@@ -74,7 +68,7 @@ static int __inline__ sqr(const int x) {
 
 static void
 parseCommandLine(int argc, char ** argv,
-                 struct cmdline_info *cmdlineP) {
+                 struct cmdlineInfo *cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
@@ -101,7 +95,7 @@ parseCommandLine(int argc, char ** argv,
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
-    opt.allowNegNum = FALSE;  /* We may have parms that are negative numbers */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
     pm_optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
@@ -773,7 +767,7 @@ convertRow(pixel pixelrow[], int const cols, pixval const maxval,
 int
 main(int argc, char * argv[] ) {
 
-    struct cmdline_info cmdline;
+    struct cmdlineInfo cmdline;
     FILE* ifp;
     pixel** pixels;
     int rows, cols;

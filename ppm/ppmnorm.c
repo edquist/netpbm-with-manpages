@@ -50,51 +50,45 @@ char *argv[];
 	if ( pm_keymatch( argv[argn], "-bpercent", 3 ) )
 	    {
 	    if ( specbvalue )
-		pm_error( "only one of -bpercent and -bvalue may be specified",
-			0,0,0,0,0 );
+		pm_error( "only one of -bpercent and -bvalue may be specified");
 	    ++argn;
 	    if ( argn == argc || sscanf( argv[argn], "%f", &bpercent ) != 1 )
 		pm_usage( usage );
 	    if ( bpercent < 0.0  || bpercent > 100.0 )
-		pm_error( "black percentage must between 0 and 100",
-			0,0,0,0,0 );
+		pm_error( "black percentage must between 0 and 100");
 	    specbpercent = 1;
 	    }
 	else if ( pm_keymatch( argv[argn], "-bvalue", 3 ) )
 	    {
 	    if ( specbpercent )
-		pm_error( "only one of -bpercent and -bvalue may be specified",
-			0,0,0,0,0 );
+		pm_error( "only one of -bpercent and -bvalue may be specified");
 	    ++argn;
 	    if ( argn == argc || sscanf( argv[argn], "%d", &bvalue ) != 1 )
 		pm_usage( usage );
 	    if ( bvalue < 0 )
-		pm_error( "black value must be >= 0", 0,0,0,0,0 );
+		pm_error( "black value must be >= 0");
 	    specbvalue = 1;
 	    }
 	else if ( pm_keymatch( argv[argn], "-wpercent", 3 ) )
 	    {
 	    if ( specbvalue )
-		pm_error( "only one of -wpercent and -wvalue may be specified",
-			0,0,0,0,0 );
+		pm_error( "only one of -wpercent and -wvalue may be specified");
 	    ++argn;
 	    if ( argn == argc || sscanf( argv[argn], "%f", &wpercent ) != 1 )
 		pm_usage( usage );
 	    if ( wpercent < 0.0  || wpercent > 100.0 )
-		pm_error( "white percentage must between 0 and 100",
-			0,0,0,0,0 );
+		pm_error( "white percentage must between 0 and 100");
 	    specwpercent = 1;
 	    }
 	else if ( pm_keymatch( argv[argn], "-wvalue", 3 ) )
 	    {
 	    if ( specwpercent )
-		pm_error( "only one of -wpercent and -wvalue may be specified",
-			0,0,0,0,0 );
+		pm_error( "only one of -wpercent and -wvalue may be specified");
 	    ++argn;
 	    if ( argn == argc || sscanf( argv[argn], "%d", &wvalue ) != 1 )
 		pm_usage( usage );
 	    if ( wvalue < 0 )
-		pm_error( "white value must be >= 0", 0,0,0,0,0 );
+		pm_error( "white value must be >= 0");
 	    specwvalue = 1;
 	    }
 	else
@@ -184,7 +178,7 @@ char *argv[];
 
 	/* Now rescale so that bvalue maps to 0, wvalue maps to maxval. */
 	pm_message(
-	    "remapping %d..%d to %d..%d", bvalue, wvalue, 0, maxval, 0 );
+	    "remapping %d..%d to %d..%d", bvalue, wvalue, 0, maxval);
 	ppm_writeppminit( stdout, cols, rows, maxval, 0 );
 	for ( i = 0; i <= bvalue; i++ )
 	    hist[i] = 0;

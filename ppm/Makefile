@@ -28,7 +28,7 @@ PORTBINARIES =	411toppm bmptoppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
 		leaftoppm mtvtoppm neotoppm \
 		pcxtoppm pgmtoppm pi1toppm picttoppm \
 		pjtoppm \
-		ppm3d ppmbrighten ppmchange ppmcolormask \
+		ppm3d ppmbrighten ppmchange ppmcolormask ppmcolors \
 		ppmdim ppmdist ppmdither \
 		ppmflash ppmhist ppmmake ppmmix ppmnorm \
 		ppmquant ppmrelief ppmshift ppmspread ppmtoacad \
@@ -37,7 +37,7 @@ PORTBINARIES =	411toppm bmptoppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
 		ppmtopcx ppmtopgm ppmtopi1 ppmtopict ppmtopj \
 		ppmtopjxl ppmtopuzz ppmtorgb3 ppmtosixel \
 		ppmtotga ppmtouil ppmtowinicon ppmtoxpm ppmtoyuv \
-		ppmtoyuvsplit ppmtv \
+		ppmtoyuvsplit ppmtv  \
 		qrttoppm rawtoppm rgb3toppm sldtoppm spctoppm \
 		sputoppm tgatoppm winicontoppm ximtoppm xpmtoppm xvminitoppm \
 		yuvtoppm yuvsplittoppm
@@ -98,6 +98,8 @@ install.lib: install.lib.common
 
 .PHONY: install.man
 install.man: install.man.common
+# The following are for programs that have been renamed
+	rm -f $(INSTALLMANUALS1)/ppmtojpeg.*
 	$(MAKE) -C ppmtompeg install.man
 	$(MAKE) -C hpcdtoppm install.man
 

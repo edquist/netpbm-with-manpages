@@ -134,7 +134,7 @@ compute_image_size(const struct cmdline_info cmdline, const long nread,
             pm_error( "You must specify the dimensions of the image unless "
                       "it is a quadratic image.  This one is not quadratic: "
                       "The number of "
-                      "pixels in the input is %d, which is not a perfect "
+                      "pixels in the input is %ld, which is not a perfect "
                       "square.", nread-cmdline.headerskip);
         *rows_p = *cols_p = sqrt_trunc;
         pm_message( "Image size: %d cols, %d rows", *cols_p, *rows_p);

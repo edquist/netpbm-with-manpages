@@ -1187,9 +1187,12 @@ ppm_to_ham(fp, cols, rows, maxval, colormap, colors, cmapmaxval, hamplanes)
         /*bodysize = do_ham_body(fp, NULL, cols, 
           rows, maxval, hammaxval, nPlanes, colbits, nocolor);*/
         if( bodysize > oldsize )
-            pm_message("warning - %s compression increases BODY size by %d%%", cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
+            pm_message("warning - %s compression increases BODY size "
+                       "by %ld%%", 
+                       cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
         else
-            pm_message("BODY compression (%s): %d%%", cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
+            pm_message("BODY compression (%s): %ld%%", 
+                       cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
 #if 0
         if( bodysize > oldsize && !compr_force ) {
             pm_message("%s compression would increase body size by %d%%", cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
@@ -1415,10 +1418,11 @@ ppm_to_deep(fp, cols, rows, maxval, bitspercolor)
     if( DO_COMPRESS ) {
         bodysize = do_deep_body(fp, NULL, cols, rows, maxval, bitspercolor);
         if( bodysize > oldsize )
-            pm_message("warning - %s compression increases BODY size by %d%%",
+            pm_message("warning - %s compression increases BODY size by %ld%%",
                        cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
         else
-            pm_message("BODY compression (%s): %d%%", cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
+            pm_message("BODY compression (%s): %ld%%", 
+                       cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
 #if 0
         if( bodysize > oldsize && !compr_force ) {
             pm_message("%s compression would increase body size by %d%%", cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
@@ -1549,10 +1553,12 @@ ppm_to_dcol(fp, cols, rows, maxval, dcol)
     if( DO_COMPRESS ) {
         bodysize = do_dcol_body(fp, NULL, cols, rows, maxval, dcol);
         if( bodysize > oldsize )
-            pm_message("warning - %s compression increases BODY size by %d%%",
-                       cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
+            pm_message("warning - %s compression increases BODY size by %ld%%",
+                       cmpNAME[compmethod], 
+                       100*(bodysize-oldsize)/oldsize);
         else
-            pm_message("BODY compression (%s): %d%%", cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
+            pm_message("BODY compression (%s): %ld%%", cmpNAME[compmethod], 
+                       100*(oldsize-bodysize)/oldsize);
 #if 0
         if( bodysize > oldsize && !compr_force ) {
             pm_message("%s compression would increase body size by %d%%", cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
@@ -1703,10 +1709,11 @@ ppm_to_std(fp, cols, rows, maxval, colormap, colors, cmapmaxval,
         bodysize = do_std_body(fp, NULL, cols, rows, maxval, colormap, 
                                colors, nPlanes);
         if( bodysize > oldsize )
-            pm_message("warning - %s compression increases BODY size by %d%%",
+            pm_message("warning - %s compression increases BODY size by %ld%%",
                        cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
         else
-            pm_message("BODY compression (%s): %d%%", cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
+            pm_message("BODY compression (%s): %ld%%", 
+                       cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
 #if 0
         if( bodysize > oldsize && !compr_force ) {
             pm_message("%s compression would increase body size by %d%%", cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
@@ -1879,7 +1886,7 @@ ppm_to_rgb8(ifp, cols, rows, maxval)
         bodysize += compr_len;
     }
 
-    pm_message("BODY compression: %d%%", 100*(oldsize-bodysize)/oldsize);
+    pm_message("BODY compression: %ld%%", 100*(oldsize-bodysize)/oldsize);
 
     formsize =
         4 +                                 /* RGB8 */
@@ -1978,7 +1985,7 @@ ppm_to_rgbn(ifp, cols, rows, maxval)
         bodysize += compr_len;
     }
 
-    pm_message("BODY compression: %d%%", 100*(oldsize-bodysize)/oldsize);
+    pm_message("BODY compression: %ld%%", 100*(oldsize-bodysize)/oldsize);
 
     formsize =
         4 +                                 /* RGBN */

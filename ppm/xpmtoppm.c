@@ -126,6 +126,8 @@ getline(char * const line, int const size, FILE * const stream) {
 
    Return the line as a null terminated string in *line, which is an
    array of 'size' bytes.
+
+   Exit program if the line doesn't fit in the buffer.
 -----------------------------------------------------------------------------*/
     if (size > MAX_LINE+1)
         pm_error("INTERNAL ERROR: getline() received 'size' parameter "
@@ -254,8 +256,8 @@ interpretXpm3ColorTableLine(char line[], int const seqNum,
     /* read the chars */
     t1 = strchr(line, '"');
     if (t1 == NULL)
-        pm_error("An line that is supposed to be an entry in the color "
-                 "table does not start with a quote.  The line is '%s'.  ",
+        pm_error("A line that is supposed to be an entry in the color "
+                 "table does not start with a quote.  The line is '%s'.  "
                  "It is the %dth entry in the color table.", 
                  line, seqNum);
     else
@@ -332,7 +334,7 @@ interpretXpm3ColorTableLine(char line[], int const seqNum,
         highkey = curkey;
     }
     if (highkey == 1) 
-        pm_error("C error scanning color table", 0, 0, 0, 0, 0);
+        pm_error("C error scanning color table");
 }
 
 
@@ -370,13 +372,22 @@ readXpm3Header(FILE * const stream, int * const widthP, int * const heightP,
   represents a transparent pixel, or -1 if no color number does.
 -----------------------------------------------------------------------------*/
     char line[MAX_LINE+1];
+    const char * xpm3_signature = "/* XPM */";
     
     *widthP = *heightP = *ncolorsP = *chars_per_pixelP = -1;
 
+    /* Read the XPM signature comment */
+    getline(line, sizeof(line), stream);
+    if (strncmp(line, xpm3_signature, strlen(xpm3_signature)) != 0) 
+        pm_error("Apparent XPM 3 file does not start with '/* XPM */'.  "
+                 "First line is '%s'", xpm3_signature);
+
     /* Read the assignment line */
     getline(line, sizeof(line), stream);
-    if (strncmp(line, "static char", 11))
-        pm_error("error scanning assignment line", 0, 0, 0, 0, 0);
+    if (strncmp(line, "static char", 11) != 0)
+        pm_error("Cannot find data structure declaration.  Expected a "
+                 "line starting with 'static char', but found the line "
+                 "'%s'.", line);
 
 	/* Read the hints line */
     getline(line, sizeof(line), stream);
@@ -388,7 +399,7 @@ readXpm3Header(FILE * const stream, int * const widthP, int * const heightP,
     }
     if (sscanf(line, "\"%d %d %d %d\",", widthP, heightP,
                ncolorsP, chars_per_pixelP) != 4)
-        pm_error("error scanning hints line", 0, 0, 0, 0, 0);
+        pm_error("error scanning hints line");
 
     if (verbose == 1) 
     {
@@ -484,20 +495,19 @@ readXpm1Header(FILE * const stream, int * const widthP, int * const heightP,
        the line if there is no "_"
     */
     if (format == -1)
-        pm_error("missing or invalid format", 0, 0, 0, 0, 0);
+        pm_error("missing or invalid format");
     if (format != 1)
-        pm_error("can't handle XPM version %d", format, 0, 0, 0, 0);
+        pm_error("can't handle XPM version %d", format);
     if (*widthP == -1)
-        pm_error("missing or invalid width", 0, 0, 0, 0, 0);
+        pm_error("missing or invalid width");
     if (*heightP == -1)
-        pm_error("missing or invalid height", 0, 0, 0, 0, 0);
+        pm_error("missing or invalid height");
     if (*ncolorsP == -1)
-        pm_error("missing or invalid ncolors", 0, 0, 0, 0, 0);
+        pm_error("missing or invalid ncolors");
     if (*chars_per_pixelP == -1)
-        pm_error("missing or invalid *chars_per_pixelP", 0, 0, 0, 0, 0);
+        pm_error("missing or invalid *chars_per_pixelP");
     if (*chars_per_pixelP > 2)
-        pm_message("warning, *chars_per_pixelP > 2 uses a lot of memory"
-                   ,0, 0, 0, 0, 0);
+        pm_message("warning, *chars_per_pixelP > 2 uses a lot of memory");
 
     /* If there's a monochrome color table, skip it. */
     if (!strncmp(t1, "mono", 4)) {
@@ -526,19 +536,18 @@ readXpm1Header(FILE * const stream, int * const widthP, int * const heightP,
         getline(line, sizeof(line), stream);
 
         if ((t1 = strchr(line, '"')) == NULL)
-            pm_error("D error scanning color table", 0, 0, 0, 0, 0);
+            pm_error("D error scanning color table");
         if ((t2 = strchr(t1 + 1, '"')) == NULL)
-            pm_error("E error scanning color table", 0, 0, 0, 0, 0);
+            pm_error("E error scanning color table");
         if (t2 - t1 - 1 != *chars_per_pixelP)
-            pm_error("wrong number of chars per pixel in color table",
-                     0, 0, 0, 0, 0);
+            pm_error("wrong number of chars per pixel in color table");
         strncpy(str1, t1 + 1, t2 - t1 - 1);
         str1[t2 - t1 - 1] = '\0';
 
         if ((t1 = strchr(t2 + 1, '"')) == NULL)
-            pm_error("F error scanning color table", 0, 0, 0, 0, 0);
+            pm_error("F error scanning color table");
         if ((t2 = strchr(t1 + 1, '"')) == NULL)
-            pm_error("G error scanning color table", 0, 0, 0, 0, 0);
+            pm_error("G error scanning color table");
         strncpy(str2, t1 + 1, t2 - t1 - 1);
         str2[t2 - t1 - 1] = '\0';
 

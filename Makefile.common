@@ -48,8 +48,9 @@
 # installed.
 # INSTALLLIBS: directory where shared libraries (except Windows DLLs) and other
 #   data files need to be installed.
-# INSTALLSTATICLIBS: directory where static libraries (used at link time,
-#   never run time) need to be installed.
+# INSTALLSTATICLIBS: directory where link-time libraries (those used at
+#   link time but never run time -- i.e. static libraries and dynamic library
+#   stubs) need to be installed.
 # MANCP: command to use to copy man pages where they belong.  Typically "cp".
 # INSTALL: command to use to copy files to where they belong
 # INSTALL_PERM_BIN: file permissions for installed binaries
@@ -357,6 +358,23 @@ install.hdr:
 .PHONY: install.staticlib
 install.staticlib: lib$(LIBROOT).$(STATICLIBSUFFIX) 
 	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) $< $(INSTALLSTATICLIBS)/$<
+
+# Install a shared library stub -- the ".so" file used at link time to
+# prepare a program for dynamically linking a library at run time 
+.PHONY: install.sharedlibstub
+ifeq ($(NETPBMLIBTYPE),unixshared)
+# install the link-time (.so) links to the runtime libraries
+install.sharedlibstub: 
+	cd $(INSTALLSTATICLIBS) ; \
+          rm -f lib$(LIBROOT).$(NETPBMLIBSUFFIX); \
+          $(SYMLINK) $(INSTALLLIBS)/lib$(LIBROOT).$(NETPBMLIBSUFFIX).$(MAJ) \
+            lib$(LIBROOT).$(NETPBMLIBSUFFIX)
+else
+# I have no idea what link-time stuff is required for other library types.
+# static libraries are of course entirely link-time and are handled
+# by the install.staticlib target.
+install.sharedlibstub:
+endif
 
 # Install a shared library
 #

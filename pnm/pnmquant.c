@@ -621,7 +621,7 @@ computeHistogram(struct pam *   const pamP,
             int row;
 
             pm_message("too many colors!");
-            pm_message("scaling colors from maxval=%d to maxval=%d "
+            pm_message("scaling colors from maxval=%ld to maxval=%ld "
                        "to improve clustering...",
                        pamP->maxval, newmaxval );
             for (row = 0; row < pamP->height; ++row) {
@@ -631,6 +631,7 @@ computeHistogram(struct pam *   const pamP,
                                    newmaxval);
             }
             pamP->maxval = newmaxval;
+            pamP->bytes_per_sample = (newmaxval > 1>>8) ? 16 : 8;
         }
     }
     pm_message( "%d colors found", colors );
@@ -770,7 +771,7 @@ adjustMaxval(struct pam * const pamP,
         struct pam const oldpam = *pamP;
         int row;
 
-        pm_message("rescaling input image to match colormap maxval (%d->%d)",
+        pm_message("rescaling input image to match colormap maxval (%ld->%d)",
                    oldpam.maxval, newMaxval);
 
         pamP->maxval = newMaxval;
@@ -1122,6 +1123,7 @@ main(int argc, char * argv[] ) {
         }
     }
     pnm_destroytuplehash(colorhash);
+    pnm_freepamarray(tuples, &inpam);
 
     pm_close(stdout);
 

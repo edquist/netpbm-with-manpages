@@ -7,6 +7,8 @@
 
 ******************************************************************************/
 
+#ifndef PAMMAP_H
+#define PAMMAP_H
 #include "pam.h"
 
 struct tupleint {
@@ -70,3 +72,17 @@ pnm_computetuplefreqhash(struct pam *   const pamP,
                          tuple **       const tupleArray,
                          unsigned int   const maxsize,
                          unsigned int * const sizeP);
+
+tuplehash
+pnm_computetupletablehash(struct pam * const pamP, 
+                          tupletable   const tupletable,
+                          unsigned int const tupletableSize);
+
+tupletable
+pnm_tuplehashtotable(const struct pam * const pamP,
+                     tuplehash          const tuplehash,
+                     unsigned int       const maxsize);
+
+#endif
+
+

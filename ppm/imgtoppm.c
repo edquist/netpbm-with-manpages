@@ -87,7 +87,7 @@ main( argc, argv )
             {
                 pm_message(
                     "cmaplen (%d) and colormap buf length (%d) do not match",
-                    cmaplen, len, 0, 0, 0 );
+                    cmaplen, len );
                 if ( cmaplen * 3 < len )
                     len = cmaplen * 3;
                 else if ( cmaplen * 3 > len )
@@ -107,7 +107,7 @@ main( argc, argv )
             if ( len != cols * rows )
                 pm_message(
                     "pixel data length (%d) does not match image size (%d)",
-                    len, cols * rows, 0, 0, 0 );
+                    len, cols * rows );
 
             ppm_writeppminit( stdout, cols, rows, maxval, 0 );
             pixelrow = ppm_allocrow( cols );

@@ -43,7 +43,7 @@ FILE* fp;
     USINT32 result;
     
     if (fread(&buf, 1, 4, fp) != 4) {
-	pm_error("Read failure. short file?", 0, 0, 0, 0, 0);
+	pm_error("Read failure. short file?");
 	exit(-1);
     }
     if (byte_swap) {
@@ -62,7 +62,7 @@ FILE* fp;
     short result;
     
     if (fread(&buf, 1, 2, fp) != 2) {
-	pm_error("Read failure. short file?", 0, 0, 0, 0, 0);
+	pm_error("Read failure. short file?");
 	exit(-1);
     }
     if (byte_swap) {
@@ -95,7 +95,7 @@ pixel *colors;
     else if (bufint == 0x53504f89)
 	byte_swap = 1;
     else 
-	pm_error( "Warning: bad magic number, trying anyway...", 0,0,0,0,0);
+	pm_error( "Warning: bad magic number, trying anyway...");
     
     /* version =   2 bytes
        hres =      2 
@@ -108,7 +108,7 @@ pixel *colors;
     version = leaf_readshort(fp);
 
     if (fread(buf, 1, 12, fp) != 12) {
-	pm_error( "bad header, short file?", 0,0,0,0,0);
+	pm_error( "bad header, short file?");
 	exit(-1);
     }
     
@@ -117,7 +117,7 @@ pixel *colors;
     *depth = leaf_readshort(fp);
     
     if ((compressed = fgetc(fp)) != 0) {
-	pm_error( "Can't do compressed images.", 0,0,0,0,0);
+	pm_error( "Can't do compressed images.");
     }
     if ((*depth == 1) && (version < 4))
     {
@@ -140,7 +140,7 @@ pixel *colors;
 	if (*ncolors > 0) {
 	    /* 8-bit image */
 	    if (*ncolors > 256) {
-		pm_error("Can't have > 256 colors in colormap.",0,0,0,0,0);
+		pm_error("Can't have > 256 colors in colormap.");
 		exit(-1);
 	    }
 	    /* read colormap */

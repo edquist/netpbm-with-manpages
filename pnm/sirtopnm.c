@@ -35,7 +35,7 @@ char* argv[];
 
     pm_readlittleshort( ifp, &info );
     if ( info != 0x3a4f)
-	pm_error( "Input file is not a Solitaire file", 0,0,0,0,0 );
+	pm_error( "Input file is not a Solitaire file" );
     pm_readlittleshort( ifp, &info );
     pm_readlittleshort( ifp, &info );
     if ( info == 17 )
@@ -47,7 +47,7 @@ char* argv[];
 	format = PPM_TYPE;
     }
     else
-	pm_error( "Input is not MGI TYPE 11 or MGI TYPE 17", 0,0,0,0,0 );
+	pm_error( "Input is not MGI TYPE 11 or MGI TYPE 17" );
     pm_readlittleshort( ifp, &info );
     cols = (int) ( info );
     pm_readlittleshort( ifp, &info );
@@ -60,7 +60,7 @@ char* argv[];
     switch ( PNM_FORMAT_TYPE(format) )
     {
 	case PGM_TYPE:
-            pm_message( "Writing a PGM file", 0,0,0,0,0 );
+            pm_message( "Writing a PGM file" );
 	    for ( row = 0; row < rows; ++row )
 	    {
 	        for ( col = 0, xP = xelrow; col < cols; col++, xP++ )
@@ -72,10 +72,10 @@ char* argv[];
 	    picsize = cols * rows * 3;
 	    planesize = cols * rows;
             if ( !( sirarray = (unsigned char*) malloc( picsize ) ) ) 
-	        pm_error( "Not enough memory to load SIR file", 0,0,0,0,0 );
+	        pm_error( "Not enough memory to load SIR file" );
 	    if ( fread( sirarray, 1, picsize, ifp ) != picsize )
-	        pm_error( "Error reading SIR file", 0,0,0,0,0 );
-            pm_message( "Writing a PPM file", 0,0,0,0,0 );
+	        pm_error( "Error reading SIR file" );
+            pm_message( "Writing a PPM file" );
             for ( row = 0; row < rows; row++ )
 	    {
 	        for ( col = 0, xP = xelrow; col < cols; col++, xP++ )
@@ -86,7 +86,7 @@ char* argv[];
 	    }
 	    break;
 	default:
-	    pm_error( "Shouldn't happen", 0,0,0,0,0 );
+	    pm_error( "Shouldn't happen" );
     }
 
     pm_close( ifp );

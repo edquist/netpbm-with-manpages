@@ -432,6 +432,104 @@ meaningful_bits_ppm(FILE *         const ifp,
 
 
 
+static void
+alpha_trans(FILE *  const ifp, 
+            int     const imagepos, 
+            int     const cols, 
+            int     const rows, 
+            pixval  const maxval, int const format, 
+            gray ** const alpha_mask, gray alpha_maxval,
+            bool *  const alpha_can_be_transparency_indexP, 
+            pixel*  const alpha_transcolorP) {
+/*----------------------------------------------------------------------------
+  Check if the alpha mask can be represented by a single transparency
+  value (i.e. all colors fully opaque except one fully transparent;
+  the transparent color may not also occur as fully opaque.
+  we have to do this before any scaling occurs, since alpha is only
+  possible with 8 and 16-bit.
+-----------------------------------------------------------------------------*/
+    xel * xelrow;
+    bool retval;
+        /* Our eventual return value -- alpha mask can be represented by
+           a simple transparency index.
+        */
+    bool found_transparent_pixel;
+        /* We found a pixel in the image where the alpha mask says it is
+           transparent.
+        */
+    pixel transcolor;
+        /* Color of the transparent pixel mentioned above. */
+    int const pnm_type = PNM_FORMAT_TYPE(format);
+    
+    xelrow = pnm_allocrow(cols);
+
+    {
+        int row;
+        /* Find a candidate transparent color -- the color of any pixel in the
+           image that the alpha mask says should be transparent.
+        */
+        found_transparent_pixel = FALSE;  /* initial assumption */
+        pm_seek(ifp, imagepos);
+        for (row = 0 ; row < rows && !found_transparent_pixel ; ++row) {
+            int col;
+            pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+            for (col = 0 ; col < cols && !found_transparent_pixel; ++col) {
+                if (alpha_mask[row][col] == 0) {
+                    found_transparent_pixel = TRUE;
+                    transcolor = xeltopixel(xelrow[col]);
+                }
+            }
+        }
+    }
+
+    if (found_transparent_pixel) {
+        int row;
+        pm_seek(ifp, imagepos);
+        retval = TRUE;  /* initial assumption */
+        
+        for (row = 0 ; row < rows && retval == TRUE; ++row) {
+            int col;
+            pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+            for (col = 0 ; col < cols && retval == TRUE; ++col) {
+                if (alpha_mask[row][col] == 0) { /* transparent */
+                    /* If we have a second transparent color, we're
+                       disqualified
+                    */
+                    if (pnm_type == PPM_TYPE) {
+                        if (!PPM_EQUAL (xelrow[col], transcolor))
+                            retval = FALSE;
+                    } else {
+                        if (PNM_GET1 (xelrow[col]) != PNM_GET1 (transcolor))
+                            retval = FALSE;
+                    }
+                } else if (alpha_mask[row][col] != alpha_maxval) {
+                    /* Here's an area of the mask that is translucent.  That
+                       disqualified us.
+                    */
+                    retval = FALSE;
+                } else 
+                    /* Here's an area of the mask that is opaque.  If it's
+                       the same color as our candidate transparent color,
+                       that disqualifies us.
+                    */
+                    if (pnm_type == PPM_TYPE) {
+                        if (PPM_EQUAL (xelrow[col], transcolor))
+                            retval = FALSE;
+                    } else {
+                        if (PNM_GET1 (xelrow[col]) == PNM_GET1 (transcolor))
+                            retval = FALSE;
+                    }
+            }
+        }  
+    }
+    pnm_freerow(xelrow);
+
+    *alpha_can_be_transparency_indexP = retval;
+    *alpha_transcolorP = transcolor;
+}
+
+
+
 #ifdef __STDC__
 static int convertpnm (FILE *ifp, FILE *afp, FILE *tfp)
 #else
@@ -473,7 +571,7 @@ static int convertpnm (ifp, afp, tfp)
   gray alpha_maxval;
   int alpha_rows;
   int alpha_cols;
-  int alpha_trans;
+  int alpha_can_be_transparency_index;
   gray *alphas_of_color[MAXCOLORS];
   int alphas_of_color_cnt[MAXCOLORS];
   int alphas_first_index[MAXCOLORS+1];
@@ -572,62 +670,24 @@ static int convertpnm (ifp, afp, tfp)
                maxmaxval, maxval);
   }
   if (alpha) {
+    pixel alpha_transcolor;
+
     alpha_mask = pgm_readpgm (afp, &alpha_cols, &alpha_rows, &alpha_maxval);
     if (alpha_cols != cols || alpha_rows != rows) {
       png_destroy_write_struct (&png_ptr, &info_ptr);
       pm_closer (ifp);
       pm_error ("dimensions for image and alpha mask do not agree");
     }
-    /* check if the alpha mask can be represented by a single transparency
-       value (i.e. all colors fully opaque except one fully transparent;
-       the transparent color may not also occur as fully opaque.
-       we have to do this before any scaling occurs, since alpha is only
-       possible with 8 and 16-bit */
-    /* first find the possible candidate */
-    alpha_trans = FALSE;
-    pm_seek(ifp, imagepos);
-    for (y = 0 ; y < rows && !alpha_trans ; y++) {
-      pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-      for (x = 0 ; x < cols && !alpha_trans ; x++) {
-        if (alpha_mask[y][x] == 0) {
-          if (transparent < 0) {
-            alpha_trans = TRUE;
-            transparent = 2;
-            transcolor = xeltopixel(xelrow[x]);
-          }
-        }
-      }
-    }
-    /* if alpha_trans is TRUE check the whole image */
-    pm_seek(ifp, imagepos);
-    for (y = 0 ; y < rows && alpha_trans ; y++) {
-      pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-      for (x = 0 ; x < cols && alpha_trans ; x++) {
-        if (alpha_mask[y][x] == 0) { /* transparent one */
-          if (pnm_type == PPM_TYPE) {
-              if (!PPM_EQUAL (xelrow[x], transcolor))
-              alpha_trans = FALSE;
-          } else {
-            if (PNM_GET1 (xelrow[x]) != PNM_GET1 (transcolor))
-              alpha_trans = FALSE;
-          }
-        } else /* is it fully opaque ? */
-        if (alpha_mask[y][x] != alpha_maxval) {
-          alpha_trans = FALSE;
-        } else /* does the transparent color also exists fully opaque */
-        if (pnm_type == PPM_TYPE) {
-          if (PPM_EQUAL (xelrow[x], transcolor))
-            alpha_trans = FALSE;
-        } else {
-          if (PNM_GET1 (xelrow[x]) == PNM_GET1 (transcolor))
-            alpha_trans = FALSE;
-        }
-      }
-    }  
-    if (alpha_trans && !force) {
+    alpha_trans(ifp, imagepos, cols, rows, maxval, format, 
+                alpha_mask, alpha_maxval,
+                &alpha_can_be_transparency_index, &alpha_transcolor);
+
+    if (alpha_can_be_transparency_index && !force) {
       if (verbose)
         pm_message ("converting alpha mask to transparency index");
       alpha = FALSE;
+      transparent = 2;
+      transcolor = alpha_transcolor;
     } else {
       transparent = -1;
     }
@@ -1039,11 +1099,9 @@ static int convertpnm (ifp, afp, tfp)
         info_ptr->trans_values.blue =  PPM_GETB (png_transcolor);
       }
     } else {
-      if (transparent > 0) {
-        png_destroy_write_struct (&png_ptr, &info_ptr);
-        pm_closer (ifp);
-        pm_error (" (can't happen) transparency AND alpha");
-      }
+        /* This is PNG_COLOR_MASK_ALPHA.  Transparency will be handled
+           by the alpha channel, not a transparency color.
+        */
     }
     if (verbose) {
         if (info_ptr->valid && PNG_INFO_tRNS) 

@@ -444,9 +444,9 @@ main(int argc, char **argv ) {
     syscale = SCALE * newrows / rows;
 
     if (cmdline.verbose) {
-        pm_message("Scaling by %d/%d = %f horizontally to %d columns.", 
+        pm_message("Scaling by %ld/%d = %f horizontally to %d columns.", 
                    sxscale, SCALE, (float) sxscale/SCALE, newcols );
-        pm_message("Scaling by %d/%d = %f vertically to %d rows.", 
+        pm_message("Scaling by %ld/%d = %f vertically to %d rows.", 
                    syscale, SCALE, (float) syscale/SCALE, newrows);
     }
 

@@ -539,7 +539,7 @@ mymalloc(bytes)
 
     mem = malloc(bytes);
     if( mem == NULL )
-        pm_error("out of memory allocating %d bytes", bytes);
+        pm_error("out of memory allocating %ld bytes", bytes);
 
     return mem;
 }

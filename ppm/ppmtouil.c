@@ -276,7 +276,7 @@ gen_cmap( chv, ncolors, maxval, cmap, charsppP )
 	/* Copy it again and replace the blanks with underbars. */
 	cmap[i].barname = malloc( strlen( colorname ) + 1 );
 	if ( cmap[i].barname == 0 )
-	    pm_error( "out of memory allocating color name", 0,0,0,0,0 );
+	    pm_error( "out of memory allocating color name" );
 	cp1 = colorname;
 	cp2 = cmap[i].barname;
 	for ( ; ; )

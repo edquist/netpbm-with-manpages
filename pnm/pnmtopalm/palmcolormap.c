@@ -167,13 +167,14 @@ Colormap
   cm->color_entries[231] = 0xFF000000;
 
   /* now sort the table */
-  qsort (cm->color_entries, cm->ncolors, sizeof(Color_s), palmcolor_compare_colors);
+  qsort (cm->color_entries, cm->ncolors, sizeof(Color_s), 
+         palmcolor_compare_colors);
   return cm;
 }
 
 Colormap
-  palmcolor_build_custom_8bit_colormap (unsigned int rows, unsigned int cols,
-					 pixel **pixels)
+palmcolor_build_custom_8bit_colormap (unsigned int rows, unsigned int cols,
+                                      pixel **pixels)
 {
   unsigned int row;
   register unsigned int col;
@@ -204,7 +205,8 @@ Colormap
 	  temp |= ((colormap->ncolors) << 24);
 	  colormap->color_entries[colormap->ncolors] = temp;
 	  colormap->ncolors += 1;
-	  qsort (colormap->color_entries, colormap->ncolors, sizeof(Color_s), palmcolor_compare_colors);
+	  qsort (colormap->color_entries, colormap->ncolors, sizeof(Color_s), 
+             palmcolor_compare_colors);
 	  if (colormap->ncolors == 256)
 	    return colormap;
 	}

@@ -71,7 +71,7 @@ main(argc, argv)
     TabEntry *table = NULL;
     ScanLine *image;
     Header *head;
-    long maxval;
+    pixval maxval;
     int channel = -1;
 
     pnm_init(&argc, argv);
@@ -114,7 +114,7 @@ main(argc, argv)
     head = read_header(ifp, channel);
     maxval = head->pixmax - head->pixmin;
     if( maxval > PNM_OVERALLMAXVAL )
-        pm_error("Maximum sample value in input image (%d) is too large.\n",
+        pm_error("Maximum sample value in input image (%d) is too large.  "
                  "This program's limit is %d.",
                  maxval, PNM_OVERALLMAXVAL);
     if (channel >= head->zsize)

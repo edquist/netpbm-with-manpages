@@ -370,7 +370,7 @@ main( int argc, char **argv )
                                          sizeof(Color_s), 
                                          palmcolor_compare_indices));
                 if (actual_color != 0) {
-                    pm_message("%.3d -> %d,%d,%d:  %d", i,
+                    pm_message("%.3d -> %ld,%ld,%ld:  %d", i,
                                (*actual_color >> 16) & 0xFF,
                                (*actual_color >> 8) & 0xFF,
                                (*actual_color & 0xFF), seen[i]);

@@ -94,7 +94,7 @@ main( argc, argv )
 		pm_message(
 		 "Too many colors - proceeding to write a 24-bit DirectColor" );
 		pm_message(
-	      "dump file.  If you want PseudoColor, try doing a 'ppmquant %d'.",
+	      "dump file.  If you want PseudoColor, try doing a 'ppmquant %ld'.",
 		    xmaxval );
 		direct = 1;
 		}

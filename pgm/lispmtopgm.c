@@ -52,7 +52,7 @@ main( argc, argv )
     maxval = 1 << depth;
 
     if ( maxval > PGM_OVERALLMAXVAL )
-        pm_error( "depth (%d bits) is too large");
+        pm_error( "depth (%d bits) is too large", depth);
 
     pgm_writepgminit( stdout, cols, rows, (gray) maxval, 0 );
     grayrow = pgm_allocrow( ( cols + 7 ) / 8 * 8 );

@@ -12,15 +12,20 @@ pnmtops - convert portable anymap to PostScript
 .IR n ]
 .RB [ -imageheight
 .IR n ]
-.RB [ -width
-.IR n ]
-.RB [ -height
-.IR n ]
+.RB [ -width=\fIN ]
+.RB [ -height=\fIN ]
 .RB [ -equalpixels ]
 .RB [ -turn | -noturn ]
 .RB [ -rle | -runlength ]
-.RB [ -center | -nocenter ]
+.RB [ -nocenter ]
+.RB [ -nosetpage ]
 .RI [ pnmfile ]
+
+.PP
+All options can be abbreviated to their shortest unique prefix.  You may
+use two hyphens instead of one.  You may separate an option name and its
+value with white space instead of an equals sign.
+
 .SH DESCRIPTION
 Reads a Netpbm image as input.  Produces Encapsulated PostScript as
 output.
@@ -131,7 +136,7 @@ option.
 .br
 .B -height
 These options specify the dimensions of the page on which the output is
-to be printed.  This affects the size of the output image.
+to be printed.  This can affect the size of the output image.
 
 The page size has no effect, however, when you specify the 
 .BR -imagewidth ,
@@ -140,15 +145,21 @@ or
 .B -equalpixels
 options.
 
+These options may also affect positioning of the image on the page and
+even the paper selected (or cut) by the printer/plotter when the
+output is printed.  See the 
+.B -nosetpage
+option.
+
 The default is 8.5 inches by 11 inches.
 
 .TP
 .B -turn
 .B -noturn
 These options control whether the image gets turned 90 degrees.
-Normally, if an image is wider than it is tall, it gets turned
-automatically to better fit the page.
-If you specify the
+Normally, if an image fits the page better when turned (e.g. the image
+is wider than it is tall, but the page is taller than it is wide), it
+gets turned automatically to better fit the page.  If you specify the
 .B -turn
 option, 
 .B pnmtops 
@@ -167,24 +178,40 @@ processing time dominates, so
 .B -rle
 makes things slower.
 .TP
-.B -center
 .B -nocenter
 By default, 
 .B pnmtops
-centers the image on the output page.  You can specify this explicitly
-with the 
-.B -center
-option, or cause
+centers the image on the output page. 
+You can cause
 .B pnmtops
 to instead put the image against the upper left corner of the page with 
 the 
 .B -nocenter 
-option.  The latter is useful for programs which can include
+option.  This is useful for programs which can include
 PostScript files, but can't cope with pictures which are not
 positioned in the upper left corner.
-.PP
-All options can be abbreviated to their shortest unique prefix.
 
+For backward compatibility, 
+.B pnmtops
+accepts the option
+.BR -center ,
+but it has no effect.
+
+.TP
+.B -nosetpage
+.B pnmtops 
+normally generates a "setpagedevice" directive to tell the
+printer/plotter what size paper to use (or cut).  The dimensions it specifies
+on this directive are those selected or defaulted by the 
+.B width
+and
+.B height
+options or defaulted.  If you don't want a "setpagedevice" directive in the
+output, specify
+.BR -nosetpage .
+This can be useful if your printer chokes on this directive, which has not
+always been defined in Postscript, or you want to fake out the printer and
+print on one size paper as if you're printing on another.
 
 .SH "SEE ALSO"
 .BR pnm (5), 
@@ -195,6 +222,7 @@ All options can be abbreviated to their shortest unique prefix.
 .BR pbmtoepsi (1),
 .BR pbmtopsg3 (1),
 .BR ppmtopgm (1),
+
 .SH AUTHOR
 Copyright (C) 1989, 1991 by Jef Poskanzer.
 .br

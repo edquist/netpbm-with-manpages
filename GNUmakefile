@@ -10,10 +10,12 @@
 #   install-run:  install stuff needed to run Netpbm programs
 #   install-dev:  Install stuff needed to develop/build programs that use
 #                 Netpbm libraries:  headers and static libraries.
-#   install.bin:  Install executables into the live system
+#   install.bin:  Install executables
 #   install.lib:  Install Netpbm shared libraries
 #   install.man:  Install man pages
 #   install.staticlib:  Install Netpbm static libraries
+#   install.sharedlibstub:  Install the ".so" file - the file used at link
+#                 time to prepare a program for runtime linking of a library
 #   install.hdr:  Install Netpbm library interface headers
 
 #   The default target is either "merge" or "nonmerge", as determined by
@@ -156,7 +158,7 @@ install.man: $(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5)
 	done
 
 .PHONY: install-dev
-install-dev: install.hdr install.staticlib
+install-dev: install.hdr install.staticlib install.sharedlibstub
 
 .PHONY: install.hdr
 install.hdr: $(INSTALLHDRS) $(SRCDIR)/pm_config.h
@@ -189,6 +191,12 @@ install.staticlib: $(INSTALLSTATICLIBS)
 else
 install.staticlib: 
 endif
+
+.PHONY: install.sharedlibstub
+install.sharedlibstub: $(INSTALLSTATICLIBS)
+	for i in $(SUBDIRS) ; do \
+	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.sharedlibstub ; \
+	done
 
 .PHONY: clean
 clean:

@@ -113,6 +113,9 @@ pnm_addtotuplehash(struct pam *   const pamP,
    Add a tuple value to the hash -- assume it isn't already there.
 
    Allocate new space for the tuple value and the hash chain element.
+
+   If we can't allocate space for the new hash chain element, don't
+   change anything and return *fitsP = FALSE;
 -----------------------------------------------------------------------------*/
     struct tupleint_list_item * const listItemP = allocTupleIntListItem(pamP);
     if (listItemP == NULL)
@@ -333,6 +336,39 @@ pnm_tuplehashtotable(const struct pam * const pamP,
 
 
 
+tuplehash
+pnm_computetupletablehash(struct pam * const pamP, 
+                          tupletable   const tupletable,
+                          unsigned int const tupletableSize) {
+/*----------------------------------------------------------------------------
+   Create a tuple hash containing indices into the tuple table
+   'tupletable'.  The hash index for the hash is the value of a tuple;
+   the hash value is the tuple table index for the element in the
+   tuple table that contains that tuple value.
+
+   Assume there are no duplicate tuple values in the tuple table.
+
+   We allocate space for the main hash table and all the elements of the
+   hash chains.
+-----------------------------------------------------------------------------*/
+    tuplehash tupletablehash;
+    unsigned int i;
+    
+    tupletablehash = pnm_createtuplehash();
+
+    for (i = 0; i < tupletableSize; ++i) {
+        bool fits;
+        
+        pnm_addtotuplehash(pamP, tupletablehash, 
+                           tupletable[i]->tuple, i, &fits);
+        if (!fits)
+            pm_error("Out of memory computing tuple hash from tuple table");
+    }
+    return tupletablehash;
+}
+
+
+
 tupletable
 pnm_computetuplefreqtable(struct pam *   const pamP,
                           tuple **       const tupleArray,
@@ -343,7 +379,9 @@ pnm_computetuplefreqtable(struct pam *   const pamP,
    tupleArray[][].  This is an array that tells how many times each tuple
    value occurs in tupleArray[][].
 
-   Return the array in newly malloc'ed storage.
+   Return the array in newly malloc'ed storage.  Allocate space for 'maxsize'
+   entries even if there aren't that many colors in tupleArray[].  That's
+   so the caller has room for expansion.
 
    Return the number of unique tuple values in tupleArray[][], which
    is the size of the output array, as *sizeP.

@@ -161,7 +161,7 @@ char* argv[];
 
 	/* Now rescale so that bvalue maps to 0, wvalue maps to maxval. */
 	pm_message(
-	    "remapping %d..%d to %d..%d", bvalue, wvalue, 0, maxval, 0 );
+	    "remapping %d..%d to %d..%d", bvalue, wvalue, 0, maxval );
 	pgm_writepgminit( stdout, cols, rows, maxval, 0 );
 	for ( i = 0; i <= bvalue; ++i )
 	    hist[i] = 0;

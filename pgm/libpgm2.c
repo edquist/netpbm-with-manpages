@@ -22,7 +22,7 @@ pgm_writepgminit(FILE* file, int cols, int rows, gray maxval,
                  int forceplain) {
 
     if (maxval > PGM_OVERALLMAXVAL && !forceplain) 
-        pm_error("too-large maxval passed to ppm_writeppminit(): %d.\n",
+        pm_error("too-large maxval passed to ppm_writeppminit(): %d.\n"
                  "Maximum allowed by the PGM format is %d.",
                  maxval, PGM_OVERALLMAXVAL);
 

@@ -137,8 +137,8 @@ main (int argc, char **argv)
     }
     if (optind == (argc - 1)) {
         if (freopen (argv[optind], "rb", stdin) == NULL) {
-            pm_error ("%s: Can't open `%s': %s.\n", 
-                      argv[optind], strerror (errno));
+            pm_error ("Can't open `%s'.  Errno = %d (%s).\n", 
+                      argv[optind], errno, strerror (errno));
         }
     }
     else if (optind != argc)

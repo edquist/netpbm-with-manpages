@@ -215,8 +215,9 @@ getfaxrow( inf, row, bitrow )
 		} while (curcode <= 0);
 		if (curlen > 13) {
 			pm_message(
-	  "bad code word at row %d, col %d (len %d code 0x%x), skipping to EOL",
-			    row, col, curlen, curcode, 0 );
+                "bad code word at row %d, col %d (len %d code 0x%x), "
+                "skipping to EOL",
+			    row, col, curlen, curcode);
 			skiptoeol(inf);
 			return (col);
 		}

@@ -175,7 +175,7 @@ int *rgbn_max;
 
     /* Open the rgb text file.  Abort if error. */
     if ((rgbf = fopen(rgb_fname, "r")) == NULL)
-    pm_error("error opening rgb text file \"%s\"", rgb_fname, 0, 0, 0, 0);
+    pm_error("error opening rgb text file \"%s\"", rgb_fname);
 
     /* Loop reading each line in the file. */
     for (i = 0; fgets(line, sizeof(line), rgbf); i++) {
@@ -208,7 +208,7 @@ int *rgbn_max;
     }
     /* Allocate memory for ascii name.  Abort if error. */
     if (!(rgbname = (char *) malloc(strlen(name) + 1)))
-        pm_error("out of memory allocating rgb name", 0, 0, 0, 0, 0);
+        pm_error("out of memory allocating rgb name");
         
 #ifdef NAMESLOWCASE
     /* Copy string to ascii name and lowercase it. */
@@ -385,7 +385,7 @@ gen_cmap(colorhist_vector const chv, int const ncolors,
 
             /* Matched.  Allocate string, copy mnemonic, and exit. */
             if (!(str = (char *) malloc(strlen(rgbn[j].name) + 1)))
-            pm_error("out of memory", 0, 0, 0, 0, 0);
+            pm_error("out of memory");
             strcpy(str, rgbn[j].name);
             cmap[i].rgbname = str;
             matched = 1;
@@ -403,7 +403,7 @@ gen_cmap(colorhist_vector const chv, int const ncolors,
                     mval == 0x00FF ? 8 :
                     mval == 0x0FFF ? 11 :
                     14)))
-        pm_error("out of memory", 0, 0, 0, 0, 0);
+        pm_error("out of memory");
 
     sprintf(str, mval == 0x000F ? "#%X%X%X" :
         mval == 0x00FF ? "#%02X%02X%02X" :
@@ -505,7 +505,7 @@ read_alpha(char filespec[], gray *** const alphaP,
     
     if (cols != alphacols || rows != alpharows)
         pm_error("Alpha mask is not the same dimensions as the "
-                 "image.  Image is %d by %d, while mask is %d x %s.",
+                 "image.  Image is %d by %d, while mask is %d x %d.",
                  cols, rows, alphacols, alpharows);
 }
     

@@ -111,8 +111,9 @@ main( argc, argv )
 	    }
 	else
 	    pm_error(
-      "this depth-1 rasterfile has a non-standard colormap - type %d length %d",
-		header.ras_maptype, header.ras_maplength );
+            "this depth-1 rasterfile has a non-standard colormap - "
+            "type %ld length %ld",
+            header.ras_maptype, header.ras_maplength );
 	break;
 
 	case 8:
@@ -128,8 +129,9 @@ main( argc, argv )
 	    }
 	else
 	    pm_error(
-      "this depth-8 rasterfile has a non-standard colormap - type %d length %d",
-		header.ras_maptype, header.ras_maplength );
+            "this depth-8 rasterfile has a non-standard colormap - "
+            "type %ld length %ld",
+            header.ras_maptype, header.ras_maplength );
 	break;
 
 	case 24:
@@ -140,8 +142,9 @@ main( argc, argv )
 	    ;
 	else
 	    pm_error(
-     "this depth-%d rasterfile has a non-standard colormap - type %d length %d",
-		depth, header.ras_maptype, header.ras_maplength );
+            "this depth-%d rasterfile has a non-standard colormap - "
+            "type %ld length %ld",
+            depth, header.ras_maptype, header.ras_maplength );
 	maxval = 255;
 	format = PPM_TYPE;
 	break;

@@ -42,7 +42,7 @@ parseCommandLine ( int argc, char ** argv,
 {
 /*----------------------------------------------------------------------------
    parse program command line described in Unix standard form by argc
-   and argv.  Return the information in the options as 'cmdlineInfo'.  
+   and argv.  Return the information in the options as *cmdlineP.  
 
    If command line is internally inconsistent (invalid options, etc.),
    issue error message to stderr and abort program.

@@ -10,6 +10,13 @@
 ** implied warranty.
 */
 
+/* IMPLEMENTATION NOTES:
+
+   The file X11/XWDFile.h from the X Window System is an authority for the
+   format of an XWD file.  Netpbm uses its own declaration, though.
+*/
+
+
 #define _BSD_SOURCE 1
     /* Make sure strdup() is in string.h */
 
@@ -114,7 +121,7 @@ one_bits(const unsigned long input) {
 
 static void
 getinit( FILE *file, int * const colsP, int * const rowsP, 
-         int * const padrightP, long * const maxvalP, 
+         int * const padrightP, xelval * const maxvalP, 
          enum visualclass * const visualclassP, int * const formatP, 
          xel ** const colorsP, int * const bits_per_pixelP, 
          int * const bits_per_itemP, unsigned long * const red_maskP, 
@@ -129,7 +136,7 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
     X11WDFileHeader* h11P;
 
     byte_swap = 0;       /* Initial assumption */
-	*maxvalP = 65535L;   /* Initial assumption */
+	*maxvalP = 65535;   /* Initial assumption */
     h10P = (X10WDFileHeader*) header;
     h11P = (X11WDFileHeader*) header;
     if ( sizeof(*h10P) > sizeof(*h11P) )
@@ -294,7 +301,7 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
 	    if ( getc( file ) == EOF )
 		pm_error( "couldn't read rest of X11 XWD file header" );
 
-    if (cmdline.debug) pm_message("ncolors=%d", h11P->ncolors);
+    if (cmdline.debug) pm_message("ncolors=%ld", h11P->ncolors);
 	/* Check whether we can handle this dump. */
 	if ( h11P->pixmap_depth > 24 )
 	    pm_error( "can't handle X11 pixmap_depth > 24" );
@@ -302,12 +309,12 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
 	    pm_error( "can't handle X11 bits_per_rgb > 24" );
 	if ( h11P->pixmap_format != ZPixmap && h11P->pixmap_depth != 1 )
 	    pm_error(
-		"can't handle X11 pixmap_format %d with depth != 1",
+		"can't handle X11 pixmap_format %ld with depth != 1",
 		h11P->pixmap_format );
 	if ( h11P->bitmap_unit != 8 && h11P->bitmap_unit != 16 &&
 	     h11P->bitmap_unit != 32 )
 	    pm_error(
-		"X11 bitmap_unit (%d) is non-standard - can't handle",
+		"X11 bitmap_unit (%ld) is non-standard - can't handle",
 		h11P->bitmap_unit );
 
 	grayscale = 1;
@@ -343,7 +350,7 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
     *visualclassP = (enum visualclass) h11P->visual_class;
     if ( *visualclassP == DirectColor ) {
         *formatP = PPM_TYPE;
-        *maxvalP = 65535L;
+        *maxvalP = 65535;
         /*
           DirectColor is like PseudoColor except that there are essentially
           3 colormaps (shade maps) -- one for each primary color.  Each pixel
@@ -401,7 +408,16 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
 	*padrightP =
 	    h11P->bytes_per_line * 8 / h11P->bits_per_pixel -
 	    h11P->pixmap_width;
-	*bits_per_itemP = h11P->bitmap_unit;
+    /* According to X11/XWDFile.h, the item size is 'bitmap_pad' for some
+       images and 'bitmap_unit' for others.  This is strange, so there may
+       be some subtlety of their definitions that we're missing.
+
+       See comments in getpix() about what an item is.
+    */
+    if (h11P->pixmap_format == ZPixmap || h11P->pixmap_depth > 1)
+        *bits_per_itemP = h11P->bitmap_pad;
+    else
+        *bits_per_itemP = h11P->bitmap_unit;
 	*bits_per_pixelP = h11P->bits_per_pixel;
 	*byte_orderP = (enum byteorder) h11P->byte_order;
 	*bit_orderP = (enum byteorder) h11P->bitmap_bit_order;
@@ -410,7 +426,7 @@ getinit( FILE *file, int * const colsP, int * const rowsP,
     *blue_maskP = h11P->blue_mask;
 	}
     else
-	pm_error( "unknown XWD file version: %d", h11P->file_version );
+	pm_error( "unknown XWD file version: %ld", h11P->file_version );
 
     }
 
@@ -636,7 +652,7 @@ getpix(FILE *file, struct row_control * const row_controlP,
 
 static void
 print_debug_info(const int cols, const int rows, const int padright, 
-                 const long maxval, const enum visualclass visualclass,
+                 const xelval maxval, const enum visualclass visualclass,
                  const int format, const int bits_per_pixel,
                  const int bits_per_item, 
                  const int red_mask, const int green_mask, const int blue_mask,
@@ -665,7 +681,7 @@ print_debug_info(const int cols, const int rows, const int padright,
     case LSBFirst: bit_order_name = "LSBFirst";  break;
     default:       bit_order_name = "(invalid)"; break;
     }
-    pm_message("%d rows of %d columns with maxval %ld",
+    pm_message("%d rows of %d columns with maxval %d",
                rows, cols, maxval);
     pm_message("padright=%d.  visualclass = %s.  format=%d (%c%c)",
                padright, visualclass_name, 
@@ -684,7 +700,7 @@ static void
 convert_row(FILE* ifp, FILE* outfile,
             const int bits_per_pixel, const int bits_per_item,
             const enum byteorder byte_order, const enum byteorder bit_order,
-            const int padright, const int cols, const long maxval,
+            const int padright, const int cols, const xelval maxval,
             const int format, 
             unsigned long red_mask, unsigned long green_mask, 
             unsigned long blue_mask, const xel* const colors, 
@@ -795,7 +811,7 @@ main( int argc, char *argv[] ) {
     int bits_per_pixel;
     int bits_per_item;
     unsigned long red_mask, green_mask, blue_mask;
-    long maxval;
+    xelval maxval;
     enum visualclass visualclass;
     enum byteorder byte_order, bit_order;
     xel *colors;  /* the color map */
@@ -819,7 +835,7 @@ main( int argc, char *argv[] ) {
                          red_mask, green_mask, blue_mask, 
                          byte_order, bit_order);
 
-    pnm_writepnminit( stdout, cols, rows, (xelval) maxval, format, 0 );
+    pnm_writepnminit( stdout, cols, rows, maxval, format, 0 );
     switch ( PNM_FORMAT_TYPE(format) )
 	{
 	case PBM_TYPE:

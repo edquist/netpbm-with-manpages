@@ -56,7 +56,7 @@ char *argv[];
 	    no_black = 1;
 	else if ( pm_keymatch( argv[argn], "-max", 2 ) ) {
 	    if ((hmax = atoi (argv[++argn])) <= 0)
-		pm_error ("Max. value (%d) must be positive", hmax, 0, 0, 0, 0);
+		pm_error ("Max. value (%d) must be positive", hmax);
 	}
 	else if ( pm_keymatch( argv[argn], "-verbose", 2 ) )
 	    verbose = 1;
@@ -81,7 +81,7 @@ char *argv[];
 	pgm_hist (ifp);
 	break;
       case PBM_TYPE:
-	pm_error ("no histograms for PBM files", 0, 0, 0, 0, 0);
+	pm_error ("no histograms for PBM files");
 	break;
     }
     exit (0);
@@ -98,7 +98,7 @@ FILE *fp;
 
     if ((pixels = ppm_allocarray (HIST_WIDTH, HIST_HEIGHT)) == NULL)
 	pm_error ("no space for output array (%d pixels)",
-	    HIST_WIDTH * HIST_HEIGHT, 0,0,0,0);
+	    HIST_WIDTH * HIST_HEIGHT);
     for (i = 0; i < HIST_HEIGHT; ++i)
 	memset (pixels[i], 0, HIST_WIDTH * sizeof (pixel));
     memset (rhist, 0, sizeof (rhist));
@@ -108,7 +108,7 @@ FILE *fp;
     /* read the pixel values into the histogram arrays */
     pixrow = ppm_allocrow (hist_cols);
     /*XX error-check! */
-    if (verbose) pm_message ("making histogram...", 0,0,0,0,0);
+    if (verbose) pm_message ("making histogram...");
     for (i = rows; i > 0; --i) {
 	ppm_readppmrow (fp, pixrow, hist_cols, maxval, format);
 	for (j = hist_cols-1; j >= 0; --j) {
@@ -122,7 +122,7 @@ FILE *fp;
 
     /* find the highest-valued slot and set the scale value */
     if (verbose)
-	pm_message ("finding max. slot height...", 0, 0, 0, 0, 0);
+	pm_message ("finding max. slot height...");
     if (hmax == -1) {
 	start = (no_black ? 1 : 0);
 	finish = (no_white ? HIST_WIDTH - 1 : HIST_WIDTH);
@@ -144,7 +144,7 @@ FILE *fp;
 	    bhist[i] = hmax;
     }
     if (verbose)
-	pm_message ("Done: height = %d", hmax, 0, 0, 0, 0);
+	pm_message ("Done: height = %d", hmax);
     scale = (double) HIST_HEIGHT / hmax;
 
     for (i = 0; i < HIST_WIDTH; ++i) {
@@ -170,13 +170,13 @@ FILE *fp;
 
     if ((bits = pbm_allocarray (HIST_WIDTH, HIST_HEIGHT)) == NULL)
 	pm_error ("no space for output array (%d bits)",
-	    HIST_WIDTH * HIST_HEIGHT, 0,0,0,0);
+	    HIST_WIDTH * HIST_HEIGHT);
     memset (ghist, 0, sizeof (ghist));
 
     /* read the pixel values into the histogram arrays */
     grayrow = pgm_allocrow (hist_cols);
     /*XX error-check! */
-    if (verbose) pm_message ("making histogram...", 0,0,0,0,0);
+    if (verbose) pm_message ("making histogram...");
     for (i = rows; i > 0; --i) {
 	pgm_readpgmrow (fp, grayrow, hist_cols, maxval, format);
 	for (j = hist_cols-1; j >= 0; --j)
@@ -187,7 +187,7 @@ FILE *fp;
 
     /* find the highest-valued slot and set the scale value */
     if (verbose)
-	pm_message ("finding max. slot height...", 0, 0, 0, 0, 0);
+	pm_message ("finding max. slot height...");
     if (hmax == -1) {
 	start = (no_black ? 1 : 0);
 	finish = (no_white ? HIST_WIDTH - 1 : HIST_WIDTH);
@@ -199,7 +199,7 @@ FILE *fp;
 	if (ghist[0] > hmax)
 	    ghist[0] = hmax;
     if (verbose)
-	pm_message ("Done: height = %d", hmax, 0, 0, 0, 0);
+	pm_message ("Done: height = %d", hmax);
     scale = (double) HIST_HEIGHT / hmax;
 
     for (i = 0; i < HIST_WIDTH; ++i) {

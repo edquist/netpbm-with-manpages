@@ -109,7 +109,7 @@ When you split a box, you do it so that all the colors in one sub-box
 are "greater" than all the colors in the other.  "Greater," for a
 particular box, means it is brighter in the color component
 (red, green, blue) which has the largest spread in that box.
-.B pnmcut
+.B pnmquant
 gives you two ways to define "largest spread.":  1) largest spread of
 brightness; 2) largest spread of contribution to the luminosity of the
 color.  E.g. red is weighted much more than blue.  Select among these
@@ -137,7 +137,7 @@ Select among these with the
 and
 .BR -meanpixel
 options.  The default is
-.BR -median .
+.BR -center .
 
 
 
@@ -149,6 +149,7 @@ SIGGRAPH '82 Proceedings, page 297.
 .BR ppmquantall (1), 
 .BR pnmdepth (1), 
 .BR ppmdither (1), 
+.BR ppmquant (1),
 .BR ppm (5)
 
 .SH AUTHOR

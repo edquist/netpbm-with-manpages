@@ -280,7 +280,8 @@ main(argc, argv)
                 skip_chunk(ifp, iffid, chunksize);
             }
             if( formsize != 0xffffffff )
-                pm_message("warning - %s chunk with FORM size 0x%08lx (should be 0x%08lx)",
+                pm_message("warning - %s chunk with FORM size 0x%08lx "
+                           "(should be 0x%08x)",
                             ID2string(iffid), formsize, 0xffffffff);
             endchunk = 1;
         }
