@@ -36,10 +36,11 @@
      pbmmake: pbmmake.o $(PBMLIB)
              ld -o pbmmake pbmmake.o `libopt $(PBMLIB)` --rpath=/lib/netpbm
 
-  Caveat: "-L../pbm -lpbm" is NOT exactly the same as "libpbm.so" on any
-  system.  All of the -l libraries are searched for in all of the -L
-  directories.  So you just might get a different library with the -L/-l
-  version than if you specify the library file explicitly.
+  Caveat: "-L../pbm -lpbm" is NOT exactly the same as
+  "../pbm/libpbm.so" on any system.  All of the -l libraries are
+  searched for in all of the -L directories.  So you just might get a
+  different library with the -L/-l version than if you specify the
+  library file explicitly.
 
 -----------------------------------------------------------------------------*/
 #define _BSD_SOURCE 1

@@ -82,7 +82,7 @@ main( argc, argv )
 	case 1:
 	if ( header.ras_maptype == RMT_NONE && header.ras_maplength == 0 )
 	    {
-	    maxval = pnm_pbmmaxval;
+	    maxval = 1;
 	    format = PBM_TYPE;
 	    PNM_ASSIGN1( zero, maxval );
 	    PNM_ASSIGN1( one, 0 );

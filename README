@@ -1,14 +1,14 @@
 
                            N E T P B M
-                           Release 9.14
+                           Release 9.15
 
 Netpbm is a toolkit for manipulation of graphic images, including
 conversion of images between a variety of different formats.  There
 are over 220 separate tools in the package including converters for
-more than 80 graphics formats.  Examples of sort of image manipulation
-we're talking about are: Shrinking an image by 10%; Cutting the top
-half off of an image; Making a mirror image; Creating a sequence of
-images that fade from one image to another; 
+more than 80 graphics formats.  Examples of the sort of image
+manipulation we're talking about are: Shrinking an image by 10%;
+Cutting the top half off of an image; Making a mirror image; Creating
+a sequence of images that fade from one image to another;
 
 The man page Netpbm.1 in the package has a more complete description
 of what the package does.
@@ -41,12 +41,21 @@ You'll find the latest release of Netpbm source code at
 <http://download.sourceforge.net/netpbm/>.
 
 A prebuilt version for Cygwin (Windows) is at 
-  <ftp://ftp.franken.de/pub/win32/develop/gnuwin32/cygwin/porters/Humblet_Pierre_A>
+
+  <ftp://ftp.uni-erlangen.de/pub/pc/gnuwin32/cygwin/porters/Humblet_Pierre_A/V1.1>
 Contact Pierre A. Humblet <Pierre.Humblet@ieee.org>.
 
 A prebuilt version for DJGPP/GNU (DOS/Windows) is maintained by Mariano 
 Alvarez Fernandez <malfer@teleline.es>.  See 
   <http://www.terra.es/personal/malfer/netpbm/netpbm.htm>.
+
+A prebuilt version for Windows using Mingw32 and GNU Bash is
+distributed by the GnuWin32 Project.  See
+<http://gnuwin32.sourceforge.net/packages/netpbm.htm>.
+
+A prebuilt version for Solaris is at
+<http://www.ibiblio.org/pub/packages/solaris/sparc/>.
+Contact Mark Ashley <Mark.Ashley@Sun.COM>.
 
 Check out <http://freshmeat.net> to see if the distribution has changed
 since this file was written.
@@ -95,9 +104,9 @@ To build or use Pnmtopng and Pngtopnm, you need the zlib compression
 library and the PNG library (libpng).  You can get zlib from
 ftp://quest.jpl.nasa.gov/pub/zlib or
 ftp://metalab.unc.edu/pub/Linux/libs.  You can get libpng from
-ftp://ftp.au.netbsd.org/pub/NetBSD/packages/distfiles.  Older libpng
-won't work -- you get unresolved external references to png_sig_cmp
-and png_set_sig_bytes.
+http://www.libpng.org/pub/png/libpng.html or
+http://libpng.sourceforge.net.  Older libpng won't work -- you get
+unresolved external references to png_sig_cmp and png_set_sig_bytes.
 
 Pstopnm (the Postscript to PNM image converter) requires Ghostscript
 (installed with the name 'gs' in your command search path).  And it 
@@ -111,6 +120,8 @@ configuring Makefile.config.  You can get it from
 ftp://ftp.cs.utah.edu/pub/dept/OLD/pub/urt-3.1b.tar.Z.  There's a 
 patch at ftp://ptolemy.berkeley.edu/pub/misc/urt/urt-3.1b-3.1b1.patch
 
+For more prerequisite information for CYGWIN (Windows), see the Cygwin
+section below.
 
 
 
@@ -154,6 +165,44 @@ unusual for a few things to fail to build, but that doesn't affect
 everything else.  You can work on the failed parts and repeat the make
 and it will attempt to build whatever it hasn't successfully built
 yet.
+
+
+INSTALLATION - CYGWIN
+---------------------
+
+(See also the general installation instructions above).
+
+Cygwin is a software package that sets up a Unix-like platform on a
+Windows (win32) system.  Here are some specific things you need in
+that environment to build and use Netpbm.  All these programs and
+libraries are parts of cygwin package.
+
+   Programs: 
+    1) gcc suite 
+    2) binutils
+    3) bash
+    4) dlltool
+    5) flex & byacc
+    6) patch
+    7) install
+    8) rm, ln, cp and other file utilities
+   Libraries:
+    1) libtiff (cygtiff3.dll)
+    2) libpng  (cygpng2.dll)
+    3) libjpeg6b (cygjpeg6b.dll)
+    4) libz (cygz.dll)
+
+In addition to running 'configure' and/or manually editing Makefile.config,
+you must edit pm_config.h as directed in comments that include the word
+"Windows".  (The plan is to make 'configure' do this for you in a future
+release).
+
+You will need to copy pbm/libpbm.dll, pgm/libpgm.dll, pnm/libpnm.dll
+and ppm/libppm.dll into any directory, which are in your PATH (for example,
+into $CYGWIN_ROOT/bin) after doing 'make install'.
+
+THIS SECTION IS STILL UNDER CONSTRUCTION.  BUT THIS WILL GET YOU STARTED.
+2001.05.22.
 
 
 INSTALLATION - MAKING ONLY THE PARTS YOU NEED
@@ -200,10 +249,11 @@ GNU Make is free, easy to install, and works just about anywhere.
 
 If your system is even too exotic to accomodate with settings in
 Makefile.config, you may need to modify things in the main make files
-or pbmplus.h.
+or pm_config.h.
 
 On Windows, you at least have to uncomment the #define HAVE_SETMODE
-line in pbmplus.h.  From Netpbm's perspective, Windows is pretty exotic.
+line in pm_config.h.  From Netpbm's perspective, Windows is pretty
+exotic.
 
 If you figure out how to install on other platforms, contact the
 Netpbm maintainer to have the 'configure' program or these
@@ -310,6 +360,7 @@ MORE INFORMATION
 A good place to start for information about the wide world of computer
 graphics is http://www.faqs.org/faqs/graphics/  .
 
+Information about PNG is at http://schaik.com/png.
 
 
 COPYRIGHTS

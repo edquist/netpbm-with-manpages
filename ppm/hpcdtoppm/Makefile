@@ -27,7 +27,7 @@ OBJ=	main.o output.o color.o format.o tools.o error.o \
 hpcdtoppm: $(OBJ) $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o hpcdtoppm $(OBJ) `$(LIBOPT) $(NETPBMLIBS)`
 
-HEADERLINKS = pbmplus.h pbm.h pgm.h ppm.h
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h
 
 %.o: %.c $(HEADERLINKS)
 	$(CC) $(CFLAGS) $(INCLUDE) -c $< -o $@

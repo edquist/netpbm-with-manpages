@@ -64,7 +64,7 @@ $(PPMDIR)/$(LIBPPM): FORCE
 $(PNMDIR)/$(LIBPNM): FORCE
 	$(MAKE) -C $(PNMDIR) $(LIBPNM)
 
-HEADERLINKS = pbmplus.h pbm.h pgm.h ppm.h pnm.h
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h
 
 include $(SRCDIR)/Makefile.common
 

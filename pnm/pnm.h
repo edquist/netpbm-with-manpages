@@ -48,9 +48,4 @@ void pnm_invertxel ARGS(( xel* x, xelval maxval, int format ));
 void pnm_promoteformat ARGS(( xel** xels, int cols, int rows, xelval maxval, int format, xelval newmaxval, int newformat ));
 void pnm_promoteformatrow ARGS(( xel* xelrow, int cols, xelval maxval, int format, xelval newmaxval, int newformat ));
 
-extern xelval pnm_pbmmaxval;
-/* This is the maxval used when a PNM program reads a PBM file.  Normally
-** it is 1; however, for some programs, a larger value gives better results
-*/
-
 #endif /*_PNM_H_*/

@@ -28,6 +28,8 @@ of the xelval type from 1 byte to 4 made them unnecessary.
 
    -Bryan 00.06.03
 
+In June 2001, Bryan changed pnmtopng to read one row at a time instead
+of holding the entire image in memory.
 
 
 ** PNMTOPNG / PNGTOPNM

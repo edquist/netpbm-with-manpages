@@ -14,39 +14,39 @@
 #include "pgm.h"
 
 int
-main( argc, argv )
-int argc;
-char *argv[];
-    {
+main(int argc, char *argv[] ) {
     FILE *ifp;
     gray *row0, *row1, *row2, *tmprow, *orow;
     int argn, rows, cols, format, row;
     register int col;
     gray maxval;
-    double sum1, sum2, sum;
+        /* maxval of the input image */
+    gray omaxval;
+        /* maxval of the output image */
     char *usage = "[pgmfile]";
-
 
     pgm_init( &argc, argv );
 
     argn = 1;
 
-    if ( argn != argc )
-	{
-	ifp = pm_openr( argv[argn] );
-	argn++;
-	}
-    else
-	ifp = stdin;
+    if ( argn != argc ) {
+        ifp = pm_openr( argv[argn] );
+        argn++;
+    } else
+        ifp = stdin;
 
     if ( argn != argc )
-	pm_usage( usage );
-
-    pgm_pbmmaxval = 255;	/* use larger value for better results */
+        pm_usage( usage );
 
     pgm_readpgminit( ifp, &cols, &rows, &maxval, &format );
     if ( cols < 3 || rows < 3 )
-	pm_error( "the image is too small" );
+        pm_error( "the image is too small" );
+
+    if (maxval == 1) 
+        /* It's probably a PBM image being read as a PGM */
+        omaxval = PGM_MAXMAXVAL;
+    else
+        omaxval = maxval;
 
     row0 = pgm_allocrow( cols );
     row1 = pgm_allocrow( cols );
@@ -61,48 +61,49 @@ char *argv[];
 
     /* Write out the first row, all zeros. */
     for ( col = 0; col < cols; ++col )
-	orow[col] = 0;
+        orow[col] = 0;
     pgm_writepgmrow( stdout, orow, cols, maxval, 0 );
 
     /* Now the rest of the image -- read in the next row, and write
     ** write out the current row.
     */
-    for ( row = 1; row < rows - 1; row++ )
-	{
-	pgm_readpgmrow( ifp, row2, cols, maxval, format );
+    for ( row = 1; row < rows - 1; row++ ) {
+        int col;
+        pgm_readpgmrow( ifp, row2, cols, maxval, format );
 
-	for ( col = 1; col < cols - 1; col++ )
-	    {
-	    sum1 = (double) row0[col+1] - (double) row0[col-1] +
-		   2.0 * ( (double) row1[col+1] - (double) row1[col-1] ) +
-		   (double) row2[col+1] - (double) row2[col-1];
-	    sum2 = ( (double) row2[col-1] + 2.0 * (double) row2[col] +
-		     (double) row2[col+1] ) -
-		   ( (double) row0[col-1] + 2.0 * (double) row0[col] +
-		     (double) row0[col+1] );
-	    sum = sqrt( sum1 * sum1 + sum2 * sum2 );
-	    sum /= 1.8;		/* arbitrary scaling factor */
-	    if ( sum > maxval ) sum = maxval;
-	    orow[col] = sum;
-	    }
+        for ( col = 1; col < cols - 1; col++ ) {
+            double sum1, sum2, sum;
+            sum1 = (double) row0[col+1] - (double) row0[col-1] +
+                2.0 * ( (double) row1[col+1] - (double) row1[col-1] ) +
+                (double) row2[col+1] - (double) row2[col-1];
+            sum2 = ( (double) row2[col-1] + 2.0 * (double) row2[col] +
+                     (double) row2[col+1] ) -
+                ( (double) row0[col-1] + 2.0 * (double) row0[col] +
+                  (double) row0[col+1] );
+            sum = sqrt( sum1 * sum1 + sum2 * sum2 );
+            sum /= 1.8;     /* arbitrary scaling factor */
+            if ( sum > maxval ) sum = maxval;
+            orow[col] = (gray) (sum * ((double) omaxval/maxval)+0.5);
+        }
+        
+        /* Write out a row. */
+        pgm_writepgmrow( stdout, orow, cols, maxval, 0 );
 
-	/* Write out a row. */
-	pgm_writepgmrow( stdout, orow, cols, maxval, 0 );
-
-	/* Rotate rows. */
-	tmprow = row0;
-	row0 = row1;
-	row1 = row2;
-	row2 = tmprow;
-	}
+        /* Rotate rows. */
+        tmprow = row0;
+        row0 = row1;
+        row1 = row2;
+        row2 = tmprow;
+    }
     pm_close( ifp );
 
     /* And write the last row, zeros again. */
     for ( col = 0; col < cols; ++col )
-	orow[col] = 0;
+        orow[col] = 0;
     pgm_writepgmrow( stdout, orow, cols, maxval, 0 );
-
+    
     pm_close( stdout );
 
     exit( 0 );
-    }
+}
+

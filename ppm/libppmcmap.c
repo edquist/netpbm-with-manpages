@@ -40,6 +40,26 @@ ppm_computecolorhist( pixel ** const pixels,
 
 
 
+colorhist_vector
+ppm_computecolorhist2(FILE * const ifp,
+                      const int cols, const int rows, 
+                      const pixval maxval, const int format, 
+                      const int maxcolors, int * const colorsP ) {
+
+    colorhash_table cht;
+    colorhist_vector chv;
+
+    cht = ppm_computecolorhash2(ifp, cols, rows, maxval, format, 
+                                maxcolors, colorsP);
+    if (cht ==NULL)
+        return NULL;
+    chv = ppm_colorhashtocolorhist(cht, maxcolors);
+    ppm_freecolorhash(cht);
+    return chv;
+}
+
+
+
 void
 ppm_addtocolorhist( colorhist_vector chv, 
                     int * const colorsP, const int maxcolors, 
@@ -75,26 +95,62 @@ ppm_addtocolorhist( colorhist_vector chv,
 
 
 colorhash_table
-ppm_computecolorhash( pixel ** const pixels, 
-                      const int cols, const int rows, 
-                      const int maxcolors, int * const colorsP ) {
+computecolorhash(pixel ** const pixels, 
+                 const int cols, const int rows, 
+                 const int maxcolors, int * const colorsP,
+                 FILE * const ifp, pixval const maxval, int const format) {
+/*----------------------------------------------------------------------------
+   Compute a color histogram from an image.  The input is one of two types:
 
+   1) a two-dimensional array of pixels 'pixels';  In this case, 'pixels'
+      is non-NULL and 'ifp' is NULL.
+
+   2) an open file, positioned to the image data.  In this case,
+      'pixels' is NULL and 'ifp' is non-NULL.  ifp is the stream
+      descriptor for the input file, and 'maxval' and 'format' are
+      parameters of the image data in it.
+      
+      We return with the file still open and its position undefined.  
+
+   In either case, the image is 'cols' by 'rows'.
+
+   Return the number of colors found as *colorsP.
+
+   However, if the number of colors is greater than 'maxcolors', return
+   a null return value and *colorsP undefined.
+
+-----------------------------------------------------------------------------*/
     colorhash_table cht;
     int row;
-
+    pixel * rowbuffer;  /* malloc'ed */
+        /* Buffer for a row read from the input file; undefined (but still
+           allocated) if input is not from a file.
+        */
+    
     cht = ppm_alloccolorhash( );
     *colorsP = 0;   /* initial value */
+
+    rowbuffer = ppm_allocrow(cols);
 
     /* Go through the entire image, building a hash table of colors. */
     for (row = 0; row < rows; ++row) {
         int col;
+        pixel * pixelrow;  /* The row of pixels we are processing */
+
+        if (ifp) {
+            ppm_readppmrow(ifp, rowbuffer, cols, maxval, format);
+            pixelrow = rowbuffer;
+        } else 
+            pixelrow = pixels[row];
+
         for (col = 0; col < cols; ++col) {
-            const int hash = ppm_hashpixel(pixels[row][col]);
+            const pixel pixel = pixelrow[col];
+            const int hash = ppm_hashpixel(pixel);
             colorhist_list chl; 
 
             for (chl = cht[hash]; 
                  chl != (colorhist_list) 0 && 
-                     !PPM_EQUAL(chl->ch.color, pixels[row][col]);
+                     !PPM_EQUAL(chl->ch.color, pixel);
                  chl = chl->next);
 
             if (chl)
@@ -110,7 +166,7 @@ ppm_computecolorhash( pixel ** const pixels,
                         malloc(sizeof(struct colorhist_list_item));
                     if (chl == NULL)
                         pm_error("out of memory computing hash table");
-                    chl->ch.color = pixels[row][col];
+                    chl->ch.color = pixel;
                     chl->ch.value = 1;
                     chl->next = cht[hash];
                     cht[hash] = chl;
@@ -118,8 +174,34 @@ ppm_computecolorhash( pixel ** const pixels,
             }
         }
     }
+    ppm_freerow(rowbuffer);
     return cht;
 }
+
+
+
+colorhash_table
+ppm_computecolorhash( pixel ** const pixels, 
+                      const int cols, const int rows, 
+                      const int maxcolors, int * const colorsP ) {
+
+    return computecolorhash(pixels, cols, rows, maxcolors, colorsP, 
+                            NULL, 0, 0);
+}
+
+
+
+colorhash_table
+ppm_computecolorhash2(FILE * const ifp,
+                      const int cols, const int rows, 
+                      const pixval maxval, const int format, 
+                      const int maxcolors, int * const colorsP ) {
+
+    return computecolorhash(NULL, cols, rows, maxcolors, colorsP,
+                            ifp, maxval, format);
+}
+
+
 
 colorhash_table
 ppm_alloccolorhash( )

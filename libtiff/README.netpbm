@@ -17,3 +17,5 @@ distribution of the source code is:
 - port_djgpp.h is added.  This is a version of port.h for DJGPP and
   was supplied by Mariano Alvarez Fernandez on 2000.08.03.
 
+- tif_msdos.h: The original incorrectly declares malloc().  The Netpbm
+  version includes pbmplus.h, which correctly declares it.

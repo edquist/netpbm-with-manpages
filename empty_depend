@@ -1,4 +1,4 @@
-#!/bin/perl -w
+#!/usr/bin/perl -w
 
 use strict;
 
@@ -11,7 +11,7 @@ use strict;
 # before building (or just delete the empty Makefile.depend files and
 # they will rebuild themselves).
 
-my $mf_list = `find -name Makefile.depend`;
+my $mf_list = `find . -name Makefile.depend`;
 my @mf_list = split(/\s/, $mf_list);
 foreach (@mf_list) {
     print "Emptying $_\n";

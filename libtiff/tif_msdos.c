@@ -114,12 +114,16 @@ TIFFOpen(const char* name, const char* mode)
 	return (TIFFFdOpen(fd, name, mode));
 }
 
+/* See comments in pm_config.h about where malloc.h is defined.  The
+   following is not correct.  -Bryan 2001.05.16.
 #ifdef __GNUC__
 extern	char* malloc();
 extern	char* realloc();
 #else
 #include <malloc.h>
 #endif
+*/ 
+#include "pm_config.h"
 
 tdata_t
 _TIFFmalloc(tsize_t s)

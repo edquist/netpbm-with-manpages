@@ -5,7 +5,7 @@ include $(BUILDDIR)/Makefile.config
 LIBROOT = pnm
 LIBPNM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 6
+MIN = 15
 
 PPMDIR = $(BUILDDIR)/ppm
 LIBPPM = libppm.$(NETPBMLIBSUFFIX)
@@ -148,7 +148,7 @@ tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o \
 
 pngtopnm pnmtopng: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` \
-	  -L$(ZLIB_DIR) -lz -L$(PNGLIB_DIR) -lpng -lm $(CDEBUG)
+	  -L$(PNGLIB_DIR) -lpng -L$(ZLIB_DIR) -lz -lm $(CDEBUG)
 
 jpegtopnm: %: %.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o `$(LIBOPT) $(NETPBMLIBS)` $(JPEGLD) \
@@ -178,19 +178,21 @@ $(TIFFDIR)/$(LIBTIFF): FORCE
 $(URTDIR)/$(LIBURT): FORCE
 	$(MAKE) -C $(URTDIR) $(LIBURT)
 
-HEADERLINKS = pbmplus.h pbm.h libpbm.h pgm.h libpgm.h ppm.h libppm.h ppmcmap.h
+HEADERLINKS = pm_config.h pm.h pbm.h libpbm.h pgm.h libpgm.h ppm.h libppm.h ppmcmap.h
 
 include $(SRCDIR)/Makefile.common
 
 .PHONY: install.bin
 install.bin: install.bin.common
+# Remember that $(SYMLINK) might just be a copy command.
 # backward compatibility: program used to be named pnmnoraw
-	rm -f $(INSTALLBINARIES)/pnmnoraw
-	ln -s $(INSTALLBINARIES)/pnmtoplainpnm$(EXE) \
-	  $(INSTALLBINARIES)/pnmnoraw
+	cd $(INSTALLBINARIES) ; \
+	rm -f pnmnoraw ; \
+	$(SYMLINK) pnmtoplainpnm$(EXE) pnmnoraw
 # backward compatibility: program used to be gemtopbm
-	rm -f $(INSTALLBINARIES)/gemtopbm
-	ln -s $(INSTALLBINARIES)/gemtopnm$(EXE) $(INSTALLBINARIES)/gemtopbm
+	cd $(INSTALLBINARIES) ; \
+	rm -f gemtopbm ; \
+	$(SYMLINK) gemtopnm$(EXE) gemtopbm
 ifneq ($(BUILD_FIASCO), N) 
 	$(MAKE) -C fiasco install.bin
 endif

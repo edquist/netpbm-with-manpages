@@ -73,8 +73,13 @@ install: $(LIBTARGET)
 	$(INSTALL) $(LIBTARGET) $(INSTLIBDIR)
 	$(INSTALL) $(LIBHEAD) $(INSTINCDIR)
 ifeq ($(SHARED),1)
-	ln -sf $(LIBTARGET) $(INSTLIBDIR)/$(LIBTARGETSOMAJ)
-	ln -sf $(LIBTARGETSOMAJ) $(INSTLIBDIR)/$(LIBTARGETSO)
+# The following is a little more complex than seems necessary because of
+# the fact that $(SYMLINK) might just be a copy command.
+	cd $(INSTLIBDIR); \
+	rm -f $(LIBTARGETSOMAJ) ; \
+	$(SYMLINK) $(LIBTARGET) $(LIBTARGETSOMAJ) ; \
+	rm -f $(LIBTARGETSO) ; \
+	$(SYMLINK) $(LIBTARGETSOMAJ) $(LIBTARGETSO)
 	echo "If you use GNU/Linux, remember to run ldconfig"
 endif
 

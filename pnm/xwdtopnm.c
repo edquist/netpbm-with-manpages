@@ -859,14 +859,8 @@ union cheat {
     unsigned char c[4];
     };
 
-#if __STDC__
 static short
 bs_short( short s )
-#else /*__STDC__*/
-static short
-bs_short( s )
-    short s;
-#endif /*__STDC__*/
     {
     union cheat u;
     unsigned char t;
@@ -878,14 +872,8 @@ bs_short( s )
     return u.s;
     }
 
-#if __STDC__
 static long
 bs_long( long l )
-#else /*__STDC__*/
-static long
-bs_long( l )
-    long l;
-#endif /*__STDC__*/
     {
     union cheat u;
     unsigned char t;

@@ -4,7 +4,7 @@
 #ifndef _PBM_H_
 #define _PBM_H_
 
-#include "pbmplus.h"
+#include "pm.h"
 
 typedef unsigned char bit;
 #define PBM_WHITE 0
@@ -46,7 +46,6 @@ void pbm_readpbmrow(FILE* file, bit* bitrow, int cols, int format);
 void pbm_readpbmrow_packed(
     FILE* const file, unsigned char * const packed_bits, 
     const int cols, const int format);
-char* pm_read_unknown_size(FILE* file, long* buf);
 
 void pbm_writepbm (FILE* file, bit** bits, int cols, int rows, int forceplain);
 void pbm_writepbminit(FILE* file, int cols, int rows, int forceplain);

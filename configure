@@ -46,15 +46,16 @@ print("Which of the following best describes your platform?\n");
 
 print(" 1) GNU/Linux\n");
 print(" 2) Solaris or SunOS\n");
-print(" 3) AIX\n");
-print(" 4) Tru64\n");
-print(" 5) Irix\n");
-print(" 6) Windows (Cygwin or DJGPP)\n");
-print(" 7) BeOS\n");
-print(" 8) NetBSD\n");
-print(" 9) OpenBSD\n");
-print("10) Unixware");
-print("11) none of these are even close\n");
+print(" 3) HP-UX\n");
+print(" 4) AIX\n");
+print(" 5) Tru64\n");
+print(" 6) Irix\n");
+print(" 7) Windows/DOS (Cygwin or DJGPP)\n");
+print(" 8) BeOS\n");
+print(" 9) NetBSD\n");
+print("10) OpenBSD\n");
+print("11) Unixware");
+print("12) none of these are even close\n");
 print("\n");
 print("Your choice ==> ");
 
@@ -71,15 +72,16 @@ chomp($platform_choice);
 
 my %platform = (1 => "GNU",
                 2 => "SOLARIS",
-                3 => "AIX",
-                4 => "TRU64",
-                5 => "IRIX",
-                6 => "WINDOWS",
-                7 => "BEOS",
-                8 => "NETBSD",
-                9 => "OPENBSD",
-                10=> "UNIXWARE",
-                11=> "NONE"
+                3 => "HP-UX",
+                4 => "AIX",
+                5 => "TRU64",
+                6 => "IRIX",
+                7 => "WINDOWS",
+                8 => "BEOS",
+                9 => "NETBSD",
+                10=> "OPENBSD",
+                11=> "UNIXWARE",
+                12=> "NONE"
                 );
 
 my $platform = $platform{$platform_choice};
@@ -142,32 +144,27 @@ if ($platform eq "SOLARIS") {
 
 my ($netpbmlibsuffix, $libtiffsuffix);
 
-if ($platform eq "WINDOWS") {
-    print("Configuring for static-linked Netpbm libraries, since Windows\n");
-    print("Unix emulation doesn't provide shared libraries.\n");
+print("Do you want static-linked Netpbm libraries or shared?\n");
+print("\n");
+print("static or shared (shared)=> ");
+
+my $staticlib_resp = <STDIN>;
+chomp($staticlib_resp);
+if ($staticlib_resp eq "shared" || $staticlib_resp eq "") {
+    if ($platform eq "WINDOWS") {
+        $netpbmlibsuffix = "dll";
+        $libtiffsuffix = "dll";
+    } else {
+        $netpbmlibsuffix = "so";
+        $libtiffsuffix = "so";
+    }
+} elsif ($staticlib_resp eq "static") {
     $netpbmlibsuffix = "a";
     $libtiffsuffix = "a";
 } else {
-    print("Do you want static-linked Netpbm libraries or shared?\n");
-    print("\n");
-    print("static or shared (shared)=> ");
-    
-    my $staticlib_resp = <STDIN>;
-    chomp($staticlib_resp);
-    if ($staticlib_resp eq "") {
-        $netpbmlibsuffix = "so";
-        $libtiffsuffix = "so";
-    } elsif ($staticlib_resp eq "static") {
-        $netpbmlibsuffix = "a";
-        $libtiffsuffix = "a";
-    } elsif ($staticlib_resp eq "shared") {
-        $netpbmlibsuffix = "so";
-        $libtiffsuffix = "so";
-    } else {
-        print("'$staticlib_resp' isn't one of the choices.  \n" .
-              "You must choose 'static' or 'shared'.\n");
-        exit 12;
-    }
+    print("'$staticlib_resp' isn't one of the choices.  \n" .
+          "You must choose 'static' or 'shared'.\n");
+    exit 12;
 }
 
 print("\n");
@@ -194,8 +191,11 @@ open (CONFIG_IN,"<$config_in_path") or
 
 @Makefile_config = <CONFIG_IN>;
 
-unshift(@Makefile_config, "####This file was automatically created by " .
-        "'configure.'\n");
+unshift(@Makefile_config, 
+        "####This file was automatically created by 'configure.'\n",
+        "####Many variables are set twice -- a generic setting, then \n",
+        "####a system-specific override at the bottom of the file.\n",
+        "####\n");
 
 close(CONFIG_IN);
 
@@ -238,20 +238,23 @@ if ($platform eq "GNU") {
     # If the system uses GNU Ld, the following LDSHLIB isn't right.
     push(@Makefile_config, 'LDSHLIB = -Wl,-B,dynamic,-G,-h,$(SONAME)', "\n");
     if ($compiler eq "sun") {
-        push(@Makefile_config, "CC = cc");
+        push(@Makefile_config, "CC = cc\n");
         push(@Makefile_config, "CFLAGS = -O\n");
         push(@Makefile_config, "CFLAGS_SHLIB = -kpic\n");
     }
     push(@Makefile_config, "NETWORKLD = -lsocket -lnsl\n");
+} elsif ($platform eq "HP-UX") {
+    push(@Makefile_config, 'CFLAGS = -O3 -fPIC $(CDEBUG)', "\n");
+    push(@Makefile_config, 'LDFLAGS = -Wl,+b,/usr/pubsw/lib', "\n");
 } elsif ($platform eq "AIX") {
-    # There must be special settings for AIX, but no one has reported 
-    # them yet.  Maybe they will now.
+    push(@Makefile_config, 'CFLAGS = -O3 -D_ALL_SOURCE $(CDEBUG)', "\n");
+    push(@Makefile_config, 'LDFLAGS = -L /usr/pubsw/lib', "\n");
 } elsif ($platform eq "TRU64") {
     push(@Makefile_config, "CC=cc\n");
     push(@Makefile_config, "LD=cc\n");
     push(@Makefile_config, "INSTALL = installbsd\n");
     push(@Makefile_config, 'CFLAGS = -O2 -std1 -DLONG_32 $(CDEBUG)', "\n");
-    push(@Makefile_config, "LDFLAGS = -call_shared\n");
+    push(@Makefile_config, "LDFLAGS = -call_shared -oldstyle_liblookup\n");
     push(@Makefile_config, "LDSHLIB = -shared -expect_unresolved \"*\"\n");
     push(@Makefile_config, "TIFFHDR_DIR = /usr/local1/DEC/include\n");
     push(@Makefile_config, "TIFFLIB_DIR = /usr/local1/DEC/lib\n");
@@ -269,7 +272,9 @@ if ($platform eq "GNU") {
     push(@Makefile_config, 'LDFLAGS = -n32', "\n");
     push(@Makefile_config, 'LDSHLIB = -shared -n32');
 } elsif ($platform eq "WINDOWS") {
-    push(@Makefile_config, 'MANCP = $(SRCDIR)/mantocat', "\n");
+    # Until 9.15 (June 2001), we set MANCP here because it appeared that DJGPP
+    # required it.  Now I'm not sure.
+#    push(@Makefile_config, 'MANCP = $(SRCDIR)/mantocat', "\n");
     push(@Makefile_config, "EXE = .exe\n");
     push(@Makefile_config, "NETWORKLD = NONE\n");
     # Though it may not have the link as "ginstall", "install" in a Windows
@@ -279,6 +284,9 @@ if ($platform eq "GNU") {
         # System doesn't have 'ginstall', so use 'install' instead.
         push(@Makefile_config, "INSTALL = install\n");
     }
+    push(@Makefile_config, 'SYMLINK = ', symlink_command(), "\n");
+    push(@Makefile_config, "LDSHLIB = " . 
+         '-shared -Wl,-soname,$(SONAME) -Wl,--enable-auto-image-base', "\n");
 } elsif ($platform eq "BEOS") {
     push(@Makefile_config, "LDSHLIB = -nostart\n");
 } elsif ($platform eq "NETBSD") {
@@ -305,16 +313,26 @@ if ($platform eq "GNU") {
 
 my $flex_result = `flex --version`;
 if (!$flex_result) {
-    # System doesn't have 'flex'.  Maybe 'lex' would work, but we don't know.
-    # At least on Unixware, it doesn't work.  So until we hear otherwise, we
-    # just skip the parts that require flex.
-    push(@Makefile_config, "LEX = \n");
-    print("\n");
-    print("There is no 'flex' command in your environment, so we will not \n");
-    print("Build the part that requires it: thinkjettopbm.\n");
+    # System doesn't have 'flex'.  Maybe 'lex' will work; we don't really
+    # know yet.  2001.05.16.
 
-    print("\n");
-    print("Press ENTER to continue.\n");
+    # lex may work; we don't really know yet.  Schwarb Manfred reports
+    # that it compiles OK, but with warnings, on Solaris.  Solaris Lex
+    # has a -e option that eliminates the lex warnings, but causes
+    # compiler warnings.  AIX and Flex don't have a -e option.
+    # -Bryan 2001.05.16.
+
+    push(@Makefile_config, "LEX = lex\n"); 
+
+    # We could also set LEX to null, and then the one part that requires
+    # it -- thinkjettopbm -- would simply not get built.
+
+#    print("\n");
+#    print("There is no 'flex' command in your environment, so we will not\n");
+#    print("Build the part that requires it: thinkjettopbm.\n");
+
+#    print("\n");
+#    print("Press ENTER to continue.\n");
     my $key = <STDIN>;
 }
 
@@ -340,4 +358,31 @@ print("edit it to your requirements and taste before doing the make. \n");
           
     
 
+sub symlink_command() {
+
+    my $retval;
+
+    # Some Windows environments don't have symbolic links (or even a
+    # simulation via a "ln" command, but have a "cp" command which works
+    # in a pinch.
+    
+    # I wish I knew how to eliminate the stderr messages from these,
+    # but I don't think I can count on /dev/null existing on these
+    # systems.
+    print("We now check to see if the 'ln' and 'cp' commands exist on \n");
+    print("your system.  Ignore any error messages.\n");
+    my $ln_rc = system("ln");
+    my $cp_rc = system("cp");
+
+    # I think 127 is universally the return code for "command not found"
+    if ($ln_rc != 127) {
+        $retval = "ln -s";
+    } elsif ($cp_rc != 127) {
+        $retval = "cp";
+    } else {
+        # Well, maybe we just made a mistake.
+        $retval = "ln -s";
+    }
+    return $retval;
+}
 

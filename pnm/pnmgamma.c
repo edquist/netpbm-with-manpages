@@ -14,175 +14,287 @@
 #include <ctype.h>
 #include "pnm.h"
 
-static void buildgamma ARGS(( xelval table[], xelval maxval, double gamma ));
+
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *filespec;  /* '-' if stdin */
+    unsigned int cieramp;
+    double rgamma, ggamma, bgamma;
+    unsigned int ungamma;
+};
+
+
+static void
+parseCommandLine(int argc, char ** argv, 
+                 struct cmdlineInfo * const cmdlineP) {
+
+    optEntry *option_def = malloc( 100*sizeof( optEntry ) );
+        /* Instructions to optParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
+
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0, "ungamma",     OPT_FLAG,   NULL,                  
+            &cmdlineP->ungamma,       0 );
+    OPTENT3(0, "cieramp",     OPT_FLAG,   NULL,                  
+            &cmdlineP->cieramp,       0 );
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = TRUE; 
+
+    pm_optParseOptions3( &argc, argv, opt, sizeof(opt), 0 );
+        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+
+    if (argc-1 == 0) {
+        cmdlineP->rgamma = cmdlineP->ggamma = cmdlineP->bgamma = 1.0/0.45;
+        cmdlineP->filespec = "-";
+    } else if (argc-1 == 1) {
+        cmdlineP->rgamma = cmdlineP->ggamma = cmdlineP->bgamma = atof(argv[1]);
+        cmdlineP->filespec = "-";
+    } else if (argc-1 == 2) {
+        cmdlineP->rgamma = cmdlineP->ggamma = cmdlineP->bgamma = atof(argv[1]);
+        cmdlineP->filespec = argv[2];
+    } else if (argc-1 == 3) {
+        cmdlineP->rgamma = atof(argv[1]);
+        cmdlineP->ggamma = atof(argv[2]);
+        cmdlineP->bgamma = atof(argv[3]);
+        cmdlineP->filespec = "-";
+    } else if (argc-1 == 4) {
+        cmdlineP->rgamma = atof(argv[1]);
+        cmdlineP->ggamma = atof(argv[2]);
+        cmdlineP->bgamma = atof(argv[3]);
+        cmdlineP->filespec = argv[4];
+    } else 
+        pm_error("Wrong number of arguments.  "
+                 "You may have 0, 1, or 3 gamma values "
+                 "plus zero or one filename");
+
+    if (cmdlineP->rgamma <= 0.0 || 
+        cmdlineP->ggamma <= 0.0 || 
+        cmdlineP->bgamma <= 0.0 )
+        pm_error("Invalid gamma value.  Must be positive floating point "
+                 "number.");
+}
+
+
+static void
+buildGamma(xelval table[], xelval const maxval, double const gamma) {
+/*----------------------------------------------------------------------------
+  
+   Build a gamma table of size maxval+1 for the given gamma value.
+  
+   This function depends on pow(3m).  If you don't have it, you can
+   simulate it with '#define pow(x,y) exp((y)*log(x))' provided that
+   you have the exponential function exp(3m) and the natural logarithm
+   function log(3m).  I can't believe I actually remembered my log
+   identities.
+-----------------------------------------------------------------------------*/
+    xelval i;
+    double const one_over_gamma = 1.0 / gamma;
+    double const q = (double) maxval;
+
+    for (i = 0 ; i <= maxval; ++i) {
+        double const ind = ((double) i) / q;
+            /* Xel sample value normalized to 0..1 */
+        double const v = (q * pow(ind, one_over_gamma));
+        table[i] = min((xelval)(v + 0.5), maxval);  /* round and clip */
+    }
+}
+
+
+
+static void
+buildCie709Gamma(xelval table[], xelval const maxval,
+                 double const gamma) {
+/*----------------------------------------------------------------------------
+   Build a gamma table of size maxval+1 for the CIE Rec. 709 gamma
+   transfer function.
+
+   'gamma' must be 0.45 for true Rec. 709.
+-----------------------------------------------------------------------------*/
+    double const oneOverGamma = 1.0 / gamma;
+    xelval i;
+
+    /* This transfer function is linear for sample values 0
+       .. maxval*.018 and an exponential for larger sample values.
+       The exponential is slightly stretched and translated, though,
+       unlike the popular pure exponential gamma transfer function.
+    */
+    xelval const linearCutoff = (xelval) maxval * 0.018 + 0.5;
+    double const linearExpansion = 
+        (1.099 * pow(0.018, oneOverGamma) - 0.099) / 0.018;
+
+    for (i = 0; i <= linearCutoff; ++i) 
+        table[i] = i * linearExpansion;
+    for (; i <= maxval; ++i) {
+        double const normalized = ((double) i) / maxval;
+            /* Xel sample value normalized to 0..1 */
+        double const v = 1.099 * pow(normalized, oneOverGamma) - 0.099;
+        table[i] = min((xelval)(v * maxval + 0.5), maxval);  
+            /* denormalize, round, and clip */
+    }
+}
+
+
+
+static void
+buildCie709GammaInverse(xelval table[], xelval const maxval,
+                        double const gamma) {
+/*----------------------------------------------------------------------------
+   Build a gamma table of size maxval+1 for the Inverse of the CIE
+   Rec. 709 gamma transfer function.
+
+   'gamma' must be 0.45 for true Rec. 709.
+-----------------------------------------------------------------------------*/
+    double const oneOverGamma = 1.0 / gamma;
+    xelval i;
+
+    /* This transfer function is linear for sample values 0
+       .. maxval*.018 and an exponential for larger sample values.
+       The exponential is slightly stretched and translated, though,
+       unlike the popular pure exponential gamma transfer function.
+    */
+    xelval const linearCutoff = (xelval) maxval * 0.018 + 0.5;
+    double const linearExpansion = 
+        (1.099 * pow(0.018, oneOverGamma) - 0.099) / 0.018;
+
+    for (i = 0; i <= linearCutoff * linearExpansion; ++i) 
+        table[i] = i / linearExpansion;
+    for (; i <= maxval; ++i) {
+        double const normalized = ((double) i) / maxval;
+            /* Xel sample value normalized to 0..1 */
+        double const v = pow((normalized + 0.099) / 1.099, oneOverGamma);
+        table[i] = min((xelval)(v * maxval + 0.5), maxval);  
+            /* denormalize, round, and clip */
+    }
+}
+
+
+
+static void
+createGammaTables(bool const ungamma, bool const cieramp, 
+                  xelval const maxval,
+                  double const rgamma, 
+                  double const ggamma, 
+                  double const bgamma,
+                  xelval **rtableP, xelval **gtableP, xelval **btableP) {
+
+    /* Allocate space for the tables. */
+    *rtableP = (xelval*) malloc( (maxval+1) * sizeof(xelval) );
+    *gtableP = (xelval*) malloc( (maxval+1) * sizeof(xelval) );
+    *btableP = (xelval*) malloc( (maxval+1) * sizeof(xelval) );
+    if (*rtableP == NULL || *gtableP == NULL || *btableP == NULL)
+        pm_error( "out of memory" );
+
+    /* Build the gamma corection tables. */
+    if (cieramp) {
+        if (ungamma) {
+            buildCie709GammaInverse(*rtableP, maxval, 1.0/rgamma);
+            buildCie709GammaInverse(*gtableP, maxval, 1.0/ggamma);
+            buildCie709GammaInverse(*btableP, maxval, 1.0/bgamma);
+        } else {
+            buildCie709Gamma(*rtableP, maxval, rgamma);
+            buildCie709Gamma(*gtableP, maxval, ggamma);
+            buildCie709Gamma(*btableP, maxval, bgamma);
+        }
+    } else {
+        if (ungamma) {
+            buildGamma(*rtableP, maxval, 1.0/rgamma);
+            buildGamma(*gtableP, maxval, 1.0/ggamma);
+            buildGamma(*btableP, maxval, 1.0/bgamma);
+        } else {
+            buildGamma(*rtableP, maxval, rgamma);
+            buildGamma(*gtableP, maxval, ggamma);
+            buildGamma(*btableP, maxval, bgamma);
+        }
+    }
+}
+
+
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
+main(int argc, char *argv[] ) {
+    struct cmdlineInfo cmdline;
     FILE* ifp;
     xel* xelrow;
-    register xel* xP;
     xelval maxval;
-    int argn, rows, cols, format, newformat, row;
-    register int col;
-    double rgamma, ggamma, bgamma;
+    int rows, cols, format, row;
+    int outputFormat;
     xelval* rtable;
     xelval* gtable;
     xelval* btable;
-    char *usage = "<value> [pnmfile]\n\t\t<redvalue> <greenvalue> <bluevalue> [pnmfile]";
 
     pnm_init( &argc, argv );
 
-    argn = 1;
+    parseCommandLine(argc, argv, &cmdline);
 
-    /* Parse gamma args. */
-    if ( argc == 2 || argc == 3 )
-	{
-	rgamma = ggamma = bgamma = atof( argv[argn] );
-	++argn;
-	}
-    else if ( argc == 4 || argc == 5 )
-	{
-	rgamma = atof( argv[argn] );
-	++argn;
-	ggamma = atof( argv[argn] );
-	++argn;
-	bgamma = atof( argv[argn] );
-	++argn;
-	}
-    else
-	pm_usage( usage );
+    ifp = pm_openr(cmdline.filespec);
 
-    if ( rgamma <= 0.0 || ggamma <= 0.0 || bgamma <= 0.0 )
-	pm_usage( usage );
+    pnm_readpnminit(ifp, &cols, &rows, &maxval, &format);
+    xelrow = pnm_allocrow(cols);
 
-    if ( argn != argc )
-	{
-        ifp = pm_openr( argv[argn] );
-        ++argn;
-	}
+    if (PNM_FORMAT_TYPE(format) == PPM_TYPE)
+        outputFormat = PPM_TYPE;
+    else if (!cmdline.cieramp && 
+             (cmdline.rgamma != cmdline.ggamma 
+              || cmdline.ggamma != cmdline.bgamma)) 
+        outputFormat = PPM_TYPE;
     else 
-	ifp = stdin;
+        outputFormat = PGM_TYPE;
 
-    if ( argn != argc )
-	pm_usage( usage );
-
-    pnm_pbmmaxval = PNM_MAXMAXVAL;  /* use larger value for better results */
-    pnm_readpnminit( ifp, &cols, &rows, &maxval, &format );
-    xelrow = pnm_allocrow( cols );
-
-    /* Promote PBM files to PGM.  Not that it makes much sense to
-    ** gamma-correct PBM files. */
-    if ( PNM_FORMAT_TYPE(format) == PBM_TYPE )
-	{
-        newformat = PGM_TYPE;
-	pm_message( "promoting to PGM" );
-	}
-    else
-        newformat = format;
-
-    if ( rgamma != ggamma || ggamma != bgamma )
-	if ( PNM_FORMAT_TYPE(newformat) == PGM_TYPE )
-	    {
-	    newformat = PPM_TYPE;
-	    pm_message( "promoting to PPM" );
-	    }
-
-    /* Allocate space for the tables. */
-    rtable = (xelval*) malloc( (maxval+1) * sizeof(xelval) );
-    gtable = (xelval*) malloc( (maxval+1) * sizeof(xelval) );
-    btable = (xelval*) malloc( (maxval+1) * sizeof(xelval) );
-    if ( rtable == 0 || gtable == 0 || btable == 0 )
-	pm_error( "out of memory" );
-
-    /* Build the gamma corection tables. */
-    buildgamma( rtable, maxval, rgamma );
-    buildgamma( gtable, maxval, ggamma );
-    buildgamma( btable, maxval, bgamma );
-
-    pnm_writepnminit( stdout, cols, rows, maxval, newformat, 0 );
-    for ( row = 0; row < rows; ++row )
-	{
-	pnm_readpnmrow( ifp, xelrow, cols, maxval, format );
-
-	/* Promote to PPM if differing gammas were specified. */
-	if ( rgamma != ggamma || ggamma != bgamma )
-	    if ( PNM_FORMAT_TYPE(format) != PPM_TYPE &&
-		 PNM_FORMAT_TYPE(newformat) == PPM_TYPE )
-		pnm_promoteformatrow(
-		    xelrow, cols, maxval, format, maxval, newformat );
-
-	switch ( PNM_FORMAT_TYPE(newformat) )
-	    {
-	    case PPM_TYPE:
-	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-		{
-		register xelval r, g, b;
-
-		r = PPM_GETR( *xP );
-		g = PPM_GETG( *xP );
-		b = PPM_GETB( *xP );
-		r = rtable[r];
-		g = gtable[g];
-		b = btable[b];
-		PPM_ASSIGN( *xP, r, g, b );
-		}
-	    break;
-
-	    default:
-	    for ( col = 0, xP = xelrow; col < cols; ++col, ++xP )
-		{
-		register xelval g;
-
-		g = PNM_GET1( *xP );
-		g = gtable[g];
-		PNM_ASSIGN1( *xP, g );
-		}
-	    break;
-	    }
-
-	pnm_writepnmrow( stdout, xelrow, cols, maxval, newformat, 0 );
-	}
-
-    pm_close( ifp );
-    pm_close( stdout );
-
-    exit( 0 );
+    if (PNM_FORMAT_TYPE(format) != outputFormat) {
+        if (outputFormat == PPM_TYPE)
+            pm_message("Promoting to PPM");
+        if (outputFormat == PGM_TYPE)
+            pm_message("Promoting to PGM");
     }
 
-/*
-** Builds a gamma table of size maxval+1 for the given gamma value.
-**
-** This function depends on pow(3m).  If you don't have it, you can
-** simulate it with '#define pow(x,y) exp((y)*log(x))' provided that
-** you have the exponential function exp(3m) and the natural logarithm
-** function log(3m).  I can't believe I actually remembered my log
-** identities.
-*/
+    createGammaTables(cmdline.ungamma, cmdline.cieramp, maxval,
+                      cmdline.rgamma, cmdline.ggamma, cmdline.bgamma,
+                      &rtable, &gtable, &btable);
 
-#if __STDC__
-static void
-buildgamma( xelval table[], xelval maxval, double gamma )
-#else /*__STDC__*/
-static void
-buildgamma( table, maxval, gamma )
-    xelval table[], maxval;
-    double gamma;
-#endif /*__STDC__*/
-    {
-    register int i, v;
-    double one_over_gamma, ind, q;
+    pnm_writepnminit( stdout, cols, rows, maxval, outputFormat, 0 );
+    for (row = 0; row < rows; ++row) {
+        int col;
+        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
 
-    one_over_gamma = 1.0 / gamma;
-    q = (double) maxval;
-    for ( i = 0 ; i <= (int) maxval; ++i )
-	{
-	ind = ( (double) i ) / q;
-	v = ( q * pow( ind, one_over_gamma ) ) + 0.5;
-	if ( v > (int) maxval )
-	    v = maxval;
-	table[i] = v;
-	}
+        pnm_promoteformatrow(xelrow, cols, maxval, format, 
+                             maxval, outputFormat);
+
+        switch (PNM_FORMAT_TYPE(outputFormat)) {
+        case PPM_TYPE:
+            for (col = 0; col < cols; ++col) {
+                xelval r, g, b;
+
+                r = PPM_GETR(xelrow[col]);
+                g = PPM_GETG(xelrow[col]);
+                b = PPM_GETB(xelrow[col]);
+                PPM_ASSIGN(xelrow[col], rtable[r], gtable[g], btable[b]);
+            }
+            break;
+
+        case PGM_TYPE:
+            for (col = 0; col < cols; ++col) {
+                register xelval xel;
+
+                xel = PNM_GET1(xelrow[col]);
+                PNM_ASSIGN1(xelrow[col], gtable[xel]);
+            }
+            break;
+        default:
+            pm_error("Internal error");
+        }
+        pnm_writepnmrow(stdout, xelrow, cols, maxval, outputFormat, 0);
     }
+
+    pm_close(ifp);
+    pm_close(stdout);
+
+    exit(0);
+}
+

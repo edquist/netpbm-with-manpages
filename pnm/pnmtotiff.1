@@ -111,8 +111,11 @@ There are myriad variations of the TIFF format, and this program generates
 only a few of them.  
 .B pnmtotiff
 creates a grayscale TIFF file if its input is a PBM (monochrome) or PGM
-(grayscale) file.  If the input is a PPM (color) file and there are 256
-colors or fewer, 
+(grayscale) file.  
+.B pnmtotiff
+also creates a grayscale file if it input is PPM (color), but there is
+only one color in the image.  If the input is a PPM (color) file and
+there are 256 colors or fewer, but more than 1,
 .B pnmtotiff
 generates a color palette TIFF file.
 If there are more colors than that, 
@@ -120,8 +123,19 @@ If there are more colors than that,
 generates an RGB (not RGBA) single plane TIFF file.  Use
 .B pnmtotiffcmyk
 to generate the cyan-magenta-yellow-black ink color separation TIFF format.
+
+The number of bits per sample in the TIFF output is determined by the maxval
+of the PNM input.  If the maxval is less than 256, the bits per sample in
+the output is the smallest number that can encode the maxval.  If the 
+maxval is greater than or equal to 256, there are 16 bits per sample in 
+the output.
+
 .SH "SEE ALSO"
-tifftopnm(1), pnmtotiffcmyk(1), pnm(5)
+.BR tifftopnm (1), 
+.BR pnmtotiffcmyk (1), 
+.BR pnmdepth (1),
+.BR pnm (5)
+
 .SH AUTHOR
 Derived by Jef Poskanzer from ras2tiff.c, which is
 Copyright (c) 1990 by Sun Microsystems, Inc.

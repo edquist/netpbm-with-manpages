@@ -26,14 +26,14 @@
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
 
+#include "bitio.h"
 
 
-int Mpost_QuantZigBlock _ANSI_ARGS_((Block in, FlatBlock out, int qscale,
-					 int iblock));
-void	Mpost_UnQuantZigBlock _ANSI_ARGS_((FlatBlock in, Block out,
-					   int qscale, boolean iblock));
-void	Mpost_RLEHuffIBlock _ANSI_ARGS_((FlatBlock in, BitBucket *out));
-void	Mpost_RLEHuffPBlock _ANSI_ARGS_((FlatBlock in, BitBucket *out));
+int     Mpost_QuantZigBlock (Block in, FlatBlock out, int qscale, int iblock);
+void	Mpost_UnQuantZigBlock (FlatBlock in, Block out,
+                               int qscale, boolean iblock);
+void	Mpost_RLEHuffIBlock (FlatBlock in, BitBucket *out);
+void	Mpost_RLEHuffPBlock (FlatBlock in, BitBucket *out);
 
 #define MPOST_ZERO 0
 #define MPOST_NON_ZERO 1

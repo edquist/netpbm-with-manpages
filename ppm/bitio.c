@@ -36,23 +36,23 @@
 
 struct bitstream
 {
-	FILE *
-		f;		/* bytestream */
-	unsigned long
-		bitbuf;		/* bit buffer */
-	int
-		nbitbuf;	/* number of bits in 'bitbuf' */
-	char
-		mode;
+    FILE *
+        f;      /* bytestream */
+    unsigned long
+        bitbuf;     /* bit buffer */
+    int
+        nbitbuf;    /* number of bits in 'bitbuf' */
+    char
+        mode;
 };
 
-#define Mask(n)		((1<<(n))-1)
+#define Mask(n)     ((1<<(n))-1)
 
-#define BitPut(b,ul,n)	((b)->bitbuf = (((b)->bitbuf<<(n))	\
-					|((ul)&Mask(n))),	\
-			(b)->nbitbuf += (n))
+#define BitPut(b,ul,n)  ((b)->bitbuf = (((b)->bitbuf<<(n))  \
+                    |((ul)&Mask(n))),   \
+            (b)->nbitbuf += (n))
 
-#define BitGet(b,n)	(((b)->bitbuf>>((b)->nbitbuf-=(n))) & Mask(n))
+#define BitGet(b,n) (((b)->bitbuf>>((b)->nbitbuf-=(n))) & Mask(n))
 
 /*
  * pm_bitinit() - allocate and return a struct bitstream * for the
@@ -65,25 +65,22 @@ struct bitstream
  */
 
 struct bitstream *
-pm_bitinit(f, mode)
-	FILE           *f;
-	char           *mode;
-{
-	struct bitstream *ans = (struct bitstream *)0;
+pm_bitinit(FILE * const f, char * const mode) {
 
-	if(!f || !mode || !*mode)
-		return ans;
-	if(strcmp(mode, "r") && strcmp(mode, "w"))
-		return ans;
+    struct bitstream * ans;
 
-	ans = (struct bitstream *)calloc(1, sizeof(struct bitstream));
-	if(ans)
-	{
-		ans->f = f;
-		ans->mode = *mode;
-	}
-
-	return ans;
+    if (!f || !mode)
+        ans = NULL;
+    else if (strcmp(mode, "r") != 0 && strcmp(mode, "w") != 0)
+        ans = NULL;
+    else {
+        ans = (struct bitstream *)calloc(1, sizeof(struct bitstream));
+        if (ans != NULL) {
+            ans->f = f;
+            ans->mode = *mode;
+        }
+    }
+    return ans;
 }
 
 /*
@@ -98,42 +95,42 @@ pm_bitinit(f, mode)
 
 int
 pm_bitfini(b)
-	struct bitstream *b;
+    struct bitstream *b;
 {
-	int		nbyte = 0;
+    int     nbyte = 0;
 
-	if(!b)
-		return -1;
+    if(!b)
+        return -1;
 
-	/* flush the output */
-	if(b->mode == 'w')
-	{
-		/* flush the bits */
-		if (b->nbitbuf < 0 || b->nbitbuf >= 8)
-		{
-			/* pm_bitwrite() didn't work */
-			return -1;
-		}
+    /* flush the output */
+    if(b->mode == 'w')
+    {
+        /* flush the bits */
+        if (b->nbitbuf < 0 || b->nbitbuf >= 8)
+        {
+            /* pm_bitwrite() didn't work */
+            return -1;
+        }
 
-		/*
-		 * If we get to here, nbitbuf is 0..7
-		 */
-		if(b->nbitbuf)
-		{
-			char	c;
+        /*
+         * If we get to here, nbitbuf is 0..7
+         */
+        if(b->nbitbuf)
+        {
+            char    c;
 
-			BitPut(b, 0, (long)8-(b->nbitbuf));
-			c = (char) BitGet(b, (long)8);
-			if(putc(c, b->f) == EOF)
-			{
-				return -1;
-			}
-			nbyte++;
-		}
-	}
+            BitPut(b, 0, (long)8-(b->nbitbuf));
+            c = (char) BitGet(b, (long)8);
+            if(putc(c, b->f) == EOF)
+            {
+                return -1;
+            }
+            nbyte++;
+        }
+    }
 
-	free(b);
-	return nbyte;
+    free(b);
+    return nbyte;
 }
 
 /*
@@ -146,29 +143,29 @@ pm_bitfini(b)
 
 int 
 pm_bitread(b, nbits, val)
-	struct bitstream *b;
-	unsigned long   nbits;
-	unsigned long  *val;
+    struct bitstream *b;
+    unsigned long   nbits;
+    unsigned long  *val;
 {
-	int		nbyte = 0;
-	int		c;
+    int     nbyte = 0;
+    int     c;
 
-	if(!b)
-		return -1;
+    if(!b)
+        return -1;
 
-	while (b->nbitbuf < nbits)
-	{
-		if((c = getc(b->f)) == EOF)
-		{
-			return -1;
-		}
-		nbyte++;
+    while (b->nbitbuf < nbits)
+    {
+        if((c = getc(b->f)) == EOF)
+        {
+            return -1;
+        }
+        nbyte++;
 
-		BitPut(b, c, (long) 8);
-	}
+        BitPut(b, c, (long) 8);
+    }
 
-	*val = BitGet(b, nbits);
-	return nbyte;
+    *val = BitGet(b, nbits);
+    return nbyte;
 }
 
 /*
@@ -181,28 +178,28 @@ pm_bitread(b, nbits, val)
 
 int
 pm_bitwrite(b, nbits, val)
-	struct bitstream *b;
-	unsigned long   nbits;
-	unsigned long   val;
+    struct bitstream *b;
+    unsigned long   nbits;
+    unsigned long   val;
 {
-	int		nbyte = 0;
-	char		c;
+    int     nbyte = 0;
+    char        c;
 
-	if(!b)
-		return -1;
+    if(!b)
+        return -1;
 
-	BitPut(b, val, nbits);
+    BitPut(b, val, nbits);
 
-	while (b->nbitbuf >= 8)
-	{
-		c = (char) BitGet(b, (long)8);
+    while (b->nbitbuf >= 8)
+    {
+        c = (char) BitGet(b, (long)8);
 
-		if(putc(c, b->f) == EOF)
-		{
-			return -1;
-		}
-		nbyte++;
-	}
+        if(putc(c, b->f) == EOF)
+        {
+            return -1;
+        }
+        nbyte++;
+    }
 
-	return nbyte;
+    return nbyte;
 }

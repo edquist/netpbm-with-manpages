@@ -58,7 +58,7 @@ install.lib: install.lib.common
 .PHONY: install.man
 install.man: install.man.common
 
-HEADERLINKS = pbmplus.h pbm.h libpbm.h
+HEADERLINKS = pm_config.h pm.h pbm.h libpbm.h
 
 include $(SRCDIR)/Makefile.common
 

@@ -106,8 +106,6 @@ main( argc, argv )
     if ( argn != argc )
 	pm_usage( usage );
 
-    pnm_pbmmaxval = PNM_MAXMAXVAL;  /* use larger value for better results */
-
     /* Read in the convolution matrix. */
     cxels = pnm_readpnm( cifp, &ccols, &crows, &cmaxval, &cformat );
     pm_close( cifp );

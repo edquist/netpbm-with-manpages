@@ -67,11 +67,6 @@ void pgm_writepgm ARGS(( FILE* file, gray** grays, int cols, int rows, gray maxv
 void pgm_writepgminit ARGS(( FILE* file, int cols, int rows, gray maxval, int forceplain ));
 void pgm_writepgmrow ARGS(( FILE* file, gray* grayrow, int cols, gray maxval, int forceplain ));
 
-extern gray pgm_pbmmaxval;
-/* This is the maxval used when a PGM program reads a PBM file.  Normally
-** it is 1; however, for some programs, a larger value gives better results
-*/
-
 
 void
 pgm_check(FILE * file, const enum pm_check_type check_type, 

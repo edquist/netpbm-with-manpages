@@ -14,36 +14,29 @@
 #include "ppm.h"
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
+main(int argc, char * argv[]) {
+
     FILE* ifp;
     pixel** inputbuf;
     pixel* outputrow;
-    int argn, rows, cols, format, row, rowa, rowb;
+    int argn, rows, cols, format, row;
     register int col;
-    pixval maxval, mv2, r, g, b;
+    pixval maxval, mv2;
     char* usage = "[ppmfile]";
-
 
     ppm_init( &argc, argv );
 
     argn = 1;
 
-    if ( argn != argc )
-	{
-	ifp = pm_openr( argv[argn] );
-	++argn;
-	}
-    else
-	ifp = stdin;
+    if ( argn != argc ) {
+        ifp = pm_openr( argv[argn] );
+        ++argn;
+    } else
+        ifp = stdin;
 
     if ( argn != argc )
-	pm_usage( usage );
-
-    ppm_pbmmaxval = PPM_MAXMAXVAL;	/* use larger value for better results */
-
+        pm_usage( usage );
+    
     ppm_readppminit( ifp, &cols, &rows, &maxval, &format );
     mv2 = maxval / 2;
 
@@ -65,24 +58,25 @@ main( argc, argv )
     /* Now the rest of the image - read in the 3rd row of inputbuf,
     ** and convolve with the first row into the output buffer.
     */
-    for ( row = 2 ; row < rows; ++row )
-	{
-	rowa = row % 3;
-	rowb = (row + 2) % 3;
-	ppm_readppmrow( ifp, inputbuf[rowa], cols, maxval, format );
+    for ( row = 2 ; row < rows; ++row ) {
+        pixval r, g, b;
+        int rowa, rowb;
 
-	for ( col = 0; col < cols - 2; ++col )
-	    {
-	    r = PPM_GETR( inputbuf[rowa][col] ) +
-		( mv2 - PPM_GETR( inputbuf[rowb][col + 2] ) );
-	    g = PPM_GETG( inputbuf[rowa][col] ) +
-		( mv2 - PPM_GETG( inputbuf[rowb][col + 2] ) );
-	    b = PPM_GETB( inputbuf[rowa][col] ) +
-		( mv2 - PPM_GETB( inputbuf[rowb][col + 2] ) );
-	    PPM_ASSIGN( outputrow[col + 1], r, g, b );
-	    }
-	ppm_writeppmrow( stdout, outputrow, cols, maxval, 0 );
-	}
+        rowa = row % 3;
+        rowb = (row + 2) % 3;
+        ppm_readppmrow( ifp, inputbuf[rowa], cols, maxval, format );
+        
+        for ( col = 0; col < cols - 2; ++col ) {
+            r = PPM_GETR( inputbuf[rowa][col] ) +
+                ( mv2 - PPM_GETR( inputbuf[rowb][col + 2] ) );
+            g = PPM_GETG( inputbuf[rowa][col] ) +
+                ( mv2 - PPM_GETG( inputbuf[rowb][col + 2] ) );
+            b = PPM_GETB( inputbuf[rowa][col] ) +
+                ( mv2 - PPM_GETB( inputbuf[rowb][col + 2] ) );
+            PPM_ASSIGN( outputrow[col + 1], r, g, b );
+        }
+        ppm_writeppmrow( stdout, outputrow, cols, maxval, 0 );
+    }
 
     /* And write the last row, zeros again. */
     for ( col = 0; col < cols; ++col )
@@ -93,4 +87,4 @@ main( argc, argv )
     pm_close( stdout );
 
     exit( 0 );
-    }
+}

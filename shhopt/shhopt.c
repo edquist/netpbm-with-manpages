@@ -266,90 +266,90 @@ optExecute(const optEntry * const opt, char *arg, int lng)
         (*(opt->specified))++;
 
     switch (opt->type) {
-      case OPT_FLAG:
-	if (opt->flags & OPT_CALLFUNC)
-	    ((void (*)(void)) opt->arg)();
-	else
-	    *((int *) opt->arg) = 1;
-	break;
+    case OPT_FLAG:
+        if (opt->flags & OPT_CALLFUNC)
+            ((void (*)(void)) opt->arg)();
+        else if (opt->arg)
+            *((int *) opt->arg) = 1;
+        break;
 
       case OPT_STRING:
-	if (opt->flags & OPT_CALLFUNC)
-	    ((void (*)(char *)) opt->arg)(arg);
-	else
-	    *((char **) opt->arg) = arg;
-	break;
+          if (opt->flags & OPT_CALLFUNC)
+              ((void (*)(char *)) opt->arg)(arg);
+          else if (opt->arg)
+              *((char **) opt->arg) = arg;
+          break;
 
-      case OPT_INT:
-      case OPT_LONG: {
-	  long tmp;
-	  char *e;
+    case OPT_INT:
+    case OPT_LONG: {
+        long tmp;
+        char *e;
 	  
-	  tmp = strtol(arg, &e, 10);
-	  if (*e)
-	      optFatal("invalid number `%s'\n", arg);
-	  if (errno == ERANGE
-	      || (opt->type == OPT_INT && (tmp > INT_MAX || tmp < INT_MIN)))
-	      optFatal("number `%s' to `%s' out of range\n",
-		       arg, optString(*opt, lng));
-	  if (opt->type == OPT_INT) {
-	      if (opt->flags & OPT_CALLFUNC)
-		  ((void (*)(int)) opt->arg)((int) tmp);
-	      else
-		  *((int *) opt->arg) = (int) tmp;
-	  } else /* OPT_LONG */ {
-	      if (opt->flags & OPT_CALLFUNC)
-		  ((void (*)(long)) opt->arg)(tmp);
-	      else
-		  *((long *) opt->arg) = tmp;
-	  }
-	  break;
-      }
+        tmp = strtol(arg, &e, 10);
+        if (*e)
+            optFatal("invalid number `%s'\n", arg);
+        if (errno == ERANGE
+            || (opt->type == OPT_INT && (tmp > INT_MAX || tmp < INT_MIN)))
+            optFatal("number `%s' to `%s' out of range\n",
+                     arg, optString(*opt, lng));
+        if (opt->type == OPT_INT) {
+            if (opt->flags & OPT_CALLFUNC)
+                ((void (*)(int)) opt->arg)((int) tmp);
+            else
+                *((int *) opt->arg) = (int) tmp;
+        } else /* OPT_LONG */ {
+            if (opt->flags & OPT_CALLFUNC)
+                ((void (*)(long)) opt->arg)(tmp);
+            else if (opt->arg)
+                *((long *) opt->arg) = tmp;
+        }
+        break;
+    }
 	
-      case OPT_UINT:
-      case OPT_ULONG: {
-	  unsigned long tmp;
-	  char *e;
-	  
-	  tmp = strtoul(arg, &e, 10);
-	  if (*e)
-	      optFatal("invalid number `%s'\n", arg);
-	  if (errno == ERANGE
-	      || (opt->type == OPT_UINT && tmp > UINT_MAX))
-	      optFatal("number `%s' to `%s' out of range\n",
-		       arg, optString(*opt, lng));
-	  if (opt->type == OPT_UINT) {
-	      if (opt->flags & OPT_CALLFUNC)
-		  ((void (*)(unsigned)) opt->arg)((unsigned) tmp);
-	      else
-		  *((unsigned *) opt->arg) = (unsigned) tmp;
-	  } else /* OPT_ULONG */ {
-	      if (opt->flags & OPT_CALLFUNC)
-		  ((void (*)(unsigned long)) opt->arg)(tmp);
-	      else
-		  *((unsigned long *) opt->arg) = tmp;
-	  }
-	  break;
-      }
+    case OPT_UINT:
+    case OPT_ULONG: {
+        unsigned long tmp;
+        char *e;
+        
+        tmp = strtoul(arg, &e, 10);
+        if (*e)
+            optFatal("invalid number `%s'\n", arg);
+        if (errno == ERANGE
+            || (opt->type == OPT_UINT && tmp > UINT_MAX))
+            optFatal("number `%s' to `%s' out of range\n",
+                     arg, optString(*opt, lng));
+        if (opt->type == OPT_UINT) {
+            if (opt->flags & OPT_CALLFUNC)
+                ((void (*)(unsigned)) opt->arg)((unsigned) tmp);
+            else if (opt->arg)
+                *((unsigned *) opt->arg) = (unsigned) tmp;
+        } else /* OPT_ULONG */ {
+            if (opt->flags & OPT_CALLFUNC)
+                ((void (*)(unsigned long)) opt->arg)(tmp);
+            else if (opt->arg)
+                *((unsigned long *) opt->arg) = tmp;
+        }
+        break;
+    }
     case OPT_FLOAT: {
-      float tmp;
-	  char *e;
+        float tmp;
+        char *e;
 	  
-	  tmp = strtod(arg, &e);
-	  if (*e)
-	      optFatal("invalid floating point number `%s'\n", arg);
-	  if (errno == ERANGE)
-	      optFatal("floating point number `%s' to `%s' out of range\n",
-		       arg, optString(*opt, lng));
-      if (opt->flags & OPT_CALLFUNC)
-		  ((void (*)(float)) opt->arg)(tmp);
-      else
-		  *((float *) opt->arg) = tmp;
-	  break;
-      }
-
-      default:
-	break;
+        tmp = strtod(arg, &e);
+        if (*e)
+            optFatal("invalid floating point number `%s'\n", arg);
+        if (errno == ERANGE)
+            optFatal("floating point number `%s' to `%s' out of range\n",
+                     arg, optString(*opt, lng));
+        if (opt->flags & OPT_CALLFUNC)
+            ((void (*)(float)) opt->arg)(tmp);
+        else if (opt->arg)
+            *((float *) opt->arg) = tmp;
+        break;
+    }
+    
+    default:
+        break;
     }
 }
 

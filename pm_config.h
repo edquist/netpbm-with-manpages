@@ -1,27 +1,23 @@
-/* pbmplus.h - header file for PBM, PGM, PPM, and PNM
-**
-** Copyright (C) 1988, 1989, 1991 by Jef Poskanzer.
-**
-** Permission to use, copy, modify, and distribute this software and its
-** documentation for any purpose and without fee is hereby granted, provided
-** that the above copyright notice appear in all copies and that both that
-** copyright notice and this permission notice appear in supporting
-** documentation.  This software is provided "as is" without express or
-** implied warranty.
-*/
+#ifndef _PM_CONFIG_H
+#define _PM_CONFIG_H
+/**************************************************************************
+                               NETPBM
+                              config.h
+***************************************************************************
+  This file provides platform-dependent definitions for all Netpbm
+  libraries and the programs that use them.
 
-#ifndef _PBMPLUS_H_
-#define _PBMPLUS_H_
+  Though it is hardly ever necessary, it is intended that people modify
+  this file to adapt the Netpbm distribution to a particular platform.
+  In the future, Netpbm's 'configure' program may generate this file
+  automatically.
 
-#include <sys/types.h>
-#include <ctype.h>
-#include <stdio.h>
-#include <errno.h>
-#include <sys/stat.h>
+  Wherever possible, Netpbm handles customization via the make files
+  instead of via this file.  However, Netpbm's make file philosophy
+  discourages lining up a bunch of -D options on every compile, so a 
+  #define here would be preferable to a -D compile option.
 
-#ifdef VMS
-#include <perror.h>
-#endif
+**************************************************************************/
 
 #if defined(USG) || defined(SVR4) || defined(VMS) || defined(__SVR4)
 #define SYSV
@@ -98,9 +94,13 @@
 extern void srand();
 extern int rand();
 */
+/* Before Netpbm 9.15, there were macro definitions of index() and 
+   rindex() here, but there are no longer any invocations of those 
+   functions in Netpbm, except in the VMS-only code, so there's no
+   reason for them.
+*/
+
 #ifndef __SASC
-#define index(s,c) strchr(s,c)
-#define rindex(s,c) strrchr(s,c)
 #ifndef _DCC    /* Amiga DICE Compiler */
 #define bzero(dst,len) memset(dst,0,len)
 #define bcopy(src,dst,len) memcpy(dst,src,len)
@@ -191,18 +191,6 @@ extern int write();
 */
 /* #define HAVE_SETMODE */
 
-/*
-** Some special things for the Amiga.
-*/
-
-/* End of configurable definitions. */
-
-#ifndef TRUE
-#define TRUE 1
-#define FALSE 0
-typedef int bool;
-#endif
-
 #ifdef AMIGA
 #include <clib/exec_protos.h>
 #define getpid(x)   ((long)FindTask(NULL))
@@ -212,40 +200,6 @@ typedef int bool;
 #define HAVE_SETMODE
 #define lstat stat
 #endif /* DJGPP */
-
-#undef max
-#define max(a,b) ((a) > (b) ? (a) : (b))
-#undef min
-#define min(a,b) ((a) < (b) ? (a) : (b))
-#undef abs
-#define abs(a) ((a) >= 0 ? (a) : -(a))
-#undef odd
-#define odd(n) ((n) & 1)
-
-
-/* Definitions to make PBMPLUS work with either ANSI C or C Classic. 
-
-   This is obsolete, as all compilers recognize the ANSI syntax now.
-
-   We are slowly removing all the ARGS invocations from the programs
-   (and replacing them with explicit ANSI syntax), but we have a lot
-   of programs where we have removed ARGS from the definition but not
-   the prototype, and we have discovered that the Sun compiler
-   considers the resulting mismatch between definition and prototype
-   to be an error.  So we make ARGS create the ANSI syntax
-   unconditionally to avoid having to fix all those mismatches.  
-*/
-
-#if 0
-#if __STDC__
-#define ARGS(alist) alist
-#else /*__STDC__*/
-#define ARGS(alist) ()
-#define const
-#endif /*__STDC__*/
-#endif
-#define ARGS(alist) alist
-
 
 /*  CONFIGURE: Netpbm uses __inline__ to declare functions that should
     be compiled as inline code.  GNU C recognizes the __inline__ keyword.
@@ -258,113 +212,16 @@ typedef int bool;
 #endif
 #endif
 
+/* CONFIGURE: Some systems seem to need more than standard program linkage
+   to get a data (as opposed to function) item out of a library.
+
+   On Windows mingw systems, it seems you have to #include <import_mingw.h>
+   and #define EXTERNDATA DLL_IMPORT  .  2001.05.19
+*/
+#define EXTERNDATA extern
+
 /* The following is allocated in and set by libpbm1.c */
-extern int pm_show_version;
+EXTERNDATA int pm_show_version;
   /* Programs should show version information (per the user's --version option) */
 
-/* Initialization. */
-
-void pm_init ARGS(( int* argcP, char* argv[] ));
-
-void
-pm_nextimage(FILE * file, int * const eofP);
-
-/* Variable-sized arrays definitions. */
-
-char** pm_allocarray ARGS(( int cols, int rows, int size ));
-char* pm_allocrow ARGS(( int cols, int size ));
-void pm_freearray ARGS(( char** its, int rows ));
-void pm_freerow ARGS(( char* itrow ));
-
-
-/* Case-insensitive keyword matcher. */
-
-int pm_keymatch ARGS(( char* str, char* keyword, int minchars ));
-
-
-/* Maxval arithmetic */
-
-int pm_maxvaltobits (int maxval);
-int pm_bitstomaxval (int bits);
-unsigned int pm_lcm (const unsigned int x, 
-                     const unsigned int y,
-                     const unsigned int z,
-                     const unsigned int limit);
-
-/* Error handling definitions. */
-
-void pm_message (const char format[], ...);              /* doesn't return */
-void pm_error (const char reason[], ...);              /* doesn't return */
-void pm_perror (const char reason[]);              /* doesn't return */
-void pm_usage (const char usage[]);              /* doesn't return */
-
-/* File open/close that handles "-" as stdin and checks errors. */
-
-FILE* pm_openr ARGS(( char* name ));
-FILE* pm_openw ARGS(( char* name ));
-void pm_close ARGS(( FILE* f ));
-void pm_closer ARGS(( FILE* f ));
-void pm_closew ARGS(( FILE* f ));
-
-
-/* Endian I/O. */
-
-int pm_readbigshort ARGS(( FILE* in, short* sP ));
-int pm_writebigshort ARGS(( FILE* out, short s ));
-int pm_readbiglong ARGS(( FILE* in, long* lP ));
-int pm_writebiglong ARGS(( FILE* out, long l ));
-int pm_readlittleshort ARGS(( FILE* in, short* sP ));
-int pm_writelittleshort ARGS(( FILE* out, short s ));
-int pm_readlittlelong ARGS(( FILE* in, long* lP ));
-int pm_writelittlelong ARGS(( FILE* out, long l ));
-
-enum pm_check_code {
-    PM_CHECK_OK,
-    PM_CHECK_UNKNOWN_TYPE,
-    PM_CHECK_TOO_LONG,
-    PM_CHECK_UNCHECKABLE,
-    PM_CHECK_TOO_SHORT
-};
-
-enum pm_check_type {
-    PM_CHECK_BASIC
-};
-
-void
-pm_check(FILE * file, const enum pm_check_type check_type, 
-         const unsigned int need_raster_size,
-         enum pm_check_code * const retval_p);
-
-
-/* By making this <> instead of "", we avoid making shhopt.h a dependency
-   of every program in the package when we do make dep.
-*/
-#include <shhopt.h>
-
-/* Use pm_optParseOptions instead of optParseOptions in order to use the
-   shared Netpbm libraries
-*/
-void 
-pm_optParseOptions(int *argc, char *argv[],
-                   optStruct opt[], int allowNegNum);
-void 
-pm_optParseOptions2(int * const argc, char *argv[],
-                    const optStruct2 opt, const unsigned long flags);
-void
-pm_optParseOptions3(int * const argc_p, char *argv[], const optStruct3 opt, 
-                 const unsigned int optStructSize, const unsigned long flags);
-
-char *
-pm_arg0toprogname(const char arg0[]);
-
-/* Compatibility stuff */
-
-#ifdef NEED_STRSTR
-char *strstr ARGS((char *s1, char *s2));
 #endif
-
-#if defined(NEED_VFPRINTF1) || defined(NEED_VFPRINTF2)
-int vfprintf ARGS(( FILE* stream, char* format, va_list args ));
-#endif /*NEED_VFPRINTF*/
-
-#endif /*_PBMPLUS_H_*/

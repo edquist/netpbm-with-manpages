@@ -17,11 +17,41 @@
 ** implied warranty.
 */
 
+/* A performance note: This program reads one row at a time because
+   the whole image won't fit in memory always.  When you realize that
+   in a Netpbm xel array a one bit pixel can take 96 bits of memory,
+   it's easy to see that an ordinary fax could deplete your virtual
+   memory and even if it didn't, it might deplete your real memory and
+   iterating through the array would cause thrashing.  This program
+   iterates through the image multiple times.  
+
+   So instead, we read the image into memory one row at a time, into a
+   single row buffer.  We use Netpbm's pm_openr_seekable() facility to
+   access the file.  That facility copies the file into a temporary
+   file if it isn't seekable, so we always end up with a file that we
+   can rewind and reread multiple times.
+
+   This shouldn't cause I/O delays because the entire image ought to fit
+   in the system's I/O cache (remember that the file is a lot smaller that
+   the xel array you'd get by doing a pnm_pnmread() of it).
+
+   However, it does introduce some delay because of all the system calls 
+   required to read the file.  A future enhancement might read the entire
+   file into an xel array in some cases, and read one row at a time in 
+   others, depending on the needs of the particular use.
+
+   We do still read the entire alpha mask (if there is one) into a
+   'gray' array, rather than access it one row at a time.  
+
+   Before May 2001, we did in fact read the whole image into an xel array,
+   and we got complaints.  Before April 2000, it wasn't as big a problem
+   because xels were only 8 bits.  Now they're 32.
+*/
+   
 /* 
    BJH 20000408:  remove BIGGRAYS stuff -- it's not an option anymore.
                   MAXMAXVAL renamed to OVERALLMAXVAL.
-   BJH 20000303:  fix include statement so dependencies work out right.
-*/
+   BJH 20000303: fix include statement so dependencies work out right.  */
 
 /* GRR 19991203:  incorporated fix by Rafal Rzeczkowski <rzeczkrg@mcmaster.ca>:
  *  gray images with exactly 16 shades were being to 8-bit grayscale rather
@@ -268,7 +298,6 @@ FILE *afp;
 FILE *tfp;
 #endif
 {
-  xel **xels;	/* GRR:  a xel is always a pixel; pixel may be ulg or struct */
   xel p;	/*        (pnm.h)                  (ppm.h)  */
   int rows, cols, format;
   xelval maxval;
@@ -300,6 +329,12 @@ FILE *tfp;
   int fulldepth;
   int x, y;
   int i, j;
+  int imagepos;  
+      /* file position in input image file of start of image (i.e. after
+         the header)
+      */
+  xel *xelrow;    /* malloc'ed */
+      /* The row of the input image currently being processed */
 
   /* these variables are declared static because gcc wasn't kidding
    * about "variable XXX might be clobbered by `longjmp' or `vfork'"
@@ -315,7 +350,7 @@ FILE *tfp;
   static colorhist_vector chv;
   static colorhash_table cht;
   static int depth;
-
+  
 
   /* these guys are initialized to quiet compiler warnings: */
   maxmaxval = 255;
@@ -346,8 +381,12 @@ FILE *tfp;
     pm_error ("setjmp returns error condition (1)");
   }
 
-  xels = pnm_readpnm (ifp, &cols, &rows, &maxval, &format);
+  pnm_readpnminit (ifp, &cols, &rows, &maxval, &format);
+  imagepos = pm_tell(ifp);
+pm_message("imagepos=%d", imagepos);
   pnm_type = PNM_FORMAT_TYPE (format);
+
+  xelrow = pnm_allocrow(cols);
 
   if (verbose) {
     if (pnm_type == PBM_TYPE)    
@@ -380,25 +419,30 @@ FILE *tfp;
        possible with 8 and 16-bit */
     /* first find the possible candidate */
     alpha_trans = FALSE;
-    for (y = 0 ; y < rows && !alpha_trans ; y++)
+    pm_seek(ifp, imagepos);
+    for (y = 0 ; y < rows && !alpha_trans ; y++) {
+      pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
       for (x = 0 ; x < cols && !alpha_trans ; x++) {
         if (alpha_mask[y][x] == 0) {
           if (transparent < 0) {
             alpha_trans = TRUE;
             transparent = 2;
-            transcolor = xels[y][x];
+            transcolor = xelrow[x];
           }
         }
       }
+    }
     /* if alpha_trans is TRUE check the whole image */
-    for (y = 0 ; y < rows && alpha_trans ; y++)
+    pm_seek(ifp, imagepos);
+    for (y = 0 ; y < rows && alpha_trans ; y++) {
+      pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
       for (x = 0 ; x < cols && alpha_trans ; x++) {
         if (alpha_mask[y][x] == 0) { /* transparent one */
           if (pnm_type == PPM_TYPE) {
-            if (!PPM_EQUAL (xels[y][x], transcolor))
+              if (!PPM_EQUAL (xelrow[x], transcolor))
               alpha_trans = FALSE;
           } else {
-            if (PNM_GET1 (xels[y][x]) != PNM_GET1 (transcolor))
+            if (PNM_GET1 (xelrow[x]) != PNM_GET1 (transcolor))
               alpha_trans = FALSE;
           }
         } else /* is it fully opaque ? */
@@ -406,13 +450,14 @@ FILE *tfp;
           alpha_trans = FALSE;
         } else /* does the transparent color also exists fully opaque */
         if (pnm_type == PPM_TYPE) {
-          if (PPM_EQUAL (xels[y][x], transcolor))
+          if (PPM_EQUAL (xelrow[x], transcolor))
             alpha_trans = FALSE;
         } else {
-          if (PNM_GET1 (xels[y][x]) == PNM_GET1 (transcolor))
+          if (PNM_GET1 (xelrow[x]) == PNM_GET1 (transcolor))
             alpha_trans = FALSE;
         }
       }
+    }  
     if (alpha_trans && !force) {
       if (verbose)
         pm_message ("converting alpha mask to transparency index");
@@ -431,12 +476,15 @@ FILE *tfp;
   if (pnm_type == PPM_TYPE && !force) {
     int isgray = TRUE;
 
-    for (y = 0 ; y < rows && isgray ; y++)
+    pm_seek(ifp, imagepos);
+    for (y = 0 ; y < rows && isgray ; y++) {
+      pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
       for (x = 0 ; x < cols && isgray ; x++) {
-        p = xels[y][x];
+        p = xelrow[x];
         if (PPM_GETR (p) != PPM_GETG (p) || PPM_GETG (p) != PPM_GETB (p))
           isgray = FALSE;
       }
+    }
     if (isgray)
       pnm_type = PGM_TYPE;
   }
@@ -482,11 +530,14 @@ FILE *tfp;
           scaleval = 65535;
         }
       }
-      for (y = 0 ; y < rows ; y++)
+      pm_seek(ifp, imagepos);
+      for (y = 0 ; y < rows ; y++) {
+        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
         for (x = 0 ; x < cols ; x++) {
-          p = xels[y][x];
-          PPM_DEPTH (xels[y][x], p, maxval, scaleval);
+          p = xelrow[x];
+          PPM_DEPTH (xelrow[x], p, maxval, scaleval);
         }
+      }
       if (transparent == 2) {   /* "1" case (-transparent) handled below */
         PPM_DEPTH (transcolor, transcolor, maxval, scaleval);
       }
@@ -510,39 +561,48 @@ FILE *tfp;
 
   if (pnm_type != PBM_TYPE && maxval == 65535 && !force) {
     mayscale = TRUE;
+    pm_seek(ifp, imagepos);
     if (pnm_type == PGM_TYPE)
-      for (y = 0 ; y < rows && mayscale ; y++)
+      for (y = 0 ; y < rows && mayscale ; y++) {
+        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
         for (x = 0 ; x < cols && mayscale ; x++) {
-          p = xels[y][x];
+          p = xelrow[x];
           if ( (PNM_GET1 (p)&0xff)*0x101 != PNM_GET1 (p) )
             mayscale = FALSE;
         }
-    else /* PPM_TYPE */
-      for (y = 0 ; y < rows && mayscale ; y++)
+    } else /* PPM_TYPE */
+      for (y = 0 ; y < rows && mayscale ; y++) {
+        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
         for (x = 0 ; x < cols && mayscale ; x++) {
-          p = xels[y][x];
+          p = xelrow[x];
           if ( (PPM_GETR (p)&0xff)*0x101 != PPM_GETR (p) ||
                (PPM_GETG (p)&0xff)*0x101 != PPM_GETG (p) ||
                (PPM_GETB (p)&0xff)*0x101 != PPM_GETB (p) )
             mayscale = FALSE;
         }
+      }
     if (mayscale) {
       if (verbose)
         pm_message ("scaling to 8-bit (superfluous 16-bit data)");
       maxval = 255;
+      pm_seek(ifp, imagepos);
       if (pnm_type == PGM_TYPE) {
-        for (y = 0 ; y < rows ; y++)
+        for (y = 0 ; y < rows ; y++) {
+          pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
           for (x = 0 ; x < cols ; x++) {
-            p = xels[y][x];
-            PNM_ASSIGN1 (xels[y][x], PNM_GET1 (p)&0xff);
+            p = xelrow[x];
+            PNM_ASSIGN1 (xelrow[x], PNM_GET1 (p)&0xff);
           }
+        }
       } else { /* PPM_TYPE */
-        for (y = 0 ; y < rows ; y++)
+        for (y = 0 ; y < rows ; y++) {
+          pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
           for (x = 0 ; x < cols ; x++) {
-            p = xels[y][x];
-            PPM_ASSIGN (xels[y][x], PPM_GETR (p)&0xff,  PPM_GETG (p)&0xff,
+            p = xelrow[x];
+            PPM_ASSIGN (xelrow[x], PPM_GETR (p)&0xff,  PPM_GETG (p)&0xff,
                         PPM_GETB (p)&0xff);
           }
+        }
       }
       if (transparent > 0) {
         p = transcolor;
@@ -587,17 +647,22 @@ FILE *tfp;
   if (!alpha && pnm_type == PGM_TYPE && !force) {
     if (maxval == 255) {
       mayscale = TRUE;
-      for (y = 0 ; y < rows && mayscale ; y++)
+      pm_seek(ifp, imagepos);
+      for (y = 0 ; y < rows && mayscale ; y++) {
+        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
         for (x = 0 ; x < cols && mayscale ; x++) {
-          if ((PNM_GET1 (xels[y][x]) & 0xf) * 0x11 != PNM_GET1 (xels[y][x]))
+          if ((PNM_GET1 (xelrow[x]) & 0xf) * 0x11 != PNM_GET1 (xelrow[x]))
             mayscale = FALSE;
         }
+      }
+      pm_seek(ifp, imagepos);
       if (mayscale) {
-        for (y = 0 ; y < rows ; y++)
+        for (y = 0 ; y < rows ; y++) {
+          pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
           for (x = 0 ; x < cols ; x++) {
-            PNM_ASSIGN1 (xels[y][x], PNM_GET1 (xels[y][x])&0xf);
+            PNM_ASSIGN1 (xelrow[x], PNM_GET1 (xelrow[x])&0xf);
           }
-
+        }
         if (transparent > 0) {
           PNM_ASSIGN1 (transcolor, PNM_GET1 (transcolor)&0xf);
         }
@@ -611,16 +676,22 @@ FILE *tfp;
 
     if (maxval == 15) {
       mayscale = TRUE;
-      for (y = 0 ; y < rows && mayscale ; y++)
+      pm_seek(ifp, imagepos);
+      for (y = 0 ; y < rows && mayscale ; y++) {
+        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
         for (x = 0 ; x < cols && mayscale ; x++) {
-          if ((PNM_GET1 (xels[y][x])&3) * 5 != PNM_GET1 (xels[y][x]))
+          if ((PNM_GET1 (xelrow[x])&3) * 5 != PNM_GET1 (xelrow[x]))
             mayscale = FALSE;
         }
+      }
+      pm_seek(ifp, imagepos);
       if (mayscale) {
-        for (y = 0 ; y < rows ; y++)
+        for (y = 0 ; y < rows ; y++) {
+          pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
           for (x = 0 ; x < cols ; x++) {
-            PNM_ASSIGN1 (xels[y][x], PNM_GET1 (xels[y][x]) & 3);
+            PNM_ASSIGN1 (xelrow[x], PNM_GET1 (xelrow[x]) & 3);
           }
+        }
         if (transparent > 0) {
           PNM_ASSIGN1 (transcolor, PNM_GET1 (transcolor) & 3);
         }
@@ -633,16 +704,22 @@ FILE *tfp;
 
     if (maxval == 3) {
       mayscale = TRUE;
-      for (y = 0 ; y < rows && mayscale ; y++)
+      pm_seek(ifp, imagepos);
+      for (y = 0 ; y < rows && mayscale ; y++) {
+        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
         for (x = 0 ; x < cols && mayscale ; x++) {
-          if ((PNM_GET1 (xels[y][x])&1) * 3 != PNM_GET1 (xels[y][x]))
+          if ((PNM_GET1 (xelrow[x])&1) * 3 != PNM_GET1 (xelrow[x]))
             mayscale = FALSE;
         }
+      }
       if (mayscale) {
-        for (y = 0 ; y < rows ; y++)
+        pm_seek(ifp, imagepos);
+        for (y = 0 ; y < rows ; y++) {
+          pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
           for (x = 0 ; x < cols ; x++) {
-            PNM_ASSIGN1 (xels[y][x], PNM_GET1 (xels[y][x])&1);
+            PNM_ASSIGN1 (xelrow[x], PNM_GET1 (xelrow[x])&1);
           }
+        }
         if (transparent > 0) {
           PNM_ASSIGN1 (transcolor, PNM_GET1 (transcolor) & 1);
         }
@@ -673,15 +750,23 @@ FILE *tfp;
     /* for the palette check, we have to copy the grayscale values to the RGB
         channels if we want to apply ppm-functions to grayscale images */
     if (pnm_type == PGM_TYPE) {
-      for (y = 0 ; y < rows ; y++)
+      pm_seek(ifp, imagepos);
+      for (y = 0 ; y < rows ; y++) {
+        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
         for (x = 0 ; x < cols ; x++) {
-          value = PNM_GET1 (xels[y][x]);
-          PPM_ASSIGN (xels[y][x], value, value, value);
+          value = PNM_GET1 (xelrow[x]);
+          PPM_ASSIGN (xelrow[x], value, value, value);
         }
+      }
     }
-    chv = ppm_computecolorhist (xels, cols, rows, MAXCOLORS, &colors);
+    pm_seek(ifp, imagepos);
+    chv = ppm_computecolorhist2 (ifp, cols, rows, maxval, format, 
+                                 MAXCOLORS, &colors);
     if (verbose) {
-      pm_message ("%d colors found", colors);
+      if (chv)
+          pm_message ("%d colors found", colors);
+      else
+          pm_message ("More than %d colors found", MAXCOLORS);
     }
     /* RR:  note that if colors == 16, maxval == 15 (i.e., range == 0-15) */
     if ((chv == (colorhist_vector) NULL) ||    /* GRR:      v-- was `=' here */
@@ -712,9 +797,11 @@ FILE *tfp;
           alphas_of_color_cnt[i] = 0;
         }
         num_alphas_of_color = colors + 1;
+        pm_seek(ifp, imagepos);
         for (y = 0 ; y < rows ; y++) {
+          pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
           for (x = 0 ; x < cols ; x++) {
-            color = ppm_lookupcolor (cht, &xels[y][x]);
+            color = ppm_lookupcolor (cht, &xelrow[x]);
             for (i = 0 ; i < alphas_of_color_cnt[color] ; i++) {
               if (alpha_mask[y][x] == alphas_of_color[color][i])
                 break;
@@ -788,11 +875,14 @@ FILE *tfp;
         PPM_DEPTH (chv[i].color, p, maxval, 255);
       }
       /* ...also image pixels so they still match the palette [inefficient!] */
-      for (y = 0 ; y < rows ; y++)
+      pm_seek(ifp, imagepos);
+      for (y = 0 ; y < rows ; y++) {
+        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
         for (x = 0 ; x < cols ; x++) {
-          p = xels[y][x];
-          PPM_DEPTH (xels[y][x], p, maxval, 255);
+          p = xelrow[x];
+          PPM_DEPTH (xelrow[x], p, maxval, 255);
         }
+      }
       maxval = 255;  /* necessary for transparent case, at least */
     }
 #endif
@@ -1104,10 +1194,12 @@ FILE *tfp;
   }
 
   for (pass = 0 ; pass < png_set_interlace_handling (png_ptr) ; pass++) {
+    pm_seek(ifp, imagepos);
     for (y = 0 ; y < rows ; y++) {
+      pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
       pp = line;
       for (x = 0 ; x < cols ; x++) {
-        p = xels[y][x];
+        p = xelrow[x];
         if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
             info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA) {
           if (depth == 16)
@@ -1176,6 +1268,7 @@ FILE *tfp;
 
   for (i = 0 ; i < num_alphas_of_color ; i++)
     free(alphas_of_color[i]);
+  pnm_freerow(xelrow);
 }
 
 #ifdef __STDC__
@@ -1360,12 +1453,17 @@ char *argv[];
     argn++;
   }
 
-  if (argn != argc) {
-    ifp = pm_openr (argv[argn]);
-    ++argn;
-  } else {
-    ifp = stdin;
+  { 
+      char *input_file;
+      if (argn == argc)
+          input_file = "-";
+      else {
+          input_file = argv[argn];
+          argn++;
+      }
+      ifp = pm_openr_seekable(input_file);
   }
+
   if (argn != argc)
     pm_usage (usage);
 

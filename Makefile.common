@@ -83,37 +83,39 @@ endif
 
 # We build the symbolic links to header files in the current directory
 # just so the compile commands don't have to be littered with -I's.
-pbmplus.h: $(SRCDIR)/pbmplus.h
-	ln -s $< $@
 version.h: $(SRCDIR)/version.h
-	ln -s $< $@
+	$(SYMLINK) $< $@
+pm_config.h: $(SRCDIR)/pm_config.h
+	$(SYMLINK) $< $@
+pm.h: $(SRCDIR)/pbm/pm.h
+	$(SYMLINK) $< $@
 pbm.h: $(SRCDIR)/pbm/pbm.h
-	ln -s $< $@
+	$(SYMLINK) $< $@
 libpbm.h: $(SRCDIR)/pbm/libpbm.h
-	ln -s $< $@
+	$(SYMLINK) $< $@
 pbmfont.h: $(SRCDIR)/pbm/pbmfont.h
-	ln -s $< $@
+	$(SYMLINK) $< $@
 pgm.h: $(SRCDIR)/pgm/pgm.h
-	ln -s $< $@
+	$(SYMLINK) $< $@
 libpgm.h: $(SRCDIR)/pgm/libpgm.h
-	ln -s $< $@
+	$(SYMLINK) $< $@
 ppm.h: $(SRCDIR)/ppm/ppm.h
-	ln -s $< $@
+	$(SYMLINK) $< $@
 libppm.h: $(SRCDIR)/ppm/libppm.h
-	ln -s $< $@
+	$(SYMLINK) $< $@
 ppmcmap.h: $(SRCDIR)/ppm/ppmcmap.h
-	ln -s $< $@
+	$(SYMLINK) $< $@
 pnm.h: $(SRCDIR)/pnm/pnm.h
-	ln -s $< $@
+	$(SYMLINK) $< $@
 libpnm.h: $(SRCDIR)/pnm/libpnm.h
-	ln -s $< $@
+	$(SYMLINK) $< $@
 
 $(BUILDDIR)/Makefile.config: $(BUILDDIR)/Makefile.config.in
 	$(MAKE) -C $(BUILDDIR) Makefile.config
 
 # Rule to make C source from lex source.
 %.c:%.l
-	$(LEX) -o$@ $<
+	$(LEX) -t $< >$@
 
 # Rule for objects.
 $(OBJECTS): %.o: $(SRCSUBDIR)/%.c $(HEADERLINKS)
@@ -162,25 +164,34 @@ SONAME = lib$(LIBROOT).so.$(MAJ)
 # The libxxx.so link is needed to link the executables.
 lib$(LIBROOT).so: $(SONAME)
 	rm -f $@
-	ln -s $< $@
+	$(SYMLINK) $< $@
 # The $(SONAME) link is only needed to test the programs without
 # installing the libraries (in that case, you also need to direct the 
 # dynamic linker to the source directories, e.g. set LD_LIBRARY_PATH).
 $(SONAME): lib$(LIBROOT).so.$(MAJ).$(MIN)
 	rm -f $@
-	ln -s $< $@
+	$(SYMLINK) $< $@
 lib$(LIBROOT).so.$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) \
                                 $(LIBOPT)
 	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
           `$(LIBOPT) $(LIBLIBS)` -lc $(CDEBUG)
 
-# Static library.  Unused by default, but with a small change to make files...
+# Static library. 
 lib$(LIBROOT).a: $(LIBOBJECTS) $(LIBOBJECTS_X)
 	-rm -f $@
 	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
 ifneq ($(RANLIB)x,x)
 	-$(RANLIB) $@
 endif
+
+# Windows DLL (.so libraries, above, are inapplicable to Windows)
+lib$(LIBROOT).dll: $(LIBOBJECTS) $(LIBOBJECTS_X) $(LIBLIBS) $(LIBOPT)
+	dlltool -z lib$(LIBROOT).def --export-all-symbols \
+            $(LIBOBJECTS) $(LIBOBJECTS_X)
+	$(LD) $(LDSHLIB) -Wl,-soname,lib$(LIBROOT).dll \
+            -Wl,--out-implib,lib$(LIBROOT).dll.a -o $@ lib$(LIBROOT).def \
+            $(LIBOBJECTS) $(LIBOBJECTS_X) `$(LIBOPT) $(LIBLIBS)` -lc $(CDEBUG)
+
 
 # INSTALLING
 
@@ -208,7 +219,7 @@ ifneq ($(MERGENAME)x,x)
             $(MERGENAME) $(INSTALLBINARIES)
 	cd $(INSTALLBINARIES) ; \
 	   for i in $(MERGEBINARIES) $(MERGE_ALIASES) ; \
-             do ln -s $(MERGENAME)$(EXE) $$i ; \
+             do $(SYMLINK) $(MERGENAME)$(EXE) $$i ; \
              done
 endif
 ifneq ($(NOMERGEBINARIES)x,x)
@@ -282,17 +293,32 @@ install.staticlib: lib$(LIBROOT).a
 	$(INSTALL) -c -m $(INSTALL_PERM_LIBS) $< $(INSTALLLIBS)/$<
 
 .PHONY: install.lib.common
-# install a shared library
+ifeq ($(NETPBMLIBSUFFIX),so)
+# install a Unix-style shared library
 install.lib.common: lib$(LIBROOT).so.$(MAJ).$(MIN) 
 	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so.$(MAJ).*
 	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
-	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).so; ln -s $< lib$(LIBROOT).so
-	cd $(INSTALLLIBS) ; rm -f $(SONAME); ln -s $< $(SONAME)
+	cd $(INSTALLLIBS) ; \
+          rm -f lib$(LIBROOT).so; $(SYMLINK) $< lib$(LIBROOT).so
+	cd $(INSTALLLIBS) ; rm -f $(SONAME); $(SYMLINK) $< $(SONAME)
+endif
+ifeq ($(NETPBMLIBSUFFIX),dll)
+#install a Windows DLL shared library
+install.lib.common: lib$(LIBROOT).dll
+	cd $(INSTALLLIBS) ; rm -f lib$(LIBROOT).dll
+	$(INSTALL) -c -m $(INSTALL_PERM_LIBD) $< $(INSTALLLIBS)
+endif
 
 .PHONY: clean.common
+ifneq ($(EXE)x,x)
+EXEPATTERN = *$(EXE)
+else
+EXEPATTERN = 
+endif
 clean.common:
-	-rm -f *.o *.o2 *.a *.so* *.cat *~ core *.core *.i *.s merge.h \
-          compile.h \
+	-rm -f *.o *.o2 *.a *.so *.so.* *.dll *.cat *~ *.i *.s $(EXEPATTERN) \
+	  merge.h compile.h *.def *.lnk \
+	  core *.core \
           $(BINARIES) $(MERGENAME) $(HEADERLINKS)
 
 .PHONY: dep

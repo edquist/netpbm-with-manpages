@@ -60,7 +60,7 @@ main(argc, argv)
     int argn;
     char *usage = "[-verbatim|-rle] [-imagename <name>] [pnmfile]";
     int cols, rows, format;
-    xelval maxval;
+    xelval maxval, newmaxval;
     char *imagename = "no name";
     int bpc, dimensions, channels;
     long *table = NULL;
@@ -95,34 +95,36 @@ main(argc, argv)
     if( argn != argc )
         pm_usage(usage);
 
-    pnm_pbmmaxval = PNM_MAXMAXVAL;  /* use larger value for better results */
     pnm_readpnminit(ifp, &cols, &rows, &maxval, &format);
     pnmrow = pnm_allocrow(cols);
 
     switch( PNM_FORMAT_TYPE(format) ) {
         case PBM_TYPE:
+            newmaxval = PGM_MAXMAXVAL;
             pm_message("promoting PBM to PGM");
         case PGM_TYPE:
+            newmaxval = maxval;
             dimensions = 2; channels = 1;
             break;
         case PPM_TYPE:
+            newmaxval = maxval;
             dimensions = 3; channels = 3;
             break;
         default:
             pm_error("can\'t happen");
     }
-    if( maxval <= MAXVAL_BYTE )
+    if( newmaxval <= MAXVAL_BYTE )
         bpc = 1;
-    else if( maxval <= MAXVAL_WORD )
+    else if( newmaxval <= MAXVAL_WORD )
         bpc = 2;
     else
         pm_error("maxval too large - try using \"pnmdepth %d\"", MAXVAL_WORD);
 
-    table = build_channels(ifp, cols, rows, maxval, format, bpc, channels);
+    table = build_channels(ifp, cols, rows, newmaxval, format, bpc, channels);
     pnm_freerow(pnmrow);
     pm_close(ifp);
 
-    write_header(cols, rows, maxval, bpc, dimensions, channels, imagename);
+    write_header(cols, rows, newmaxval, bpc, dimensions, channels, imagename);
     if( table )
         write_table(table, rows * channels);
     if( bpc == 1 )

@@ -7,11 +7,27 @@ wish to write new Netpbm programs.  The guidelines ensure:
 
   C) You don't miss an important details of the Netpbm formats.
 
-  D) Your program is immune to small changes in the Nepbm formats.
+  D) Your program is immune to small changes in the Netpbm formats.
 
-The easiest way to write your own facility, is to take an existing
-one, similar to the one you want to write, and to modify it. This
-saves a lot of time, and ensures conformity with these rules.
+We don't include any basic coding style in these guidelines.  Where you
+put your braces is a matter of personal style and other people working
+with your code will just have to live with it.
+
+However, no Netpbm source code may contain tab characters.  If you
+generate such a file, the Netpbm maintainer will convert it to spaces
+and possibly change all your indenting at the same time.  Tabs are not
+appropriate for code that multiple people must edit because they don't
+necessarily look the same in every editing environment.  Spaces, on
+the other hand, look the same for everyone.  Modern editors let you
+compose code just as easily with spaces as with tabs.
+
+The easiest way to write your own Netpbm program is to take an
+existing one, similar to the one you want to write, and to modify
+it.  This saves a lot of time, and ensures conformity with these rules.
+But pick a recent one (check the file modification date and the
+HISTORY file), because many things you see in old programs are
+grandfathered in.  Pamtopnm is good example of a thoroughly modern
+Netpbm program.  Pnmcut is another good one.
 
 The Netpbm maintainer accepts programs that do not meet these guidelines,
 so don't feel you need to hold back a contribution because you wrote it
@@ -25,46 +41,79 @@ before you read these.
   don't depend very much on these; use the library functions instead to
   read and write the image files.
 
-* Your new program must belong to one of the four Netpbm formats,
-  i.e. pbm, pgm, ppm or pnm. They are defined as follows:
+* Your new program must belong to one of the four Netpbm classes,
+  which are loosely based on the Netpbm formats.  They are defined as
+  follows:
 
-  pbm: Bitmaps only, i.e. a pixel is either black or white.
+  pbm: These programs take PBM (bitmap - pixels are black or white)
+       files as input or output or both.  They never have PGM or PPM 
+       primary input or output.  They use the libpbm Netpbm
+       library.  They have "pbm" in their names.
 
-  pgm: Gray scales, i.e. a pixel can have any value between black
-       and white, but no colours.
+  pgm: These programs take PBM or PGM (grayscale) files as input, or
+       produce PGM files as output, or both.  They treat PBM input
+       as if it were the equivalent PGM input.  They never produce PBM
+       primary output and never have PPM primary input or output.
+       They use the libpbm and libpgm Netpbm libraries.  They have
+       "pgm" in their names.
 
-  ppm: Colour images. Note that Netpbm does not support the use of
-       look up tables.
+  ppm: These programs take PBM or PGM or PPM (color) files as input,
+       or produce PPM files as output, or both.  They treat PBM and
+       PGM input as if it were the equivalent PPM input.  They never
+       produce PBM or PGM primary output.  They use the libpbm,
+       libpgm, and libppm Netpbm libraries.  They have "ppm" in their
+       names.
 
-  pnm: A facility able to create or read more than one of the formats
-       above. Note that all pgm programs can automatically read pbm
-       images, and that all ppm programs can automatically read both
-       pbm and pgm files. A pnm utility does more than this, its action
-       depends on the type of the input file. E.g. the pnmtotiff utility
-       creates a bitmap TIFF file when it reads a pbm file on its input,
-       a gray scale TIFF files when it reads a pgm file on its input, etc.
-       ppmtogif on the other hand treats a pbm file on its input exactly
-       as if it were a ppm file with only the colours black and white.
+  pnm: These are the most general programs.  They handle all four
+       Netpbm formats (PBM, PGM, PPM, and PAM).  They use all Netpbm
+       formats as input or output or both.  They recognize the
+       difference between PBM, PGM, and PPM input, so a PBM input
+       might produce a different result than the equivalent PGM input.
+       These programs use the libpbm, libpgm, libppm, and libpnm
+       Netpbm libraries.  They have "pnm" or "pam" in their names.
 
   Decide which one of these formats your program belongs to.
 
-* If you want to use global variables or global functions in your program,
-  make them static, so that they won't cause problems to other programs
-  when you compile a merged binary (see the Makefile).
+* Declare all your symbols except 'main' as static so that they won't
+  cause problems to other programs when you do a "merge build" of 
+  Netpbm.
 
-* Declare main as: int main(argc, argv), not void! Some systems won't
+* Declare main() with return type 'int', not 'main'.  Some systems won't
   compile void main().
 
 * Always start the code in main() with a call to p?m_init().
 
-* Use pm_error() and pm_message() for error messages and other messages.
+* Use shhopt for option processing.  i.e. call pm_optParseOptions3().
+  This is really easy if you just copy the parse_command_line() function
+  and struct cmdline_info declaration from pnmcut.c and adapt it to 
+  your program. 
 
-* Don't forget to write a proper manual page!
+  When you do this, you get a command line syntax consistent with all the
+  other Netpbm programs, you save coding time and debugging time, and it
+  is trivial to add options later on.
+
+  Do not use shhopt's short option alternative unless you need to be
+  compatible with another program that has short options.  Short
+  options are traditional one-character Unix options, which can be
+  stacked up like "foo -cderx myfile", and they are far too unfriendly
+  to be accepted by the Netpbm philosophy.  Note that long options in
+  shhopt can always be abbreviated to the shortest unique prefix, even
+  one character.
+
+  In messages and examples in documentation, always refer to an option
+  by its full name, not the abbreviation you usually use.  E.g. if you have
+  a "-width" option which can be abbreviated "-w", don't use -w in 
+  documentation.  -width is far clearer.
+  
+* Use pm_error() and pm_message() for error messages and other messages.
+  Note that the universal -quiet option (processed by p?m_init()) causes
+  messages issued via pm_message() to be suppressed.  And that's what
+  Netpbm's architecture requires.
 
 * Properly use maxvals.  As explained in the format specifications, every
   sample value in an image must be interpreted relative to the image's
   maxval.  For example, a pixel with value 24 in an image with maxval 24
-  is the same brightness as a pixelwith value 255 in an image with a
+  is the same brightness as a pixel with value 255 in an image with a
   maxval of 255.
 
   255 is a popular maxval (use the PPM_MAXMAXVAL etc. macros) because it
@@ -87,8 +136,30 @@ before you read these.
   Input and Output for images.  This is because Netpbm users commonly
   use pipes.
 
-* Contrary to what you see in the old programs you may use as an
-  example, you may use just ANSI C and POSIX C library functions.  All
-  modern Netpbm users use those.  Look at the HISTORY file and find a
-  recent addition to Netpbm to use as an example.
+* Don't forget to write a proper manual page!
+
+Here are some things you will see in old Netpbm programs, but they are
+obsolete and you shouldn't propagate them into a new program:
+
+* Tolerating non-standard C libraries.  You may assume all users have
+  ANSI and POSIX compliant C libraries.  E.g. use strrchr() and forget
+  about rindex().
+
+* pm_keymatch() for option processing.  Use shhopt instead, as described
+  above.
+
+* pm_optParseOptions() and pm_optParseOptions2().  These are obsoleted
+  by pm_optParseOptions3(), which is easier to use and more powerful.
+
+* K&R C function declarations.  Always use ANSI function declarations
+  exclusively (e.g. use 
+
+      void foo(int arg1){} 
+
+  instead of 
+
+       void foo(arg1)
+           int arg1;
+           {}
+
 

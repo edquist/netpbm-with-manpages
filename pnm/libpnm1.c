@@ -39,10 +39,6 @@ pnm_nextimage(FILE *file, int * const eofP) {
 
 
 
-xelval pnm_pbmmaxval = 1;
-
-
-
 void
 pnm_readpnminit( file, colsP, rowsP, maxvalP, formatP )
     FILE* file;
@@ -68,7 +64,7 @@ pnm_readpnminit( file, colsP, rowsP, maxvalP, formatP )
 
 	case PBM_TYPE:
 	pbm_readpbminitrest( file, colsP, rowsP );
-	*maxvalP = pnm_pbmmaxval;
+	*maxvalP = 1;
 	break;
 
 	default:
@@ -113,7 +109,7 @@ pnm_readpnmrow( file, xelrow, cols, maxval, format )
 	bitrow = pbm_allocrow( cols );
 	pbm_readpbmrow( file, bitrow, cols, format );
 	for ( col = 0, xP = xelrow, bP = bitrow; col < cols; ++col, ++xP, ++bP )
-	    PNM_ASSIGN1( *xP, *bP == PBM_BLACK ? 0: pnm_pbmmaxval );
+	    PNM_ASSIGN1( *xP, *bP == PBM_BLACK ? 0: maxval );
 	pbm_freerow( bitrow );
 	break;
 

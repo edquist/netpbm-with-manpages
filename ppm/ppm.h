@@ -92,12 +92,6 @@ ppm_nextimage(FILE *file, int * const eofP);
 pixel ppm_parsecolor ARGS(( char* colorname, pixval maxval ));
 char* ppm_colorname ARGS(( pixel* colorP, pixval maxval, int hexok ));
 
-extern pixval ppm_pbmmaxval;
-/* This is the maxval used when a PPM program reads a PBM file.  Normally
-** it is 1; however, for some programs, a larger value gives better results
-*/
-
-
 /* Color scaling macro -- to make writing ppmtowhatever easier. */
 
 #define PPM_DEPTH(newp,p,oldmaxval,newmaxval) \

@@ -302,7 +302,7 @@ time(&diskStartTime);
       }
       *commandPtr = '\0';
 
-      if ( (ifp = popen(command, "r")) == NULL ) {
+      if ( (ifp = popen(command, "rb")) == NULL ) {
         fprintf(stderr, "ERROR:  Couldn't execute input conversion command:\n");
         fprintf(stderr, "\t%s\n", command);
         fprintf(stderr, "errno = %d\n", errno);
@@ -550,7 +550,7 @@ ReadIOConvert(fileName)
     }
     *commandPtr = '\0';
 
-    if ( (ifp = popen(command, "r")) == NULL ) {
+    if ( (ifp = popen(command, "rb")) == NULL ) {
 	fprintf(stderr, "ERROR:  Couldn't execute input conversion command:\n");
 	fprintf(stderr, "\t%s\n", command);
 	fprintf(stderr, "errno = %d\n", errno);

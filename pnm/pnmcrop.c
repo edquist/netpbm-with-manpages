@@ -110,71 +110,6 @@ parse_command_line(int argc, char ** argv,
 
 
 
-static void
-make_seekable_file(FILE *input_file, FILE **seekable_file_p) {
-/*----------------------------------------------------------------------------
-   We need to return an open file which is seekable -- I.e. we can
-   rewind it.  If the input file is seekable, then we can just pass it
-   back.  Otherwise, we must create a temporary regular file and copy
-   the input file to it, then close the input file and return the
-   handle of the temporary file.  We use a file that the operating
-   system recognizes as temporary, so it picks the filename and
-   deletes the file when we close it.
------------------------------------------------------------------------------*/
-    int stat_rc;
-    int seekable;  /* logical: file is seekable */
-    struct stat statbuf;
-
-    /* I would use fseek() to determine if the file is seekable and 
-       be a little more general than checking the type of file, but I
-       don't have reliable information on how to do that.  I have seen
-       streams be partially seekable -- you can, for example seek to
-       0 if the file is positioned at 0 but you can't actually back up
-       to 0.  I have seen documentation that says the errno for an
-       unseekable stream is EBADF and in practice seen ESPIPE.
-
-       On the other hand, regular files are always seekable and even if
-       some other file is, it doesn't hurt much to assume it isn't.
-    */
-
-    stat_rc = fstat(fileno(input_file), &statbuf);
-    if (stat_rc == 0 && S_ISREG(statbuf.st_mode))
-        seekable = TRUE;
-    else 
-        seekable = FALSE;
-
-    if (seekable) {
-        *seekable_file_p = input_file;
-    } else {
-        *seekable_file_p = tmpfile();
-
-        /* Copy the input into the temporary seekable file */
-        while (!feof(input_file) && !ferror(input_file) 
-               && !ferror(*seekable_file_p)) {
-            char buffer[4096];
-            int bytes_read;
-            bytes_read = fread(buffer, 1, sizeof(buffer), input_file);
-            fwrite(buffer, 1, bytes_read, *seekable_file_p);
-        }
-        if (ferror(input_file))
-            pm_error("Error reading input file into temporary file.  "
-                     "Errno = %s (%d)", strerror(errno), errno);
-        if (ferror(*seekable_file_p))
-            pm_error("Error writing input into temporary file.  "
-                     "Errno = %s (%d)", strerror(errno), errno);
-        pm_close(input_file);
-        {
-            int seek_rc;
-            seek_rc = fseek(*seekable_file_p, 0, SEEK_SET);
-            if (seek_rc != 0)
-                pm_error("fseek() failed to rewind temporary file.  "
-                         "Errno = %s (%d)", strerror(errno), errno);
-        }
-    }
-}
-
-
-
 static xel
 background_3_corners(FILE * image_file, const int rows, const int cols,
                      const pixval maxval, const int format) {
@@ -387,12 +322,11 @@ report_cropping_parameters(const int left, const int right,
 int
 main(int argc, char *argv[]) {
 
-    FILE* ifp;   /* The program's input file */
-    FILE* image_file;
-        /* A seekable image file containing our input image.  It may be
-           the same as 'ifp', but if 'ifp' is not seekable, is another
-           file containing the same data.
-           */
+    FILE* ifp;   
+        /* The program's input file.  Could be a seekable copy of it
+           in a temporary file.
+        */
+
     xelval maxval;
     int format;
     int rows, cols;   /* dimensions of input image */
@@ -406,11 +340,9 @@ main(int argc, char *argv[]) {
 
     parse_command_line(argc, argv, &cmdline);
 
-    ifp = pm_openr(cmdline.input_filespec);
+    ifp = pm_openr_seekable(cmdline.input_filespec);
 
-    make_seekable_file(ifp, &image_file);
-
-    find_borders(image_file, cmdline.background, cmdline.verbose, 
+    find_borders(ifp, cmdline.background, cmdline.verbose, 
                  &left_border, &right_border, &top_border, &bottom_border);
 
     if (right_border == -1) {
@@ -418,13 +350,13 @@ main(int argc, char *argv[]) {
                  "there is nothing to crop.");
     }
 
-    seek_rc = fseek(image_file, 0, SEEK_SET);
+    seek_rc = fseek(ifp, 0, SEEK_SET);
     if (seek_rc != 0) 
         pm_error("fseek() failed to reset the image file to the beginning "
                  "after examining it for borders.  Errno = %s (%d)",
                  strerror(errno), errno);
     
-    pnm_readpnminit(image_file, &cols, &rows, &maxval, &format);
+    pnm_readpnminit(ifp, &cols, &rows, &maxval, &format);
     
     if (cmdline.left) left = left_border;
     else left = 0;
@@ -450,7 +382,7 @@ main(int argc, char *argv[]) {
         newrows = bottom - top + 1;
         pnm_writepnminit(stdout, newcols, newrows, maxval, format, 0);
         for (row = 0; row < rows; row++) {
-            pnm_readpnmrow(image_file, xelrow, cols, maxval, format);
+            pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
             if (row >= top && row <= bottom)
                 pnm_writepnmrow(stdout, &(xelrow[left]), newcols, 
                                 maxval, format, 0);
@@ -459,7 +391,7 @@ main(int argc, char *argv[]) {
     }
 
     pm_close(stdout);
-    pm_close(image_file);
+    pm_close(ifp);
 
     exit(0);
     }

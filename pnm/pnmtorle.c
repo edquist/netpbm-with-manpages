@@ -236,14 +236,10 @@ char **argv;
       }
    else {
       strcpy(filename, pnmname);
-      if (!(fp = fopen(filename, "rb"))) {
-         fprintf(stderr, "%s: Cannot open %s for reading.\n",
-		 hdr.cmd, filename);
-         exit(-1);
-         }
+      fp = pm_openr(filename);
       }
 
-   hdr.rle_file = rle_open_f( hdr.cmd, outname, "w" );
+   hdr.rle_file = rle_open_f( hdr.cmd, outname, "wb" );
    while ( (c = getc( fp )) != EOF ) {
       ungetc( c, fp );
 /*

@@ -32,7 +32,7 @@
 #ifndef _BITIO_H_
 #define _BITIO_H_
 
-#include "pbmplus.h"
+#include "pm.h"
 
 typedef struct bitstream	*BITSTREAM;
 

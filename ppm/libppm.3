@@ -536,6 +536,22 @@ but only if it is less than or equal to
 .BR colorhash_table s
 are color histograms, but that's all it generates).
 
+.B colorhash_table ppm_computecolorhash2( FILE * const ifp,
+.B const int cols, const int rows, const pixval maxval, const int format,
+.B const int maxcolors, int* const colorsP )
+
+This is the same as
+.B ppm_computecolorhash()
+except that instead of feeding it an array of pixels in storage, you give
+it an open file stream and it reads the image from the file.  The file must
+be positioned after the header, at the raster.  Upon return, the file is 
+still open, but its position is undefined.
+
+.B maxval
+and 
+.B format
+are the values for the image (i.e. information from the file's header).
+
 .B colorhist_vector ppm_computecolorhist( pixel ** const pixels, 
 .B const int cols, const int rows, const int maxcolors, int * const colorsP )
 

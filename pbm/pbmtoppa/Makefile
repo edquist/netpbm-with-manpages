@@ -19,7 +19,7 @@ pbmtoppa: pbmtoppa.o ppa.o pbm.o cutswath.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o pbmtoppa pbmtoppa.o ppa.o pbm.o cutswath.o \
 	  `$(LIBOPT) $(NETPBMLIBS)`
 
-HEADERLINKS = pbmplus.h pbm.h
+HEADERLINKS = pm_config.h pm.h pbm.h
 
 %.o: %.c $(HEADERLINKS)
 	$(CC) $(CFLAGS) $(INCLUDE) -c $< -o $@

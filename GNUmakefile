@@ -47,6 +47,9 @@ merge install-merge:
 	@echo "introduced in 3.77.  Your version does not have CURDIR."
 	@echo
 	@echo "You can get a current GNU Make via http://www.gnu.org/software"
+	@echo 
+	@echo "If upgrading is impossible, try modifying GNUMakefile and "
+	@echo "Makefile.common to replace \$(CURDIR) with \$(shell /bin/pwd) "
 else
 
 

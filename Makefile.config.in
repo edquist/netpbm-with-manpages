@@ -67,6 +67,11 @@ STRIPFLAG = -s
 # If you don't want to strip the binaries, just leave it null:
 #STRIPFLAG = 
 
+SYMLINK = ln -s
+# At least some Windows environments don't have any concept of symbolic
+# links, but direct copies are usually a passable alternative.
+#SYMLINK = cp
+
 # Normally the man pages are installed using "install".  But via this
 # variable, you can use something else, for example a script that
 # calls compress or pack.  Mantocat, included with Netpbm, is used on
@@ -78,9 +83,11 @@ MANCP =	$(INSTALL) -m $(INSTALL_PERM_MAN)
 
 AR = ar
 RANLIB = ranlib
-# We don't know that 'lex' won't work also, but we know that at least on
-# Unixware, it doesn't.  2001.04.30.
 LEX = flex
+# Solaris:
+# LEX = flex -e
+# Or just skip parts that need Lex:
+# LEX =
 
 # C compiler options 
 
@@ -92,6 +99,11 @@ CFLAGS = -pedantic -O3 -Wall -Wno-uninitialized
 # On DEC Tru64 4.0F (at least), you need -DLONG_32 for ppmtompeg.
 #Tru64:
 #CFLAGS = -O2 -std1 -DLONG_32
+#AIX:
+#CFLAGS= -O3 -D_ALL_SOURCE
+#HP-UX:
+#CFLAGS= -O3 -fPIC
+
 
 # EXE is a suffix that the linker puts on any executable it generates.
 # In cygwin, this is .exe and most programs deal with its existence without
@@ -108,7 +120,15 @@ LDFLAGS =
 # run standalone:
 #LDFLAGS = -noshare
 #Tru64:
-#LDFLAGS = -call_shared
+# Russ Allberry says on 2001.06.09 that -oldstyle_liblookup may be necessary
+# to keep from finding an ancient system libjpeg.so that isn't compatible with
+# NetPBM.
+#LDFLAGS = -call_shared -oldstyle_liblookup
+#AIX:
+#LDFLAGS=-L /usr/pubsw/lib
+#HP-UX:
+#LDFLAGS = -Wl,+b,/usr/pubsw/lib
+
 # Many systems, including SunOS and Solaris, and NetBSD, need options to 
 # tell where Netpbm libraries will be at runtime.  Even if you don't need
 # it, you may prefer to use it than to set up environment variables or 
@@ -138,9 +158,19 @@ LDSHLIB = -shared -Wl,-soname,$(SONAME)
 #Tru64:
 #LDSHLIB = -shared -expect_unresolved "*"
 
-# On older systems, you have to make shared libraries out of position 
-# independent code, so you need -fpic or fPIC here.  (The rule is: if 
-# -fpic works, use it.  If it bombs, go to fPIC).
+# On older systems, you have to make shared libraries out of position
+# independent code, so you need -fpic or fPIC here.  (The rule is: if
+# -fpic works, use it.  If it bombs, go to fPIC).  On newer systems,
+# it isn't necessary, but can save real memory at the expense of
+# execution speed.  Without position independent code, the library
+# loader may have to patch addresses into the executable text.  On an
+# older system, this would cause a program crash because the loader
+# would be writing into read-only shared memory.  But on newer
+# systems, the system silently creates a private mapping of the page
+# or segment being modified (the "copy on write" phenomenon).  So it
+# needs its own private real page frame.  In one experiment, A second
+# copy of Pbmtext used 16K less real memory when built with -fpic than
+# when built without.  2001.06.02.
 
 CFLAGS_SHLIB = 
 # Solaris or SunOS with gcc, and NetBSD:

@@ -17,6 +17,6 @@ libfiasco_codec.a: $(OBJECTS)
 .PHONY: clean
 clean: clean.common
 
-HEADERLINKS = pbmplus.h pbm.h pgm.h ppm.h pnm.h
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h
 
 include $(SRCDIR)/Makefile.common

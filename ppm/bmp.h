@@ -79,7 +79,7 @@
 #ifndef _BMP_H_
 #define _BMP_H_
 
-#include	"pbmplus.h"
+#include	"ppm.h"  /* For pm_error() */
 
 /* prototypes */
 static unsigned long BMPlenfileheader ARGS((int class));

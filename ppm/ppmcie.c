@@ -2,7 +2,7 @@
 
       Generate a PPM file representing a CIE colour gamut chart
 
-               by John Walker  --  kelvin@fourmilab.ch
+               by John Walker  --  kelvin@@fourmilab.ch
                WWW home page: http://www.fourmilab.ch/
 
     Permission  to  use, copy, modify, and distribute this software and
@@ -10,10 +10,20 @@
     granted,  without any conditions or restrictions.  This software is
     provided "as is" without express or implied warranty.
 
-    This program was called ppmtocie in Walker's original work.  
+    This program was called cietoppm in Walker's original work.  
     Because "cie" is not a graphics format, Bryan changed the name
-    when he integrated it into the Netpbm package.
+    when he integrated it into the Netpbm package in March 2000.
+*/
 
+/*
+  Modified by
+  Andrew J. S. Hamilton 21 May 1999
+  Andrew.Hamilton@Colorado.EDU
+  http://casa.colorado.edu/~ajsh/
+
+  Corrected XYZ -> RGB transform.
+  Introduced gamma correction.
+  Introduced option to plot 1976 u' v' chromaticities.
 */
 
 #include <math.h>
@@ -35,7 +45,8 @@ struct colourSystem {
     double xRed, yRed,                /* Red primary illuminant */
            xGreen, yGreen,            /* Green primary illuminant */
            xBlue, yBlue,              /* Blue primary illuminant */
-           xWhite, yWhite;            /* White point */
+           xWhite, yWhite,            /* White point */
+           gamma;		      /* gamma of nonlinear correction */
 };
 
 /* The  following  table  gives  the  CIE  colour  matching  functions
@@ -223,22 +234,61 @@ static double spectral_chromaticity[81][3] = {
 static pixel **pixels;                /* Pixel map */
 static int pixcols, pixrows;          /* Pixel map size */
 static int sxsize = 512, sysize = 512; /* X, Y size */
-static int interpwp = FALSE;          /* Interpolate to white point ? */
 
 /* Standard white point chromaticities. */
 
 #define IlluminantC     0.3101, 0.3162  /* For NTSC television */
 #define IlluminantD65   0.3127, 0.3291  /* For EBU and SMPTE */
 
-static struct colourSystem
-    NTSCsystem  =  { "NTSC",               0.67,  0.33,  0.21,  0.71,  0.14,  0.08,  IlluminantC   },
-    EBUsystem   =  { "EBU (PAL/SECAM)",    0.64,  0.33,  0.29,  0.60,  0.15,  0.06,  IlluminantD65 },
-    SMPTEsystem =  { "SMPTE",             0.630, 0.340, 0.310, 0.595, 0.155, 0.070, IlluminantD65 },
-    HDTVsystem  =  { "HDTV",              0.670, 0.330, 0.210, 0.710, 0.150, 0.060, IlluminantD65 },
-    CIEsystem   =  { "CIE",              0.7355,0.2645,0.2658,0.7243,0.1669,0.0085, 0.3894,0.3324},
-    Customsystem = { "Custom",             0.64,  0.33,  0.29,  0.60,  0.15,  0.06,  IlluminantD65 };
+/* Gamma of nonlinear correction.
+   See Charles Poynton's ColorFAQ Item 45 and GammaFAQ Item 6 at
+   http://www.inforamp.net/~poynton/ColorFAQ.html
+   http://www.inforamp.net/~poynton/GammaFAQ.html
+*/
 
-static struct colourSystem *cs = &EBUsystem;
+#define GAMMA_REC709	0.		/* Rec. 709 */
+
+static struct colourSystem const
+    NTSCsystem  =  { "NTSC",               0.67,  0.33,  0.21,  0.71,  0.14,  0.08,  IlluminantC,   GAMMA_REC709},
+    EBUsystem   =  { "EBU (PAL/SECAM)",    0.64,  0.33,  0.29,  0.60,  0.15,  0.06,  IlluminantD65, GAMMA_REC709},
+    SMPTEsystem =  { "SMPTE",             0.630, 0.340, 0.310, 0.595, 0.155, 0.070, IlluminantD65,  GAMMA_REC709},
+    HDTVsystem  =  { "HDTV",              0.670, 0.330, 0.210, 0.710, 0.150, 0.060, IlluminantD65,  GAMMA_REC709},
+/* Huh? -ajsh
+    CIEsystem   =  { "CIE",              0.7355,0.2645,0.2658,0.7243,0.1669,0.0085, 0.3894,0.3324,  GAMMA_REC709},
+*/
+    CIEsystem   =  { "CIE",              0.7355,0.2645,0.2658,0.7243,0.1669,0.0085, 0.33333333,0.33333333,  GAMMA_REC709},
+    Rec709system = { "CIE REC 709",        0.64,  0.33,  0.30,  0.60,  0.15,  0.06,    IlluminantD65, GAMMA_REC709};
+
+/* Customsystem  is a variable that is initialized to CIE Rec 709, but
+   we modify it with information specified by the user's options.
+*/
+static struct colourSystem Customsystem = 
+{ "Custom",             0.64,  0.33,  0.30,  0.60,  0.15,  0.06,  
+  IlluminantD65, GAMMA_REC709};
+    
+
+
+/*
+    Given 1976 coordinates u', v', determine 1931 chromaticities x, y
+*/
+static void upvp_to_xy(up, vp, xc, yc)
+  double up, vp;
+  double *xc, *yc;
+{
+    *xc = 9*up / (6*up - 16*vp + 12);
+    *yc = 4*vp / (6*up - 16*vp + 12);
+}
+
+/*
+    Given 1931 chromaticities x, y, determine 1976 coordinates u', v'
+*/
+static void xy_to_upvp(xc, yc, up, vp)
+  double xc, yc;
+  double *up, *vp;
+{
+    *up = 4*xc / (- 2*xc + 12*yc + 3);
+    *vp = 9*yc / (- 2*xc + 12*yc + 3);
+}
 
 /*                            XYZ_TO_RGB
 
@@ -254,24 +304,41 @@ static struct colourSystem *cs = &EBUsystem;
     closest representation within the available gamut. */
 
 static void xyz_to_rgb(cs, xc, yc, zc, r, g, b)
-  struct colourSystem *cs;
+  const struct colourSystem *cs;
   double xc, yc, zc;
   double *r, *g, *b;
 {
     double xr, yr, zr, xg, yg, zg, xb, yb, zb;
+    double xw, yw, zw;
+    double rx, ry, rz, gx, gy, gz, bx, by, bz;
+    double rw, gw, bw;
 
     xr = cs->xRed;    yr = cs->yRed;    zr = 1 - (xr + yr);
     xg = cs->xGreen;  yg = cs->yGreen;  zg = 1 - (xg + yg);
     xb = cs->xBlue;   yb = cs->yBlue;   zb = 1 - (xb + yb);
 
-    *r = (-xg*yc*zb + xc*yg*zb + xg*yb*zc - xb*yg*zc - xc*yb*zg + xb*yc*zg) /
-         (xr*yg*zb - xg*yr*zb - xr*yb*zg + xb*yr*zg + xg*yb*zr - xb*yg*zr);
+    xw = cs->xWhite;  yw = cs->yWhite;  zw = 1 - (xw + yw);
 
-    *g = (xr*yc*zb - xc*yr*zb - xr*yb*zc + xb*yr*zc + xc*yb*zr - xb*yc*zr) /
-         (xr*yg*zb - xg*yr*zb - xr*yb*zg + xb*yr*zg + xg*yb*zr - xb*yg*zr);
+    /* xyz -> rgb matrix, before scaling to white. */
+    rx = yg*zb - yb*zg;  ry = xb*zg - xg*zb;  rz = xg*yb - xb*yg;
+    gx = yb*zr - yr*zb;  gy = xr*zb - xb*zr;  gz = xb*yr - xr*yb;
+    bx = yr*zg - yg*zr;  by = xg*zr - xr*zg;  bz = xr*yg - xg*yr;
 
-    *b = (xr*yg*zc - xg*yr*zc - xr*yc*zg + xc*yr*zg + xg*yc*zr - xc*yg*zr) /
-         (xr*yg*zb - xg*yr*zb - xr*yb*zg + xb*yr*zg + xg*yb*zr - xb*yg*zr);
+    /* White scaling factors.
+       Dividing by yw scales the white luminance to unity, as conventional. */
+    rw = (rx*xw + ry*yw + rz*zw) / yw;
+    gw = (gx*xw + gy*yw + gz*zw) / yw;
+    bw = (bx*xw + by*yw + bz*zw) / yw;
+
+    /* xyz -> rgb matrix, correctly scaled to white. */
+    rx = rx / rw;  ry = ry / rw;  rz = rz / rw;
+    gx = gx / gw;  gy = gy / gw;  gz = gz / gw;
+    bx = bx / bw;  by = by / bw;  bz = bz / bw;
+
+    /* rgb of the desired point */
+    *r = rx*xc + ry*yc + rz*zc;
+    *g = gx*xc + gy*yc + gz*zc;
+    *b = bx*xc + by*yc + bz*zc;
 }
 
 /*                           INSIDE_GAMUT
@@ -291,77 +358,72 @@ static int inside_gamut(r, g, b)
 
     If  the  requested RGB shade contains a negative weight for one of
     the primaries, it lies outside the colour  gamut  accessible  from
-    the  given  triple of primaries.  Desaturate it by mixing with the
-    white point of the colour system so as to reduce the primary  with
-    the  negative  weight  to zero.  This is equivalent to finding the
-    intersection on the CIE diagram of a line drawn between the  white
-    point  and  and  the  requested  color and the edge of the Maxwell
-    triangle formed by the three primaries.  If INTERPWP  is  nonzero,
-    the   white  point  defined  by  the  sum  of  the  three  primary
-    illuminants is used instead of the colour  system's  actual  white
-    point.   While  indefensible from the standpoint of colour theory,
-    this produces much better looking  charts  on  computer  monitors,
-    since the white points of most colour systems are well to the blue
-    of the white defined by the R = G = B = 1. */
+    the  given  triple  of  primaries.  Desaturate it by adding white,
+    equal quantities of R, G, and B, enough to make RGB all positive.
+*/
 
-static int constrain_rgb(cs, x, y, z, r, g, b)
-  struct colourSystem *cs;
-  double *x, *y, *z, *r, *g, *b;
+static int constrain_rgb(r, g, b)
+  double *r, *g, *b;
 {
-    /* Is the contribution of one of the primaries negative ? */
+    double w;
 
-    if (!inside_gamut(*r, *g, *b)) {
-        double par, wr, wg, wb, xw, yw;
+    /* Amount of white needed is w = - min(0, *r, *g, *b) */
+    w = (0 < *r) ? 0 : *r;
+    w = (w < *g) ? w : *g;
+    w = (w < *b) ? w : *b;
+    w = - w;
 
-        /* Determine  the  white  point  used in interpolating  out of
-           gamut colours.  If INTERPWP is  set,  the  colour  system's
-           white  point  is  used.  Otherwise, the white defined by an
-           equal mix of the three illuminants is taken as  the  origin
-           of the interpolation line drawn to the out of gamut colour. */
+    /* Add just enough white to make r, g, b all positive. */
+    if (w > 0) {
+	*r += w;  *g += w; *b += w;
 
-        if (interpwp) {
-            xw = cs->xWhite;
-            yw = cs->yWhite;
-        } else {
-            xw = (cs->xRed + cs->xGreen + cs->xBlue) / 3;
-            yw = (cs->yRed + cs->yGreen + cs->yBlue) / 3;
-        }
-
-        /* Yes.  Find the RGB mixing weights of the white point (we
-           assume the white point is in the gamut!). */
-
-        xyz_to_rgb(cs, xw, yw, 1 - (xw + yw), &wr, &wg, &wb);
-
-        /* Find the primary with negative  weight  and  calculate  the
-           parameter  of  the point on the vector from the white point
-           to the original requested colour in RGB space. */
-
-        if (*r < *g && *r < *b) {
-            par = wr / (wr - *r);
-        } else if (*g < *r && *g < *b) {
-            par = wg / (wg - *g);
-        } else {
-            par = wb / (wb - *b);
-        }
-
-        /* Since XYZ space is a linear transformation of RGB space, we
-           can  find  the XYZ space coordinates of the point where the
-           edge of the gamut intersects  the  vector  from  the  white
-           point  to  the original colour by multiplying the parameter
-           in RGB space by the difference vector in XYZ space. */
-
-        *x = CLAMP(xw + par * (*x - xw), 0, 1);
-        *y = CLAMP(yw + par * (*y - yw), 0, 1);
-        *z = CLAMP(1 - (*x + *y), 0, 1);
-
-        /* Now finally calculate the gamut-constrained RGB weights. */
-
-        *r = CLAMP(wr + par * (*r - wr), 0, 1);
-        *g = CLAMP(wg + par * (*g - wg), 0, 1);
-        *b = CLAMP(wb + par * (*b - wb), 0, 1);
         return 1;                     /* Colour modified to fit RGB gamut */
     }
+
     return 0;                         /* Colour within RGB gamut */
+}
+
+/*                          GAMMA-CORRECT-RGB
+
+    Transform linear RGB values to nonlinear RGB values.
+    Rec. 709 is
+    ITU-R Recommendation BT. 709 (1990)
+    ``Basic Parameter Values for the HDTV Standard for the Studio and for
+    International Programme Exchange'', formerly CCIR Rec. 709.
+    For details see
+       http://www.inforamp.net/~poynton/ColorFAQ.html
+       http://www.inforamp.net/~poynton/GammaFAQ.html
+*/
+
+static void gamma_correct(cs, c)
+  const struct colourSystem *cs;
+  double *c;
+{
+    double gamma;
+
+    gamma = cs->gamma;
+
+    if (gamma == 0.) {
+	/* Rec. 709 gamma correction. */
+	double cc = 0.018;
+	if (*c < cc) {
+	    *c *= (1.099 * pow(cc, 0.45) - 0.099) / cc;
+	} else {
+	    *c = 1.099 * pow(*c, 0.45) - 0.099;
+	}
+    } else {
+	/* Nonlinear colour = (Linear colour)^(1/gamma) */
+	*c = pow(*c, 1./gamma);
+    }
+}
+
+static void gamma_correct_rgb(cs, r, g, b)
+  const struct colourSystem *cs;
+  double *r, *g, *b;
+{
+    gamma_correct(cs, r);
+    gamma_correct(cs, g);
+    gamma_correct(cs, b);
 }
 
 /*  Main program. */
@@ -371,23 +433,34 @@ int main(argc, argv)
   char *argv[];
 {
     int argn, x, y;
-    char *usage = "[-[no]black] [-[no]wpoint] [-full] [-interpwp]\n\
-                 [-ntsc|-ebu|-smpte|-hdtv|-cie]\n\
-                 [-red <x> <y> -green <x> <y> -blue <x> <y> -white <x> <y>]\n\
+    char *usage = "[-[no]black] [-[no]wpoint] [-[no]label] [-no[axes]] [-full]\n\
+                 [-xy|-upvp] [-rec709|-ntsc|-ebu|-smpte|-hdtv|-cie]\n\
+                 [-red <x> <y>] [-green <x> <y>] [-blue <x> <y>]\n\
+                 [-white <x> <y>] [-gamma <g>]\n\
                  [-size <s>] [-xsize|-width <x>] [-ysize|-height <y>]";
+    const struct colourSystem *cs;
+
     int widspec = FALSE, hgtspec = FALSE,
         ix, icx, icy, fx, fy, lx, ly, xBias, yBias, pxcols, pxrows;
     pixel rgbcolour;                  /* Pixel used to clear pixmap */
+    int upvp = FALSE;		      /* xy or u'v' color coordinates? */
     int showWhite = TRUE;             /* Show white point ? */
     int showBlack = TRUE;             /* Show black body curve ? */
     int fullChart = FALSE;            /* Fill entire tongue ? */
+    int showLabel = TRUE;             /* Show labels ? */
+    int showAxes = TRUE;              /* Plot axes ? */
     char sysdesc[256];                /* Colour system description */
 
     ppm_init(&argc, argv);
     argn = 1;
 
+    cs = &Rec709system;  /* default */
     while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
-        if (pm_keymatch(argv[argn], "-xsize", 1) ||
+        if (pm_keymatch(argv[argn], "-xy", 2)) {
+            upvp = FALSE;
+        } else if (pm_keymatch(argv[argn], "-upvp", 1)) {
+            upvp = TRUE;
+        } else if (pm_keymatch(argv[argn], "-xsize", 1) ||
                    pm_keymatch(argv[argn], "-width", 2)) {
             if (widspec) {
                 pm_error("already specified a size/width/xsize");
@@ -414,6 +487,8 @@ int main(argc, argv)
                 pm_usage(usage);
             sxsize = sysize;
             hgtspec = widspec = TRUE;
+        } else if (pm_keymatch(argv[argn], "-rec709", 1)) {
+            cs = &Rec709system;
         } else if (pm_keymatch(argv[argn], "-ntsc", 1)) {
             cs = &NTSCsystem;
         } else if (pm_keymatch(argv[argn], "-ebu", 1)) {
@@ -424,6 +499,30 @@ int main(argc, argv)
             cs = &HDTVsystem;                 
         } else if (pm_keymatch(argv[argn], "-cie", 1)) {
             cs = &CIEsystem;                 
+        } else if (pm_keymatch(argv[argn], "-black", 3)) {
+            showBlack = TRUE;         /* Show black body curve */
+        } else if (pm_keymatch(argv[argn], "-wpoint", 2)) {
+            showWhite = TRUE;         /* Show white point of colour system */
+        } else if (pm_keymatch(argv[argn], "-noblack", 3)) {
+            showBlack = FALSE;        /* Don't show black body curve */
+        } else if (pm_keymatch(argv[argn], "-nowpoint", 3)) {
+            showWhite = FALSE;        /* Don't show white point of system */
+        } else if (pm_keymatch(argv[argn], "-label", 1)) {
+            showLabel = TRUE;	      /* Show labels. */
+        } else if (pm_keymatch(argv[argn], "-nolabel", 3)) {
+            showLabel = FALSE;	      /* Don't show labels */
+        } else if (pm_keymatch(argv[argn], "-axes", 1)) {
+            showAxes = TRUE;	      /* Show axes. */
+        } else if (pm_keymatch(argv[argn], "-noaxes", 3)) {
+            showAxes = FALSE;	      /* Don't show axes */
+        } else if (pm_keymatch(argv[argn], "-full", 1)) {
+            fullChart = TRUE;         /* Fill whole tongue full-intensity */
+        } else if (pm_keymatch(argv[argn], "-gamma", 2)) {
+            cs = &Customsystem;
+            argn++;
+            if ((argn == argc) ||
+                (sscanf(argv[argn], "%lf", &Customsystem.gamma) != 1))
+                pm_usage(usage);
         } else if (pm_keymatch(argv[argn], "-red", 1)) {
             cs = &Customsystem;
             argn++;
@@ -444,7 +543,7 @@ int main(argc, argv)
             if ((argn == argc) ||
                 (sscanf(argv[argn], "%lf", &Customsystem.yGreen) != 1))
                 pm_usage(usage);
-        } else if (pm_keymatch(argv[argn], "-blue", 3)) {
+        } else if (pm_keymatch(argv[argn], "-blue", 1)) {
             cs = &Customsystem;
             argn++;
             if ((argn == argc) ||
@@ -454,7 +553,7 @@ int main(argc, argv)
             if ((argn == argc) ||
                 (sscanf(argv[argn], "%lf", &Customsystem.yBlue) != 1))
                 pm_usage(usage);
-        } else if (pm_keymatch(argv[argn], "-white", 2)) {
+        } else if (pm_keymatch(argv[argn], "-white", 1)) {
             cs = &Customsystem;
             argn++;
             if ((argn == argc) ||
@@ -464,18 +563,6 @@ int main(argc, argv)
             if ((argn == argc) ||
                 (sscanf(argv[argn], "%lf", &Customsystem.yWhite) != 1))
                 pm_usage(usage);
-        } else if (pm_keymatch(argv[argn], "-black", 3)) {
-            showBlack = TRUE;         /* Show black body curve */
-        } else if (pm_keymatch(argv[argn], "-wpoint", 2)) {
-            showWhite = TRUE;         /* Show white point of colour system */
-        } else if (pm_keymatch(argv[argn], "-noblack", 3)) {
-            showBlack = FALSE;        /* Show black body curve */
-        } else if (pm_keymatch(argv[argn], "-nowpoint", 3)) {
-            showWhite = FALSE;        /* Show white point of colour system */
-        } else if (pm_keymatch(argv[argn], "-full", 1)) {
-            fullChart = TRUE;         /* Fill whole tongue full-intensity */
-        } else if (pm_keymatch(argv[argn], "-interpwp", 1)) {
-            interpwp = TRUE;          /* Interpolate colours to white point */
         } else {
             pm_usage(usage);
         }
@@ -515,8 +602,15 @@ int main(argc, argv)
         ix = (x - 380) / 5;
         px = spectral_chromaticity[ix][0];
         py = spectral_chromaticity[ix][1];
-        icx = px * (pxcols - 1);
-        icy = (pxrows - 1) - py * (pxrows - 1);
+	if (upvp) {
+	    double up, vp;
+	    xy_to_upvp(px, py, &up, &vp);
+	    icx = up * (pxcols - 1);
+	    icy = (pxrows - 1) - vp * (pxrows - 1);
+	} else {
+	    icx = px * (pxcols - 1);
+	    icy = (pxrows - 1) - py * (pxrows - 1);
+	}
         if (x > 380) {
             ppmd_line(pixels, pixcols, pixrows, Maxval,
                   B(lx, ly), B(icx, icy),
@@ -557,9 +651,18 @@ int main(argc, argv)
                 double cx, cy, cz, jr, jg, jb, jmax;
                 int r, g, b, mx;
 
-                cx = ((double) x) / (pxcols - 1);
-                cy = 1.0 - ((double) y) / (pxrows - 1);
-                cz = 1.0 - (cx + cy);
+		if (upvp) {
+		    double up, vp;
+		    up = ((double) x) / (pxcols - 1);
+		    vp = 1.0 - ((double) y) / (pxrows - 1);
+		    upvp_to_xy(up, vp, &cx, &cy);
+		    cz = 1.0 - (cx + cy);
+                } else {
+		    cx = ((double) x) / (pxcols - 1);
+		    cy = 1.0 - ((double) y) / (pxrows - 1);
+		    cz = 1.0 - (cx + cy);
+		}
+
                 xyz_to_rgb(cs, cx, cy, cz, &jr, &jg, &jb);
 
                 mx = Maxval;
@@ -569,76 +672,92 @@ int main(argc, argv)
                    not, draw it in a reduced  intensity,  interpolated
                    by desaturation to the closest within-gamut colour. */
 
-                if (constrain_rgb(cs, &cx, &cy, &cz, &jr, &jg, &jb)) {
+                if (constrain_rgb(&jr, &jg, &jb)) {
                     mx = fullChart ? Maxval :
                                      ((Maxval + 1) * 3) / 4;
                 }
-                if (jr <= 1 || jg <= 1 || jb <= 1) {
-                    jmax = max(jr, max(jg, jb));
-                    if (!(jr < 0 || jg < 0 || jb < 0)) {
-                        r = mx * (jr / jmax);
-                        g = mx * (jg / jmax);
-                        b = mx * (jb / jmax);
-                        PPM_ASSIGN(Bixels(y, x),
-                                   (pixval) r, (pixval) g, (pixval) b);
-                    }
-                }
+		/* Scale to max(rgb) = 1. */
+		jmax = max(jr, max(jg, jb));
+                if (jmax > 0) {
+		    jr = jr / jmax;
+		    jg = jg / jmax;
+		    jb = jb / jmax;
+		}
+		/* gamma correct from linear rgb to nonlinear rgb. */
+                gamma_correct_rgb(cs, &jr, &jg, &jb);
+		r = mx * jr;
+		g = mx * jg;
+		b = mx * jb;
+		PPM_ASSIGN(Bixels(y, x), (pixval) r, (pixval) g, (pixval) b);
             }
         }
     }
 
     /* Draw the axes and bounding line. */
 
-    PPM_ASSIGN(rgbcolour, Maxval, Maxval, Maxval);
-    ppmd_line(pixels, pixcols, pixrows, Maxval,
-              B(0, 0), B(0, pxrows - 1), PPMD_NULLDRAWPROC, (char *) &rgbcolour);
-    ppmd_line(pixels, pixcols, pixrows, Maxval,
+    if (showAxes) {
+	PPM_ASSIGN(rgbcolour, Maxval, Maxval, Maxval);
+	ppmd_line(pixels, pixcols, pixrows, Maxval,
+	      B(0, 0), B(0, pxrows - 1), PPMD_NULLDRAWPROC, (char *) &rgbcolour);
+	ppmd_line(pixels, pixcols, pixrows, Maxval,
               B(0, pxrows - 1), B(pxcols - 1, pxrows - 1),
               PPMD_NULLDRAWPROC, (char *) &rgbcolour);
 
-    /* Draw tick marks on X and Y axes every 0.1 units.  Also label axes. */
+	/* Draw tick marks on X and Y axes every 0.1 units.  Also label axes. */
 
-    for (y = 1; y <= 9; y += 1) {
-        char s[20];
+	for (y = 1; y <= 9; y += 1) {
+	    char s[20];
 
-        /* X axis ticks */
+	    /* X axis ticks */
 
-        sprintf(s, "0.%d", y);
-        ppmd_line(pixels, pixcols, pixrows, Maxval,
+	    sprintf(s, "0.%d", y);
+	    ppmd_line(pixels, pixcols, pixrows, Maxval,
                   B((y * (pxcols - 1)) / 10, pxrows - Sz(1)),
                   B((y * (pxcols - 1)) / 10, pxrows - Sz(4)),
                   PPMD_NULLDRAWPROC, (char *) &rgbcolour);
-        ppmd_text(pixels, pixcols, pixrows, Maxval,
+	    ppmd_text(pixels, pixcols, pixrows, Maxval,
                   B((y * (pxcols - 1)) / 10 - Sz(11), pxrows + Sz(12)),
                   Sz(10), 0, s,
                   PPMD_NULLDRAWPROC, (char *) &rgbcolour);
 
-        /* Y axis ticks */
+	    /* Y axis ticks */
 
-        sprintf(s, "0.%d", 10 - y);
-        ppmd_line(pixels, pixcols, pixrows, Maxval,
+	    sprintf(s, "0.%d", 10 - y);
+	    ppmd_line(pixels, pixcols, pixrows, Maxval,
                   B(0, (y * (pxrows - 1)) / 10),
                   B(Sz(3), (y * (pxrows - 1)) / 10),
                   PPMD_NULLDRAWPROC, (char *) &rgbcolour);
-        ppmd_text(pixels, pixcols, pixrows, Maxval,
+	    ppmd_text(pixels, pixcols, pixrows, Maxval,
                   B(Sz(-30), (y * (pxrows - 1)) / 10 + Sz(5)),
                   Sz(10), 0, s,
                   PPMD_NULLDRAWPROC, (char *) &rgbcolour);
-    }
-    ppmd_text(pixels, pixcols, pixrows, Maxval,
+	}
+	ppmd_text(pixels, pixcols, pixrows, Maxval,
               B((98 * (pxcols - 1)) / 100 - Sz(11), pxrows + Sz(12)),
-              Sz(10), 0, "X",
+              Sz(10), 0, (upvp ? "u'" : "x"),
               PPMD_NULLDRAWPROC, (char *) &rgbcolour);
-    ppmd_text(pixels, pixcols, pixrows, Maxval,
+	ppmd_text(pixels, pixcols, pixrows, Maxval,
               B(Sz(-22), (2 * (pxrows - 1)) / 100 + Sz(5)),
-              Sz(10), 0, "Y",
+              Sz(10), 0, (upvp ? "v'" : "y"),
               PPMD_NULLDRAWPROC, (char *) &rgbcolour);
+    }
 
     /* Plot the white point of the chosen colour system. */
 
     if (showWhite) {
-        int wx = (pxcols - 1) * cs->xWhite,
+        int wx, wy;
+
+	if (upvp) {
+	    double wup, wvp;
+	    xy_to_upvp(cs->xWhite, cs->yWhite, &wup, &wvp);
+	    wx = wup;
+	    wy = wvp;
+	    wx = (pxcols - 1) * wup;
+            wy = (pxrows - 1) - ((int) ((pxrows - 1) * wvp));
+	} else {
+	    wx = (pxcols - 1) * cs->xWhite;
             wy = (pxrows - 1) - ((int) ((pxrows - 1) * cs->yWhite));
+	}
 
         PPM_ASSIGN(rgbcolour, 0, 0, 0);
         /* We draw the four arms of the cross separately so as to
@@ -686,8 +805,16 @@ int main(argc, argv)
                 Y += Me * cie_colour_match[ix][1];
                 Z += Me * cie_colour_match[ix][2];
             }
-            xb = (pxcols - 1) * X / (X + Y + Z);
-            yb = (pxrows - 1) - ((pxrows - 1) * Y / (X + Y + Z));
+	    if (upvp) {
+		double up, vp;
+		xy_to_upvp(X / (X + Y + Z), Y / (X + Y + Z), &up, &vp);
+		xb = (pxcols - 1) * up;
+		yb = (pxrows - 1) - ((pxrows - 1) * vp);
+	    } else {
+		xb = (pxcols - 1) * X / (X + Y + Z);
+		yb = (pxrows - 1) - ((pxrows - 1) * Y / (X + Y + Z));
+	    }
+
             if (t > 1000) {
                 ppmd_line(pixels, pixcols, pixrows, Maxval,
                     B(lx, ly), B(xb, yb), PPMD_NULLDRAWPROC, (char *) &rgbcolour);
@@ -719,82 +846,107 @@ int main(argc, argv)
 
     /* Plot wavelengths around periphery of the tongue. */
 
-    for (x = 450; x <= 650; x += (x > 470 && x < 600) ? 5 :
-          10) {
-        double px, py, cx, cy, cz, jr, jg, jb, jmax;
-        char wl[20];
-        int bx = 0, by = 0, tx, ty, r, g, b;
+    if (showAxes) {
+	/*for (x = 450; x <= 650; x += (x > 470 && x < 600) ? 5 : 10) {*/
+	for (x = (upvp? 420 : 450); x <= 650;
+	    x += (upvp? 10 : (x > 470 && x < 600) ? 5 : 10)) {
+	    double px, py, cx, cy, cz, jr, jg, jb, jmax;
+	    char wl[20];
+	    int bx = 0, by = 0, tx, ty, r, g, b;
 
-        /* Ick.  Drop legends that overlap and twiddle position
-           so they appear at reasonable positions with respect to
-           the tongue. */
+	    /* Ick.  Drop legends that overlap and twiddle position
+	       so they appear at reasonable positions with respect to
+	       the tongue. */
 
-        if (x == 460 || x == 630 || x == 640) {
-            continue;
-        }
-        if (x < 520) {
-            bx = Sz(-22);
-            by = Sz(2);
-        } else if (x < 535) {
-            bx = Sz(-8);
-            by = Sz(-6);
-        } else {
-            bx = Sz(4);
-        }
+	    if ((upvp && (x == 430 || x == 640))
+	        || (!upvp && (x == 460 || x == 630 || x == 640))) {
+		continue;
+	    }
+	    if (x < 520) {
+		bx = Sz(-22);
+		by = Sz(2);
+	    } else if (x < 535) {
+		bx = Sz(-8);
+		by = Sz(-6);
+	    } else {
+		bx = Sz(4);
+	    }
 
-        ix = (x - 380) / 5;
-        px = spectral_chromaticity[ix][0];
-        py = spectral_chromaticity[ix][1];
-        icx = px * (pxcols - 1);
-        icy = (pxrows - 1) - py * (pxrows - 1);
+	    ix = (x - 380) / 5;
+	    px = spectral_chromaticity[ix][0];
+	    py = spectral_chromaticity[ix][1];
+	    if (upvp) {
+		double up, vp;
+		xy_to_upvp(px, py, &up, &vp);
+		icx = up * (pxcols - 1);
+		icy = (pxrows - 1) - vp * (pxrows - 1);
+	    } else {
+		icx = px * (pxcols - 1);
+		icy = (pxrows - 1) - py * (pxrows - 1);
+	    }
 
-        PPM_ASSIGN(rgbcolour, Maxval, Maxval, Maxval);
-        tx = icx + ((x < 520) ? Sz(-2) : ((x >= 535) ? Sz(2) : 0));
-        ty = icy + ((x < 520) ? 0 : ((x >= 535) ? Sz(-1) : Sz(-2))); 
-        ppmd_line(pixels, pixcols, pixrows, Maxval,
-             B(icx, icy), B(tx, ty),
-             PPMD_NULLDRAWPROC, (char *) &rgbcolour);
+	    PPM_ASSIGN(rgbcolour, Maxval, Maxval, Maxval);
+	    tx = icx + ((x < 520) ? Sz(-2) : ((x >= 535) ? Sz(2) : 0));
+	    ty = icy + ((x < 520) ? 0 : ((x >= 535) ? Sz(-1) : Sz(-2))); 
+	    ppmd_line(pixels, pixcols, pixrows, Maxval,
+		 B(icx, icy), B(tx, ty),
+		 PPMD_NULLDRAWPROC, (char *) &rgbcolour);
 
-        /* The following flailing about sets the drawing colour to
-           the hue corresponding to the pure wavelength (constrained
-           to the display gamut). */
+	    /* The following flailing about sets the drawing colour to
+	       the hue corresponding to the pure wavelength (constrained
+	       to the display gamut). */
 
-        cx = ((double) icx) / (pxcols - 1);
-        cy = 1.0 - ((double) icy) / (pxrows - 1);
-        cz = 1.0 - (cx + cy);
-        xyz_to_rgb(cs, cx, cy, cz, &jr, &jg, &jb);
-        (void) constrain_rgb(cs, &cx, &cy, &cz, &jr, &jg, &jb);
+	    if (upvp) {
+		double up, vp;
+		up = ((double) icx) / (pxcols - 1);
+		vp = 1.0 - ((double) icy) / (pxrows - 1);
+		upvp_to_xy(up, vp, &cx, &cy);
+		cz = 1.0 - (cx + cy);
+	    } else {
+		cx = ((double) icx) / (pxcols - 1);
+		cy = 1.0 - ((double) icy) / (pxrows - 1);
+		cz = 1.0 - (cx + cy);
+	    }
 
-        if (jr <= 1 || jg <= 1 || jb <= 1) {
-            jmax = max(jr, max(jg, jb));
-            if (!(jr < 0 || jg < 0 || jb < 0)) {
-                r = Maxval * (jr / jmax);
-                g = Maxval * (jg / jmax);
-                b = Maxval * (jb / jmax);
-                PPM_ASSIGN(rgbcolour,
-                           (pixval) r, (pixval) g, (pixval) b);
-            }
-        }
+	    xyz_to_rgb(cs, cx, cy, cz, &jr, &jg, &jb);
+	    (void) constrain_rgb(&jr, &jg, &jb);
 
-        sprintf(wl, "%d", x);
-        ppmd_text(pixels, pixcols, pixrows, Maxval,
-            B(icx + bx, icy + by), Sz(6), 0, wl,
-            PPMD_NULLDRAWPROC, (char *) &rgbcolour);
+	    /* Scale to max(rgb) = 1 */
+	    jmax = max(jr, max(jg, jb));
+	    if (jmax > 0) {
+		jr = jr / jmax;
+		jg = jg / jmax;
+		jb = jb / jmax;
+	    }
+	    /* gamma correct from linear rgb to nonlinear rgb. */
+	    gamma_correct_rgb(cs, &jr, &jg, &jb);
+	    r = Maxval * jr;
+	    g = Maxval * jg;
+	    b = Maxval * jb;
+	    PPM_ASSIGN(rgbcolour, (pixval) r, (pixval) g, (pixval) b);
+
+	    sprintf(wl, "%d", x);
+	    ppmd_text(pixels, pixcols, pixrows, Maxval,
+		B(icx + bx, icy + by), Sz(6), 0, wl,
+		PPMD_NULLDRAWPROC, (char *) &rgbcolour);
+	}
     }
 
     /* Place description on chart. */
 
-    PPM_ASSIGN(rgbcolour, Maxval, Maxval, Maxval);
-    sprintf(sysdesc, "System: %s\nPrimary illuminants (X, Y)\n\
+    if (showLabel) {
+	PPM_ASSIGN(rgbcolour, Maxval, Maxval, Maxval);
+	sprintf(sysdesc, "System: %s\nPrimary illuminants (X, Y)\n\
           Red:  %0.4f, %0.4f\n\
           Green: %0.4f, %0.4f\n\
           Blue:  %0.4f, %0.4f\n\
 White point (X, Y): %0.4f, %0.4f",
-        cs->name, cs->xRed, cs->yRed, cs->xGreen, cs->yGreen,
-        cs->xBlue, cs->yBlue, cs->xWhite, cs->yWhite);
-    ppmd_text(pixels, pixcols, pixrows, Maxval,
-        pixcols / 3, Sz(24), Sz(12), 0, sysdesc,
-        PPMD_NULLDRAWPROC, (char *) &rgbcolour);
+	    cs->name, cs->xRed, cs->yRed, cs->xGreen, cs->yGreen,
+	    cs->xBlue, cs->yBlue, cs->xWhite, cs->yWhite);
+	ppmd_text(pixels, pixcols, pixrows, Maxval,
+	    pixcols / 3, Sz(24), Sz(12), 0, sysdesc,
+	    PPMD_NULLDRAWPROC, (char *) &rgbcolour);
+    }
 
     ppm_writeppm(stdout, pixels, pixcols, pixrows, Maxval, FALSE);
     return 0;

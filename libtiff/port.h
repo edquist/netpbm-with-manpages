@@ -8,8 +8,8 @@
  */
 #ifndef _PORT_
 #define _PORT_ 1
-/* For Netpbm, we include pbmplus.h to get the __inline__ macro */
-#include <pbmplus.h>
+/* For Netpbm, we include pm_config.h to get the __inline__ macro */
+#include <pm_config.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -26,7 +26,7 @@ extern "C" {
 typedef double dblparam_t;
 /* These don't work on Irix or Sun compiler, 
    which have no "inline" keyword.  Note that __inline__ is defined in 
-   pbmplus.h as a null string in these cases.
+   pm_config.h as a null string in these cases.
 #ifdef __STRICT_ANSI__
 #define	INLINE	__inline__
 #else

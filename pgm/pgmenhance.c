@@ -13,51 +13,41 @@
 #include "pgm.h"
 
 int
-main( argc, argv )
-int argc;
-char* argv[];
-    {
+main(int argc, char * argv[] ) {
     FILE* ifp;
     gray* prevrow;
     gray* thisrow;
     gray* nextrow;
     gray* temprow;
     gray* newrow;
-    register gray* ngP;
     int argn, n, rows, cols, row, col;
     float phi, omphi;
     gray maxval;
-    long sum, newval;
     int format;
     char* usage = "[-N] [pgmfile]  ( 1 <= N <= 9, default = 9 )";
-
 
     pgm_init( &argc, argv );
 
     argn = 1;
     n = 9;
 
-    if ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
-	{
-	if ( sscanf( &(argv[argn][1]), "%d", &n ) != 1 )
-	    pm_usage( usage );
-	if ( n < 1 || n > 9 )
-	    pm_usage( usage );
-	++argn;
-	}
+    if ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' ) {
+        if ( sscanf( &(argv[argn][1]), "%d", &n ) != 1 )
+            pm_usage( usage );
+        if ( n < 1 || n > 9 )
+            pm_usage( usage );
+        ++argn;
+    }
+
+    if ( argn != argc ) {
+        ifp = pm_openr( argv[argn] );
+        ++argn;
+    } else
+        ifp = stdin;
 
     if ( argn != argc )
-	{
-	ifp = pm_openr( argv[argn] );
-	++argn;
-	}
-    else
-	ifp = stdin;
+        pm_usage( usage );
 
-    if ( argn != argc )
-	pm_usage( usage );
-
-    pgm_pbmmaxval = 255;	/* use a larger value for better (?) results */
     pgm_readpgminit( ifp, &cols, &rows, &maxval, &format );
     prevrow = pgm_allocrow( cols );
     thisrow = pgm_allocrow( cols );
@@ -81,45 +71,42 @@ char* argv[];
     pgm_readpgmrow( ifp, nextrow, cols, maxval, format );
 
     /* Other rows. */
-    for ( row = 1; row < rows - 1; row++ )
-	{
-	temprow = prevrow;
-	prevrow = thisrow;
-	thisrow = nextrow;
-	nextrow = temprow;
-	pgm_readpgmrow( ifp, nextrow, cols, maxval, format );
-
-	ngP = newrow;
-	*ngP = thisrow[0];
-	ngP++;
-	for ( col = 1; col < cols - 1; col++, ngP++ )
-	    {
-	    /* Compute the sum of the neighborhood. */
-	    sum =
-		(long) prevrow[col-1] + (long) prevrow[col] +
-		(long) prevrow[col+1] +
-		(long) thisrow[col-1] + (long) thisrow[col] +
-		(long) thisrow[col+1] +
-		(long) nextrow[col-1] + (long) nextrow[col] +
-		(long) nextrow[col+1];
-	    /* Now figure new value. */
-	    newval = ( ( thisrow[col] - phi * sum / 9 ) / omphi + 0.5 );
-	    if ( newval < 0 )
-		*ngP = 0;
-	    else if ( newval > maxval )
-		*ngP = maxval;
-	    else
-		*ngP = newval;
-	    }
-	*ngP = thisrow[cols - 1];
-	pgm_writepgmrow( stdout, newrow, cols, maxval, 0 );
-	}
+    for ( row = 1; row < rows - 1; row++ ) {
+        temprow = prevrow;
+        prevrow = thisrow;
+        thisrow = nextrow;
+        nextrow = temprow;
+        pgm_readpgmrow( ifp, nextrow, cols, maxval, format );
+        
+        newrow[0] = thisrow[0];
+        for (col = 1; col < cols - 1; col++) {
+            /* Compute the sum of the neighborhood. */
+            long sum, newval;
+            sum =
+                (long) prevrow[col-1] + (long) prevrow[col] +
+                (long) prevrow[col+1] +
+                (long) thisrow[col-1] + (long) thisrow[col] +
+                (long) thisrow[col+1] +
+                (long) nextrow[col-1] + (long) nextrow[col] +
+                (long) nextrow[col+1];
+            /* Now figure new value. */
+            newval = ( ( thisrow[col] - phi * sum / 9 ) / omphi + 0.5 );
+            if ( newval < 0 )
+                newrow[col] = 0;
+            else if ( newval > maxval )
+                newrow[col] = maxval;
+            else
+                newrow[col] = newval;
+        }
+        newrow[cols - 1] = thisrow[cols - 1];
+        pgm_writepgmrow( stdout, newrow, cols, maxval, 0 );
+    }
     pm_close( ifp );
-
+    
     /* Last row. */
     pgm_writepgmrow( stdout, nextrow, cols, maxval, 0 );
 
     pm_close( stdout );
 
     exit( 0 );
-    }
+}

@@ -23,7 +23,6 @@
 #include <string.h>
 #include "ppm.h"
 #include "ppmcmap.h"
-#include "pbmplus.h"
 
 #include "mitsu.h"
 

@@ -146,7 +146,7 @@ pnm_backgroundxelrow( xelrow, cols, maxval, format )
 	    if ( blacks >= cols / 2 )
 		PNM_ASSIGN1( bgxel, 0 );
 	    else
-		PNM_ASSIGN1( bgxel, pnm_pbmmaxval );
+		PNM_ASSIGN1( bgxel, maxval );
 	    break;
 	    }
 
@@ -181,7 +181,7 @@ pnm_whitexel( maxval, format )
 	break;
 
 	case PBM_TYPE:
-	PNM_ASSIGN1( x, pnm_pbmmaxval );
+	PNM_ASSIGN1( x, maxval );
 	break;
 
 	default:
@@ -248,7 +248,7 @@ pnm_invertxel( xP, maxval, format )
 	break;
 
 	case PBM_TYPE:
-	PNM_ASSIGN1( *xP, ( PNM_GET1( *xP ) == 0 ) ? pnm_pbmmaxval : 0 );
+        PNM_ASSIGN1( *xP, ( PNM_GET1( *xP ) == 0 ) ? maxval : 0 );
 	break;
 
 	default:

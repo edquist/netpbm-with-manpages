@@ -1,3 +1,4 @@
+%pointer
 /*
  * $Id: thinkjettopbm.l,v 1.1.1.1 2001/04/03 21:33:44 norume Exp $
  *

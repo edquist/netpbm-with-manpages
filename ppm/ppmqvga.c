@@ -14,17 +14,6 @@
 #include <stdio.h>
 #include <math.h>
 #include "ppm.h"
-#if 0   /* this is definded by pbmplus.h (brought in by ppm.h) */
-#ifdef SYSV
-#include <string.h>
-#define srandom srand
-#define random rand
-#else /*SYSV*/
-#include <strings.h>
-#define strchr index
-#define strrchr rindex
-#endif /*SYSV*/
-#endif
 
 #define min(a,b) ((a) < (b) ? (a) : (b))
 #define max(a,b) ((a) > (b) ? (a) : (b))

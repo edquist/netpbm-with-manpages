@@ -59,7 +59,6 @@ ppm_readppminitrest( file, colsP, rowsP, maxvalP )
     *maxvalP = maxval;
     }
 
-pixval ppm_pbmmaxval = 1;
 
 void
 ppm_readppminit( file, colsP, rowsP, maxvalP, formatP )
@@ -83,7 +82,7 @@ ppm_readppminit( file, colsP, rowsP, maxvalP, formatP )
 
 	case PBM_TYPE:
 	pbm_readpbminitrest( file, colsP, rowsP );
-	*maxvalP = ppm_pbmmaxval;
+	*maxvalP = 1;
 	break;
 
 	default:

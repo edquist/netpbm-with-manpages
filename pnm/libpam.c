@@ -344,7 +344,7 @@ pnm_readpaminit(FILE *file, struct pam * const pamP, const int size) {
 
     case PBM_TYPE:
         pbm_readpbminitrest(pamP->file, &pamP->width,&pamP->height);
-        pamP->maxval = (sample) pnm_pbmmaxval;
+        pamP->maxval = (sample) 1;
         pamP->depth = 1;
         strcpy(pamP->tuple_type, PAM_PBM_TUPLETYPE);
         break;

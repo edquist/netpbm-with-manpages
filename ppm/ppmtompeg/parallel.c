@@ -82,13 +82,16 @@
 #define __EXTENSIONS__
 
 /* OpenBSD is messed up: _POSIX_SOURCE is supposed to add POSIX 
-   declarations to the system header files, but on OpenBSD, it removes
-   some non-POSIX functions (including some that are non-POSIX 1 even
-   though they are POSIX 2).  On OpenBSD, all the POSIX declarations
-   are there without _POSIX_SOURCE, so we just undefine it.
-   2001.04.30 Bryan
+   declarations to the system header files, but on OpenBSD, it _removes_
+   some _non-POSIX_ functions (including some that are non-POSIX 1 even
+   though they are POSIX 2).  2001.04.30 Bryan
+
+   BSD/OS has the same problem.  2001.05.22 Bryan
+
+   On these systems, all the POSIX declarations we need are there without
+   _POSIX_SOURCE, so we just undefine it.
 */
-#ifdef __OpenBSD__
+#if defined(__OpenBSD__) || defined(__bsdi__)
 #undef _POSIX_SOURCE
 #endif
 

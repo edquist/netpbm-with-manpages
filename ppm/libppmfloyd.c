@@ -156,14 +156,7 @@ ppm_fs_update(fi, col, pP)
 
 
 void
-#if __STDC__
 ppm_fs_update3(ppm_fs_info *fi, int col, pixval r, pixval g, pixval b)
-#else
-ppm_fs_update3(fi, col, r, g, b)
-    ppm_fs_info *fs;
-    int col;
-    pixval r, g, b;
-#endif
 {
     register long rerr, gerr, berr, err;
     int errcol = col+1;

@@ -55,8 +55,6 @@ pgm_readpgminitrest( file, colsP, rowsP, maxvalP )
     *maxvalP = maxval;
     }
 
-gray pgm_pbmmaxval = 1;
-
 void
 pgm_readpgminit( file, colsP, rowsP, maxvalP, formatP )
     FILE* file;
@@ -75,7 +73,7 @@ pgm_readpgminit( file, colsP, rowsP, maxvalP, formatP )
 
         case PBM_TYPE:
 	pbm_readpbminitrest( file, colsP, rowsP );
-	*maxvalP = pgm_pbmmaxval;
+	*maxvalP = 1;
 	break;
 
 	default:

@@ -21,7 +21,11 @@ colorhist_vector
 ppm_computecolorhist( pixel ** const pixels, 
                       const int cols, const int rows, const int maxcolors, 
                       int * const colorsP );
-/* Returns a colorhist *colorsP long (with space allocated for maxcolors. */
+colorhist_vector
+ppm_computecolorhist2(FILE * const ifp,
+                      const int cols, const int rows, 
+                      const pixval maxval, const int format, 
+                      const int maxcolors, int * const colorsP );
 
 void
 ppm_addtocolorhist( colorhist_vector chv, 
@@ -40,6 +44,12 @@ typedef colorhist_list* colorhash_table;
 colorhash_table
 ppm_computecolorhash( pixel ** const pixels, 
                       const int cols, const int rows, 
+                      const int maxcolors, int * const colorsP );
+
+colorhash_table
+ppm_computecolorhash2(FILE * const ifp,
+                      const int cols, const int rows, 
+                      const pixval maxval, const int format, 
                       const int maxcolors, int * const colorsP );
 
 int

@@ -71,9 +71,6 @@ static int maxval;
 static unsigned short fillorder;
 static unsigned short bps, spp;
 
-/* The NEXTSAMPLE macro effects the reading of a sample from the raster
-   buffer via the above cursor into the variable 'sample'.
-*/
 struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
@@ -369,17 +366,17 @@ main(int argc, char * argv[]) {
            */
         switch ( photomet ) {
           case PHOTOMETRIC_MINISBLACK:
-            if ( cmdline.headerdump )
-              pm_message( "%d graylevels (min=black)", maxval + 1 );
             grayscale = 1;
             maxval = (1 << bps) - 1;
+            if ( cmdline.headerdump )
+              pm_message( "%d graylevels (min=black)", maxval + 1 );
             break;
 
           case PHOTOMETRIC_MINISWHITE:
-            if ( cmdline.headerdump )
-              pm_message( "%d graylevels (min=white)", maxval + 1 );
             grayscale = 1;
             maxval = (1 << bps) - 1;
+            if ( cmdline.headerdump )
+              pm_message( "%d graylevels (min=white)", maxval + 1 );
             break;
 
           case PHOTOMETRIC_PALETTE:

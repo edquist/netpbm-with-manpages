@@ -2,19 +2,14 @@
    mpeg-encode-1.5b-src under the name eyuvtoppm.c on March 30, 2000.  
    The file was dated April 14, 1995.  
 
-   This program does not use the netpbm libraries.  If any work is
-   ever done on it (or, more to the point, any interest ever expressed
-   in it), it should be converted to do so instead of writing the ppm
-   output natively.
-
-   Bryan changed the program to output to stdout and ignore any specification
-   of an output file on the command line and not segfault when called with
-   no arguments.
+   Bryan rewrote the program entirely to match Netpbm coding style,
+   use the Netpbm libraries and also to output to stdout and ignore
+   any specification of an output file on the command line and not
+   segfault when called with no arguments.
 
    There was no attached documentation except for this:  Encoder/Berkeley
    YUV format is merely the concatenation of Y, U, and V data in order.
-   Compare with Abekda YUV, which interlaces Y, U, and V data.
-*/
+   Compare with Abekda YUV, which interlaces Y, U, and V data.  */
 
 /*
  * Copyright (c) 1995 The Regents of the University of California.
@@ -46,203 +41,243 @@ typedef unsigned char uint8;
 #define CHOP(x)     ((x < 0) ? 0 : ((x > 255) ? 255 : x))
 
 
-uint8 **orig_y, **orig_cb, **orig_cr;
-uint8 **red, **green, **blue;
-int width = 352;
-int height = 240;
 
-void YUVtoPPM(void);
-void WritePPM(FILE *fpointer);
-void Usage(void);
-void ReadYUV(FILE *fp);
-void AllocYCC(void);
+struct cmdline_info {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *input_filespec;  /* Filespecs of input file */
+    unsigned int width;
+    unsigned int height;
+};
+
+
+
+static void
+parseCommandLine(int argc, char ** argv,
+                 struct cmdline_info *cmdlineP) {
+
+    optStruct3 opt;
+    unsigned int option_def_index = 0;
+    optEntry *option_def = malloc(100*sizeof(optEntry));
+
+    OPTENT3('w', "width",     OPT_UINT,  &cmdlineP->width,   NULL,         0);
+    OPTENT3('h', "height",    OPT_UINT,  &cmdlineP->height,  NULL,         0);
+    
+    /* DEFAULTS */
+    cmdlineP->width = 352;
+    cmdlineP->height = 240;
+
+    opt.opt_table = option_def;
+    opt.short_allowed = TRUE;
+    opt.allowNegNum = FALSE;
+
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+
+    if (cmdlineP->width == 0)
+        pm_error("The width cannot be zero.");
+    if (cmdlineP->width % 2 != 0)
+        pm_error("The width of an eyuv image must be an even number.  "
+                 "You specified %u.", cmdlineP->width);
+    if (cmdlineP->height == 0)
+        pm_error("The height cannot be zero.");
+    if (cmdlineP->height % 2 != 0)
+        pm_error("The height of an eyuv image must be an even number.  "
+                 "You specified %u.", cmdlineP->height);
+
+
+    if (argc-1 == 0) 
+        cmdlineP->input_filespec = "-";
+    else if (argc-1 != 1)
+        pm_error("Program takes zero or one argument (filename).  You "
+                 "specified %d", argc-1);
+    else
+        cmdlineP->input_filespec = argv[1];
+
+}
+
+
+
+static uint8 ** 
+AllocUint8Array(unsigned int const cols, unsigned int const rows) {
+
+    uint8 **retval;
+    unsigned int y;
+
+    retval = (uint8 **) malloc(sizeof(uint8 *) * rows);
+    if (retval == NULL)
+        pm_error("Unable to allocate storage for %d x %d byte array.",
+                 cols, rows);
+
+    for (y = 0; y < rows; y++) {
+        retval[y] = (uint8 *) malloc(sizeof(uint8) * cols);
+        if (retval[y] == NULL)
+            pm_error("Unable to allocate storage for %d x %d byte array.",
+                     cols, rows);
+    }
+    return retval;
+}
+
+
+
+static int ** 
+AllocIntArray(unsigned int const cols, unsigned int const rows) {
+
+    int **retval;
+    unsigned int y;
+
+    retval = (int **) malloc(sizeof(int *) * rows);
+    if (retval == NULL)
+        pm_error("Unable to allocate storage for %d x %d byte array.",
+                 cols, rows);
+
+    for (y = 0; y < rows; y++) {
+        retval[y] = (int *) malloc(sizeof(int) * cols);
+        if (retval[y] == NULL)
+            pm_error("Unable to allocate storage for %d x %d byte array.",
+                     cols, rows);
+    }
+    return retval;
+}
+
+
+
+static void 
+FreeArray(void ** const array, unsigned int const rows) {
+
+    unsigned int y;
+
+    for (y = 0; y < rows; y++)
+        free(array[y]);
+    free(array);
+}
+
+
+
+static void 
+YUVtoPPM(unsigned int const cols, unsigned int const rows,
+         uint8 ** const orig_y, uint8 ** const orig_cb, uint8 ** const orig_cr,
+         pixel *** pixelsP ) {
+    
+    int ** const Y = AllocIntArray(cols, rows);
+    int ** const U = AllocIntArray(cols, rows);
+    int ** const V = AllocIntArray(cols, rows);
+
+    int y;
+
+    *pixelsP = ppm_allocarray(cols, rows);
+
+    for ( y = 0; y < rows/2; y ++ ) {
+        int x;
+        for ( x = 0; x < cols/2; x ++ ) {
+            U[y][x] = orig_cb[y][x] - 128;
+            V[y][x] = orig_cr[y][x] - 128;
+        }
+    }
+
+    for ( y = 0; y < rows; y ++ ) {
+        int x;
+        for ( x = 0; x < cols; x ++ ) 
+            Y[y][x] = orig_y[y][x] - 16;
+    }
+
+    for ( y = 0; y < rows; y++ ) {
+        int x;
+        for ( x = 0; x < cols; x++ ) {
+            long   tempR, tempG, tempB;
+            int     r, g, b;
+            /* look at yuvtoppm source for explanation */
+
+            tempR = 104635*V[y/2][x/2];
+            tempG = -25690*U[y/2][x/2] + -53294 * V[y/2][x/2];
+            tempB = 132278*U[y/2][x/2];
+
+            tempR += (Y[y][x]*76310);
+            tempG += (Y[y][x]*76310);
+            tempB += (Y[y][x]*76310);
+            
+            r = CHOP((int)(tempR >> 16));
+            g = CHOP((int)(tempG >> 16));
+            b = CHOP((int)(tempB >> 16));
+            
+            PPM_ASSIGN((*pixelsP)[y][x], r, g, b);
+        }
+    }
+}
+
+
+
+static void 
+ReadYUV(FILE * const yuvfile,
+        unsigned int const cols, unsigned int const rows,
+        uint8 *** const orig_yP, 
+        uint8 *** const orig_cbP, 
+        uint8 *** const orig_crP,
+        bool * const eofP) {
+
+    unsigned int y;
+    int c;
+
+    *orig_yP  = AllocUint8Array(cols, rows);
+    *orig_cbP = AllocUint8Array(cols, rows);
+    *orig_crP = AllocUint8Array(cols, rows);
+
+    c = fgetc(yuvfile);
+    if (c < 0)
+        *eofP = TRUE;
+    else {
+        *eofP = FALSE;
+        ungetc(c, yuvfile);
+    }
+    if (!*eofP) {
+        for (y = 0; y < rows; y++)            /* Y */
+            fread((*orig_yP)[y], 1, cols, yuvfile);
+        
+        for (y = 0; y < rows / 2; y++)            /* U */
+            fread((*orig_cbP)[y], 1, cols / 2, yuvfile);
+        
+        for (y = 0; y < rows / 2; y++)            /* V */
+            fread((*orig_crP)[y], 1, cols / 2, yuvfile);
+        if (feof(yuvfile))
+            pm_error("Premature end of file reading EYUV input file");
+    }
+}
+
 
 
 int
-main(int argc, char **argv)
-{
-    FILE *fpointer;
-    int  c;
+main(int argc, char **argv) {
+
+    FILE *ifp;
+    struct cmdline_info cmdline;
+    unsigned int frameSeq;
 
     ppm_init(&argc, argv);
 
-    opterr = 0;
-    while ((c = getopt(argc, argv, "w:h:")) != EOF) {
-        switch (c) {
-        case 'w':
-            width = atoi(optarg);
-            break;
-        case 'h':
-            height = atoi(optarg);
-            break;
-        case '?':
-        default:
-            Usage();
+    parseCommandLine(argc, argv, &cmdline);
+
+    ifp = pm_openr(cmdline.input_filespec);
+
+    for (frameSeq = 0; !feof(ifp); frameSeq++) {
+        uint8 **orig_y, **orig_cb, **orig_cr;
+        pixel ** pixels;
+        bool eof;
+
+        ReadYUV(ifp, cmdline.width, cmdline.height, 
+                &orig_y, &orig_cb, &orig_cr, &eof);
+        if (!eof) {
+            pm_message("Converting Frame %u", frameSeq);
+
+            YUVtoPPM(cmdline.width, cmdline.height, orig_y, orig_cb, orig_cr, 
+                     &pixels);
+            FreeArray((void**) orig_y, cmdline.height); 
+            FreeArray((void**) orig_cb, cmdline.height); 
+            FreeArray((void**) orig_cr, cmdline.height);
+            ppm_writeppm(stdout, pixels, cmdline.width, cmdline.height, 
+                         255, FALSE);
+            ppm_freearray(pixels, cmdline.height);
         }
     }
-    argc -= optind;
-    argv += optind;
-    switch (argc) {
-    case    0:
-        fpointer = stdin;
-        break;
-    case    1:
-        fpointer = fopen(*argv, "rb");
-        if  (!fpointer)
-            pm_error("Can not open %s for reading", *argv);
-        break;
-    default:
-        Usage();
-    }
-
-    if (!width || (width %2 != 0))
-        pm_error("The width of an eyuv image must be an even number "
-                 "of columns greater than zero.  You specified %d", width);
-    if (!height || (height %2 != 0))
-        pm_error("The height of an eyuv image must be an even number "
-                 "of rows greater than zero.  You specified %d", height);
-
-    AllocYCC();
-
-    while (!feof(fpointer)) {
-        ReadYUV(fpointer);
-        YUVtoPPM();
-        WritePPM(stdout);
-    }
-
-    fclose(fpointer);
+    pm_close(ifp);
     exit(0);
-}
-
-void Usage(void)
-{
-  fprintf(stderr, "USAGE:  eyuvtoppm [-w width] [-h height] [eyuvfile]  (assumes %d by %d)\n", width, height);
-  exit(1);
-}
-
-void    WritePPM(FILE *fpointer)
-{
-    register int y, x;
-
-    /* magic number */
-    fprintf(fpointer, "P6\n");
-
-    /* width, height */
-    fprintf(fpointer, "%d %d\n", width, height);
-
-    /* max value */
-    fprintf(fpointer, "255\n");
-
-    for ( y = 0; y < height; y++ )
-    for ( x = 0; x < width; x++ )
-    {
-        putc(red[y][x], fpointer);
-        putc(green[y][x], fpointer);
-        putc(blue[y][x], fpointer);
-    }
-}
-
-void YUVtoPPM(void)
-{
-    long   tempR, tempG, tempB;
-    int     r, g, b;
-    static int      **Y, **U, **V;
-    int     x, y;
-
-    if  (!Y) {
-        Y = (int **) malloc(sizeof(int *) * height);
-        for (y = 0; y < height; y++)
-            Y[y] = (int *) malloc(sizeof(int) * width);
-    }
-
-    if (!U) {
-        U = (int **) malloc(sizeof(int *) * height / 2);
-        for (y = 0; y < height / 2; y++)
-        U[y] = (int *) malloc(sizeof(int) * width / 2);
-    }
-
-    if (!V) {
-        V = (int **) malloc(sizeof(int *) * height / 2);
-        for (y = 0; y < height / 2; y++)
-        V[y] = (int *) malloc(sizeof(int) * width / 2);
-    }
-
-    for ( y = 0; y < height/2; y ++ )
-        for ( x = 0; x < width/2; x ++ )
-        {
-        U[y][x] = orig_cb[y][x] - 128;
-        V[y][x] = orig_cr[y][x] - 128;
-        }
-
-    for ( y = 0; y < height; y ++ )
-        for ( x = 0; x < width; x ++ )
-        {
-        Y[y][x] = orig_y[y][x] - 16;
-        }
-
-    for ( y = 0; y < height; y++ )
-    for ( x = 0; x < width; x++ )
-    {
-        /* look at yuvtoppm source for explanation */
-
-        tempR = 104635*V[y/2][x/2];
-        tempG = -25690*U[y/2][x/2] + -53294 * V[y/2][x/2];
-            tempB = 132278*U[y/2][x/2];
-
-        tempR += (Y[y][x]*76310);
-        tempG += (Y[y][x]*76310);
-        tempB += (Y[y][x]*76310);
-        
-        r = CHOP((int)(tempR >> 16));
-        g = CHOP((int)(tempG >> 16));
-        b = CHOP((int)(tempB >> 16));
-
-        red[y][x] = r;  green[y][x] = g;    blue[y][x] = b;
-    }
-}
-
-
-void ReadYUV(fpointer)
-     FILE *fpointer;
-{
-    register int y;
-
-    for (y = 0; y < height; y++)            /* Y */
-    fread(orig_y[y], 1, width, fpointer);
-
-    for (y = 0; y < height / 2; y++)            /* U */
-    fread(orig_cb[y], 1, width / 2, fpointer);
-
-    for (y = 0; y < height / 2; y++)            /* V */
-    fread(orig_cr[y], 1, width / 2, fpointer);
-}
-
-
-void AllocYCC()
-{
-    register int y;
-
-    orig_y = (uint8 **) malloc(sizeof(uint8 *) * height);
-    for (y = 0; y < height; y++)
-    orig_y[y] = (uint8 *) malloc(sizeof(uint8) * width);
-
-    orig_cr = (uint8 **) malloc(sizeof(uint8 *) * height / 2);
-    for (y = 0; y < height / 2; y++)
-    orig_cr[y] = (uint8 *) malloc(sizeof(uint8) * width / 2);
-
-    orig_cb = (uint8 **) malloc(sizeof(uint8 *) * height / 2);
-    for (y = 0; y < height / 2; y++)
-    orig_cb[y] = (uint8 *) malloc(sizeof(uint8) * width / 2);
-
-    red = (uint8 **) malloc(sizeof(uint8 *) * height);
-    for (y = 0; y < height; y++)
-      red[y] = (uint8 *) malloc(sizeof(uint8) * width);
-
-    green = (uint8 **) malloc(sizeof(uint8 *) * height);
-    for (y = 0; y < height; y++)
-    green[y] = (uint8 *) malloc(sizeof(uint8) * width);
-
-    blue = (uint8 **) malloc(sizeof(uint8 *) * height);
-    for (y = 0; y < height; y++)
-    blue[y] = (uint8 *) malloc(sizeof(uint8) * width);
 }

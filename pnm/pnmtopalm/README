@@ -1,14 +1,14 @@
-This is version 1.0 of pbmpalm, netpbm support for Palm pixmaps.
+This is version 1.0 of pnmpalm, netpbm converters for Palm pixmaps.
 
 It's derived from version 1.0 of ppmtoTbmp.  The original 'ppmtoTbmp'
-program has been renamed 'pnmtopalm', and has been rewritten to
-include support for the various bitmaps supported as of PalmOS 3.5,
-and to support colormaps, a transparent color, and the various
-compression formats supported by Palm OS.  The 'Tbmptopnm' program is
-now 'palmtopnm', and has been updated to handle the various newer
-bitmap formats as well.  Man pages for 'pnmtopalm' and 'palmtopnm'
-have been added.  See those man pages for more information.  Note that
-command-line switches have changed.
+program has been renamed 'pnmtopalm', and has been rewritten to handle
+the various bitmaps that exist as of PalmOS 3.5, and to handle
+colormaps, a transparent color, and the various compression formats
+recognized by Palm OS.  The 'Tbmptopnm' program is now 'palmtopnm',
+and has been updated to handle the various newer bitmap formats as
+well.  Man pages for 'pnmtopalm' and 'palmtopnm' have been added.  See
+those man pages for more information.  Note that command-line switches
+have changed.
 
 As with Tbmptoppm, ppm images must be quantified properly before
 being passed to pnmtopalm.  Several colormap files are provided to

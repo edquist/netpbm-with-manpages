@@ -32,6 +32,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
+#include <errno.h>
 
 #ifdef STANDALONE
 
@@ -1494,9 +1495,9 @@ int mode;
 			rectwidth(&clipdst), rectheight(&clipdst),
 			rectwidth(&clipsrc), rectheight(&clipsrc), 0);
 
-		if (!(pnmscale = popen(command, "w"))) {
-			pm_message("cannot execute command '%s'", command, 0, 0, 0, 0);
-			pm_perror("popen");
+		if (!(pnmscale = popen(command, "wb"))) {
+			pm_error("cannot execute command '%s'  popen() errno = %s (%d)",
+                     command, strerror(errno), errno);
 		}
 #endif /* AMIGA or VMS */
 
@@ -1550,7 +1551,8 @@ int mode;
 #if (defined(AMIGA) || defined(VMS))
                 if( fclose(pnmscale) != 0 ) {
                     unlink(ami_tmpfile);
-                    pm_perror("write error");
+                    pm_error("Error closing file.  fclose() returns "
+                             "errno %s (%d).", strerror(errno), errno);
                 }
                 sprintf(command, "pnmscale -xsize %d -ysize %d %s > %s",
                         rectwidth(&clipdst), rectheight(&clipdst), ami_tmpfile, tmpfile);
@@ -1560,12 +1562,12 @@ int mode;
                 ami_result = system(command);
                 unlink(ami_tmpfile);
                 if( ami_result AMI_OP 0 ) {
-                    pm_perror("pnmscale failed");
+                    pm_error("pnmscale failed");
                 }
 #else /* AMIGA or VMS */
 		if (pclose(pnmscale)) {
-			pm_message("pnmscale failed", 0, 0, 0, 0, 0);
-			pm_perror("pclose");
+			pm_error("pnmscale failed.  pclose() returned Errno %s (%d)",
+                     strerror(errno), errno);
 		}
 #endif /* AMIGA or VMS */
 		ppm_readppminit(scaled = pm_openr(tmpfile), &cols, &rows,

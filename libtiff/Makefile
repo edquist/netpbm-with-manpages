@@ -7,8 +7,8 @@ NULL=
 # the code imported from the libtiff package generates too many warnings.
 CFLAGS = $(CFLAGS_SHLIB) $(IPATH) $(CDEBUG)
 
-# In the following, the shhopt directory is necessarily only to avoid
-# compile errors from pbmplus.h.  Nothing in this directory uses shhopt.
+# In the following, the shhopt directory is necessary only to avoid
+# compile errors from pm.h.  Nothing in this directory uses shhopt.
 IPATH += -I$(SRCDIR) -I$(SRCDIR)/shhopt
 
 ifneq ($(JPEGHDR_DIR), NONE)
@@ -102,7 +102,7 @@ libtiff.a: ${OBJS}
 # other netpbm source directories can compile against it.
 libtiff.so: libtiff.so.3.5.4
 	rm -f $@
-	ln -s $< $@
+	$(SYMLINK) $< $@
 # SONAME is part of LDSHLIB in the link below.
 SONAME = libtiff.so.3
 libtiff.so.3.5.4: ${OBJS}
@@ -121,9 +121,9 @@ tif_fax3sm.c: mkg3states
 install.lib: libtiff.so.3.5.4
 	${INSTALL} -c -m 655 libtiff.so.3.5.4 $(INSTALLLIBS)/libtiff.so.3.5.4
 	rm -f $(INSTALLLIBS)/libtiff.so.3
-	cd $(INSTALLLIBS) ; ln -s libtiff.so.3.5.4 libtiff.so.3
+	cd $(INSTALLLIBS) ; $(SYMLINK) libtiff.so.3.5.4 libtiff.so.3
 	rm -f $(INSTALLLIBS)/libtiff.so
-	cd $(INSTALLLIBS) ; ln -s libtiff.so.3.5.4 libtiff.so
+	cd $(INSTALLLIBS) ; $(SYMLINK) libtiff.so.3.5.4 libtiff.so
 
 .PHONY: install.staticlib
 install.staticlib: libtiff.a

@@ -12,7 +12,7 @@ INCLUDE = -I$(SRCDIR)/shhopt
 LIBROOT = pbm
 LIBPBM = lib$(LIBROOT).$(NETPBMLIBSUFFIX)
 MAJ = 9
-MIN = 13
+MIN = 15
 
 LIBLIBS = 
 NETPBMLIBS = $(LIBPBM)
@@ -46,7 +46,7 @@ MERGEBINARIES = $(BINARIES)
 MERGE_OBJECTS = $(patsubst %,%.o2, $(MERGEBINARIES))
 
 # Library objects to be built and linked by Makefile.common:
-LIBOBJECTS = libpbm1.o libpbm2.o libpbm3.o libpbm4.o libpbm5.o 
+LIBOBJECTS = libpm.o libpbm1.o libpbm2.o libpbm3.o libpbm4.o libpbm5.o 
 ifneq (${VMS}x,x)
 LIBOBJECTS += libpbmvms.o
 endif
@@ -84,7 +84,7 @@ install.lib: install.lib.common
 install.man: install.man.common
 	$(MAKE) -C pbmtoppa install.man
 
-HEADERLINKS = pbmplus.h version.h compile.h
+HEADERLINKS = pm_config.h version.h compile.h
 
 include $(SRCDIR)/Makefile.common
 

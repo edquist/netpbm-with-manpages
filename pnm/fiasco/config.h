@@ -47,7 +47,10 @@
 /* #undef HAVE_LOG2 */
 /* For Netpbm, we won't use log2() because it might not exist.  In
    Netpbm, misc.c contains Log2(), so we just define log2 as Log2 here.
+   But first, we include <math.h> because if we don't it may get included
+   after config.h, and then there could be a redefinition issue with log2.
 */
+#include <math.h>
 #undef log2
 #define log2 Log2
 

@@ -74,7 +74,7 @@ profile: $(MP_ALL_OBJS) $(NETPBMLIBS) $(LIBOPT)
 	  $(CDEBUG)
 
 
-HEADERLINKS = pbmplus.h pbm.h pgm.h ppm.h pnm.h
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h
 
 $(MP_ALL_OBJS) headers.o:%.o:%.c $(HEADERLINKS)
 	$(CC) -c $< -o $@ $(CFLAGS) $(INCLUDE)
