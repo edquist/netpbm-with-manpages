@@ -203,6 +203,7 @@ Set JPEG sampling factors for each color component.
 .TP
 .BI \-\-scans= filespec
 Use the scan script given in the specified text file.
+See below for information on scan scripts.
 .PP
 The "wizard" options are intended for experimentation with JPEG.  If you
 don't know what you are doing, \fBdon't use them\fR.  These switches are
@@ -284,6 +285,62 @@ that deal with the NetPBM formats.  Also, the command syntax of
 .B ppmtojpeg
 is consistent with that of the other Netpbm tools, unlike
 .BR cjpeg .
+
+.SH SCAN SCRIPTS
+
+Use the 
+.B -scan
+option to specify a scan script.  Or use the
+.B -progressive
+option to specify a particular built-in scan script.
+
+Just what a scan script is, and the basic format of the scan script file,
+is covered in the
+.B wizard.doc 
+file that comes with the Independent JPEG Group's JPEG library.  
+Scan scripts are same for 
+.B ppmjpeg
+as the are for
+.BR cjpeg .
+
+This section contains additional information that isn't, but probably
+should be, in that document.
+
+First, there are many restrictions on what is a valid scan script.  The
+JPEG library, and thus 
+.BR ppmtojpeg ,
+checks thoroughly for any lack of compliance with these restrictions, but
+does little to tell you how the script fails to comply.  The messages are
+very general and sometimes untrue.
+
+To start with, the entries for the DC coefficient must come before any
+entries for the AC coefficients.  The DC coefficient is Coefficient 0;
+all the other coefficients are AC coefficients.  So In an entry for
+the DC coefficient, the two numbers after the colon must be 0 and 0.
+In an entry for AC coefficients, the first number after the colon must
+not be 0.
+
+In a DC entry, the color components must be in increasing order.
+E.g. "0,2,1" before the colon is wrong.  So is "0,0,0".
+
+In an entry for an AC coeffient, you must specify only one color
+component.  I.e. there can be only one number before the colon.
+
+In the first entry for a particular coefficient for a particular color
+component, the "Ah" value must be zero, but the Al value can be any
+valid bit number.  In subsequent entries, Ah must be the Al value from
+the previous entry (for that coefficient for that color component),
+and the Al value must be one less than the Ah value.
+
+The script must ultimately specify at least some of the DC coefficent
+for every color component.  Otherwise, you get the error message
+"Script does not transmit all the data."  You need not specify all of
+the bits of the DC coefficient, or any of the AC coefficients.
+
+There is a standard option in building the JPEG library to omit scan
+script capability.  If for some reason your library was built with
+this option, you get the message "Requested feature was omitted at
+compile time."
 
 .SH ENVIRONMENT
 .TP

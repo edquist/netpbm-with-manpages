@@ -19,8 +19,7 @@ All options can be abbreviated to their shortest unique prefix.
 
 
 .SH DESCRIPTION
-Reads a portable pixmap as input.
-Produces a GIF file as output.
+Reads a portable pixmap as input.  Produces a GIF file as output.
 
 This program creates only individual GIF images.  To combine multiple GIF
 images into an animated GIF, use 
@@ -71,6 +70,13 @@ using the following filter in advance:
 Mark the given color as transparent in the GIF file.  The color is specified
 as in
 .IR ppmmake (1).
+If the color you specify is not present in the image, 
+.B ppmtogif
+selects instead the color in the image that is closest to the one you
+specify.  Closeness is measured as a cartesian distance between colors
+in RGB space.  If multiple colors are equidistant, 
+.B ppmtogif
+chooses one of them arbitrarily.
 
 .TP
 .B \-comment \fItext\fP

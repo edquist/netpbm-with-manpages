@@ -19,8 +19,19 @@ Reads a portable graymap as input.
 Produces a portable bitmap as output.
 .IX halftoning
 .PP
-Note that there is no pbmtopgm converter, because any pgm program can
-read pbm files automagically.
+Note that there is no pbmtopgm converter.  Any program that uses the Netpbm
+libraries to read PGM files, including virtually all programs in the Netpbm
+package, will read a PBM file automatically as if it were a PGM file.
+
+If you are using a less intelligent program that expects PGM input,
+use
+.B pnmdepth
+to convert the PBM file to PGM.  As long as the depth is greater than 1,
+.B pnmdepth
+will generate PGM.  This less intelligent program quite probably is also
+not intelligent enough to deal with general maxvals, so you should specify
+a depth of 255.
+
 .SH OPTIONS
 .PP
 The default quantization method is boustrophedonic Floyd-Steinberg error

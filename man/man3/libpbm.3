@@ -88,6 +88,13 @@ libpbm - functions to read and write PBM image files
 .B void pbm_writepbmrow(FILE *
 .IB fp ", bit *" bitrow ", int " cols ", int " forceplain );
 
+.B void pbm_writepbmrow_packed(FILE *
+.IB fp , 
+.br
+.BI "unsigned char * const " packed_bits ,
+.BI "const int " cols ,
+.BI "const int " forceplain );
+
 .B void pbm_writepbm(FILE *
 .IB fp ", bit **" bits ", int " cols ", int " rows ", int " forceplain );
 
@@ -152,17 +159,35 @@ just returns that limit.
 
 
 .SS MESSAGES AND ERRORS
-.B pm_message
+.B pm_message()
 is a
 .BR printf()
-style routine to write an informational message.
+style routine to write an informational message to the Standard Error
+file stream.
+.B pm_message()
+suppresses the message, however, if the user specified the
+.B -quiet
+option on the command line.  See the initialization functions, e.g.
+.BR pbm_init() ,
+for information on the 
+.B -quiet
+option.
+Note that Netpbm programs are often used interactively, but also often
+used by programs.  In the interactive case, it is nice to issue messages
+about what the program is doing, but in the program case, such messages
+are usually undesirable.  By using 
+.B pm_message()
+for all your messages, you make your program usable in both cases.
+Without any effort on your part, program users of your program can avoid
+the messages by specifying the 
+.B -quiet
+option.
+
 .B pm_error()
 is a 
 .BR printf()
-style routine to write an error message and abort.
-.B pm_usage()
-writes a usage message.
-The string should indicate what arguments are to be provided to the program.
+style routine that writes an error message to the Standard Error file
+stream and exits the program with an exit code of 1.
 
 .SS GENERIC FILE ACCESS
 .B pm_openr()
