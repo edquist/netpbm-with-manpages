@@ -97,7 +97,7 @@ INSTALLATION - MAKING ONLY THE PARTS YOU NEED
 ---------------------------------------------
 
 If you don't need the whole package, but just want one tool in it that you
-heard about, you can make just that one.  For example, to make Ppmtojpeg,
+heard about, you can make just that one.  For example, to make Pnmtojpeg,
 just do
 
   configure
@@ -135,16 +135,6 @@ or pm_config.h.
 If you figure out how to install on other platforms, contact the
 Netpbm maintainer to have the 'configure' program or these
 instructions improved for the next person.
-
-
-
-INSTALLATION - MISCELLANEOUS
-----------------------------
-
-After installing the manual pages, you may want to create the "whatis"
-file by doing a catman -w -M <directory>, or makewhatis -w, or
-whatever the equivalent is on your system.  Without Whatis, you may
-have a hard time finding the Netpbm tools you have installed.
 
 
 

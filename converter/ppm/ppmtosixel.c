@@ -11,7 +11,6 @@
 */
 
 #include "ppm.h"
-#include "ppmcmap.h"
 
 static void WriteHeader ARGS((void));
 static void WriteColorMap 

@@ -12,7 +12,6 @@
 */
 
 #include "pnm.h"
-#include "ppmcmap.h"
 
 #define MAXCOLORS 256
 

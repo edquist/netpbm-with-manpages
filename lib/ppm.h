@@ -1,5 +1,4 @@
-/* ppm.h - header file for libppm portable pixmap library
-*/
+/* Interface header file for PPM-related functions in libnetpbm */
 
 #ifndef _PPM_H_
 #define _PPM_H_
@@ -59,6 +58,8 @@ typedef struct
 #define PPM_TYPE PPM_FORMAT
 
 
+#include "ppmcmap.h"
+
 /* Macro for turning a format number into a type number. */
 
 #define PPM_FORMAT_TYPE(f) ((f) == PPM_FORMAT || (f) == RPPM_FORMAT ? PPM_TYPE : PGM_FORMAT_TYPE(f))
@@ -89,12 +90,25 @@ ppm_check(FILE * file, const enum pm_check_type check_type,
 void
 ppm_nextimage(FILE *file, int * const eofP);
 
-pixel ppm_parsecolor ( const char* colorname, pixval maxval );
+pixel 
+ppm_parsecolor(const char* colorname, pixval maxval);
 
 char*
 ppm_colorname(const pixel* const colorP, 
               pixval       const maxval, 
               int          const hexok);
+
+void
+ppm_readcolornamefile(const char *      const fileName, 
+                      int               const mustOpen,
+                      colorhash_table * const chtP, 
+                      const char ***    const colornamesP);
+
+void
+ppm_freecolornames(const char ** colornames);
+
+#define PPM_ISGRAY(pixel) \
+    (PPM_GETR(pixel) == PPM_GETG(pixel) && PPM_GETR(pixel) == PPM_GETB(pixel))
 
 /* Color scaling macro -- to make writing ppmtowhatever easier. */
 
@@ -130,4 +144,5 @@ color_from_ycbcr(unsigned int const y,
                  int          const cr);
 
 #endif /*_PPM_H_*/
+
 

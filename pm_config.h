@@ -312,4 +312,13 @@ extern int write();
 # endif
 #endif
 
+/* In GNU, _LFS_LARGEFILE means the "off_t" functions are available.
+   In AIX, _LARGE_FILE_API says that.
+*/
+#if defined(_LFS_LARGEFILE) || defined(_LARGE_FILE_API)
+typedef off_t pm_filepos;
+#else
+typedef long int pm_filepos;
+#endif
+
 #endif

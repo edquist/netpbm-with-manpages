@@ -14,7 +14,6 @@
 ** 12/Dec/94: added support for "packed" format (16 colors or less)
 */
 #include "ppm.h"
-#include "ppmcmap.h"
 #include "shhopt.h"
 
 /*#define DEBUG*/
@@ -148,7 +147,7 @@ write_header(FILE * const fp, int const cols, int const rows,
     BytesPerLine    = ((cols * BitsPerPixel) + 7) / 8;
     Putword( BytesPerLine, fp );    /* number of bytes per scanline */
 
-    Putword( 1, fp);                /* pallette info                */
+    Putword( 1, fp);                /* palette info                 */
 
     for (i = 0; i < 58; ++i)        /* fill to end of header        */
         Putbyte( 0, fp );

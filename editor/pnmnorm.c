@@ -373,7 +373,7 @@ main(int argc, char *argv[]) {
 
     struct cmdlineInfo cmdline;
     FILE *ifp;
-    int imagePos;
+    pm_filepos imagePos;
     xelval maxval;
     int rows, cols, format;
     xelval bvalue, wvalue;
@@ -386,7 +386,7 @@ main(int argc, char *argv[]) {
 
     /* Rescale so that bvalue maps to 0, wvalue maps to maxval. */
     pnm_readpnminit(ifp, &cols, &rows, &maxval, &format);
-    imagePos = pm_tell(ifp);
+    pm_tell2(ifp, &imagePos, sizeof(imagePos));
 
     computeEndValues(ifp, cols, rows, maxval, format, cmdline, 
                      &bvalue, &wvalue);
@@ -406,7 +406,7 @@ main(int argc, char *argv[]) {
 
         computeTransferFunction(bvalue, wvalue, maxval, newIntensity);
 
-        pm_seek(ifp, imagePos);
+        pm_seek2(ifp, &imagePos, sizeof(imagePos));
         pnm_writepnminit(stdout, cols, rows, maxval, format, 0);
 
         rowbuf = pnm_allocrow(cols);

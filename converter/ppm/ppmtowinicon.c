@@ -1,6 +1,6 @@
 /* ppmtowinicon.c - read portable pixmap file(s) and write a MS Windows .ico
 **
-** Copyright (C) 2000 by Lee Benfield - lee@recoil.org
+** Copyright (C) 2000 by Lee Benfield - lee@benf.org
 **
 ** Permission to use, copy, modify, and distribute this software and its
 ** documentation for any purpose and without fee is hereby granted, provided
@@ -31,7 +31,6 @@
 
 #include "winico.h"
 #include "ppm.h"
-#include "ppmcmap.h"
 
 #define MAJVERSION 0
 #define MINVERSION 3

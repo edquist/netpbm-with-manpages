@@ -37,7 +37,8 @@ MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2)
 .PHONY: all
 all: $(BINARIES)
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h pam.h shhopt.h \
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h \
+        pnm.h pam.h shhopt.h \
 	nstring.h pbmfont.h ppmdraw.h
 
 include $(SRCDIR)/Makefile.common

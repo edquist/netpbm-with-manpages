@@ -41,6 +41,12 @@ The parts to be installed are:
 
     Typical directories for this are /lib, /usr/lib, and /usr/local/lib.
 
+    On Windows, the DLLs are treated like executables, so you should
+    find the 'lib' directory empty and you should find the Netpbm DLL
+    in the 'bin' directory.  You'll probably want to install the DLL
+    and the executables in the same directory, because the shared
+    library and executable search paths are the same.
+
   Link Library
 
     This is a static link library.  You don't need it to run Netpbm.  You

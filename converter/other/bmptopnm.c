@@ -248,11 +248,15 @@ BMPreadinfoheader(FILE *             const ifP,
         colorsimportant = GetLong(ifP);  /* ColorsImportant */
 
         if (cBitCount <= 8) {
-            if (colorsused != 0)
-                headerP->cmapsize = colorsused;
-            else 
+            if (colorsused != 0) {
+                if (colorsused > 1 << cBitCount)
+                    pm_error("Invalid BMP header.  Says %u bits per pixel, "
+                             "but %d colors used", cBitCount, colorsused);
+                else
+                    headerP->cmapsize = colorsused;
+            } else 
                 headerP->cmapsize = 1 << cBitCount;
-        } else if (cBitCount == 24)
+            } else if (cBitCount == 24)
             headerP->cmapsize = 0;
         /* There is a 16 bit truecolor format, but we don't know
            how the bits are divided among red, green, and blue, so
@@ -303,13 +307,18 @@ static void
 BMPreadcolormap(FILE *         const ifP, 
                 unsigned int   const cBitCount, 
                 int            const class, 
-                xel                  colormap[], 
+                xel **         const colormapP, 
                 int            const cmapsize,
                 unsigned int * const bytesReadP) {
 
     int i;
+
+    xel * colormap;
+    unsigned int bytesRead;
+
+    colormap = pnm_allocrow(cmapsize);
     
-    *bytesReadP = 0;  /* initial value */
+    bytesRead = 0;  /* initial value */
 
     for (i = 0; i < cmapsize; ++i) {
         /* There is a document that says the bytes are ordered R,G,B,Z,
@@ -323,13 +332,15 @@ BMPreadcolormap(FILE *         const ifP,
 
         PNM_ASSIGN(colormap[i], r, g, b);
 
-        *bytesReadP += 3;
+        bytesRead += 3;
 
         if (class == C_WIN) {
             GetByte(ifP);
-            *bytesReadP += 1;
+            bytesRead += 1;
         }
     }
+    *colormapP = colormap;
+    *bytesReadP = bytesRead;
 }
 
 
@@ -539,9 +550,10 @@ readBmp(FILE * const ifP, unsigned char *** const BMPrasterP,
         int * const colsP, int * const rowsP,
         bool * const grayPresentP, bool * const colorPresentP,
         unsigned int * const cBitCountP, unsigned int * const classP, 
-        xel * const colormap,
+        xel ** const colormapP,
         bool const verbose) {
 
+    xel * colormap;  /* malloc'ed */
     unsigned int pos;
 
     /* The following are all information from the BMP headers */
@@ -576,7 +588,7 @@ readBmp(FILE * const ifP, unsigned char *** const BMPrasterP,
     {
         unsigned int bytesRead;
         BMPreadcolormap(ifP, BMPheader.cBitCount, BMPheader.class, 
-                        colormap, BMPheader.cmapsize, &bytesRead);
+                        &colormap, BMPheader.cmapsize, &bytesRead);
         pos += bytesRead;
         if (bytesRead != BMPlencolormap(BMPheader.class, BMPheader.cBitCount, 
                                         BMPheader.cmapsize)) {
@@ -613,6 +625,7 @@ readBmp(FILE * const ifP, unsigned char *** const BMPrasterP,
     *rowsP = BMPheader.rows;
     *cBitCountP = BMPheader.cBitCount;
     *classP = BMPheader.class;
+    *colormapP = colormap;
 }
 
 
@@ -638,7 +651,10 @@ main(int argc, char ** argv) {
         */
     unsigned int cBitCount;
     enum bmpClass class;
-    xel colormap[MAXCOLORS];
+    xel *colormap;
+        /* Malloc'ed colormap (palette) from the BMP.  Undefined if
+           not a colormapped BMP.
+        */
 
     pnm_init(&argc, argv);
 
@@ -651,7 +667,7 @@ main(int argc, char ** argv) {
         ifname = cmdline.input_filespec;
 
     readBmp(ifP, &BMPraster, &cols, &rows, &grayPresent, &colorPresent, 
-            &cBitCount, &class, colormap,
+            &cBitCount, &class, &colormap,
             cmdline.verbose);
     pm_close(ifP);
 
@@ -670,7 +686,11 @@ main(int argc, char ** argv) {
     writeRaster(BMPraster, cols, rows, outputType, cBitCount, class,
                 colormap);
 
+    free(colormap);
     free(BMPraster);
 
     exit(0);
 }
+
+
+

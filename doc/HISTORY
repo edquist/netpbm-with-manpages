@@ -81,16 +81,89 @@ of Netpbm it related to.  All documentation was converted to HTML.
 CHANGE HISTORY 
 --------------
 
+03.04.27 BJH  Release 10.15
+
+              Add pamtohtmltbl.  Thanks Alexander B. Ivanov <ssh@S-and-B.ru>.
+
+              Add pampop9.  Thanks Robert Tinsley, 
+              <http://www.thepoacher.net/contact>.
+
+              winicontoppm: Handle 24 bit direct color winicons.  Thanks
+              Lee Benfield <lee@benf.org>.
+
+              pnmrotate: add -background option.
+
+              pnmtojpeg: Add -density option.
+
+              libnetpbm: Add ppm_readcolornamefile().
+
+              Make library and programs work with files > 2GB.  At least 
+              on GNU and AIX.
+
+              pbmtext: Add -momargin option.  Thanks "Slaven Rezic"
+              <eserte@web.de>.
+
+              pbmtoepsi: fix bug: non six-digit lines between 
+              %%BeginPreview: ... and %%EndImage .  Thanks
+              "K.Nakano" <ksk@seeds-man.com>.
+
+              pnmrotate: fix bug: background color computed wrong.
+              
+              pnmrotate: fix bug: PBMs without -noantialias not properly
+              promoted to PGM.
+
+              pnmtops: fix bug: 1 bit per sample output when maxval is 2
+              or 3.  Should be 4 bits per sample.
+
+              pnmtops: fix bug: everything too dark when input maxval less
+              than Postscript maxval.
+
+              pm_nextimage(): fix bug: doesn't read past white space at the
+              end of a plain-format raster.
+
+              pnmremap: fix performance bug: don't put same color into hash
+              twice.  Thanks Hannu Koivisto <Hannu.Koivisto@ionific.com>.
+
+              ppmtoxpm: Add -hexonly.  Default to system color dictionary.
+              Use standard library routines to access color dictionary.
+
+              pnmcolormap: Keep only one row at a time in memory.
+
+              bmptopnm: fix buffer overrun with wild ColorsUsed value.
+
+              Change ordering of include files in parallel.c so it compiles
+              on AIX 5.
+
+              configure: change -O2 to -O0 for broken gcc compiler.
+
+              One more chop at the -R/-rpath issue: new defaults for Solaris.
+
 03.02.13 BJH  Release 10.14
+
+              Add pamedge, adapted from pnmedge by Peter Kirchgessner, 1995.
+
+              Add ppmwheel, adapted from ppmcirc by Peter Kirchgessner, 1995.
+
+              Add ppmtoarbtxt, renamed from ppmtotxt by Peter Kirchgessner,
+              1995.
+              
+              pnmflip: add pnmflip directory to search path for pamflip.
+
+              picttoppm: Recognize DirectBitsRgn opcode.  Thanks
+              <kabe@sra-tohoku.co.jp>.
+
+              ppmbrighten: -normalize works with nonseekable input.
+
+              jpegtopnm: Update exif stuff to match Jhead 1.9.
 
               bmptopnm: fix for the case of ColorsUsed != 0 in 
               non-colormapped (24 bit) image.
 
               pbmtopgm: limit the maxval to legal values.
          
-              Add merge.o (vs mergelist) method of doing merge build.
-         
-              fix bug: jbig converters missing from merge build.
+              pamarith: minimum output maxval of 2 for -compare.
+
+              rgb.txt: remove redundant lines, clean up.
 
               pnmgamma: fix bug in -ungamma -cieramp. 1/gamma vs gamma.
 
@@ -99,41 +172,28 @@ CHANGE HISTORY
               transparent.  Also make bilevel images with background color
               use 1 bit per pixel instead of 2.
 
-              pnmflip: add pnmflip directory to search path for pamflip.
-
-              configure: Handle explicit "none" response to svgalib prompt.
-
-              ppmbrighten: -normalize works with nonseekable input.
+              pngtopnm: Fix bug: wrong exit code.
 
               Fix broken ISUPPER; affects sbigtopgm and color name functions
 
-              pngtopnm: Fix bug: wrong exit code.
-
-              picttoppm: Recognize DirectBitsRgn opcode.  Thanks
-              <kabe@sra-tohoku.co.jp>.
-
-              Add strsepN() to libnetpbm, because strsep() is not available
-              everywhere.
-
               pamflip: Use bundled strsepN() instead of strsep().
-
-              pamarith: minimum output maxval of 2 for -compare.
-
-              rgb.txt: remove redundant lines, clean up.
-
-              jpegtopnm: Update exif stuff to match Jhead 1.9.
-
-              Change --rpath to -rpath.
-
-              Change LINKERISGCC to LINKERISCOMPILER and default to Y.
 
               giftopnm: fix bug with GIFs that (invalidly) contain translation
               cycles.  Clean up LZW decompression so it is readable and more
               robust.
               
-              Add ppmwheel, adpated from ppmcirc by Peter Kirchgessner, 1995.
+              Add strsepN() to libnetpbm, because strsep() is not available
+              everywhere.
 
-              Add pamedge, adapted from pnmedge by Peter Kirchgessner, 1995.
+              Change --rpath to -rpath.
+
+              Change LINKERISGCC to LINKERISCOMPILER and default to Y.
+
+              configure: Handle explicit "none" response to svgalib prompt.
+
+              Add merge.o (vs mergelist) method of doing merge build.
+         
+              Fix bug: jbig converters missing from merge build.
 
 03.01.09 BJH  Release 10.13
 
@@ -1278,7 +1338,8 @@ CHANGE HISTORY
 
               Add leaftoppm and ppmtoleaf.  Thanks Bill O'Donnell.
 
-              Add winicontoppm and ppmtowinicon.  Thanks Lee Benfield.
+              Add winicontoppm and ppmtowinicon.  Thanks Lee Benfield 
+              <lee@benf.org>.
 
               Add pgmslice.  Thanks to Jos Dingjan.
               

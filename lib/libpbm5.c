@@ -809,8 +809,7 @@ gotblankcol:
 
 
 struct font*
-pbm_loadfont( filename )
-char* filename;
+pbm_loadfont(const char * const filename)
 {
     FILE* fp;
     struct font* fn;
@@ -835,8 +834,7 @@ char* filename;
 
 
 
-struct font* pbm_loadpbmfont( filename )
-char* filename;
+struct font* pbm_loadpbmfont(const char * const filename)
 {
     FILE* ifp;
     bit** font;
@@ -944,8 +942,7 @@ static int readline ARGS((FILE* fp, char* buf, char* arg[]));
 #define expect(str) if (readline(fp, line, arg) < 0 || strcmp(arg[0], (str))) \
 	{ fclose(fp); return 0; }
 
-struct font* pbm_loadbdffont(name)
-char* name;
+struct font* pbm_loadbdffont(const char * const name)
 {
 	FILE* fp;
 	char line[1024], *arg[32], *hex;

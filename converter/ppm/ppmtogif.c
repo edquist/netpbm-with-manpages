@@ -37,7 +37,6 @@
 #include <string.h>
 
 #include "ppm.h"
-#include "ppmcmap.h"
 #include "shhopt.h"
 
 #define MAXCMAPSIZE 256

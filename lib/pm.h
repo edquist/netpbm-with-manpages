@@ -192,6 +192,16 @@ unsigned int
 pm_tell(FILE * const fileP);
 
 void
+pm_tell2(FILE *       const fileP, 
+         pm_filepos * const fileposP,
+         unsigned int const fileposSize);
+
+void
+pm_seek2(FILE *             const fileP, 
+         const pm_filepos * const fileposP,
+         unsigned int       const fileposSize);
+
+void
 pm_seek(FILE * const fileP, unsigned long filepos);
 
 enum pm_check_code {
@@ -207,8 +217,9 @@ enum pm_check_type {
 };
 
 void
-pm_check(FILE * const file, const enum pm_check_type check_type, 
-         const unsigned int need_raster_size,
+pm_check(FILE * const file, 
+         enum pm_check_type   const check_type, 
+         off_t                const need_raster_size,
          enum pm_check_code * const retval_p);
 
 char *

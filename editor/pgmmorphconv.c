@@ -53,8 +53,7 @@ dilate( bit** template, int trowso2, int tcolso2,
       for( r= ((tr>0)?0:-tr) ; r< ((tr>0)?(rows-tr):rows) ; ++r ){
         for( c= ((tc>0)?0:-tc) ; c< ((tc>0)?(cols-tc):cols) ; ++c ){
           source = in_image[r+tr][c+tc];
-          if( source > out_image[r][c] ) out_image[r][c] = source;
-              /* for erode, the above comparison is the other way around */
+          out_image[r][c] = MAX(source, out_image[r][c]);
         } /* for c */
       } /* for r */
     } /* for tr */
@@ -101,7 +100,7 @@ erode( bit** template, int trowso2, int tcolso2,
     for( c= ((tc>0)?0:-tc) ; c< ((tc>0)?(cols-tc):cols) ; ++c ){
 
       source = in_image[r+tr][c+tc];
-      if( source < out_image[r][c] ) out_image[r][c] = source; /* !!!! */
+      out_image[r][c] = MIN(source, out_image[r][c]);
       
     } /* for c */
       } /* for r */

@@ -13,7 +13,6 @@
 #include <limits.h>
 
 #include "ppm.h"
-#include "ppmcmap.h"
 #include "shhopt.h"
 
 #define MAXCOLORS 32767

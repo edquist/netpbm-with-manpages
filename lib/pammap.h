@@ -68,6 +68,13 @@ pnm_computetuplefreqtable(struct pam *   const pamP,
                           unsigned int   const maxsize,
                           unsigned int * const sizeP);
 
+tupletable
+pnm_computetuplefreqtable2(struct pam *   const pamP,
+                           tuple **       const tupleArray,
+                           unsigned int   const maxsize,
+                           sample         const newMaxval,
+                           unsigned int * const sizeP);
+
 tuplehash
 pnm_computetuplefreqhash(struct pam *   const pamP,
                          tuple **       const tupleArray,

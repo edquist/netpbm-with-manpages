@@ -1,5 +1,4 @@
 #include "ppm.h"
-#include "ppmcmap.h"
 
 
 /*

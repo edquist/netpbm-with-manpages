@@ -1,5 +1,4 @@
-/* libppm4.c - ppm utility library part 4
-**
+/*
 ** Copyright (C) 1989 by Jef Poskanzer.
 **
 ** Permission to use, copy, modify, and distribute this software and its
@@ -237,7 +236,7 @@ ppm_colorname(const pixel* const colorP,
         b = (int) PPM_GETB( *colorP ) * 255 / (int) maxval;
     }
 
-    f = pm_openColornameFile(!hexok);
+    f = pm_openColornameFile(NULL, !hexok);
     if (f != NULL) {
         int best_diff, this_diff;
         bool done;
@@ -269,8 +268,100 @@ ppm_colorname(const pixel* const colorP,
 }
 
 
+
+#define MAXCOLORNAMES 1000u
+
+static void
+processColorfileEntry(struct colorfile_entry const ce,
+                      colorhash_table        const cht,
+                      const char **          const colornames,
+                      unsigned int *         const colornameIndexP) {
+
+    if (*colornameIndexP >= MAXCOLORNAMES)
+        pm_error("Too many colors in colorname dictionary.  "
+                 "Max allowed is %u", MAXCOLORNAMES);
+    else {
+        pixel color;
+
+        PPM_ASSIGN(color, ce.r, ce.g, ce.b);
+
+        if (ppm_lookupcolor(cht, &color) >= 0) {
+            /* The color is already in the hash, which means we saw it
+               earlier in the file.  We prefer the first name that the
+               file gives for each color, so we just ignore the
+               current entry.  
+            */
+        } else {
+            ppm_addtocolorhash(cht, &color, *colornameIndexP);
+            colornames[*colornameIndexP] = strdup(ce.colorname);
+            if (colornames[*colornameIndexP] == NULL)
+                pm_error("Unable to allocate space for color name");
+            ++(*colornameIndexP);
+        }
+    }
+}
+
+
+
+void
+ppm_readcolornamefile(const char *      const fileName, 
+                      int               const mustOpen,
+                      colorhash_table * const chtP, 
+                      const char ***    const colornamesP) {
+
+    colorhash_table cht;
+    const char ** colornames;
+    FILE * colorFile;
+
+    cht = ppm_alloccolorhash();
+    colornames = malloc(MAXCOLORNAMES * sizeof(colornames[0]));
+
+    if (colornames == NULL)
+        pm_error("Unable to allocate space for colorname table.");
+
+    colorFile = pm_openColornameFile(fileName, mustOpen);
+
+    if (colorFile != NULL) {
+        unsigned int colornameIndex;
+        bool done;
+
+        colornameIndex = 0;  /* initial value */
+        done = FALSE;
+        while (!done) {
+            struct colorfile_entry const ce = pm_colorget(colorFile);
+
+            if (!ce.colorname)  
+                done = TRUE;
+            else 
+                processColorfileEntry(ce, cht, colornames, &colornameIndex);
+        }
+        while (colornameIndex < MAXCOLORNAMES)
+            colornames[colornameIndex++] = NULL;
+
+        fclose(colorFile);
+    }
+    *chtP = cht;
+    *colornamesP = colornames;
+}
+
+
+
+void
+ppm_freecolornames(const char ** const colornames) {
+
+    unsigned int i;
+
+    for (i = 0; i < MAXCOLORNAMES; ++i)
+        if (colornames[i])
+            free((char *)colornames[i]);
+
+    free(colornames);
+}
+
+
+
 static unsigned int 
-positive(unsigned int const arg) {
+nonnegative(unsigned int const arg) {
 
     if ((int)(arg) < 0)
         return 0;
@@ -289,8 +380,8 @@ color_from_ycbcr(unsigned int const y,
    red chrominance 'cr'.
 
    The 3 input values can be on any scale (as long as it's the same
-   scale for all 3) and the the maxval of the returned pixel value is
-   the same as that for the input values.
+   scale for all 3) and the maxval of the returned pixel value is the
+   same as that for the input values.
 
    Rounding may cause an output value to be greater than the maxval.
 -----------------------------------------------------------------------------*/
@@ -298,11 +389,9 @@ color_from_ycbcr(unsigned int const y,
 
     PPM_ASSIGN(retval, 
                y + 1.4022 * cr,
-               positive(y - 0.7145 * cr - 0.3456 * cb),
+               nonnegative(y - 0.7145 * cr - 0.3456 * cb),
                y + 1.7710 * cb
         );
     
     return retval;
 }
-
-

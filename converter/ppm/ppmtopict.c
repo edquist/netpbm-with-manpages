@@ -12,7 +12,6 @@
 */
 
 #include "ppm.h"
-#include "ppmcmap.h"
 
 #define HEADER_SIZE		512
 

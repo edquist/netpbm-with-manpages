@@ -12,6 +12,8 @@
 ** implied warranty.
 */
 
+#include <string.h>
+
 #include "ppm.h"
 
 /* Different types of object we support */

@@ -1,5 +1,9 @@
 /* 
  *
+ * This program (Pamslice) was derived by Bryan Henderson in July 2002
+ * from Pgmslice by Jos Dingjan.  Pgmslice did the same thing, but
+ * only on PGM images.  Pamslice is a total rewrite.
+ *
  * Copyright (C) 2000 Jos Dingjan <jos@tuatha.org>
  *
  * This program is free software; you can redistribute it and/or
@@ -14,8 +18,7 @@
  *
  * You should have received a copy of the GNU General Public License
  * along with this program; if not, write to the Free Software
- * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- */
+ * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.  */
 
 enum orientation {ROW, COLUMN};
 

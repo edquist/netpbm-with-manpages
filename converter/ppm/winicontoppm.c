@@ -1,6 +1,6 @@
 /* winicontoppm.c - read a MS Windows .ico file and write portable pixmap(s)
 **
-** Copyright (C) 2000 by Lee Benfield - lee@recoil.org
+** Copyright (C) 2000,2003 by Lee Benfield - lee@benf.org
 **
 ** Permission to use, copy, modify, and distribute this software and its
 ** documentation for any purpose and without fee is hereby granted, provided
@@ -8,16 +8,21 @@
 ** copyright notice and this permission notice appear in supporting
 ** documentation.  This software is provided "as is" without express or
 ** implied warranty.
+**
+** Changes:
+** 
+** 03/2003 - Added 24+32 bpp support.
 */
 
 #include <math.h>
 #include <string.h>
+#include <assert.h>
 
 #include "ppm.h"
 #include "winico.h"
 
 #define MAJVERSION 0
-#define MINVERSION 3
+#define MINVERSION 4
 
 static int      writeToFile = 0;
 static int      verbose = 0;
@@ -114,19 +119,18 @@ readICEntry (void)
     entry->bitcount      = readU2();
     entry->size_in_bytes = readU4();
     entry->file_offset   = readU4();
-
-    /*
-     * Spec says 0 color count is really 256.
-     */
-    if (entry->color_count == 0) entry->color_count = 256;
-   
+    entry->colors        = NULL;
+    entry->ih            = NULL;
+    entry->xorBitmap     = NULL;
+    entry->andBitmap     = NULL;
+    
     return entry;
 }
 
 
 
 static IC_InfoHeader 
-readInfoHeader (void) 
+readInfoHeader (IC_Entry entry) 
 {
     IC_InfoHeader ih = malloc ( sizeof (* ih) );
     ih->size            = readU4();
@@ -140,6 +144,13 @@ readInfoHeader (void)
     ih->y_pixels_per_m  = readU4();
     ih->colors_used     = readU4();
     ih->colors_important = readU4();
+    
+    if (!entry->bitcount) entry->bitcount = ih->bitcount;
+    if (entry->color_count == 0 && 
+        entry->bitcount <= 8) entry->color_count = 256;
+    if (ih->compression) {
+        pm_error("Can't handle compressed icons\n");    
+    }
     return ih;
 }
 
@@ -189,7 +200,8 @@ read1Bitmap (int width, int height)
         int xOrVal = 128;
         u1 * row = readU1String(xBytes);
         for (x = 0; x< width; x++) {
-            *(bitmap+((height-tmp-1)*width) + (x)) = (row[rowByte] & xOrVal) / xOrVal;
+            *(bitmap+((height-tmp-1)*width) + (x)) = 
+                (row[rowByte] & xOrVal) / xOrVal;
             if (xOrVal == 1) {
                 xOrVal = 128;
                 rowByte++;
@@ -197,6 +209,7 @@ read1Bitmap (int width, int height)
                 xOrVal >>= 1;
             }
         }
+        free(row);
     }
     return bitmap;
 }
@@ -225,13 +238,15 @@ read4Bitmap (int width, int height)
              * 2 nibbles, 2 values.
              */
             if (bottom) {
-                *(bitmap+((height-tmp-1)*width) + (x)) = (row[rowByte] & 0xF0) >> 4;
+                *(bitmap+((height-tmp-1)*width) + (x)) = 
+                    (row[rowByte] & 0xF0) >> 4;
             } else {
                 *(bitmap+((height-tmp-1)*width) + (x)) = (row[rowByte] & 0xF);
                 rowByte++;
             }
             bottom = !bottom;
         }
+    free(row);
     }
     return bitmap;
 }
@@ -245,7 +260,6 @@ read8Bitmap (int width, int height)
     unsigned int xBytes;
     unsigned int wt = width;
     u1 * bitmap = malloc ( (width * height ) * (sizeof (u1)) );
-
    
     if (wt & 3) {
         wt = (wt & ~3) + 4;
@@ -259,11 +273,33 @@ read8Bitmap (int width, int height)
             *(bitmap+((height-tmp-1)*width) + (x)) = row[rowByte];
             rowByte++;
         }
+        free(row);
     }
     return bitmap;
 }
-   
 
+/*
+ * Read a true color bitmap. (24/32 bits)
+ * 
+ * The output routine deplanarizes it for us, we keep it flat here.
+ */
+static u1 *
+readXBitmap (int width, int height, int bpp)
+{
+    int tmp = 0;
+    int bytes = bpp >> 3;
+    u1 * bitmap = malloc ( (bytes * width * height ) * (sizeof (u1)) );
+    /* remember - bmp (dib) stored upside down, so reverse */
+    u1 * bitcurptr = bitmap + (bytes * width * (height-1) ) * (sizeof (u1));
+    unsigned int xBytes = width * bytes;
+
+    for (tmp = 0;tmp < height; tmp++, bitcurptr -= xBytes) {
+        u1 * row = readU1String(xBytes);
+        memcpy(bitcurptr, row, xBytes);
+        free(row);
+    }
+    return bitmap;
+}
 
 static MS_Ico 
 readIconFile (void) 
@@ -302,34 +338,48 @@ readIconFile (void)
     if (verbose) fprintf (stderr,"#\tColors\tBPP\tWidth\tHeight\n");
     for (iter = 0;iter < MSIconData->count ; iter++ ) {
         int bpp;
-        MSIconData->entries[iter]->ih = readInfoHeader ();
-        MSIconData->entries[iter]->colors = 
-            malloc (MSIconData->entries[iter]->color_count * 
-                    sizeof(IC_Color *));
-        for (iter2 = 0;
-             iter2 < MSIconData->entries[iter]->color_count ; 
-             iter2++ ) {
-            MSIconData->entries[iter]->colors[iter2] = readICColor();
+        MSIconData->entries[iter]->ih =
+            readInfoHeader (MSIconData->entries[iter]);
+       
+        /* What's the bits per pixel? */
+        bpp = MSIconData->entries[iter]->bitcount; 
+        /* Read the palette, if appropriate */
+        switch (bpp) {
+        case 24:
+        case 32:
+            /* 24/32 bpp icon has no palette */
+            break;
+        default:
+            MSIconData->entries[iter]->colors = 
+                malloc (MSIconData->entries[iter]->color_count * 
+                        sizeof(IC_Color *));
+            for (iter2 = 0;
+                 iter2 < MSIconData->entries[iter]->color_count ; 
+                 iter2++ ) {
+                MSIconData->entries[iter]->colors[iter2] = readICColor();
+            }
+            break;
         }
-        /* What's the bits per pixel?  Bit confusing, since there's a
-         * field in entry, and in the infoheader.  I'll use both but
-         * let the entry field take precedence.  
-         */
-        bpp = MSIconData->entries[iter]->bitcount ? 
-            MSIconData->entries[iter]->bitcount : 
-            MSIconData->entries[iter]->ih->bitcount;
-        if (verbose) 
+        if (verbose) {
+            char cols_text[10];
+            sprintf (cols_text, "%d", MSIconData->entries[iter]->color_count);
             fprintf (stderr,
-                     "%d\t%d\t%d\t%d\t%d\n", iter,
-                     MSIconData->entries[iter]->color_count, 
+                     "%d\t%s\t%d\t%d\t%d\n", iter,
+                     MSIconData->entries[iter]->color_count ? 
+                     cols_text : "TRUE",
                      bpp, MSIconData->entries[iter]->width, 
                      MSIconData->entries[iter]->height);
+        }
         /* Pixels are stored bottom-up, left-to-right. Pixel lines are
          * padded with zeros to end on a 32bit (4byte) boundary. Every
          * line will have the same number of bytes. Color indices are
          * zero based, meaning a pixel color of 0 represents the first
          * color table entry, a pixel color of 255 (if there are that
          * many) represents the 256th entry.  
+         * 
+         * 24+32 bit (16 is an abomination, which I'll avoid, and expect
+         * no-one to mind) are stored 1byte/plane with a spare (alpha?)
+         * byte for 32 bit.
          */
         {
             /*
@@ -350,6 +400,12 @@ readIconFile (void)
                 MSIconData->entries[iter]->xorBitmap = 
                     read8Bitmap(MSIconData->entries[iter]->width,
                                 MSIconData->entries[iter]->height);
+                break;
+            case 24:
+            case 32:
+                MSIconData->entries[iter]->xorBitmap = 
+                    readXBitmap(MSIconData->entries[iter]->width,
+                                MSIconData->entries[iter]->height,bpp);
                 break;
             default:
                 pm_error("Uncatered bit depth %d\n",bpp);
@@ -408,8 +464,6 @@ getBestQualityIcon(MS_Ico MSIconData)
     return best;
 }
 
-
-
 static void
 writeXors(bool const writeToFile, FILE * const multiOutF,
           char outputFileBase[], IC_Entry const entry,
@@ -431,9 +485,13 @@ writeXors(bool const writeToFile, FILE * const multiOutF,
     FILE * outF;
     pixel ** ppm_array;
     int row;
+    int pel_size;
     char *outputFile;
+    int maxval;
+    int forcetext;
 
-    outputFile = malloc(sizeof(char) * (strlen (outputFileBase) + 20));
+    outputFile = malloc(sizeof(char) * (outputFileBase ? 
+                                        (strlen (outputFileBase) + 20) : 20));
 
     if (multiOutF)
         outF = multiOutF;
@@ -460,20 +518,39 @@ writeXors(bool const writeToFile, FILE * const multiOutF,
     for (row=0; row < entry->height; row++) {
         u1 * xorRow;
         int col;
-        xorRow = entry->xorBitmap + row * entry->width;
-        for (col=0; col < entry->width; col++) {
-            int colorIndex;
-            IC_Color color;
-            colorIndex  = xorRow[col];
-            color = entry->colors[colorIndex];
-            PPM_ASSIGN(ppm_array[row][col],
-                       color->red,color->green,color->blue);
+        switch (entry->bitcount) {
+        case 24:
+        case 32:
+            pel_size = entry->bitcount >> 3;
+            xorRow = entry->xorBitmap + row * entry->width * pel_size;
+            for (col=0; col < entry->width*pel_size;col+=pel_size) {
+                PPM_ASSIGN(ppm_array[row][col/pel_size],
+                           xorRow[col+2],xorRow[col+1],xorRow[col]);
+            }
+            break;
+        default:
+            xorRow = entry->xorBitmap + row * entry->width;
+            for (col=0; col < entry->width; col++) {
+                int colorIndex;
+                IC_Color color;
+                colorIndex  = xorRow[col];
+                color = entry->colors[colorIndex];
+                PPM_ASSIGN(ppm_array[row][col],
+                           color->red,color->green,color->blue);
+            }
+            break;
         }
     }    
+    
+    maxval = 255;
+    forcetext = 0;
+
     ppm_writeppm(outF,ppm_array,entry->width, entry->height, 
-                 (pixval) 255, 0);
+                 (pixval) maxval, forcetext);
     ppm_freearray(ppm_array,entry->height);
 
+    free(outputFile);
+    
     if (!multiOutF) 
         pm_close(outF);
 }
@@ -506,7 +583,8 @@ writeAnds(FILE * const multiOutF,
     else {
         char *outputFile;
 
-        outputFile =  malloc ( sizeof (char) * (strlen (outputFileBase) + 20));
+    assert(outputFileBase);
+        outputFile = malloc ( sizeof (char) * (strlen (outputFileBase) + 20));
 
         if (allicons) 
             sprintf(outputFile, "%s_and_%d.pbm", outputFileBase, entryNum);
@@ -529,7 +607,7 @@ writeAnds(FILE * const multiOutF,
 
     pbm_freearray(pbm_array, entry->height);
     if (!multiOutF)
-        pm_close (outF);	 
+        pm_close (outF);     
 }
 
 
@@ -568,14 +646,34 @@ openMultiAnd(char outputFileBase[], FILE ** const multiAndOutFP) {
     free(outputFile);
 }
 
+static void free_iconentry(IC_Entry entry) {
+    int x;
+    if (entry->colors && entry->color_count) {
+        for (x=0;x<entry->color_count;x++) free(entry->colors[x]);
+        free(entry->colors);
+    }
+    if (entry->andBitmap) free(entry->andBitmap);
+    if (entry->xorBitmap) free(entry->xorBitmap);
+    if (entry->ih) free(entry->ih);
+    free(entry);
+}
 
+static void free_icondata(MS_Ico MSIconData)
+{
+    int x;
+    for (x=0;x<MSIconData->count;x++) {
+    free_iconentry(MSIconData->entries[x]);
+    }
+    free(MSIconData);
+}
 
 
 int main (int argc, char *argv[]) {
 
     int argn;
     int startEntry, endEntry;
-    const char * const usage = "[-writeands] [-allicons|-bestqual] [-multippm] "
+    const char * const usage = 
+        "[-writeands] [-allicons|-bestqual] [-multippm] "
         "[-verbose] [iconfile] [ppmdestfile]";
     MS_Ico MSIconData;
     char * outputFileBase;
@@ -624,6 +722,7 @@ int main (int argc, char *argv[]) {
         writeToFile++;
         ++argn;
     } else {
+    outputFileBase = NULL;
         outfname = "noname";
         if (allicons || writeands) {
             pm_error("When using -allicons or -writeands, "
@@ -687,9 +786,11 @@ int main (int argc, char *argv[]) {
         }
     }
     if (multiOutF)
-        pm_close (multiOutF);	 
+        pm_close (multiOutF);    
     if (multiAndOutF)
         pm_close(multiAndOutF);
+    
+    /* free up the image data here. */
+    free_icondata(MSIconData);
     return 0;
 }
-

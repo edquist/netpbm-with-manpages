@@ -49,7 +49,6 @@
 #include <string.h>
 #include "bmp.h"
 #include "ppm.h"
-#include "ppmcmap.h"
 #include "shhopt.h"
 #include "bitio.h"
 

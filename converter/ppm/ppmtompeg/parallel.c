@@ -21,9 +21,7 @@
  * HEADER FILES *
  *==============*/
 
-#include "pm_config.h" /* For POSIX_IS_IMPLIED */
-
-#define _XOPEN_SOURCE  /* Make sure stdio.h contains pclose() */
+#define _XOPEN_SOURCE 500 /* Make sure stdio.h contains pclose() */
 #define __EXTENSIONS__
   /* __EXTENSIONS__ is for a broken Sun C library (uname SunOS kosh 5.8 
      generic_108528-16 sun4u sparc).  When you define _XOPEN_SOURCE,
@@ -32,6 +30,14 @@
      needed types anyway.  Our #include <sys/socket.h> causes the broken
      header files to get included.
   */
+
+/* On AIX, pm_config.h includes standards.h, which expects to be included
+   after feature declaration macros such as _XOPEN_SOURCE.  So we include
+   pm_config.h as late as possible.
+*/
+
+#include "pm_config.h" /* For POSIX_IS_IMPLIED */
+
 #ifdef POSIX_IS_IMPLIED
 /* The OpenBSD C library, at least, is broken in that when _XOPEN_SOURCE
    is defined, its sys/socket.h refers to types "u_char", etc. but does

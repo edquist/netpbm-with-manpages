@@ -73,9 +73,10 @@
 
    But we were also assuming that if ColorsUsed is nonzero, the image
    is colormapped.  We heard from "Ron & Bes Vantreese"
-   <eaglesun@aggienetwork.com> in February 2003 that some
-   non-colormapped (24 bit) BMPs set ColorsUsed = 2**24 (though most
-   set ColorsUsed = 0).  So since then, we look at ColorsUsed only if
+   <eaglesun@aggienetwork.com> in February 2003 that his understanding
+   of the format was that ColorsUsed == 2**24 is appropriate for a
+   non-colormapped (24 bit) BMP, and images he created that way caused
+   trouble for Bmptopnm.  So since then, we look at ColorsUsed only if
    we know because bits per pixel <= 8 that it is a colormapped image.
 
 */

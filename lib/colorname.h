@@ -17,7 +17,7 @@ void
 pm_canonstr(char * const str);
 
 FILE *
-pm_openColornameFile(const int must_open);
+pm_openColornameFile(const char * const fileName, const int must_open);
 
 struct colorfile_entry
 pm_colorget(FILE * const f);

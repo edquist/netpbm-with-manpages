@@ -90,6 +90,7 @@ sub askAboutCygwin() {
                   "You must choose 'yes' or 'no' (or 'y' or 'n').\n");
         }
     }
+    return $retval;
 }
 
 
@@ -140,8 +141,8 @@ sub getPlatform() {
     print("bsd      NetBSD, BSD/OS\n");
     print("openbsd  OpenBSD\n");
     print("freebsd  FreeBSD\n");
-    print("osx      Darwin or Mac OS X\n");
-    print("amiga    Amiga\n");
+    print("darwin   Darwin or Mac OS X\n");
+    print("amigaos  Amiga\n");
     print("unixware Unixware\n");
     print("sco      SCO OpenServer\n");
     print("beos     BeOS\n");
@@ -151,17 +152,14 @@ sub getPlatform() {
     my $default;
     if ($OSNAME eq "linux") {
         $default = "gnu";
-    } elsif ($OSNAME eq "aix") {
-        $default = "aix";
     } elsif ($OSNAME eq "cygwin") {
         $default = "win";
     } elsif ($OSNAME eq "dos") {
         # DJGPP says "dos"
         $default = "win";
-    } elsif ($OSNAME eq "freebsd") {
-        $default = "freebsd";
-    } elsif ($OSNAME eq "amigaos") {
-        $default = "amiga";
+    } elsif ($OSNAME eq "aix" || $OSNAME eq "freebsd" || $OSNAME eq "darwin" ||
+             $OSNAME eq "amigaos") {
+        $default = $OSNAME;
     }
     # OK - if you know what $OSNAME is on any other platform, send me a patch!
 
@@ -205,8 +203,8 @@ sub getPlatform() {
                     "freebsd"  => "FREEBSD",
                     "unixware" => "UNIXWARE",
                     "sco"      => "SCO",
-                    "osx"      => "DARWIN",
-                    "amiga"    => "AMIGA",
+                    "darwin"   => "DARWIN",
+                    "amigaos"  => "AMIGA",
                     "none"     => "NONE"
                     );
 
@@ -321,6 +319,43 @@ sub getCompiler($) {
 }
 
 
+sub getLinker($) {
+
+    my ($platform) = @_;
+
+    my $linker;
+
+    if ($platform eq "SOLARIS") {
+        $linker = "SUNVIACOMPILER";
+    }
+
+    return($linker);
+}
+
+
+
+sub libSuffix($) {
+    my ($platform) = @_;
+#-----------------------------------------------------------------------------
+#  Return the traditional suffix for the link-time library on platform
+#  type $platform.
+#
+#  Note that this information is used mainly for cosmetic purposes in this
+#  this program and the Netpbm build, because the build typically removes
+#  any suffix and uses link options such as "-ltiff" to link the library.
+#  This leaves it up to the linker to supply the actual suffix.
+#-----------------------------------------------------------------------------
+    my $suffix;
+
+    if ($platform eq "windows") {
+        $suffix = ".a";
+    } else {
+        $suffix = ".so";
+    }
+}
+
+
+
 # TODO: These should do test compiles to see if the headers are in the
 # default search path, both to create a default to offer and to issue a
 # warning after user has chosen.  Also test links to test the link library.
@@ -340,11 +375,13 @@ sub getCompiler($) {
 # creates a default of "standard search path," I'm guessing we don't need
 # to set these anymore.
 
-sub getTiffLibrary(@) {
+sub getTiffLibrary($@) {
+
+    my ($platform, @suggestedHdrDir) = @_;
 
     my $tifflib;
     {
-        my $default = "libtiff.so";
+        my $default = "libtiff" . libSuffix($platform);
 
         print("What is your TIFF (graphics format) library?\n");
         
@@ -382,11 +419,13 @@ sub getTiffLibrary(@) {
 
 
 
-sub getJpegLibrary(@) {
+sub getJpegLibrary($@) {
+
+    my ($platform, @suggestedHdrDir) = @_;
 
     my $jpeglib;
     {
-        my $default = "libjpeg.so";
+        my $default = "libjpeg" . libSuffix($platform);
 
         print("What is your JPEG (graphics format) library?\n");
         
@@ -421,11 +460,13 @@ sub getJpegLibrary(@) {
 
 
 
-sub getPngLibrary(@) {
+sub getPngLibrary($@) {
+
+    my ($platform, @suggestedHdrDir) = @_;
 
     my $pnglib;
     {
-        my $default = "libpng.so";
+        my $default = "libpng" . libSuffix($platform);
 
         print("What is your PNG (graphics format) library?\n");
         
@@ -454,11 +495,13 @@ sub getPngLibrary(@) {
 
 
 
-sub getZLibrary(@) {
+sub getZLibrary($@) {
+
+    my ($platform, @suggestedHdrDir) = @_;
 
     my $zlib;
     {
-        my $default = "libz.so";
+        my $default = "libz" . libSuffix($platform);
 
         print("What is your Z (compression) library?\n");
         
@@ -613,7 +656,11 @@ sub gnuOptimizeOpt() {
 # Red Hat 7.1 and 7.2 and Mandrake 8.2, running gcc 2.96.1, commonly have
 # the problem.  But it may be limited to a certain subrelease level or
 # CPU type or other environment.  People who have reported the problem have
-# reported that Gcc 3.0 doesn't have it.  
+# reported that Gcc 3.0 doesn't have it.  Gcc 2.95.3 doesn't have it.
+
+# Note that automatic inlining happens at -O3 level, but there are some
+# subroutines in Netpbm marked for explicit inlining, and we need to disable
+# that inlining too, so we must go all the way down to -O0.
 
     my @gccVerboseResp = `gcc --verbose 2>&1`;
 
@@ -633,18 +680,18 @@ sub gnuOptimizeOpt() {
 
     if ($brokenCompiler) {
         print("You appear to have a broken compiler which would produce \n");
-        print("incorrect code if requested to to do inline optimization.\n");
+        print("incorrect code if requested to do inline optimization.\n");
         print("Therefore, I am configuring the build to not do inline \n");
         print("optimization.  This will make some Netpbm programs \n");
         print("noticeably slower.  If I am wrong about your compiler, just\n");
-        print("edit Makefile.config and change -O2 to -O3 near the bottom.\n");
+        print("edit Makefile.config and change -O0 to -O3 near the bottom.\n");
         print("\n");
         print("The problem is known to exist in the GNU Compiler \n");
         print("release 2.96.  If you upgrade, you will not have this \n");
         print("problem.\n");
         print("---------------------------------------------\n");
         print("\n");
-        $oOpt = "-O2";
+        $oOpt = "-O0";
     } else {
         $oOpt = "-O3";
     }
@@ -824,7 +871,7 @@ sub testCompileJpegMarkerStruct($$) {
     print $cFile ("#include <ctype.h>\n");
     print $cFile ("#include <stdio.h>\n");
     print $cFile ("#include <jpeglib.h>\n");
-    print $cFile ("struct jpeg_marker_struct test;");
+    print $cFile ("struct jpeg_marker_struct test;\n");
     
     my ($oFile, $oFileName) = tempFile(".o");
     # Note: we tried using /dev/null for the output file and got complaints
@@ -1001,6 +1048,7 @@ if ($platform eq "NONE") {
 }
 
 my $compiler = getCompiler($platform);
+my $linker = getLinker($platform);
 
 my $netpbmlib_runtime_path;
     # Undefined if the default from Makefile.config.in is acceptable.
@@ -1080,6 +1128,9 @@ print("\n");
 	    }
             if ($platform eq "AIX") {
                 $netpbmlibsuffix = "a";
+                print("I don't know how to make a shared library on AIX.  " .
+                      "If you do, please clue in the Netpbm maintainer.\n");
+                exit(1)
             } elsif ($platform eq "HP-UX") {
                 $netpbmlibsuffix = "sl";
             } else {
@@ -1161,13 +1212,15 @@ print("library filename and the builder will skip any part that requires " .
 print("library.\n");
 print("\n");
 
-my ($jpeglib, $jpeghdr_dir) = getJpegLibrary();
+my ($jpeglib, $jpeghdr_dir) = getJpegLibrary($platform);
 print("\n");
-my ($tifflib, $tiffhdr_dir) = getTiffLibrary($jpeghdr_dir);
+my ($tifflib, $tiffhdr_dir) = getTiffLibrary($platform, $jpeghdr_dir);
 print("\n");
-my ($pnglib, $pnghdr_dir)   = getPngLibrary($tiffhdr_dir, $jpeghdr_dir);
+my ($pnglib, $pnghdr_dir)   = getPngLibrary($platform, 
+                                            $tiffhdr_dir, $jpeghdr_dir);
 print("\n");
-my ($zlib, $zhdr_dir)       = getZLibrary($pnghdr_dir,
+my ($zlib, $zhdr_dir)       = getZLibrary($platform, 
+                                          $pnghdr_dir,
                                           $tiffhdr_dir,
                                           $jpeghdr_dir);
 print("\n");
@@ -1299,7 +1352,9 @@ push(@Makefile_config, "####Lines above were copied from Makefile.config.in " .
      "by 'configure'.\n");
 push(@Makefile_config, "####Lines below were added by 'configure' based on " .
      "the $platform platform.\n");
-
+if (defined($subplatform)) {
+    push(@Makefile_config, "####subplatform '$subplatform'\n");
+}
 
 push(@Makefile_config, "DEFAULT_TARGET = $default_target\n");
 
@@ -1434,6 +1489,11 @@ if ($platform eq "GNU") {
 if (needLocal($platform)) {
     push(@Makefile_config, "CFLAGS += -I/usr/local/include");
     push(@Makefile_config, "LDFLAGS += -L/usr/local/lib");
+}
+
+if ($linker eq "SUNVIACOMPILER") {
+    push(@Makefile_config, "LINKERISCOMPILER = Y");
+    push(@Makefile_config, "RPATHOPTNAME = -R");
 }
 
 my $flex_result = `flex --version`;

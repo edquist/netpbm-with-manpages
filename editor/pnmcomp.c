@@ -127,13 +127,7 @@ parseCommandLine ( int argc, char ** argv,
     } else 
         cmdlineP->valign = TOP;
 
-    if (opacitySpec) {
-        if (cmdlineP->opacity < 0)
-            pm_error("The opacity may not be negative.");
-        if (cmdlineP->opacity > 1.0)
-            pm_error("The opacity may not be greater than 1.  1 means totally "
-                     "opaque and 0 means totally transparent.");
-    } else
+    if (!opacitySpec) 
         cmdlineP->opacity = 1.0;
 
     if (argc-1 < 1)
@@ -207,7 +201,7 @@ computeOverlayPosition(const int underCols, const int underRows,
    Determine where to overlay the overlay image, based on the options the
    user specified and the realities of the image dimensions.
 
-   The origin may be outside the underlying image (so e..g *originLeftP may
+   The origin may be outside the underlying image (so e.g. *originLeftP may
    be negative or > image width).  That means not all of the overlay image
    actually gets used.  In fact, there may be no overlap at all.
 -----------------------------------------------------------------------------*/
@@ -236,24 +230,89 @@ computeOverlayPosition(const int underCols, const int underRows,
 
 
 
-static void
-composite(const int originleft, const int origintop, 
-          pixel ** const image, const int imageCols, const int imageRows,
-          const xelval imageMax, const int imageType,
-          const int cols, const int rows, const xelval maxval, const int type,
-          gray ** alpha, const gray alphaMax, const int invertAlpha,
-          float const opacity,
-          FILE *ifp, FILE *ofp) {
+static pixval
+composeComponents(pixval const compA, 
+                  pixval const compB,
+                  float  const distrib,
+                  pixval const maxval) {
 /*----------------------------------------------------------------------------
-   Overlay the overlay image 'image' onto the underlying image which is in
-   file 'ifp', and output the composite to file 'ofp'.
+  Compose a single component of each of two pixels, with 'distrib' being
+  the fraction of 'compA' in the result, 1-distrib the fraction of 'compB'.
+  
+  Both inputs are based on a maxval of 'maxval', and so is our result.
+  
+  Note that while 'distrib' in the straightforward case is always in
+  [0,1], it can in fact be negative or greater than 1.  We clip the
+  result as required to return a legal pixval.
+-----------------------------------------------------------------------------*/
+    return MIN(maxval, MAX(0, (int)compA * distrib +
+                              (int)compB * (1.0 - distrib) + 
+                              0.5
+                          )
+              );
+}
+
+
+
+static pixel
+composePixels(pixel  const pixelA,
+              pixel  const pixelB,
+              float  const distrib,
+              pixval const maxval) {
+/*----------------------------------------------------------------------------
+  Compose two pixels 'pixelA' and 'pixelB', with 'distrib' being the
+  fraction of 'pixelA' in the result, 1-distrib the fraction of 'pixelB'.
+
+  Both inputs are based on a maxval of 'maxval', and so is our result.
+  
+  Note that while 'distrib' in the straightforward case is always in
+  [0,1], it can in fact be negative or greater than 1.  We clip the
+  result as required to return a legal pixval.
+-----------------------------------------------------------------------------*/
+    pixel retval;
+
+    pixval const red = 
+        composeComponents(PPM_GETR(pixelA), PPM_GETR(pixelB), distrib, maxval);
+    pixval const grn =
+        composeComponents(PPM_GETG(pixelA), PPM_GETG(pixelB), distrib, maxval);
+    pixval const blu = 
+        composeComponents(PPM_GETB(pixelA), PPM_GETB(pixelB), distrib, maxval);
+
+    PPM_ASSIGN(retval, red, grn, blu);
+
+    return retval;
+}
+
+
+
+static void
+composite(int      const originleft, 
+          int      const origintop, 
+          pixel ** const overlayImage, 
+          int      const overlayCols, 
+          int      const overlayRows,
+          xelval   const overlayMaxval, 
+          int      const overlayType,
+          int      const cols, 
+          int      const rows, 
+          xelval   const maxval, 
+          int      const type,
+          gray **  const alpha, 
+          gray     const alphaMax, 
+          bool     const invertAlpha,
+          float    const opacity,
+          FILE *   const ifp, 
+          FILE *   const ofp) {
+/*----------------------------------------------------------------------------
+   Overlay the overlay image 'overlayImage' onto the underlying image
+   which is in file 'ifp', and output the composite to file 'ofp'.
 
    The underlying image file 'ifp' is positioned after its header.  The
    width, height, format, and maxval of the underlying image are 'cols',
    'rows', 'type', and 'maxval'.
 
    The width, height, format, and maxval of the overlay image are
-   imageCols, imageRows, imageType and imageMax.
+   overlayCols, overlayRows, overlayType and overlayMaxval.
 
    'originleft' and 'origintop' are the coordinates in the underlying
    image plane where the top left corner of the overlay image is
@@ -261,24 +320,24 @@ composite(const int originleft, const int origintop,
    may be negative).  Only the part of the overlay that actually intersects
    the underlying image, if any, gets into the output.
 
-   Note that we modify the overlay image 'image' to change its format and
-   maxval to the format and maxval of the output.
+   Note that we modify the overlay image 'overlayImage' to change its
+   format and maxval to the format and maxval of the output.
 -----------------------------------------------------------------------------*/
     /* otype and oxmaxv are the type and maxval for the composed (output)
        image, and are derived from that of the underlying and overlay
        images.
     */
-    int const otype = (imageType < type) ? type : imageType;
-    xelval const omaxv = pm_lcm(maxval, imageMax, 1, PNM_OVERALLMAXVAL);
+    int    const otype = (overlayType < type) ? type : overlayType;
+    xelval const omaxv = pm_lcm(maxval, overlayMaxval, 1, PNM_OVERALLMAXVAL);
 
     int     row;
     xel     *pixelrow;
 
     pixelrow = pnm_allocrow(cols);
 
-    if (imageType != otype || imageMax != omaxv) {
-        pnm_promoteformat(image, imageCols, imageRows,
-                          imageMax, imageType, omaxv, otype);
+    if (overlayType != otype || overlayMaxval != omaxv) {
+        pnm_promoteformat(overlayImage, overlayCols, overlayRows,
+                          overlayMaxval, overlayType, omaxv, otype);
     }
 
     pnm_writepnminit(ofp, cols, rows, omaxv, otype, 0);
@@ -290,39 +349,32 @@ composite(const int originleft, const int origintop,
         pnm_readpnmrow(ifp, pixelrow, cols, maxval, type);
 
         if (type != otype || maxval != omaxv)
-            pnm_promoteformatrow(pixelrow, cols, maxval,
-                                 type, omaxv, otype);
+            pnm_promoteformatrow(pixelrow, cols, maxval, type, omaxv, otype);
 
         /* Now overlay the overlay with alpha (if defined) */
         for (col = 0; col < cols; ++col) {
-            int const x0 = col - originleft;
-            int const y0 = row - origintop;
+            int const ovlcol = col - originleft;
+            int const ovlrow = row - origintop;
 
-            double  f;
+            double overlayWeight;
 
-            if (x0 < 0 || x0 >= imageCols)
-                continue;
-            if (y0 < 0 || y0 >= imageRows)
-                continue;
+            if (ovlcol >= 0 && ovlcol < overlayCols &&
+                ovlrow >= 0 && ovlrow < overlayRows) {
 
-            if (alpha == NULL) {
-                f = opacity;
-            } else {
-                double alphaval;
-                alphaval = (double)alpha[y0][x0] / (double)alphaMax;
-                if (invertAlpha)
-                    alphaval = 1.0 - alphaval;
-                f = alphaval * opacity;
-            }
-            
-            {
-                pixval const r = PPM_GETR(pixelrow[col]) * (1.0 - f) + 
-                    PPM_GETR(image[y0][x0]) * f + 0.5;
-                pixval const g = PPM_GETG(pixelrow[col]) * (1.0 - f) +
-                    PPM_GETG(image[y0][x0]) * f + 0.5;
-                pixval const b = PPM_GETB(pixelrow[col]) * (1.0 - f) +
-                    PPM_GETB(image[y0][x0]) * f + 0.5;
-                PPM_ASSIGN(pixelrow[col], r, g, b);
+                if (alpha == NULL) {
+                    overlayWeight = opacity;
+                } else {
+                    double alphaval;
+                    alphaval = 
+                        (double)alpha[ovlrow][ovlcol] / (double)alphaMax;
+                    if (invertAlpha)
+                        alphaval = 1.0 - alphaval;
+                    overlayWeight = alphaval * opacity;
+                }
+
+                pixelrow[col] = composePixels(overlayImage[ovlrow][ovlcol],
+                                              pixelrow[col], 
+                                              overlayWeight, omaxv);
             }
         }
         pnm_writepnmrow(ofp, pixelrow, cols, omaxv, otype, 0);

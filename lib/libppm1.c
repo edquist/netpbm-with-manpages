@@ -217,9 +217,8 @@ ppm_check(FILE * file, const enum pm_check_type check_type,
     } else if (format != RPPM_FORMAT) {
         if (retval_p) *retval_p = PM_CHECK_UNCHECKABLE;
     } else {        
-        const unsigned int bytes_per_row =
-            cols * 3 * (maxval > 255 ? 2 : 1);
-        const unsigned int need_raster_size = rows * bytes_per_row;
+        off_t const bytes_per_row = cols * 3 * (maxval > 255 ? 2 : 1);
+        off_t const need_raster_size = rows * bytes_per_row;
         
         pm_check(file, check_type, need_raster_size, retval_p);
     }

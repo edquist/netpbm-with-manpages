@@ -40,9 +40,11 @@ struct cmdline_info {
     unsigned int imageheight;        /* in 1/72 inch; zero if unspec */
     unsigned int equalpixels;
     unsigned int setpage;
+    unsigned int verbose;
 };
 
 
+static bool verbose;
 
 static void putxelval ARGS(( xelval xv ));
 static void putrest ARGS(( void ));
@@ -118,6 +120,7 @@ parse_command_line(int argc, char ** argv,
     OPTENT3(0, "imageheight", OPT_FLOAT, &imageheight, &imageheight_spec,0);
     OPTENT3(0, "nosetpage",   OPT_FLAG,  NULL, &nosetpage,               0);
     OPTENT3(0, "setpage",     OPT_FLAG,  NULL, &cmdlineP->setpage,       0);
+    OPTENT3(0, "verbose",     OPT_FLAG,  NULL, &cmdlineP->verbose,       0);
     
     /* DEFAULTS */
     cmdlineP->scale = 1.0;
@@ -167,6 +170,12 @@ parse_command_line(int argc, char ** argv,
 
 
 
+/*----------------------------------------------------------------------------
+   The following global variables are the item putter state.
+
+   They are followed by the item putter methods, init_putitem() and
+   putitem().
+-----------------------------------------------------------------------------*/
 static unsigned int itemsinline;
     /* The number of items in the line we are currently building */
 static unsigned int bitsinitem;
@@ -186,7 +195,13 @@ static unsigned int repeat, itembuf[128], count, repeatitem, repeatcount;
 
 static void
 init_putitem(bool const rle, unsigned int const bitspersample) {
+/*----------------------------------------------------------------------------
+   Initialize the item putter.  Call this once per Postscript image that
+   you will write with putitem(), before for the first putitem().
 
+   We initialize the item putter state variables, which are the
+   global variable defined above.
+-----------------------------------------------------------------------------*/
     itemsinline = 0;
     items = 0;
 
@@ -203,6 +218,8 @@ init_putitem(bool const rle, unsigned int const bitspersample) {
     }
 
 }
+
+
 
 static void
 putitem(void) {
@@ -596,9 +613,9 @@ compute_depth(xelval const input_maxval, unsigned int * const bitspersampleP,
 -----------------------------------------------------------------------------*/
     unsigned int const bitsRequiredByMaxval = pm_maxvaltobits(input_maxval);
 
-    if (bitsRequiredByMaxval <= 2)
+    if (bitsRequiredByMaxval <= 1)
         *bitspersampleP = 1;
-    else if (bitsRequiredByMaxval > 2 && bitsRequiredByMaxval <= 4)
+    else if (bitsRequiredByMaxval > 1 && bitsRequiredByMaxval <= 4)
         *bitspersampleP = 4;
     else 
         *bitspersampleP = 8;
@@ -609,6 +626,11 @@ compute_depth(xelval const input_maxval, unsigned int * const bitspersampleP,
                    "of %u", bitsRequiredByMaxval, *bitspersampleP);
 
     *ps_maxvalP = pm_bitstomaxval(*bitspersampleP);
+
+    if (verbose)
+        pm_message("Input maxval is %u.  Postscript raster will have "
+                   "%u bits per sample, so maxval = %u",
+                   input_maxval, *bitspersampleP, *ps_maxvalP);
 }    
 
 
@@ -622,11 +644,15 @@ convert_row(struct pam * const pamP, tuple * const tuplerow,
 
     for (plane = 0; plane < pamP->depth; ++plane) {
         unsigned int col;
-        for (col= 0; col < pamP->width; ++col) 
+        for (col= 0; col < pamP->width; ++col) {
+            sample const scaledSample = 
+                pnm_scalesample(tuplerow[col][plane], pamP->maxval, ps_maxval);
+
             if ( rle )
-                rleputxelval(tuplerow[col][plane]);
+                rleputxelval(scaledSample);
             else
-                putxelval(tuplerow[col][plane]);
+                putxelval(scaledSample);
+        }
         for (col = 0; col < padright; ++col)
             if (rle)
                 rleputxelval(0);
@@ -720,6 +746,8 @@ main(int argc, char * argv[]) {
     pnm_init( &argc, argv );
 
     parse_command_line(argc, argv, &cmdline);
+
+    verbose = cmdline.verbose;
 
     ifp = pm_openr(cmdline.input_filespec);
 

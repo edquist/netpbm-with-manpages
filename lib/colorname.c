@@ -16,6 +16,7 @@
 #include <ctype.h>
 #include <string.h>
 #include <stdlib.h>
+#include <errno.h>
 
 #include "nstring.h"
 #include "colorname.h"
@@ -40,9 +41,10 @@ pm_canonstr(char * const str) {
 
 
 FILE *
-pm_openColornameFile(const int must_open) {
+pm_openColornameFile(const char * const fileName, const int must_open) {
 /*----------------------------------------------------------------------------
-   Open the colorname database file.  Its pathname is the value of the
+   Open the colorname dictionary file.  Its file name is 'fileName', unless
+   'fileName' is NULL.  In that case, its file name is the value of the
    environment variable whose name is RGB_ENV (e.g. "RGBDEF").  Except
    if that environment variable is not set, it is RGB_DB1, RGB_DB2,
    or RGB_DB3 (e.g. "/usr/lib/X11/rgb.txt"), whichever exists.
@@ -55,26 +57,35 @@ pm_openColornameFile(const int must_open) {
     const char *rgbdef;
     FILE *f;
 
-    if ((rgbdef = getenv(RGBENV))==NULL) {
-        /* The environment variable isn't set, so try the hardcoded
-           default color names database locations.
-        */
-        if ((f = fopen(RGB_DB1, "r")) == NULL &&
-            (f = fopen(RGB_DB2, "r")) == NULL &&
-            (f = fopen(RGB_DB3, "r")) == NULL && must_open) {
-            pm_error("can't open color names database file named "
-                     "%s, %s, or %s "
-                     "and Environment variable %s not set.  Set %s to "
-                     "the pathname of your rgb.txt file or don't use "
-                     "color names.", 
-                     RGB_DB1, RGB_DB2, RGB_DB3, RGBENV, RGBENV);
+    if (fileName == NULL) {
+        if ((rgbdef = getenv(RGBENV))==NULL) {
+            /* The environment variable isn't set, so try the hardcoded
+               default color name dictionary locations.
+            */
+            if ((f = fopen(RGB_DB1, "r")) == NULL &&
+                (f = fopen(RGB_DB2, "r")) == NULL &&
+                (f = fopen(RGB_DB3, "r")) == NULL && must_open) {
+                pm_error("can't open color names dictionary file named "
+                         "%s, %s, or %s "
+                         "and Environment variable %s not set.  Set %s to "
+                         "the pathname of your rgb.txt file or don't use "
+                         "color names.", 
+                         RGB_DB1, RGB_DB2, RGB_DB3, RGBENV, RGBENV);
+            }
+        } else {            
+            /* The environment variable is set */
+            if ((f = fopen(rgbdef, "r")) == NULL && must_open)
+                pm_error("Can't open the color names dictionary file "
+                         "named %s, per the %s environment variable.  "
+                         "errno = %d (%s)",
+                         rgbdef, RGBENV, errno, strerror(errno));
         }
-    } else {            
-        /* The environment variable is set */
-        if ((f = fopen(rgbdef, "r")) == NULL && must_open)
-            pm_error("Can't open the color names database file named %s, "
-                     "per the %s environment variable.",
-                     rgbdef, RGBENV);
+    } else {
+        f = fopen(fileName, "r");
+        if (f == NULL && must_open)
+            pm_error("Can't open the color names dictionary file '%s'.  "
+                     "errno = %d (%s)", fileName, errno, strerror(errno));
+        
     }
     lineNo = 0;
     return(f);
@@ -85,7 +96,7 @@ pm_openColornameFile(const int must_open) {
 struct colorfile_entry
 pm_colorget(FILE * const f) {
 /*----------------------------------------------------------------------------
-   Get next color entry from the color name database file 'f'.
+   Get next color entry from the color name dictionary file 'f'.
 
    If eof or error, return a color entry with NULL for the color name.
 
@@ -115,7 +126,7 @@ pm_colorget(FILE * const f) {
                 else {
                     if (buf[strlen(buf)-1] == '\n')
                         buf[strlen(buf)-1] = '\0';
-                    pm_message("can't parse color names database Line %d:  "
+                    pm_message("can't parse color names dictionary Line %d:  "
                                "'%s'", 
                                lineNo, buf);
                 }
@@ -142,7 +153,7 @@ pm_parse_dictionary_name(const char colorname[], long const lmaxval,
     char * canoncolor;
     long r,g,b;
 
-    f = pm_openColornameFile(TRUE);  /* exits if error */
+    f = pm_openColornameFile(NULL, TRUE);  /* exits if error */
     canoncolor = strdup( colorname );
     pm_canonstr( canoncolor );
     gotit = FALSE;

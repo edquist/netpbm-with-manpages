@@ -43,7 +43,6 @@
 #include <string.h>
 
 #include "ppm.h"
-#include "ppmcmap.h"
 #include "ilbm.h"
 
 /*#define DEBUG*/

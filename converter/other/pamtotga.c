@@ -298,7 +298,7 @@ validateTupleType(struct pam * const pamP) {
                      pamP->depth);
     } else if (strcmp(pamP->tuple_type, "RGB") == 0) {
         if (pamP->depth < 3)
-            pm_error("Invalid depth for tuple type RGBA.  "
+            pm_error("Invalid depth for tuple type RGB.  "
                      "Should have at least 3 planes, but has %d.", 
                      pamP->depth);
     } else if (strcmp(pamP->tuple_type, "GRAYSCALE") == 0) {

@@ -11,7 +11,6 @@
 */
 
 #include "ppm.h"
-#include "ppmcmap.h"
 #include "shhopt.h"
 #include "nstring.h"
 

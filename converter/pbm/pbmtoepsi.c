@@ -241,7 +241,7 @@ main(int argc, char * argv[]) {
             printf("%% ");
 
             for (col = left; col <= right; col += 8) 
-                printf("%x", eightPixels(bits, row, col, cols));
+                printf("%02x", eightPixels(bits, row, col, cols));
 
             printf("\n");
         }

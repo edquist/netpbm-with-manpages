@@ -21,7 +21,6 @@
 
 #include <stdio.h>
 #include "ppm.h"
-#include "ppmcmap.h"
 
 #define TRUE     1
 #define FALSE    0

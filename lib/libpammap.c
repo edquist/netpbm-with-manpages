@@ -158,10 +158,50 @@ pnm_lookuptuple(struct pam * const pamP, const tuplehash tuplehash,
 
 
 
+static void
+addColorToHash(tuple          const color, 
+               tuplehash      const tuplefreqhash,
+               struct pam *   const pamP,
+               unsigned int   const maxsize,
+               unsigned int * const sizeP,
+               bool *         const fullP) {
+               
+    unsigned int const hashvalue = pnm_hashtuple(pamP, color);
+            
+    struct tupleint_list_item *p;
+
+    for (p = tuplefreqhash[hashvalue]; 
+         p && !pnm_tupleequal(pamP, p->tupleint.tuple, color);
+         p = p->next);
+
+    if (p) {
+        p->tupleint.value++;
+        *fullP = FALSE;
+    } else {
+        /* It's not in the hash yet, so add it (if allowed) */
+        ++(*sizeP);
+        if (maxsize > 0 && *sizeP > maxsize) 
+            *fullP = TRUE;
+        else {
+            *fullP = FALSE;
+            p = allocTupleIntListItem(pamP);
+            if (p == NULL)
+                pm_error("out of memory computing hash table");
+            pnm_assigntuple(pamP, p->tupleint.tuple, color);
+            p->tupleint.value = 1;
+            p->next = tuplefreqhash[hashvalue];
+            tuplefreqhash[hashvalue] = p;
+        }
+    }
+}
+
+
+
 static tuplehash
 computetuplefreqhash(struct pam *   const pamP,
                      tuple **       const tupleArray, 
                      unsigned int   const maxsize, 
+                     sample         const newMaxval,
                      unsigned int * const sizeP) {
 /*----------------------------------------------------------------------------
   Compute a tuple frequency hash from a PAM.  This is a hash that gives
@@ -190,14 +230,25 @@ computetuplefreqhash(struct pam *   const pamP,
         /* Buffer for a row read from the input file; undefined (but still
            allocated) if input is not from a file.
         */
+    tuple color;  
+        /* The color being current being added, scaled to the new maxval */
+    struct pam freqPam;
+    bool full;
     
+    freqPam = *pamP;
+    freqPam.maxval = newMaxval;
+
     tuplefreqhash = pnm_createtuplehash();
     *sizeP = 0;   /* initial value */
 
     rowbuffer = pnm_allocpamrow(pamP);
 
+    color = pnm_allocpamtuple(&freqPam);
+
+    full = FALSE;  /* initial value */
+
     /* Go through the entire raster, building a hash table of tuple values. */
-    for (row = 0; row < pamP->height; ++row) {
+    for (row = 0; row < pamP->height && !full; ++row) {
         int col;
         const tuple * tuplerow;  /* The row of tuples we are processing */
 
@@ -207,37 +258,20 @@ computetuplefreqhash(struct pam *   const pamP,
             pnm_readpamrow(pamP, rowbuffer);
             tuplerow = rowbuffer;
         }
-        for (col = 0; col < pamP->width; ++col) {
-            tuple const tuple = tuplerow[col];
-            unsigned int const hashvalue = pnm_hashtuple(pamP, tuple);
-            struct tupleint_list_item *p;
-            
-            for (p = tuplefreqhash[hashvalue]; 
-                 p && !pnm_tupleequal(pamP, p->tupleint.tuple, tuple);
-                 p = p->next);
-
-            if (p)
-                p->tupleint.value++;
-            else {
-                /* It's not in the hash yet, so add it (if allowed) */
-                ++(*sizeP);
-                if (maxsize > 0 && *sizeP > maxsize) {
-                    pnm_destroytuplehash(tuplefreqhash);
-                    return NULL;
-                } else {
-                    p = allocTupleIntListItem(pamP);
-                    if (p == NULL)
-                        pm_error("out of memory computing hash table");
-                    pnm_assigntuple(pamP, p->tupleint.tuple, tuple);
-                    p->tupleint.value = 1;
-                    p->next = tuplefreqhash[hashvalue];
-                    tuplefreqhash[hashvalue] = p;
-                }
-            }
+        for (col = 0; col < pamP->width && !full; ++col) {
+            pnm_scaletuple(pamP, color, tuplerow[col], freqPam.maxval);
+            addColorToHash(color, tuplefreqhash, &freqPam, maxsize, 
+                           sizeP, &full);
         }
     }
-    ppm_freerow(rowbuffer);
-    return tuplefreqhash;
+    pnm_freepamtuple(color);
+    pnm_freepamrow(rowbuffer);
+
+    if (full) {
+        pnm_destroytuplehash(tuplefreqhash);
+        return NULL;
+    } else
+        return tuplefreqhash;
 }
 
 
@@ -250,7 +284,8 @@ pnm_computetuplefreqhash(struct pam *   const pamP,
 /*----------------------------------------------------------------------------
    Compute the tuple frequency hash for the tuple array tupleArray[][].
 -----------------------------------------------------------------------------*/
-    return computetuplefreqhash(pamP, tupleArray, maxsize, sizeP);
+    return computetuplefreqhash(pamP, tupleArray, maxsize, pamP->maxval, 
+                                sizeP);
 }
 
 
@@ -370,14 +405,18 @@ pnm_computetupletablehash(struct pam * const pamP,
 
 
 tupletable
-pnm_computetuplefreqtable(struct pam *   const pamP,
-                          tuple **       const tupleArray,
-                          unsigned int   const maxsize,
-                          unsigned int * const sizeP) {
+pnm_computetuplefreqtable2(struct pam *   const pamP,
+                           tuple **       const tupleArray,
+                           unsigned int   const maxsize,
+                           sample         const newMaxval,
+                           unsigned int * const sizeP) {
 /*----------------------------------------------------------------------------
-   Compute the a tuple frequency table from the array of tuples 
-   tupleArray[][].  This is an array that tells how many times each tuple
-   value occurs in tupleArray[][].
+   Compute the a tuple frequency table from a PAM image.  This is an
+   array that tells how many times each tuple value occurs in the
+   image.
+
+   Except for the format of the output, this function is the same as
+   computetuplefreqhash().
 
    Return the array in newly malloc'ed storage.  Allocate space for 'maxsize'
    entries even if there aren't that many colors in tupleArray[].  That's
@@ -393,7 +432,8 @@ pnm_computetuplefreqtable(struct pam *   const pamP,
     tuplehash tuplefreqhash;
     tupletable tuplefreqtable;
 
-    tuplefreqhash = pnm_computetuplefreqhash(pamP, tupleArray, maxsize, sizeP);
+    tuplefreqhash = computetuplefreqhash(pamP, tupleArray, maxsize, 
+                                         newMaxval, sizeP);
 
     if (tuplefreqhash == NULL)
         tuplefreqtable = NULL;
@@ -402,6 +442,18 @@ pnm_computetuplefreqtable(struct pam *   const pamP,
         pnm_destroytuplehash(tuplefreqhash);
     }
     return tuplefreqtable;
+}
+
+
+
+tupletable
+pnm_computetuplefreqtable(struct pam *   const pamP,
+                          tuple **       const tupleArray,
+                          unsigned int   const maxsize,
+                          unsigned int * const sizeP) {
+
+    return pnm_computetuplefreqtable2(pamP, tupleArray, maxsize, pamP->maxval,
+                                      sizeP);
 }
 
 
@@ -419,7 +471,7 @@ pam_colorname(struct pam *         const pamP,
     g = pnm_scalesample(color[PAM_GRN_PLANE], pamP->maxval, 255);
     b = pnm_scalesample(color[PAM_BLU_PLANE], pamP->maxval, 255);
 
-    f = pm_openColornameFile(format == PAM_COLORNAME_ENGLISH);
+    f = pm_openColornameFile(NULL, format == PAM_COLORNAME_ENGLISH);
     if (f != NULL) {
         unsigned int best_diff;
         bool done;

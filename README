@@ -58,6 +58,10 @@ Netpbm is basic graphics software that ought to be supplied by any
 web hosting service.  If it isn't on your web server already, you should
 request that the system administrator add it.
 
+The Gallery project provides an easy install package for the parts of
+Netpbm that Gallery needs, and provides technical support at:
+
+    http://gallery.sourceforge.net/forums.php
 
 
 DISTRIBUTION
@@ -70,8 +74,8 @@ The user manual is not in the source code package.  It is available online
 at <http://netpbm.sourceforge.net/doc> and you can download it from there.
 See the file doc/USERDOC for details.
 
-A list of prebuilt Netpbm distributions is on the <a
-href=http://netpbm.sourceforge.net>Netpbm website</a>.
+A list of prebuilt Netpbm distributions is on the Netpbm
+website, <http://netpbm.sourceforge.net>.
 
 
 PREREQUISITES
@@ -181,7 +185,8 @@ bug reports and requests for help immediately.  All known bugs in the
 generally maintained so as not to have known bugs for more than a few
 days.  The doc/HISTORY file in the package may be useful if you want
 to find out whether upgrading to the current release would solve your
-problem.
+problem.  The information in that file, on a per-release basis, is 
+also in the change histories on Sourceforge.
 
 
 

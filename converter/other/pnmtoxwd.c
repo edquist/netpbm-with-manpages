@@ -13,8 +13,6 @@
 #include "pnm.h"
 #include "x11wd.h"
 
-#include "ppmcmap.h"
-
 int
 main( argc, argv )
     int argc;

@@ -38,9 +38,9 @@ ifneq ($(URTLIB),NONE)
 endif
 
 PORTBINARIES =  bmptopnm fitstopnm gemtopnm giftopnm hdifftopam \
-		pamtohdiff pamtopnm pamtouil \
-		pbmtopgm pgmtopbm pgmtoppm ppmtopgm \
-		pnmtoddif pnmtofits pnmtopclxl pnmtoplainpnm pnmtops \
+		pamtohdiff pamtohtmltbl pamtopnm pamtouil \
+		pbmtopgm pgmtopbm pgmtoppm ppmtopgm pnmtoddif pnmtofits \
+		pnmtopclxl pnmtoplainpnm pnmtops \
 		pnmtosgi pnmtosir pamtotga pnmtoxwd pstopnm \
 		sgitopnm sirtopnm xwdtopnm zeisstopnm
 
@@ -90,7 +90,7 @@ else
   TIFFJPEGLIB = $(JPEGLIB)
 endif
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h pam.h \
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h pam.h \
 	shhopt.h nstring.h bmp.h tga.h bitio.h ppmcmap.h pammap.h colorname.h
 
 include $(SRCDIR)/Makefile.common

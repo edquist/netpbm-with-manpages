@@ -285,10 +285,10 @@ main(int argc, char * argv[]) {
     ppm_readppminit(ifP, &cols, &rows, &maxval, &format);
 
     if (cmdline.normalize) {
-        unsigned int rasterPos;
-        rasterPos = pm_tell(ifP);
+        pm_filepos rasterPos;
+        pm_tell2(ifP, &rasterPos, sizeof(rasterPos));
         getMinMax(ifP, cols, rows, maxval, format, &minValue, &maxValue);
-        pm_seek(ifP, rasterPos);
+        pm_seek2(ifP, &rasterPos, sizeof(rasterPos));
         pm_message("Minimum value %u%% of full intensity "
                    "being remapped to zero.",
                    (minValue*100+MULTI/2)/MULTI);

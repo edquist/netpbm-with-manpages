@@ -12,7 +12,6 @@
 */
 
 #include "ppm.h"
-#include "ppmcmap.h"
 
 #define COLS 320
 #define ROWS 200

@@ -68,7 +68,7 @@ SCRIPTS = manweb
 MANUALS1 = netpbm
 NOMERGEBINARIES = netpbm
 
-HEADERLINKS = pam.h pnm.h ppm.h pgm.h pbm.h pm.h
+HEADERLINKS = pam.h pnm.h ppm.h pgm.h pbm.h pm.h ppmcmap.h
 OBJECTS = netpbm.o
 
 default: $(DEFAULT_TARGET)
@@ -90,7 +90,7 @@ OMIT_CONFIG_RULE = 1
 include $(SRCDIR)/Makefile.common
 
 $(BUILDDIR)/Makefile.config: $(SRCDIR)/Makefile.config.in
-	configure Makefile.config.in
+	$(SRCDIR)/configure $(SRCDIR)/Makefile.config.in
 
 .PHONY: install
 install:

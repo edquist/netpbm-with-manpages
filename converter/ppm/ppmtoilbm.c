@@ -63,7 +63,6 @@
 #include <string.h>
 
 #include "ppm.h"
-#include "ppmcmap.h"
 #include "ppmfloyd.h"
 #include "pbm.h"
 #include "ilbm.h"
@@ -305,19 +304,6 @@ main(argc, argv)
     int colors = 0;
     pixval cmapmaxval;      /* maxval of colors in cmap */
     char *mapfile, *transpname;
-    const char * const usage =
-"[-ilbm|-rgb8|-rgbn]\
- [-ecs|-aga] [-ham6|-ham8] [-maxplanes|-mp <n>] [-fixplanes|-fp <n>]\
- [-normal|-hamif|-hamforce|-24if|-24force|-deepif|-deepforce|-dcif|-dcforce|-cmaponly]\
- [-hamplanes|-hambits <n>] [-hammap gray|fixed|rgb4|rgb5]\
- [-deepplanes|-deepbits <n>] [-dcplanes|-dcbits <r> <g> <b>]\
- [-annotation <str>] [-author <str>] [-copyright <str>] [-name <str>] [-text <str>]\
- [-hires] [-lace] [-camg <hexval>]\
- [-nocompress] [-cmethod 0|1|none|byterun1]\
- [-mapfile <ppmfile>] [-sortcmap] [-floyd|-fs]\
- [-mmethod 0|1|2|3|none|maskplane|transparentcolor|lasso]\
- [-maskfile <pbmfile>] [-transparent <color>]\
- [ppmfile]";
 
     ppm_init(&argc, argv);
 
@@ -343,27 +329,27 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-maxplanes", 4) || pm_keymatch(argv[argn], "-mp", 3) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-maxplanes requires a value");
             maxplanes = get_int_val(argv[argn], argv[argn-1], 1, MAXPLANES);
             fixplanes = 0;
         }
         else
         if( pm_keymatch(argv[argn], "-fixplanes", 4) || pm_keymatch(argv[argn], "-fp", 3) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-fixplanes requires a value");
             fixplanes = get_int_val(argv[argn], argv[argn-1], 1, MAXPLANES);
             maxplanes = fixplanes;
         }
         else
         if( pm_keymatch(argv[argn], "-mapfile", 4) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-mapfile requires a value");
             mapfile = argv[argn];
         }
         else
         if( pm_keymatch(argv[argn], "-mmethod", 3) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-mmethod requires a value");
             maskmethod = get_mask_type(argv[argn]);
             switch( maskmethod ) {
                 case mskNone:
@@ -377,7 +363,7 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-maskfile", 4) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-maskfile requires a value");
             maskfile = pm_openr(argv[argn]);
             if( maskmethod == mskNone )
                 maskmethod = mskHasMask;
@@ -385,7 +371,7 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-transparent", 3) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-transparent requires a value");
             transpname = argv[argn];
             if( maskmethod == mskNone )
                 maskmethod = mskHasTransparentColor;
@@ -422,7 +408,7 @@ main(argc, argv)
             long value = 0L;
 
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-camg requires a value");
             value = strtol(argv[argn], &tail, 16);
             /* TODO: should do some error checking here */
             viewportmodes |= value;
@@ -441,13 +427,13 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-hamplanes", 5) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-hamplanes requires a value");
             hamplanes = get_int_val(argv[argn], argv[argn-1], 3, HAMMAXPLANES);
         }
         else
         if( pm_keymatch(argv[argn], "-hambits", 5) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_usage("-hambits requires a value");
             hamplanes = get_int_val(argv[argn], argv[argn-1], 3, HAMMAXPLANES-2) +2;
         }
         else
@@ -463,7 +449,7 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-hammap", 5) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-hammap requires a value");
             hammapmode = get_hammap_mode(argv[argn]);
         }
         else
@@ -505,7 +491,7 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-deepplanes", 6) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-deepplanes requires a value");
             deepbits = get_int_val(argv[argn], argv[argn-1], 3, 3*MAXPLANES);
             if( deepbits % 3 != 0 )
                 pm_error("option \"%s\" argument value must be divisible by 3", argv[argn-1]);
@@ -514,7 +500,7 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-deepbits", 6) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-deepbits requires a value");
             deepbits = get_int_val(argv[argn], argv[argn-1], 1, MAXPLANES);
         }
         else
@@ -552,7 +538,7 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-dcbits", 4) || pm_keymatch(argv[argn], "-dcplanes", 4) ) {
             if( argc - argn < 4 )
-                pm_usage(usage);
+                pm_error("-dcbits requires 4 arguments");
             dcol.r = get_int_val(argv[argn+1], argv[argn], 1, MAXPLANES);
             dcol.g = get_int_val(argv[argn+2], argv[argn], 1, MAXPLANES);
             dcol.b = get_int_val(argv[argn+3], argv[argn], 1, MAXPLANES);
@@ -581,7 +567,7 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-cmethod", 4) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-cmethod requires a value");
             compmethod = get_compr_method(argv[argn]);
         }
         else
@@ -593,35 +579,35 @@ main(argc, argv)
         else
         if( pm_keymatch(argv[argn], "-annotation", 3) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-annotation requires a value");
             anno_chunk = argv[argn];
         }
         else
         if( pm_keymatch(argv[argn], "-author", 3) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-author requires a value");
             auth_chunk = argv[argn];
         }
         else
         if( pm_keymatch(argv[argn], "-copyright", 4) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-copyright requires a value");
             copyr_chunk = argv[argn];
         }
         else
         if( pm_keymatch(argv[argn], "-name", 3) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-name requires a value");
             name_chunk = argv[argn];
         }
         else
         if( pm_keymatch(argv[argn], "-text", 3) ) {
             if( ++argn >= argc )
-                pm_usage(usage);
+                pm_error("-text requires a value");
             text_chunk = argv[argn];
         }
         else
-            pm_usage(usage);
+            pm_error("invalid option: %s", argv[argn]);
         ++argn;
     }
 
@@ -633,7 +619,7 @@ main(argc, argv)
         ifp = stdin;
 
     if( argn != argc )
-        pm_usage( usage );
+        pm_error("Program takes no arguments.");
 
 #if 0
     if( forcemode != MODE_NONE && mapfile != NULL )

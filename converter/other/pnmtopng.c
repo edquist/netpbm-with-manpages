@@ -60,8 +60,6 @@
 #define VERSION "2.37.6 (21 July 2001) +netpbm"
 #include "pnm.h"
 
-#include "ppmcmap.h"
-
 typedef struct cahitem {
     xel color;
     gray alpha;
@@ -417,7 +415,7 @@ static int getChv_colors;
 
 static void
 getChv(FILE *             const ifP, 
-       int                const imagepos,
+       pm_filepos         const imagepos,
        int                const cols, 
        int                const rows, 
        xelval             const maxval,
@@ -446,7 +444,7 @@ getChv(FILE *             const ifP,
         if (verbose) 
             pm_message ("Finding colors in input image...");
 
-        pm_seek(ifP, imagepos);
+        pm_seek2(ifP, &imagepos, sizeof(imagepos));
         getChv_chv = ppm_computecolorhist2(ifP, cols, rows, maxval, format, 
                                            MAXCOLORS, &getChv_colors);
         
@@ -474,7 +472,7 @@ static void freeChv(void) {
 
 static void
 meaningful_bits_pgm(FILE *         const ifp, 
-                    int            const imagepos, 
+                    pm_filepos     const imagepos, 
                     int            const cols,
                     int            const rows,
                     xelval         const maxval,
@@ -500,7 +498,7 @@ meaningful_bits_pgm(FILE *         const ifp,
 
     if (maxval == 65535) {
         mayscale = TRUE;   /* initial assumption */
-        pm_seek(ifp, imagepos);
+        pm_seek2(ifp, &imagepos, sizeof(imagepos));
         for (y = 0 ; y < rows && mayscale ; y++) {
             pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
             for (x = 0 ; x < cols && mayscale ; x++) {
@@ -514,7 +512,7 @@ meaningful_bits_pgm(FILE *         const ifp,
     }
     if (maxval == 255 || *retvalP == 8) {
         mayscale = TRUE;  /* initial assumption */
-        pm_seek(ifp, imagepos);
+        pm_seek2(ifp, &imagepos, sizeof(imagepos));
         for (y = 0 ; y < rows && mayscale ; y++) {
             pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
             for (x = 0 ; x < cols && mayscale ; x++) {
@@ -529,7 +527,7 @@ meaningful_bits_pgm(FILE *         const ifp,
 
     if (maxval == 15 || *retvalP == 4) {
         mayscale = TRUE;   /* initial assumption */
-        pm_seek(ifp, imagepos);
+        pm_seek2(ifp, &imagepos, sizeof(imagepos));
         for (y = 0 ; y < rows && mayscale ; y++) {
             pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
             for (x = 0 ; x < cols && mayscale ; x++) {
@@ -544,7 +542,7 @@ meaningful_bits_pgm(FILE *         const ifp,
 
     if (maxval == 3 || *retvalP == 2) {
         mayscale = TRUE;   /* initial assumption */
-        pm_seek(ifp, imagepos);
+        pm_seek2(ifp, &imagepos, sizeof(imagepos));
         for (y = 0 ; y < rows && mayscale ; y++) {
             pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
             for (x = 0 ; x < cols && mayscale ; x++) {
@@ -562,7 +560,7 @@ meaningful_bits_pgm(FILE *         const ifp,
 
 static void
 meaningful_bits_ppm(FILE *         const ifp, 
-                    int            const imagepos, 
+                    pm_filepos     const imagepos, 
                     int            const cols,
                     int            const rows,
                     xelval         const maxval,
@@ -588,7 +586,7 @@ meaningful_bits_ppm(FILE *         const ifp,
 
     if (maxval == 65535) {
         mayscale = TRUE;   /* initial assumption */
-        pm_seek(ifp, imagepos);
+        pm_seek2(ifp, &imagepos, sizeof(imagepos));
         for (y = 0 ; y < rows && mayscale ; y++) {
             pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
             for (x = 0 ; x < cols && mayscale ; x++) {
@@ -608,14 +606,14 @@ meaningful_bits_ppm(FILE *         const ifp,
 
 
 static void
-alpha_trans(FILE *  const ifp, 
-            int     const imagepos, 
-            int     const cols, 
-            int     const rows, 
-            xelval  const maxval, int const format, 
-            gray ** const alpha_mask, gray alpha_maxval,
-            bool *  const alpha_can_be_transparency_indexP, 
-            pixel*  const alpha_transcolorP) {
+alpha_trans(FILE *     const ifp, 
+            pm_filepos const imagepos, 
+            int        const cols, 
+            int        const rows, 
+            xelval     const maxval, int const format, 
+            gray **    const alpha_mask, gray alpha_maxval,
+            bool *     const alpha_can_be_transparency_indexP, 
+            pixel*     const alpha_transcolorP) {
 /*----------------------------------------------------------------------------
   Check if the alpha mask can be represented by a single transparency
   value (i.e. all colors fully opaque except one fully transparent;
@@ -644,7 +642,7 @@ alpha_trans(FILE *  const ifp,
            image that the alpha mask says should be transparent.
         */
         found_transparent_pixel = FALSE;  /* initial assumption */
-        pm_seek(ifp, imagepos);
+        pm_seek2(ifp, &imagepos, sizeof(imagepos));
         for (row = 0 ; row < rows && !found_transparent_pixel ; ++row) {
             int col;
             pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
@@ -659,7 +657,7 @@ alpha_trans(FILE *  const ifp,
 
     if (found_transparent_pixel) {
         int row;
-        pm_seek(ifp, imagepos);
+        pm_seek2(ifp, &imagepos, sizeof(imagepos));
         retval = TRUE;  /* initial assumption */
         
         for (row = 0 ; row < rows && retval == TRUE; ++row) {
@@ -851,7 +849,7 @@ compute_alpha_palette(FILE *         const ifP,
                       int            const rows,
                       xelval         const maxval,
                       int            const format,
-                      int            const imagepos,
+                      pm_filepos     const imagepos,
                       gray **        const alpha_mask,
                       pixel                palette_pnm[],
                       gray                 trans_pnm[],
@@ -916,7 +914,7 @@ compute_alpha_palette(FILE *         const ifP,
         alphas_of_color_cnt[color_index] = 0;
     }
  
-    pm_seek(ifP, imagepos);
+    pm_seek2(ifP, &imagepos, sizeof(imagepos));
 
     xelrow = pnm_allocrow(cols);
 
@@ -1404,7 +1402,7 @@ convertpnm (FILE * const ifp,
          raster, including all channels 
       */
   int x, y;
-  int imagepos;  
+  pm_filepos imagepos;  
       /* file position in input image file of start of image (i.e. after
          the header)
       */
@@ -1447,7 +1445,7 @@ convertpnm (FILE * const ifp,
   }
 
   pnm_readpnminit (ifp, &cols, &rows, &maxval, &format);
-  imagepos = pm_tell(ifp);
+  pm_tell2(ifp, &imagepos, sizeof(imagepos));
   pnm_type = PNM_FORMAT_TYPE (format);
 
   xelrow = pnm_allocrow(cols);
@@ -1525,7 +1523,7 @@ convertpnm (FILE * const ifp,
   if (pnm_type == PPM_TYPE && !force) {
     int isgray = TRUE;
 
-    pm_seek(ifp, imagepos);
+    pm_seek2(ifp, &imagepos, sizeof(imagepos));
     for (y = 0 ; y < rows && isgray ; y++) {
       pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
       for (x = 0 ; x < cols && isgray ; x++) {
@@ -1877,7 +1875,7 @@ convertpnm (FILE * const ifp,
 
   for (pass = 0 ; pass < png_set_interlace_handling (png_ptr) ; pass++) {
       unsigned int row;
-      pm_seek(ifp, imagepos);
+      pm_seek2(ifp, &imagepos, sizeof(imagepos));
       for (row = 0; row < rows; ++row) {
           unsigned int col;
           pnm_readpnmrow(ifp, xelrow, cols, maxval, format);

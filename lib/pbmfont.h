@@ -18,10 +18,10 @@ struct font {
 	int fcols, frows;
 };
 
-struct font* pbm_defaultfont (const char* const which);
+struct font* pbm_defaultfont(const char* const which);
 struct font* pbm_dissectfont ARGS(( bit** font, int frows, int fcols ));
-struct font* pbm_loadfont ARGS(( char* filename ));
-struct font* pbm_loadpbmfont ARGS(( char* filename ));
-struct font* pbm_loadbdffont ARGS(( char* filename ));
+struct font* pbm_loadfont(const char * const filename);
+struct font* pbm_loadpbmfont(const char * const filename);
+struct font* pbm_loadbdffont(const char * const filename);
 void pbm_dumpfont ARGS(( struct font* fn ));
 int mk_argvn ARGS(( char* s, char* vec[], int max ));

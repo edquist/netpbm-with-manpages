@@ -55,7 +55,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 14
+NETPBM_MINOR_RELEASE = 15
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -116,6 +116,7 @@ config:
 # Rule for objects.
 $(OBJECTS): %.o: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
+# -I. is needed when builddir != srcdir
 	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDES) \
 	    $(CFLAGS) $(CADD) -o $@ $<
 
@@ -140,21 +141,34 @@ $(BUNDLED_URTLIB): $(BUILDDIR)/urt
 	    SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 
 endif
 
+# Here are some notes from Nelson H. F. Beebe on April 16, 2002:
+#
+#   There are at least three incompatible kinds of command-line options
+#   that tell the compiler to instruct the linker to save library paths in
+#   the executable:
+#   
+#         -Wl,-rpath,/path/to/dir       gcc, g++, FreeBSD, SGI, Sun compilers
+#         -rpath /path/to/dir           Compaq/DEC, SGI compilers
+#         -Rdir:dir:dir	                Portland Group, Sun compilers
+#   
+#   Notice that SGI and Sun support two such flavors.
+#
 ifneq ($(NETPBMLIB_RUNTIME_PATH)x,x)
   ifeq ($(LINKERISCOMPILER),Y)
-    # Before Netpbm 10.14 (March 2003), there were two hyphens in --rpath.
-    # But on an Irix system, we found that it works only with one hyphen,
-    # and experiments on Linux GNU Ld show that it works either way.
-    #
     # Before Netpbm 10.14 (March 2003), it looks like we used -R
     # instead of -Wl,-rpath on all but a few selected platforms as configured
     # by Configure.  But that doesn't make sense, because we also used
-    # LD=$(CC) always.  A note from Nelson H. F. Beebe
-    # on 2002.04.16 indicates that we need -Wl,-rpath everywhere that 
-    # compiler is used, whether native or GNU, to link.
-    RPATH = -Wl,-rpath,$(NETPBMLIB_RUNTIME_PATH)
+    # LD=$(CC) always.  Beebe's notes above indicate that we need 
+    # -Wl,-rpath everywhere that a compiler is used, whether native or GNU, 
+    # to link.  But Scott Schwartz says on March 25, 2003 that while his
+    # compiler understands -Wl, his linker does not understand -rpath.
+    # Apparently, -rpath is a GNU Ld option and not a Solaris Ld option.
+    # On the other hand, -R means something else on GNU Ld (for GNU/Linux,
+    # at least).  Scott's compiler is "Sun WorkShop 6 update 2 C 5.3 
+    # 2001/05/15".
+    RPATH = -Wl,$(RPATHOPTNAME),$(NETPBMLIB_RUNTIME_PATH)
   else
-    RPATH = -R$(NETPBMLIB_RUNTIME_PATH)
+    RPATH = $(RPATHOPTNAME)$(NETPBMLIB_RUNTIME_PATH)
   endif
 else
   RPATH =

@@ -11,7 +11,6 @@
 */
 
 #include "ppm.h"
-#include "ppmcmap.h"
 
 #define MAXVAL 255
 #define MAXCOLORS 256

@@ -23,7 +23,6 @@ x**  - mymalloc() and check_and_rotate() functions for often used
 #include <string.h>
 
 #include "ppm.h"
-#include "ppmcmap.h"
 #include "nstring.h"
 
 #include "mitsu.h"

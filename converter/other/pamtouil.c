@@ -340,7 +340,7 @@ writeRaster(struct pam *  const pamP,
         printf("    '");
         for (col = 0; col < pamP->width; ++col) {
             int colorIndex;
-            bool found;
+            int found;
             if ((col * charspp) % 70 == 0 && col > 0)
                 printf( "\\\n" );       /* line continuation */
             pnm_lookuptuple(pamP, cht, tuples[row][col], &found, &colorIndex);

@@ -37,7 +37,6 @@
 
 #include <string.h>
 
-#include "ppmcmap.h"
 #define MAXCOLORS 256
 
 /* 2001.09.03: Old tiff.h doesn't contain these values: */
@@ -673,7 +672,7 @@ main(int argc, char *argv[]) {
           determined solely by the bits per sample ('bitspersample').
           */
     int bytesperrow;
-    unsigned int rasterPos;
+    pm_filepos rasterPos;
 
     pnm_init( &argc, argv );
 
@@ -688,12 +687,13 @@ main(int argc, char *argv[]) {
 
     pnm_readpnminit(ifp, &cols, &rows, &maxval, &format);
 
-    rasterPos = pm_tell(ifp);
+    pm_tell2(ifp, &rasterPos, sizeof(rasterPos));
 
     analyzeColors(ifp, cmdline, cols, rows, maxval, format, MAXCOLORS, 
                   &chv, &colors, &grayscale);
 
-    pm_seek(ifp, rasterPos);  /* Go back to beginning of raster */
+    /* Go back to beginning of raster */
+    pm_seek2(ifp, &rasterPos, sizeof(rasterPos));  
 
     createTiffGenerator(fileno(stdout), "Standard Output", &tifP);
 

@@ -447,7 +447,7 @@ transformNonPbm(struct pam *       const inpamP,
   if 'segmentSize' is less than the whole image, ifP must be a seekable
   file.
 -----------------------------------------------------------------------------*/
-    int imagepos;
+    pm_filepos imagepos;
         /* The input file position of the raster.  But defined only if
            segment size is less than whole image.
         */
@@ -459,7 +459,7 @@ transformNonPbm(struct pam *       const inpamP,
     newtuples = pnm_allocpamarray(outpamP);
     
     if (segmentSize < inpamP->width)
-        imagepos = pm_tell(inpamP->file);
+        pm_tell2(inpamP->file, &imagepos, sizeof(imagepos));
 
     for (startCol = 0; startCol < inpamP->width; startCol += segmentSize) {
         /* Do one set of columns which is small enough not to cause
@@ -474,7 +474,7 @@ transformNonPbm(struct pam *       const inpamP,
 
         if (startCol > 0)
             /* Go back to read from Row 0 again */
-            pm_seek(inpamP->file, imagepos);
+            pm_seek2(inpamP->file, &imagepos, sizeof(imagepos));
 
         for (row = 0; row < inpamP->height; ++row) {
             unsigned int col;

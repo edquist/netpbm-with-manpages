@@ -17,7 +17,6 @@
 #include <string.h>
 
 #include "ppm.h"
-#include "ppmcmap.h"
 #include "nstring.h"
 
 #define MAXCOLORS 1024

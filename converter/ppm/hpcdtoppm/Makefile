@@ -19,7 +19,7 @@ hpcdtoppm: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o hpcdtoppm $(OBJECTS) `$(LIBOPT) $(NETPBMLIB)` \
 	  $(RPATH) $(LADD)
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h
 
 BINARIES = hpcdtoppm
 MERGEBINARIES = $(BINARIES)
