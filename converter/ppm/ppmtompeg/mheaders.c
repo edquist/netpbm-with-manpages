@@ -375,26 +375,26 @@ Mhead_GenPictureHeader(bbPtr, frameType, pictCount, f_code)
  *
  *===========================================================================*/
 void
-Mhead_GenSequenceHeader(bbPtr, hsize, vsize, pratio, pict_rate, bit_rate,
-			buf_size, c_param_flag, iq_matrix, niq_matrix,
-			ext_data, ext_data_size, user_data, user_data_size)
-    BitBucket *bbPtr;
-    uint32 hsize;
-    uint32 vsize;
-    int32 pratio;
-    int32 pict_rate;
+Mhead_GenSequenceHeader(BitBucket * const bbPtr, 
+                        uint32      const hsize, 
+                        uint32      const vsize,
+                        int32       const pratio, 
+                        int32       const pict_rate, 
+                        int32       const bit_rate_arg,
+                        int32       const buf_size_arg, 
+                        int32       const c_param_flag_arg, 
+                        int32 *     const iq_matrix, 
+                        int32 *     const niq_matrix,
+                        uint8 *     const ext_data, 
+                        int32       const ext_data_size, 
+                        uint8 *     const user_data,
+                        int32       const user_data_size) {
+
+    extern int ZAG[];
+    int i;
     int32 bit_rate;
     int32 buf_size;
     int32 c_param_flag;
-    int32 *iq_matrix;
-    int32 *niq_matrix;
-    uint8 *ext_data;
-    int32 ext_data_size;
-    uint8 *user_data;
-    int32 user_data_size;
-{
-    extern int ZAG[];
-    int i;
 
     /* Write seq start code. */
 
@@ -403,11 +403,11 @@ Mhead_GenSequenceHeader(bbPtr, hsize, vsize, pratio, pict_rate, bit_rate,
     /* Write horiz. and vert. sizes. */
 
 #ifdef BLEAH
-fprintf(stdout, "hsize, vsize = %d, %d\n", hsize, vsize);
+    fprintf(stdout, "hsize, vsize = %d, %d\n", hsize, vsize);
 #endif
 
     if (hsize==0 || vsize==0) {
-      fprintf(stderr, "Writing zero size to stream!\n");
+        fprintf(stderr, "Writing zero size to stream!\n");
     }
     Bitio_Write(bbPtr, hsize, 12);
     Bitio_Write(bbPtr, vsize, 12);
@@ -415,25 +415,25 @@ fprintf(stdout, "hsize, vsize = %d, %d\n", hsize, vsize);
     /* Write pixel aspect ratio, negative values default to 1. */
 
     if (pratio < 0) {
-	fprintf(stderr, "PROGRAMMER ERROR:  pratio = %d\n", pratio);
-	exit(1);
+        fprintf(stderr, "PROGRAMMER ERROR:  pratio = %d\n", pratio);
+        exit(1);
     }
     Bitio_Write(bbPtr, pratio, 4);
 
     /* Wrtie picture rate, negative values default to 30 fps. */
 
     if (pict_rate < 0) {
-	fprintf(stderr, "PROGRAMMER ERROR:  pict_rate = %d\n", pict_rate);
-	exit(1);
+        fprintf(stderr, "PROGRAMMER ERROR:  pict_rate = %d\n", pict_rate);
+        exit(1);
     }
     Bitio_Write(bbPtr, pict_rate, 4);
 
     /* Write bit rate, negative values default to variable. */
 
-    if (bit_rate < 0) {
-	bit_rate = -1;
+    if (bit_rate_arg < 0) {
+        bit_rate = -1;
     } else {
-	bit_rate = bit_rate / 400;
+        bit_rate = bit_rate_arg / 400;
     }
 
     Bitio_Write(bbPtr, bit_rate, 18);
@@ -442,57 +442,59 @@ fprintf(stdout, "hsize, vsize = %d, %d\n", hsize, vsize);
     Bitio_Write(bbPtr, 0x1, 1);
 
     /* Write VBV buffer size. Negative values default to zero. */
-    if (buf_size < 0) {
-	buf_size = 0;
-    }
+    if (buf_size_arg < 0)
+        buf_size = 0;
+    else
+        buf_size = buf_size_arg;
 
     buf_size = (buf_size + (16*1024 - 1)) / (16*1024);
-    if (buf_size>=0x400) buf_size=0x3ff;
+    if (buf_size>=0x400) 
+        buf_size=0x3ff;
     Bitio_Write(bbPtr, buf_size, 10);
 
     /* Write constrained parameter flag. */
     {
-      int num_mb = ((hsize+15)/16) * ((vsize+15)/16);
-      /* At present we cheat on buffer size */
-      c_param_flag = ((bit_rate <= 4640) &&
-                    (bit_rate >0) &&
-                    (buf_size <= 20) &&
-                    (pict_rate >= 1) &&
-                    (pict_rate <= 5) &&
-                    (hsize <= 768) &&
-                    (vsize <= 576) &&
-                    (num_mb <= 396) &&
-                    (num_mb*VidRateNum[pict_rate] <= 9900) &&
-                    (fCodeP<=4) &&
-                    (fCodeB<=4));
+        int num_mb = ((hsize+15)/16) * ((vsize+15)/16);
+        /* At present we cheat on buffer size */
+        c_param_flag = ((bit_rate <= 4640) &&
+                        (bit_rate >0) &&
+                        (buf_size <= 20) &&
+                        (pict_rate >= 1) &&
+                        (pict_rate <= 5) &&
+                        (hsize <= 768) &&
+                        (vsize <= 576) &&
+                        (num_mb <= 396) &&
+                        (num_mb*VidRateNum[pict_rate] <= 9900) &&
+                        (fCodeP<=4) &&
+                        (fCodeB<=4));
     }
 
     if (c_param_flag) {
-	Bitio_Write(bbPtr, 0x01, 1);
+        Bitio_Write(bbPtr, 0x01, 1);
     } else {
-	Bitio_Write(bbPtr, 0x00, 1);
+        Bitio_Write(bbPtr, 0x00, 1);
     }
 
     /* Write intra quant matrix if present. */
 
     if (iq_matrix != NULL) {
-	Bitio_Write(bbPtr, 0x01, 1);
-	for (i = 0; i < 64; i++) {
-	    Bitio_Write(bbPtr, iq_matrix[ZAG[i]], 8);
-	}
+        Bitio_Write(bbPtr, 0x01, 1);
+        for (i = 0; i < 64; i++) {
+            Bitio_Write(bbPtr, iq_matrix[ZAG[i]], 8);
+        }
     } else {
-	Bitio_Write(bbPtr, 0x00, 1);
+        Bitio_Write(bbPtr, 0x00, 1);
     }
 
     /* Write non intra quant matrix if present. */
 
     if (niq_matrix != NULL) {
-	Bitio_Write(bbPtr, 0x01, 1);
-	for (i = 0; i < 64; i++) {
-	    Bitio_Write(bbPtr, niq_matrix[ZAG[i]], 8);
-	}
+        Bitio_Write(bbPtr, 0x01, 1);
+        for (i = 0; i < 64; i++) {
+            Bitio_Write(bbPtr, niq_matrix[ZAG[i]], 8);
+        }
     } else {
-	Bitio_Write(bbPtr, 0x00, 1);
+        Bitio_Write(bbPtr, 0x00, 1);
     }
 
     /* next start code */
@@ -502,21 +504,21 @@ fprintf(stdout, "hsize, vsize = %d, %d\n", hsize, vsize);
     /* Write ext data if present. */
 
     if (ext_data != NULL) {
-	Bitio_Write(bbPtr, EXT_START_CODE, 32);
+        Bitio_Write(bbPtr, EXT_START_CODE, 32);
 
-	for (i = 0; i < ext_data_size; i++) {
-	    Bitio_Write(bbPtr, ext_data[i], 8);
-	}
-	Bitio_BytePad(bbPtr);
+        for (i = 0; i < ext_data_size; i++) {
+            Bitio_Write(bbPtr, ext_data[i], 8);
+        }
+        Bitio_BytePad(bbPtr);
     }
     /* Write user data if present. */
     if ((user_data != NULL) && (user_data_size != 0)) {
-	Bitio_Write(bbPtr, USER_START_CODE, 32);
+        Bitio_Write(bbPtr, USER_START_CODE, 32);
 
-	for (i = 0; i < user_data_size; i++) {
-	    Bitio_Write(bbPtr, user_data[i], 8);
-	}
-	Bitio_BytePad(bbPtr);
+        for (i = 0; i < user_data_size; i++) {
+            Bitio_Write(bbPtr, user_data[i], 8);
+        }
+        Bitio_BytePad(bbPtr);
     }
 }
 

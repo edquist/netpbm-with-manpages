@@ -335,8 +335,8 @@ SetupWriteDistortions(const char * const charPtr)
  *=====================*/
 
 void 
-CalcLambdas()
-{
+CalcLambdas(void) {
+
   int i,j,n;
   double var;
   

@@ -10,21 +10,23 @@
   Contributed to the public domain by its author 2000.08.05.
 -----------------------------------------------------------------------------*/
 
+#include <string.h>
+
 #include "pam.h"
 #include "shhopt.h"
 
-struct cmdline_info {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    const char *input_filespec;  /* Filespecs of input files */
+    const char *inputFilespec;  /* Filespecs of input files */
     int assume;    /* -assume option */
 };
 
 
 static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdline_p) {
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo *cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
@@ -37,53 +39,64 @@ parse_command_line(int argc, char ** argv,
     unsigned int option_def_index;
 
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0,   "assume",     OPT_FLAG,   &cmdline_p->assume,         0);
+    OPTENTRY(0,   "assume",     OPT_FLAG,   &cmdlineP->assume,         0);
 
     /* Set the defaults */
-    cmdline_p->assume = FALSE;
+    cmdlineP->assume = FALSE;
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
     optParseOptions2(&argc, argv, opt, 0);
-        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
     if (argc-1 == 0) 
-        cmdline_p->input_filespec = "-";
+        cmdlineP->inputFilespec = "-";
     else if (argc-1 != 1)
         pm_error("Program takes zero or one argument (filename).  You "
                  "specified %d", argc-1);
     else
-        cmdline_p->input_filespec = argv[1];
+        cmdlineP->inputFilespec = argv[1];
 
 }
 
 
 
 static void
-validate_tuple_type(const struct pam inpam, const int assume_tuple_type) {
+validateTupleType(struct pam const inpam, 
+                  int        const assumeTupleType) {
+/*----------------------------------------------------------------------------
+   Make sure the image has a tuple type we know how to convert to PNM.
 
-    if (assume_tuple_type) {
+   We're quite liberal, trying to accomodate all sorts of future
+   twists on the formats.  If the tuple type _starts with_
+   BLACKANDWHITE, GRAYSCALE, or RGB, and has at least as many planes
+   as we'd need to convert to PBM, PGM, or PPM, respectively, we
+   accept it.  We thus accomodate variations on these formats that add
+   planes and add to the right end of the tuple type to explain them.
+
+   If Callers specified 'assumeTupleType', we're even more liberal.
+-----------------------------------------------------------------------------*/
+    if (assumeTupleType) {
         /* User says tuple type is appropriate regardless of tuple_type. */
-        if (inpam.depth != 1 && inpam.depth != 3)
-            pm_error("Input image has %d channels.  To convert to a PNM, "
-                     "it must have 1 or 3.", inpam.depth);
     } else {
-        if (inpam.depth == 1 && 
-            strcmp(inpam.tuple_type, PAM_PBM_TUPLETYPE) == 0) {
+        if (inpam.depth >= 1 && 
+            strncmp(inpam.tuple_type, "BLACKANDWHITE", 
+                    sizeof("BLACKANDWHITE")-1) == 0) {
             /* It's a PBMable image */
-        } else if (inpam.depth == 1 && 
-                   strcmp(inpam.tuple_type, PAM_PGM_TUPLETYPE) == 0) {
+        } else if (inpam.depth >= 1 && 
+                   strncmp(inpam.tuple_type, "GRAYSCALE",
+                           sizeof("GRAYSCALE")-1) == 0) {
             /* It's a PGMable image */
-        } else if (inpam.depth == 3 &&
-                   strcmp(inpam.tuple_type, PAM_PPM_TUPLETYPE) == 0) {
+        } else if (inpam.depth >= 3 &&
+                   strncmp(inpam.tuple_type, "RGB", sizeof("RGB")-1) == 0) {
             /* It's a PPMable image */
         } else 
             pm_error("PAM image does not have a depth and tuple_type "
-                     "consistent with a PNM\nimage.\n"
+                     "consistent with a PNM image."
                      "According to its "
-                     "header, depth is %d and tuple_type is '%s'.\n"
+                     "header, depth is %d and tuple_type is '%s'.  "
                      "Use the -assume option to convert anyway.",
                      inpam.depth, inpam.tuple_type);
     }
@@ -94,31 +107,34 @@ validate_tuple_type(const struct pam inpam, const int assume_tuple_type) {
 int
 main(int argc, char *argv[]) {
 
-    struct cmdline_info cmdline;
+    struct cmdlineInfo cmdline;
     FILE* ifp;
     struct pam inpam;   /* Input PAM image */
     struct pam outpam;  /* Output PNM image */
 
     pnm_init(&argc, argv);
 
-    parse_command_line(argc, argv, &cmdline);
+    parseCommandLine(argc, argv, &cmdline);
 
-    ifp = pm_openr(cmdline.input_filespec);
+    ifp = pm_openr(cmdline.inputFilespec);
 
     pnm_readpaminit(ifp, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
-    validate_tuple_type(inpam, cmdline.assume);
+    validateTupleType(inpam, cmdline.assume);
 
     outpam = inpam;
     outpam.file = stdout;
     
-    if (inpam.depth == 1) {
+    if (inpam.depth < 3) {
+        outpam.depth = 1;
         if (inpam.maxval == 1)
             outpam.format = PBM_FORMAT;
         else 
             outpam.format = PGM_FORMAT;
-    } else
+    } else {
+        outpam.depth = 3;
         outpam.format = PPM_FORMAT;
+    }
 
     pnm_writepaminit(&outpam);
 
@@ -136,6 +152,5 @@ main(int argc, char *argv[]) {
         }
         pnm_freepamrow(tuplerow);        
     }
-    exit(0);
+    return 0;
 }
-

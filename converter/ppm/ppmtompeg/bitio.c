@@ -1,16 +1,16 @@
 /*===========================================================================*
- * bitio.c								     *
- *									     *
- *	Procedures concerned with the bit-wise I/O			     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	Bitio_New							     *
- *	Bitio_Free							     *
- *	Bitio_Write							     *
- *	Bitio_Flush							     *
- *	Bitio_WriteToSocket						     *
- *	Bitio_BytePad							     *
- *									     *
+ * bitio.c
+ *
+ *  Procedures concerned with the bit-wise I/O
+ *
+ * EXPORTED PROCEDURES:
+ *  Bitio_New
+ *  Bitio_Free
+ *  Bitio_Write
+ *  Bitio_Flush
+ *  Bitio_WriteToSocket
+ *  Bitio_BytePad
+ *
  *===========================================================================*/
 
 /*
@@ -34,47 +34,6 @@
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
 
-/*
- *  $Header: /n/picasso/project/mm/mpeg/mpeg_dist/mpeg_encode/RCS/bitio.c,v 1.13 1995/06/21 18:36:06 smoot Exp $
- *  $Log: bitio.c,v $
- * Revision 1.13  1995/06/21  18:36:06  smoot
- * added a flush when done with file
- *
- * Revision 1.12  1995/01/19  23:07:15  eyhung
- * Changed copyrights
- *
- * Revision 1.11  1994/11/12  02:11:43  keving
- * nothing
- *
- * Revision 1.10  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.10  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.9  1993/07/22  22:23:43  keving
- * nothing
- *
- * Revision 1.8  1993/06/30  20:06:09  keving
- * nothing
- *
- * Revision 1.7  1993/06/03  21:08:08  keving
- * nothing
- *
- * Revision 1.6  1993/02/17  23:21:41  dwallach
- * checkin prior to keving's joining the project
- *
- * Revision 1.5  1993/01/18  10:20:02  dwallach
- * *** empty log message ***
- *
- * Revision 1.4  1993/01/18  10:17:29  dwallach
- * RCS headers installed, code indented uniformly
- *
- * Revision 1.4  1993/01/18  10:17:29  dwallach
- * RCS headers installed, code indented uniformly
- *
- */
-
 /*==============*
  * HEADER FILES *
  *==============*/
@@ -82,6 +41,10 @@
 #include <assert.h>
 #include <time.h>
 #include <unistd.h>
+#include <errno.h>
+
+#include "pm.h"
+
 #include "all.h"
 #include "byteorder.h"
 #include "bitio.h"
@@ -124,10 +87,10 @@ extern time_t IOtime;
  *
  * Bitio_New
  *
- *	Create a new bit bucket; filePtr is a pointer to the open file the
- *	bits should ultimately be written to.
+ *  Create a new bit bucket; filePtr is a pointer to the open file the
+ *  bits should ultimately be written to.
  *
- * RETURNS:	pointer to the resulting bit bucket
+ * RETURNS: pointer to the resulting bit bucket
  *
  * SIDE EFFECTS:    none
  *
@@ -163,9 +126,9 @@ Bitio_New(filePtr)
  *
  * Bitio_Free
  *
- *	Frees the memory associated with the given bit bucket
+ *  Frees the memory associated with the given bit bucket
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -177,8 +140,8 @@ Bitio_Free(bbPtr)
     struct bitBucket *tmpPtr, *nextPtr;
 
     for (tmpPtr = bbPtr->firstPtr; tmpPtr != NULL; tmpPtr = nextPtr) {
-	nextPtr = tmpPtr->nextPtr;
-	free(tmpPtr);
+    nextPtr = tmpPtr->nextPtr;
+    free(tmpPtr);
     }
     free(bbPtr);
 }
@@ -188,14 +151,14 @@ Bitio_Free(bbPtr)
  *
  * Bitio_Write
  *
- *	Writes 'nbits' bits from 'bits' into the given bit bucket
- *	'nbits' must be between 0 and 32
+ *  Writes 'nbits' bits from 'bits' into the given bit bucket
+ *  'nbits' must be between 0 and 32
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    if the number of bits in the bit bucket surpasses
- *		    MAX_BITS, then that many bits are flushed to the
- *		    appropriate output file
+ *          MAX_BITS, then that many bits are flushed to the
+ *          appropriate output file
  *
  *===========================================================================*/
 void
@@ -222,62 +185,62 @@ Bitio_Write(bbPtr, bits, nbits)
 
     delta = nbits - lastPtr->bitsleft;
     if (delta >= 0) {
-	/*
+    /*
          * there's not enough room in the current bucket, so we're
          * going to have to allocate another bucket
-    	 */
-	newPtr = lastPtr->nextPtr = (struct bitBucket *) malloc(sizeof(struct bitBucket));
-	ERRCHK(newPtr, "malloc");
-	newPtr->nextPtr = NULL;
-	newPtr->bitsleft = MAXBITS_PER_BUCKET;
-	newPtr->bitsleftcur = 32;
-	newPtr->currword = 0;
-	memset((char *)newPtr->bits, 0, sizeof(uint32) * WORDS_PER_BUCKET);
-	bbPtr->lastPtr = newPtr;
+         */
+    newPtr = lastPtr->nextPtr = (struct bitBucket *) malloc(sizeof(struct bitBucket));
+    ERRCHK(newPtr, "malloc");
+    newPtr->nextPtr = NULL;
+    newPtr->bitsleft = MAXBITS_PER_BUCKET;
+    newPtr->bitsleftcur = 32;
+    newPtr->currword = 0;
+    memset((char *)newPtr->bits, 0, sizeof(uint32) * WORDS_PER_BUCKET);
+    bbPtr->lastPtr = newPtr;
 
-	assert(lastPtr->currword == WORDS_PER_BUCKET - 1);
-	lastPtr->bits[WORDS_PER_BUCKET - 1] |= (bits >> delta);
-	lastPtr->bitsleft = 0;
-	lastPtr->bitsleftcur = 0;
-	/* lastPtr->currword++; */
+    assert(lastPtr->currword == WORDS_PER_BUCKET - 1);
+    lastPtr->bits[WORDS_PER_BUCKET - 1] |= (bits >> delta);
+    lastPtr->bitsleft = 0;
+    lastPtr->bitsleftcur = 0;
+    /* lastPtr->currword++; */
 
-	if (!delta) {
-	    if ( bbPtr->totalbits > MAX_BITS ) {
-		Dump(bbPtr);
-	    }
-	}
-
-	assert(delta <= 32);
-	newPtr->bits[0] = (bits & lower_mask[delta]) << (32 - delta);
-	newPtr->bitsleft -= delta;
-	newPtr->bitsleftcur -= delta;
-    } else {
-	/*
-         * the current bucket will be sufficient
-	 */
-	delta = nbits - lastPtr->bitsleftcur;
-	lastPtr->bitsleftcur -= nbits;
-	lastPtr->bitsleft -= nbits;
-
-	if (delta >= 0)
-	{
-	    /*
-	     * these bits will span more than one word
-	     */
-	    lastPtr->bits[lastPtr->currword] |= (bits >> delta);
-	    lastPtr->currword++;
-	    lastPtr->bits[lastPtr->currword] = (bits & lower_mask[delta]) << (32 - delta);
-	    lastPtr->bitsleftcur = 32 - delta;
-	} else {
-	    /*
-	     * these bits will fit, whole
-	     */
-	    lastPtr->bits[lastPtr->currword] |= (bits << (-delta));
-	}
+    if (!delta) {
+        if ( bbPtr->totalbits > MAX_BITS ) {
+        Dump(bbPtr);
+        }
     }
 
-    if ( bbPtr->totalbits > MAX_BITS )	/* flush bits */
-	Dump(bbPtr);
+    assert(delta <= 32);
+    newPtr->bits[0] = (bits & lower_mask[delta]) << (32 - delta);
+    newPtr->bitsleft -= delta;
+    newPtr->bitsleftcur -= delta;
+    } else {
+    /*
+         * the current bucket will be sufficient
+     */
+    delta = nbits - lastPtr->bitsleftcur;
+    lastPtr->bitsleftcur -= nbits;
+    lastPtr->bitsleft -= nbits;
+
+    if (delta >= 0)
+    {
+        /*
+         * these bits will span more than one word
+         */
+        lastPtr->bits[lastPtr->currword] |= (bits >> delta);
+        lastPtr->currword++;
+        lastPtr->bits[lastPtr->currword] = (bits & lower_mask[delta]) << (32 - delta);
+        lastPtr->bitsleftcur = 32 - delta;
+    } else {
+        /*
+         * these bits will fit, whole
+         */
+        lastPtr->bits[lastPtr->currword] |= (bits << (-delta));
+    }
+    }
+
+    if ( bbPtr->totalbits > MAX_BITS )  /* flush bits */
+    Dump(bbPtr);
 }
 
 
@@ -285,12 +248,12 @@ Bitio_Write(bbPtr, bits, nbits)
  *
  * Bitio_Flush
  *
- *	Flushes all of the remaining bits in the given bit bucket to the
- *	appropriate output file.  It will generate up to the nearest 8-bit
- *	unit of bits, which means that up to 7 extra 0 bits will be appended
- *	to the end of the file.
+ *  Flushes all of the remaining bits in the given bit bucket to the
+ *  appropriate output file.  It will generate up to the nearest 8-bit
+ *  unit of bits, which means that up to 7 extra 0 bits will be appended
+ *  to the end of the file.
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    frees the bit bucket
  *
@@ -303,9 +266,9 @@ Bitio_Flush(bbPtr)
     uint32 buffer[WORDS_PER_BUCKET];
     uint32  lastWord;
     int i, nitems;
-    int	    bitsWritten = 0;
-    int	    bitsLeft;
-    int	    numWords;
+    int     bitsWritten = 0;
+    int     bitsLeft;
+    unsigned int     numWords;
     uint8   charBuf[4];
     boolean    flushHere = FALSE;
     time_t  tempTimeStart, tempTimeEnd;
@@ -315,56 +278,60 @@ Bitio_Flush(bbPtr)
     bitsLeft = bbPtr->totalbits;
 
     for (ptr = bbPtr->firstPtr; ptr; ptr = ptr->nextPtr) {
-	if (ptr->bitsleftcur == 32 && ptr->currword == 0) {
-	    continue;		/* empty */
-	}
+        if (ptr->bitsleftcur == 32 && ptr->currword == 0) {
+            continue;       /* empty */
+        }
 
-	if ( bitsLeft >= 32 ) {
-	    if ( ((ptr->currword + 1) * 32) > bitsLeft ) {
-		numWords = ptr->currword;
-		flushHere = TRUE;
-	    } else {
-		numWords = ptr->currword+1;
-	    }
+        if ( bitsLeft >= 32 ) {
+            if ( ((ptr->currword + 1) * 32) > bitsLeft ) {
+                numWords = ptr->currword;
+                flushHere = TRUE;
+            } else
+                numWords = ptr->currword+1;
 
-	    for (i = 0; i < numWords; i++) {
-		buffer[i] = htonl(ptr->bits[i]);
-	    }
+            for (i = 0; i < numWords; i++)
+                buffer[i] = htonl(ptr->bits[i]);
 
-	    nitems = fwrite(buffer, sizeof(uint32), numWords, bbPtr->filePtr);
-	    if (nitems != numWords) {
-		fprintf(stderr, "Whoa!  Trouble writing %d bytes (got %d items)!  Game over, dude!\n",
-			(int)(numWords), nitems);
-		exit(1);
-	    }
+            nitems = fwrite(buffer, sizeof(uint32), numWords, bbPtr->filePtr);
+            if (nitems != numWords) {
+                if (ferror(bbPtr->filePtr))
+                    pm_error("Error writing %u words to flush a bit bucket.  "
+                             "fwrite() gives errno %d (%s)", 
+                             numWords, errno, strerror(errno));
+                else
+                    pm_error("Problem writing %u words "
+                             "to flush a bit bucket.  "
+                             "Only %d words transferred.", 
+                             numWords, nitems);
+            }
 
-	    bitsWritten += (numWords * 32);
-	    bitsLeft -= (numWords * 32);
-	} else {
-	    flushHere = TRUE;
-	}
+            bitsWritten += (numWords * 32);
+            bitsLeft -= (numWords * 32);
+        } else {
+            flushHere = TRUE;
+        }
 
-	if ( (bitsLeft < 32) && flushHere ) {
-	    lastWord = ptr->bits[ptr->currword];
+        if ( (bitsLeft < 32) && flushHere ) {
+            lastWord = ptr->bits[ptr->currword];
 
-	    /* output the lastPtr word in big-endian order (network) */
+            /* output the lastPtr word in big-endian order (network) */
 
-	    /* now write out lastPtr bits */
-	    while ( bitsLeft > 0 ) {
-		charBuf[0] = (lastWord >> 24);
-		charBuf[0] &= lower_mask[8];
-		fwrite(charBuf, 1, sizeof(uint8), bbPtr->filePtr);
-		lastWord = (lastWord << 8);
-		bitsLeft -= 8;
-		bitsWritten += 8;
-	    }
-	}
+            /* now write out lastPtr bits */
+            while ( bitsLeft > 0 ) {
+                charBuf[0] = (lastWord >> 24);
+                charBuf[0] &= lower_mask[8];
+                fwrite(charBuf, 1, sizeof(uint8), bbPtr->filePtr);
+                lastWord = (lastWord << 8);
+                bitsLeft -= 8;
+                bitsWritten += 8;
+            }
+        }
     }
     fflush(bbPtr->filePtr);
     while ( bbPtr->firstPtr != ptr ) {
-	tempPtr = bbPtr->firstPtr;
-	bbPtr->firstPtr = tempPtr->nextPtr;
-	free(tempPtr);
+        tempPtr = bbPtr->firstPtr;
+        bbPtr->firstPtr = tempPtr->nextPtr;
+        free(tempPtr);
     }
 
     free(bbPtr);
@@ -374,15 +341,16 @@ Bitio_Flush(bbPtr)
 }
 
 
+
 /*===========================================================================*
  *
  * Bitio_WriteToSocket
  *
- *	Writes all of the remaining bits in the given bit bucket to the
- *	given socket.  May pad the end of the socket stream with extra 0
- *	bits as does Bitio_Flush.
+ *  Writes all of the remaining bits in the given bit bucket to the
+ *  given socket.  May pad the end of the socket stream with extra 0
+ *  bits as does Bitio_Flush.
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    frees the bit bucket
  *
@@ -396,68 +364,69 @@ Bitio_WriteToSocket(bbPtr, socket)
     uint32 buffer[WORDS_PER_BUCKET];
     uint32  lastWord;
     int i, nitems;
-    int	    bitsWritten = 0;
-    int	    bitsLeft;
-    int	    numWords;
+    int     bitsWritten = 0;
+    int     bitsLeft;
+    int     numWords;
     uint8   charBuf[4];
     boolean    flushHere = FALSE;
 
     bitsLeft = bbPtr->totalbits;
 
     for (ptr = bbPtr->firstPtr; ptr; ptr = ptr->nextPtr) {
-	if (ptr->bitsleftcur == 32 && ptr->currword == 0) {
-	    continue;		/* empty */
-	}
+    if (ptr->bitsleftcur == 32 && ptr->currword == 0) {
+        continue;       /* empty */
+    }
 
-	if ( bitsLeft >= 32 ) {
-	    if ( ((ptr->currword + 1) * 32) > bitsLeft ) {
-		numWords = ptr->currword;
-		flushHere = TRUE;
-	    } else {
-		numWords = ptr->currword+1;
-	    }
+    if ( bitsLeft >= 32 ) {
+        if ( ((ptr->currword + 1) * 32) > bitsLeft ) {
+        numWords = ptr->currword;
+        flushHere = TRUE;
+        } else {
+        numWords = ptr->currword+1;
+        }
 
-	    for (i = 0; i < numWords; i++) {
-		buffer[i] = htonl(ptr->bits[i]);
-	    }
+        for (i = 0; i < numWords; i++) {
+        buffer[i] = htonl(ptr->bits[i]);
+        }
 
-	    nitems = write(socket, buffer, numWords * sizeof(uint32));
-	    if (nitems != numWords*sizeof(uint32)) {
-		fprintf(stderr, "Whoa!  Trouble writing %d bytes (got %d bytes)!  Game over, dude!\n",
-			(int)(numWords*sizeof(uint32)), nitems);
-		exit(1);
-	    }
+        nitems = write(socket, buffer, numWords * sizeof(uint32));
+        if (nitems != numWords*sizeof(uint32)) {
+        fprintf(stderr, "Whoa!  Trouble writing %d bytes (wrote %d bytes)!  "
+                "Game over, dude!\n",
+            (int)(numWords*sizeof(uint32)), nitems);
+        exit(1);
+        }
 
-	    bitsWritten += (numWords * 32);
-	    bitsLeft -= (numWords * 32);
-	} else {
-	    flushHere = TRUE;
-	}
+        bitsWritten += (numWords * 32);
+        bitsLeft -= (numWords * 32);
+    } else {
+        flushHere = TRUE;
+    }
 
-	if ( (bitsLeft < 32) && flushHere ) {
-	    lastWord = ptr->bits[ptr->currword];
+    if ( (bitsLeft < 32) && flushHere ) {
+        lastWord = ptr->bits[ptr->currword];
 
-	    /* output the lastPtr word in big-endian order (network) */
+        /* output the lastPtr word in big-endian order (network) */
 
-	    /* now write out lastPtr bits */
-	    while ( bitsLeft > 0 ) {
-		charBuf[0] = (lastWord >> 24);
-		charBuf[0] &= lower_mask[8];
-		if ( write(socket, charBuf, 1) != 1 ) {
-		    fprintf(stderr, "ERROR:  write of lastPtr bits\n");
-		    exit(1);
-		}
-		lastWord = (lastWord << 8);
-		bitsLeft -= 8;
-		bitsWritten += 8;
-	    }
-	}
+        /* now write out lastPtr bits */
+        while ( bitsLeft > 0 ) {
+        charBuf[0] = (lastWord >> 24);
+        charBuf[0] &= lower_mask[8];
+        if ( write(socket, charBuf, 1) != 1 ) {
+            fprintf(stderr, "ERROR:  write of lastPtr bits\n");
+            exit(1);
+        }
+        lastWord = (lastWord << 8);
+        bitsLeft -= 8;
+        bitsWritten += 8;
+        }
+    }
     }
 
     while ( bbPtr->firstPtr != ptr ) {
-	tempPtr = bbPtr->firstPtr;
-	bbPtr->firstPtr = tempPtr->nextPtr;
-	free(tempPtr);
+    tempPtr = bbPtr->firstPtr;
+    bbPtr->firstPtr = tempPtr->nextPtr;
+    free(tempPtr);
     }
 
     free(bbPtr);
@@ -468,9 +437,9 @@ Bitio_WriteToSocket(bbPtr, socket)
  *
  * Bitio_BytePad
  *
- *	Pads the end of the bit bucket to the nearest byte with 0 bits
+ *  Pads the end of the bit bucket to the nearest byte with 0 bits
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  *===========================================================================*/
 void
@@ -480,7 +449,7 @@ Bitio_BytePad(bbPtr)
     struct bitBucket *lastPtrPtr = bbPtr->lastPtr;
 
     if (lastPtrPtr->bitsleftcur % 8) {
-	Bitio_Write(bbPtr, 0, lastPtrPtr->bitsleftcur % 8);
+    Bitio_Write(bbPtr, 0, lastPtrPtr->bitsleftcur % 8);
     }
 }
 
@@ -494,10 +463,10 @@ Bitio_BytePad(bbPtr)
  *
  * Dump
  *
- *	Writes out the first MAX_BITS bits of the bit bucket to the
- *	appropriate output file
+ *  Writes out the first MAX_BITS bits of the bit bucket to the
+ *  appropriate output file
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:  none
  *
@@ -509,36 +478,38 @@ Dump(bbPtr)
     struct bitBucket *ptr, *tempPtr;
     uint32 buffer[WORDS_PER_BUCKET];
     int i, nitems;
-    int	    bitsWritten = 0;
+    int     bitsWritten = 0;
     time_t  tempTimeStart, tempTimeEnd;
 
     time(&tempTimeStart);
 
     for (ptr = bbPtr->firstPtr; ptr && (bitsWritten < MAX_BITS);
-	 ptr = ptr->nextPtr) {
-	if (ptr->bitsleftcur == 32 && ptr->currword == 0) {
-	    continue;		/* empty */
-	}
+     ptr = ptr->nextPtr) {
+    if (ptr->bitsleftcur == 32 && ptr->currword == 0) {
+        continue;       /* empty */
+    }
 
-	for (i = 0; i <= ptr->currword; i++) {
-	    buffer[i] = htonl(ptr->bits[i]);
-	}
+    for (i = 0; i <= ptr->currword; i++) {
+        buffer[i] = htonl(ptr->bits[i]);
+    }
 
-	nitems = fwrite((uint8 *)buffer, sizeof(uint32), (ptr->currword + 1), bbPtr->filePtr);
-	if (nitems != (ptr->currword+1)) {
-	    fprintf(stderr, "Whoa!  Trouble writing %d bytes (got %d items)!  Game over, dude!\n",
-		    (int)((ptr->currword+1)), nitems);
-	    assert(0);
-	    exit(1);
-	}
+    nitems = fwrite((uint8 *)buffer, sizeof(uint32), (ptr->currword + 1), 
+                    bbPtr->filePtr);
+    if (nitems != (ptr->currword+1)) {
+        fprintf(stderr, "Whoa!  Trouble writing %d words (wrote %d words)!  "
+                "Game over, dude!\n",
+                (int)((ptr->currword+1)), nitems);
+        assert(0);
+        exit(1);
+    }
 
-	bitsWritten += ((ptr->currword + 1) * 32);
+    bitsWritten += ((ptr->currword + 1) * 32);
     }
 
     while ( bbPtr->firstPtr != ptr ) {
-	tempPtr = bbPtr->firstPtr;
-	bbPtr->firstPtr = tempPtr->nextPtr;
-	free(tempPtr);
+    tempPtr = bbPtr->firstPtr;
+    bbPtr->firstPtr = tempPtr->nextPtr;
+    free(tempPtr);
     }
 
     bbPtr->totalbits -= bitsWritten;

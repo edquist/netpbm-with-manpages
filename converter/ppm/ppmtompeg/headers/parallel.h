@@ -1,8 +1,8 @@
 /*===========================================================================*
- * parallel.h                                    *
- *                                       *
- *  parallel encoding                            *
- *                                       *
+ * parallel.h          
+ *                     
+ *  parallel encoding  
+ *                     
  *===========================================================================*/
 
 /*
@@ -26,27 +26,6 @@
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
 
-/*  
- *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/headers/RCS/parallel.h,v 1.5 1995/08/15 23:43:26 smoot Exp $
- *  $Log: parallel.h,v $
- *  Revision 1.5  1995/08/15 23:43:26  smoot
- *  *** empty log message ***
- *
- *  Revision 1.4  1995/01/19 23:55:08  eyhung
- *  Changed copyrights
- *
- * Revision 1.3  1994/11/12  02:12:53  keving
- * nothing
- *
- * Revision 1.2  1993/07/22  22:24:23  keving
- * nothing
- *
- * Revision 1.1  1993/07/09  00:17:23  keving
- * nothing
- *
- */
-
-
 /*==============*
  * HEADER FILES *
  *==============*/
@@ -60,31 +39,36 @@
  * EXTERNAL PROCEDURE prototypes *
  *===============================*/
 
-void 
-StartMasterServer(int numInputFiles,
-                  char *paramFile,
-                  char *outputFileName);
+void
+MasterServer(int          const numInputFiles, 
+             const char * const paramFileName, 
+             const char * const outputFileName);
 
 void
-NotifyMasterDone(const char * const hostName, 
-                 int          const portNum, 
-                 int          const machineNumber, 
-                 int          const seconds, 
-                 int *        const frameStartP,
-                 int *        const frameEndP);
+NotifyMasterDone(const char * const masterHostName, 
+                 int          const masterPortNum, 
+                 int          const childNum,
+                 unsigned int const seconds, 
+                 boolean *    const moreWorkToDoP,
+                 int *        const nextFrameStartP,
+                 int *        const nextFrameEndP);
 
-void 
-StartIOServer(int numInputFiles,
-              char *hostName, int portNum);
-void 
-StartCombineServer(int numInputFiles,
-                   char *outputFileName,
-                   char *hostName, int portNum);
+void
+IoServer(int          const numInputFiles, 
+         const char * const parallelHostName, 
+         int          const portNum);
 
-void 
-StartDecodeServer(int numInputFiles,
-                  char *outputFileName,
-                  char *hostName, int portNum);
+void
+CombineServer(int          const numInputFiles, 
+              const char * const outputFileName, 
+              const char * const parallelHostName, 
+              int          const portNum);
+
+void
+DecodeServer(int          const numInputFiles, 
+             const char * const decodeFileName, 
+             const char * const parallelHostName, 
+             int          const portNum);
 
 void
 WaitForOutputFile(int number);
@@ -130,7 +114,6 @@ extern int parallelTimeChunks;
 
 extern const char *IOhostName;
 extern int ioPortNumber;
-extern int combinePortNumber;
 extern int decodePortNumber;
 
 extern boolean  ioServer;

@@ -25,10 +25,11 @@ site files using GNU Wget:
 
   wget --recursive --relative http://netpbm.sourceforge.net/doc/
 
-The above copies all the HTML files from the web site into your current
-directory.  You can browse those files directly with a web browser.
-If you don't have Wget, get it from ftp://ftp.gnu.org/gnu/wget.  It is
-very useful.
+The above copies all the HTML files from the web site into your
+current directory, under a subdirectory 'netpbm.sourceforge.net/doc'
+that it creates.  You can browse those files directly with a web
+browser.  If you don't have Wget, get it from
+ftp://ftp.gnu.org/gnu/wget.  It is very useful.
 
 
 GETTING COMMAND HELP WITH A "MAN" COMMAND
@@ -107,15 +108,22 @@ The "loss of quality" mentioned above is because:
     documentation updates never sees the troff versions; he uses
     Manweb, which renders directly from the HTML.
 
+Also, these methods require manual effort, and technical
+understanding, on your part to set up.  Setting it up is too complex
+for an automated process to do it for you with any significant
+integrity.  The examples are guidelines and you shouldn't expect them
+to work literally in your situtation.
+
 Here is an example of making troff pages:
 
   mkdir netpbmdoc
   cd netpbmdoc
   wget --recursive --relative http://netpbm.sourceforge.net/doc/
+  cd netpbm.sourceforge.net/doc
   PATH="/usr/src/netpbm/buildtools/:$PATH"
   make -f /usr/src/netpbm/buildtools/Makefile.manpage manpages
   make -f /usr/src/netpbm/buildtools/Makefile.manpage installman
-  cd ..
+  cd ../../..
   rm -r netpbmdoc
 
   man ppmtogif
@@ -125,9 +133,10 @@ Here is an example of making "cat" pages:
   mkdir netpbmdoc
   cd netpbmdoc
   wget --recursive --relative http://netpbm.sourceforge.net/doc/
+  cd netpbm.sourceforge.net/doc
   /usr/src/netpbm/buildtools/makecat *.html
   cp *.1 /usr/man/cat1/
-  cd ..
+  cd ../../..
   rm -r netpbmdoc
 
   man ppmtogif

@@ -130,14 +130,23 @@
 #include "jpc_tagtree.h"
 
 /******************************************************************************\
-* Prototypes.
-\******************************************************************************/
-
-static jpc_tagtree_t *jpc_tagtree_alloc();
-
-/******************************************************************************\
 * Code for creating and destroying tag trees.
 \******************************************************************************/
+
+static jpc_tagtree_t *jpc_tagtree_alloc(void)
+{
+	jpc_tagtree_t *tree;
+
+	if (!(tree = jas_malloc(sizeof(jpc_tagtree_t)))) {
+		return 0;
+	}
+	tree->numleafsh_ = 0;
+	tree->numleafsv_ = 0;
+	tree->numnodes_ = 0;
+	tree->nodes_ = 0;
+
+	return tree;
+}
 
 /* Create a tag tree. */
 
@@ -221,21 +230,6 @@ void jpc_tagtree_destroy(jpc_tagtree_t *tree)
 		jas_free(tree->nodes_);
 	}
 	jas_free(tree);
-}
-
-static jpc_tagtree_t *jpc_tagtree_alloc()
-{
-	jpc_tagtree_t *tree;
-
-	if (!(tree = jas_malloc(sizeof(jpc_tagtree_t)))) {
-		return 0;
-	}
-	tree->numleafsh_ = 0;
-	tree->numleafsv_ = 0;
-	tree->numnodes_ = 0;
-	tree->nodes_ = 0;
-
-	return tree;
 }
 
 /******************************************************************************\

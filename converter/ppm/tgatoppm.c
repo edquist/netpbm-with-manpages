@@ -141,7 +141,7 @@ get_pixel(FILE * const ifp, pixel * dest, int Size, gray *alpha_p) {
     /* Read appropriate number of bytes, break into RGB. */
     switch ( Size )
 	{
-	case 8:				/* Grey scale, read and triplicate. */
+	case 8:				/* Grayscale, read and triplicate. */
 	Red = Grn = Blu = l = getbyte( ifp );
     Alpha = 0;
 	break;
@@ -228,7 +228,7 @@ get_map_entry(FILE * const ifp, pixel * Value, int Size, gray * Alpha) {
     /* Read appropriate number of bytes, break into rgb & put in map. */
     switch ( Size )
 	{
-	case 8:				/* Grey scale, read and triplicate. */
+	case 8:				/* Grayscale, read and triplicate. */
         r = g = b = getbyte( ifp );
         a = 0;
         break;

@@ -108,15 +108,17 @@ struct pam {
 #define PAM_GRN_PLANE 1
 #define PAM_BLU_PLANE 2
     /* These are plane numbers for the 3 planes of a PAM image that
-       represents an RGB image (tuple type is PAM_PPM_TUPLETYPE).  So
+       represents an RGB image (tuple type is "RGB").  So
        if 'pixel' is a tuple returned by pnmreadpamrow(), then
        pixel[PAM_GRN_PLANE] is the value of the green sample in that
        pixel.
        */
 #define PAM_TRN_PLANE 3
-    /* Some PAMs with "RGB" or "RGBA" tuple types have this 4th plane
+    /* A PAM with "RGB_ALPHA" tuple type has this 4th plane
        for transparency.  0 = transparent, maxval = opaque.
     */
+#define PAM_GRAY_TRN_PLANE 1
+    /* For a "GRAYSCALE" tuple type, this is the transparency plane */
 
 typedef sample *tuple;  
     /* A tuple in a PAM.  This is an array such that tuple[i-1] is the
@@ -207,6 +209,11 @@ pnm_makearrayrgb(const struct pam * const pamP,
                  tuple **           const tuples);
 
 void
+pnm_getopacity(const struct pam * const pamP,
+               bool *             const haveOpacityP,
+               unsigned int *     const opacityPlaneP);
+
+void
 pnm_createBlackTuple(const struct pam * const pamP, tuple * const blackTupleP);
 
 void
@@ -229,10 +236,20 @@ pnm_allocpamarray(const struct pam * const pamP);
 void
 pnm_freepamarray(tuple ** const tuplearray, const struct pam * const pamP);
 
+void 
+pnm_setminallocationdepth(struct pam * const pamP,
+                          unsigned int const allocationDepth);
+
 void
-pnm_setpamrow(struct pam const pam, 
-              tuple *    const tuplerow, 
-              sample     const value);
+pnm_setpamrow(const struct pam * const pam, 
+              tuple *            const tuplerow, 
+              sample             const value);
+
+unsigned char *
+pnm_allocrowimage(const struct pam * const pamP);
+
+void
+pnm_freerowimage(unsigned char * const rowimage);
 
 void 
 pnm_readpaminit(FILE *file, struct pam * const pamP, const int size);
@@ -246,8 +263,19 @@ pnm_readpam(FILE *file, struct pam * const pamP, const int size);
 void 
 pnm_writepaminit(struct pam * const pamP);
 
+void
+pnm_formatpamrow(const struct pam * const pamP,
+                 const tuple *      const tuplerow,
+                 unsigned char *    const outbuf,
+                 unsigned int *     const rowSizeP);
+
 void 
 pnm_writepamrow(const struct pam * const pamP, const tuple * const tuplerow);
+
+void
+pnm_writepamrowmult(const struct pam * const pamP, 
+                    const tuple *      const tuplerow,
+                    unsigned int       const rptcnt);
 
 void 
 pnm_writepam(struct pam * const pamP, tuple ** const tuplearray);
@@ -303,17 +331,36 @@ pnm_writepamn(struct pam * const pamP,
 
 
 void
-pnm_normalizeTuple(struct pam * const pamP,
+pnm_normalizetuple(struct pam * const pamP,
                    tuple        const tuple,
                    tuplen       const tuplen);
 
 void
-pnm_unnormalizeTuple(struct pam * const pamP,
+pnm_unnormalizetuple(struct pam * const pamP,
                     tuplen        const tuplen,
                     tuple         const tuple);
 
 
-/*---------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------
+   Facilities for working with visual images in particular
+-----------------------------------------------------------------------------*/
+
+
+void
+pnm_gammarown(struct pam * const pamP,
+              tuplen *     const row);
+
+void
+pnm_ungammarown(struct pam * const pamP,
+                tuplen *     const row);
+
+void
+pnm_applyopacityrown(struct pam * const pamP,
+                     tuplen *     const tuplenrow);
+
+void
+pnm_unapplyopacityrown(struct pam * const pamP,
+                       tuplen *     const tuplenrow);
 
 tuple
 pnm_parsecolor(const char * const colorname,
@@ -335,18 +382,17 @@ pnm_YCbCr_to_rgbtuple(const struct pam * const pamP,
                       int *              const overflowP);
 
 
-/* The following are meant for passing to pm_system() as Standard Input
-   feeder and Standard Output accepter
-*/
+/*----------------------------------------------------------------------------
+   These are meant for passing to pm_system() as Standard Input feeder
+   and Standard Output accepter.
+-----------------------------------------------------------------------------*/
+
 void
 pm_feed_from_pamtuples(int    const pipeToFeedFd,
                        void * const feederParm);
 
 void
 pm_accept_to_pamtuples(int    const pipeToSuckFd,
-                       void * const accepterParm );
-
+                       void * const accepterParm);
 
 #endif
-
-

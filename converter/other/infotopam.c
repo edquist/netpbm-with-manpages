@@ -73,7 +73,6 @@
 #include "mallocvar.h"
 
 #include <errno.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -88,16 +87,16 @@ typedef struct IconInfo_ {
   FILE        *fp;          /* Input file pointer */
 
   bool         forceColor;  /* True if convert 1 bitplane icon to color icon */
-  uint32n      numColors;   /* Number of colors to override */
+  unsigned int numColors;   /* Number of colors to override */
   bool         selected;    /* True if converting selected (second) icon */
 
   bool         drawerData;  /* True if icon has drawer data */
-  uint32n      version;     /* Icon version */
-  uint32n      width;       /* Width in pixels */
-  uint32n      height;      /* Height in pixels */
-  uint32n      depth;       /* Bits of color per pixel */
+  unsigned int version;     /* Icon version */
+  unsigned int width;       /* Width in pixels */
+  unsigned int height;      /* Height in pixels */
+  unsigned int depth;       /* Bits of color per pixel */
   pixel        colors[4];   /* Colors to use for converted icons */
-  unsigned char *icon;        /* Completed icon */
+  unsigned char *icon;      /* Completed icon */
 
 } IconInfo;
 
@@ -229,31 +228,40 @@ int main( int argc, char *argv[] ) {
  * Get command line arguments
  *-------------------------------------------------------------------------*/
 static void parseCommandLine( int argc, char *argv[], IconInfo *infoP ) {
-  uint32n      numColorArgs,  /* Number of arguments for overriding colors */
+  unsigned int numColorArgs,  /* Number of arguments for overriding colors */
                colorIdx,      /* Color index */
                i;             /* Argument index */
-  char        *endptr;        /* End pointer for strtol() */
-  const char  *colors[4] = {  /* Pixel colors based on original Amiga colors */
-                "#0055AA",    /*   Blue      0,  85, 170 */
-                "#FFFFFF",    /*   White   255, 255, 255 */
-                "#000020",    /*   Black     0,   0,  32 */
-                "#FF8A00" };  /*   Orange  255, 138,   0 */
+  const char  * const colors[4] = { 
+      /* Pixel colors based on original Amiga colors */
+      "#0055AA",    /*   Blue      0,  85, 170 */
+      "#FFFFFF",    /*   White   255, 255, 255 */
+      "#000020",    /*   Black     0,   0,  32 */
+      "#FF8A00"     /*   Orange  255, 138,   0 */
+  };
 
   /* Option entry variables */
   optEntry     *option_def;
   optStruct3    opt;
   unsigned int  option_def_index;
+  unsigned int numColorsSpec, forceColorSpec, selectedSpec;
   
   MALLOCARRAY_NOFAIL(option_def, 100);
 
   /* Set command line options */
   option_def_index = 0;   /* Incremented by OPTENT3 */
-  OPTENT3(0, "forcecolor", OPT_FLAG, NULL, (uint32n*) &infoP->forceColor, 0);
-  OPTENT3(0, "numcolors",  OPT_UINT, &infoP->numColors, NULL,              0);
-  OPTENT3(0, "selected",   OPT_FLAG, NULL, (uint32n*) &infoP->selected,   0);
+  OPTENT3(0, "forcecolor", OPT_FLAG, NULL, &forceColorSpec, 0);
+  OPTENT3(0, "numcolors",  OPT_UINT, &infoP->numColors, &numColorsSpec, 0);
+  OPTENT3(0, "selected",   OPT_FLAG, NULL, &selectedSpec,   0);
 
   /* Initialize the iconInfo struct */
-  memset( infoP, 0, sizeof ( IconInfo ) );
+  infoP->name = NULL;
+  infoP->fp = NULL;
+  infoP->drawerData = FALSE;
+  infoP->version = 0;
+  infoP->width = 0;
+  infoP->height = 0;
+  infoP->depth = 0;
+  infoP->icon = NULL;
   for ( colorIdx = 0; colorIdx < 4; colorIdx++ ) {
     infoP->colors[colorIdx] = ppm_parsecolor( (char*) colors[colorIdx], 0xFF );
   }
@@ -266,6 +274,11 @@ static void parseCommandLine( int argc, char *argv[], IconInfo *infoP ) {
   /* Parse the command line */
   optParseOptions3( &argc, argv, opt, sizeof( opt ), 0 );
 
+  infoP->forceColor = forceColorSpec;
+  infoP->selected = selectedSpec;
+  if (!numColorsSpec)
+      infoP->numColors = 0;
+
   /* Get colors and file name */
   numColorArgs = infoP->numColors * 2;
   if ( ( argc - 1 != numColorArgs ) && ( argc - 1 != numColorArgs + 1 ) ) {
@@ -276,6 +289,9 @@ static void parseCommandLine( int argc, char *argv[], IconInfo *infoP ) {
 
   /* Convert color arguments */
   for ( i = 1; i < numColorArgs; i += 2 ) {
+    char        *endptr;        /* End pointer for strtol() */
+    unsigned int colorIdx;
+
     /* Get color index from argument */
     endptr = NULL;
     colorIdx = strtoul( argv[i], &endptr, 0 );
@@ -469,7 +485,7 @@ static void writeIconData( IconInfo *infoP, struct pam *pamP ) {
   tuple    *row;      /* Output row */
   int       i, j;     /* Indicies */
   unsigned  char colorIdx; /* Color index */
-  uint32n   bpwidth;  /* Bitplane width */
+  unsigned int bpwidth;  /* Bitplane width */
 
   /* Width of each row in icon, including padding */
   bpwidth = ( ( infoP->width + 15 ) / 16 ) * 16;

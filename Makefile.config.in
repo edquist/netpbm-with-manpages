@@ -62,6 +62,20 @@ LINKER_CAN_DO_EXPLICIT_LIBRARY=N
 #GNU:
 #LINKER_CAN_DO_EXPLICIT_LIBRARY=Y
 
+# This is the name of the header file that declares the types
+# uint32_t, etc.  This name is used as #include $(INTTYPES_H)  .
+# Set to null if the types come automatically without including anything.
+INTTYPES_H = <inttypes.h>
+# Linux libc5:
+#INTTYPES_H = <types.h>
+# Solaris:
+#INTTYPES_H = <sys/inttypes.h>
+# Others:
+#INTTYPES_H = <sys/stdint.h>
+#INTTYPES_H = <sys/types.h>
+# The automatically generated Netpbm version:
+#INTTYPES_H = "inttypes_netpbm.h"
+
 # CC and LD are for building the Netpbm programs, which are not necessarily
 # intended to run on the same system on which Make is running.  But when we 
 # build a build tool such as Libopt, it is meant to run only on the same 
@@ -119,11 +133,14 @@ LEX = flex
 #CFLAGS = -O3 -fast-math -pedantic \
 #          -Wall -Wno-uninitialized -Wmissing-declarations
 # The merged programs have a main_XXX subroutine instead of main(),
-# which would cause a warning with -Wmissing-declarations
-#CFLAGS_MERGE = -Wno-missing-declarations
-# A user of DEC Tru64 4.0F in May 2000 needed -DLONG_32 for ppmtompeg.
+# which would cause a warning with -Wmissing-declarations or 
+# -Wmissing-prototypes.
+#CFLAGS_MERGE = -Wno-missing-declarations -Wno-missing-prototypes
+# A user of DEC Tru64 4.0F in May 2000 needed -DLONG_32 for ppmtompeg,
+# but word size-sensitive code was removed from parallel.c in September 2004.
 # A user of Tru64 5.1A in July 2003 needed NOT to have -DLONG_32.  In
 # theory, you need this if on your system, long is 32 bits and int is not.
+# But it may be completely irrelevant today.
 #Tru64:
 #CFLAGS = -O2 -std1 -DLONG_32
 #CFLAGS = -O2 -std1

@@ -12,9 +12,16 @@
 
 #include "pbm.h"
 #include "libpbm.h"
+#include "bitreverse.h"
 
-static void pbm_writepbmrowplain ARGS((FILE* file, bit* bitrow, int cols));
-static void pbm_writepbmrowraw ARGS((FILE* file, bit* bitrow, int cols));
+#if defined(__GNUC__) && (__GNUC__ >=3) && (__GNUC_MINOR__ >=1) && defined (__SSE__)
+/* intel MMX-SSE enhancement for pbm_writepbmowraw() */
+/* GCC only.  Turn on with -msse */
+
+#define HAVE_MMX_SSE 1
+#else
+#define HAVE_MMX_SSE 0
+#endif
 
 
 void
@@ -35,57 +42,166 @@ pbm_writepbminit(FILE * const fileP,
 
 
 static void
-pbm_writepbmrowraw( file, bitrow, cols )
-    FILE* file;
-    bit* bitrow;
-    int cols;
-    {
-    register int col, bitshift;
-    register unsigned char item;
-    register bit* bP;
+writePackedRawRow(FILE *                const fileP,
+                  const unsigned char * const packed_bits,
+                  int                   const cols) {
 
-    bitshift = 7;
-    item = 0;
-    for ( col = 0, bP = bitrow; col < cols; ++col, ++bP )
-	{
-	if ( *bP )
-	    item += 1 << bitshift;
-	--bitshift;
-	if ( bitshift == -1 )
-	    {
-	    (void) putc( item, file );
-	    bitshift = 7;
-	    item = 0;
-	    }
-	}
-    if ( bitshift != 7 )
-	(void) putc( item, file );
-    }
+    int bytesWritten;
+    bytesWritten = fwrite(packed_bits, 1, pbm_packed_bytes(cols), fileP);
+    if (bytesWritten < pbm_packed_bytes(cols)) 
+        pm_error("I/O error writing packed row to raw PBM file.");
+} 
 
 
 
 static void
-pbm_writepbmrowplain( file, bitrow, cols )
-    FILE* file;
-    bit* bitrow;
-    int cols;
-    {
-    register int col, charcount;
-    register bit* bP;
+packBitsWithMmxSse(FILE *          const fileP,
+                   const bit *     const bitrow,
+                   unsigned char * const packedBits,
+                   int             const cols,
+                   int *           const nextColP) {
+/*----------------------------------------------------------------------------
+   Pack the bits of bitrow[] into byts at 'packedBits'.  Going left to right,
+   stop when there aren't enough bits left to fill a whole byte.  Return
+   as *nextColP the number of the next column after the rightmost one we
+   packed.
+
+   Use the Pentium MMX and SSE facilities to pack the bits quickly.
+-----------------------------------------------------------------------------*/
+#if HAVE_MMX_SSE
+
+    /* Enhancement for intel processors with MMX and SSE    */
+    /* Uses 2 MMX registers  (no SSE registers)             */
+    /* Performs the same function as the generic code below */
+
+
+    typedef int v8qi __attribute__ ((mode(V8QI)));
+    typedef int di __attribute__ ((mode(DI)));
+
+    di const zero64 = 0;        /* to clear with PXOR */
+
+    for (col =0; col < cols-7; col += 8)
+        packedBits[col/8] 
+          = bitreverse [ ~ (unsigned char) __builtin_ia32_pmovmskb (
+            __builtin_ia32_pcmpeqb ( *(v8qi*) (&bitrow[col]), *(v8qi*) zero64)
+            ) ];
+
+    *nextColP = col;
+    /* PCMPEQB  Packed CoMPare EQual Byte
+                Compares 8 bytes in parallel
+                Reports x00 if equal, xFF if unequal for each byte       
+    */
+
+    /* PMOVMSKB Packed MOVe MaSK Byte 
+                Reports MSBs of 8 bytes
+                x00 xFF x00 xFF xFF xFF x00 x00 --> 01011100B = 0x5C     
+    */
+
+    __builtin_ia32_emms();
+
+    /* EMMS     Empty MMx State
+                Free MMX registers  
+    */
+#else
+    if (bitreverse == bitreverse) {}; /* avoid unused vbl compiler warning */
+#endif
+}
+
+
+
+static void
+packBitsGeneric(FILE *          const fileP,
+                const bit *     const bitrow,
+                unsigned char * const packedBits,
+                int             const cols,
+                int *           const nextColP) {
+/*----------------------------------------------------------------------------
+   Pack the bits of bitrow[] into byts at 'packedBits'.  Going left to right,
+   stop when there aren't enough bits left to fill a whole byte.  Return
+   as *nextColP the number of the next column after the rightmost one we
+   packed.
+
+   Don't use any special CPU facilities to do the packing.
+-----------------------------------------------------------------------------*/
+    int col;
+
+    #define iszero(x) ((x) == 0 ? 0 : 1)
+
+    for (col = 0; col < cols-7; col += 8)
+        packedBits[col/8] = (
+            iszero(bitrow[col+0]) << 7 |
+            iszero(bitrow[col+1]) << 6 |
+            iszero(bitrow[col+2]) << 5 |
+            iszero(bitrow[col+3]) << 4 |
+            iszero(bitrow[col+4]) << 3 |
+            iszero(bitrow[col+5]) << 2 |
+            iszero(bitrow[col+6]) << 1 |
+            iszero(bitrow[col+7]) << 0
+            );
+    *nextColP = col;
+}
+
+
+
+static void
+writePbmRowRaw(FILE *      const fileP,
+               const bit * const bitrow,
+               int         const cols) {
+
+    int nextCol;
+
+    unsigned char * const packedBits = pbm_allocrow_packed(cols);
+
+    if (HAVE_MMX_SSE)
+        packBitsWithMmxSse(fileP, bitrow, packedBits, cols, &nextCol);
+    else 
+        packBitsGeneric(fileP, bitrow, packedBits, cols, &nextCol);
+
+    /* routine for partial byte at the end of packed_bits[]
+       Prior to addition of the above enhancement,
+       this method was used for the entire process
+     */                   
+
+    if (cols % 8 > 0) {
+        int col;
+        int bitshift;
+        unsigned char item;
+
+        bitshift = 7;  /* initial value */
+        item = 0;      /* initial value */
+        for (col = nextCol; col < cols; ++col, --bitshift )
+            if (bitrow[col] !=0)
+                item |= 1 << bitshift
+                ;
+        
+        packedBits[col/8] = item;
+    }
+    
+    writePackedRawRow(fileP, packedBits, cols);
+    
+    pbm_freerow_packed(packedBits);
+}
+
+
+
+static void
+writePbmRowPlain(FILE * const fileP,
+                 bit *  const bitrow, 
+                 int    const cols) {
+    
+    int col, charcount;
 
     charcount = 0;
-    for ( col = 0, bP = bitrow; col < cols; ++col, ++bP )
-	{
-	if ( charcount >= 70 )
-	    {
-	    (void) putc( '\n', file );
-	    charcount = 0;
-	    }
-	(void) putc( *bP ? '1' : '0', file );
-	++charcount;
-	}
-    (void) putc( '\n', file );
+    for (col = 0; col < cols; ++col) {
+        if (charcount >= 70) {
+            putc('\n', fileP);
+            charcount = 0;
+        }
+        putc(bitrow[col] ? '1' : '0', fileP);
+        ++charcount;
     }
+    putc('\n', fileP);
+}
 
 
 
@@ -96,9 +212,9 @@ pbm_writepbmrow(FILE * const fileP,
                 int    const forceplain) {
 
     if (!forceplain && !pm_plain_output)
-        pbm_writepbmrowraw(fileP, bitrow, cols);
+        writePbmRowRaw(fileP, bitrow, cols);
     else
-        pbm_writepbmrowplain(fileP, bitrow, cols);
+        writePbmRowPlain(fileP, bitrow, cols);
 }
 
 
@@ -109,12 +225,9 @@ pbm_writepbmrow_packed(FILE *                const fileP,
                        int                   const cols, 
                        int                   const forceplain) {
 
-    if (!forceplain && !pm_plain_output) {
-        int bytes_written;
-        bytes_written = fwrite(packed_bits, 1, pbm_packed_bytes(cols), fileP);
-        if (bytes_written < pbm_packed_bytes(cols)) 
-            pm_error("I/O error writing packed row to raw PBM file.");
-    } else {
+    if (!forceplain && !pm_plain_output)
+        writePackedRawRow(fileP, packed_bits, cols);
+    else {
         bit *bitrow;
         int col;
 
@@ -123,7 +236,7 @@ pbm_writepbmrow_packed(FILE *                const fileP,
         for (col = 0; col < cols; ++col) 
             bitrow[col] = 
                 packed_bits[col/8] & (0x80 >> (col%8)) ? PBM_BLACK : PBM_WHITE;
-        pbm_writepbmrowplain(fileP, bitrow, cols);
+        writePbmRowPlain(fileP, bitrow, cols);
         pbm_freerow(bitrow);
     }
 }
@@ -131,16 +244,16 @@ pbm_writepbmrow_packed(FILE *                const fileP,
 
 
 void
-pbm_writepbm( file, bits, cols, rows, forceplain )
-    FILE* file;
-    bit** bits;
-    int cols, rows;
-    int forceplain;
-    {
+pbm_writepbm(FILE * const fileP, 
+             bit ** const bits, 
+             int    const cols, 
+             int    const rows, 
+             int    const forceplain) {
+
     int row;
 
-    pbm_writepbminit( file, cols, rows, forceplain );
-
-    for ( row = 0; row < rows; ++row )
-	pbm_writepbmrow( file, bits[row], cols, forceplain );
-    }
+    pbm_writepbminit(fileP, cols, rows, forceplain);
+    
+    for (row = 0; row < rows; ++row)
+        pbm_writepbmrow(fileP, bits[row], cols, forceplain);
+}

@@ -15,11 +15,12 @@ include $(BUILDDIR)/Makefile.config
 # build.
 
 PORTBINARIES = pamcomp pamcut pamdeinterlace pamdice pamditherbw pamedge \
+	       pamenlarge \
 	       pamflip pamfunc pammasksharpen pamoil pamperspective pampop9 \
 	       pamscale pamstretch \
 	       pbmclean pbmlife pbmmask pbmpscale pbmreduce \
 	       pgmabel pgmbentley pgmenhance pgmmorphconv \
-	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut pnmenlarge \
+	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut \
 	       pnmgamma \
 	       pnmhisteq pnminvert pnmmontage \
 	       pnmnlfilt pnmnorm pnmpad pnmpaste \
@@ -81,3 +82,7 @@ install.bin.local: $(PKGDIR)/bin
 	cd $(PKGDIR)/bin ; \
 	rm -f pgmedge ; \
 	$(SYMLINK) pamedge$(EXE) pgmedge
+# In October 2004, pamenlarge replaced pnmenlarge
+	cd $(PKGDIR)/bin ; \
+	rm -f pnmenlarge ; \
+	$(SYMLINK) pamenlarge$(EXE) pnmenlarge

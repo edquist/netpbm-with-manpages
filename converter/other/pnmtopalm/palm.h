@@ -17,9 +17,9 @@ typedef struct {
   Color color_entries;		/* pointer to vector of Colors */
 } Colormap_s, *Colormap;
 
-extern int palmcolor_compare_indices (const void *, const void *);
-extern int palmcolor_compare_colors (const void *, const void *);
+int palmcolor_compare_indices (const void *, const void *);
+int palmcolor_compare_colors (const void *, const void *);
 
-extern Colormap palmcolor_build_custom_8bit_colormap (unsigned int rows, unsigned int cols, pixel **pixels);
-extern Colormap palmcolor_build_default_8bit_colormap ();
-extern Colormap palmcolor_read_colormap(FILE *);
+Colormap palmcolor_build_custom_8bit_colormap(unsigned int rows, unsigned int cols, pixel **pixels);
+Colormap palmcolor_build_default_8bit_colormap(void);
+Colormap palmcolor_read_colormap(FILE *);

@@ -137,8 +137,8 @@
 #define	bandnotovind(tsfbnode, x)	((x) / (tsfbnode)->numhchans)
 #define	bandnotohind(tsfbnode, x)	((x) % (tsfbnode)->numhchans)
 
-static jpc_tsfb_t *jpc_tsfb_create();
-static jpc_tsfbnode_t *jpc_tsfbnode_create();
+static jpc_tsfb_t *jpc_tsfb_create(void);
+static jpc_tsfbnode_t *jpc_tsfbnode_create(void);
 static void jpc_tsfbnode_destroy(jpc_tsfbnode_t *node);
 static void jpc_tsfbnode_synthesize(jpc_tsfbnode_t *node, int flags, jas_seq2d_t *x);
 static void jpc_tsfbnode_analyze(jpc_tsfbnode_t *node, int flags, jas_seq2d_t *x);

@@ -682,7 +682,7 @@ compute_nonalpha_palette(colorhist_vector const chv,
    (consisting of 'colors' distinct colors) assuming a pure-color (no
    transparency) palette.
 
-   If 'php' is non-null, assume it's a PPM file and read the palette
+   If 'pfp' is non-null, assume it's a PPM file and read the palette
    from that.  Make sure it contains the same colors as the palette
    we computed ourself would have.  Caller supplied the file because he
    wants the colors in a particular order in the palette.

@@ -36,6 +36,8 @@
 
 /* BYTE_ORDER is defined by pm_config.h if it knows the endianness of
    the target machine.  But it may be undefined.
+
+   BITS_PER_WORD is defined by pm_config.h if it knows.
 */
 
 /*----------------------------------------------------------------------------
@@ -44,8 +46,12 @@
 -----------------------------------------------------------------------------*/
 
 #ifdef BITS_PER_WORD
-  #if BITS_PER_WORD == 32
-    typedef uint32n wordint;
+  #if BITS_PER_WORD == 64
+    typedef unsigned long long wordint;
+  #elif BITS_PER_WORD == 32
+    typedef uint32_t wordint;
+  #elif BITS_PER_WORD == 16
+    typedef unsigned short int wordint;
   #else
     #error "Don't know how to deal with this value of BITS_PER_WORD"
   #endif
@@ -54,7 +60,7 @@
      so the including program can use the same types and calls as on
      a system where we can do fancy word-based stuff.
   */
-  typedef uint32n wordint;
+  typedef uint32_t wordint;
 #endif  
 
 typedef unsigned char wordintBytes[sizeof(wordint)];

@@ -45,7 +45,7 @@ MP_OTHER_OBJS = mpeg.o subsample.o param.o rgbtoycc.o \
 ifeq ($(OMIT_NETWORK),y)
   MP_PARALLEL_OBJS = noparallel.o
 else
-  MP_PARALLEL_OBJS = parallel.o
+  MP_PARALLEL_OBJS = parallel.o psocket.o
 endif
 NONMAIN_OBJS = $(MP_BASE_OBJS) $(MP_OTHER_OBJS) $(MP_ENCODE_OBJS) \
 	      $(MP_PARALLEL_OBJS) $(JPEG_MODULE).o
@@ -54,7 +54,8 @@ MERGE_OBJECTS = ppmtompeg.o2 $(NONMAIN_OBJS)
 MP_INCLUDE = mproto.h mtypes.h huff.h bitio.h
 MP_MISC = Makefile huff.table parse_huff.pl
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h nstring.h
+HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h \
+	nstring.h mallocvar.h
 
 BINARIES = ppmtompeg
 MERGEBINARIES = $(BINARIES)

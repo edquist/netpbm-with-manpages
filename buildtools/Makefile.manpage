@@ -4,6 +4,7 @@
 
 MAKEMAN = makeman
 
+MANDIR = /usr/share/man/man1
 
 # These can convert to man pages cleanly
 MAN1 = \
@@ -341,13 +342,24 @@ xmlpages:
 
 # This will install the generated man pages
 installman: manpages
-	for f in $(MAN1); do gzip <$$f >/usr/share/man/man1/$$f.gz; done
-	for f in $(MAN3); do gzip <$$f >/usr/share/man/man3/$$f.gz; done
-	for f in $(MAN5); do gzip <$$f >/usr/share/man/man5/$$f.gz; done
+	for f in $(MAN1); do \
+	  if [ -f $$f ]; then gzip <$$f >$(MANDIR)/man1/$$f.gz; fi; \
+	  done
+	for f in $(MAN3); do \
+	  if [ -f $$f ]; then gzip <$$f >$(MANDIR)/man3/$$f.gz; fi; \
+	  done
+	for f in $(MAN5); do \
+	  if [ -f $$f ]; then gzip <$$f >$(MANDIR)/man5/$$f.gz; fi; \
+	  done
 	# Clean up old locations on Fedora Core 2
-	rm -f /usr/share/man/man1/extendedopacity.1.gz 
-	rm -f /usr/share/man/man3/directory.3.gz
-	rm -f /usr/share/man/man3/libnetpbm_dir.3.gz
+	rm -f $(MANDIR)/man1/extendedopacity.1.gz 
+	rm -f $(MANDIR)/man3/directory.3.gz
+	rm -f $(MANDIR)/man3/libnetpbm_dir.3.gz
+	# remove pointer man pages (that say, "The man page isn't here")
+	# which might have been installed previously
+	for f in $(MAN1); do rm -f $(MANDIR)/man1/$$f; done
+	for f in $(MAN3); do rm -f $(MANDIR)/man3/$$f; done
+	for f in $(MAN5); do rm -f $(MANDIR)/man5/$$f; done
 
 clean:
 	@rm -f *.[135] $(XML)

@@ -34,26 +34,31 @@ typedef double number;
 
 #define eps 0.0001
 
+
 /* Multiple choice types for the command line */
 
 typedef enum {image, pixel_u} unit;
-const char *const unit_text[3] = {"image", "pixel", NULL};
+const char *const unit_token[3] = {"image", "pixel", NULL};
 
 typedef enum {lattice, pixel_s} coord_system;
-const char *const system_text[3] = {"lattice", "pixel", NULL};
+const char *const system_token[3] = {"lattice", "pixel", NULL};
 
 typedef enum {nearest, linear} interpolation;
-const char *const interpolation_text[3] = {"nearest", "linear", NULL};
+const char *const interpolation_token[3] = {"nearest", "linear", NULL};
 
 typedef enum {free_, fixed} proportion;
-const char *const proportion_text[3] = {"free", "fixed", NULL};
+const char *const proportion_token[3] = {"free", "fixed", NULL};
+
+const char *const bool_token[7] = {"yes", "true", "on",
+                                    "no", "false", "off", NULL};
+#define first_false_bool_token 3
 
 /* All command line options that have float (actually number) values.
    We use our own parsing technique for these, to handle width/height
    ratios like 4/3
 */
 
-#define num_float_options 10
+#define num_float_options 15
 const char *const float_option_name[num_float_options][3] = {
   {"upper left x", "upper_left_x", "ulx"},
   {"upper left y", "upper_left_y", "uly"},
@@ -64,20 +69,52 @@ const char *const float_option_name[num_float_options][3] = {
   {"lower right x", "lower_right_x", "lrx"},
   {"lower right y", "lower_right_y", "lry"},
   {NULL, "detail", NULL},
-  {NULL, "ratio", NULL}
+  {NULL, "ratio", NULL},
+  {NULL, "margin", NULL},
+  {NULL, "top_margin", "tmargin"},
+  {NULL, "bottom_margin", "bmargin"},
+  {NULL, "left_margin", "lmargin"},
+  {NULL, "right_margin", "rmargin"}
 };
 
-/* All command line options that have multiple choice values. */
+/* All command line options that have multiple choice values (except bools). */
 
 #define num_enum_options 5
 const char *const enum_option_name[num_enum_options] = {
   "input_system", "output_system", "input_unit", "interpolation", "proportion"
 };
 const char *const *const enum_option_type[num_enum_options] = {
-  system_text, system_text, unit_text, interpolation_text, proportion_text
+  system_token, system_token, unit_token, interpolation_token, proportion_token
 };
 
-/*  The collection of command line options */
+/* All command line options that have bool values */
+
+#define num_bool_options 1
+const char *const bool_option_name[num_bool_options] = {
+  "frame_include"
+};
+
+
+/* A linked list node for --include points */
+
+typedef struct include_point_tag {
+
+  /* How the point is given on the command line (for error messages) */
+
+  const char* specification;
+
+  /* coordinates */
+
+  number xi,yi;
+
+  /* link */
+
+  struct include_point_tag* next;
+
+} include_point;
+
+
+/* The collection of command line options */
 
 typedef struct {
 
@@ -89,16 +126,23 @@ typedef struct {
 
   int enums[num_enum_options];
 
+  /* bool options */
+
+  bool bools[num_bool_options];
+
   /* flags */
 
-  unsigned int width_spec, height_spec;
+  unsigned int width_spec, height_spec,
+    top_margin_spec, left_margin_spec, right_margin_spec, bottom_margin_spec;
 
   /* Other stuff */
 
   int width, height;
   const char* infilename;
+  include_point* include_points;
 
 } option;
+
 
 /* The collection of properties that correspond to the four specified
    vertices 
@@ -154,8 +198,8 @@ typedef struct {
 
 
 /*
-  The following is like MALLOCARRAY_NOFAIL,
-  but it issues an error message instead of aborting.
+  The following are like MALLOCARRAY_NOFAIL and MALLOCVAR_NOFAIL,
+  but issue an error message instead of aborting.
 */
 
 #define MALLOCARRAY_SAFE(handle,length) \
@@ -165,18 +209,32 @@ typedef struct {
     pm_error ("Out of memory."); \
 }
 
+#define MALLOCVAR_SAFE(handle) \
+{ \
+  MALLOCVAR(handle); \
+  if (handle==NULL) \
+    pm_error ("Out of memory."); \
+}
+
 
 
 static void set_command_line_defaults (option *const options)
 {
   options->infilename = "-";
-  options->enums[0] = lattice;          /* --input_system   */
-  options->enums[1] = lattice;          /* --output_system  */
-  options->enums[2] = pixel_u;          /* --input_unit     */
-  options->enums[3] = nearest;          /* --interpolation  */
-  options->enums[4] = free_;            /* --proportion     */
-  options->floats[8] = 1.0;             /* --detail         */
-  options->floats[9] = 1.0;             /* --ratio          */
+  options->include_points = NULL;
+  options->floats[8] = 1.0;             /* --detail               */
+  options->floats[9] = 1.0;             /* --ratio                */
+  options->floats[10] = 0.0;            /* --margin               */
+  options->floats[11] = 0.0;            /* --top_margin           */
+  options->floats[12] = 0.0;            /* --bottom_margin        */
+  options->floats[13] = 0.0;            /* --left_margin          */
+  options->floats[14] = 0.0;            /* --right_margin         */
+  options->enums[0] = lattice;          /* --input_system         */
+  options->enums[1] = lattice;          /* --output_system        */
+  options->enums[2] = pixel_u;          /* --input_unit           */
+  options->enums[3] = nearest;          /* --interpolation        */
+  options->enums[4] = free_;            /* --proportion           */
+  options->bools[0] = 0;                /* --frame_include, 0=yes */
 }
 
 
@@ -271,7 +329,7 @@ static number parse_float (char *const text)
       /* (Try to) parse the denominator */
       denstart = end+1;
       den = strtod (denstart, &end);
-      error = (abs(den)<eps) || ((*end) != 0);
+      error = (fabs(den)<eps) || ((*end) != 0);
       if (!error)
     num /= den;
     };
@@ -286,6 +344,82 @@ static number parse_float (char *const text)
 }
 
 
+/*
+   This global variable is needed because C does not allow Sch&ouml;nfinkeling
+*/
+
+static void parse_include_point(char * specification,
+                                include_point ** const include_pointsP)
+/*----------------------------------------------------------------------------
+  Add one point to the front of the linked list of include points
+  headed by include_pointsP.
+
+  The point is described by the asciiz string at 'specification'.
+----------------------------------------------------------------------------*/
+{
+  include_point* new_point;
+  char* comma_seek;
+
+  MALLOCVAR_SAFE(new_point);
+  new_point->specification = specification;
+  new_point->next = *include_pointsP;
+  *include_pointsP = new_point;
+
+  /* Now we parse the specification */
+
+  for (comma_seek = specification; (*comma_seek != ',') && (*comma_seek != 0);
+       comma_seek++);
+  if (*comma_seek == 0)
+    pm_error ("Invalid format for --include point: '%s'", specification);
+  *comma_seek = 0;      /* separate the two parts for parsing purposes */
+  new_point->xi = (number) parse_float(specification);
+  new_point->yi = (number) parse_float(comma_seek+1);
+  *comma_seek = ',';
+}
+
+
+static void parse_include_points(const char * const include_opt,
+                                 include_point ** const include_pointsP)
+/*----------------------------------------------------------------------------
+  Process the --include option value include_opt by making a linked list
+  of the points it describes (in reverse order).
+
+  Return a pointer to the first element of that linked list as
+  *include_pointsP.
+----------------------------------------------------------------------------*/
+{
+    char * cursor;
+    char * optWork;
+        /* Same as include_opt, except we replace delimiters with nulls
+           as we work.
+        */
+
+    optWork = strdup(include_opt);
+    if (optWork == NULL)
+        pm_error("out of memory");
+
+    cursor = &optWork[0];
+    while (*cursor != '\0') {
+        bool hit_end;
+        char * sem_seek;
+
+        for (sem_seek = cursor;
+             (*sem_seek != ';') && (*sem_seek != 0);
+             sem_seek++);
+
+        hit_end = (*sem_seek == '\0');
+            
+        *sem_seek = '\0';
+        parse_include_point(cursor, include_pointsP);
+
+        if (hit_end)
+            cursor = sem_seek;
+        else
+            cursor = sem_seek+1;
+    }
+    free(optWork);
+}
+
 
 static void parse_command_line (int argc, char* argv[], option *const options)
 {
@@ -293,6 +427,10 @@ static void parse_command_line (int argc, char* argv[], option *const options)
   unsigned int float_spec[num_float_options];
   char* enum_text[num_enum_options];
   unsigned int enum_spec[num_enum_options];
+  char* bool_text[num_bool_options];
+  unsigned int bool_spec[num_bool_options];
+  char * include_opt;
+  unsigned int include_spec;
   int i,j;
   optStruct3 opt;
   unsigned int option_def_index;
@@ -301,7 +439,8 @@ static void parse_command_line (int argc, char* argv[], option *const options)
   /* Let shhopt try its best */
 
   option_def_index = 0;
-  MALLOCARRAY_SAFE(option_def, (2*num_float_options + num_enum_options + 2));
+  MALLOCARRAY_SAFE(option_def,
+    (2*num_float_options + num_enum_options + num_bool_options + 3));
   for (i=0; i<num_float_options; i++)
     for (j=1; j<3; j++)
       if (float_option_name[i][j])
@@ -310,9 +449,13 @@ static void parse_command_line (int argc, char* argv[], option *const options)
   for (i=0; i<num_enum_options; i++)
     OPTENT3(0, enum_option_name[i], OPT_STRING,
             &(enum_text[i]), &(enum_spec[i]), 0);
+  for (i=0; i<num_bool_options; i++)
+    OPTENT3(0, bool_option_name[i], OPT_STRING,
+            &(bool_text[i]), &(bool_spec[i]), 0);
   OPTENT3(0, "width", OPT_INT, &(options->width), &(options->width_spec), 0);
   OPTENT3(0, "height", OPT_INT, &(options->height), &(options->height_spec),
           0);
+  OPTENT3(0, "include", OPT_STRING, &include_opt, &include_spec, 0);
   opt.opt_table = option_def;
   opt.short_allowed = FALSE;
   opt.allowNegNum = TRUE;
@@ -342,6 +485,9 @@ static void parse_command_line (int argc, char* argv[], option *const options)
   default: pm_error ("Wrong (number of) command line arguments");
   };
 
+  if (include_spec)
+      parse_include_points(include_opt, &options->include_points);
+
   /* Parse float options -- shhopt retrieved them as strings */
 
   for (i=0; i<num_float_options; i++)
@@ -353,7 +499,28 @@ static void parse_command_line (int argc, char* argv[], option *const options)
   for (i=0; i<num_enum_options; i++)
     if (enum_spec[i])
       options->enums[i] = parse_enum (enum_text[i],enum_option_type[i],
-                      enum_option_name[i]);
+                                      enum_option_name[i]);
+
+  /* Parse bool options -- shhopt retrieved them as strings */
+
+  for (i=0; i<num_bool_options; i++)
+    if (bool_spec[i])
+      options->bools[i] = (first_false_bool_token >
+                           parse_enum (bool_text[i], bool_token,
+                                       bool_option_name[i]));
+
+  /* Propagate values where neccessary */
+
+  if (float_spec[10])           /* --margin */
+    for (i=11; i<15; i++)       /* --top_margin through --right_margin */
+      if (!(float_spec[i])) {
+        options->floats[i] = options->floats[10];
+        float_spec[i]=1;
+      };
+  options->top_margin_spec = float_spec[11];
+  options->bottom_margin_spec = float_spec[12];
+  options->left_margin_spec = float_spec[13];
+  options->right_margin_spec = float_spec[14];
 
   /* Clean up */
 
@@ -362,16 +529,35 @@ static void parse_command_line (int argc, char* argv[], option *const options)
 
 
 
-static void init_world (const option *const options,
+static void free_option (option *const options)
+{
+  include_point* current;
+  include_point* dispose;
+
+  current = options->include_points;
+  while (current != NULL) {
+    dispose = current;
+    current = current->next;
+    free(dispose);
+  };
+}
+
+
+
+static void init_world (option *const options,
                         const struct pam *const inpam, world_data *const world)
 {
   /* constructs xi_ul,...,yi_lr
 
      Internally we use a pixel coordinate system with pixel units
+
+     This also translates the --include points' coordinates
+     into the internal system
   */
 
   number mult_x, mult_y, add_after;
   int add_before;
+  include_point* current_include;
 
   switch (options->enums[0]) {  /* --input_system */
   case lattice:
@@ -402,11 +588,122 @@ static void init_world (const option *const options,
   world->yi_ll = ((number) options->floats[5]) * mult_y + add_after;
   world->xi_lr = ((number) options->floats[6]) * mult_x + add_after;
   world->yi_lr = ((number) options->floats[7]) * mult_y + add_after;
+
+  for (current_include = options->include_points; current_include != NULL;
+       current_include = current_include->next) {
+    current_include->xi = current_include->xi * mult_x + add_after;
+    current_include->yi = current_include->yi * mult_y + add_after;
+  };
 }
 
 
 
-static void determine_world_parallelogram (world_data *const world)
+static bool solve_3_linear_equations (number* x1, number* x2, number* x3,
+                                      number const a11, number const a12,
+                                      number const a13, number const b1,
+                                      number const a21, number const a22,
+                                      number const a23, number const b2,
+                                      number const a31, number const a32,
+                                      number const a33, number const b3)
+/*----------------------------------------------------------------------------
+  The three equations are
+    a11*x1 + a12*x2 + a13*x3 = b1
+    a21*x1 + a22*x2 + a23*x3 = b2
+    a31*x1 + a32*x2 + a33*x3 = b3
+  The return value is wether the system is solvable
+----------------------------------------------------------------------------*/
+{
+  number c11,c12,d1,c21,c22,d2,e,f;
+  int pivot;
+
+  /* We do Gaussian elimination.
+     Whenever we find the system to be unsolvable, we just return FALSE.
+     In this specific case it makes the code clearer.
+  */
+
+  if (fabs(a11)<fabs(a21))
+    if (fabs(a21)<fabs(a31))
+      pivot=3;
+    else
+      pivot=2;
+  else
+    if (fabs(a11)<fabs(a31))
+      pivot=3;
+    else
+      pivot=1;
+
+  switch (pivot) {
+  case 1:
+    if (fabs(a11)<eps) return FALSE;
+    c11 = a22-a12*a21/a11;
+    c12 = a23-a13*a21/a11;
+    d1 =   b2- b1*a21/a11;
+    c21 = a32-a12*a31/a11;
+    c22 = a33-a13*a31/a11;
+    d2 =   b3- b1*a31/a11;
+    break;
+  case 2:
+    if (fabs(a21)<eps) return FALSE;
+    c11 = a12-a22*a11/a21;
+    c12 = a13-a23*a11/a21;
+    d1 =   b1- b2*a11/a21;
+    c21 = a32-a22*a31/a21;
+    c22 = a33-a23*a31/a21;
+    d2 =   b3- b2*a31/a21;
+    break;
+  case 3:
+    if (fabs(a31)<eps) return FALSE;
+    c11 = a12-a32*a11/a31;
+    c12 = a13-a33*a11/a31;
+    d1 =   b1- b3*a11/a31;
+    c21 = a22-a32*a21/a31;
+    c22 = a23-a33*a21/a31;
+    d2 =   b2- b3*a21/a31;
+    break;
+  }
+
+  /* Now we have a subsystem:
+       c11*x2 + c12*x3 = d1
+       c21*x2 + c22*x3 = d2
+  */
+
+  if (fabs(c11)>fabs(c21)) {
+    if (fabs(c11)<eps) return FALSE;
+    e = c22-c12*c21/c11;
+    f =  d2- d1*c21/c11;
+    /* Now we have a single equation e*x3=f */
+    if (fabs(e)<eps) return FALSE;
+    *x3 = f/e;
+    *x2 = (d1-c12*(*x3))/c11;
+  }
+  else {
+    if (fabs(c21)<eps) return FALSE;
+    e = c12-c22*c11/c21;
+    f =  d1- d2*c11/c21;
+    /* Now we have a single equation e*x3=f */
+    if (fabs(e)<eps) return FALSE;
+    *x3 = f/e;
+    *x2 = (d2-c22*(*x3))/c21;
+  };
+
+  switch (pivot) {
+  case 1:
+    *x1 = (b1-a13*(*x3)-a12*(*x2))/a11;
+    break;
+  case 2:
+    *x1 = (b2-a23*(*x3)-a22*(*x2))/a21;
+    break;
+  case 3:
+    *x1 = (b3-a33*(*x3)-a32*(*x2))/a31;
+    break;
+  };
+
+  return TRUE;
+}
+
+
+static void determine_world_parallelogram (world_data *const world,
+                                           const option *const options)
 /*----------------------------------------------------------------------------
   constructs xw_ul,...,zw_lr from xi_ul,...,yi_lr
      
@@ -425,6 +722,12 @@ static void determine_world_parallelogram (world_data *const world)
 {
   number dx1,dx2,dx3,dx4,dx5, dy1,dy2,dy3,dy4,dy5;
   number det;
+  number xw_ul,yw_ul,zw_ul, xw_ur,yw_ur,zw_ur,
+         xw_ll,yw_ll,zw_ll, xw_lr,yw_lr,zw_lr;
+  number top_margin, left_margin, right_margin, bottom_margin;
+  include_point* current_include;
+  number include_xo, include_yo, include_zw;
+  bool solvable, margin_spec;
 
   dx1 = world->xi_lr - world->xi_ul;  /* d1 is the image diagonal ul -> lr */
   dy1 = world->yi_lr - world->yi_ul;
@@ -447,10 +750,10 @@ static void determine_world_parallelogram (world_data *const world)
     pm_error ("The specified vertices are degenerated.  "
               "Maybe they were given in the wrong order?");
 
-  world->zw_ul = 2.0*(dx5*dy2-dx2*dy5)/det;
-  world->zw_ur = 2.0*(dx4*dy1-dx1*dy4)/det;
-  world->zw_ll = 2.0*(dx3*dy1-dx1*dy3)/det;
-  world->zw_lr = 2.0*(dx2*dy3-dx3*dy2)/det;
+  zw_ul = 2.0*(dx5*dy2-dx2*dy5)/det;
+  zw_ur = 2.0*(dx4*dy1-dx1*dy4)/det;
+  zw_ll = 2.0*(dx3*dy1-dx1*dy3)/det;
+  zw_lr = 2.0*(dx2*dy3-dx3*dy2)/det;
 
   /* A zero or negative value for some z means that three of the points
      lie on a line in the image or that the four points do not define
@@ -458,19 +761,124 @@ static void determine_world_parallelogram (world_data *const world)
      by zero later on
   */
 
-  if ((world->zw_ul<eps) || (world->zw_ur<eps)
-      || (world->zw_ll<eps) || (world->zw_lr<eps))
+  if ((zw_ul<eps) || (zw_ur<eps) || (zw_ll<eps) || (zw_lr<eps))
     pm_error ("The specified vertices are degenerated.  "
               "Maybe they were given in the wrong order?");
 
-  world->xw_ul = world->xi_ul * world->zw_ul;
-  world->yw_ul = world->yi_ul * world->zw_ul;
-  world->xw_ur = world->xi_ur * world->zw_ur;
-  world->yw_ur = world->yi_ur * world->zw_ur;
-  world->xw_ll = world->xi_ll * world->zw_ll;
-  world->yw_ll = world->yi_ll * world->zw_ll;
-  world->xw_lr = world->xi_lr * world->zw_lr;
-  world->yw_lr = world->yi_lr * world->zw_lr;
+  xw_ul = world->xi_ul * zw_ul;
+  yw_ul = world->yi_ul * zw_ul;
+  xw_ur = world->xi_ur * zw_ur;
+  yw_ur = world->yi_ur * zw_ur;
+  xw_ll = world->xi_ll * zw_ll;
+  yw_ll = world->yi_ll * zw_ll;
+  xw_lr = world->xi_lr * zw_lr;
+  yw_lr = world->yi_lr * zw_lr;
+
+  /* Now we introduce the margin */
+
+  if (options->bools[0]) {      /* --frame_include */
+    top_margin = 0.0;
+    left_margin = 0.0;
+    right_margin = 0.0;
+    bottom_margin = 0.0;
+    margin_spec = TRUE;
+  } else
+    margin_spec = FALSE;
+
+  for (current_include = options->include_points; current_include != NULL;
+       current_include = current_include->next) {
+    solvable = solve_3_linear_equations(&include_xo, &include_yo, &include_zw,
+      xw_ul-xw_ur, xw_ul-xw_ll, current_include->xi, xw_ul,
+      yw_ul-yw_ur, yw_ul-yw_ll, current_include->yi, yw_ul,
+      zw_ul-zw_ur, zw_ul-zw_ll, 1.0, zw_ul);
+    if (!solvable)
+      pm_error ("The --include point %s lies on the horizon.",
+                current_include->specification);
+    if (include_zw<0.0)
+      pm_error ("The --include point %s lies beyond the horizon.",
+                current_include->specification);
+    if (margin_spec) {
+      top_margin = MAX(top_margin, -include_yo);
+      left_margin = MAX(left_margin, -include_xo);
+      right_margin = MAX(right_margin, include_xo-1.0);
+      bottom_margin = MAX(bottom_margin, include_yo-1.0);
+    } else {
+      top_margin = -include_yo;
+      left_margin = -include_xo;
+      right_margin = include_xo-1.0;
+      bottom_margin = include_yo-1.0;
+      margin_spec = TRUE;
+    };
+  }
+
+  if (options->top_margin_spec) {
+    if (margin_spec)
+      top_margin = MAX(top_margin, options->floats[11]);
+    else
+      top_margin = options->floats[11];
+  };
+  if (options->left_margin_spec) {
+    if (margin_spec)
+      left_margin = MAX(left_margin, options->floats[13]);
+    else
+      left_margin = options->floats[13];
+  };
+  if (options->right_margin_spec) {
+    if (margin_spec)
+      right_margin = MAX(right_margin, options->floats[11]);
+    else
+      right_margin = options->floats[12];
+  };
+  if (options->bottom_margin_spec) {
+    if (margin_spec)
+      bottom_margin = MAX(bottom_margin, options->floats[13]);
+    else
+      bottom_margin = options->floats[14];
+  };
+
+  world->xw_ul = xw_ul
+    - top_margin * (xw_ll-xw_ul)
+    - left_margin * (xw_ur-xw_ul);
+  world->yw_ul = yw_ul
+    - top_margin * (yw_ll-yw_ul)
+    - left_margin * (yw_ur-yw_ul);
+  world->zw_ul = zw_ul
+    - top_margin * (zw_ll-zw_ul)
+    - left_margin * (zw_ur-zw_ul);
+  world->xw_ur = xw_ur
+    - top_margin * (xw_lr-xw_ur)
+    - right_margin * (xw_ul-xw_ur);
+  world->yw_ur = yw_ur
+    - top_margin * (yw_lr-yw_ur)
+    - right_margin * (yw_ul-yw_ur);
+  world->zw_ur = zw_ur
+    - top_margin * (zw_lr-zw_ur)
+    - right_margin * (zw_ul-zw_ur);
+  world->xw_ll = xw_ll
+    - bottom_margin * (xw_ul-xw_ll)
+    - left_margin * (xw_lr-xw_ll);
+  world->yw_ll = yw_ll
+    - bottom_margin * (yw_ul-yw_ll)
+    - left_margin * (yw_lr-yw_ll);
+  world->zw_ll = zw_ll
+    - bottom_margin * (zw_ul-zw_ll)
+    - left_margin * (zw_lr-zw_ll);
+  world->xw_lr = xw_lr
+    - bottom_margin * (xw_ur-xw_lr)
+    - right_margin * (xw_ll-xw_lr);
+  world->yw_lr = yw_lr
+    - bottom_margin * (yw_ur-yw_lr)
+    - right_margin * (yw_ll-yw_lr);
+  world->zw_lr = zw_lr
+    - bottom_margin * (zw_ur-zw_lr)
+    - right_margin * (zw_ll-zw_lr);
+
+  /* Again we have to forbid nonpositive z */
+
+  if ((world->zw_ul<eps) || (world->zw_ur<eps) ||
+       (world->zw_ll<eps) || (world->zw_lr<eps))
+    pm_error ("The specified margin is too large.");
+
 }
 
 
@@ -497,7 +905,7 @@ static number norm_vector (number const x1, number const y1, number const z1,
   dx = (x2-x1)/z1 - (z2-z1)*x1/(z1*z1);
   dy = (y2-y1)/z1 - (z2-z1)*y1/(z1*z1);
 
-  return MAX (abs(dx), abs(dy));
+  return MAX (fabs(dx), fabs(dy));
 }
 
 
@@ -670,7 +1078,7 @@ static int outpixel_to_iny (int xo, int yo, const world_data *const world)
 
 static int clean_y (int const y,  const struct pam *const outpam)
 {
-  return MIN(MAX(0, y), outpam->height);
+  return MIN(MAX(0, y), outpam->height-1);
 }
 
 static void init_buffer (buffer *const b, const world_data *const world,
@@ -682,8 +1090,8 @@ static void init_buffer (buffer *const b, const world_data *const world,
   int i, num_rows;
 
   yul = outpixel_to_iny (0,0,world);
-  yur = outpixel_to_iny (0,outpam->height-1,world);
-  yll = outpixel_to_iny (outpam->width-1,0,world);
+  yur = outpixel_to_iny (outpam->width-1,0,world);
+  yll = outpixel_to_iny (0,outpam->height-1,world);
   ylr = outpixel_to_iny (outpam->width-1,outpam->height-1,world);
 
   y_min = MIN (MIN (yul,yur), MIN (yll,ylr));
@@ -858,7 +1266,7 @@ int main (int argc, char* argv[])
   /* Our own initializations */
 
   init_world (&options, &inpam, &world);
-  determine_world_parallelogram (&world);
+  determine_world_parallelogram (&world, &options);
   determine_output_width_and_height (&world, &options);
   switch (options.enums[1]) {   /* --output_system */
   case lattice:
@@ -913,9 +1321,11 @@ int main (int argc, char* argv[])
   clean_interpolation_global_vars ();
   free_buffer (&inbuffer);
   pnm_freepamrow (outrow);
+  free_option (&options);
   pm_close (infp);
   pm_close (outfp);
   return 0;
 }
+
 
 

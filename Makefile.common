@@ -24,6 +24,7 @@
 # PORTBINARIES: list of conventional executables to be built with the standard
 #   rule
 # MATHBINARIES: obsolete.
+# DATAFILES: list of files that should be installed in the "data" directory.
 # NETPBMLIBSUFFIX: the suffix, e.g. "so" for the main libraries we build,
 #   whatever type they may be.
 # STATICLIBSUFFIX: the suffix, e.g. "a" on a static library.  This need
@@ -55,8 +56,17 @@
 #   filename (no directory path) goes in this variable.  Each of these 
 #   files must be the target of a rule in Makefile.common.
 
+# In addition, there is CADD, which is extra C compilation flags and
+# is intended to be set on a make command line (e.g. 'make CADD=-g')
+# for flags that apply just to a particular build.
+
+# In addition, there is CFLAGS_PERSONAL, which is extra C
+# compilation flags and is expected to be set via environment variable
+# for flags that are particular to the person doing the build and not
+# specific to Netpbm.
+
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 24
+NETPBM_MINOR_RELEASE = 25
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -112,7 +122,7 @@ pm_config.h:%:$(BUILDDIR)/%
 	rm -f $@
 	$(SYMLINK) $< $@
 
-$(BUILDDIR)/pm_config.h: $(SRCDIR)/pm_config.in.h
+$(BUILDDIR)/pm_config.h:
 	$(MAKE) -C $(dir $@) $(notdir $@)
 endif
 
@@ -147,8 +157,15 @@ $(OBJECTS): %.o: %.c $(HEADERLINKS)
 # This rule has had the space since way before that, so it looks like
 # the space is no longer a problem for anyone.
 #############################################################################
-	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDES) \
-	    $(CPPFLAGS) $(CFLAGS) $(CADD) -o $@ $<
+#
+# The NDEBUG macro says not to build code that assumes there are no bugs.
+# This makes the code go faster.  The main thing it does is tell the C library
+# to make assert() a no-op as opposed to generating code to check the
+# assertion and crash the program if it isn't really true.  You can add
+# -UNDEBUG (in any of various ways) to override this.
+#
+	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDES) -DNDEBUG \
+	    $(CPPFLAGS) $(CFLAGS) $(CFLAGS_PERSONAL) $(CADD) -o $@ $<
 
 # libopt is a utility program used in the make file below.
 LIBOPT = $(BUILDDIR)/buildtools/libopt
@@ -251,9 +268,9 @@ $(PORTBINARIES) $(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 
 %.o2: %.c $(HEADERLINKS)
 # Note that the user may have configured -I options into CFLAGS.
-	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDES) $(CFLAGS) \
+	$(CC) -c -I$(SRCDIR)/$(SUBDIR) -I. $(INCLUDES) -DNDEBUG $(CFLAGS) \
 	  "-Dmain=main_$*" \
-          $(CFLAGS_MERGE) $(CADD) -o $@ $<
+          $(CFLAGS_MERGE) $(CFLAGS_PERSONAL) $(CADD) -o $@ $<
 
 # The "merge try list" is a file full of TRY macro invocations, one for
 # each Netpbm program in this directory or any subdirectory that can be
@@ -282,7 +299,7 @@ merge.o: $(SUBDIRS:%=%/merge.o) $(MERGE_OBJECTS)
 # produce a merge.o file, but not every directory has anything to contribute
 # to the merge.
 empty.o: %.o: %.c
-	$(CC) -c $(CADD) $< -o $@
+	$(CC) -c $(CFLAGS_PERSONAL) $(CADD) $< -o $@
 empty.c:
 	cat /dev/null >empty.c
 

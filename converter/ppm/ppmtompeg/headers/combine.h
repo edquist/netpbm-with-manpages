@@ -29,6 +29,9 @@
 
 void	GOPStoMPEG _ANSI_ARGS_((int numGOPS, char *outputFileName,
 				FILE *fpointer));
-void	FramesToMPEG _ANSI_ARGS_((int numFrames,
-				  char *outputFileName, FILE *fpointer,
-				  boolean parallel));
+
+void
+FramesToMPEG(int          const numFrames, 
+             const char * const outputFileName, 
+             FILE *       const outputFile, 
+             boolean      const parallel);

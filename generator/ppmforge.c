@@ -251,7 +251,7 @@ static double gauss()
     return gaussfac * sum - gaussadd;
 }
 
-/*  SPECTRALSYNTH  --  Spectrally  synthesised  fractal  motion in two
+/*  SPECTRALSYNTH  --  Spectrally  synthesized  fractal  motion in two
                dimensions.  This algorithm is given under  the
                name   SpectralSynthesisFM2D  on  page  108  of
                Peitgen & Saupe. */

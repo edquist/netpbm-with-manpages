@@ -115,7 +115,7 @@ thisMachineEndianness(void) {
 
    Little endian is extremely common because it is used by IA32.  In the
    example above, the least significant byte goes first, so 258 would be
-   stored as 0x01020000.
+   stored as 0x02010000.
 
    You can extend this concept to floating point numbers, even though the
    bytes of a floating point number differ by more than significance.

@@ -15,8 +15,11 @@
          provided "as is" without express or implied warranty.          
 
    No code from the original remains in the present version.  The
-   present version (January 2004) was coded entirely by Bryan Henderson.
+   January 2004 version was coded entirely by Bryan Henderson.
    Bryan has contributed his work to the public domain.
+
+   The current version is derived from the January 2004 version, with
+   additional work by multiple authors.
 -----------------------------------------------------------------------------*/
 
 #define _BSD_SOURCE    /* Make sure strcasecmp() is in string.h */
@@ -31,6 +34,15 @@
 enum horizPos {BEYONDLEFT, LEFT, CENTER, RIGHT, BEYONDRIGHT};
 enum vertPos {ABOVE, TOP, MIDDLE, BOTTOM, BELOW};
 
+
+enum sampleScale {INTENSITY_SAMPLE, GAMMA_SAMPLE};
+/* This indicates a scale for a PAM sample value.  INTENSITY_SAMPLE means
+   the value is proportional to light intensity; GAMMA_SAMPLE means the 
+   value is gamma-adjusted as defined in the PGM/PPM spec.  In both
+   scales, the values are continuous and normalized to the range 0..1.
+
+   This scale has no meaning if the PAM is not a visual image.  
+*/
 
 struct cmdlineInfo {
     /* All the information the user supplied in the command line,
@@ -211,15 +223,45 @@ commonTupletype(const char * const tupletypeA,
     if (strncmp(tupletypeA, "RGB", 3) == 0 ||
         strncmp(tupletypeB, "RGB", 3) == 0)
         strncpy(tupletypeOut, "RGB", size);
-    else if (strncmp(tupletypeA, "GRAYSCALE", 3) == 0 ||
-        strncmp(tupletypeB, "GRAYSCALE", 3) == 0)
+    else if (strncmp(tupletypeA, "GRAYSCALE", 9) == 0 ||
+        strncmp(tupletypeB, "GRAYSCALE", 9) == 0)
         strncpy(tupletypeOut, "GRAYSCALE", size);
-    else if (strncmp(tupletypeA, "BLACKANDWHITE", 3) == 0 ||
-        strncmp(tupletypeB, "BLACKANDWHITE", 3) == 0)
+    else if (strncmp(tupletypeA, "BLACKANDWHITE", 13) == 0 ||
+        strncmp(tupletypeB, "BLACKANDWHITE", 13) == 0)
         strncpy(tupletypeOut, "BLACKANDWHITE", size);
     else
         /* Results are undefined for this case, so we do a hail Mary. */
         strncpy(tupletypeOut, tupletypeA, size);
+}
+
+
+
+static void
+determineOutputType(struct pam * const composedPamP,
+                    struct pam * const underlayPamP,
+                    struct pam * const overlayPamP) {
+
+    composedPamP->height = underlayPamP->height;
+    composedPamP->width = underlayPamP->width;
+
+    composedPamP->format = commonFormat(underlayPamP->format, 
+                                        overlayPamP->format);
+    commonTupletype(underlayPamP->tuple_type, overlayPamP->tuple_type,
+                    composedPamP->tuple_type, 
+                    sizeof(composedPamP->tuple_type));
+
+    composedPamP->maxval = pm_lcm(underlayPamP->maxval, overlayPamP->maxval, 
+                                  1, PNM_OVERALLMAXVAL);
+
+    if (strcmp(composedPamP->tuple_type, "RGB") == 0)
+        composedPamP->depth = 3;
+    else if (strcmp(composedPamP->tuple_type, "GRAYSCALE") == 0)
+        composedPamP->depth = 1;
+    else if (strcmp(composedPamP->tuple_type, "BLACKANDWHITE") == 0)
+        composedPamP->depth = 1;
+    else
+        /* Results are undefined for this case, so we just do something safe */
+        composedPamP->depth = MIN(underlayPamP->depth, overlayPamP->depth);
 }
 
 
@@ -304,19 +346,16 @@ computeOverlayPosition(int                const underCols,
 
 
 static sample
-composeComponents(sample const compA, 
-                  sample const compB,
-                  float  const distrib,
-                  sample const aMaxval,
-                  sample const bMaxval,
-                  sample const composedMaxval,
-                  bool   const assumeLinear) {
+composeComponents(sample           const compA, 
+                  sample           const compB,
+                  float            const distrib,
+                  sample           const maxval,
+                  enum sampleScale const sampleScale) {
 /*----------------------------------------------------------------------------
   Compose a single component of each of two pixels, with 'distrib' being
   the fraction of 'compA' in the result, 1-distrib the fraction of 'compB'.
   
-  The inputs and result are based on maxvals of 'aMaxval', 'bMaxval',
-  and 'composedMaxval', respectively.
+  The inputs and result are based on a maxval of 'maxval'.
   
   Note that while 'distrib' in the straightforward case is always in
   [0,1], it can in fact be negative or greater than 1.  We clip the
@@ -324,17 +363,24 @@ composeComponents(sample const compA,
 -----------------------------------------------------------------------------*/
     sample retval;
 
-    if (fabs(1.0-distrib) < .001 && aMaxval == composedMaxval)
+    if (fabs(1.0-distrib) < .001)
         /* Fast path for common case */
         retval = compA;
     else {
-        float const compALinear = pm_ungamma709((float)compA/aMaxval);
-        float const compBLinear = pm_ungamma709((float)compB/bMaxval);
-        float const mix = 
-            compALinear * distrib + compBLinear * (1.0 - distrib);
-        float const clipped = MIN(1.0, MAX(0.0, mix));
-
-        retval = ROUNDU(pm_gamma709(clipped) * composedMaxval);
+        if (sampleScale == INTENSITY_SAMPLE) {
+            sample const mix = 
+                ROUNDU(compA * distrib + compB * (1.0 - distrib));
+            retval = MIN(maxval, MAX(0, mix));
+        } else {
+            float const compANormalized = (float)compA/maxval;
+            float const compBNormalized = (float)compB/maxval;
+            float const compALinear = pm_ungamma709(compANormalized);
+            float const compBLinear = pm_ungamma709(compBNormalized);
+            float const mix = 
+                compALinear * distrib + compBLinear * (1.0 - distrib);
+            sample const sampleValue = ROUNDU(pm_gamma709(mix) * maxval);
+            retval = MIN(maxval, MAX(0, sampleValue));
+        }
     }
     return retval;
 }
@@ -342,68 +388,61 @@ composeComponents(sample const compA,
 
 
 static void
-composePixels(tuple        const pixelA,
-              struct pam * const aPamP,
-              tuple        const pixelB,
-              struct pam * const bPamP,
-              float        const distrib,
-              tuple        const composed,
-              struct pam * const composedPamP,
-              bool         const assumeLinear) {
-/*----------------------------------------------------------------------------
-  Compose two pixels 'pixelA' and 'pixelB', with 'distrib' being the
-  fraction of 'pixelA' in the result, 1-distrib the fraction of 'pixelB'.
+overlayPixel(tuple            const overlayTuple,
+             struct pam *     const overlayPamP,
+             tuple            const underlayTuple,
+             struct pam *     const underlayPamP,
+             tuplen           const alphaTuplen,
+             bool             const invertAlpha,
+             bool             const overlayHasOpacity,
+             unsigned int     const opacityPlane,
+             tuple            const composedTuple,
+             struct pam *     const composedPamP,
+             float            const masterOpacity,
+             enum sampleScale const sampleScale) {
 
-  The inputs and result are of the forms described by *aPamP, *bPamP,
-  and *composedPamP, respectively.
-  
-  Note that while 'distrib' in the straightforward case is always in
-  [0,1], it can in fact be negative or greater than 1.  We clip the
-  result as required to return a legal sample value.
------------------------------------------------------------------------------*/
-    unsigned int plane;
+    float overlayWeight;
 
-    unsigned int aMaxPlane = aPamP->depth-1;
-    unsigned int bMaxPlane = bPamP->depth-1;
+    overlayWeight = masterOpacity;  /* initial value */
     
-    for (plane = 0; plane < composedPamP->depth; ++plane)
-        composed[plane] = 
-            composeComponents(pixelA[MIN(plane, aMaxPlane)], 
-                              pixelB[MIN(plane, bMaxPlane)], 
-                              distrib, 
-                              aPamP->maxval,
-                              bPamP->maxval,
-                              composedPamP->maxval,
-                              assumeLinear);
+    if (overlayHasOpacity)
+        overlayWeight *= (float)
+            overlayTuple[opacityPlane] / overlayPamP->maxval;
+    
+    if (alphaTuplen) {
+        float const alphaval = 
+            invertAlpha ? (1.0 - alphaTuplen[0]) : alphaTuplen[0];
+        overlayWeight *= alphaval;
+    }
+
+    {
+        unsigned int plane;
+        
+        for (plane = 0; plane < composedPamP->depth; ++plane)
+            composedTuple[plane] = 
+                composeComponents(overlayTuple[plane], underlayTuple[plane], 
+                                  overlayWeight,
+                                  composedPamP->maxval,
+                                  sampleScale);
+    }
 }
 
 
 
 static void
-copyPixel(tuple        const pixelA,
-          struct pam * const aPamP,
-          tuple        const composed,
-          struct pam * const composedPamP) {
+adaptRowToOutputFormat(struct pam * const inpamP,
+                       tuple *      const tuplerow,
+                       struct pam * const outpamP) {
 /*----------------------------------------------------------------------------
-  Copy the pixel 'pixelA' to 'composed', converting the tuple type if
-  necessary.
+   Convert the row in 'tuplerow', which is in a format described by
+   *inpamP, to the format described by *outpamP.
 
-  The input and result are of the forms described by *aPamP and
-  *composedPamP, respectively.
+   'tuplerow' must have enough allocated depth to do this.
 -----------------------------------------------------------------------------*/
-    unsigned int plane;
+    pnm_scaletuplerow(inpamP, tuplerow, tuplerow, outpamP->maxval);
 
-    unsigned int aMaxPlane = aPamP->depth-1;
-    
-    for (plane = 0; plane < composedPamP->depth; ++plane) {
-        sample const smp = pixelA[MIN(plane, aMaxPlane)]; 
-        
-        if (composedPamP->maxval == aPamP->maxval)
-            composed[plane] = smp;
-        else 
-            composed[plane] = 
-                ROUNDU(smp * composedPamP->maxval / aPamP->maxval);
-    }
+    if (strncmp(outpamP->tuple_type, "RGB", 3) == 0)
+        pnm_makerowrgb(inpamP, tuplerow);
 }
 
 
@@ -412,12 +451,10 @@ static void
 composite(int          const originleft, 
           int          const origintop, 
           struct pam * const underlayPamP,
-          tuple **     const overlayImage, 
           struct pam * const overlayPamP,
-          tuple **     const alpha,
           struct pam * const alphaPamP,
           bool         const invertAlpha,
-          float        const opacity,
+          float        const masterOpacity,
           struct pam * const composedPamP,
           bool         const assumeLinear) {
 /*----------------------------------------------------------------------------
@@ -437,53 +474,79 @@ composite(int          const originleft,
    may be negative).  Only the part of the overlay that actually
    intersects the underlying image, if any, gets into the output.
 -----------------------------------------------------------------------------*/
-    int     row;
-    tuple *composedTuplerow;
-    tuple *underlayTuplerow;
+    enum sampleScale const sampleScale = 
+        assumeLinear ? INTENSITY_SAMPLE : GAMMA_SAMPLE;
+
+    int underlayRow;  /* NB may be negative */
+    int overlayRow;   /* NB may be negative */
+    tuple * composedTuplerow;
+    tuple * underlayTuplerow;
+    tuple * overlayTuplerow;
+    tuplen * alphaTuplerown;
+    bool overlayHasOpacity;
+    unsigned int opacityPlane;
+
+    pnm_getopacity(overlayPamP, &overlayHasOpacity, &opacityPlane);
 
     composedTuplerow = pnm_allocpamrow(composedPamP);
     underlayTuplerow = pnm_allocpamrow(underlayPamP);
+    overlayTuplerow  = pnm_allocpamrow(overlayPamP);
+    if (alphaPamP)
+        alphaTuplerown = pnm_allocpamrown(alphaPamP);
 
     pnm_writepaminit(composedPamP);
 
-    for (row = 0; row < composedPamP->height; ++row) {
-        int col;
+    for (underlayRow = MIN(0, origintop), overlayRow = MIN(0, -origintop);
+         underlayRow < MAX(underlayPamP->height, 
+                           origintop + overlayPamP->height);
+         ++underlayRow, ++overlayRow) {
 
-        pnm_readpamrow(underlayPamP, underlayTuplerow);
-
-        /* Now overlay the overlay with alpha (if defined) */
-        for (col = 0; col < composedPamP->width; ++col) {
-            int const ovlcol = col - originleft;
-            int const ovlrow = row - origintop;
-
-            double overlayWeight;
-
-            if (ovlcol >= 0 && ovlcol < overlayPamP->width &&
-                ovlrow >= 0 && ovlrow < overlayPamP->height) {
-                
-                if (alpha == NULL) {
-                    overlayWeight = opacity;
-                } else {
-                    double alphaval;
-                    alphaval = 
-                        (double)alpha[ovlrow][ovlcol][0] / alphaPamP->maxval;
-                    if (invertAlpha)
-                        alphaval = 1.0 - alphaval;
-                    overlayWeight = alphaval * opacity;
-                }
-                composePixels(overlayImage[ovlrow][ovlcol], overlayPamP,
-                              underlayTuplerow[col], underlayPamP,
-                              overlayWeight, 
-                              composedTuplerow[col], composedPamP,
-                              assumeLinear);
-            } else
-                copyPixel(underlayTuplerow[col], underlayPamP,
-                          composedTuplerow[col], composedPamP);
+        if (overlayRow >= 0 && overlayRow < overlayPamP->height) {
+            pnm_readpamrow(overlayPamP, overlayTuplerow);
+            adaptRowToOutputFormat(overlayPamP, overlayTuplerow, composedPamP);
+            if (alphaPamP)
+                pnm_readpamrown(alphaPamP, alphaTuplerown);
         }
-        pnm_writepamrow(composedPamP, composedTuplerow);
+        if (underlayRow >= 0 && underlayRow < underlayPamP->height) {
+            pnm_readpamrow(underlayPamP, underlayTuplerow);
+            adaptRowToOutputFormat(underlayPamP, underlayTuplerow, 
+                                   composedPamP);
+
+            if (underlayRow < origintop || 
+                underlayRow > origintop + overlayPamP->height) {
+            
+                /* Overlay image does not touch this underlay row. */
+
+                pnm_writepamrow(composedPamP, underlayTuplerow);
+            } else {
+                unsigned int col;
+                for (col = 0; col < composedPamP->width; ++col) {
+                    int const ovlcol = col - originleft;
+
+                    if (ovlcol >= 0 && ovlcol < overlayPamP->width) {
+                        tuplen const alphaTuplen = 
+                            alphaPamP ? alphaTuplerown[ovlcol] : NULL;
+
+                        overlayPixel(overlayTuplerow[ovlcol], overlayPamP,
+                                     underlayTuplerow[col], underlayPamP,
+                                     alphaTuplen, invertAlpha,
+                                     overlayHasOpacity, opacityPlane,
+                                     composedTuplerow[col], composedPamP,
+                                     masterOpacity, sampleScale);
+                    } else
+                        /* Overlay image does not touch this column. */
+                        pnm_assigntuple(composedPamP, composedTuplerow[col],
+                                        underlayTuplerow[col]);
+                }
+                pnm_writepamrow(composedPamP, composedTuplerow);
+            }
+        }
     }
     pnm_freepamrow(composedTuplerow);
     pnm_freepamrow(underlayTuplerow);
+    pnm_freepamrow(overlayTuplerow);
+    if (alphaPamP)
+        pnm_freepamrown(alphaTuplerown);
 }
 
 
@@ -492,65 +555,59 @@ int
 main(int argc, char *argv[]) {
 
     struct cmdlineInfo cmdline;
-    FILE    *underlayFileP;
+    FILE * underlayFileP;
+    FILE * overlayFileP;
+    FILE * alphaFileP;
     struct pam underlayPam;
     struct pam overlayPam;
     struct pam alphaPam;
     struct pam composedPam;
-    tuple   ** overlayImage;
-    tuple   ** alpha;
     int originLeft, originTop;
 
     pnm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
-        
-    { /* Read the overlay image into 'overlayImage' */
-        FILE * overlayFileP;
-        overlayFileP = pm_openr(cmdline.overlayFilespec);
-        overlayImage = 
-            pnm_readpam(overlayFileP, &overlayPam, 
-                        PAM_STRUCT_SIZE(tuple_type));
-        pm_close(overlayFileP);
-    }
+
+    overlayFileP = pm_openr(cmdline.overlayFilespec);
+    pnm_readpaminit(overlayFileP, &overlayPam, 
+                    PAM_STRUCT_SIZE(allocation_depth));
     if (cmdline.alphaFilespec) {
-        /* Read the alpha mask file into 'alpha' */
-        FILE * alphaFileP;
         alphaFileP = pm_openr(cmdline.alphaFilespec);
-        alpha = pnm_readpam(alphaFileP, &alphaPam, 
-                            PAM_STRUCT_SIZE(tuple_type));
-        pm_close(alphaFileP);
+        pnm_readpaminit(alphaFileP, &alphaPam, 
+                        PAM_STRUCT_SIZE(allocation_depth));
 
         if (overlayPam.width != alphaPam.width || 
             overlayPam.height != overlayPam.height)
-            pm_error("Alpha map and overlay image are not the same size");
+            pm_error("Opacity map and overlay image are not the same size");
     } else
-        alpha = NULL;
+        alphaFileP = NULL;
 
     underlayFileP = pm_openr(cmdline.underlyingFilespec);
 
-    pnm_readpaminit(underlayFileP, &underlayPam, PAM_STRUCT_SIZE(tuple_type));
+    pnm_readpaminit(underlayFileP, &underlayPam, 
+                    PAM_STRUCT_SIZE(allocation_depth));
 
     computeOverlayPosition(underlayPam.width, underlayPam.height, 
                            overlayPam.width,  overlayPam.height,
                            cmdline, &originLeft, &originTop);
 
-    composedPam = underlayPam;  /* initial value */
-    composedPam.file   = pm_openw(cmdline.outputFilespec);
-    composedPam.depth  = MAX(underlayPam.depth, overlayPam.depth);
-    composedPam.maxval = pm_lcm(underlayPam.maxval, overlayPam.maxval, 
-                                1, PNM_OVERALLMAXVAL);
-    composedPam.format = commonFormat(underlayPam.format, overlayPam.format);
-    commonTupletype(underlayPam.tuple_type, overlayPam.tuple_type,
-                    composedPam.tuple_type, sizeof(composedPam.tuple_type));
+    composedPam.size = sizeof(composedPam);
+    composedPam.len  = PAM_STRUCT_SIZE(allocation_depth);
+    composedPam.file = pm_openw(cmdline.outputFilespec);
 
+    determineOutputType(&composedPam, &underlayPam, &overlayPam);
+
+    pnm_setminallocationdepth(&underlayPam, composedPam.depth);
+    pnm_setminallocationdepth(&overlayPam,  composedPam.depth);
+    
     composite(originLeft, originTop,
-              &underlayPam,
-              overlayImage, &overlayPam,
-              alpha, &alphaPam,
+              &underlayPam, &overlayPam, alphaFileP ? &alphaPam : NULL,
               cmdline.alphaInvert, cmdline.opacity,
               &composedPam, cmdline.linear);
 
+    if (alphaFileP)
+        pm_close(alphaFileP);
+    pm_close(overlayFileP);
     pm_close(underlayFileP);
     pm_close(composedPam.file);
 

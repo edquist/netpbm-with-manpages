@@ -35,6 +35,13 @@ my ($TRUE, $FALSE) = (1,0);
 # in Makefile.config.in.
 
 
+# $testCc is the command we use to do test compiles.  Note that test
+# compiles are never more than heuristics, because we may be configuring
+# a build that will happen on a whole different system, which will build
+# programs to run on a third system.
+
+my $testCc;
+
 #******************************************************************************
 #
 #  SUBROUTINES
@@ -62,6 +69,146 @@ sub prompt($$) {
     }
 
     return $response;
+}
+
+
+
+sub tmpdir() {
+# This is our approximation of File::Spec->tmpdir(), which became part of
+# basic Perl some time after Perl 5.005_03.
+
+    my $retval;
+    
+    if ($ENV{"TMPDIR"}) {
+        $retval = $ENV{"TMPDIR"};
+    } else {
+        if ($Config{'osvers'} eq "djgpp") {
+            $retval = "/dev/env/DJDIR/tmp";
+        } else {
+            $retval =  "/tmp";
+        }
+    }
+    return $retval;
+}
+
+
+
+sub tempFile($) {
+
+# Here's what we'd do if we could expect Perl 5.6.1 or later, instead
+# of calling this subroutine:
+#    my ($cFile, $cFileName) = tempfile("netpbmXXXX", 
+#                                       SUFFIX=>".c", 
+#                                       DIR=>File::Spec->tmpdir(),
+#                                       UNLINK=>1);
+    my ($suffix) = @_;
+    my $fileName;
+    local *file;  # For some inexplicable reason, must be local, not my
+    my $i;
+    $i = 0;
+    do {
+        $fileName = tmpdir() . "/netpbm" . $i++ . $suffix;
+    } until sysopen(*file, $fileName, O_RDWR|O_CREAT|O_EXCL);
+
+    return(*file, $fileName);
+}
+
+
+
+sub commandExists($) {
+    my ($command) = @_;
+#-----------------------------------------------------------------------------
+#  Return TRUE iff a shell command $command exists.
+#-----------------------------------------------------------------------------
+
+# Note that it's significant that the redirection on the following
+# causes it to be executed in a shell.  That makes the return code
+# from system() a lot different than if system() were to try to
+# execute the program directly.
+
+    return(system("$command 1</dev/null 1>/dev/null 2>/dev/null")/256 != 127); 
+}
+
+
+
+sub chooseTestCompiler($$) {
+
+    my ($compiler, $testCcR) = @_;
+
+    my $cc;
+
+    if (!defined($compiler)) {
+        if ($ENV{"CC"}) {
+            $cc = $ENV{"CC"};
+        } else {
+            if (commandExists("cc")) {
+                $cc = "cc";
+            } elsif (commandExists("gcc")) {
+                $cc = "gcc";
+            }
+        }
+    } elsif ($compiler eq "cc") {
+        $cc = "cc";
+    } elsif ($compiler eq "gcc") {
+        $cc = "gcc";
+    } else {
+        die("Internal error: invalid value \"$compiler\" for \$compiler");
+    }
+    $$testCcR = $cc;
+}
+
+
+
+sub testCflags($) {
+    my ($needLocal) = @_;
+
+    my $cflags;
+
+    $cflags = "";  # initial value 
+    
+    if ($ENV{"CPPFLAGS"}) {
+        $cflags = $ENV{"CPPFLAGS"};
+    } else {
+        $cflags = "";
+    }
+    
+    if ($ENV{"CFLAGS"}) {
+        $cflags .= " " . $ENV{"CFLAGS"};
+    }
+    
+    if ($needLocal) {
+        $cflags .= " -I/usr/local/include";
+    }
+    return $cflags;
+}    
+
+
+
+sub testCompile($$$) {
+    my ($cflags, $cSourceCodeR, $successR) = @_;
+#-----------------------------------------------------------------------------
+#  Do a test compile of the program in @{$cSourceCodeR}.
+#  
+#  Return $$successR == $TRUE iff the compile succeeds (exit code 0).
+#-----------------------------------------------------------------------------
+    my ($cFile, $cFileName) = tempFile(".c");
+
+    print $cFile @{$cSourceCodeR};
+    
+    my ($oFile, $oFileName) = tempFile(".o");
+    # Note: we tried using /dev/null for the output file and got complaints
+    # from the Sun compiler that it has the wrong suffix.  2002.08.09.
+    
+    my $compileCommand = "$testCc -c -o $oFileName $cflags $cFileName";
+    print ("Doing test compile: $compileCommand\n");
+    my $rc = system($compileCommand);
+    
+    unlink($oFileName);
+    close($oFile);
+    unlink($cFileName);
+    close($cFile);
+
+    $$successR = ($rc == 0);
 }
 
 
@@ -438,6 +585,177 @@ sub libSuffix($) {
 
 
 
+sub getLibTypes($$$$$$$$) {
+    my ($platform, $subplatform, $default_target,
+        $netpbmlibtypeR, $netpbmlibsuffixR, $shlibprefixlistR,
+        $willBuildSharedR, $staticlib_tooR) = @_;
+
+    print("Do you want libnetpbm to be statically linked or shared?\n");
+    print("\n");
+
+    my $default = ($default_target eq "merge") ? "static" : "shared";
+
+    my ($netpbmlibtype, $netpbmlibsuffix, $shlibprefixlist, 
+        $willBuildShared, $staticlib_too);
+    
+    my $response = prompt("static or shared", $default);
+    
+    if ($response eq "shared") {
+        $willBuildShared = $TRUE;
+        if ($platform eq "WINDOWS") {
+            $netpbmlibtype = "dll";
+            $netpbmlibsuffix = "dll";
+            if ($subplatform eq "cygwin") {
+                $shlibprefixlist = "cyg lib";
+            } 
+        } elsif ($platform eq "DARWIN") {
+            $netpbmlibtype = "dylib";
+            $netpbmlibsuffix = "dylib";
+        } else {
+	    if ($platform eq "IRIX") {
+		$netpbmlibtype = "irixshared";
+	    } else {
+		$netpbmlibtype = "unixshared";
+	    }
+            if ($platform eq "AIX") {
+                $netpbmlibsuffix = "a";
+            } elsif ($platform eq "HP-UX") {
+                $netpbmlibsuffix = "sl";
+            } else {
+                $netpbmlibsuffix = "so";
+            }
+        }
+    } elsif ($response eq "static") {
+        $willBuildShared = $FALSE;
+        $netpbmlibtype = "unixstatic";
+        $netpbmlibsuffix = "a";
+        # targets, but needed for building
+        # libopt 
+    } else {
+        print("'$response' isn't one of the choices.  \n" .
+              "You must choose 'static' or 'shared'.\n");
+        exit 12;
+    }
+
+    print("\n");
+
+    # Note that we can't do both a static and shared library for AIX, because
+    # they both have the same name: libnetpbm.a.
+    
+    if (($netpbmlibtype eq "unixshared" or 
+         $netpbmlibtype eq "irixshared" or 
+         $netpbmlibtype eq "dll") and $netpbmlibsuffix ne "a") {
+        print("Do you want to build static libraries too (for linking to \n");
+        print("programs not in the Netpbm package?\n");
+        print("\n");
+        
+        my $default = "y";
+        
+        my $response = prompt("(y)es or (n)o", $default);
+        
+        if (uc($response) =~ /^(Y|YES)$/)  {
+            $staticlib_too = "y";
+        } elsif (uc($response) =~ /^(N|NO)$/)  {
+            $staticlib_too = "n";
+        } else {
+            print("'$response' isn't one of the choices.  \n" .
+              "You must choose 'yes' or 'no' (or 'y' or 'n').\n");
+            exit 12;
+        }
+    } else {
+        $staticlib_too = "n";
+    }
+    print("\n");
+
+    $$netpbmlibtypeR   = $netpbmlibtype;
+    $$netpbmlibsuffixR = $netpbmlibsuffix;
+    $$shlibprefixlistR = $shlibprefixlist;
+    $$willBuildSharedR = $willBuildShared;
+    $$staticlib_tooR   = $staticlib_too;
+}
+
+
+
+sub inttypesDefault() {
+
+    my $retval;
+
+    if (defined($testCc)) {
+
+        print("(Doing test compiles to choose a default for you -- " .
+              "ignore errors)\n");
+
+        my $cflags = testCflags($FALSE);
+
+        my $works;
+
+        my @candidateList = ("<inttypes.h>", "<types.h>", 
+                             "<sys/inttypes.h>", "<sys/types.h>");
+        
+        for (my $i = 0; $i < @candidateList && !$works; ++$i) {
+            my $candidate = $candidateList[$i];
+            my @cSourceCode = (
+                               "#include $candidate\n",
+                               "uint32_t testvar;\n"
+                               );
+            
+            testCompile($cflags, \@cSourceCode, \my $success);
+            
+            if ($success) {
+                $works = $candidate;
+            }
+        }
+        if ($works) {
+            $retval = $works;
+        } else {
+            testCompile($cflags, ["uint32_t testvar;"], \my $success);
+            if ($success) {
+                $retval = "NONE";
+            } else {
+                $retval = '"inttypes_netpbm.h"';
+            }
+        }
+        print("\n");
+    } else {
+        $retval = '<inttypes.h>';
+    }
+    return $retval;
+}
+
+
+
+sub getInttypes($) {
+    my ($inttypesHeaderFileR) = @_;
+
+    my $gotit;
+
+    print("What header file defines uint32_t, etc.?\n");
+    print("\n");
+
+    my $default = inttypesDefault();
+    
+    while (!$gotit) {
+        my $response = prompt("'#include' argument or NONE", $default);
+
+        if ($response eq "NONE") {
+            $$inttypesHeaderFileR = '';
+            $gotit = $TRUE;
+        } else {
+            if ($response !~ m{<.+>} &&
+                $response !~ m{".+"}) {
+                print("'$response' is not a legal argument of a C #include " .
+                      "statement.  It must be something in <> or \"\".\n");
+            } else {
+                $gotit = $TRUE;
+                if ($response ne '<inttypes.h>') {
+                    $$inttypesHeaderFileR = $response;
+                }
+            }
+        }
+    }
+}
+
+
 # TODO: These should do test compiles to see if the headers are in the
 # default search path, both to create a default to offer and to issue a
 # warning after user has chosen.  Also test links to test the link library.
@@ -618,21 +936,6 @@ sub getZLibrary($@) {
     return($zlib, $zhdr_dir);
 }
 
-
-
-sub commandExists($) {
-    my ($command) = @_;
-#-----------------------------------------------------------------------------
-#  Return TRUE iff a shell command $command exists.
-#-----------------------------------------------------------------------------
-
-# Note that it's significant that the redirection on the following
-# causes it to be executed in a shell.  That makes the return code
-# from system() a lot different than if system() were to try to
-# execute the program directly.
-
-    return(system("$command 1</dev/null 1>/dev/null 2>/dev/null")/256 != 127); 
-}
 
 
 sub symlink_command() {
@@ -865,132 +1168,8 @@ sub warnJpegTiffDependency($$) {
 
 
 
-sub tmpdir() {
-# This is our approximation of File::Spec->tmpdir(), which became part of
-# basic Perl some time after Perl 5.005_03.
-
-    my $retval;
-    
-    if ($ENV{"TMPDIR"}) {
-        $retval = $ENV{"TMPDIR"};
-    } else {
-        if ($Config{'osvers'} eq "djgpp") {
-            $retval = "/dev/env/DJDIR/tmp";
-        } else {
-            $retval =  "/tmp";
-        }
-    }
-    return $retval;
-}
-
-
-
-sub tempFile($) {
-
-# Here's what we'd do if we could expect Perl 5.6.1 or later, instead
-# of calling this subroutine:
-#    my ($cFile, $cFileName) = tempfile("netpbmXXXX", 
-#                                       SUFFIX=>".c", 
-#                                       DIR=>File::Spec->tmpdir(),
-#                                       UNLINK=>1);
-    my ($suffix) = @_;
-    my $fileName;
-    local *file;  # For some inexplicable reason, must be local, not my
-    my $i;
-    $i = 0;
-    do {
-        $fileName = tmpdir() . "/netpbm" . $i++ . $suffix;
-    } until sysopen(*file, $fileName, O_RDWR|O_CREAT|O_EXCL);
-
-    return(*file, $fileName);
-}
-
-
-
-sub chooseTestCompiler($) {
-
-    my ($compiler) = @_;
-
-    my $cc;
-
-    if (!defined($compiler)) {
-        if ($ENV{"CC"}) {
-            $cc = $ENV{"CC"};
-        } else {
-            if (commandExists("cc")) {
-                $cc = "cc";
-            } elsif (commandExists("gcc")) {
-                $cc = "gcc";
-            }
-        }
-    } elsif ($compiler eq "cc") {
-        $cc = "cc";
-    } elsif ($compiler eq "gcc") {
-        $cc = "gcc";
-    } else {
-        die("Internal error: invalid value \"$compiler\" for \$compiler");
-    }
-    return $cc;
-}
-
-
-
-sub testCflags($) {
-    my ($needLocal) = @_;
-
-    my $cflags;
-
-    $cflags = "";  # initial value 
-    
-    if ($ENV{"CPPFLAGS"}) {
-        $cflags = $ENV{"CPPFLAGS"};
-    } else {
-        $cflags = "";
-    }
-    
-    if ($ENV{"CFLAGS"}) {
-        $cflags .= " " . $ENV{"CFLAGS"};
-    }
-    
-    if ($needLocal) {
-        $cflags .= " -I/usr/local/include";
-    }
-    return $cflags;
-}    
-
-
-
-sub testCompile($$$$) {
-    my ($cc, $cflags, $cSourceCodeR, $successR) = @_;
-#-----------------------------------------------------------------------------
-#  Do a test compile of the program in @{$cSourceCodeR}.
-#  
-#  Return $$successR == $TRUE iff the compile succeeds (exit code 0).
-#-----------------------------------------------------------------------------
-    my ($cFile, $cFileName) = tempFile(".c");
-
-    print $cFile @{$cSourceCodeR};
-    
-    my ($oFile, $oFileName) = tempFile(".o");
-    # Note: we tried using /dev/null for the output file and got complaints
-    # from the Sun compiler that it has the wrong suffix.  2002.08.09.
-    
-    my $compileCommand = "$cc -c -o $oFileName $cflags $cFileName";
-    print ("Doing test compile: $compileCommand\n");
-    my $rc = system($compileCommand);
-    
-    unlink($oFileName);
-    close($oFile);
-    unlink($cFileName);
-    close($cFile);
-
-    $$successR = ($rc == 0);
-}
-
-
-
-sub testCompileJpeglibH($$$) {
-    my ($cc, $cflags, $successR) = @_;
+sub testCompileJpeglibH($$) {
+    my ($cflags, $successR) = @_;
 #-----------------------------------------------------------------------------
 #  Do a test compile to see if we can see jpeglib.h.
 #-----------------------------------------------------------------------------
@@ -1000,13 +1179,13 @@ sub testCompileJpeglibH($$$) {
                        "#include <jpeglib.h>\n",
                        );
     
-    testCompile($cc, $cflags, \@cSourceCode, $successR);
+    testCompile($cflags, \@cSourceCode, $successR);
 }
 
 
 
-sub testCompileJpegMarkerStruct($$$) {
-    my ($cc, $cflags, $successR) = @_;
+sub testCompileJpegMarkerStruct($$) {
+    my ($cflags, $successR) = @_;
 #-----------------------------------------------------------------------------
 #  Do a test compile to see if struct jpeg_marker_struct is defined in 
 #  jpeglib.h.  Assume it is already established that the compiler works
@@ -1019,7 +1198,7 @@ sub testCompileJpegMarkerStruct($$$) {
                        "struct jpeg_marker_struct test;\n",
                        );
 
-    testCompile($cc, $cflags, \@cSourceCode, $successR);
+    testCompile($cflags, \@cSourceCode, $successR);
 }
 
 
@@ -1067,19 +1246,17 @@ sub printOldJpegWarning() {
 
 
 
-sub testJpegHdr($$$) {
+sub testJpegHdr($$) {
 
-    my ($compiler, $needLocal, $jpeghdr_dir) = @_;
+    my ($needLocal, $jpeghdr_dir) = @_;
 
-    my $cc = chooseTestCompiler($compiler);
-
-    if (defined($cc)) {
+    if (defined($testCc)) {
 
         my $generalCflags = testCflags($needLocal);
 
         my $jpegIOpt = $jpeghdr_dir ? "-I$jpeghdr_dir" : "";
 
-        testCompileJpeglibH($cc, "$generalCflags $jpegIOpt", \my $success);
+        testCompileJpeglibH("$generalCflags $jpegIOpt", \my $success);
 
         if (!$success) {
             print("\n");
@@ -1087,7 +1264,7 @@ sub testJpegHdr($$$) {
         } else {
             # We can get to something named jpeglib.h, but maybe it's an old
             # version we can't use.  Check it out.
-            testCompileJpegMarkerStruct($cc, "$generalCflags $jpegIOpt", 
+            testCompileJpegMarkerStruct("$generalCflags $jpegIOpt", 
                                         \my $success);
             if (!$success) {
                 print("\n");
@@ -1099,8 +1276,8 @@ sub testJpegHdr($$$) {
 
 
 
-sub testCompileZlibH($$$) {
-    my ($cc, $cflags, $successR) = @_;
+sub testCompileZlibH($$) {
+    my ($cflags, $successR) = @_;
 #-----------------------------------------------------------------------------
 #  Do a test compile to see if we can see zlib.h.
 #-----------------------------------------------------------------------------
@@ -1108,13 +1285,13 @@ sub testCompileZlibH($$$) {
                        "#include <zlib.h>\n",
                        );
     
-    testCompile($cc, $cflags, \@cSourceCode, $successR);
+    testCompile($cflags, \@cSourceCode, $successR);
 }
 
 
 
-sub testCompilePngH($$$) {
-    my ($cc, $cflags, $successR) = @_;
+sub testCompilePngH($$) {
+    my ($cflags, $successR) = @_;
 #-----------------------------------------------------------------------------
 #  Do a test compile to see if we can see png.h, assuming we can see
 #  png.h, which png.h #includes.
@@ -1123,34 +1300,31 @@ sub testCompilePngH($$$) {
                        "#include <png.h>\n",
                        );
     
-    testCompile($cc, $cflags, \@cSourceCode, $successR);
+    testCompile($cflags, \@cSourceCode, $successR);
 }
 
 
 
-sub testPngHdr($$$$) {
+sub testPngHdr($$$) {
 #-----------------------------------------------------------------------------
 #  Issue a warning if the compiler can't find png.h.
 #-----------------------------------------------------------------------------
-    my ($compiler, $needLocal, $pnghdr_dir, $zhdr_dir) = @_;
+    my ($needLocal, $pnghdr_dir, $zhdr_dir) = @_;
 
-    my $cc = chooseTestCompiler($compiler);
-
-    if (defined($cc)) {
+    if (defined($testCc)) {
 
         my $generalCflags = testCflags($needLocal);
 
         my $zlibIOpt = $zhdr_dir ? "-I$zhdr_dir" : "";
 
-        testCompileZlibH($cc, "$generalCflags $zlibIOpt", \my $success);
+        testCompileZlibH("$generalCflags $zlibIOpt", \my $success);
         if (!$success) {
             print("\n");
             printMissingHdrWarning("Zlib", $zhdr_dir);
         } else {
             my $pngIOpt = $pnghdr_dir ? "-I$pnghdr_dir" : "";
 
-            testCompilePngH($cc, 
-                            "$generalCflags $zlibIOpt $pngIOpt", 
+            testCompilePngH("$generalCflags $zlibIOpt $pngIOpt", 
                             \my $success);
 
             if (!$success) {
@@ -1163,16 +1337,16 @@ sub testPngHdr($$$$) {
 
 
 
-sub testConfiguration($$$$$$$$) {
+sub testConfiguration($$$$$$$) {
 
-    my ($compiler, $needLocal, $jpeglib, $jpeghdr_dir,
+    my ($needLocal, $jpeglib, $jpeghdr_dir,
         $pnglib, $pnghdr_dir, $zlib, $zhdr_dir) = @_;
 
     if (defined($jpeglib)) {
-        testJpegHdr($compiler, $needLocal, $jpeghdr_dir);
+        testJpegHdr($needLocal, $jpeghdr_dir);
     }
     if (defined($pnglib) && defined($zlib)) {
-        testPngHdr($compiler, $needLocal, $pnghdr_dir, $zhdr_dir);
+        testPngHdr($needLocal, $pnghdr_dir, $zhdr_dir);
     }
 
     # TODO: We ought to validate other libraries too.  But it's not
@@ -1240,6 +1414,8 @@ if ($platform eq "NONE") {
 getCompiler($platform, \my $compiler);
 getLinker($platform, $compiler, \my $baseLinker, \my $linkViaCompiler);
 
+chooseTestCompiler($compiler, \$testCc);
+
 my $netpbmlib_runtime_path;
     # Undefined if the default from Makefile.config.in is acceptable.
 
@@ -1286,87 +1462,12 @@ print("\n");
 
 print("\n");
 
-my ($netpbmlibtype, $netpbmlibsuffix, $shlibprefixlist);
-# Undefined means the default from Makefile.config.in is acceptable.
+getLibTypes($platform, $subplatform, $default_target,
+            \my $netpbmlibtype, \my $netpbmlibsuffix, \my $shlibprefixlist,
+            \my $willBuildShared, \my $staticlib_too);
 
-my $willBuildShared;
 
-print("Do you want libnetpbm to be statically linked or shared?\n");
-print("\n");
-
-{
-    my $default = ($default_target eq "merge") ? "static" : "shared";
-
-    my $response = prompt("static or shared", $default);
-
-    if ($response eq "shared") {
-        $willBuildShared = $TRUE;
-        if ($platform eq "WINDOWS") {
-            $netpbmlibtype = "dll";
-            $netpbmlibsuffix = "dll";
-            if ($subplatform eq "cygwin") {
-                $shlibprefixlist = "cyg lib";
-            } 
-        } elsif ($platform eq "DARWIN") {
-            $netpbmlibtype = "dylib";
-            $netpbmlibsuffix = "dylib";
-        } else {
-	    if ($platform eq "IRIX") {
-		$netpbmlibtype = "irixshared";
-	    } else {
-		$netpbmlibtype = "unixshared";
-	    }
-            if ($platform eq "AIX") {
-                $netpbmlibsuffix = "a";
-            } elsif ($platform eq "HP-UX") {
-                $netpbmlibsuffix = "sl";
-            } else {
-                $netpbmlibsuffix = "so";
-            }
-        }
-    } elsif ($response eq "static") {
-        $willBuildShared = $FALSE;
-        $netpbmlibtype = "unixstatic";
-        $netpbmlibsuffix = "a";
-        # targets, but needed for building
-        # libopt 
-    } else {
-        print("'$response' isn't one of the choices.  \n" .
-              "You must choose 'static' or 'shared'.\n");
-        exit 12;
-    }
-}
-print("\n");
-
-my $staticlib_too;
-
-# Note that we can't do both a static and shared library for AIX, because
-# they both have the same name: libnetpbm.a.
-
-if (($netpbmlibtype eq "unixshared" or 
-     $netpbmlibtype eq "irixshared" or 
-     $netpbmlibtype eq "dll") and $netpbmlibsuffix ne "a") {
-    print("Do you want to build static libraries too (for linking to \n");
-    print("programs not in the Netpbm package?\n");
-    print("\n");
-    
-    my $default = "y";
-
-    my $response = prompt("(y)es or (n)o", $default);
-
-    if (uc($response) =~ /^(Y|YES)$/)  {
-        $staticlib_too = "y";
-    } elsif (uc($response) =~ /^(N|NO)$/)  {
-        $staticlib_too = "n";
-    } else {
-        print("'$response' isn't one of the choices.  \n" .
-              "You must choose 'yes' or 'no' (or 'y' or 'n').\n");
-        exit 12;
-    }
-} else {
-    $staticlib_too = "n";
-}
-print("\n");
+getInttypes(\my $inttypesHeaderFile);
 
 #******************************************************************************
 #
@@ -1452,7 +1553,7 @@ validateLibraries($jpeglib, $tifflib, $pnglib, $zlib);
 
 warnJpegTiffDependency($jpeglib, $tifflib);
 
-testConfiguration($compiler, needLocal($platform), 
+testConfiguration(needLocal($platform), 
                   $jpeglib, $jpeghdr_dir,
                   $pnglib, $pnghdr_dir,
                   $zlib, $zhdr_dir,
@@ -1521,7 +1622,7 @@ sub gnuCflags($) {
     return("CFLAGS = " . gnuOptimizeOpt($gccCommandName) . " -ffast-math " .
            " -pedantic " . 
            "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
-           "-Wwrite-strings\n");
+           "-Wwrite-strings -Wmissing-prototypes\n");
 }
 
 my @Makefile_config;
@@ -1584,8 +1685,10 @@ if ($platform eq "GNU") {
     }
     push(@Makefile_config, gnuCflags($compileCommand));
 # The merged programs have a main_XXX subroutine instead of main(),
-# which would cause a warning with -Wmissing-declarations
-    push(@Makefile_config, "CFLAGS_MERGE = -Wno-missing-declarations\n");
+# which would cause a warning with -Wmissing-declarations or 
+# -Wmissing-prototypes.
+    push(@Makefile_config, "CFLAGS_MERGE = " .
+         "-Wno-missing-declarations -Wno-missing-prototypes\n");
     push(@Makefile_config, "LDRELOC = ld --reloc\n");
     push(@Makefile_config, "LINKER_CAN_DO_EXPLICIT_LIBRARY=Y\n");
 } elsif ($platform eq "SOLARIS") {
@@ -1785,6 +1888,10 @@ if (defined($linuxsvgalib)) {
 
 if (defined($netpbm_docurl)) {
     push(@Makefile_config, "NETPBM_DOCURL = $netpbm_docurl\n");
+}
+
+if (defined($inttypesHeaderFile)) {
+    push(@Makefile_config, "INTTYPES_H = $inttypesHeaderFile\n");
 }
 
 

@@ -1,4 +1,4 @@
-/* pampup9.c v1.10
+/* 
  *
  * (c) Robert Tinsley, 2003 (http://www.thepoacher.net/contact)
  *
@@ -16,7 +16,7 @@
  *  + wrote a man-page (actually, html)
  *
  * Changes by Bryan Henderson for inclusion in the Netpbm package (fully
- * exploiting Netpbm library).  March 2003.
+ * exploiting Netpbm library).  Renamed to Pampop9.  March 2003.
  *
  */
 

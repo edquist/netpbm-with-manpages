@@ -118,7 +118,7 @@ int     CalcRLEHuffLength _ANSI_ARGS_((FlatBlock in));
 void    ParseTuneParam(const char * const charPtr);
 int     mse _ANSI_ARGS_((Block blk1, Block blk2));
 void    Mpost_UnQuantZigBlockLaplace _ANSI_ARGS_((FlatBlock in, Block out, int qscale, boolean iblock));
-extern void CalcLambdas();
+extern void CalcLambdas(void);
 
 
 

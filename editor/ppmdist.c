@@ -141,7 +141,7 @@ main(int argc, char *argv[]) {
 
     /*
      * create mapping between the n colors in input, to n evenly spaced
-     * grey-scale intensities.  This is done by overwriting the neatly
+     * grayscale intensities.  This is done by overwriting the neatly
      * formed gray values corresponding to the input-colors, with a new
      * set of evenly spaced gray values.  Since maxval can be changed on
      * a lark, we just use gray levels 0..colors-1, and adjust maxval

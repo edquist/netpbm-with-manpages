@@ -875,6 +875,9 @@ convertRasterInMemory(FILE *         const imageoutFile,
         } else {
             uint32* raster ;
 
+            /* Note that TIFFRGBAImageGet() converts any bits per sample
+               to 8.  Maxval of the raster it returns is always 255.
+            */
             MALLOCARRAY(raster, cols * rows);
             if (raster == NULL) {
                 pm_message("Unable to allocate space for a raster of %u "
@@ -952,7 +955,13 @@ convertIt(TIFF*              const tif,
                 tif, photomet, planarconfig, bps, spp, fillorder,
                 colormap, &status);
         }
-        if (status != CONV_DONE) {
+        if (status == CONV_DONE) {
+            if (bps > 8)
+                pm_message("actual resolution has been reduced to 24 bits "
+                           "per pixel in the conversion.  You can get the "
+                           "full %u bits that are in the TIFF with the "
+                           "-byrow option.", bps);
+        } else {
             if (status != CONV_NOTATTEMPTED)
                 pm_message("In-memory conversion failed; "
                            "using more primitive row-by-row conversion.");
@@ -960,7 +969,7 @@ convertIt(TIFF*              const tif,
             convertRasterByRows(
                 imageoutFile, alphaFile, cols, rows, maxval, format, 
                 tif, photomet, planarconfig, bps, spp, fillorder, colormap);
-        }            
+        }
     }
 }
 

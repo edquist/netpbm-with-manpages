@@ -152,12 +152,6 @@ jpc_fix_t jpc_refnmsedec0[1 << JPC_NMSEDEC_BITS];
 jpc_mqctx_t jpc_mqctxs[JPC_NUMCTXS];
 
 /******************************************************************************\
-*
-\******************************************************************************/
-
-void jpc_initmqctxs();
-
-/******************************************************************************\
 * Code.
 \******************************************************************************/
 
@@ -276,6 +270,11 @@ int JPC_ISTERMINATED(int passno, int firstpassno, int numpasses, int termall,
 /******************************************************************************\
 * Lookup table code.
 \******************************************************************************/
+
+static void jpc_initmqctxs(void)
+{
+	jpc_initctxs(jpc_mqctxs);
+}
 
 void jpc_initluts()
 {
@@ -516,11 +515,6 @@ void jpc_initctxs(jpc_mqctx_t *ctxs)
 		}
 		++ctx;
 	}
-}
-
-void jpc_initmqctxs()
-{
-	jpc_initctxs(jpc_mqctxs);
 }
 
 /* Calculate the real quantity exp2(n), where x is an integer. */

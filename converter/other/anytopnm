@@ -11,6 +11,27 @@
 # documentation.  This software is provided "as is" without express or
 # implied warranty.
 
+
+
+findAwk() {
+# Find the best Awk command to use and set AWK to its name
+#
+# On some systems, 'awk' is a primitive version and 'nawk' has more function
+# and is, for our purposes, backward compatible.  In particular, on these
+# systems, 'awk' does not have gsub().  On other systems, 'awk' has all the
+# functions and 'nawk' does not exist.  On Solaris 8 and 9, we need 'nawk.
+
+  nawk 1>/dev/null 2>/dev/null 1</dev/null
+    
+  if [ $? -eq 127 ]; then
+    AWK=awk
+  else
+    AWK=nawk
+  fi
+}
+
+
+
 putInputIntoTempfile() {
 
     # $1 is the input file specification
@@ -20,13 +41,11 @@ putInputIntoTempfile() {
     if [ "$1" = "-" ] ; then
             cat > "$2"
     else
-        if [ ! -e "$1" ] ; then
-            echo "$progname: '$1' does not exist." 1>&2
-            exit 1
-            fi
-        
+        # We'd like to do a -e here to test the existence of the filesystem
+        # object per se, and thus give a more specific error message.  But
+        # some systems don't have -e.
         if [ ! -f "$1" ] ; then
-            echo "$progname: '$1' is not a file" 1>&2
+            echo "$progname: '$1' does not exist or is not a file" 1>&2
             exit 1
             fi
         
@@ -509,10 +528,12 @@ chmod 700 $tempdir
 
 trap 'rm -rf $tempdir' 0 1 3 15
 
+findAwk;
+
 # Take out all spaces
 # Find the filename extension for last-ditch efforts later
 fileExtension=`echo "$inputFile" | \
-               awk '{gsub(" ","");gsub(".*\\\\.",".");print}'`
+               $AWK '{gsub(" ","");gsub(".*\\\\.",".");print}'`
 
 file="$tempdir/atn.stdin.$$"
 

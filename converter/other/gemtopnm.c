@@ -1,5 +1,5 @@
 /*
- * Convert a GEM .img file to a portable bitmap file.
+ * Convert a GEM .img file to PBM
  *
  * Author: Diomidis D. Spinellis
  * (C) Copyright 1988 Diomidis D. Spinellis.
@@ -212,11 +212,11 @@ main(argc, argv)
             const int b_bit = !bitrow[2][col];
             i = bitrow[3][col];
 
-			/* Deal with weird GEM palette - white/black/grey are
+			/* Deal with weird GEM palette - white/black/gray are
                encoded oddly 
             */
 			if (r_bit == g_bit && g_bit == b_bit) {
-                /* It's black, white, or grey */
+                /* It's black, white, or gray */
 				if (r_bit && i) r = LIGHT;
 				else if (r_bit) r = BLACK;
 				else if (i) r = MAXVAL;

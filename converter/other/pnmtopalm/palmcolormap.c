@@ -152,7 +152,7 @@ static int PalmPalette8bpp[256][3] =
 };
 
 Colormap
-  palmcolor_build_default_8bit_colormap ()
+palmcolor_build_default_8bit_colormap(void)
 {
   unsigned int i;
 

@@ -81,7 +81,10 @@
  * EXTERNAL PROCEDURE prototypes *
  *===============================*/
 
-boolean	ReadParamFile _ANSI_ARGS_((char *fileName, int function));
+boolean
+ReadParamFile(const char * const fileName, 
+              int          const function);
+
 void	GetNthInputFileName _ANSI_ARGS_((char *fileName, int n));
 extern void    JM2JPEG _ANSI_ARGS_((void));
 

@@ -26,36 +26,11 @@
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
 
-/*  
- *  $Header: /n/charlie-brown/project/mm/mpeg/mpeg_dist/mpeg_encode/headers/RCS/mpeg.h,v 1.2 1995/01/19 23:54:58 eyhung Exp $
- *  $Log: mpeg.h,v $
- * Revision 1.2  1995/01/19  23:54:58  eyhung
- * Changed copyrights
- *
- * Revision 1.1  1994/11/12  02:12:51  keving
- * nothing
- *
- * Revision 1.1  1994/10/07  04:24:40  darryl
- * Initial revision
- *
- * Revision 1.4  1993/07/22  22:24:23  keving
- * nothing
- *
- * Revision 1.3  1993/07/09  00:17:23  keving
- * nothing
- *
- * Revision 1.2  1993/06/03  21:08:53  keving
- * nothing
- *
- * Revision 1.1  1993/02/17  23:18:20  dwallach
- * Initial revision
- *
- */
-
-
 /*==============*
  * HEADER FILES *
  *==============*/
+
+#include <time.h>
 
 #include "ansi.h"
 #include "mtypes.h"
@@ -66,11 +41,36 @@
  * EXTERNAL PROCEDURE prototypes *
  *===============================*/
 
-int32 GenMPEGStream _ANSI_ARGS_((int whichGOP, int frameStart, int frameEnd,
-				 int32 qtable[], int32 niqtable[],
-				 int numFrames, FILE *ofp,
-				 char *outputFileName));
-extern void	PrintStartStats _ANSI_ARGS_((int firstFrame, int lastFrame));
+enum frameContext {CONTEXT_WHOLESTREAM, CONTEXT_GOP, CONTEXT_JUSTFRAMES};
+
+void
+GenMPEGStream(enum frameContext const context, 
+              unsigned int      const frameStart, 
+              unsigned int      const frameEnd, 
+              int32                   qtable[], 
+              int32                   niqtable[], 
+              unsigned int      const numFrames,
+              FILE *            const ofp, 
+              const char *      const outputFileName,
+              unsigned int *    const inputFrameBitsP,
+              unsigned int *    const totalBitsP);
+
+void
+PrintStartStats(time_t       const startTime, 
+                unsigned int const firstFrame, 
+                unsigned int const lastFrame);
+
+void
+PrintEndStats(time_t       const endTime,
+              unsigned int const inputFrameBits, 
+              unsigned int const totalBits);
+
+void
+ComputeGOPFrames(int          const whichGOP, 
+                 int *        const firstFrameP, 
+                 int *        const lastFrameP, 
+                 unsigned int const numFrames);
+
 extern void	IncrementTCTime _ANSI_ARGS_((void));
 void SetReferenceFrameType(const char * const type);
 boolean	NonLocalRefFrame _ANSI_ARGS_((int id));

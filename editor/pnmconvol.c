@@ -102,15 +102,14 @@ parseCommandLine(int argc, char ** argv,
     else if ( tempbsum > maxval ) b = maxval; \
     else b = tempbsum;
 
-enum convolveType {GENERAL_CONVOLVE, 
-                   MEAN_CONVOLVE, 
-                   HORIZONTAL_CONVOLVE,
-                   VERTICAL_CONVOLVE};
+struct convolveType {
+    void (*ppmConvolver)(const float ** const rweights,
+                         const float ** const gweights,
+                         const float ** const bweights);
+    void (*pgmConvolver)(const float ** const weights);
+};
 
 static FILE* ifp;
-static float** rweights;
-static float** gweights;
-static float** bweights;
 static int crows, ccols, ccolso2, crowso2;
 static int cols, rows;
 static xelval maxval;
@@ -206,109 +205,13 @@ computeWeights(xel * const *   const cxels,
 
 
 
-static void
-determineConvolveType (xel * const *       const cxels,
-                       enum convolveType * const typeP) {
-/*----------------------------------------------------------------------------
-   Determine which form of convolution is best.  The general form always
-   works, but with some special case convolution matrices, faster forms
-   of convolution are possible.
-
-   We don't check for the case that one of the PPM colors can have 
-   differing types.  We handle only cases where all PPMs are of the same
-   special case.
------------------------------------------------------------------------------*/
-    int horizontal, vertical;
-    int tempcxel, rtempcxel, gtempcxel, btempcxel;
-    int crow, ccol;
-
-    switch (PNM_FORMAT_TYPE(format)) {
-    case PPM_TYPE:
-        horizontal = TRUE;  /* initial assumption */
-        crow = 0;
-        while (horizontal && (crow < crows)) {
-            ccol = 1;
-            rtempcxel = PPM_GETR(cxels[crow][0]);
-            gtempcxel = PPM_GETG(cxels[crow][0]);
-            btempcxel = PPM_GETB(cxels[crow][0]);
-            while (horizontal && (ccol < ccols)) {
-                if ((PPM_GETR(cxels[crow][ccol]) != rtempcxel) ||
-                    (PPM_GETG(cxels[crow][ccol]) != gtempcxel) ||
-                    (PPM_GETB(cxels[crow][ccol]) != btempcxel)) 
-                    horizontal = FALSE;
-                ++ccol;
-            }
-            ++crow;
-        }
-
-        vertical = TRUE;   /* initial assumption */
-        ccol = 0;
-        while (vertical && (ccol < ccols)) {
-            crow = 1;
-            rtempcxel = PPM_GETR(cxels[0][ccol]);
-            gtempcxel = PPM_GETG(cxels[0][ccol]);
-            btempcxel = PPM_GETB(cxels[0][ccol]);
-            while (vertical && (crow < crows)) {
-                if ((PPM_GETR(cxels[crow][ccol]) != rtempcxel) |
-                    (PPM_GETG(cxels[crow][ccol]) != gtempcxel) |
-                    (PPM_GETB(cxels[crow][ccol]) != btempcxel))
-                    vertical = FALSE;
-                ++crow;
-            }
-            ++ccol;
-        }
-        break;
-        
-    default:
-        horizontal = TRUE; /* initial assumption */
-        crow = 0;
-        while (horizontal && (crow < crows)) {
-            ccol = 1;
-            tempcxel = PNM_GET1(cxels[crow][0]);
-            while (horizontal && (ccol < ccols)) {
-                if (PNM_GET1(cxels[crow][ccol]) != tempcxel)
-                    horizontal = FALSE;
-                ++ccol;
-            }
-            ++crow;
-        }
-        
-        vertical = TRUE;  /* initial assumption */
-        ccol = 0;
-        while (vertical && (ccol < ccols)) {
-            crow = 1;
-            tempcxel = PNM_GET1(cxels[0][ccol]);
-            while (vertical && (crow < crows)) {
-                if (PNM_GET1(cxels[crow][ccol]) != tempcxel)
-                    vertical = FALSE;
-                ++crow;
-            }
-            ++ccol;
-        }
-        break;
-    }
-    
-    /* Which type do we have? */
-    if ( horizontal && vertical )
-        *typeP = MEAN_CONVOLVE;
-    else if (horizontal)
-        *typeP = HORIZONTAL_CONVOLVE;
-    else if (vertical)
-        *typeP = VERTICAL_CONVOLVE;
-    else
-        *typeP = GENERAL_CONVOLVE;
-}
-
-
-
-
 /* General PGM Convolution
 **
 ** No useful redundancy in convolution matrix.
 */
 
 static void
-pgm_general_convolve() {
+pgm_general_convolve(const float ** const weights) {
     xel** xelbuf;
     xel* outputrow;
     xelval g;
@@ -348,7 +251,7 @@ pgm_general_convolve() {
         toprow = row + 1;
         temprow = row % crows;
         pnm_readpnmrow(ifp, xelbuf[temprow], cols, maxval, format);
-        if ( PNM_FORMAT_TYPE(format) != newformat )
+        if (PNM_FORMAT_TYPE(format) != newformat)
             pnm_promoteformatrow(xelbuf[temprow], cols, maxval, format, 
                                  maxval, newformat);
 
@@ -375,7 +278,7 @@ pgm_general_convolve() {
                     temprptr = rowptr[crow] + leftcol;
                     for (ccol = 0; ccol < ccols; ++ccol)
                         gsum += PNM_GET1(*(temprptr + ccol))
-                            * gweights[crow][ccol];
+                            * weights[crow][ccol];
                 }
                 tempgsum = gsum + 0.5;
             CHECK_GRAY;
@@ -414,8 +317,8 @@ pgm_general_convolve() {
 
 
 static void
-pgm_mean_convolve() {
-    float const gmeanweight = gweights[0][0];
+pgm_mean_convolve(const float ** const weights) {
+    float const gmeanweight = weights[0][0];
 
     int ccol, col;
     xel** xelbuf;
@@ -594,9 +497,8 @@ pgm_mean_convolve() {
 */
 
 static void
-pgm_horizontal_convolve()
-    {
-    register int ccol, col;
+pgm_horizontal_convolve(const float ** const weights) {
+    int ccol, col;
     xel** xelbuf;
     xel* outputrow;
     xelval g;
@@ -671,7 +573,7 @@ pgm_horizontal_convolve()
         for ( ccol = 0; ccol < ccols; ++ccol )
             growsumptr[crow][leftcol] += 
                 PNM_GET1( *(temprptr + ccol) );
-        gsum += growsumptr[crow][leftcol] * gweights[crow][0];
+        gsum += growsumptr[crow][leftcol] * weights[crow][0];
         }
         tempgsum = gsum + 0.5;
         CHECK_GRAY;
@@ -688,7 +590,7 @@ pgm_horizontal_convolve()
         growsumptr[crow][leftcol] = growsumptr[crow][subcol]
             - PNM_GET1( rowptr[crow][subcol] )
             + PNM_GET1( rowptr[crow][addcol] );
-        gsum += growsumptr[crow][leftcol] * gweights[crow][0];
+        gsum += growsumptr[crow][leftcol] * weights[crow][0];
         }
         tempgsum = gsum + 0.5;
         CHECK_GRAY;
@@ -738,7 +640,7 @@ pgm_horizontal_convolve()
             growsumptr[addrow][leftcol] += 
             PNM_GET1( rowptr[addrow][leftcol + ccol] );
         for ( crow = 0; crow < crows; ++crow )
-            gsum += growsumptr[crow][leftcol] * gweights[crow][0];
+            gsum += growsumptr[crow][leftcol] * weights[crow][0];
         tempgsum = gsum + 0.5;
         CHECK_GRAY;
         PNM_ASSIGN1( outputrow[col], g );
@@ -753,7 +655,7 @@ pgm_horizontal_convolve()
             - PNM_GET1( rowptr[addrow][subcol] )
             + PNM_GET1( rowptr[addrow][addcol] );
         for ( crow = 0; crow < crows; ++crow )
-            gsum += growsumptr[crow][leftcol] * gweights[crow][0];
+            gsum += growsumptr[crow][leftcol] * weights[crow][0];
         tempgsum = gsum + 0.5;
         CHECK_GRAY;
         PNM_ASSIGN1( outputrow[col], g );
@@ -778,9 +680,8 @@ pgm_horizontal_convolve()
 
 
 static void
-pgm_vertical_convolve()
-    {
-    register int ccol, col;
+pgm_vertical_convolve(const float ** const weights) {
+    int ccol, col;
     xel** xelbuf;
     xel* outputrow;
     xelval g;
@@ -862,7 +763,7 @@ pgm_vertical_convolve()
             PNM_GET1( *(temprptr + ccol) );
         }
         for ( ccol = 0; ccol < ccols; ++ccol)
-        gsum += gcolumnsum[leftcol + ccol] * gweights[0][ccol];
+        gsum += gcolumnsum[leftcol + ccol] * weights[0][ccol];
         tempgsum = gsum + 0.5;
         CHECK_GRAY;
         PNM_ASSIGN1( outputrow[col], g );
@@ -875,7 +776,7 @@ pgm_vertical_convolve()
         for ( crow = 0; crow < crows; ++crow )
         gcolumnsum[addcol] += PNM_GET1( rowptr[crow][addcol] );
         for ( ccol = 0; ccol < ccols; ++ccol )
-        gsum += gcolumnsum[leftcol + ccol] * gweights[0][ccol];
+        gsum += gcolumnsum[leftcol + ccol] * weights[0][ccol];
         tempgsum = gsum + 0.5;
         CHECK_GRAY;
         PNM_ASSIGN1( outputrow[col], g );
@@ -921,7 +822,7 @@ pgm_vertical_convolve()
             gcolumnsum[tempcol] = gcolumnsum[tempcol] 
             - PNM_GET1( rowptr[subrow][ccol] )
             + PNM_GET1( rowptr[addrow][ccol] );
-            gsum = gsum + gcolumnsum[tempcol] * gweights[0][ccol];
+            gsum = gsum + gcolumnsum[tempcol] * weights[0][ccol];
             }
         tempgsum = gsum + 0.5;
         CHECK_GRAY;
@@ -936,7 +837,7 @@ pgm_vertical_convolve()
             - PNM_GET1( rowptr[subrow][addcol] )
             + PNM_GET1( rowptr[addrow][addcol] );
         for ( ccol = 0; ccol < ccols; ++ccol )
-            gsum += gcolumnsum[leftcol + ccol] * gweights[0][ccol];
+            gsum += gcolumnsum[leftcol + ccol] * weights[0][ccol];
         tempgsum = gsum + 0.5;
         CHECK_GRAY;
         PNM_ASSIGN1( outputrow[col], g );
@@ -962,9 +863,10 @@ pgm_vertical_convolve()
 */
 
 static void
-ppm_general_convolve()
-    {
-    register int ccol, col;
+ppm_general_convolve(const float ** const rweights,
+                     const float ** const gweights,
+                     const float ** const bweights) {
+    int ccol, col;
     xel** xelbuf;
     xel* outputrow;
     xelval r, g, b;
@@ -1068,7 +970,9 @@ ppm_general_convolve()
 */
 
 static void
-ppm_mean_convolve() {
+ppm_mean_convolve(const float ** const rweights,
+                  const float ** const gweights,
+                  const float ** const bweights) {
     /* All weights of a single color are the same so just grab any one
        of them.  
     */
@@ -1309,9 +1213,10 @@ ppm_mean_convolve() {
 **/
 
 static void
-ppm_horizontal_convolve()
-    {
-    register int ccol, col;
+ppm_horizontal_convolve(const float ** const rweights,
+                        const float ** const gweights,
+                        const float ** const bweights) {
+    int ccol, col;
     xel** xelbuf;
     xel* outputrow;
     xelval r, g, b;
@@ -1569,7 +1474,9 @@ ppm_horizontal_convolve()
 */
 
 static void
-ppm_vertical_convolve() {
+ppm_vertical_convolve(const float ** const rweights,
+                      const float ** const gweights,
+                      const float ** const bweights) {
     int ccol, col;
     xel** xelbuf;
     xel* outputrow;
@@ -1796,58 +1703,120 @@ ppm_vertical_convolve() {
 
 
 static void
-convolveIt(int               const format,
-           enum convolveType const convolve_type,
-           float**           const rweightsArg,
-           float**           const gweightsArg,
-           float**           const bweightsArg) {
+determineConvolveType(xel * const *         const cxels,
+                      struct convolveType * const typeP) {
+/*----------------------------------------------------------------------------
+   Determine which form of convolution is best.  The general form always
+   works, but with some special case convolution matrices, faster forms
+   of convolution are possible.
 
-    /* Ugly global variables we need to get rid of some day */
-    rweights = rweightsArg;
-    gweights = bweightsArg;
-    bweights = gweightsArg;
-    
+   We don't check for the case that one of the PPM colors can have 
+   differing types.  We handle only cases where all PPMs are of the same
+   special case.
+-----------------------------------------------------------------------------*/
+    int horizontal, vertical;
+    int tempcxel, rtempcxel, gtempcxel, btempcxel;
+    int crow, ccol;
+
     switch (PNM_FORMAT_TYPE(format)) {
     case PPM_TYPE:
-        switch (convolve_type) {
-        case MEAN_CONVOLVE:
-            ppm_mean_convolve();
-            break;
-
-        case HORIZONTAL_CONVOLVE:
-            ppm_horizontal_convolve();
-            break;
-            
-        case VERTICAL_CONVOLVE:
-            ppm_vertical_convolve();
-            break;
-            
-        case GENERAL_CONVOLVE:
-            ppm_general_convolve();
-            break;  
+        horizontal = TRUE;  /* initial assumption */
+        crow = 0;
+        while (horizontal && (crow < crows)) {
+            ccol = 1;
+            rtempcxel = PPM_GETR(cxels[crow][0]);
+            gtempcxel = PPM_GETG(cxels[crow][0]);
+            btempcxel = PPM_GETB(cxels[crow][0]);
+            while (horizontal && (ccol < ccols)) {
+                if ((PPM_GETR(cxels[crow][ccol]) != rtempcxel) ||
+                    (PPM_GETG(cxels[crow][ccol]) != gtempcxel) ||
+                    (PPM_GETB(cxels[crow][ccol]) != btempcxel)) 
+                    horizontal = FALSE;
+                ++ccol;
+            }
+            ++crow;
         }
+
+        vertical = TRUE;   /* initial assumption */
+        ccol = 0;
+        while (vertical && (ccol < ccols)) {
+            crow = 1;
+            rtempcxel = PPM_GETR(cxels[0][ccol]);
+            gtempcxel = PPM_GETG(cxels[0][ccol]);
+            btempcxel = PPM_GETB(cxels[0][ccol]);
+            while (vertical && (crow < crows)) {
+                if ((PPM_GETR(cxels[crow][ccol]) != rtempcxel) |
+                    (PPM_GETG(cxels[crow][ccol]) != gtempcxel) |
+                    (PPM_GETB(cxels[crow][ccol]) != btempcxel))
+                    vertical = FALSE;
+                ++crow;
+            }
+            ++ccol;
+        }
+        break;
+        
+    default:
+        horizontal = TRUE; /* initial assumption */
+        crow = 0;
+        while (horizontal && (crow < crows)) {
+            ccol = 1;
+            tempcxel = PNM_GET1(cxels[crow][0]);
+            while (horizontal && (ccol < ccols)) {
+                if (PNM_GET1(cxels[crow][ccol]) != tempcxel)
+                    horizontal = FALSE;
+                ++ccol;
+            }
+            ++crow;
+        }
+        
+        vertical = TRUE;  /* initial assumption */
+        ccol = 0;
+        while (vertical && (ccol < ccols)) {
+            crow = 1;
+            tempcxel = PNM_GET1(cxels[0][ccol]);
+            while (vertical && (crow < crows)) {
+                if (PNM_GET1(cxels[crow][ccol]) != tempcxel)
+                    vertical = FALSE;
+                ++crow;
+            }
+            ++ccol;
+        }
+        break;
+    }
+    
+    /* Which type do we have? */
+    if (horizontal && vertical) {
+        typeP->ppmConvolver = ppm_mean_convolve;
+        typeP->pgmConvolver = pgm_mean_convolve;
+    } else if (horizontal) {
+        typeP->ppmConvolver = ppm_horizontal_convolve;
+        typeP->pgmConvolver = pgm_horizontal_convolve;
+    } else if (vertical) {
+        typeP->ppmConvolver = ppm_vertical_convolve;
+        typeP->pgmConvolver = pgm_vertical_convolve;
+    } else {
+        typeP->ppmConvolver = ppm_general_convolve;
+        typeP->pgmConvolver = pgm_general_convolve;
+    }
+}
+
+
+
+static void
+convolveIt(int                 const format,
+           struct convolveType const convolveType,
+           const float**       const rweights,
+           const float**       const gweights,
+           const float**       const bweights) {
+
+    switch (PNM_FORMAT_TYPE(format)) {
+    case PPM_TYPE:
+        convolveType.ppmConvolver(rweights, gweights, bweights);
         break;
 
     default:
-        switch (convolve_type) {
-        case MEAN_CONVOLVE:
-            pgm_mean_convolve();
-            break;
-
-        case HORIZONTAL_CONVOLVE:
-            pgm_horizontal_convolve();
-            break;
-
-        case VERTICAL_CONVOLVE:
-            pgm_vertical_convolve();
-            break;
-            
-        case GENERAL_CONVOLVE:
-            pgm_general_convolve();
-            break;  
-        }
-        break;
-    } /* PNM_TYPE */
+        convolveType.pgmConvolver(gweights);
+    }
 }
 
 
@@ -1860,10 +1829,10 @@ main(int argc, char * argv[]) {
     xel** cxels;
     int cformat;
     xelval cmaxval;
-    enum convolveType convolveType;
-    float** rweights;
-    float** gweights;
-    float** bweights;
+    struct convolveType convolveType;
+    float ** rweights;
+    float ** gweights;
+    float ** bweights;
 
     pnm_init(&argc, argv);
 
@@ -1912,7 +1881,10 @@ main(int argc, char * argv[]) {
 
     determineConvolveType(cxels, &convolveType);
 
-    convolveIt(format, convolveType, rweights, gweights, bweights);
+    convolveIt(format, convolveType, 
+               (const float **)rweights, 
+               (const float **)gweights, 
+               (const float **)bweights);
 
     pm_close(stdout);
     pm_close(ifp);

@@ -1,12 +1,12 @@
 /*===========================================================================*
- * combine.c								     *
- *									     *
- *	Procedures to combine frames or GOPS into an MPEG sequence	     *
- *									     *
- * EXPORTED PROCEDURES:							     *
- *	GOPStoMPEG							     *
- *	FramesToMPEG							     *
- *									     *
+ * combine.c
+ *
+ *  Procedures to combine frames or GOPS into an MPEG sequence
+ *
+ * EXPORTED PROCEDURES:
+ *  GOPStoMPEG
+ *  FramesToMPEG
+ *
  *===========================================================================*/
 
 /*
@@ -29,40 +29,6 @@
  * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
-
-/*  
- *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/RCS/combine.c,v 1.9 1995/08/07 21:42:38 smoot Exp $
- *  $Log: combine.c,v $
- *  Revision 1.9  1995/08/07 21:42:38  smoot
- *  Sleeps when files do not exist.
- *  renamed index to idx
- *
- *  Revision 1.8  1995/06/21 22:20:45  smoot
- *  added a sleep for NFS to complete file writes
- *
- * Revision 1.7  1995/06/08  20:23:19  smoot
- * added "b"'s to fopen so PCs are happy
- *
- * Revision 1.6  1995/01/19  23:07:22  eyhung
- * Changed copyrights
- *
- * Revision 1.5  1995/01/16  07:53:55  eyhung
- * Added realQuiet
- *
- * Revision 1.4  1994/11/12  02:11:46  keving
- * nothing
- *
- * Revision 1.3  1994/03/15  00:27:11  keving
- * nothing
- *
- * Revision 1.2  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.1  1993/07/22  22:23:43  keving
- * nothing
- *
- */
-
 
 /*==============*
  * HEADER FILES *
@@ -89,7 +55,7 @@
  */
 
 
-static int	currentGOP;
+static int  currentGOP;
 
 #define READ_ATTEMPTS 5 /* number of times (seconds) to retry an input file */
 
@@ -97,15 +63,15 @@ static int	currentGOP;
  * GLOBAL VARIABLES *
  *==================*/
 extern int  yuvWidth, yuvHeight;
-char	currentGOPPath[MAXPATHLEN];
-char	currentFramePath[MAXPATHLEN];
+char    currentGOPPath[MAXPATHLEN];
+char    currentFramePath[MAXPATHLEN];
 
 
 /*===============================*
  * INTERNAL PROCEDURE prototypes *
  *===============================*/
 
-static void	AppendFile _ANSI_ARGS_((FILE *outputFile, FILE *inputFile));
+static void AppendFile _ANSI_ARGS_((FILE *outputFile, FILE *inputFile));
 
 
 /*=====================*
@@ -116,9 +82,9 @@ static void	AppendFile _ANSI_ARGS_((FILE *outputFile, FILE *inputFile));
  *
  * GOPStoMPEG
  *
- *	convert some number of GOP files into a single MPEG sequence file
+ *  convert some number of GOP files into a single MPEG sequence file
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -142,61 +108,61 @@ GOPStoMPEG(numGOPS, outputFileName, outputFilePtr)
       Fsize_Reset();
       Fsize_Note(0, yuvWidth, yuvHeight);
       if (Fsize_x == 0 || Fsize_y == 0) {
-	Fsize_Note(0, x, y);
+    Fsize_Note(0, x, y);
       }}
     
     bb = Bitio_New(outputFilePtr);
 
     Mhead_GenSequenceHeader(bb, Fsize_x, Fsize_y, /* pratio */ aspectRatio,
-	       /* pict_rate */ frameRate, /* bit_rate */ -1,
-	       /* buf_size */ -1, /*c_param_flag */ 1,
-	       /* iq_matrix */ customQtable, /* niq_matrix */ customNIQtable,
-	       /* ext_data */ NULL, /* ext_data_size */ 0,
-	       /* user_data */ NULL, /* user_data_size */ 0);
+           /* pict_rate */ frameRate, /* bit_rate */ -1,
+           /* buf_size */ -1, /*c_param_flag */ 1,
+           /* iq_matrix */ customQtable, /* niq_matrix */ customNIQtable,
+           /* ext_data */ NULL, /* ext_data_size */ 0,
+           /* user_data */ NULL, /* user_data_size */ 0);
 
     /* it's byte-padded, so we can dump it now */
     Bitio_Flush(bb);
 
     if ( numGOPS > 0 ) {
-	for ( ind = 0; ind < numGOPS; ind++ ) {
-	    GetNthInputFileName(inputFileName, ind);
-	    sprintf(fileName, "%s/%s", currentGOPPath, inputFileName);
+    for ( ind = 0; ind < numGOPS; ind++ ) {
+        GetNthInputFileName(inputFileName, ind);
+        sprintf(fileName, "%s/%s", currentGOPPath, inputFileName);
 
-	    for (q = 0;   q < READ_ATTEMPTS;  ++q ) {
-	      if ( (inputFile = fopen(fileName, "rb")) != NULL ) break;
-	      fprintf(stderr, "ERROR:  Couldn't read (GOPStoMPEG):  %s retry %d\n", 
-		      fileName, q);
-	      fflush(stderr);
-	      sleep(1);
-	    }
-	    if (q == READ_ATTEMPTS) {
-	      fprintf(stderr, "Giving up (%d attepmts).\n", READ_ATTEMPTS);
-	      exit(1);
-	    }
-	    
-	    if (! realQuiet) {
-	    	fprintf(stdout, "appending file:  %s\n", fileName);
-	    }
+        for (q = 0;   q < READ_ATTEMPTS;  ++q ) {
+          if ( (inputFile = fopen(fileName, "rb")) != NULL ) break;
+          fprintf(stderr, "ERROR:  Couldn't read (GOPStoMPEG):  %s retry %d\n", 
+              fileName, q);
+          fflush(stderr);
+          sleep(1);
+        }
+        if (q == READ_ATTEMPTS) {
+          fprintf(stderr, "Giving up (%d attepmts).\n", READ_ATTEMPTS);
+          exit(1);
+        }
+        
+        if (! realQuiet) {
+            fprintf(stdout, "appending file:  %s\n", fileName);
+        }
 
-	    AppendFile(outputFilePtr, inputFile);
-	}
+        AppendFile(outputFilePtr, inputFile);
+    }
     } else {
-	ind = 0;
-	while ( TRUE ) {
-	    sprintf(fileName, "%s.gop.%d", outputFileName, ind);
+    ind = 0;
+    while ( TRUE ) {
+        sprintf(fileName, "%s.gop.%d", outputFileName, ind);
 
-	    if ( (inputFile = fopen(fileName, "rb")) == NULL ) {
-		break;
-	    }
+        if ( (inputFile = fopen(fileName, "rb")) == NULL ) {
+        break;
+        }
 
-	    if (! realQuiet) {
-	    	fprintf(stdout, "appending file:  %s\n", fileName);
-	    }
+        if (! realQuiet) {
+            fprintf(stdout, "appending file:  %s\n", fileName);
+        }
 
-	    AppendFile(outputFilePtr, inputFile);
+        AppendFile(outputFilePtr, inputFile);
 
-	    ind++;
-	}
+        ind++;
+    }
     }
 
     bb = Bitio_New(outputFilePtr);
@@ -214,51 +180,51 @@ GOPStoMPEG(numGOPS, outputFileName, outputFilePtr)
  *
  * FramestoMPEG
  *
- *	convert some number of frame files into a single MPEG sequence file
+ *  convert some number of frame files into a single MPEG sequence file
  *
- *	if parallel == TRUE, then when appending a file, blocks until that
- *	file is actually ready
+ *  if parallel == TRUE, then when appending a file, blocks until that
+ *  file is actually ready
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
  *===========================================================================*/
 void
-FramesToMPEG(numFrames, outputFileName, outputFile, parallel)
-    int numFrames;
-    char *outputFileName;
-    FILE *outputFile;
-    boolean parallel;
-{
+FramesToMPEG(int          const numFrames, 
+             const char * const outputFileName, 
+             FILE *       const outputFile, 
+             boolean      const parallel) {
+
     register int ind;
     BitBucket *bb;
     char    fileName[1024];
     char    inputFileName[1024];
     FILE *inputFile;
-    int	pastRefNum = -1;
-    int	futureRefNum = -1;
+    int pastRefNum = -1;
+    int futureRefNum = -1;
     int q;
 
-    tc_hrs = 0;	tc_min = 0; tc_sec = 0; tc_pict = 0; tc_extra = 0;
+    tc_hrs = 0; tc_min = 0; tc_sec = 0; tc_pict = 0; tc_extra = 0;
 
     {
-      /* Why is this reset called? */
-      int x=Fsize_x, y=Fsize_y;
-      Fsize_Reset();
-      Fsize_Note(0, yuvWidth, yuvHeight);
-      if (Fsize_x == 0 || Fsize_y == 0) {
-	Fsize_Note(0, x, y);
-      }}
+        /* Why is this reset called? */
+        int x=Fsize_x, y=Fsize_y;
+        Fsize_Reset();
+        Fsize_Note(0, yuvWidth, yuvHeight);
+        if (Fsize_x == 0 || Fsize_y == 0) {
+            Fsize_Note(0, x, y);
+        }
+    }
     SetBlocksPerSlice();
 
     bb = Bitio_New(outputFile);
     Mhead_GenSequenceHeader(bb, Fsize_x, Fsize_y, /* pratio */ aspectRatio,
-	       /* pict_rate */ frameRate, /* bit_rate */ -1,
-	       /* buf_size */ -1, /*c_param_flag */ 1,
-	       /* iq_matrix */ qtable, /* niq_matrix */ niqtable,
-	       /* ext_data */ NULL, /* ext_data_size */ 0,
-	       /* user_data */ NULL, /* user_data_size */ 0);
+                            /* pict_rate */ frameRate, /* bit_rate */ -1,
+                            /* buf_size */ -1, /*c_param_flag */ 1,
+                            /* iq_matrix */ qtable, /* niq_matrix */ niqtable,
+                            /* ext_data */ NULL, /* ext_data_size */ 0,
+                            /* user_data */ NULL, /* user_data_size */ 0);
     /* it's byte-padded, so we can dump it now */
     Bitio_Flush(bb);
 
@@ -269,197 +235,206 @@ FramesToMPEG(numFrames, outputFileName, outputFile, parallel)
     totalFramesSent = 0;
 
     if ( numFrames > 0 ) {
-	for ( ind = 0; ind < numFrames; ind++ ) {
-	    if ( FRAME_TYPE(ind) == 'b' ) {
-		continue;
-	    }
+        for ( ind = 0; ind < numFrames; ind++ ) {
+            if ( FRAME_TYPE(ind) == 'b' ) {
+                continue;
+            }
 
-	    pastRefNum = futureRefNum;
-	    futureRefNum = ind;
+            pastRefNum = futureRefNum;
+            futureRefNum = ind;
 
-	    if ( (FRAME_TYPE(ind) == 'i') && (currentGOP >= gopSize) ) {
-		int closed;
+            if ( (FRAME_TYPE(ind) == 'i') && (currentGOP >= gopSize) ) {
+                int closed;
 
-		/* first, check to see if closed GOP */
-		if ( totalFramesSent == ind ) {
-		    closed = 1;
-		} else {
-		    closed = 0;
-		}
+                /* first, check to see if closed GOP */
+                if ( totalFramesSent == ind ) {
+                    closed = 1;
+                } else {
+                    closed = 0;
+                }
 
-		if (! realQuiet) {
-			fprintf(stdout, "Creating new GOP (closed = %d) after %d frames\n",
-				closed, currentGOP);
-		}
+                if (! realQuiet) {
+                    fprintf(stdout, "Creating new GOP (closed = %d) "
+                            "after %d frames\n",
+                            closed, currentGOP);
+                }
 
-		/* new GOP */
-		bb = Bitio_New(outputFile);
-		Mhead_GenGOPHeader(bb, /* drop_frame_flag */ 0,
-			   tc_hrs, tc_min, tc_sec, tc_pict,
-			   closed, /* broken_link */ 0,
-			   /* ext_data */ NULL, /* ext_data_size */ 0,
-			   /* user_data */ NULL, /* user_data_size */ 0);
-		Bitio_Flush(bb);
-		SetGOPStartTime(ind);
-		
-		currentGOP -= gopSize;
-	    }
+                /* new GOP */
+                bb = Bitio_New(outputFile);
+                Mhead_GenGOPHeader(bb, /* drop_frame_flag */ 0,
+                                   tc_hrs, tc_min, tc_sec, tc_pict,
+                                   closed, /* broken_link */ 0,
+                                   /* ext_data */ NULL, /* ext_data_size */ 0,
+                                   /* user_data */ NULL, 
+                                   /* user_data_size */ 0);
+                Bitio_Flush(bb);
+                SetGOPStartTime(ind);
+        
+                currentGOP -= gopSize;
+            }
 
-	    if ( parallel ) {
-		WaitForOutputFile(ind);
-		sprintf(fileName, "%s.frame.%d", outputFileName, ind);
-	    } else {
-		GetNthInputFileName(inputFileName, ind);
-		sprintf(fileName, "%s/%s", currentFramePath, inputFileName);
-	    }
+            if ( parallel ) {
+                WaitForOutputFile(ind);
+                sprintf(fileName, "%s.frame.%d", outputFileName, ind);
+            } else {
+                GetNthInputFileName(inputFileName, ind);
+                sprintf(fileName, "%s/%s", currentFramePath, inputFileName);
+            }
 
-	    for (q = 0;   q < READ_ATTEMPTS;  ++q ) {
-	      if ( (inputFile = fopen(fileName, "rb")) != NULL ) break;
-	      fprintf(stderr, "ERROR:  Couldn't read 2:  %s retry %d\n", fileName, q);
-	      fflush(stderr);
-	      sleep(1);
-	    }
-	    if (q == READ_ATTEMPTS) {
-	      fprintf(stderr, "Giving up (%d attepmts).\n", READ_ATTEMPTS);
-	      exit(1);
-	    }
-	    
-	    AppendFile(outputFile, inputFile);
-	    if ( parallel ) {
-		remove(fileName);
-	    }
+            for (q = 0;   q < READ_ATTEMPTS;  ++q ) {
+                if ( (inputFile = fopen(fileName, "rb")) != NULL ) break;
+                fprintf(stderr, "ERROR  Couldn't read 2:  %s retry %d\n",
+                        fileName, q);
+                fflush(stderr);
+                sleep(1);
+            }
+            if (q == READ_ATTEMPTS) {
+                fprintf(stderr, "Giving up (%d attepmts).\n", READ_ATTEMPTS);
+                exit(1);
+            }
+        
+            AppendFile(outputFile, inputFile);
+            if ( parallel ) {
+                remove(fileName);
+            }
 
-	    currentGOP++;
-	    IncrementTCTime();
+            currentGOP++;
+            IncrementTCTime();
 
-	    /* now, output the B-frames */
-	    if ( pastRefNum != -1 ) {
-		register int bNum;
+            /* now, output the B-frames */
+            if ( pastRefNum != -1 ) {
+                register int bNum;
 
-		for ( bNum = pastRefNum+1; bNum < futureRefNum; bNum++ ) {
-		    if ( parallel ) {
-			WaitForOutputFile(bNum);
-			sprintf(fileName, "%s.frame.%d", outputFileName, bNum);
-		    } else {
-			GetNthInputFileName(inputFileName, bNum);
-			sprintf(fileName, "%s/%s", currentFramePath, inputFileName);
-		    }
+                for ( bNum = pastRefNum+1; bNum < futureRefNum; bNum++ ) {
+                    if ( parallel ) {
+                        WaitForOutputFile(bNum);
+                        sprintf(fileName, "%s.frame.%d", outputFileName, bNum);
+                    } else {
+                        GetNthInputFileName(inputFileName, bNum);
+                        sprintf(fileName, "%s/%s", 
+                                currentFramePath, inputFileName);
+                    }
 
 
-		    for (q = 0;   q < READ_ATTEMPTS;  ++q ) {
-		      if ( (inputFile = fopen(fileName, "rb")) != NULL ) break;
-		      fprintf(stderr, "ERROR:  Couldn't read (bNum=%d):  %s retry %d\n", 
-			      bNum, fileName, q);
-		      fflush(stderr);
-		      sleep(1);
-		    }
-		    if (q == READ_ATTEMPTS) {
-		      fprintf(stderr, "Giving up (%d attepmts).\n", READ_ATTEMPTS);
-		      exit(1);
-		    }
-		    
-		    AppendFile(outputFile, inputFile);
-		    if ( parallel ) {
-			remove(fileName);
-		    }
-			
-		    currentGOP++;
-		    IncrementTCTime();
-		}
-	    }
-	}
+                    for (q = 0;   q < READ_ATTEMPTS;  ++q ) {
+                        if ( (inputFile = fopen(fileName, "rb")) != NULL ) 
+                            break;
+                        fprintf(stderr, "ERROR  Couldn't read (bNum=%d):  "
+                                "%s retry %d\n", 
+                                bNum, fileName, q);
+                        fflush(stderr);
+                        sleep(1);
+                    }
+                    if (q == READ_ATTEMPTS)
+                        pm_error("Giving up (%d attepmts).", READ_ATTEMPTS);
+            
+                    AppendFile(outputFile, inputFile);
+                    if ( parallel ) {
+                        remove(fileName);
+                    }
+            
+                    currentGOP++;
+                    IncrementTCTime();
+                }
+            }
+        }
     } else {
-	if ( parallel ) {
-	    fprintf(stderr, "ERROR:  PARALLEL COMBINE WITH 0 FRAMES\n");
-	    fprintf(stderr, "(please send bug report!)\n");
-	    exit(1);
-	}
+        if ( parallel ) {
+            fprintf(stderr, "ERROR:  PARALLEL COMBINE WITH 0 FRAMES\n");
+            fprintf(stderr, "(please send bug report!)\n");
+            exit(1);
+        }
 
-	ind = 0;
-	while ( TRUE ) {
-	    if ( FRAME_TYPE(ind) == 'b' ) {
-		ind++;
-		continue;
-	    }
+        ind = 0;
+        while ( TRUE ) {
+            if ( FRAME_TYPE(ind) == 'b' ) {
+                ind++;
+                continue;
+            }
 
-	    if ( (FRAME_TYPE(ind) == 'i') && (currentGOP >= gopSize) ) {
-		int closed;
+            if ( (FRAME_TYPE(ind) == 'i') && (currentGOP >= gopSize) ) {
+                int closed;
 
-		/* first, check to see if closed GOP */
-		if ( totalFramesSent == ind ) {
-		    closed = 1;
-		} else {
-		    closed = 0;
-		}
+                /* first, check to see if closed GOP */
+                if ( totalFramesSent == ind ) {
+                    closed = 1;
+                } else {
+                    closed = 0;
+                }
 
-		if (! realQuiet) {
-		fprintf(stdout, "Creating new GOP (closed = %d) before frame %d\n",
-			closed, ind);
-		}
+                if (! realQuiet) {
+                    fprintf(stdout, "Creating new GOP (closed = %d) "
+                            "before frame %d\n",
+                            closed, ind);
+                }
 
-		/* new GOP */
-		bb = Bitio_New(outputFile);
-		Mhead_GenGOPHeader(bb, /* drop_frame_flag */ 0,
-			   tc_hrs, tc_min, tc_sec, tc_pict,
-			   closed, /* broken_link */ 0,
-			   /* ext_data */ NULL, /* ext_data_size */ 0,
-			   /* user_data */ NULL, /* user_data_size */ 0);
-		Bitio_Flush(bb);
-		SetGOPStartTime(ind);
+                /* new GOP */
+                bb = Bitio_New(outputFile);
+                Mhead_GenGOPHeader(bb, /* drop_frame_flag */ 0,
+                                   tc_hrs, tc_min, tc_sec, tc_pict,
+                                   closed, /* broken_link */ 0,
+                                   /* ext_data */ NULL, /* ext_data_size */ 0,
+                                   /* user_data */ NULL, 
+                                   /* user_data_size */ 0);
+                Bitio_Flush(bb);
+                SetGOPStartTime(ind);
 
-		currentGOP -= gopSize;
-	    }
+                currentGOP -= gopSize;
+            }
 
-	    sprintf(fileName, "%s.frame.%d", outputFileName, ind);
+            sprintf(fileName, "%s.frame.%d", outputFileName, ind);
 
-	    if ( (inputFile = fopen(fileName, "rb")) == NULL ) {
-		break;
-	    }
+            if ( (inputFile = fopen(fileName, "rb")) == NULL ) {
+                break;
+            }
 
-	    AppendFile(outputFile, inputFile);
-	    if ( parallel ) {
-		remove(fileName);
-	    }
+            AppendFile(outputFile, inputFile);
+            if ( parallel ) {
+                remove(fileName);
+            }
 
-	    currentGOP++;
-	    IncrementTCTime();
+            currentGOP++;
+            IncrementTCTime();
 
-	    /* now, output the B-frames */
-	    if ( pastRefNum != -1 ) {
-		register int bNum;
+            /* now, output the B-frames */
+            if ( pastRefNum != -1 ) {
+                register int bNum;
 
-		for ( bNum = pastRefNum+1; bNum < futureRefNum; bNum++ ) {
-		    sprintf(fileName, "%s.frame.%d", outputFileName, bNum);
+                for ( bNum = pastRefNum+1; bNum < futureRefNum; bNum++ ) {
+                    sprintf(fileName, "%s.frame.%d", outputFileName, bNum);
 
-		    for (q = 0;   q < READ_ATTEMPTS;  ++q ) {
-		      if ( (inputFile = fopen(fileName, "rb")) != NULL ) break;
-		      fprintf(stderr, "ERROR:  Couldn't read (FramestoMPEG):  %s retry %d\n", 
-			      fileName, q);
-		      fflush(stderr);
-		      sleep(1);
-		    }
-		    if (q == READ_ATTEMPTS) {
-		      fprintf(stderr, "Giving up (%d attepmts).\n", READ_ATTEMPTS);
-		      exit(1);
-		    }
+                    for (q = 0;   q < READ_ATTEMPTS;  ++q ) {
+                        if ( (inputFile = fopen(fileName, "rb")) != NULL ) 
+                            break;
+                        fprintf(stderr, 
+                                "ERROR:  Couldn't read (FramestoMPEG):  "
+                                "%s retry %d\n", 
+                                fileName, q);
+                        fflush(stderr);
+                        sleep(1);
+                    }
+                    if (q == READ_ATTEMPTS) {
+                        pm_error("Giving up (%d attepmts).", READ_ATTEMPTS);
+                        exit(1);
+                    }
 
-		    AppendFile(outputFile, inputFile);
-		    if ( parallel ) {
-			remove(fileName);
-		    }
+                    AppendFile(outputFile, inputFile);
+                    if ( parallel ) {
+                        remove(fileName);
+                    }
 
-		    currentGOP++;
-		    IncrementTCTime();
-		}
-	    }
+                    currentGOP++;
+                    IncrementTCTime();
+                }
+            }
 
-	    ind++;
-	}
+            ind++;
+        }
     }
 
     if (! realQuiet) {
-	fprintf(stdout, "Wrote %d frames\n", totalFramesSent);
-	fflush(stdout);
+        fprintf(stdout, "Wrote %d frames\n", totalFramesSent);
+        fflush(stdout);
     }
 
     bb = Bitio_New(outputFile);
@@ -481,9 +456,9 @@ FramesToMPEG(numFrames, outputFileName, outputFile, parallel)
  *
  * AppendFile
  *
- *	appends the output file with the contents of the given input file
+ *  appends the output file with the contents of the given input file
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -494,14 +469,14 @@ AppendFile(outputFile, inputFile)
     FILE *inputFile;
 {
     uint8   data[9999];
-    int	    readItems;
+    int     readItems;
 
     readItems = 9999;
     while ( readItems == 9999 ) {
-	readItems = fread(data, sizeof(uint8), 9999, inputFile);
-	if ( readItems > 0 ) {
-	    fwrite(data, sizeof(uint8), readItems, outputFile);
-	}
+    readItems = fread(data, sizeof(uint8), 9999, inputFile);
+    if ( readItems > 0 ) {
+        fwrite(data, sizeof(uint8), readItems, outputFile);
+    }
     }
 
     fclose(inputFile);

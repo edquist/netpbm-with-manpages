@@ -91,7 +91,7 @@ main(int argc, char *argv[]) {
     outrow = pnm_allocpamrow(&outpam);
     prevrow = pnm_allocpamrow(&inpam);
 
-    pnm_setpamrow(inpam, prevrow, 0);
+    pnm_setpamrow(&inpam, prevrow, 0);
 
     /* All arithmetic in this operation and in the reverse operation
        (to recover the image) is done modulus the maxval+1 (the hdiff

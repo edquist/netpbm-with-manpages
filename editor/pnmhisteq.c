@@ -102,7 +102,7 @@ static void hsv_rgb(h, s, v, r, g, b)
 /*  RGB_HSV  --  Map R, G, B intensities in the range from 0 to 1 into
 		 Hue, Saturation,  and	Value:	Hue  from  0  to  360,
 		 Saturation  from  0  to  1,  and  Value  from 0 to 1.
-                 Special case: if Saturation is 0 (it's a  grey  scale
+                 Special case: if Saturation is 0 (it's a  grayscale
 		 tone), Hue is undefined and is returned as -1.
 
 		 This follows Foley & van Dam, section 17.4.4. */
@@ -272,7 +272,7 @@ int main(argc, argv)
     }
 
     /* The PGM and PPM branches rejoin here to calculate the
-       luminosity mapping table which gives the histogram-equalised
+       luminosity mapping table which gives the histogram-equalized
        luminosity for each original luminosity. */
 
     /* Calculate initial histogram equalisation curve. */

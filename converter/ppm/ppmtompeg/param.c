@@ -714,10 +714,9 @@ verifyNoMissingOption(boolean const stdinUsed) {
  *
  *===========================================================================*/
 boolean
-  ReadParamFile(fileName, function)
-char *fileName;
-int function;
-{
+ReadParamFile(const char * const fileName, 
+              int          const function) {
+
   FILE *fpointer;
   char    input[256];
   const char *charPtr;

@@ -16,18 +16,6 @@
 #include "shhopt.h"
 #include "nstring.h"
 
-/* libjasper uses long longs, which are not ANSI.  So we define stuff here
-   to keep jas_types.h from declaring things long long.  libjasper will
-   use int when it thinks it's using a 64 bit integer.
-*/
-typedef int int_fast64_t;
-#define INT_FAST64_MIN	INT_MIN
-#define INT_FAST64_MAX	INT_MAX
-
-typedef uint uint_fast64_t;
-#define UINT_FAST64_MIN	UINT_MIN
-#define UINT_FAST64_MAX	UINT_MAX
-
 #include <jasper/jasper.h>
 
 enum compmode {COMPMODE_INTEGER, COMPMODE_REAL};

@@ -12,7 +12,7 @@
 **
 ** The paper recommends using a hexagon sampling region around each
 ** pixel being processed, allowing an effective sub pixel radius to be
-** specified. The hexagon values are sythesised by area sampling the
+** specified. The hexagon values are sythesized by area sampling the
 ** rectangular pixels with a hexagon grid. The seven hexagon values
 ** obtained from the 3x3 pixel grid are used to compute the alpha
 ** trimmed mean. Note that an alpha value of 0.0 gives a conventional

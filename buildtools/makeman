@@ -236,7 +236,11 @@ def main(args, mainout=sys.stdout, mainerr=sys.stderr):
         # First pass: gather locations for crossreferences:
         sectmap = {}
         for file in arguments:
-            infp = open(file)
+            try: 
+                infp = open(file)
+            except:
+                sys.stderr.write("can't open %s" % name)
+                continue
             indoc = infp.read()
             infp.close()
             namere = re.compile("<H1>(.*)</H1>", re.I)
@@ -263,7 +267,11 @@ def main(args, mainout=sys.stdout, mainerr=sys.stderr):
                 LiftException("%s has two <HR> tags!" % file)
         # Second pass: do formatting
         for file in arguments:
-            infp = open(file)
+            try: 
+                infp = open(file)
+            except:
+                sys.stderr.write("can't open %s" % name)
+                continue
             indoc = infp.read()
             infp.close()
             tempfile = file + ".~%s-%d~" % (name, os.getpid())

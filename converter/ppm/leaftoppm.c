@@ -1,4 +1,4 @@
-/* leaftoppm.c - read an ileaf img file and write a portable pixmap
+/* leaftoppm.c - read an ileaf img file and write a PPM
  *
  * Copyright (C) 1994 by Bill O'Donnell.
  *
@@ -16,86 +16,29 @@
 #include <stdio.h>
 #include "ppm.h"
 
-#define SWAP16(x) ((short)( (((short)(x)>>8)&0xff) | \
-			    (((short)(x)<<8)&0xff00) ))
-#define SWAP32(x) ( (((int)(x)>>24)&0x000000ff) | (((x)>>8)&0x0000ff00) |  \
-                    (((unsigned)(x)<<8)&0x00ff0000) | \
-		    (((unsigned)(x)<<24)&0xff000000) )
-
-#ifdef ALPHA
-typedef unsigned int USINT32;
-#else
-typedef unsigned long USINT32;
-#endif
-
 #define MAXCOLORS 256
 #define LEAF_MAXVAL 255
 
-
-
-static int byte_swap;
-
-static USINT32 
-leaf_readlong(fp)
-FILE* fp;
-{
-    USINT32 buf;
-    USINT32 result;
-    
-    if (fread(&buf, 1, 4, fp) != 4) {
-	pm_error("Read failure. short file?");
-	exit(-1);
-    }
-    if (byte_swap) {
-	result = SWAP32 (buf);
-    } else {
-	result = buf;
-    }
-    return (result);
-}
-
-static short 
-leaf_readshort(fp)
-FILE* fp;
-{
-    short buf;
-    short result;
-    
-    if (fread(&buf, 1, 2, fp) != 2) {
-	pm_error("Read failure. short file?");
-	exit(-1);
-    }
-    if (byte_swap) {
-	result = SWAP16 (buf);
-    } else {
-	result = buf;
-    }
-    return (result);
-}
-
 static void
-leaf_init( fp, cols, rows, depth, ncolors, colors)
-FILE *fp;
-int *cols;
-int *rows;
-int *depth;
-int *ncolors;
-pixel *colors;
-{
-    USINT32 bufint;
+leaf_init(FILE *  const fp, 
+          int *   const colsP,
+          int *   const rowsP, 
+          int *   const depthP, 
+          int *   const ncolorsP, 
+          pixel * const colors) {
+
     unsigned char buf[256];
     unsigned char compressed;
-    USINT32 format;
-    int i;
     short version;
+    short cols;
+    short rows;
+    short depth;
+    long magic;
     
-    fread(&bufint, 1, 4, fp);
-    if (bufint == 0x894f5053)
-	byte_swap = 0;
-    else if (bufint == 0x53504f89)
-	byte_swap = 1;
-    else 
-	pm_error( "Warning: bad magic number, trying anyway...");
+    pm_readbiglong(fp, &magic);
+    if (magic != 0x894f5053)
+        pm_error("Bad magic number.  First 4 bytes should be "
+                 "0x894f5053 but are instead 0x%08x", (unsigned)magic);
     
     /* version =   2 bytes
        hres =      2 
@@ -103,166 +46,171 @@ pixel *colors;
        unique id = 4
        offset x =  2
        offset y =  2
-       TOTAL    =  14 bytes */
+       TOTAL    =  14 bytes 
+    */
     
-    version = leaf_readshort(fp);
+    pm_readbigshort(fp, &version);
 
-    if (fread(buf, 1, 12, fp) != 12) {
-	pm_error( "bad header, short file?");
-	exit(-1);
-    }
+    if (fread(buf, 1, 12, fp) != 12)
+        pm_error("bad header, short file?");
     
-    *cols = leaf_readshort(fp);
-    *rows = leaf_readshort(fp);
-    *depth = leaf_readshort(fp);
+    pm_readbigshort(fp, &cols);
+    *colsP = cols;
+    pm_readbigshort(fp, &rows);
+    *rowsP = rows;
+    pm_readbigshort(fp, &depth);
+    *depthP = depth;
     
-    if ((compressed = fgetc(fp)) != 0) {
-	pm_error( "Can't do compressed images.");
-    }
-    if ((*depth == 1) && (version < 4))
-    {
-	fgetc(fp); 
-	*ncolors = 0;
-	return;
-    }
-    if ((*depth == 8) && (version < 4))
-    {
-	fgetc(fp); 
-	*ncolors = 0;
-	return;
-    }
-    format = leaf_readlong(fp);
-    if (format == 0x29000000) 
-    {
-	/* color image */
-	*ncolors = leaf_readshort(fp);
-	
-	if (*ncolors > 0) {
-	    /* 8-bit image */
-	    if (*ncolors > 256) {
-		pm_error("Can't have > 256 colors in colormap.");
-		exit(-1);
-	    }
-	    /* read colormap */
-	    for (i=0; i<256; i++)
-		colors[i].r = (unsigned char)fgetc(fp);
-	    for (i=0; i<256; i++)
-		colors[i].g = (unsigned char)fgetc(fp);
-	    for (i=0; i<256; i++)
-		colors[i].b = (unsigned char)fgetc(fp);
-	    
-	} else {
-	    /* 24-bit image */
-	    *ncolors = 0;
-	}
-    } else if (*depth ==1) {
-	/* mono image */
-	leaf_readshort(fp); /* must toss cmap size. */
-	*ncolors = 0;
+    if ((compressed = fgetc(fp)) != 0)
+        pm_error("Can't do compressed images.");
+
+    if ((*depthP == 1) && (version < 4)) {
+        fgetc(fp); 
+        *ncolorsP = 0;
+    } else if ((*depthP == 8) && (version < 4)) {
+        fgetc(fp); 
+        *ncolorsP = 0;
     } else {
-	/* gray image */
-	leaf_readshort(fp); /* must toss cmap size. */
-	*ncolors = 0;
+        long format;
+        pm_readbiglong(fp, &format);
+        if (format == 0x29000000) {
+            /* color image */
+            short ncolors;
+            pm_readbigshort(fp, &ncolors);
+
+            if (ncolors > 0) {
+                /* 8-bit image */
+                unsigned int i;
+
+                if (ncolors > 256)
+                    pm_error("Can't have > 256 colors in colormap.");
+                /* read colormap */
+                for (i=0; i < 256; ++i)
+                    PPM_PUTR(colors[i], fgetc(fp));
+                for (i=0; i < 256; ++i)
+                    PPM_PUTR(colors[i], fgetc(fp));
+                for (i=0; i < 256; ++i)
+                    PPM_PUTR(colors[i], fgetc(fp));
+                *ncolorsP = ncolors;
+            } else {
+                /* 24-bit image */
+                *ncolorsP = 0;
+            }
+        } else if (*depthP ==1) {
+            /* mono image */
+            short dummy;
+            pm_readbigshort(fp, &dummy);  /* must toss cmap size */
+            *ncolorsP = 0;
+        } else {
+            /* gray image */
+            short dummy;
+            pm_readbigshort(fp, &dummy);  /* must toss cmap size */
+            *ncolorsP = 0;
+        }
     }
 }
 
 
 
 int
-main( argc, argv )
-int argc;
-char *argv[];
-{
+main(int argc, char * argv[]) {
+
+    pixval const maxval = LEAF_MAXVAL;
+
     FILE *ifd;
-    register pixel *pixrow, *pP;
-    gray *grayrow, *gP;
-    static pixel colors[MAXCOLORS];
+    pixel colormap[MAXCOLORS];
     int rows, cols, row, col, depth, ncolors;
-    USINT32 maxval = LEAF_MAXVAL;
+
     
     ppm_init(&argc, argv);
     
-    if ( argc > 2 )
-	pm_usage( "[ileaf img file]" );
+    if (argc-1 > 1)
+        pm_error("Too many arguments.  Only argument is ileaf file name");
     
-    if ( argc == 2 )
-	ifd = pm_openr( argv[1] );
+    if (argc-1 == 1)
+        ifd = pm_openr(argv[1]);
     else
-	ifd = stdin;
+        ifd = stdin;
     
-    leaf_init( ifd, &cols, &rows, &depth, &ncolors, colors );
-    
+    leaf_init(ifd, &cols, &rows, &depth, &ncolors, colormap);
     
     if ((depth == 8) && (ncolors == 0)) {
-	/* gray image */
-	pgm_writepgminit( stdout, cols, rows, (pixval) maxval, 0 );
-	grayrow = (gray *)pm_allocrow( cols, sizeof(gray) );
-	for ( row = 0; row < rows; row++ )
-	{
-	    for ( col = 0, gP = grayrow; col < cols; col++, gP++ )
-		*gP = (gray)fgetc(ifd);
-	    if (cols % 2)
-		fgetc (ifd); /* padding */
-	    pgm_writepgmrow( stdout, grayrow, cols, maxval, 0);
-	}
+        /* gray image */
+        gray * grayrow;
+        unsigned int row;
+        pgm_writepgminit( stdout, cols, rows, maxval, 0 );
+        grayrow = pgm_allocrow(cols);
+        for (row = 0; row < rows; ++row) {
+            unsigned int col;
+            for ( col = 0; col < cols; ++col)
+                grayrow[col] = (gray)fgetc(ifd);
+            if (cols % 2)
+                fgetc (ifd); /* padding */
+            pgm_writepgmrow(stdout, grayrow, cols, maxval, 0);
+        }
+        pgm_freerow(grayrow);
     } else if (depth == 24) {
-	ppm_writeppminit( stdout, cols, rows, (pixval) maxval, 0);
-	pixrow = ppm_allocrow( cols );
-	/* true color */
-	for ( row = 0; row < rows; row++ )
-	{
-	    for ( col = 0, pP = pixrow; col < cols; col++, pP++ )
-		pP->r = (unsigned char)fgetc(ifd) ;
-	    if (cols % 2)
-		fgetc (ifd); /* padding */
-	    for ( col = 0, pP = pixrow; col < cols; col++, pP++ )
-		pP->g = (unsigned char)fgetc(ifd) ;
-	    if (cols % 2)
-		fgetc (ifd); /* padding */
-	    for ( col = 0, pP = pixrow; col < cols; col++, pP++ )
-		pP->b = (unsigned char)fgetc(ifd) ;
-	    if (cols % 2)
-		fgetc (ifd); /* padding */
-	    ppm_writeppmrow( stdout, pixrow, cols, (pixval) maxval, 0);
-	}
+        pixel * pixrow;
+        unsigned int row;
+        ppm_writeppminit(stdout, cols, rows, maxval, 0);
+        pixrow = ppm_allocrow(cols);
+        /* true color */
+        for (row = 0; row < rows; ++row) {
+            for (col = 0; col < cols; ++col)
+                PPM_PUTR(pixrow[col], fgetc(ifd));
+            if (cols % 2)
+                fgetc (ifd); /* padding */
+            for (col = 0; col < cols; ++col)
+                PPM_PUTG(pixrow[col], fgetc(ifd));
+            if (cols % 2)
+                fgetc (ifd); /* padding */
+            for (col = 0; col < cols; ++col)
+                PPM_PUTB(pixrow[col], fgetc(ifd));
+            if (cols % 2)
+                fgetc (ifd); /* padding */
+            ppm_writeppmrow(stdout, pixrow, cols, maxval, 0);
+        }
+        ppm_freerow(pixrow);
     } else if (depth == 8) {
-	/* 8-bit (color mapped) image */
-	ppm_writeppminit( stdout, cols, rows, (pixval) maxval, 0);
-	pixrow = ppm_allocrow( cols );
-	
-	for ( row = 0; row < rows; row++ )
-	{
-	    for ( col = 0, pP = pixrow; col < cols; col++, pP++ )
-		*pP = colors[ (int)fgetc(ifd) ];
-	    if (cols %2)
-		fgetc (ifd); /* padding */
-	    ppm_writeppmrow( stdout, pixrow, cols, (pixval) maxval, 0);
-	}
-    } else if (depth == 1) {
-	/* mono image */
-	bit *bitrow, *bP;
-	
-	pbm_writepbminit(stdout, cols, rows, 0);
-	bitrow = pbm_allocrow(cols);
-	
-	for ( row = 0; row < rows; row++ )
-	{
-	    unsigned char bits = 0x0;
-	    for ( col = 0, bP = bitrow; col < cols; col++, bP++ ) {
-		int shift = col % 8;
-		if (shift == 0) 
-		    bits = (unsigned char) fgetc(ifd);
-		*bP = (bits & (unsigned char)(0x01 << (7 - shift))) ? 
-		    PBM_WHITE : PBM_BLACK;
-	    }
-	    if ((cols % 16) && (cols % 16) <= 8)
-		fgetc(ifd);  /* 16 bit pad */
-	    pbm_writepbmrow(stdout, bitrow, cols, 0);
-	}
-    }
-    
-    pm_close( ifd );
-    
-    exit( 0 );
-}
+        /* 8-bit (color mapped) image */
+        pixel * pixrow;
 
+        ppm_writeppminit(stdout, cols, rows, (pixval) maxval, 0);
+        pixrow = ppm_allocrow( cols );
+    
+        for (row = 0; row < rows; ++row) {
+            for (col = 0; col < cols; ++col)
+                pixrow[col] = colormap[fgetc(ifd)];
+            if (cols %2)
+                fgetc(ifd); /* padding */
+            ppm_writeppmrow(stdout, pixrow, cols, maxval, 0);
+        }
+        ppm_freerow(pixrow);
+    } else if (depth == 1) {
+        /* mono image */
+        bit *bitrow;
+        unsigned int row;
+        
+        pbm_writepbminit(stdout, cols, rows, 0);
+        bitrow = pbm_allocrow(cols);
+    
+        for (row = 0; row < rows; ++row) {
+            unsigned char bits;
+            bits = 0x00;  /* initial value */
+            for (col = 0; col < cols; ++col) {
+                int const shift = col % 8;
+                if (shift == 0) 
+                    bits = (unsigned char) fgetc(ifd);
+                bitrow[col] = (bits & (unsigned char)(0x01 << (7 - shift))) ? 
+                    PBM_WHITE : PBM_BLACK;
+            }
+            if ((cols % 16) && (cols % 16) <= 8)
+                fgetc(ifd);  /* 16 bit pad */
+            pbm_writepbmrow(stdout, bitrow, cols, 0);
+        }
+        pbm_freerow(bitrow);
+    }
+    pm_close(ifd);
+    
+    return 0;
+}

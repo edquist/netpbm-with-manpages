@@ -15,6 +15,8 @@
 #include <limits.h>
 #include <assert.h>
 
+#include <math.h>
+
 #include "mallocvar.h"
 #include "nstring.h"
 #include "pam.h"
@@ -87,7 +89,7 @@ allocationDepth(const struct pam * const pamP) {
     unsigned int retval;
 
     if (pamP->len >= PAM_STRUCT_SIZE(allocation_depth)) {
-        if (pamP->depth == 0)
+        if (pamP->allocation_depth == 0)
             retval = pamP->depth;
         else {
             if (pamP->depth > pamP->allocation_depth)
@@ -192,17 +194,26 @@ pnm_assigntuple(const struct pam * const pamP,
 
 
 
+static void
+scaleTuple(const struct pam * const pamP,
+           tuple              const dest,
+           tuple              const source, 
+           sample             const newmaxval) {
+
+    unsigned int plane;
+    for (plane = 0; plane < pamP->depth; ++plane) 
+        dest[plane] = pnm_scalesample(source[plane], pamP->maxval, newmaxval);
+}
+
+
+
 void
 pnm_scaletuple(const struct pam * const pamP,
                tuple              const dest,
                tuple              const source, 
                sample             const newmaxval) {
 
-    /* TODO: For speed reasons, we should probably make this an inline */
-
-    unsigned int plane;
-    for (plane = 0; plane < pamP->depth; ++plane) 
-        dest[plane] = pnm_scalesample(source[plane], pamP->maxval, newmaxval);
+    scaleTuple(pamP, dest, source, newmaxval);
 }
 
 
@@ -287,6 +298,52 @@ pnm_allocpamrow(const struct pam * const pamP) {
 
 
 
+static unsigned int 
+rowimagesize(const struct pam * const pamP) {
+
+    /* If repeatedly calculating this turns out to be a significant
+       performance problem, we could keep this in struct pam like
+       bytes_per_sample.
+    */
+
+    if (PAM_FORMAT_TYPE(pamP->format) == PBM_TYPE)
+        return pbm_packed_bytes(pamP->width);
+    else 
+        return (pamP->width * pamP->bytes_per_sample * pamP->depth);
+}
+
+
+
+unsigned char *
+pnm_allocrowimage(const struct pam * const pamP) {
+
+    unsigned int const rowsize = rowimagesize(pamP);
+    unsigned int const overrunSpaceNeeded = 8;
+        /* This is the number of extra bytes of space libnetpbm needs to have
+           at the end of the buffer so it can use fast, lazy algorithms.
+        */
+    unsigned int const size = rowsize + overrunSpaceNeeded;
+
+    unsigned char * retval;
+
+    retval = malloc(size);
+
+    if (retval == NULL)
+        pm_error("Unable to allocate %u bytes for a row image buffer",
+                 size);
+
+    return retval;
+}
+
+
+
+void
+pnm_freerowimage(unsigned char * const rowimage) {
+    free(rowimage);
+}
+
+
+
 void 
 pnm_scaletuplerow(const struct pam * const pamP,
                   tuple *            const destRow,
@@ -295,10 +352,11 @@ pnm_scaletuplerow(const struct pam * const pamP,
 
     unsigned int col;
     for (col = 0; col < pamP->width; ++col) 
-        pnm_scaletuple(pamP, destRow[col], sourceRow[col], newMaxval);
+        scaleTuple(pamP, destRow[col], sourceRow[col], newMaxval);
 }
 
  
+
 tuple **
 pnm_allocpamarray(const struct pam * const pamP) {
     
@@ -333,15 +391,27 @@ pnm_freepamarray(tuple ** const tuplearray, const struct pam * const pamP) {
 }
 
 
+
+void 
+pnm_setminallocationdepth(struct pam * const pamP,
+                          unsigned int const allocationDepth) {
+
+    pamP->allocation_depth = MAX(allocationDepth, pamP->depth);
+        
+    validateComputableSize(pamP);
+}
+
+
+
 void
-pnm_setpamrow(struct pam const pam, 
-              tuple *    const tuplerow, 
-              sample     const value) {
+pnm_setpamrow(const struct pam * const pamP,
+              tuple *            const tuplerow, 
+              sample             const value) {
 
     int col;
-    for (col = 0; col < pam.width; ++col) {
+    for (col = 0; col < pamP->width; ++col) {
         int plane;
-        for (plane = 0; plane < pam.depth; ++plane) 
+        for (plane = 0; plane < pamP->depth; ++plane) 
             tuplerow[col][plane] = value;
     }
 }
@@ -530,7 +600,7 @@ pnm_readpaminit(FILE *       const file,
                 struct pam * const pamP, 
                 int          const size) {
 
-    if (size < (char*)&pamP->tuple_type - (char*)pamP) 
+    if (size < PAM_STRUCT_SIZE(tuple_type)) 
         pm_error("pam object passed to pnm_readpaminit() is too small.  "
                  "It must be large\n"
                  "enough to hold at least up to the "
@@ -541,6 +611,9 @@ pnm_readpaminit(FILE *       const file,
     pamP->size = size;
     pamP->file = file;
     pamP->len = MIN(pamP->size, sizeof(struct pam));
+
+    if (size >= PAM_STRUCT_SIZE(allocation_depth))
+        pamP->allocation_depth = 0;
 
     /* Get magic number. */
     pamP->format = pm_readmagicnumber(file);
@@ -591,66 +664,7 @@ pnm_readpaminit(FILE *       const file,
 
 
 void 
-pnm_readpamrow(const struct pam * const pamP, tuple* const tuplerow) {
-
-    /* For speed, we don't check any of the inputs for consistency 
-       here (unless it's necessary to avoid crashing).  Any consistency
-       checking should have been done by a prior call to 
-       pnm_writepaminit().
-    */
-
-    /* Need a special case for raw PBM because it has multiple tuples (8)
-       packed into one byte.
-       */
-    if (PAM_FORMAT_TYPE(pamP->format) == PBM_TYPE) {
-        int col;
-        bit *bitrow;
-        if (pamP->depth != 1)
-            pm_error("Invalid pam structure passed to pnm_readpamrow().  "
-                     "It says PBM format, but 'depth' member is not 1.");
-        bitrow = pbm_allocrow(pamP->width);
-        pbm_readpbmrow(pamP->file, bitrow, pamP->width, pamP->format);
-        for (col = 0; col < pamP->width; col++)
-            tuplerow[col][0] = 
-                bitrow[col] == PBM_BLACK ? PAM_PBM_BLACK : PAM_PBM_WHITE;
-        pbm_freerow(bitrow);
-    } else {
-        int col;
-        for (col = 0; col < pamP->width; col++) {
-            int samp;
-            for (samp = 0; samp < pamP->depth; samp++) {
-                if (pamP->plainformat)
-                    tuplerow[col][samp] = pm_getuint(pamP->file);
-                else 
-                    tuplerow[col][samp] = 
-                        pm_getraw(pamP->file, pamP->bytes_per_sample);
-            }
-        }
-    }
-}
-
-
-
-tuple** 
-pnm_readpam(FILE *file, struct pam * const pamP, const int size) {
-
-    tuple **tuplearray;
-    int row;
-
-    pnm_readpaminit(file, pamP, size);
-    
-    tuplearray = pnm_allocpamarray(pamP);
-    
-    for (row = 0; row < pamP->height; row++) 
-        pnm_readpamrow(pamP, tuplearray[row]);
-
-    return tuplearray;
-}
-
-
-
-void 
-pnm_writepaminit(struct pam *const pamP) {
+pnm_writepaminit(struct pam * const pamP) {
 
     const char * tupleType;
 
@@ -690,10 +704,14 @@ pnm_writepaminit(struct pam *const pamP) {
             fprintf(pamP->file, "TUPLTYPE %s\n", pamP->tuple_type);
         fprintf(pamP->file, "ENDHDR\n");
         break;
-	case PPM_TYPE:
-        if (pamP->depth != 3) 
+    case PPM_TYPE:
+        /* The depth must be exact, because pnm_writepamrow() is controlled
+           by it, without regard to format.
+        */
+        if (pamP->depth != 3)
             pm_error("pnm_writepaminit() got PPM format, but depth = %d "
-                     "instead of 3, as required for PPM.", pamP->depth);
+                     "instead of 3, as required for PPM.", 
+                     pamP->depth);
         if (pamP->maxval > PPM_OVERALLMAXVAL) 
             pm_error("pnm_writepaminit() got PPM format, but maxval = %ld, "
                      "which exceeds the maximum allowed for PPM: %d", 
@@ -702,10 +720,11 @@ pnm_writepaminit(struct pam *const pamP) {
                          (pixval) pamP->maxval, 0);
         break;
 
-	case PGM_TYPE:
-        if (pamP->depth != 1) 
+    case PGM_TYPE:
+        if (pamP->depth != 1)
             pm_error("pnm_writepaminit() got PGM format, but depth = %d "
-                     "instead of 1, as required for PGM.", pamP->depth);
+                     "instead of 1, as required for PGM.",
+                     pamP->depth);
         if (pamP->maxval > PGM_OVERALLMAXVAL)
             pm_error("pnm_writepaminit() got PGM format, but maxval = %ld, "
                      "which exceeds the maximum allowed for PGM: %d", 
@@ -714,10 +733,11 @@ pnm_writepaminit(struct pam *const pamP) {
                          (gray) pamP->maxval, 0);
         break;
 
-	case PBM_TYPE:
-        if (pamP->depth != 1) 
+    case PBM_TYPE:
+        if (pamP->depth != 1)
             pm_error("pnm_writepaminit() got PBM format, but depth = %d "
-                     "instead of 1, as required for PBM.", pamP->depth);
+                     "instead of 1, as required for PBM.",
+                     pamP->depth);
         if (pamP->maxval != 1) 
             pm_error("pnm_writepaminit() got PBM format, but maxval = %ld "
                      "instead of 1, as required for PBM.", pamP->maxval);
@@ -729,107 +749,6 @@ pnm_writepaminit(struct pam *const pamP) {
                  pamP->format);
     }
 }
-
-            
-
-static void
-writePamPbmRow(const struct pam *  const pamP,
-               const tuple *       const tuplerow) {
-    int col;
-    bit *bitrow;
-    bitrow = pbm_allocrow(pamP->width);
-    for (col = 0; col < pamP->width; ++col)
-        bitrow[col] = 
-            tuplerow[col][0] == PAM_PBM_BLACK ? PBM_BLACK : PBM_WHITE;
-    pbm_writepbmrow(pamP->file, bitrow, pamP->width, 0);
-    pbm_freerow(bitrow);
-}
-
-
-
-static void
-writePamPlainPgmRow(const struct pam *  const pamP,
-                    const tuple *       const tuplerow) {
-    int col;
-    gray *grayrow;
-    grayrow = pgm_allocrow(pamP->width);
-    for (col = 0; col < pamP->width; ++col)
-        grayrow[col] = tuplerow[col][0];
-    pgm_writepgmrow(pamP->file, grayrow, pamP->width, pamP->maxval, 1);
-    pgm_freerow(grayrow);
-}
-
-
-
-static void
-writePamPlainPpmRow(const struct pam * const pamP,
-                    const tuple *      const tuplerow) {
-    int col;
-    pixel *pixelrow;
-
-    assert(pamP->depth >= 3);
-
-    pixelrow = ppm_allocrow(pamP->width);
-    for (col = 0; col < pamP->width; ++col)
-        PPM_ASSIGN(pixelrow[col], 
-                   tuplerow[col][PAM_RED_PLANE],
-                   tuplerow[col][PAM_GRN_PLANE],
-                   tuplerow[col][PAM_BLU_PLANE]);
-    ppm_writeppmrow(pamP->file, pixelrow, pamP->width, pamP->maxval, 1);
-    ppm_freerow(pixelrow);
-}
-
-
-
-void 
-pnm_writepamrow(const struct pam *const pamP, const tuple * const tuplerow) {
-
-    /* For speed, we don't check any of the inputs for consistency 
-       here (unless it's necessary to avoid crashing).  Any consistency
-       checking should have been done by a prior call to 
-       pnm_writepaminit().
-    */
-
-    if (PAM_FORMAT_TYPE(pamP->format) == PBM_TYPE)
-        /* PBM is a special case even for the raw format because it
-           has multiple tuples (8) packed into one byte. 
-        */
-        writePamPbmRow(pamP, tuplerow);
-    else if (pm_plain_output  && PAM_FORMAT_TYPE(pamP->format) == PGM_TYPE)
-        writePamPlainPgmRow(pamP, tuplerow);
-    else if (pm_plain_output  && PAM_FORMAT_TYPE(pamP->format) == PPM_TYPE)
-        writePamPlainPpmRow(pamP, tuplerow);
-    else {
-        int col;
-
-        for (col = 0; col < pamP->width; col++) {
-            unsigned int samp;
-            for (samp = 0; samp < pamP->depth; ++samp) {
-                /* If we allowed writing of plain format via the pam functions,
-                   we could do a putus() here to write a plain sample.  We'd
-                   also need some stuff to put in the spaces and line breaks.
-                   */
-                pm_putraw(pamP->file, 
-                          tuplerow[col][samp], 
-                          pamP->bytes_per_sample);
-            }
-        }    
-    }
-}
-
-
-
-void 
-pnm_writepam(struct pam *const pamP, tuple ** const tuplearray) {
-
-    int row;
-
-    pnm_writepaminit(pamP);
-    
-    for (row = 0; row < pamP->height; row++) 
-        pnm_writepamrow(pamP, tuplearray[row]);
-}
-
 
 
 void
@@ -890,9 +809,11 @@ pnm_makerowrgb(const struct pam * const pamP,
             pm_error("allocation depth %u passed to pnm_makerowrgb().  "
                      "Must be at least 3.", allocationDepth(pamP));
         
-        for (col = 0; col < pamP->width; ++col) {
-            tuple const thisTuple = tuplerow[col];
-            thisTuple[2] = thisTuple[1] = thisTuple[0];
+        if (strncmp(pamP->tuple_type, "RGB", 3) != 0) {
+            for (col = 0; col < pamP->width; ++col) {
+                tuple const thisTuple = tuplerow[col];
+                thisTuple[2] = thisTuple[1] = thisTuple[0];
+            }
         }
     }
 }
@@ -918,6 +839,27 @@ pnm_makearrayrgb(const struct pam * const pamP,
             }
         }
     }
+}
+
+
+
+void
+pnm_getopacity(const struct pam * const pamP,
+               bool *             const haveOpacityP,
+               unsigned int *     const opacityPlaneP) {
+
+    /* Design note; If use of this information proliferates, we should
+       probably add it to struct pam as convenience values analogous to
+       bytes_per_sample.
+    */
+    if (strcmp(pamP->tuple_type, "RGB_ALPHA") == 0) {
+        *haveOpacityP = TRUE;
+        *opacityPlaneP = PAM_TRN_PLANE;
+    } else if (strcmp(pamP->tuple_type, "GRAYSCALE_ALPHA") == 0) {
+        *haveOpacityP = TRUE;
+        *opacityPlaneP = PAM_GRAY_TRN_PLANE;
+    } else
+        *haveOpacityP = FALSE;
 }
 
 

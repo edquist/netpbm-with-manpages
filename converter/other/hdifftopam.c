@@ -123,7 +123,7 @@ main(int argc, char *argv[]) {
     outrow =  pnm_allocpamrow(&outpam);
     prevrow = pnm_allocpamrow(&diffpam);
 
-    pnm_setpamrow(diffpam, prevrow, 0);
+    pnm_setpamrow(&diffpam, prevrow, 0);
 
     {
         unsigned int const bias = diffpam.maxval/2;

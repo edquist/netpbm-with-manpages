@@ -1,4 +1,4 @@
-/* pbmtopgm.c - convert bitmap to greymap by totalling pixels over sample area
+/* pbmtopgm.c - convert PBM to PGM by totalling pixels over sample area
  * AJCD 12/12/90
  */
 
