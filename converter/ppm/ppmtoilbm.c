@@ -131,12 +131,16 @@ static void write_text_chunks ARGS((void));
 static unsigned char *coded_rowbuf; /* buffer for uncompressed scanline */
 static unsigned char *compr_rowbuf; /* buffer for compressed scanline */
 static pixel **pixels;  /* PPM image (NULL for row-by-row operation) */
-static pixel *pixrow;   /* current row in PPM image (pointer into pixels array, or buffer for row-by-row operation) */
+static pixel *pixrow;   
+    /* current row in PPM image (pointer into pixels array, or buffer
+       for row-by-row operation) 
+    */
 
 static long viewportmodes = 0;
-static int slicesize = 1;       /* rows per slice for multipalette images - NOT USED */
+static int slicesize = 1; 
+    /* rows per slice for multipalette images - NOT USED */
 
-static unsigned char compmethod = DEF_COMPRESSION;      /* default compression */
+static unsigned char compmethod = DEF_COMPRESSION;   /* default compression */
 static unsigned char maskmethod = mskNone;
 
 static pixel *transpColor = NULL;   /* transparent color */
@@ -148,7 +152,7 @@ static short sortcmap = 0;     /* sort colormap */
 static FILE *maskfile = NULL;
 static bit *maskrow = NULL;
 static int maskcols, maskformat;
-#define TOTALPLANES(nplanes)       ((nplanes) + ((maskmethod == mskHasMask) ? 1 : 0))
+#define TOTALPLANES(nplanes) ((nplanes) + ((maskmethod == mskHasMask) ? 1 : 0))
 
 
 #define ROWS_PER_BLOCK  1024
@@ -164,13 +168,13 @@ static bodyblock *cur_block = &firstblock;
 static char *anno_chunk, *auth_chunk, *name_chunk, *text_chunk, *copyr_chunk;
 
 /* flags */
-static short compr_force = 0;   /* force compressed output, even if the image got larger  - NOT USED */
+static short compr_force = 0;   
+    /* force compressed output, even if the image got larger  - NOT USED */
 static short floyd = 0;         /* apply floyd-steinberg error diffusion */
 static short gen_camg = 0;      /* write CAMG chunk */
 
 #define WORSTCOMPR(bytes)       ((bytes) + (bytes)/128 + 1)
 #define DO_COMPRESS             (compmethod != cmpNone)
-
 
 
 /* Lookup tables for fast RGB -> luminance calculation. */
@@ -277,14 +281,57 @@ static int times29[256] = {
          7192,  7221,  7250,  7279,  7308,  7337,  7366,  7395 };
 
 
-/************ parse options and figure out what kind of ILBM to write ************/
-
+/***** parse options and figure out what kind of ILBM to write *****/
 
 static int get_int_val ARGS((char *string, char *option, int bot, int top));
 static int get_compr_method ARGS((char *string));
 static int get_mask_type ARGS((char *string));
 static int get_hammap_mode ARGS((char *string));
-#define NEWDEPTH(pix, table)    PPM_ASSIGN((pix), (table)[PPM_GETR(pix)], (table)[PPM_GETG(pix)], (table)[PPM_GETB(pix)])
+
+
+
+#define NEWDEPTH(pix, table) PPM_ASSIGN((pix), (table)[PPM_GETR(pix)], (table)[PPM_GETG(pix)], (table)[PPM_GETB(pix)])
+
+
+static void
+report_too_many_colors(int         const ifmode,
+                       int         const maxplanes,
+                       int         const hamplanes,
+                       DirectColor const dcol,
+                       int         const deepbits) {
+    
+    int const maxcolors = 1 << maxplanes;
+
+    switch( ifmode ) {
+    case MODE_HAM:
+        pm_message("too many colors for %d planes - "
+                   "proceeding to write a HAM%d file", 
+                   maxplanes, hamplanes);
+        pm_message("if you want a non-HAM file, try doing a 'pnmquant %d'", 
+                   maxcolors);
+        break;
+    case MODE_DCOL:
+        pm_message("too many colors for %d planes - "
+                   "proceeding to write a %d:%d:%d direct color ILBM", 
+                   maxplanes, dcol.r, dcol.g, dcol.b);
+        pm_message("if you want a non-direct color file, "
+                   "try doing a 'pnmquant %d'", maxcolors);
+        break;
+    case MODE_DEEP:
+        pm_message("too many colors for %d planes - "
+                   "proceeding to write a %d-bit \'deep\' ILBM", 
+                   maxplanes, deepbits*3);
+        pm_message("if you want a non-deep file, "
+                   "try doing a 'pnmquant %d'", 
+                   maxcolors);
+        break;
+    default:
+        pm_error("too many colors for %d planes - "
+                 "try doing a 'pnmquant %d'", 
+                 maxplanes, maxcolors);
+        break;
+    }
+}
 
 
 int
@@ -327,14 +374,16 @@ main(argc, argv)
         if( pm_keymatch(argv[argn], "-rgbn", 5) )
             forcemode = MODE_RGBN;
         else
-        if( pm_keymatch(argv[argn], "-maxplanes", 4) || pm_keymatch(argv[argn], "-mp", 3) ) {
+        if( pm_keymatch(argv[argn], "-maxplanes", 4) || 
+            pm_keymatch(argv[argn], "-mp", 3) ) {
             if( ++argn >= argc )
                 pm_error("-maxplanes requires a value");
             maxplanes = get_int_val(argv[argn], argv[argn-1], 1, MAXPLANES);
             fixplanes = 0;
         }
         else
-        if( pm_keymatch(argv[argn], "-fixplanes", 4) || pm_keymatch(argv[argn], "-fp", 3) ) {
+        if( pm_keymatch(argv[argn], "-fixplanes", 4) || 
+            pm_keymatch(argv[argn], "-fp", 3) ) {
             if( ++argn >= argc )
                 pm_error("-fixplanes requires a value");
             fixplanes = get_int_val(argv[argn], argv[argn-1], 1, MAXPLANES);
@@ -357,7 +406,8 @@ main(argc, argv)
                 case mskHasTransparentColor:
                     break;
                 default:
-                    pm_error("masking method \"%s\" not supported yet", mskNAME[maskmethod]);
+                    pm_error("masking method \"%s\" not supported yet", 
+                             mskNAME[maskmethod]);
             }
         }
         else
@@ -434,7 +484,8 @@ main(argc, argv)
         if( pm_keymatch(argv[argn], "-hambits", 5) ) {
             if( ++argn >= argc )
                 pm_usage("-hambits requires a value");
-            hamplanes = get_int_val(argv[argn], argv[argn-1], 3, HAMMAXPLANES-2) +2;
+            hamplanes = 
+                get_int_val(argv[argn], argv[argn-1], 3, HAMMAXPLANES-2) +2;
         }
         else
         if( pm_keymatch(argv[argn], "-ham6", 5) ) {
@@ -494,7 +545,8 @@ main(argc, argv)
                 pm_error("-deepplanes requires a value");
             deepbits = get_int_val(argv[argn], argv[argn-1], 3, 3*MAXPLANES);
             if( deepbits % 3 != 0 )
-                pm_error("option \"%s\" argument value must be divisible by 3", argv[argn-1]);
+                pm_error("option \"%s\" argument value must be divisible by 3",
+                         argv[argn-1]);
             deepbits /= 3;
         }
         else
@@ -536,7 +588,8 @@ main(argc, argv)
                 forcemode = MODE_NONE;
         }
         else
-        if( pm_keymatch(argv[argn], "-dcbits", 4) || pm_keymatch(argv[argn], "-dcplanes", 4) ) {
+        if( pm_keymatch(argv[argn], "-dcbits", 4) || 
+            pm_keymatch(argv[argn], "-dcplanes", 4) ) {
             if( argc - argn < 4 )
                 pm_error("-dcbits requires 4 arguments");
             dcol.r = get_int_val(argv[argn+1], argv[argn], 1, MAXPLANES);
@@ -571,10 +624,12 @@ main(argc, argv)
             compmethod = get_compr_method(argv[argn]);
         }
         else
-        if( pm_keymatch(argv[argn], "-floyd", 3) || pm_keymatch(argv[argn], "-fs", 3) )
+        if( pm_keymatch(argv[argn], "-floyd", 3) || 
+            pm_keymatch(argv[argn], "-fs", 3) )
             floyd = 1;
         else
-        if( pm_keymatch(argv[argn], "-nofloyd", 5) || pm_keymatch(argv[argn], "-nofs", 5) )
+        if( pm_keymatch(argv[argn], "-nofloyd", 5) || 
+            pm_keymatch(argv[argn], "-nofs", 5) )
             floyd = 0;
         else
         if( pm_keymatch(argv[argn], "-annotation", 3) ) {
@@ -633,23 +688,19 @@ main(argc, argv)
                 init_read(ifp, &cols, &rows, &maxval, &format, 1);
             else
                 init_read(ifp, &cols, &rows, &maxval, &format, 0);
-            /*pm_message("hamforce option used - proceeding to write a HAM%d file", hamplanes);*/
             break;
         case MODE_DCOL:
         case MODE_DEEP:
             mapfile = NULL;
             init_read(ifp, &cols, &rows, &maxval, &format, 0);
-            /*pm_message("24force/deepforce option used - proceeding to write a %d-bit \'deep\' ILBM", deepbits*3);*/
             break;
         case MODE_RGB8:
             mapfile = NULL;
             init_read(ifp, &cols, &rows, &maxval, &format, 0);
-            /*pm_message("rgb8 option used - proceeding to write an IFF-RGB8 (24-bit RGB) file");*/
             break;
         case MODE_RGBN:
             mapfile = NULL;
             init_read(ifp, &cols, &rows, &maxval, &format, 0);
-            /*pm_message("rgbn option used - proceeding to write an IFF-RGBN (12-bit RGB) file");*/
             break;
         case MODE_CMAP:
             /* Figure out the colormap. */
@@ -668,7 +719,9 @@ main(argc, argv)
                 init_read(ifp, &cols, &rows, &maxval, &format, 1);  
                     /* read file into memory */
                 pm_message("computing colormap...");
-                colormap = ppm_computecolorrow(pixels, cols, rows, MAXCOLORS, &colors);
+                colormap = 
+                    ppm_computecolorrow(pixels, cols, rows, MAXCOLORS, 
+                                        &colors);
                 if( colormap ) {
                     cmapmaxval = maxval;
                     pm_message("%d colors found", colors);
@@ -678,23 +731,8 @@ main(argc, argv)
                 }
                 else {  /* too many colors */
                     mode = ifmode;
-                    switch( ifmode ) {
-                        case MODE_HAM:
-                            pm_message("too many colors for %d planes - proceeding to write a HAM%d file", maxplanes, hamplanes);
-                            pm_message("if you want a non-HAM file, try doing a 'pnmquant %d'", MAXCOLORS);
-                            break;
-                        case MODE_DCOL:
-                            pm_message("too many colors for %d planes - proceeding to write a %d:%d:%d direct color ILBM", maxplanes, dcol.r, dcol.g, dcol.b);
-                            pm_message("if you want a non-direct color file, try doing a 'pnmquant %d'", MAXCOLORS);
-                            break;
-                        case MODE_DEEP:
-                            pm_message("too many colors for %d planes - proceeding to write a %d-bit \'deep\' ILBM", maxplanes, deepbits*3);
-                            pm_message("if you want a non-deep file, try doing a 'pnmquant %d'", MAXCOLORS);
-                            break;
-                        default:
-                            pm_error("too many colors for %d planes - try doing a 'pnmquant %d'", maxplanes, MAXCOLORS);
-                            break;
-                    }
+                    report_too_many_colors( ifmode, maxplanes, hamplanes,
+                                            dcol, deepbits );
                 }
             }
     }
@@ -863,11 +901,13 @@ get_mask_type(string)
     if( pm_keymatch(string, "none", 1) || pm_keymatch(string, "0", 1) )
         retval = mskNone;
     else
-    if( pm_keymatch(string, "plane", 1) || pm_keymatch(string, "maskplane", 1) ||
+    if( pm_keymatch(string, "plane", 1) || 
+        pm_keymatch(string, "maskplane", 1) ||
         pm_keymatch(string, "1", 1) )
         retval = mskHasMask;
     else
-    if( pm_keymatch(string, "transparentcolor", 1) || pm_keymatch(string, "2", 1) )
+    if( pm_keymatch(string, "transparentcolor", 1) || 
+        pm_keymatch(string, "2", 1) )
         retval = mskHasTransparentColor;
     else
     if( pm_keymatch(string, "lasso", 1) || pm_keymatch(string, "3", 1) )
@@ -930,7 +970,8 @@ ppm_to_cmap(colorrow, colors, maxval)
 
 /************ HAM ************/
 
-static long do_ham_body     ARGS((FILE *ifp, FILE *ofp, int cols, int rows, pixval maxval,
+static long 
+do_ham_body     ARGS((FILE *ifp, FILE *ofp, int cols, int rows, pixval maxval,
                 pixval hammaxval, int nPlanes, pixel *cmap, int colors));
 
 
@@ -1007,9 +1048,6 @@ compute_ham_cmap(cols, rows, maxval, maxcolors, colorsP, hbits)
         for( maxdist = 1; ; maxdist++ ) {
             for( col = colors-1; col > 0; col-- ) {
                 r = hmap[col].r; g = hmap[col].g; b = hmap[col].b;
-#if 0
-                for( i = col-1; i >= 0; i-- ) {
-#endif
                 for( i = 0; i < col; i++ ) {
                     register int tmp;
 
@@ -1018,19 +1056,20 @@ compute_ham_cmap(cols, rows, maxval, maxcolors, colorsP, hbits)
                     tmp = hmap[i].b - b; dist += tmp * tmp;
 
                     if( dist <= maxdist ) {
-#if 1
                         int sum = hmap[i].count + hmap[col].count;
 
-                        hmap[i].r = (hmap[i].r * hmap[i].count + r * hmap[col].count + sum/2)/sum;
-                        hmap[i].g = (hmap[i].g * hmap[i].count + g * hmap[col].count + sum/2)/sum;
-                        hmap[i].b = (hmap[i].b * hmap[i].count + b * hmap[col].count + sum/2)/sum;
+                        hmap[i].r = (hmap[i].r * hmap[i].count + 
+                                     r * hmap[col].count + sum/2)/sum;
+                        hmap[i].g = (hmap[i].g * hmap[i].count + 
+                                     g * hmap[col].count + sum/2)/sum;
+                        hmap[i].b = (hmap[i].b * hmap[i].count + 
+                                     b * hmap[col].count + sum/2)/sum;
                         hmap[i].count = sum;
-#else
-                        hmap[i].count += hmap[col].count;
-#endif
 
                         hmap[col] = hmap[i];    /* temp store */
-                        for( tmp = i-1; tmp >= 0 && hmap[tmp].count < hmap[col].count; tmp-- )
+                        for( tmp = i-1; 
+                             tmp >= 0 && hmap[tmp].count < hmap[col].count; 
+                             tmp-- )
                             hmap[tmp+1] = hmap[tmp];
                         hmap[tmp+1] = hmap[col];
 
@@ -1075,8 +1114,9 @@ ppm_to_ham(fp, cols, rows, maxval, colormap, colors, cmapmaxval, hamplanes)
     int *table = NULL;
 
     if( maskmethod == mskHasTransparentColor ) {
-        pm_message("masking method \"%s\" not usable with HAM - using \"%s\" instead",
-                    mskNAME[mskHasTransparentColor], mskNAME[mskHasMask]);
+        pm_message("masking method '%s' not usable with HAM - "
+                   "using '%s' instead",
+                   mskNAME[mskHasTransparentColor], mskNAME[mskHasMask]);
         maskmethod = mskHasMask;
     }
 
@@ -1118,19 +1158,20 @@ ppm_to_ham(fp, cols, rows, maxval, colormap, colors, cmapmaxval, hamplanes)
                 PPM_ASSIGN(colormap[0], 0, 0, 0);
                 for( i = 1; i <= entries; i++ ) {
                     val = (int)((double)i * step);
-                    PPM_ASSIGN(colormap[          i], val,   0,   0);   /* r */
-                    PPM_ASSIGN(colormap[  entries+i],   0, val,   0);   /* g */
-                    PPM_ASSIGN(colormap[2*entries+i],   0,   0, val);   /* b */
-                    PPM_ASSIGN(colormap[3*entries+i], val, val,   0);   /* r+g */
-                    PPM_ASSIGN(colormap[4*entries+i], val,   0, val);   /* r+b */
-                    PPM_ASSIGN(colormap[5*entries+i],   0, val, val);   /* g+b */
-                    PPM_ASSIGN(colormap[6*entries+i], val, val, val);   /* r+g+b */
+                    PPM_ASSIGN(colormap[          i], val,   0,   0); /* r */
+                    PPM_ASSIGN(colormap[  entries+i],   0, val,   0); /* g */
+                    PPM_ASSIGN(colormap[2*entries+i],   0,   0, val); /* b */
+                    PPM_ASSIGN(colormap[3*entries+i], val, val,   0); /* r+g */
+                    PPM_ASSIGN(colormap[4*entries+i], val,   0, val); /* r+b */
+                    PPM_ASSIGN(colormap[5*entries+i],   0, val, val); /* g+b */
+                    PPM_ASSIGN(colormap[6*entries+i], val, val, val); /*r+g+b*/
                 }
                 cmapmaxval = MAXCOLVAL;
             }
             break;
             case HAMMODE_RGB4:
-                colormap = compute_ham_cmap(cols, rows, maxval, hamcolors, &colors, 4);
+                colormap = compute_ham_cmap(cols, rows, maxval, hamcolors, 
+                                            &colors, 4);
                 cmapmaxval = 15;
                 break;
             case HAMMODE_RGB5:
@@ -1139,13 +1180,14 @@ ppm_to_ham(fp, cols, rows, maxval, colormap, colors, cmapmaxval, hamplanes)
                 cmapmaxval = 31;
                 break;
             default:
-                pm_error("ppm_to_ham(): unknown hammapmode - can\'t happen");
+                pm_error("ppm_to_ham(): unknown hammapmode - can't happen");
         }
     }
     else {
         hammapmode = HAMMODE_MAPFILE;
         if( colors > hamcolors ) {
-            pm_message("colormap too large - using first %d colors", hamcolors);
+            pm_message("colormap too large - using first %d colors", 
+                       hamcolors);
             colors = hamcolors;
         }
     }
@@ -1157,7 +1199,10 @@ ppm_to_ham(fp, cols, rows, maxval, colormap, colors, cmapmaxval, hamplanes)
         newcmap = ppm_allocrow(colors);
         table = make_val_table(cmapmaxval, maxval);
         for( i = 0; i < colors; i++ )
-            PPM_ASSIGN(newcmap[i], table[PPM_GETR(colormap[i])], table[PPM_GETG(colormap[i])], table[PPM_GETB(colormap[i])]);
+            PPM_ASSIGN(newcmap[i], 
+                       table[PPM_GETR(colormap[i])], 
+                       table[PPM_GETG(colormap[i])], 
+                       table[PPM_GETB(colormap[i])]);
         free(table);
         ppm_freerow(colormap);
         colormap = newcmap;
@@ -1183,7 +1228,8 @@ ppm_to_ham(fp, cols, rows, maxval, colormap, colors, cmapmaxval, hamplanes)
                        cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
 #if 0
         if( bodysize > oldsize && !compr_force ) {
-            pm_message("%s compression would increase body size by %d%%", cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
+            pm_message("%s compression would increase body size by %d%%", 
+                       cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
             pm_message("writing uncompressed image");
             compmethod = cmpNone;
             bodysize = oldsize;
@@ -1267,19 +1313,21 @@ do_ham_body(ifp, ofp, cols, rows, maxval, hammaxval, nPlanes, colormap, colors)
         int sr, sg, sb;         /* scaled values of current pixel */
         int ur, ug, ub;         /* unscaled values of current pixel */
         int spr, spg, spb;      /* scaled values of previous pixel */
-        int upr, upg, upb;      /* unscaled values of previous pixel, for floyd */
+        int upr, upg, upb;   /* unscaled values of previous pixel, for floyd */
         pixel *prow;
 
         noprev = 1;
         prow = next_pixrow(ifp, row);
-        for( col = ppm_fs_startrow(fi, prow); col < cols; col = ppm_fs_next(fi, col) ) {
+        for( col = ppm_fs_startrow(fi, prow); 
+             col < cols; 
+             col = ppm_fs_next(fi, col) ) {
             pP = &prow[col];
 
             ur = PPM_GETR(*pP); ug = PPM_GETG(*pP); ub = PPM_GETB(*pP);
             sr = itoh[ur];      sg = itoh[ug];      sb = itoh[ub];
 
             i = ppm_lookupcolor(cht, pP);
-            if( i == -1 ) {     /* no matching color in cmap, find closest match */
+            if( i == -1 ) { /* no matching color in cmap, find closest match */
                 int ucr, ucg, ucb;  /* unscaled values of colormap entry */
 
                 if(  hammapmode == HAMMODE_GRAY ) {
@@ -1288,8 +1336,12 @@ do_ham_body(ifp, ofp, cols, rows, maxval, hammaxval, nPlanes, colormap, colors)
                            0.299 r + 0.587 g + 0.114 b. */
                         i = (int)((times77[ur] + times150[ug] + 
                                    times29[ub] + 128) >> 8);
-                    else /* Can't use fast approximation, so fall back on floats. */
-                        i = (int)(PPM_LUMIN(*pP) + 0.5); /* -IUW added '+ 0.5' */
+                    else 
+                        /* Can't use fast approximation, 
+                           so fall back on floats. 
+                        */
+                        i = (int)(PPM_LUMIN(*pP) + 0.5); 
+                            /* -IUW added '+ 0.5' */
                     i = itoh[i];
                 }
                 else {
@@ -1298,13 +1350,17 @@ do_ham_body(ifp, ofp, cols, rows, maxval, hammaxval, nPlanes, colormap, colors)
                         i = ppm_findclosestcolor(colormap, colors, pP);
                         if( usehash ) {
                             if( ppm_addtocolorhash(cht2, pP, i) < 0 ) {
-                                pm_message("out of memory adding to hash table, proceeding without it");
+                                pm_message("out of memory "
+                                           "adding to hash table, "
+                                           "proceeding without it");
                                 usehash = 0;
                             }
                         }
                     }
                 }
-                ucr = PPM_GETR(colormap[i]); ucg = PPM_GETG(colormap[i]); ucb = PPM_GETB(colormap[i]);
+                ucr = PPM_GETR(colormap[i]); 
+                ucg = PPM_GETG(colormap[i]); 
+                ucb = PPM_GETB(colormap[i]);
 
                 if( noprev ) {  /* no previous pixel, must use colormap */
                     raw_rowbuf[col] = i;    /* + (HAMCODE_CMAP << colbits) */
@@ -1314,7 +1370,7 @@ do_ham_body(ifp, ofp, cols, rows, maxval, hammaxval, nPlanes, colormap, colors)
                 }
                 else {
                     register long di, dr, dg, db;
-                    int scr, scg, scb;      /* scaled values of colormap entry */
+                    int scr, scg, scb;   /* scaled values of colormap entry */
 
                     scr = itoh[ucr]; scg = itoh[ucg]; scb = itoh[ucb];
 
@@ -1331,25 +1387,26 @@ do_ham_body(ifp, ofp, cols, rows, maxval, hammaxval, nPlanes, colormap, colors)
                     di = (sr - scr)*(sr - scr) + (sg - scg)*(sg - scg) + (sb - scb)*(sb - scb);
 #endif
 
-                    if( di <= dr && di <= dg && di <= db ) {    /* prefer colormap lookup */
-                        raw_rowbuf[col] = i;    /* + (HAMCODE_CMAP << colbits) */
+                    if( di <= dr && di <= dg && di <= db ) {    
+                        /* prefer colormap lookup */
+                        raw_rowbuf[col] = i; 
                         upr = ucr;  upg = ucg;  upb = ucb;
                         spr = scr;  spg = scg;  spb = scb;
                     }
                     else
                     if( db <= dr && db <= dg ) {
-                        raw_rowbuf[col] = sb + hamcode_blue;    /* + (HAMCODE_BLUE << colbits); */
+                        raw_rowbuf[col] = sb + hamcode_blue; 
                         spb = sb;
                         upb = ub;
                     }
                     else
                     if( dr <= dg ) {
-                        raw_rowbuf[col] = sr + hamcode_red;     /* + (HAMCODE_RED << colbits); */
+                        raw_rowbuf[col] = sr + hamcode_red;  
                         spr = sr;
                         upr = ur;
                     }
                     else {
-                        raw_rowbuf[col] = sg + hamcode_green;   /* + (HAMCODE_GREEN << colbits); */
+                        raw_rowbuf[col] = sg + hamcode_green;
                         spg = sg;
                         upg = ug;
                     }
@@ -1357,8 +1414,12 @@ do_ham_body(ifp, ofp, cols, rows, maxval, hammaxval, nPlanes, colormap, colors)
             }
             else {  /* prefect match in cmap */
                 raw_rowbuf[col] = i;    /* + (HAMCODE_CMAP << colbits) */
-                upr = PPM_GETR(colormap[i]); upg = PPM_GETG(colormap[i]); upb = PPM_GETB(colormap[i]);
-                spr = itoh[upr];            spg = itoh[upg];            spb = itoh[upb];
+                upr = PPM_GETR(colormap[i]); 
+                upg = PPM_GETG(colormap[i]); 
+                upb = PPM_GETB(colormap[i]);
+                spr = itoh[upr];            
+                spg = itoh[upg];            
+                spb = itoh[upb];
             }
             ppm_fs_update3(fi, col, upr, upg, upb);
         }
@@ -1395,7 +1456,8 @@ ppm_to_deep(fp, cols, rows, maxval, bitspercolor)
     long bodysize, oldsize, formsize;
 
     if( maskmethod == mskHasTransparentColor ) {
-        pm_message("masking method \"%s\" not usable with deep ILBM - using \"%s\" instead",
+        pm_message("masking method '%s' not usable with deep ILBM - "
+                   "using '%s' instead",
                     mskNAME[mskHasTransparentColor], mskNAME[mskHasMask]);
         maskmethod = mskHasMask;
     }
@@ -1413,7 +1475,8 @@ ppm_to_deep(fp, cols, rows, maxval, bitspercolor)
                        cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
 #if 0
         if( bodysize > oldsize && !compr_force ) {
-            pm_message("%s compression would increase body size by %d%%", cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
+            pm_message("%s compression would increase body size by %d%%", 
+                       cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
             pm_message("writing uncompressed image");
             compmethod = cmpNone;
             bodysize = oldsize;
@@ -1530,8 +1593,9 @@ ppm_to_dcol(fp, cols, rows, maxval, dcol)
     long bodysize, oldsize, formsize;
 
     if( maskmethod == mskHasTransparentColor ) {
-        pm_message("masking method \"%s\" not usable with deep ILBM - using \"%s\" instead",
-                    mskNAME[mskHasTransparentColor], mskNAME[mskHasMask]);
+        pm_message("masking method '%s' not usable with deep ILBM - "
+                   "using '%s' instead",
+                   mskNAME[mskHasTransparentColor], mskNAME[mskHasMask]);
         maskmethod = mskHasMask;
     }
 
@@ -1549,7 +1613,8 @@ ppm_to_dcol(fp, cols, rows, maxval, dcol)
                        100*(oldsize-bodysize)/oldsize);
 #if 0
         if( bodysize > oldsize && !compr_force ) {
-            pm_message("%s compression would increase body size by %d%%", cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
+            pm_message("%s compression would increase body size by %d%%", 
+                       cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
             pm_message("writing uncompressed image");
             compmethod = cmpNone;
             bodysize = oldsize;
@@ -1666,15 +1731,17 @@ ppm_to_std(fp, cols, rows, maxval, colormap, colors, cmapmaxval,
 
     if( maskmethod == mskHasTransparentColor ) {
         if( transpColor ) {
-            transpIndex = ppm_addtocolorrow(colormap, &colors, maxcolors, transpColor);
+            transpIndex = 
+                ppm_addtocolorrow(colormap, &colors, maxcolors, transpColor);
         }
         else
         if( colors < maxcolors )
             transpIndex = colors;
 
         if( transpIndex < 0 ) {
-            pm_message("too many colors for masking method \"%s\" - using \"%s\" instead",
-                        mskNAME[mskHasTransparentColor], mskNAME[mskHasMask]);
+            pm_message("too many colors for masking method '%s' - "
+                       "using '%s' instead",
+                       mskNAME[mskHasTransparentColor], mskNAME[mskHasMask]);
             maskmethod = mskHasMask;
         }
     }
@@ -1685,7 +1752,10 @@ ppm_to_std(fp, cols, rows, maxval, colormap, colors, cmapmaxval,
 
         table = make_val_table(cmapmaxval, maxval);
         for( i = 0; i < colors; i++ )
-            PPM_ASSIGN(newcmap[i], table[PPM_GETR(colormap[i])], table[PPM_GETG(colormap[i])], table[PPM_GETB(colormap[i])]);
+            PPM_ASSIGN(newcmap[i], 
+                       table[PPM_GETR(colormap[i])], 
+                       table[PPM_GETG(colormap[i])], 
+                       table[PPM_GETB(colormap[i])]);
         free(table);
         colormap = newcmap;
     }
@@ -1704,7 +1774,8 @@ ppm_to_std(fp, cols, rows, maxval, colormap, colors, cmapmaxval,
                        cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
 #if 0
         if( bodysize > oldsize && !compr_force ) {
-            pm_message("%s compression would increase body size by %d%%", cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
+            pm_message("%s compression would increase body size by %d%%", 
+                       cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
             pm_message("writing uncompressed image");
             compmethod = cmpNone;
             bodysize = oldsize;
@@ -1774,19 +1845,26 @@ do_std_body(ifp, ofp, cols, rows, maxval, colormap, colors, nPlanes)
         pixel *prow;
         prow = next_pixrow(ifp, row);
 
-        for( col = ppm_fs_startrow(fi, prow); col < cols; col = ppm_fs_next(fi, col) ) {
+        for( col = ppm_fs_startrow(fi, prow); 
+             col < cols; 
+             col = ppm_fs_next(fi, col) ) {
             pP = &prow[col];
 
-            if( maskmethod == mskHasTransparentColor && maskrow[col] == PBM_WHITE )
+            if( maskmethod == mskHasTransparentColor && 
+                maskrow[col] == PBM_WHITE )
                 i = transpIndex;
             else {
-                /* Check hash table to see if we have already matched this color. */
+                /* Check hash table to see if we have already matched
+                   this color. 
+                */
                 i = ppm_lookupcolor(cht, pP);
                 if( i == -1 ) {
-                    i = ppm_findclosestcolor(colormap, colors, pP);    /* No; search colormap for closest match. */
+                    i = ppm_findclosestcolor(colormap, colors, pP);    
+                        /* No; search colormap for closest match. */
                     if( usehash ) {
                         if( ppm_addtocolorhash(cht, pP, i) < 0 ) {
-                            pm_message("out of memory adding to hash table, proceeding without it");
+                            pm_message("out of memory adding to hash table, "
+                                       "proceeding without it");
                             usehash = 0;
                         }
                     }
@@ -1842,7 +1920,8 @@ ppm_to_rgb8(ifp, cols, rows, maxval)
         for( col1 = 0; col1 < cols; col1 = col2 ) {
             col2 = col1 + 1;
             if( maskrow ) {
-                while( col2 < cols && PPM_EQUAL(pP[col1], pP[col2]) && maskrow[col1] == maskrow[col2] )
+                while( col2 < cols && PPM_EQUAL(pP[col1], pP[col2]) && 
+                       maskrow[col1] == maskrow[col2] )
                     col2++;
             }
             else {
@@ -1929,7 +2008,8 @@ ppm_to_rgbn(ifp, cols, rows, maxval)
         for( col1 = 0; col1 < cols; col1 = col2 ) {
             col2 = col1 + 1;
             if( maskrow ) {
-                while( col2 < cols && PPM_EQUAL(pP[col1], pP[col2]) && maskrow[col1] == maskrow[col2] )
+                while( col2 < cols && PPM_EQUAL(pP[col1], pP[col2]) && 
+                       maskrow[col1] == maskrow[col2] )
                     col2++;
             }
             else {
@@ -1956,15 +2036,19 @@ ppm_to_rgbn(ifp, cols, rows, maxval)
                 if( maskrow && maskrow[col1] == PBM_WHITE )
                     compr_row[compr_len] |= 1<<3;   /* genlock bit */
                 if( count <= 7 )
-                    compr_row[compr_len++] |= count;                    /* 3 bit repeat count */
+                    compr_row[compr_len++] |= count;  /* 3 bit repeat count */
                 else {
-                    ++compr_len;                                        /* 3 bit repeat count = 0 */
+                    ++compr_len;                  /* 3 bit repeat count = 0 */
                     if( count <= 255 )
-                        compr_row[compr_len++] = (unsigned char)count;  /* byte repeat count */
+                        compr_row[compr_len++] = (unsigned char)count;  
+                            /* byte repeat count */
                     else {
-                        compr_row[compr_len++] = (unsigned char)0;      /* byte repeat count = 0 */
-                        compr_row[compr_len++] = (count >> 8) & 0xff;   /* word repeat count MSB */
-                        compr_row[compr_len++] = count & 0xff;          /* word repeat count LSB */
+                        compr_row[compr_len++] = (unsigned char)0;   
+                            /* byte repeat count = 0 */
+                        compr_row[compr_len++] = (count >> 8) & 0xff; 
+                            /* word repeat count MSB */
+                        compr_row[compr_len++] = count & 0xff;    
+                            /* word repeat count LSB */
                     }
                 }
             }
@@ -2254,7 +2338,8 @@ compress_row(bytes)
             newbytes = runbyte1(bytes);
             break;
         default:
-            pm_error("compress_row(): unknown compression method %d\n", compmethod);
+            pm_error("compress_row(): unknown compression method %d", 
+                     compmethod);
     }
     store_bodyrow(compr_rowbuf, newbytes);
 
@@ -2323,15 +2408,20 @@ runbyte1(size)
 
     in=out=0;
     while( in<size ) {
-        if( (in<size-1) && (inbuf[in]==inbuf[in+1]) ) {     /*Begin replicate run*/
-            for( count=0,hold=in; in<size && inbuf[in]==inbuf[hold] && count<128; in++,count++)
+        if( (in<size-1) && (inbuf[in]==inbuf[in+1]) ) {    
+            /*Begin replicate run*/
+            for( count=0, hold=in; 
+                 in < size && inbuf[in] == inbuf[hold] && count < 128; 
+                 in++, count++)
                 ;
             outbuf[out++]=(unsigned char)(char)(-count+1);
             outbuf[out++]=inbuf[hold];
         }
         else {  /*Do a literal run*/
             hold=out; out++; count=0;
-            while( ((in>=size-2)&&(in<size)) || ((in<size-2) && ((inbuf[in]!=inbuf[in+1])||(inbuf[in]!=inbuf[in+2]))) ) {
+            while( ((in>=size-2)&&(in<size)) || 
+                   ((in<size-2) && ((inbuf[in]!=inbuf[in+1])
+                                    ||(inbuf[in]!=inbuf[in+2]))) ) {
                 outbuf[out++]=inbuf[in++];
                 if( ++count>=128 )
                     break;

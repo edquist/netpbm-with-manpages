@@ -1037,7 +1037,7 @@ pm_nextimage(FILE * const file, int * const eofP) {
 
 
 void
-pm_check(FILE * const file, 
+pm_check(FILE *               const file, 
          enum pm_check_type   const check_type, 
          pm_filepos           const need_raster_size,
          enum pm_check_code * const retval_p) {

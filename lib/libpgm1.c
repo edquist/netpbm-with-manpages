@@ -207,8 +207,8 @@ pgm_check(FILE * file, const enum pm_check_type check_type,
     } else if (format != RPGM_FORMAT) {
         if (retval_p) *retval_p = PM_CHECK_UNCHECKABLE;
     } else {        
-        off_t const bytes_per_row = cols * (maxval > 255 ? 2 : 1);
-        off_t const need_raster_size = rows * bytes_per_row;
+        pm_filepos const bytes_per_row = cols * (maxval > 255 ? 2 : 1);
+        pm_filepos const need_raster_size = rows * bytes_per_row;
         
         pm_check(file, check_type, need_raster_size, retval_p);
         

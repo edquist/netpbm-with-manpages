@@ -45,13 +45,15 @@ sub prompt($$) {
 
     my ($prompt, $default) = @_;
 
-    print("$prompt ($default) ==> ");
+    my $defaultPrompt = defined($default) ? $default : "?";
+
+    print("$prompt [$defaultPrompt] ==> ");
 
     my $response = <STDIN>;
 
     if (defined($response)) {
         chomp($response);
-        if ($response eq "") {
+        if ($response eq "" && defined($default)) {
             $response = $default;
         }
     } else {
@@ -151,9 +153,34 @@ sub askAboutDjgpp() {
 
 
 
+sub computePlatformDefault($) {
+
+    my ($defaultP) = @_;
+
+    if ($OSNAME eq "linux") {
+        $$defaultP = "gnu";
+    } elsif ($OSNAME eq "cygwin") {
+        $$defaultP = "win";
+    } elsif ($OSNAME eq "dos") {
+        # DJGPP says "dos"
+        $$defaultP = "win";
+    } elsif ($OSNAME eq "aix" || $OSNAME eq "freebsd" || $OSNAME eq "darwin" ||
+             $OSNAME eq "amigaos") {
+        $$defaultP = $OSNAME;
+    } else {
+        print("Unrecognized OSNAME='$OSNAME'.  No default possible\n");
+    }
+    # OK - if you know what $OSNAME is on any other platform, send me a patch!
+}
+
+
+
 sub getPlatform() {
 
     my $platform;
+    my $default;
+
+    computePlatformDefault(\$default);
 
     print("Which of the following best describes your platform?\n");
  
@@ -174,48 +201,9 @@ sub getPlatform() {
     print("beos     BeOS\n");
     print("none     none of these are even close\n");
     print("\n");
-    
-    my $default;
-    if ($OSNAME eq "linux") {
-        $default = "gnu";
-    } elsif ($OSNAME eq "cygwin") {
-        $default = "win";
-    } elsif ($OSNAME eq "dos") {
-        # DJGPP says "dos"
-        $default = "win";
-    } elsif ($OSNAME eq "aix" || $OSNAME eq "freebsd" || $OSNAME eq "darwin" ||
-             $OSNAME eq "amigaos") {
-        $default = $OSNAME;
-    }
-    # OK - if you know what $OSNAME is on any other platform, send me a patch!
 
-    print("Your choice ");
+    my $response = prompt("Platform", $default);
 
-    if (defined($default)) {
-        print("($default)");
-    }
-    print("==> ");
-
-    my $response = <STDIN>;
-
-    print("\n");
-
-    if (!defined($response)) {
-        print("Aborting.\n");
-        exit;
-    }
-
-    chomp($response);
-
-    if ($response eq "") {
-        if (defined($default)) {
-            $response = $default;
-        } else {
-            print("Aborting.\n");
-            exit;
-        }
-    }
-        
     my %platform = ("gnu"      => "GNU",
                     "sun"      => "SOLARIS",
                     "hp"       => "HP-UX",

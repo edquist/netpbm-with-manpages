@@ -107,11 +107,10 @@ static void initseed()
 {
     int i;
 
-    i = time((long *) 0) * 0xF37C;
+    i = time(NULL) * 0xF37C;
     srand(i);
-    for (i = 0; i < 7; i++) {
-	V rand();
-    }
+    for (i = 0; i < 7; i++) 
+        V rand();
 }
 
 /*  GENCRATERS	--  Generate cratered terrain.	*/

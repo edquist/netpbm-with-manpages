@@ -22,11 +22,11 @@ PORTBINARIES = pamcut pamdeinterlace pamdice \
 	       pnmhisteq pnminvert pnmmontage pnmnorm pnmpad pnmpaste \
 	       pnmremap pnmsmooth pnmtile \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
-	       ppmdim ppmdist ppmdither ppmflash ppmglobe ppmmix \
+	       ppmdim ppmdist ppmdither ppmflash ppmmix \
 	       ppmquant ppmrelief ppmshift ppmspread ppmtv
 MATHBINARIES = pgmabel pamedge \
 	       pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed \
-	       pnmshear pnmstitch ppmlabel ppmntsc 
+	       pnmshear pnmstitch ppmglobe ppmlabel ppmntsc 
 
 # We don't include programs that have special library dependencies in the
 # merge scheme, because we don't want those dependencies to prevent us

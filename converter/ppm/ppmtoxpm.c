@@ -136,8 +136,7 @@ parseCommandLine(int argc, char ** argv,
         static char name[80+1];
         char *cp;
 
-        strncpy(name, cmdlineP->input_filespec, sizeof(name));
-        name[sizeof(name)] = '\0';
+        STRSCPY(name, cmdlineP->input_filespec);
         cp = strchr(name, '.');
         if (cp)
             *cp = '\0';     /* remove extension */

@@ -207,9 +207,11 @@ static TagTable_t const TagTable[] = {
 static int Get16u(void * Short)
 {
     if (MotorolaOrder){
-        return (((uchar *)Short)[0] << 8) | ((uchar *)Short)[1];
+        return (((unsigned char *)Short)[0] << 8) | 
+            ((unsigned char *)Short)[1];
     }else{
-        return (((uchar *)Short)[1] << 8) | ((uchar *)Short)[0];
+        return (((unsigned char *)Short)[1] << 8) | 
+            ((unsigned char *)Short)[0];
     }
 }
 
@@ -219,11 +221,15 @@ static int Get16u(void * Short)
 static int Get32s(void * Long)
 {
     if (MotorolaOrder){
-        return  ((( char *)Long)[0] << 24) | (((uchar *)Long)[1] << 16)
-              | (((uchar *)Long)[2] << 8 ) | (((uchar *)Long)[3] << 0 );
+        return  
+            ((( char *)Long)[0] << 24) | (((unsigned char *)Long)[1] << 16) |
+            (((unsigned char *)Long)[2] << 8 ) | 
+            (((unsigned char *)Long)[3] << 0 );
     }else{
-        return  ((( char *)Long)[3] << 24) | (((uchar *)Long)[2] << 16)
-              | (((uchar *)Long)[1] << 8 ) | (((uchar *)Long)[0] << 0 );
+        return  
+            ((( char *)Long)[3] << 24) | (((unsigned char *)Long)[2] << 16) |
+            (((unsigned char *)Long)[1] << 8 ) | 
+            (((unsigned char *)Long)[0] << 0 );
     }
 }
 
@@ -244,7 +250,7 @@ static void PrintFormatNumber(FILE * const file,
 {
     switch(Format){
     case FMT_SBYTE:
-    case FMT_BYTE:      printf("%02x\n",*(uchar *)ValuePtr);       break;
+    case FMT_BYTE:      printf("%02x\n",*(unsigned char *)ValuePtr); break;
     case FMT_USHORT:    fprintf(file, "%d\n",Get16u(ValuePtr));    break;
     case FMT_ULONG:     
     case FMT_SLONG:     fprintf(file, "%d\n",Get32s(ValuePtr));    break;
@@ -262,7 +268,7 @@ static void PrintFormatNumber(FILE * const file,
         {
             int a;
             for (a=0; a < ByteCount && a < 16; ++a)
-                printf("%02x", ((uchar *)ValuePtr)[a]);
+                printf("%02x", ((unsigned char *)ValuePtr)[a]);
         }
         fprintf(file, "\n");
     }
@@ -279,7 +285,7 @@ static double ConvertAnyFormat(void * ValuePtr, int Format)
 
     switch(Format){
         case FMT_SBYTE:     Value = *(signed char *)ValuePtr;  break;
-        case FMT_BYTE:      Value = *(uchar *)ValuePtr;        break;
+        case FMT_BYTE:      Value = *(unsigned char *)ValuePtr;        break;
 
         case FMT_USHORT:    Value = Get16u(ValuePtr);          break;
         case FMT_ULONG:     Value = Get32u(ValuePtr);          break;
@@ -747,7 +753,7 @@ process_EXIF (unsigned char * ExifSection, unsigned int length,
     }
 
     {   /* Check the EXIF header component */
-        static uchar ExifHeader[] = "Exif\0\0";
+        static unsigned char ExifHeader[] = "Exif\0\0";
         if (memcmp(ExifSection+2, ExifHeader,6)){
             pm_message("Incorrect Exif header");
             return;

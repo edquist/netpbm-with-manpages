@@ -1,5 +1,3 @@
-typedef unsigned char uchar;
-
 #define MAX_COMMENT 2000
 
 #ifdef _WIN32

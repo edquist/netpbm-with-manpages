@@ -91,6 +91,7 @@
 
 #include "pam.h"
 #include "shhopt.h"
+#include "nstring.h"
 
 /*
  *  Structures
@@ -100,9 +101,9 @@
  *  Image structure
  */
 typedef struct {
-    char     * name;  /* File Name                */
-    struct pam pam;   /* netpbm image description */
-    tuple   ** tuple; /* in-memory copy of image  */
+    const char * name;  /* File Name                */
+    struct pam   pam;   /* netpbm image description */
+    tuple **     tuple; /* in-memory copy of image  */
 } Image;
 
 /*
@@ -363,7 +364,7 @@ static void
 free_image(Image * image)
 {
     if (image->name) {
-        free (image->name);
+        strfree(image->name);
         image->name = NULL;     
     }
     if (image->tuple) {
@@ -375,6 +376,46 @@ free_image(Image * image)
         image->pam.file = NULL;
     }
     free (image);
+}
+
+
+
+static void
+openWithPossibleExtension(const char *  const baseName,
+                          FILE **       const ifPP,
+                          const char ** const filenameP) {
+
+    /* list of possible extensions for input file */
+    const char * const extlist[] = { 
+        "", ".pnm", ".pam", ".pgm", ".pbm", ".ppm" 
+    };
+
+    FILE * ifP;
+    unsigned int extIndex;
+
+    ifP = NULL;   /* initial value -- no file opened yet */
+
+    for (extIndex = 0; 
+         extIndex < sizeof(extlist)/sizeof(extlist[0]) && !ifP;
+         ++extIndex) {
+        
+        const char * trialName;
+        
+        asprintfN(&trialName, "%s%s", baseName, extlist[extIndex]);
+        
+        ifP = fopen(trialName, "rb");
+        
+        if (ifP)
+            *filenameP = trialName;
+        else
+            strfree(trialName);
+    }
+    if (!ifP) 
+        pm_error ("Failed to open input file named '%s' "
+                  "or '%s' with one of various common extensions.", 
+                  baseName, baseName);
+    
+    *ifPP = ifP;
 }
 
 
@@ -392,38 +433,13 @@ readinit(const char * const name)
     if (image == NULL) 
         retVal = NULL;
     else {
-        FILE  * ifP;
+        FILE * ifP;
 
         if (strcmp(name,minus) == 0) {
             ifP = stdin;
             image->name = strdup("<stdin>");
         } else {
-            /* list of possible extensions to read from */
-            const char * const list[] = { 
-                ".pnm", ".pam", ".pgm", ".pbm", ".ppm" 
-            };
-            const char * const * entry = list - 1;
-
-            image->name = strdup(name);
-            for (;;) {
-                ifP = fopen(image->name,"rb");
-                if (ifP != (FILE *)NULL) {
-                    break;
-                }
-                free (image->name);
-                image->name = (char *)NULL;
-                if ((++entry >= &list[sizeof(list)/sizeof(list[0])])
-                    || ((image->name = (char *)malloc(strlen(name)
-                                                      + strlen(*entry) + 1)) 
-                        == (char *)NULL)) {
-                    break;
-                }
-                strcat(strcpy(image->name,name),*entry);
-            }
-            if (ifP == (FILE *)NULL) {
-                pm_error ("Failed to open \"%s\"\n", name);
-                /* NOTREACHED */
-            }
+            openWithPossibleExtension(name, &ifP, &image->name);
         }
         image->tuple = pnm_readpam(ifP,
                                    &(image->pam), 
@@ -451,7 +467,7 @@ writeinit(Image * image)
 {
     if (strcmp(image->name,minus) == 0) {
         image->pam.file = stdout;
-        free (image->name);
+        strfree(image->name);
         image->name = strdup("<stdout>");
     } else {
         image->pam.file = pm_openw(image->name);

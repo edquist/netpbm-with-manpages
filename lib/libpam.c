@@ -774,12 +774,11 @@ pnm_checkpam(const struct pam *const pamP, const enum pm_check_type check_type,
     if (check_type != PM_CHECK_BASIC) {
         if (retval_p) *retval_p = PM_CHECK_UNKNOWN_TYPE;
     } else switch (PAM_FORMAT_TYPE(pamP->format)) {
-    case PAM_TYPE: 
-        pm_check(pamP->file, 
-                 check_type, 
-                 pamP->width * pamP->height * pamP->depth * 
-                 pamP->bytes_per_sample,
-                 retval_p);
+    case PAM_TYPE: {
+        pm_filepos const need_raster_size = 
+            pamP->width * pamP->height * pamP->depth * pamP->bytes_per_sample;
+        pm_check(pamP->file, check_type, need_raster_size, retval_p);
+    }
         break;
     case PPM_TYPE:
         pgm_check(pamP->file, check_type, pamP->format, 

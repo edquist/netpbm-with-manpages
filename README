@@ -173,9 +173,11 @@ The maintainer of Netpbm, since September 1999, is Bryan Henderson:
   bryanh@giraffe-data.com.  
 
 If for some reason that email address doesn't work, you can reach
-Bryan at giraffedata@yahoo.com as a backup.  Bryan actively maintains
-the package and wants to know about any bugs or problems people have
-with Netpbm or suggestions for improvement.
+Bryan at giraffedata@yahoo.com as a backup.  Please don't mail to 
+both at the same time.  Bryan doesn't need two copies of your email.
+
+Bryan actively maintains the package and wants to know about any bugs
+or problems people have with Netpbm or suggestions for improvement.
 
 There is no bug reporting database or mailing list.  These would not
 be very useful with Netpbm because Bryan personally responds to all

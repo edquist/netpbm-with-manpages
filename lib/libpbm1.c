@@ -46,8 +46,8 @@ pbm_check(FILE * file, const enum pm_check_type check_type,
     } else if (format != RPBM_FORMAT) {
         if (retval_p) *retval_p = PM_CHECK_UNCHECKABLE;
     } else {        
-        off_t const bytes_per_row = (cols+7)/8;
-        off_t const need_raster_size = rows * bytes_per_row;
+        pm_filepos const bytes_per_row = (cols+7)/8;
+        pm_filepos const need_raster_size = rows * bytes_per_row;
         
         pm_check(file, check_type, need_raster_size, retval_p);
     }

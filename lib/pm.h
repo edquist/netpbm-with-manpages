@@ -218,9 +218,9 @@ enum pm_check_type {
 };
 
 void
-pm_check(FILE * const file, 
+pm_check(FILE *               const file, 
          enum pm_check_type   const check_type, 
-         off_t                const need_raster_size,
+         pm_filepos           const need_raster_size,
          enum pm_check_code * const retval_p);
 
 char *

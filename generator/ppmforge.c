@@ -322,7 +322,9 @@ static void spectralsynth(x, n, h)
 
 static void initseed()
 {
-    int i = time((long *) 0) ^ 0xF37C;
+    int i;
+
+    i = time(NULL) ^ 0xF37C;
     V srand(i);
     for (i = 0; i < 7; i++)
         V rand();
