@@ -110,11 +110,12 @@ rgbcompare(const void * arg1, const void * arg2) {
 int
 main(int argc, char *argv[] ) {
     struct cmdline_info cmdline;
-    FILE* ifp;
-    pixel** pixels;
+    FILE* ifP;
     colorhist_vector chv;
-    int rows, cols, colors, i;
+    int rows, cols;
     pixval maxval;
+    int format;
+    int nColors;
     int (*compare_function)(const void *, const void *);
         /* The compare function to be used with qsort() to sort the
            histogram for output
@@ -124,13 +125,13 @@ main(int argc, char *argv[] ) {
 
     parse_command_line(argc, argv, &cmdline);
 
-    ifp = pm_openr(cmdline.input_filespec);
+    ifP = pm_openr(cmdline.input_filespec);
 
-    pixels = ppm_readppm( ifp, &cols, &rows, &maxval );
+    ppm_readppminit(ifP, &cols, &rows, &maxval, &format);
 
-    pm_close( ifp );
+    chv = ppm_computecolorhist2(ifP, cols, rows, maxval, format, 0, &nColors);
 
-    chv = ppm_computecolorhist(pixels, cols, rows, 0, &colors);
+    pm_close(ifP);
 
     switch (cmdline.sort) {
     case SORT_BY_FREQUENCY:
@@ -139,34 +140,38 @@ main(int argc, char *argv[] ) {
         compare_function = rgbcompare; break;
     }
 
-    qsort((char*) chv, colors, sizeof(struct colorhist_item), 
+    qsort((char*) chv, nColors, sizeof(struct colorhist_item), 
           compare_function);
 
     /* And print the histogram. */
     if (cmdline.map) 
-        printf("P3\n# color map\n%d 1\n%d\n", colors, maxval);
+        printf("P3\n# color map\n%d 1\n%d\n", nColors, maxval);
 
     if (!cmdline.noheader) {
-        printf( "%c  r     g     b   \t lum \t count\n",
-                cmdline.map ? '#' : ' ');
-        printf( "%c----- ----- ----- \t-----\t-------\n",
-                cmdline.map ? '#' : ' ');
+        printf("%c  r     g     b   \t lum \t count\n",
+               cmdline.map ? '#' : ' ');
+        printf("%c----- ----- ----- \t-----\t-------\n",
+               cmdline.map ? '#' : ' ');
     }
 
-    for ( i = 0; i < colors; i++ ) {
-        printf(cmdline.hexcolor ? 
-               "  %04x  %04x  %04x%s\t%5d\t%7d\n" :
-               " %5d %5d %5d%s\t%5d\t%7d\n",
-               
-               PPM_GETR(chv[i].color),
-               PPM_GETG(chv[i].color), 
-               PPM_GETB(chv[i].color),
-               (cmdline.map ? " #" : ""),
-               (int) ( PPM_LUMIN( chv[i].color ) + 0.5 ),
-               chv[i].value );
+    {
+        int i;
+
+        for (i = 0; i < nColors; i++) {
+            printf(cmdline.hexcolor ? 
+                   "  %04x  %04x  %04x%s\t%5d\t%7d\n" :
+                   " %5d %5d %5d%s\t%5d\t%7d\n",
+                   
+                   PPM_GETR(chv[i].color),
+                   PPM_GETG(chv[i].color), 
+                   PPM_GETB(chv[i].color),
+                   (cmdline.map ? " #" : ""),
+                   (int) (PPM_LUMIN(chv[i].color) + 0.5),
+                   chv[i].value);
+        }
     }
-    ppm_freecolorhist( chv );
-    exit( 0 );
-    }
+    ppm_freecolorhist(chv);
+    exit(0);
+}
 
 

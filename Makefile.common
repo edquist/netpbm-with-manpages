@@ -51,7 +51,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 8
+NETPBM_MINOR_RELEASE = 9
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -241,6 +241,15 @@ $(INSTALLBIN_TARGETS): $(PKGDIR)/bin
 $(SCRIPTS:%=%_installscript): $(PKGDIR)/bin
 	$(INSTALL) -c -m $(INSTALL_PERM_BIN) \
 	  $(SRCDIR)/$(SUBDIR)/$(@:%_installscript=%) $<
+
+.PHONY: install.data
+install.data: $(DATAFILES:%=%_installdata) 
+
+.PHONY: $(DATAFILES:%=%_installdata) 
+$(DATAFILES:%=%_installdata): $(PKGDIR)/misc
+	$(INSTALL) -c -m $(INSTALL_PERM_DATA) \
+	  $(SRCDIR)/$(SUBDIR)/$(@:%_installdata=%) $<
+
 
 .PHONY: install.man install.man1 install.man3 install.man5
 install.man: install.man1 install.man3 install.man5 \

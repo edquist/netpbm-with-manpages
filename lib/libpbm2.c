@@ -29,21 +29,6 @@ getbit (FILE * const file) {
 
 
 
-int
-pbm_readmagicnumber(FILE * const fileP) {
-
-    int ich1, ich2;
-
-    ich1 = getc(fileP);
-    ich2 = getc(fileP);
-    if (ich1 == EOF || ich2 == EOF)
-        pm_error( "Error reading magic number from PBM file.  "
-                  "Most often, this "
-                  "means your input file is empty." );
-
-    return ich1 * 256 + ich2;
-}
-
 void
 pbm_readpbminitrest( file, colsP, rowsP )
     FILE* file;
@@ -63,7 +48,7 @@ pbm_readpbminit( file, colsP, rowsP, formatP )
     int* formatP;
     {
     /* Check magic number. */
-    *formatP = pbm_readmagicnumber( file );
+    *formatP = pm_readmagicnumber( file );
     switch ( PBM_FORMAT_TYPE(*formatP) )
 	{
         case PBM_TYPE:

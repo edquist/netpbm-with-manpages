@@ -10,6 +10,8 @@
 ** implied warranty.
 */
 
+#include <string.h>
+
 #include "pgm.h"
 
 struct HIPS_Header {

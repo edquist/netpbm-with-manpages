@@ -123,15 +123,16 @@ parseCommandLine(int argc, char ** argv,
 
 
 
-static void read_directory(TIFF * const tif,
-                           unsigned short * const bps_p,
-                           unsigned short * const spp_p,
-                           unsigned short * const photomet_p,
-                           unsigned short * const planarconfig_p,
-                           unsigned short * const fillorder_p,
-                           unsigned int *   const cols_p,
-                           unsigned int *   const rows_p,
-                           bool             const headerdump) {
+static void 
+read_directory(TIFF * const tif,
+               unsigned short * const bps_p,
+               unsigned short * const spp_p,
+               unsigned short * const photomet_p,
+               unsigned short * const planarconfig_p,
+               unsigned short * const fillorder_p,
+               unsigned int *   const cols_p,
+               unsigned int *   const rows_p,
+               bool             const headerdump) {
 /*----------------------------------------------------------------------------
    Read various values of TIFF tags from the TIFF directory, and
    default them if not in there and make guesses where values are

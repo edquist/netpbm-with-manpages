@@ -17,6 +17,8 @@
 */
 
 #include <stdio.h>
+#include <string.h>
+
 #include "pgm.h"
 
 #define LISPM_MAGIC  "This is a BitMap file"

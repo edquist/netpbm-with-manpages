@@ -12,10 +12,10 @@ SUBDIRS = hpcdtoppm ppmtompeg
 PORTBINARIES =	411toppm eyuvtoppm gouldtoppm ilbmtoppm imgtoppm \
 		leaftoppm mtvtoppm neotoppm \
 		pcxtoppm pi1toppm picttoppm pjtoppm ppmtoacad \
-		ppmtobmp ppmtoeyuv ppmtogif ppmtoleaf \
-		ppmtoicr ppmtoilbm ppmtolj ppmtomitsu ppmtoneo \
+		ppmtobmp ppmtoeyuv ppmtogif ppmtoicr ppmtoilbm \
+		ppmtoleaf ppmtolj ppmtomitsu ppmtoneo \
 		ppmtopcx ppmtopi1 ppmtopict ppmtopj \
-		ppmtopjxl ppmtopuzz ppmtorgb3 ppmtosixel \
+		ppmtopjxl ppmtoppm ppmtopuzz ppmtorgb3 ppmtosixel ppmtoterm \
 		ppmtowinicon ppmtoxpm ppmtoyuv ppmtoyuvsplit \
 		qrttoppm rawtoppm rgb3toppm sldtoppm spctoppm \
 		sputoppm tgatoppm winicontoppm ximtoppm xpmtoppm xvminitoppm \

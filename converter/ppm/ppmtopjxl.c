@@ -14,6 +14,8 @@
 
 #include <stdio.h>
 #include <math.h>
+#include <string.h>
+
 #include "ppm.h"
 #include "ppmcmap.h"
 

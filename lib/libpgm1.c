@@ -57,7 +57,7 @@ pgm_readpgminit(FILE * const file, int * const colsP,
                 int * const rowsP, gray * const maxvalP, int * const formatP) {
 
     /* Check magic number. */
-    *formatP = pbm_readmagicnumber( file );
+    *formatP = pm_readmagicnumber( file );
     switch ( PGM_FORMAT_TYPE(*formatP) ) {
         case PGM_TYPE:
             pgm_readpgminitrest( file, colsP, rowsP, maxvalP );

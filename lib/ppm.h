@@ -89,8 +89,8 @@ ppm_check(FILE * file, const enum pm_check_type check_type,
 void
 ppm_nextimage(FILE *file, int * const eofP);
 
-pixel ppm_parsecolor ARGS(( char* colorname, pixval maxval ));
-char* ppm_colorname ARGS(( pixel* colorP, pixval maxval, int hexok ));
+pixel ppm_parsecolor ( const char* colorname, pixval maxval );
+char* ppm_colorname ( pixel* colorP, pixval maxval, int hexok );
 
 /* Color scaling macro -- to make writing ppmtowhatever easier. */
 

@@ -18,20 +18,21 @@
 
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-{
+main(int argc, char ** argv) {
+
     FILE* ifp;
     pixel* pixelrow;
     pixel colormap[256];
     register pixel* pP;
-    int argn, rows, cols, row, i;
-    register int col;
+    unsigned int cols;
+    unsigned int rows;
+    int argn, row, i;
+    int col;
     pixval maxval;
-    int len, cmaplen, gotAT, gotCM, gotPD;
+    unsigned int cmaplen;
+    int len, gotAT, gotCM, gotPD;
     unsigned char buf[4096];
-    register unsigned char* bP;
+    unsigned char* bP;
 
 
     ppm_init( &argc, argv );
@@ -39,15 +40,15 @@ main( argc, argv )
     argn = 1;
 
     if ( argn < argc )
-	{
-	ifp = pm_openr( argv[argn] );
-	argn++;
-	}
+    {
+        ifp = pm_openr( argv[argn] );
+        argn++;
+    }
     else
-	ifp = stdin;
+        ifp = stdin;
 
     if ( argn != argc )
-	pm_usage( "[imgfile]" );
+        pm_usage( "[imgfile]" );
 
     /* Get signature. */
     fread( buf, 8, 1, ifp );
@@ -58,9 +59,9 @@ main( argc, argv )
     gotCM = 0;
     gotPD = 0;
     while ( fread( buf, 2, 1, ifp ) == 1 )
-	{
+    {
         if ( strncmp( (char*) buf, "AT", 2 ) == 0 )
-	    {
+        {
             if ( fread( buf, 8, 1, ifp ) != 1 )
                 pm_error( "bad attributes header" );
             buf[8] = '\0';
@@ -71,10 +72,10 @@ main( argc, argv )
             sscanf( (char*) buf, "%4u%4u%4u", &cols, &rows, &cmaplen );
             maxval = 255;
             gotAT = 1;
-	    }
+        }
 
         else if ( strncmp( (char*) buf, "CM", 2 ) == 0 )
-	    {
+        {
             if ( ! gotAT )
                 pm_error( "missing attributes header" );
             if ( fread( buf, 8, 1, ifp ) != 1 )
@@ -96,10 +97,10 @@ main( argc, argv )
             for ( i = 0; i < len; i += 3 )
                 PPM_ASSIGN( colormap[i / 3], buf[i], buf[i + 1], buf[i + 2] );
             gotCM = 1;
-	    }
+        }
 
         else if ( strncmp( (char*) buf, "PD", 2 ) == 0 )
-	    {
+        {
             if ( fread( buf, 8, 1, ifp ) != 1 )
                 pm_error( "bad pixel data header" );
             buf[8] = '\0';
@@ -128,8 +129,8 @@ main( argc, argv )
             }
             gotPD = 1;
 
-	    }
-	}
+        }
+    }
     if ( ! gotPD )
         pm_error( "missing pixel data header" );
 

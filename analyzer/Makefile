@@ -14,7 +14,7 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamfile pamslice pgmhist pnmfile pnmhistmap ppmhist
+PORTBINARIES = pamfile pamslice pgmhist pnmhistmap ppmhist
 MATHBINARIES = pgmtexture pnmpsnr
 
 # We don't include programs that have special library dependencies in the
@@ -42,6 +42,8 @@ install.bin.local: $(PKGDIR)/bin
 # backward compatibility: program used to be named pnmnoraw
 	cd $(PKGDIR)/bin ; \
 	$(SYMLINK) pamslice$(EXE) pgmslice
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) pamfile$(EXE) pnmfile
 
 FORCE:
 

@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "pbm.h"
 
 /*extern char *sys_errlist[];

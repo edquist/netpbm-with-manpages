@@ -88,25 +88,42 @@ pm_colorget(FILE * const f) {
 -----------------------------------------------------------------------------*/
     char buf[200];
     static char colorname[200];
-    int gotOne;
+    bool gotOne;
+    bool eof;
+    unsigned int lineNo;
     struct colorfile_entry retval;
+    char * rc;
     
+    lineNo = 0;
     gotOne = FALSE;  /* initial value */
-    while (!gotOne && fgets(buf, sizeof(buf), f ) != NULL) {
-        if (buf[0] != '\0' && buf[0] != '!' && buf[0] != '#') {
-            if (sscanf(buf, "%ld %ld %ld %[^\n]", 
-                       &retval.r, &retval.g, &retval.b, colorname) 
-                != 4 ) 
-                pm_message("can't parse color names database line - \"%s\"", 
-                           buf);
-            else gotOne = TRUE;
+    eof = FALSE;
+    while (!gotOne && !eof) {
+        lineNo++;
+        rc = fgets(buf, sizeof(buf), f);
+        if (rc == NULL)
+            eof = TRUE;
+        else {
+            if (buf[0] != '#' && buf[0] != '\n' && buf[0] != '!' &&
+                buf[0] != '\0') {
+                if (sscanf(buf, "%ld %ld %ld %[^\n]", 
+                           &retval.r, &retval.g, &retval.b, colorname) 
+                    == 4 )
+                    gotOne = TRUE;
+                else {
+                    if (buf[strlen(buf)-1] == '\n')
+                        buf[strlen(buf)-1] = '\0';
+                    pm_message("can't parse color names database Line %d:  "
+                               "'%s'", 
+                               lineNo, buf);
+                }
+            }
         }
     }
     if (gotOne)
         retval.colorname = colorname;
     else
         retval.colorname = NULL;
-    return (retval);
+    return retval;
 }
 
 

@@ -10,6 +10,8 @@
 ** implied warranty.
 */
 
+#include <string.h>
+
 #include "ppm.h"
 
 static int compress_row_delta (unsigned char *op, unsigned char *prev_op, 

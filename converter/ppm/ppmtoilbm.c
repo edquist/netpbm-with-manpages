@@ -60,6 +60,8 @@
 ** implied warranty.
 */
 
+#include <string.h>
+
 #include "ppm.h"
 #include "ppmcmap.h"
 #include "ppmfloyd.h"

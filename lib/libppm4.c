@@ -15,7 +15,7 @@
 #include "colorname.h"
 
 pixel
-ppm_parsecolor( char* colorname, pixval maxval )
+ppm_parsecolor( const char* const colorname, pixval const maxval )
     {
     int hexit[256], i;
     pixel p;
@@ -45,7 +45,7 @@ ppm_parsecolor( char* colorname, pixval maxval )
     if ( strncmp( colorname, "rgb:", 4 ) == 0 )
         {
         /* It's a new-X11-style hexadecimal rgb specifier. */
-        char* cp;
+        const char* cp;
 
         cp = colorname + 4;
         r = g = b = 0;
@@ -153,16 +153,17 @@ ppm_parsecolor( char* colorname, pixval maxval )
         g = fg * lmaxval;
         b = fb * lmaxval;
         }
-    else
-        {
+    else {
         /* Must be a name from the X-style rgb file. */
         FILE* f;
         bool gotit;
         bool colorfileExhausted;
         struct colorfile_entry colorfile_entry;
+        char * canoncolor;
 
         f = pm_openColornameFile(TRUE);  /* exits if error */
-        pm_canonstr( colorname );
+        canoncolor = strdup( colorname );
+        pm_canonstr( canoncolor );
         gotit = FALSE;
         colorfileExhausted = FALSE;
         while ( !gotit && !colorfileExhausted ) {
@@ -189,7 +190,8 @@ ppm_parsecolor( char* colorname, pixval maxval )
             g = colorfile_entry.g;
             b = colorfile_entry.b;
         }
-        }
+        free( canoncolor );
+    }
     
     PPM_ASSIGN( p, r, g, b );
     return p;

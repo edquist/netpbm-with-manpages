@@ -10,6 +10,8 @@
 ** implied warranty.
 */
 
+#include <string.h>
+
 #include "ppm.h"
 
 static int compress_row ARGS((unsigned char *op, unsigned char *oe, unsigned char *cp));

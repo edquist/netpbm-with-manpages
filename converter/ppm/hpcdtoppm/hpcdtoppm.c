@@ -1226,7 +1226,7 @@ static sdim makedim(sdim full,char *i,char *f)
 
   if(i) 
    {if(f) error(E_INTERN);
-    if(sscanf(i,"%u",&val) != 1) error(E_SUBR);
+    if(sscanf(i,"%d", &val) != 1) error(E_SUBR);
     if((val<0) || (val >full)) error(E_SUBR);
     return val;
    }

@@ -177,6 +177,9 @@ pm_readlittlelong ( FILE* const in, long* const lP );
 int
 pm_writelittlelong ( FILE* const out, long const l );
 
+int 
+pm_readmagicnumber(FILE * const ifP);
+
 char* 
 pm_read_unknown_size(FILE* const file, long* const buf);
 

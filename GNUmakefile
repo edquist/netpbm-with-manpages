@@ -72,6 +72,14 @@ HEADERLINKS = pam.h pnm.h ppm.h pgm.h pbm.h pm.h
 OBJECTS = netpbm.o
 
 default: $(DEFAULT_TARGET)
+	@echo ""
+	@echo "Netpbm is built.  The next step is normally to package it "
+	@echo "for installation by running "
+	@echo ""
+	@echo "    make package pkgdir=DIR"
+	@echo ""
+	@echo "to copy all the Netpbm files you need to install into the "
+	@echo "directory DIR.  Then you can proceed to install."
 
 all: nonmerge
 
@@ -86,7 +94,7 @@ $(BUILDDIR)/Makefile.config: $(SRCDIR)/Makefile.config.in
 
 .PHONY: install
 install:
-	@echo "After doing a 'make all', do "
+	@echo "After doing a 'make', do "
 	@echo ""
 	@echo "  make package pkgdir=DIR"
 	@echo ""
@@ -137,9 +145,11 @@ install-run: install-nonmerge
 endif
 
 .PHONY: install-merge install-nonmerge
-install-merge: install.merge install.lib install.manweb install.man
+install-merge: install.merge install.lib install.data \
+	install.manweb install.man
 
-install-nonmerge: install.bin install.lib install.manweb install.man
+install-nonmerge: install.bin install.lib install.data \
+	install.manweb install.man
 
 .PHONY: merge
 merge: netpbm

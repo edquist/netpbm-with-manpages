@@ -77,13 +77,13 @@ ppmtompeg: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) -o $@ $(LDFLAGS) $(INCLUDE) \
           $(OBJECTS) `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIBX)` \
 	  $(LIB_NETWORKLD) $(MATHLIB) \
-	  $(LADD)
+	  $(RPATH) $(LADD)
 
 profile: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) -o $@ -Bstatic -pg $(LDFLAGS) $(INCLUDE) \
           $(OBJECTS) `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIBX)` \
 	  $(LIB_NETWORKLD) $(MATHLIB) \
-	  $(LADD)
+	  $(RPATH) $(LADD)
 
 
 #########

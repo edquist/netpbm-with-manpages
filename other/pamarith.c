@@ -96,6 +96,26 @@ parseCommandLine(int argc, char ** const argv,
 
 
 
+static void
+computeOutputType(struct pam * const outpamP,
+                  struct pam const inpam1,
+                  struct pam const inpam2) {
+
+    outpamP->size = sizeof(struct pam);
+    outpamP->len = sizeof(struct pam);
+    outpamP->file = stdout;
+    outpamP->format = MAX(inpam1.format, inpam2.format);
+    outpamP->plainformat = FALSE;
+    outpamP->height = inpam1.height;
+    outpamP->width = inpam1.width;
+    outpamP->depth = MAX(inpam1.depth, inpam2.depth);
+    outpamP->maxval = MAX(inpam1.maxval, inpam2.maxval);
+    outpamP->bytes_per_sample = (pm_maxvaltobits(outpamP->maxval)+7)/8;
+    strcpy(outpamP->tuple_type, inpam1.tuple_type);
+}
+
+
+
 int
 main(int argc, char *argv[]) {
 
@@ -120,16 +140,18 @@ main(int argc, char *argv[]) {
     pnm_readpaminit(if1P, &inpam1, sizeof(inpam1));
     pnm_readpaminit(if2P, &inpam2, sizeof(inpam2));
 
-    if (inpam1.width != inpam2.width || inpam1.height != inpam1.height ||
-        inpam1.depth != inpam2.depth)
-        pm_error("the two images must be the same dimensions.  "
+    if (inpam1.width != inpam2.width || inpam1.height != inpam1.height)
+        pm_error("The two images must be the same dimensions.  "
                  "The first is %dx%dx%d, but the second is %dx%dx%d",
                  inpam1.width, inpam1.height, inpam1.depth,
                  inpam2.width, inpam2.height, inpam2.depth);
 
-    outpam = inpam1;
-    outpam.file = stdout;
-    outpam.maxval = MAX(inpam1.maxval, inpam2.maxval);
+    if (inpam1.depth != 1 && inpam2.depth != 1 && inpam1.depth != inpam2.depth)
+        pm_error("The two images must have the same depth or one of them "
+                 "must have depth 1.  The first has depth %d and the second "
+                 "has depth %d", inpam1.depth, inpam2.depth);
+
+    computeOutputType(&outpam, inpam1, inpam2);
 
     tuplerow1 = pnm_allocpamrow(&inpam1);
     tuplerow2 = pnm_allocpamrow(&inpam2);
@@ -148,41 +170,48 @@ main(int argc, char *argv[]) {
             pnm_scaletuplerow(&inpam2, tuplerow2, tuplerow2, outpam.maxval);
 
         for (col = 0; col < outpam.width; ++col) {
-            unsigned int plane;
-            for (plane = 0; plane < outpam.depth; ++plane) {
+            unsigned int outplane;
+            
+            for (outplane = 0; outplane < outpam.depth; ++outplane) {
+                unsigned int const plane1 = MIN(outplane, inpam1.depth);
+                unsigned int const plane2 = MIN(outplane, inpam2.depth);
+
                 double result;
+
                 switch (cmdline.function)
                 {
                 case FN_ADD:
-                    result = tuplerow1[col][plane] + tuplerow2[col][plane];
+                    result = tuplerow1[col][plane1] + tuplerow2[col][plane2];
                     break;
                 case FN_SUBTRACT:
-                    result = tuplerow1[col][plane] - tuplerow2[col][plane];
+                    result = tuplerow1[col][plane1] - tuplerow2[col][plane2];
                     break;
                 case FN_MULTIPLY:
-                    result = tuplerow1[col][plane] * tuplerow2[col][plane] /
+                    result = tuplerow1[col][plane1] * tuplerow2[col][plane2] /
                         outpam.maxval;
                     break;
                 case FN_DIFFERENCE:
                     result =
-                        tuplerow1[col][plane] > tuplerow2[col][plane] ?
-                        tuplerow1[col][plane] - tuplerow2[col][plane] :
-                            tuplerow2[col][plane] - tuplerow1[col][plane];
+                        tuplerow1[col][plane1] > tuplerow2[col][plane2] ?
+                        tuplerow1[col][plane1] - tuplerow2[col][plane2] :
+                            tuplerow2[col][plane2] - tuplerow1[col][plane1];
                     break;
                 case FN_MINIMUM:
-                    result = MIN(tuplerow1[col][plane], tuplerow2[col][plane]);
+                    result = 
+                        MIN(tuplerow1[col][plane1], tuplerow2[col][plane2]);
                     break;
                 case FN_MAXIMUM:
-                    result = MAX(tuplerow1[col][plane], tuplerow2[col][plane]);
+                    result = 
+                        MAX(tuplerow1[col][plane1], tuplerow2[col][plane2]);
                     break;
                 case FN_MEAN:
                     result = 
-                        (tuplerow1[col][plane] + tuplerow2[col][plane])/2.0;
+                        (tuplerow1[col][plane1] + tuplerow2[col][plane2])/2.0;
                     break;
                 }
                 result = MAX(0, result);
                 result = MIN(outpam.maxval, result);
-                tuplerowOut[col][plane] = (unsigned int) (result + 0.5);
+                tuplerowOut[col][outplane] = (unsigned int) (result + 0.5);
             }
         }
         pnm_writepamrow(&outpam, tuplerowOut);

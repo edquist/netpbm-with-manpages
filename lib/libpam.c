@@ -417,7 +417,7 @@ pnm_readpaminit(FILE *file, struct pam * const pamP, const int size) {
     pamP->len = MIN(pamP->size, sizeof(struct pam));
 
     /* Get magic number. */
-    pamP->format = pbm_readmagicnumber(file);
+    pamP->format = pm_readmagicnumber(file);
 
     pamP->plainformat =
         (pamP->format == PBM_FORMAT || 

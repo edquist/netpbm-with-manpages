@@ -68,7 +68,8 @@ static struct cmdline_info {
     */
     char *input_filename;
     int class;  /* C_WIN or C_OS2 */
-    int bits_per_pixel;
+    unsigned int bppSpec;
+    unsigned int bpp;
 } cmdline;
 
 
@@ -81,30 +82,44 @@ parse_command_line(int argc, char ** argv,
    sometimes, one of these strings is actually just a suffix of an entry
    in argv!
 -----------------------------------------------------------------------------*/
-    optStruct *option_def = malloc(100*sizeof(optStruct));
-        /* Instructions to OptParseOptions2 on how to parse our options.
+    optEntry *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions3 on how to parse our options.
          */
-    optStruct2 opt;
+    optStruct3 opt;
 
-    int windows, os2, bpp;
+    unsigned int windowsSpec, os2Spec;
 
     unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENT3('w', "windows",   OPT_FLAG, NULL, &windowsSpec,            0);
+    OPTENT3('o', "os2",       OPT_FLAG, NULL, &os2Spec,                0);
+    OPTENT3(0,   "bpp",       OPT_UINT, &cmdline_p->bpp, 
+            &cmdline_p->bppSpec,      0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
-    option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY('w', "windows",   OPT_FLAG,      &windows,   0);
-    OPTENTRY('o', "os2",       OPT_FLAG,      &os2,       0);
-    OPTENTRY(0,   "bpp",       OPT_UINT,      &bpp,       0);
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
 
-    /* Set the defaults */
-    windows = os2 = FALSE;
-    bpp = -1;
+    if (windowsSpec && os2Spec) 
+        pm_error("Can't specify both -windows and -os2 options.");
+    else if (windowsSpec) 
+        cmdline_p->class = C_WIN;
+    else if (os2Spec)
+        cmdline_p->class = C_OS2;
+    else 
+        cmdline_p->class = C_WIN;
 
-    optParseOptions2(&argc, argv, opt, 0);
-        /* Uses and sets argc, and argv */
+
+    if (cmdline_p->bppSpec) {
+        if (cmdline_p->bpp != 1 && cmdline_p->bpp != 4 && 
+            cmdline_p->bpp != 8 && cmdline_p->bpp != 24)
+        pm_error("Invalid -bpp value specified: %u.  The only values valid\n"
+                 "in the BMP format are 1, 4, 8, and 24 bits per pixel",
+                 cmdline_p->bpp);
+    }
 
     if (argc - 1 == 0)
         cmdline_p->input_filename = strdup("-");  /* he wants stdin */
@@ -113,21 +128,6 @@ parse_command_line(int argc, char ** argv,
     else 
         pm_error("Too many arguments.  The only argument accepted\n"
                  "is the input file specificaton");
-
-    if (windows && os2) 
-        pm_error("Can't specify both --windows and --os2 options.");
-    else if (windows) 
-        cmdline_p->class = C_WIN;
-    else if (os2)
-        cmdline_p->class = C_OS2;
-    else 
-        cmdline_p->class = C_WIN;
-
-
-    if (bpp != -1 && bpp != 1 && bpp != 4 && bpp != 8 && bpp != 24)
-        pm_error("Invalid --bpp value specified.  The only values valid\n"
-                 "in the BMP format are 1, 4, 8, and 24 bits per pixel");
-    cmdline_p->bits_per_pixel = bpp;
 
 }
 
@@ -362,7 +362,9 @@ BMPwriterow_pallette(FILE *fp, const pixel * const row,
  * returns the number of bytes written, or -1 on error.
  */
 static int
-BMPwriterow_truecolor(FILE *fp, const pixel *row, const unsigned long cols) {
+BMPwriterow_truecolor(FILE *        const fp, 
+                      const pixel * const row, 
+                      unsigned long const cols) {
 /*----------------------------------------------------------------------------
   Write a row of a truecolor BMP image to the file 'fp'.  The row is 
   'row', which is 'cols' columns long.
@@ -371,22 +373,22 @@ BMPwriterow_truecolor(FILE *fp, const pixel *row, const unsigned long cols) {
 
   On error, issue error message and exit program.
 -----------------------------------------------------------------------------*/
-    /* This only works for 24 bits per pixel.  To implement this for the
+    /* This works only for 24 bits per pixel.  To implement this for the
        general case (which is only hypothetical -- this program doesn't
        write any truecolor images except 24 bit and apparently no one
        else does either), you would move this function into 
        BMPwriterow_pallette, which writes arbitrary bit strings.  But
        that would be a lot slower and less robust.
-       */
+    */
 
     int nbyte;  /* Number of bytes we have written to file so far */
     int col;  
         
     nbyte = 0;  /* initial value */
     for (col = 0; col < cols; col++) {
-        PutByte(fp, PPM_GETB(row[col]));
-        PutByte(fp, PPM_GETG(row[col]));
         PutByte(fp, PPM_GETR(row[col]));
+        PutByte(fp, PPM_GETG(row[col]));
+        PutByte(fp, PPM_GETB(row[col]));
         nbyte += 3;
     }
 
@@ -559,19 +561,19 @@ choose_colortype_bpp(const struct cmdline_info cmdline,
                      enum colortype * const colortype_p, 
                      int * const bits_per_pixel_p) {
 
-    if (cmdline.bits_per_pixel == -1) {
+    if (!cmdline.bppSpec) {
         /* User has no preference as to bits per pixel. */
         *bits_per_pixel_p = minimum_bpp;
     } else {
-        if (cmdline.bits_per_pixel < minimum_bpp)
+        if (cmdline.bpp < minimum_bpp)
             pm_error("There are too many colors in the image to "
                      "represent in the\n"
                      "number of bits per pixel you requested: %d.\n"
                      "You may use Ppmquant to reduce the number of "
                      "colors in the image.",
-                     cmdline.bits_per_pixel);
+                     cmdline.bpp);
         else
-            *bits_per_pixel_p = cmdline.bits_per_pixel;
+            *bits_per_pixel_p = cmdline.bpp;
     }
     if (*bits_per_pixel_p > 8) 
         *colortype_p = TRUECOLOR;

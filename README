@@ -158,8 +158,11 @@ with inlining enabled.  Therefore, if you use Gcc 2.96 you will get
 broken Netpbm programs.  The usual symptom is bogus syntax error
 messages when you run the program.  You can avoid this compiler bug by
 using a -O2 compile option instead of the usual -O3.  This will make
-some programs run noticeably slower, though.
+some programs noticeably slower, though.
 
+Netpbm requires about 3.5 MiB of disk space, not including documentation.
+The documentation is 1.1 MiB, but you don't necessarily have to install
+it; you can just access the public copy.
 
 
 SUPPORT
@@ -177,7 +180,7 @@ with Netpbm or suggestions for improvement.
 There is no bug reporting database or mailing list.  These would not
 be very useful with Netpbm because Bryan personally responds to all
 bug reports and requests for help immediately and releases fixes to
-known bugs before others have a chance to encounter them.  The HISTORY
+known bugs before others have a chance to encounter them.  The doc/HISTORY
 file in the package may be useful if you want to find out whether 
 upgrading to the current release would solve your problem.
 

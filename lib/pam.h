@@ -100,6 +100,11 @@ typedef sample *tuple;
 
 #define PAM_OVERALL_MAXVAL ULONG_MAX
 
+/* Note: xv uses the same "P7" signature for its thumbnail images (it
+   started using it years before PAM and unbeknownst to the designer
+   of PAM).  But these images are still easily distinguishable from
+   PAMs 
+*/
 #define PAM_MAGIC1 'P'
 #define PAM_MAGIC2 '7'
 #define PAM_FORMAT (PAM_MAGIC1 * 256 + PAM_MAGIC2)

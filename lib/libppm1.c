@@ -66,7 +66,7 @@ ppm_readppminit( file, colsP, rowsP, maxvalP, formatP )
     pixval* maxvalP;
     {
     /* Check magic number. */
-    *formatP = pbm_readmagicnumber( file );
+    *formatP = pm_readmagicnumber( file );
     switch ( PPM_FORMAT_TYPE(*formatP) )
 	{
 	case PPM_TYPE:

@@ -58,7 +58,7 @@ typedef struct {
     } X11WDFileHeader;
 
 typedef struct {
-    unsigned long num;
+    uint32n num;
     unsigned short red, green, blue;
     char flags;         /* do_red, do_green, do_blue */
     char pad;

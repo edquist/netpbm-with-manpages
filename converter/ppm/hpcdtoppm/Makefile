@@ -16,7 +16,8 @@ OBJECTS = hpcdtoppm.o $(NONMAINOBJ)
 MERGE_OBJECTS = hpcdtoppm.o2 $(NONMAINOBJ)
 
 hpcdtoppm: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o hpcdtoppm $(OBJECTS) `$(LIBOPT) $(NETPBMLIB)`
+	$(LD) $(LDFLAGS) -o hpcdtoppm $(OBJECTS) `$(LIBOPT) $(NETPBMLIB)` \
+	  $(RPATH) $(LADD)
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h
 

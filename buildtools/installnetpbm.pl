@@ -1,5 +1,7 @@
 #!/usr/bin/perl -w
 
+require 5.000;
+
 use strict;
 use English;
 

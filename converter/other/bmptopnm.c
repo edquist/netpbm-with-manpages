@@ -18,6 +18,7 @@
  without express or implied warranty.
 
 *****************************************************************************/
+#include <string.h>
 
 #include "pnm.h"
 #include "shhopt.h"
@@ -167,15 +168,20 @@ BMPreadfileheader(FILE * const ifP,
 }
 
 
+struct BMPheader {
+    int cols;
+    int rows;
+    unsigned int cBitCount;
+    enum bmpClass class;
+    int cmapsize;
+    unsigned short cPlanes;
+};
+
 
 static void
-BMPreadinfoheader(FILE *          const ifP, 
-                  unsigned int *  const bytesReadP,
-                  int *           const colsP, 
-                  int *           const rowsP, 
-                  unsigned int *  const cBitCountP, 
-                  enum bmpClass * const classP, 
-                  int *           const cmapsizeP) {
+BMPreadinfoheader(FILE *             const ifP, 
+                  unsigned int *     const bytesReadP,
+                  struct BMPheader * const headerP) {
 
     unsigned long   cbFix;
     unsigned short  cPlanes;
@@ -203,9 +209,9 @@ BMPreadinfoheader(FILE *          const ifP,
            same as for Windows.
         */
         if (cBitCount <= 8)
-            *cmapsizeP = 1 << cBitCount;
+            headerP->cmapsize = 1 << cBitCount;
         else if (cBitCount == 24)
-            *cmapsizeP = 0;
+            headerP->cmapsize = 0;
         /* There is a 16 bit truecolor format, but we don't know how the
            bits are divided among red, green, and blue, so we can't handle it.
         */
@@ -242,12 +248,12 @@ BMPreadinfoheader(FILE *          const ifP,
         colorsimportant = GetLong(ifP);  /* ColorsImportant */
 
         if (colorsused != 0)
-            *cmapsizeP = colorsused;
+            headerP->cmapsize = colorsused;
         else {
             if (cBitCount <= 8)
-                *cmapsizeP = 1 << cBitCount;
+                headerP->cmapsize = 1 << cBitCount;
             else if (cBitCount == 24)
-                *cmapsizeP = 0;
+                headerP->cmapsize = 0;
             /* There is a 16 bit truecolor format, but we don't know
                how the bits are divided among red, green, and blue, so
                we can't handle it.  */
@@ -283,18 +289,11 @@ BMPreadinfoheader(FILE *          const ifP,
         break;
     }
 
-#ifdef DEBUG
-    pm_message("cbFix: %d", cbFix);
-    pm_message("cx: %d", cx);
-    pm_message("cy: %d", cy);
-    pm_message("cPlanes: %d", cPlanes);
-    pm_message("cBitCount: %d", cBitCount);
-#endif
-
-    *colsP = cx;
-    *rowsP = cy;
-    *cBitCountP = cBitCount;
-    *classP = class;
+    headerP->cols = cx;
+    headerP->rows = cy;
+    headerP->cBitCount = cBitCount;
+    headerP->class = class;
+    headerP->cPlanes = cPlanes;
 
     *bytesReadP = cbFix;
 }
@@ -337,131 +336,166 @@ BMPreadcolormap(FILE *         const ifP,
 
 
 static void
-BMPreadrow(FILE *         const ifP, 
-           xel                  xelrow[], 
+convertRow(unsigned char  const bmprow[], 
+           xel                  xelrow[],
            int            const cols, 
            unsigned int   const cBitCount, 
-           xel                  colormap[],
-           unsigned int * const bytesReadP, 
-           bool *         const errorP
+           xel            const colormap[]
            ) {
 /*----------------------------------------------------------------------------
-   Read a raster row from the BMP file 'ifP' and return it as xelrow[].
+   Convert a row in raw BMP raster format bmprow[] to a row of xels xelrow[].
 
    The BMP image has 'cBitCount' bits per pixel.
 
    If the image is colormapped, colormap[] is the colormap
-   (R[i] is the red intensity value for the color with color index i).
-
-   Return the number of bytes read from the file as *bytesReadP.
-
-   Return *errorP == TRUE if unable to read row; in that case, other return
-   values and state of file are undefined.
+   (colormap[i] is the color with color index i).
 -----------------------------------------------------------------------------*/
-    BITSTREAM       b;
-    unsigned int bytesRead;
+    if (cBitCount == 24) {
+        /* It's truecolor */
+        /* There is a document that gives a much different format for
+           24 bit BMPs.  But this seems to be the de facto standard.
+        */
+        unsigned int col;
+        unsigned int cursor;
+        cursor = 0;
+        for (col = 0; col < cols; ++col)
+            PNM_ASSIGN(xelrow[col], 
+                       bmprow[cursor++], bmprow[cursor++], bmprow[cursor++]);
+    } else if (cBitCount == 8) {            
+        /* It's a whole byte colormap index */
+        unsigned int col;
+        for (col = 0; col < cols; ++col)
+            xelrow[col] = colormap[bmprow[col]];
+    } else if (cBitCount < 8) {
+        /* It's a bit field color index */
+        unsigned char const mask = ( 1 << cBitCount ) - 1;
 
-    b = pm_bitinit(ifP, "r");
-    if (b == NULL)
-        *errorP = TRUE;
-    else {
-        unsigned int    col;
-        bytesRead = 0;
-        *errorP = FALSE;  /* initial assumption */
-        for (col = 0; col < cols && !*errorP ; ++col) {
-            unsigned long v;
-            int rc;
+        unsigned int col;
 
-            /* There is a document that gives a much different format for
-               24 bit BMPs.  But this seems to be the de facto standard.
-            */
-            rc = pm_bitread(b, cBitCount, &v);
-            if (rc == -1)
-                *errorP = TRUE;
-            else {
-                bytesRead += rc;
-
-                if (cBitCount <= 8)
-                    /* It's colormapped, so look up v in the colormap */
-                    xelrow[col] = colormap[v];
-                else if (cBitCount == 24)
-                    /* It's truecolor, so just unpack v */
-                    PNM_ASSIGN(xelrow[col], 
-                               (v >>  0) & 0xff,
-                               (v >>  8) & 0xff,
-                               (v >> 16) & 0xff);
-                
-            }
+        for (col = 0; col < cols; ++col) {
+            unsigned int const cursor = (col*cBitCount)/8;
+            unsigned int const shift = 8 - ((col*cBitCount) % 8) - cBitCount;
+            unsigned int const index = 
+                (bmprow[cursor] & (mask << shift)) >> shift;
+            xelrow[col] = colormap[index];
         }
-        if (!*errorP) {
-            int rc;
-            rc = pm_bitfini(b);
-            if (rc != 0)
-                *errorP = TRUE;
-            else {
-                /* Make sure we read a multiple of 4 bytes. */
-                while (bytesRead % 4) {
-                    GetByte(ifP);
-                    ++bytesRead;
-                }
-            }
-        }
-    }
-    *bytesReadP = bytesRead;
+    } else
+        pm_error("Internal error: invalid cBitCount in convertRow()");
 }
 
 
 
+static unsigned char **
+allocBMPraster(int const rows, unsigned int const bytesPerRow) {
+
+    unsigned int const storageSize = 
+        rows * sizeof(unsigned char *) + rows * bytesPerRow;        
+    unsigned char ** BMPraster;
+    unsigned int row;
+    unsigned char * startOfRows;
+
+    /* The raster array consists of an array of pointers to the rows
+       followed by the rows of bytes, in a single allocated chunk of storage.
+    */
+
+    BMPraster = (unsigned char **) malloc(storageSize);
+
+    if (BMPraster == NULL)
+        pm_error("Unable to allocate %u bytes for the BMP raster\n",
+                 storageSize);
+
+    startOfRows = (unsigned char *)(BMPraster + rows);
+
+    for (row = 0; row < rows; ++row) 
+        BMPraster[row] = startOfRows + row * bytesPerRow;
+
+    return BMPraster;
+}
+
+
 static void
-BMPreadbits(FILE * const ifP, 
-            int const cols, int const rows, 
-            unsigned int const cBitCount, enum bmpClass const class, 
-            xel colormap[], 
-            xel *** const xelsP, unsigned int * const bytesReadP) {
+BMPreadraster(FILE * const ifP, 
+              int const cols, int const rows, 
+              unsigned int const cBitCount, enum bmpClass const class, 
+              xel colormap[], unsigned char *** const BMPrasterP, 
+              unsigned int * const bytesReadP) {
 
-    xel **xels;
+    unsigned int const bytesPerRow = ((cols * cBitCount +31)/32)*4;
+        /* A BMP raster row is a multiple of 4 bytes, padded on the right
+           with don't cares.
+        */
     int row;
+    unsigned char ** BMPraster;
 
-    xels = pnm_allocarray(cols, rows);
-
+    BMPraster = allocBMPraster(rows, bytesPerRow);
     /*
      * The picture is stored bottom line first, top line last
      */
 
     *bytesReadP = 0;
+
     for (row = rows - 1; row >= 0; --row) {
-        bool error;
         unsigned int bytesRead;
-        BMPreadrow(ifP, xels[row], cols, cBitCount, colormap,
-                   &bytesRead, &error);
-        if (error)
-            pm_error("%s: couldn't read row %d", ifname, row);
-        else {
-            *bytesReadP += bytesRead;
-            if (bytesRead % 4 != 0) 
-                pm_error("%s: row had bad number of bytes: %u", 
-                         ifname, bytesRead);
+        
+        bytesRead = 0;
+
+        while (bytesRead < bytesPerRow) {
+            int rc;
+            rc = fread(BMPraster[row], 1, bytesPerRow, ifP);
+            if (rc < 0) {
+                if (feof(ifP))
+                    pm_error("End of file reading row %u of BMP raster.", row);
+                else 
+                    pm_error("Error reading BMP raster.  Errno=%d (%s)",
+                             errno, strerror(errno));
+            }
+            bytesRead += rc;
         }
+        *bytesReadP += bytesRead;
     }
-    *xelsP = xels;
+    *BMPrasterP = BMPraster;
 }
 
 
 
 static void
-reportHeader(int const class, int const cols, int const rows,
-             unsigned int const offBits, unsigned int const cBitCount,
-             unsigned int const cmapsize) {
+writeRaster(unsigned char ** const BMPraster,
+            int const cols, int const rows, int format,
+            unsigned int const cBitCount, enum bmpClass const class, 
+            xel colormap[]) {
+
+    xel * xelrow;
+    int row;
+
+    xelrow = pnm_allocrow(cols);
+
+    /*
+     * The picture is stored bottom line first, top line last
+     */
+
+    for (row = 0; row < rows; ++row) {
+        convertRow(BMPraster[row], xelrow, cols, cBitCount, colormap);
+        pnm_writepnmrow(stdout, xelrow, cols, bmpMaxval, format, FALSE);
+    }
+    pnm_freerow(xelrow);
+}
+
+
+
+static void
+reportHeader(struct BMPheader const header, unsigned int const offBits) {
     
     pm_message("BMP image header says:");
     pm_message("  Class of BMP: %s", 
-               class == C_WIN ? "Windows" : class == C_OS2 ? "OS/2" :
+               header.class == C_WIN ? "Windows" : 
+               header.class == C_OS2 ? "OS/2" :
                "???");
-    pm_message("  Width: %d pixels", cols);
-    pm_message("  Height: %d pixels", rows);
+    pm_message("  Width: %d pixels", header.cols);
+    pm_message("  Height: %d pixels", header.rows);
+    pm_message("  Depth: %d planes", header.cPlanes);
     pm_message("  Byte offset of raster within file: %u", offBits);
-    pm_message("  Bits per pixel in raster: %u", cBitCount);
-    pm_message("  Colors in color map: %d", cmapsize);
+    pm_message("  Bits per pixel in raster: %u", header.cBitCount);
+    pm_message("  Colors in color map: %d", header.cmapsize);
 }        
 
 
@@ -499,22 +533,19 @@ analyzeColors(xel colormap[], unsigned int const cmapsize, xelval const maxval,
 
 
 static void
-readBmp(FILE * const ifP, xel *** const xelsP, 
+readBmp(FILE * const ifP, unsigned char *** const BMPrasterP, 
         int * const colsP, int * const rowsP,
         bool * const grayPresentP, bool * const colorPresentP,
+        unsigned int * const cBitCountP, unsigned int * const classP, 
+        xel * const colormap,
         bool const verbose) {
 
     unsigned int pos;
 
     /* The following are all information from the BMP headers */
     unsigned int offBits;
-      /* Byte offset into file of raster */
-    int cols, rows;
-    unsigned int cBitCount;
-    enum bmpClass class;
-    int cmapsize;
-      /* Number of colors in the colormap in the BMP image */
-    xel colormap[MAXCOLORS];
+        /* Byte offset into file of raster */
+    struct BMPheader BMPheader;
 
     pos = 0;
     { 
@@ -524,31 +555,38 @@ readBmp(FILE * const ifP, xel *** const xelsP,
     }
     {
         unsigned int bytesRead;
-        BMPreadinfoheader(ifP, &bytesRead, 
-                          &cols, &rows, &cBitCount, &class, &cmapsize);
+        BMPreadinfoheader(ifP, &bytesRead, &BMPheader);
+        if (verbose)
+            pm_message("Read %u bytes of header", bytesRead);
         pos += bytesRead;
     }
 
     if (verbose) 
-        reportHeader(class, cols, rows, offBits, cBitCount, cmapsize);
+        reportHeader(BMPheader, offBits);
 
-    if(offBits != BMPoffbits(class, cBitCount, cmapsize)) {
+    if(offBits != BMPoffbits(BMPheader.class, BMPheader.cBitCount, 
+                             BMPheader.cmapsize)) {
         pm_message("warning: offBits is %u, expected %u"
                    , offBits
-                   , BMPoffbits(class, cBitCount, cmapsize));
+                   , BMPoffbits(BMPheader.class, BMPheader.cBitCount, 
+                                BMPheader.cmapsize));
     }
     {
         unsigned int bytesRead;
-        BMPreadcolormap(ifP, cBitCount, class, colormap, cmapsize, &bytesRead);
+        BMPreadcolormap(ifP, BMPheader.cBitCount, BMPheader.class, 
+                        colormap, BMPheader.cmapsize, &bytesRead);
         pos += bytesRead;
-        if (bytesRead != BMPlencolormap(class, cBitCount, cmapsize)) {
+        if (bytesRead != BMPlencolormap(BMPheader.class, BMPheader.cBitCount, 
+                                        BMPheader.cmapsize)) {
             pm_message("warning: %u-byte RGB table, expected %u bytes"
                        , bytesRead
-                   , BMPlencolormap(class, cBitCount, cmapsize));
+                   , BMPlencolormap(BMPheader.class, BMPheader.cBitCount, 
+                                    BMPheader.cmapsize));
         }
     }
 
-    analyzeColors(colormap, cmapsize, bmpMaxval, grayPresentP, colorPresentP);
+    analyzeColors(colormap, BMPheader.cmapsize, bmpMaxval, 
+                  grayPresentP, colorPresentP);
 
     readOffBytes(ifP, offBits-pos);
 
@@ -556,17 +594,23 @@ readBmp(FILE * const ifP, xel *** const xelsP,
 
     {
         unsigned int bytesRead;
-        BMPreadbits(ifP, cols, rows, cBitCount, class, colormap, 
-                    xelsP, &bytesRead);
+        BMPreadraster(ifP, BMPheader.cols, BMPheader.rows, 
+                      BMPheader.cBitCount, BMPheader.class, colormap, 
+                      BMPrasterP, &bytesRead);
         pos += bytesRead;
     }
-    if(pos != BMPlenfile(class, cBitCount, cmapsize, cols, rows)) {
+    if(pos != BMPlenfile(BMPheader.class, BMPheader.cBitCount, 
+                         BMPheader.cmapsize, BMPheader.cols, BMPheader.rows)) {
         pm_message("warning: read %u bytes, expected to read %u bytes"
                    , pos
-                   , BMPlenfile(class, cBitCount, cmapsize, cols, rows));
+                   , BMPlenfile(BMPheader.class, BMPheader.cBitCount, 
+                                BMPheader.cmapsize, 
+                                BMPheader.cols, BMPheader.rows));
     }
-    *colsP = cols;
-    *rowsP = rows;
+    *colsP = BMPheader.cols;
+    *rowsP = BMPheader.rows;
+    *cBitCountP = BMPheader.cBitCount;
+    *classP = BMPheader.class;
 }
 
 
@@ -578,13 +622,21 @@ main(int argc, char ** argv) {
     FILE* ifP;
     int outputType;
 
-    xel **xels;
     bool grayPresent, colorPresent;
         /* These tell whether the image contains shades of gray other than
            black and white and whether it has colors other than black, white,
            and gray.
         */
     int cols, rows;
+    unsigned char **BMPraster;
+        /* The raster part of the BMP image, as a row x column array, with
+           each element being a raw byte from the BMP raster.  Note that
+           BMPraster[0] is really Row 0 -- the top row of the image, even
+           though the bottom row comes first in the BMP format.
+        */
+    unsigned int cBitCount;
+    enum bmpClass class;
+    xel colormap[MAXCOLORS];
 
     pnm_init(&argc, argv);
 
@@ -596,8 +648,10 @@ main(int argc, char ** argv) {
     else 
         ifname = cmdline.input_filespec;
 
-    readBmp(ifP, &xels, &cols, &rows, &grayPresent, &colorPresent, 
+    readBmp(ifP, &BMPraster, &cols, &rows, &grayPresent, &colorPresent, 
+            &cBitCount, &class, colormap,
             cmdline.verbose);
+    pm_close(ifP);
 
     if (colorPresent) {
         outputType = PPM_TYPE;
@@ -609,10 +663,12 @@ main(int argc, char ** argv) {
         outputType = PBM_TYPE;
         pm_message("WRITING PBM IMAGE");
     }
-    pm_close(ifP);
-    pnm_writepnm(stdout, xels, cols, rows, bmpMaxval, outputType, FALSE);
-    pm_close(stdout);
+    pnm_writepnminit(stdout, cols, rows, bmpMaxval, outputType, FALSE);
+
+    writeRaster(BMPraster, cols, rows, outputType, cBitCount, class,
+                colormap);
+
+    free(BMPraster);
 
     exit(0);
 }
-

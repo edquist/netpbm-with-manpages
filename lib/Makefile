@@ -39,6 +39,8 @@ INTERFACE_HEADERS =  pm.h pbm.h bitio.h pbmfont.h \
 	pgm.h ppm.h ppm.h ppmcmap.h ppmfloyd.h colorname.h \
 	pnm.h pam.h pammap.h util/shhopt.h util/nstring.h
 
+DATAFILE = rgb.txt
+
 HEADERLINKS = pm_config.h version.h compile.h shhopt.h
 
 .PHONY: all
@@ -83,7 +85,7 @@ libnetpbm.$(NETPBMLIBSUFFIX): $(SONAME)
 $(SONAME): \
     $(LIBOBJECTS) $(LIBOBJECTS_X) 
 	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
-          -lc $(CADD) \
+          -lc $(LADD) \
 	  -soname libnetpbm.$(NETPBMLIBSUFFIX) \
 	  -set_version `perl -e 'print "sgi$(MAJ).".join(":sgi$(MAJ).",(0..$(MIN)))."\n"'`
 endif
@@ -101,7 +103,7 @@ $(SONAME): libnetpbm.$(NETPBMLIBSUFFIX).$(MAJ).$(MIN)
 	$(SYMLINK) $< $@
 libnetpbm.$(NETPBMLIBSUFFIX).$(MAJ).$(MIN): $(LIBOBJECTS) $(LIBOBJECTS_X)
 	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
-          -lc $(CADD)
+          -lc $(LADD)
 endif
 
 ifeq ($(NETPBMLIBTYPE),dll)
@@ -113,7 +115,7 @@ endif
 	$(LD) $(LDSHLIB) -Wl,--export-all-symbols \
             -Wl,-soname,$(NETPBMSHLIBPREFIX)netpbm$(DLLVER).dll \
             -Wl,--out-implib,libnetpbm.dll.a -o $@ \
-            $(LIBOBJECTS) $(LIBOBJECTS_X) $(CADD) $(LDFLAGS)
+            $(LIBOBJECTS) $(LIBOBJECTS_X) $(LADD) $(LDFLAGS)
 endif
 
 ifeq ($(NETPBMLIBTYPE),dylib)
@@ -127,7 +129,7 @@ libnetpbm.$(MAJ).dylib: libnetpbm.$(MAJ).$(MIN).dylib
 
 libnetpbm.$(MAJ).$(MIN).dylib: $(LIBOBJECTS) $(LIBOBJECTS_X) 
 	$(LD) $(LDSHLIB) -o $@ $(LIBOBJECTS) $(LIBOBJECTS_X) \
-           -lc $(CADD)
+           -lc $(LADD)
 endif
 
 #--------------------------------------------------------------------------

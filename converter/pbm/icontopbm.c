@@ -10,18 +10,19 @@
 ** implied warranty.
 */
 
+#include <string.h>
+
 #include "pbm.h"
 
 /* size in bytes of a bitmap */
 #define BitmapSize(width, height) (((((width) + 15) >> 3) &~ 1) * (height))
 
 static void
-ReadIconFile( file, width, height, data )
-    FILE* file;
-    int* width;
-    int* height;
-    short** data;
-{
+ReadIconFile(FILE * const file, 
+             int * const width, 
+             int * const height, 
+             short unsigned int ** const data) {
+
     char variable[80+1];
     int ch;
     int status, value, i, data_length, gotsome;
@@ -86,7 +87,7 @@ ReadIconFile( file, width, height, data )
         pm_error( "invalid height: %d", *height );
 
     data_length = BitmapSize( *width, *height );
-    *data = (short*) malloc( data_length );
+    *data = (short unsigned int *) malloc( data_length );
     if ( *data == NULL )
         pm_error( "out of memory" );
     data_length /= sizeof( short );
@@ -105,15 +106,13 @@ ReadIconFile( file, width, height, data )
 
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-{
+main(int  argc, char ** argv) {
+
     FILE* ifp;
     bit* bitrow;
     register bit* bP;
     int rows, cols, row, col, shortcount, mask;
-    short* data;
+    short unsigned int * data;
 
 
     pbm_init( &argc, argv );

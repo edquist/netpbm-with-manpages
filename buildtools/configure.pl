@@ -1,5 +1,7 @@
 #!/usr/bin/perl -w
 
+require 5.000;
+
 use strict;
 use English;
 use File::Basename;
@@ -46,14 +48,163 @@ sub prompt($$) {
 
     my $response = <STDIN>;
 
-    chomp($response);
-    if ($response eq "") {
-        $response = $default;
+    if (defined($response)) {
+        chomp($response);
+        if ($response eq "") {
+            $response = $default;
+        }
+    } else {
+        print("\n");
+        die("End of file on Standard Input when expecting response to prompt");
     }
 
     return $response;
 }
 
+
+
+sub getPlatform() {
+
+    my $platform;
+
+    print("Which of the following best describes your platform?\n");
+ 
+    print("gnu      GNU/Linux\n");
+    print("sun      Solaris or SunOS\n");
+    print("hp       HP-UX\n");
+    print("aix      AIX\n");
+    print("win      Windows/DOS (Cygwin, DJGPP, Mingw32)\n");
+    print("tru64    Tru64\n");
+    print("irix     Irix\n");
+    print("bsd      NetBSD, BSD/OS\n");
+    print("openbsd  OpenBSD\n");
+    print("osx      Darwin or Mac OS X\n");
+    print("unixware Unixware\n");
+    print("beos     BeOS\n");
+    print("none     none of these are even close\n");
+    print("\n");
+    
+    my $default;
+    if ($OSNAME eq "linux") {
+        $default = "gnu";
+    } elsif ($OSNAME eq "aix") {
+        $default = "aix";
+    } elsif ($OSNAME eq "cygwin") {
+        $default = "win";
+    }
+    # OK - if you know what $OSNAME is on any other platform, send me a patch!
+
+    print("Your choice ");
+
+    if (defined($default)) {
+        print("($default)");
+    }
+    print("==> ");
+
+    my $response = <STDIN>;
+
+    print("\n");
+
+    if (!defined($response)) {
+        print("Aborting.\n");
+        exit;
+    }
+
+    chomp($response);
+
+    if ($response eq "") {
+        if (defined($default)) {
+            $response = $default;
+        } else {
+            print("Aborting.\n");
+            exit;
+        }
+    }
+        
+    my %platform = ("gnu"      => "GNU",
+                    "sun"      => "SOLARIS",
+                    "hp"       => "HP-UX",
+                    "aix"      => "AIX",
+                    "tru64"    => "TRU64",
+                    "irix"     => "IRIX",
+                    "win"      => "WINDOWS",
+                    "beos"     => "BEOS",
+                    "bsd"      => "NETBSD",
+                    "openbsd"  => "OPENBSD",
+                    "unixware" => "UNIXWARE",
+                    "osx"      => "DARWIN",
+                    "none"     => "NONE"
+                    );
+
+    $platform = $platform{$response};
+    if (!defined($platform)) {
+        print("'$response' isn't one of the choices.\n");
+        exit 8;
+    }
+
+    my $subplatform;
+
+    if ($platform eq "WINDOWS") {
+        print("Are you building in/for the Cygwin environment?\n");
+        print("\n");
+
+        my $default;
+        if ($OSNAME eq "cygwin") {
+            $default = "y";
+        } else {
+            $default = "n";
+        }
+
+        my $response = prompt("(y)es or (n)o", $default);
+
+        if (uc($response) =~ /^(Y|YES)$/)  {
+            $subplatform = "cygwin";
+        } elsif (uc($response) =~ /^(N|NO)$/)  {
+            $subplatform = "other";
+        } else {
+            print("'$response' isn't one of the choices.  \n" .
+                  "You must choose 'yes' or 'no' (or 'y' or 'n').\n");
+            exit 12;
+        }
+    }
+
+    return($platform, $subplatform);
+}
+
+
+
+sub getCompiler($) {
+
+    my ($platform) = @_;
+
+    my $compiler;
+
+    if ($platform eq "SOLARIS" || $platform eq "TRU64") {
+        print("GNU compiler or native operating system compiler (cc)?\n");
+        print("\n");
+
+        my $default;
+
+        if ($platform eq "SOLARIS") {
+            $default = "gcc";
+        } else {
+            $default = "cc";
+        }
+
+        my $response = prompt("gcc or cc", $default);
+
+        if ($response eq "gcc") {
+            $compiler = "gcc";
+        } elsif ($response eq "cc") {
+            $compiler = "cc";
+        } else {
+            print("'$response' isn't one of the choices.  \n" .
+                  "You must choose 'gcc' or 'cc'.\n");
+            exit 12;
+        }
+    }
+    return($compiler);
+}
 
 
 # TODO: These should do test compiles to see if the headers are in the
@@ -75,7 +226,7 @@ sub prompt($$) {
 # creates a default of "standard search path," I'm guessing we don't need
 # to set these anymore.
 
-sub getTiffLibrary() {
+sub getTiffLibrary(@) {
 
     my $tifflib;
     {
@@ -117,7 +268,7 @@ sub getTiffLibrary() {
 
 
 
-sub getJpegLibrary() {
+sub getJpegLibrary(@) {
 
     my $jpeglib;
     {
@@ -159,7 +310,7 @@ sub getJpegLibrary() {
 
 
 
-sub getPngLibrary() {
+sub getPngLibrary(@) {
 
     my $pnglib;
     {
@@ -198,7 +349,7 @@ sub getPngLibrary() {
 
 
 
-sub getZLibrary() {
+sub getZLibrary(@) {
 
     my $zlib;
     {
@@ -235,6 +386,21 @@ sub getZLibrary() {
     return($zlib, $zhdr_dir);
 }
 
+
+
+sub commandExists($) {
+    my ($command) = @_;
+#-----------------------------------------------------------------------------
+#  Return TRUE iff a shell command $command exists.
+#-----------------------------------------------------------------------------
+
+# Note that it's significant that the redirection on the following
+# causes it to be executed in a shell.  That makes the return code
+# from system() a lot different than if system() were to try to
+# execute the program directly.
+
+    return(system("$command 1</dev/null 1>/dev/null 2>/dev/null")/256 != 127); 
+}
 
 
 sub symlink_command() {
@@ -416,18 +582,21 @@ sub tempFile($) {
 
 
 
-sub testJpegHdrDefaultPath($) {
+sub chooseTestCompiler($) {
 
     my ($compiler) = @_;
 
     my $cc;
-    my $cflags;
 
     if (!defined($compiler)) {
         if ($ENV{"CC"}) {
             $cc = $ENV{"CC"};
         } else {
-            $cc = "cc";
+            if (commandExists("cc")) {
+                $cc = "cc";
+            } elsif (commandExists("gcc")) {
+                $cc = "gcc";
+            }
         }
     } elsif ($compiler eq "cc") {
         $cc = "cc";
@@ -436,47 +605,69 @@ sub testJpegHdrDefaultPath($) {
     } else {
         die("Internal error: invalid value \"$compiler\" for \$compiler");
     }
-    if ($ENV{"CFLAGS"}) {
-        $cflags = $ENV{"CFLAGS"};
-    } else {
-        $cflags = "";
-    }
+    return $cc;
+}
 
-    my ($cFile, $cFileName) = tempFile(".c");
 
-    print $cFile ("#include <ctype.h>\n");
-    print $cFile ("#include <stdio.h>\n");
-    print $cFile ("#include <jpeglib.h>\n");
 
-    my ($oFile, $oFileName) = tempFile(".o");
-    # Note: we tried using /dev/null for the output file and got complaints
-    # from the Sun compiler that it has the wrong suffix.  2002.08.09.
-    
-    my $compileCommand = "$cc -c -o$oFileName $cflags $cFileName";
-    print ("Doing test compile: $compileCommand\n");
-    my $rc = system($compileCommand);
+sub printJpegIncludeWarning() {
 
-    unlink($oFileName);
-    close($oFile);
-    unlink($cFileName);
-    close($cFile);
+    print("WARNING: You said the compile-time part of the JPEG library " .
+          "(the header\n");
+    print("files) is in the compiler's default search path, but a test " .
+          "compile failed\n");
+    print("to confirm that.  If your configuration is exotic, the test " .
+          "compile might\n");
+    print("just be wrong, but otherwise the Netpbm build will fail.\n");
+    print("\n");
+    print("To fix this, either install the JPEG library in the default " .
+          "search path\n");
+    print("or re-run Configure and answer the question about the JPEG " .
+          "library\n");
+    print("differently.\n");
+    print("\n");
+}
 
-    if ($rc != 0) {
-        print("\n");
-        print("WARNING: You said the compile-time part of the JPEG library " .
-              "(the header\n");
-        print("files) is in the compiler's default search path, but a test " .
-              "compile failed\n");
-        print("to confirm that.  If your configuration is exotic, the test " .
-              "compile might\n");
-        print("just be wrong, but otherwise the Netpbm build will fail.\n");
-        print("\n");
-        print("To fix this, either install the JPEG library in the default " .
-              "search path\n");
-        print("or re-run Configure and answer the question about the JPEG " .
-              "library\n");
-        print("differently.\n");
-        print("\n");
+
+
+sub testJpegHdrDefaultPath($) {
+
+    my ($compiler) = @_;
+
+    my $cc = chooseTestCompiler($compiler);
+
+    if (defined($cc)) {
+
+        my $cflags;
+
+        if ($ENV{"CFLAGS"}) {
+            $cflags = $ENV{"CFLAGS"};
+        } else {
+            $cflags = "";
+        }
+        my ($cFile, $cFileName) = tempFile(".c");
+
+        print $cFile ("#include <ctype.h>\n");
+        print $cFile ("#include <stdio.h>\n");
+        print $cFile ("#include <jpeglib.h>\n");
+
+        my ($oFile, $oFileName) = tempFile(".o");
+        # Note: we tried using /dev/null for the output file and got complaints
+        # from the Sun compiler that it has the wrong suffix.  2002.08.09.
+        
+        my $compileCommand = "$cc -c -o$oFileName $cflags $cFileName";
+        print ("Doing test compile: $compileCommand\n");
+        my $rc = system($compileCommand);
+
+        unlink($oFileName);
+        close($oFile);
+        unlink($cFileName);
+        close($cFile);
+
+        if ($rc != 0) {
+            print("\n");
+            printJpegIncludeWarning();
+        }
     }
 }
 
@@ -519,6 +710,9 @@ if (stat("Makefile.config")) {
     print("Y or N (N) ==> ");
 
     my $answer = <STDIN>;
+    if (!defined($answer)) {
+        die("\nEnd of file on Standard Input");
+    }
     chomp($answer);
     if (uc($answer) ne "Y") {
         exit(1);
@@ -527,83 +721,8 @@ if (stat("Makefile.config")) {
 
 print("\n");
 
-my $platform;
-{
-    print("Which of the following best describes your platform?\n");
- 
-    print("gnu      GNU/Linux\n");
-    print("sun      Solaris or SunOS\n");
-    print("hp       HP-UX\n");
-    print("aix      AIX\n");
-    print("win      Windows/DOS (Cygwin, DJGPP, Mingw32)\n");
-    print("tru64    Tru64\n");
-    print("irix     Irix\n");
-    print("bsd      NetBSD, BSD/OS\n");
-    print("openbsd  OpenBSD\n");
-    print("osx      Darwin or Mac OS X\n");
-    print("unixware Unixware\n");
-    print("beos     BeOS\n");
-    print("none     none of these are even close\n");
-    print("\n");
-    
-    my $default;
-    if ($OSNAME eq "linux") {
-        $default = "gnu";
-    } elsif ($OSNAME eq "aix") {
-        $default = "aix";
-    } elsif ($OSNAME eq "cygwin") {
-        $default = "win";
-    }
-    # OK - if you know what $OSNAME is on any other platform, send me a patch!
 
-    print("Your choice ");
-
-    if (defined($default)) {
-        print("($default)");
-    }
-    print("==> ");
-
-    my $response = <STDIN>;
-
-    print("\n");
-
-    if (!defined($response)) {
-        print("Aborting.\n");
-        exit;
-    }
-
-    chomp($response);
-
-    if ($response eq "") {
-        if (defined($default)) {
-            $response = $default;
-        } else {
-            print("Aborting.\n");
-            exit;
-        }
-    }
-        
-    my %platform = ("gnu"      => "GNU",
-                    "sun"      => "SOLARIS",
-                    "hp"       => "HP-UX",
-                    "aix"      => "AIX",
-                    "tru64"    => "TRU64",
-                    "irix"     => "IRIX",
-                    "win"      => "WINDOWS",
-                    "beos"     => "BEOS",
-                    "bsd"      => "NETBSD",
-                    "openbsd"  => "OPENBSD",
-                    "unixware" => "UNIXWARE",
-                    "osx"      => "DARWIN",
-                    "none"     => "NONE"
-                    );
-
-    $platform = $platform{$response};
-    if (!defined($platform)) {
-        print("'$response' isn't one of the choices.\n");
-        exit 8;
-    }
-}
+my ($platform, $subplatform) = getPlatform();
 
 if ($platform eq "NONE") {
     print("You will have to construct Makefile.config manually.  To do \n");
@@ -614,58 +733,7 @@ if ($platform eq "NONE") {
     exit;
 }
 
-my $subplatform;
-
-if ($platform eq "WINDOWS") {
-    print("Are you building in/for the Cygwin environment?\n");
-    print("\n");
-
-    my $default;
-    if ($OSNAME eq "cygwin") {
-        $default = "y";
-    } else {
-        $default = "n";
-    }
-
-    my $response = prompt("(y)es or (n)o", $default);
-
-    if (uc($response) =~ /^(Y|YES)$/)  {
-        $subplatform = "cygwin";
-    } elsif (uc($response) =~ /^(N|NO)$/)  {
-        $subplatform = "other";
-    } else {
-        print("'$response' isn't one of the choices.  \n" .
-              "You must choose 'yes' or 'no' (or 'y' or 'n').\n");
-        exit 12;
-    }
-}
-my $compiler;
-
-if ($platform eq "SOLARIS" || $platform eq "TRU64") {
-    print("GNU compiler or native operating system compiler (cc)?\n");
-    print("\n");
-
-    my $default;
-
-    if ($platform eq "SOLARIS") {
-        $default = "gcc";
-    } else {
-        $default = "cc";
-    }
-
-    my $response = prompt("gcc or cc", $default);
-
-    if ($response eq "gcc") {
-        $compiler = "gcc";
-    } elsif ($response eq "cc") {
-        $compiler = "cc";
-    } else {
-        print("'$response' isn't one of the choices.  \n" .
-              "You must choose 'gcc' or 'cc'.\n");
-        exit 12;
-    }
-}
-
+my $compiler = getCompiler($platform);
 
 my $netpbmlib_runtime_path;
     # Undefined if the default from Makefile.config.in is acceptable.
@@ -690,7 +758,9 @@ if ($platform eq "SOLARIS" or $platform eq "IRIX" or
 
 my $default_target;
 
-print("Do you want a regular build or a merge build (see doc/INSTALL)?\n");
+print("Do you want a regular build or a merge build?\n");
+print("If you don't know what this means, " .
+      "take the default or see doc/INSTALL\n");
 print("\n");
 
 {
@@ -823,13 +893,15 @@ print("library filename and the builder will skip any part that requires " .
 print("library.\n");
 print("\n");
 
-my ($tifflib, $tiffhdr_dir) = getTiffLibrary();
-print("\n");
 my ($jpeglib, $jpeghdr_dir) = getJpegLibrary();
 print("\n");
-my ($pnglib, $pnghdr_dir)   = getPngLibrary();
+my ($tifflib, $tiffhdr_dir) = getTiffLibrary($jpeghdr_dir);
 print("\n");
-my ($zlib, $zhdr_dir)       = getZLibrary();
+my ($pnglib, $pnghdr_dir)   = getPngLibrary($tiffhdr_dir, $jpeghdr_dir);
+print("\n");
+my ($zlib, $zhdr_dir)       = getZLibrary($pnghdr_dir,
+                                          $tiffhdr_dir,
+                                          $jpeghdr_dir);
 print("\n");
 my ($linuxsvgalib, $linuxsvgahdr_dir) = getLinuxsvgaLibrary($platform); 
 print("\n");
@@ -859,7 +931,8 @@ if (-f("GNUmakefile")) {
     while (!$done) {
         print("Where is the Netpbm source code?\n");
 
-        $srcdir = prompt("Netpbm source directory", abs_path(dirname($0)));
+        $srcdir = prompt("Netpbm source directory", 
+                         abs_path(dirname($0) . "/.."));
 
         if (-f("$srcdir/GNUmakefile")) {
             $done = $TRUE;
@@ -938,6 +1011,10 @@ if (defined($netpbmlib_runtime_path)) {
 if ($platform eq "GNU") {
     # All the defaults are designed for a typical GNU system, so we don't
     # have to do much here.
+
+    if (!commandExists("cc") && commandExists("gcc")) {
+        push(@Makefile_config, "CC = gcc\n");
+    }
     push(@Makefile_config, "CFLAGS = -pedantic " . gnuOptimizeOpt() . " " .
          "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
          "-Wwrite-strings\n");
@@ -953,6 +1030,9 @@ if ($platform eq "GNU") {
         push(@Makefile_config, "CFLAGS_SHLIB = -Kpic\n");
     } else {
         push(@Makefile_config, "CC = gcc\n");
+        push(@Makefile_config, "CFLAGS = -pedantic " . gnuOptimizeOpt() . " " .
+             "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
+             "-Wwrite-strings\n");
     }
     push(@Makefile_config, "NETWORKLD = -lsocket -lnsl\n");
 } elsif ($platform eq "HP-UX") {
@@ -990,6 +1070,9 @@ if ($platform eq "GNU") {
 } elsif ($platform eq "WINDOWS") {
     if ($subplatform eq "cygwin") {
         push(@Makefile_config, "CC = gcc\n");
+        push(@Makefile_config, "CFLAGS = -pedantic " . gnuOptimizeOpt() . " " .
+             "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
+             "-Wwrite-strings\n");
     }
     # Until 9.15 (June 2001), we installed in cat format because it
     # appeared that DJGPP required it.  Now I'm not sure.

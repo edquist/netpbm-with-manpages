@@ -99,22 +99,22 @@ endif
 tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(TIFFLIB) $(TIFFJPEGLIB)` \
-	   $(MATHLIB) $(TIFFLIB_LDFLAGS) $(CADD)
+	   $(MATHLIB) $(TIFFLIB_LDFLAGS) $(RPATH) $(LADD)
 
 pngtopnm pnmtopng: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(PNGLIB) $(ZLIB)` \
-	  $(MATHLIB) $(CADD)
+	  $(MATHLIB) $(RPATH) $(LADD)
 
 jpegtopnm: %: %.o exif.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< exif.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIB)` \
-	  $(MATHLIB) $(CADD) 
+	  $(MATHLIB) $(RPATH) $(LADD) 
 
 pnmtojpeg: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIB)` \
-	   $(CADD)
+	   $(RPATH) $(LADD)
 
 # If URTLIB is BUNDLED_URTLIB, then we're responsible for building it, which
 # means it needs to be a dependency:
@@ -125,12 +125,12 @@ endif
 rletopnm pnmtorle: %: %.o $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(URTLIB)` \
-	   $(CADD)
+	   $(RPATH) $(LADD)
 
 pnmtorast rasttopnm: %: %.o rast.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o rast.o \
 	  `$(LIBOPT) $(NETPBMLIB)` \
-	   $(CADD)
+	   $(RPATH) $(LADD)
 
 install.bin: install.bin.local
 .PHONY: install.bin.local

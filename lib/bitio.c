@@ -32,6 +32,8 @@
  *
 \*/
 
+#include <string.h>
+
 #include "bitio.h"
 
 struct bitstream

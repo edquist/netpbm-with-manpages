@@ -10,6 +10,8 @@
 ** implied warranty.
 */
 
+#include <string.h>
+
 #include "pgm.h"
 
 static int gethexit ARGS(( FILE* ifp ));

@@ -15,8 +15,8 @@ include $(BUILDDIR)/Makefile.config
 # build.
 
 PORTBINARIES = pamseq pbmmake pbmtext pbmtextps pgmnoise pgmramp \
-	       ppmcolors ppmmake 
-MATHBINARIES = pbmpage pgmcrater pgmkernel ppmcie ppmforge ppmpat 
+	       ppmcolors ppmmake
+MATHBINARIES = pbmpage pgmcrater pgmkernel ppmcie ppmforge ppmpat ppmrough
 
 # We don't include programs that have special library dependencies in the
 # merge scheme, because we don't want those dependencies to prevent us

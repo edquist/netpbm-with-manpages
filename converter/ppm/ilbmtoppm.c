@@ -40,6 +40,8 @@
 **  - added IFF-PBM format
 */
 
+#include <string.h>
+
 #include "ppm.h"
 #include "ppmcmap.h"
 #include "ilbm.h"

@@ -241,7 +241,7 @@ pm_lcm(const unsigned int x,
        const unsigned int z, 
        const unsigned int limit) {
 /*----------------------------------------------------------------------------
-  Compute the least common multiple of x, y, and z.  If it's bigger than
+  Compute the least common multiple of 'x', 'y', and 'z'.  If it's bigger than
   'limit', though, just return 'limit'.
 -----------------------------------------------------------------------------*/
     unsigned int biggest;
@@ -800,6 +800,20 @@ pm_writelittlelong(FILE * const out, long const l) {
     return 0;
 }
 
+
+int 
+pm_readmagicnumber(FILE * const ifP) {
+    int ich1, ich2;
+
+    ich1 = getc(ifP);
+    ich2 = getc(ifP);
+    if (ich1 == EOF || ich2 == EOF)
+        pm_error( "Error reading magic number from Netpbm image stream.  "
+                  "Most often, this "
+                  "means your input file is empty." );
+
+    return ich1 * 256 + ich2;
+}
 
 /* Read a file of unknown size to a buffer. Return the number of bytes
    read. Allocate more memory as we need it. The calling routine has

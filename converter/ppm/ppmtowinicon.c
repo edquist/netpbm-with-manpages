@@ -27,6 +27,8 @@
  */
 
 #include <math.h>
+#include <string.h>
+
 #include "winico.h"
 #include "ppm.h"
 #include "ppmcmap.h"

@@ -50,7 +50,7 @@ pnm_readpnminit( file, colsP, rowsP, maxvalP, formatP )
     gray gmaxval;
 
     /* Check magic number. */
-    *formatP = pbm_readmagicnumber( file );
+    *formatP = pm_readmagicnumber( file );
     switch ( PNM_FORMAT_TYPE(*formatP) )
 	{
 	case PPM_TYPE:

@@ -34,6 +34,8 @@
    only because they had two different lineages and the code is too
    complicated for me quickly to rewrite it.
 */
+#include <string.h>
+
 #include "ppm.h"
 #include "ppmcmap.h"
 #include "shhopt.h"

@@ -29,27 +29,42 @@ static unsigned int **dith_mat; 	/* the dithering matrix			*/
 static int debug;
 
 /* COLOR():
- *	returns the index in the color table for the
+ *	returns the index in the colormap for the
  *      r, g, b values specified.
  */
 #define COLOR(r,g,b) (((r) * dith_ng + (g)) * dith_nb + (b))
 
-/* LEVELS():
- * The number of shades we can represent by dithering of a primary whose
- * individual pixels can express (s) shades of that primary.
- */
-#define LEVELS(s)     (dith_dm2 * ((s) - 1) + 1)
 
-/* DITHER():
- *	Returns the dithered color for a single primary.
- *      p = the primary value for the input pixel
- *      m = the maxval on which 'p' is based
- *      d = entry in the dither matrix
- *      s = the number of shades of this primary we can use in an 
- *          individual output pixel
- */
-#define DITHER(p,m,d,s) ((ubyte) ((LEVELS(s) * (p) / (m) + (d)) / dith_dm2))
 
+static unsigned int
+dither(pixval const p,
+       pixval const maxval,
+       unsigned int const d,
+       unsigned int const ditheredMaxval) {
+/*----------------------------------------------------------------------------
+  Return the dithered intensity for a component of a pixel whose real 
+  intensity for that component is 'p' based on a maxval of 'maxval'.
+  The returned intensity is based on a maxval of ditheredMaxval.
+
+  'd' is the entry in the dithering matrix for the position of this pixel
+  within the dithered square.
+-----------------------------------------------------------------------------*/
+    unsigned int const ditherSquareMaxval = ditheredMaxval * dith_dm2;
+        /* This is the maxval for an intensity that an entire dithered
+           square can represent.
+        */
+    pixval const pScaled = ditherSquareMaxval * p / maxval;
+        /* This is the input intensity P expressed with a maxval of
+           'ditherSquareMaxval'
+        */
+    
+    /* Now we scale the intensity back down to the 'ditheredMaxval', and
+       as that will involve rounding, we round up or down based on the position
+       in the dithered square, as determined by 'd'
+    */
+
+    return (pScaled + d) / dith_dm2;
+}
 
 
 /* 
@@ -78,21 +93,23 @@ dith_value(unsigned int y, unsigned int x, const unsigned int dith_power) {
 } /* end dith_value */
 
 
-/*
- *	Form the dithering matrix for the dimension specified
- *
- *  Note that we assume 'dith_dim' is small enough that the dith_mat_sz
- *  computed within fits in an int.  Otherwise, results are undefined.
- */
-static void
-dith_matrix(void)
-{
-    unsigned int x, y, *dat;
 
+static unsigned int **
+dith_matrix(unsigned int const dith_dim) {
+/*----------------------------------------------------------------------------
+   Create the dithering matrix for dimension 'dith_dim'.
+
+   Return it in newly malloc'ed storage.
+
+   Note that we assume 'dith_dim' is small enough that the dith_mat_sz
+   computed within fits in an int.  Otherwise, results are undefined.
+-----------------------------------------------------------------------------*/
+    unsigned int ** dith_mat;
     {
-        const unsigned int dith_mat_sz = 
+        unsigned int const dith_mat_sz = 
             (dith_dim * sizeof(int *)) + /* pointers */
             (dith_dim * dith_dim * sizeof(int)); /* data */
+
         dith_mat = (unsigned int **) malloc(dith_mat_sz);
 
         if (dith_mat == NULL) 
@@ -100,54 +117,62 @@ dith_matrix(void)
                      "Cannot allocate %d bytes for dithering matrix.",
                      dith_mat_sz);
     }
-    dat = (unsigned int *) &dith_mat[dith_dim];
-    for (y = 0; y < dith_dim; y++)
-        dith_mat[y] = &dat[y * dith_dim];
-
-    for (y = 0; y < dith_dim; y++) {
-        for (x = 0; x < dith_dim; x++) {
-            dith_mat[y][x] = dith_value(y, x, dith_power);
-            if (debug)
-                (void) fprintf(stderr, "%4d ", dith_mat[y][x]);
-        }
-        if (debug)
-            (void) fprintf(stderr, "\n");
+    {
+        unsigned int * const dat = (unsigned int *) &dith_mat[dith_dim];
+        unsigned int y;
+        for (y = 0; y < dith_dim; y++)
+            dith_mat[y] = &dat[y * dith_dim];
     }
-} /* end dith_matrix */
+    {
+        unsigned int y;
+        for (y = 0; y < dith_dim; y++) {
+            unsigned int x;
+            for (x = 0; x < dith_dim; x++) {
+                dith_mat[y][x] = dith_value(y, x, dith_power);
+                if (debug)
+                    (void) fprintf(stderr, "%4d ", dith_mat[y][x]);
+            }
+            if (debug)
+                (void) fprintf(stderr, "\n");
+        }
+    }
+    return dith_mat;
+}
 
     
-/*        
- *	Setup the dithering parameters, lookup table and dithering matrix
- *
- *  Malloc the lookup table and return its address as *ptab.
 
- */
 static void
 dith_setup(const unsigned int dith_power, 
            const unsigned int dith_nr, 
            const unsigned int dith_ng, 
            const unsigned int dith_nb, 
            const pixval output_maxval,
-           pixel ** const ptab_p)
-{
+           pixel ** const colormapP) {
+/*----------------------------------------------------------------------------
+   Set up the dithering parameters, color map (lookup table) and
+   dithering matrix.
+
+   Return the colormap in newly malloc'ed storage and return its address
+   as *colormapP.
+-----------------------------------------------------------------------------*/
     unsigned int r, g, b;
 
     if (dith_nr < 2) 
-	pm_error("too few shades for red, minimum of 2");
+        pm_error("too few shades for red, minimum of 2");
     if (dith_ng < 2) 
-	pm_error("too few shades for green, minimum of 2");
+        pm_error("too few shades for green, minimum of 2");
     if (dith_nb < 2) 
-	pm_error("too few shades for blue, minimum of 2");
+        pm_error("too few shades for blue, minimum of 2");
 
-    *ptab_p = malloc(dith_nr * dith_ng * dith_nb * sizeof(pixel));
-    if (*ptab_p == NULL) 
+    *colormapP = malloc(dith_nr * dith_ng * dith_nb * sizeof(pixel));
+    if (*colormapP == NULL) 
         pm_error("Unable to allocate space for the color lookup table "
                  "(%d by %d by %d pixels).", dith_nr, dith_ng, dith_nb);
     
     for (r = 0; r < dith_nr; r++) 
         for (g = 0; g < dith_ng; g++) 
             for (b = 0; b < dith_nb; b++) {
-                PPM_ASSIGN((*ptab_p)[COLOR(r,g,b)], 
+                PPM_ASSIGN((*colormapP)[COLOR(r,g,b)], 
                            (r * output_maxval / (dith_nr - 1)),
                            (g * output_maxval / (dith_ng - 1)),
                            (b * output_maxval / (dith_nb - 1)));
@@ -161,7 +186,7 @@ dith_setup(const unsigned int dith_power,
         dith_dm2 = dith_dim * dith_dim;
     }
 
-    dith_matrix();
+    dith_mat = dith_matrix(dith_dim);
 } /* end dith_setup */
 
 
@@ -171,7 +196,7 @@ dith_setup(const unsigned int dith_power,
 static void
 dith_dither(const unsigned int width, const unsigned int height, 
             const pixval maxval,
-            const pixel * const ptab, 
+            const pixel * const colormap, 
             pixel ** const input, pixel ** const output,
             const unsigned int dith_nr,
             const unsigned int dith_ng,
@@ -184,13 +209,16 @@ dith_dither(const unsigned int width, const unsigned int height,
 
     for (row = 0; row < height; row++)
         for (col = 0; col < width; col++) {
-            const unsigned int d = dith_mat[row & dm][(width-col-1) & dm];
-            const pixel input_pixel = input[row][col];
+            unsigned int const d = dith_mat[row & dm][(width-col-1) & dm];
+            pixel const input_pixel = input[row][col];
+            unsigned int const dithered_r = 
+                dither(PPM_GETR(input_pixel), maxval, d, dith_nr-1);
+            unsigned int const dithered_g = 
+                dither(PPM_GETG(input_pixel), maxval, d, dith_ng-1);
+            unsigned int const dithered_b = 
+                dither(PPM_GETB(input_pixel), maxval, d, dith_nb-1);
             output[row][col] = 
-                ptab[COLOR(DITHER(PPM_GETR(input_pixel), maxval, d, dith_nr), 
-                           DITHER(PPM_GETG(input_pixel), maxval, d, dith_ng), 
-                           DITHER(PPM_GETB(input_pixel), maxval, d, dith_nb))];
-
+                colormap[COLOR(dithered_r, dithered_g, dithered_b)];
         }
 }
 
@@ -201,7 +229,7 @@ main( argc, argv )
     char* argv[];
     {
     FILE* ifp;
-    pixel *ptab;    /* malloc'd */
+    pixel *colormap;    /* malloc'd */
     pixel **ipixels;        /* Input image */
     pixel **opixels;        /* Output image */
     int cols, rows;
@@ -270,8 +298,9 @@ main( argc, argv )
     pm_close( ifp );
     opixels = ppm_allocarray(cols, rows);
     output_maxval = pm_lcm(dith_nr-1, dith_ng-1, dith_nb-1, PPM_MAXMAXVAL);
-    dith_setup(dith_power, dith_nr, dith_ng, dith_nb, output_maxval, &ptab);
-    dith_dither(cols, rows, maxval, ptab, ipixels, opixels,
+    dith_setup(dith_power, dith_nr, dith_ng, dith_nb, output_maxval, 
+               &colormap);
+    dith_dither(cols, rows, maxval, colormap, ipixels, opixels,
                 dith_nr, dith_ng, dith_nb, output_maxval);
     ppm_writeppm(stdout, opixels, cols, rows, output_maxval, 0);
     pm_close(stdout);

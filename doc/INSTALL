@@ -196,19 +196,36 @@ directed in Makefile.config.in).
 
 If you do this, you probably want to do a merge build instead of the
 normal build (there's a question for that in the Configure program).
+See below.
 
-This creates a single large program called 'netpbm' that contains the
-functions of most of the Netpbm programs.  When you invoke 'netpbm',
-it behaves like the smaller program whose name matches the
-command you used to invoke the merged program.  For example, if you 
-install 'netpbm' with a symbolic link to it named 'ppmtogif'
-and you invoke it with a 'ppmtogif' shell command, 'netpbm' executes
-Ppmtogif.
+
+MERGE BUILD
+-----------
+
+There are two ways to build Netpbm: the standard or nonmerge build,
+and the merge build.  There are different make file targets for them
+and which one is default is controlled by the DEFAULT_TARGET make
+variable in Makefile.config, and its value is one of the choices you
+make via the Configure dialog.
+
+The standard build is the conventional one.  The merge build is a way
+to reduce disk space and other resource usage in some configurations.
+
+In the standard build, hundreds of separate programs get built: ppmtogif,
+pnmcomp, etc.
+
+But the merge build creates a single large program call 'netpbm'
+instead.  That single 'netpbm' program contains the functions of all
+the individual programs that the standard build builds, and selects
+one of them to execute based on what command name you use to invoke
+'netpbm'.
+
+For example, if you install 'netpbm' with a symbolic link to it named
+'ppmtogif' and you invoke the program by typing 'ppmtogif' at a shell
+prompt, 'netpbm' executes Ppmtogif.
 
 Hence, 'make package' creates a package containing the one 'netpbm'
-program and lots of symbolic links to it.
-
-The point of this is to reduce the duplication of all the library 
-functions across large numbers of programs.
-
+program and lots of symbolic links to it.  With all these links
+properly installed, a user cannot tell the merge build from the
+standard build.
 

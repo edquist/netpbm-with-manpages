@@ -10,6 +10,8 @@
 ** implied warranty.
 */
 
+#include <string.h>
+
 #include "pbm.h"
 
 #define MARGIN 20

@@ -23,6 +23,8 @@
 
 */
 
+#include <string.h>
+
 #include "ppm.h"
 #include "ppmdraw.h"
 #ifdef DEBUG

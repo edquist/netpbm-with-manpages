@@ -48,7 +48,7 @@ include $(SRCDIR)/Makefile.common
 
 ppmsvgalib: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< `$(LIBOPT) $(NETPBMLIB)` $(LINUXSVGALIB) \
-	   $(MATHLIB) $(CADD) 
+	   $(MATHLIB) $(LADD) 
 
 install.bin: install.bin.local
 .PHONY: install.bin.local
