@@ -14,7 +14,7 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamfile pgmhist pnmfile pnmhistmap ppmhist
+PORTBINARIES = pamfile pamslice pgmhist pnmfile pnmhistmap ppmhist
 MATHBINARIES = pgmtexture pnmpsnr
 
 # We don't include programs that have special library dependencies in the
@@ -34,6 +34,14 @@ all: $(BINARIES)
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h pam.h shhopt.h
 
 include $(SRCDIR)/Makefile.common
+
+install.bin: install.bin.local
+.PHONY: install.bin.local
+install.bin.local: $(PKGDIR)/bin
+# Remember that $(SYMLINK) might just be a copy command.
+# backward compatibility: program used to be named pnmnoraw
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) pamslice$(EXE) pgmslice
 
 FORCE:
 

@@ -18,8 +18,7 @@ endif
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamchannel pamendian  pamstack \
-	       pnmarith pnmdepth pnmsplit
+PORTBINARIES = pamarith pamchannel pamendian  pamstack pnmdepth pnmsplit
 
 MATHBINARIES = pnmcolormap 
 
@@ -49,6 +48,13 @@ include $(SRCDIR)/Makefile.common
 
 ppmsvgalib: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< `$(LIBOPT) $(NETPBMLIB)` $(LINUXSVGALIB) \
-	   -lm $(CADD) 
+	   $(MATHLIB) $(CADD) 
 
+install.bin: install.bin.local
+.PHONY: install.bin.local
+install.bin.local: $(PKGDIR)/bin
+# Remember that $(SYMLINK) might just be a copy command.
+# backward compatibility: program replaces pnmarith
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) pamarith$(EXE) pnmarith
 FORCE:

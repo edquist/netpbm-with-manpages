@@ -33,6 +33,10 @@
 #define abs(a) ((a) >= 0 ? (a) : -(a))
 #undef odd
 #define odd(n) ((n) & 1)
+#undef round
+#define round(X) (((X) >= 0) ? (int)((X)+0.5) : (int)((X)-0.5))
+#undef roundu
+#define roundu(X) ((unsigned int)((X)+0.5))
 
 
 /* Definitions to make Netpbm programs work with either ANSI C or C

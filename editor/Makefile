@@ -14,16 +14,17 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamcut pamdeinterlace pamdice pamoil pamstretch \
+PORTBINARIES = pamcut pamdeinterlace pamdice pamfunc pamoil pamstretch \
 	       pbmclean pbmlife pbmmask pbmpscale pbmreduce \
-	       pgmbentley pgmenhance pgmslice \
+	       pgmbentley pgmenhance  \
 	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut pnmenlarge \
 	       pnmflip pnmhisteq pnminvert pnmmontage pnmnorm pnmpad pnmpaste \
 	       pnmremap pnmsmooth  pnmtile \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
 	       ppmdim ppmdist ppmdither ppmflash  ppmmix \
 	       ppmquant ppmrelief ppmshift ppmspread ppmtv
-MATHBINARIES = pgmedge pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed \
+MATHBINARIES = pgmabel pgmedge \
+	       pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed \
 	       pnmshear ppmlabel ppmntsc 
 
 # We don't include programs that have special library dependencies in the

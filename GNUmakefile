@@ -81,19 +81,6 @@ nonmerge: $(PRODUCT_SUBDIRS:%=%/all)
 OMIT_CONFIG_RULE = 1
 include $(SRCDIR)/Makefile.common
 
-# Note that any time you do a make on a fresh Netpbm source tree,
-# Make notices that 'Makefile.config', which the make files include, does not
-# exist and runs the "Makefile.config" target, which runs Configure.
-# If the "config" target were to run Configure as well, it would get run
-# twice in a row if you did a 'make config' on a fresh Netpbm source tree.
-# But we don't want to make "config" just a no-op, because someone might
-# try it after Makefile.config already exists, in order to make a new
-# Makefile.config.  Issuing a message as follows seems to make sense in 
-# both cases.
-.PHONY: config
-config:
-	@echo "To reconfigure the build, run 'configure'"
-
 $(BUILDDIR)/Makefile.config: $(SRCDIR)/Makefile.config.in
 	configure Makefile.config.in
 
@@ -199,7 +186,7 @@ endif
 netpbm:%:%.o mergelist $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
 	$(LD) -o $@ $< `cat mergelist` \
-          $(LDFLAGS) `$(LIBOPT) $(NETPBMLIB) $(MERGELIBS)` -lm $(LADD)
+          $(LDFLAGS) `$(LIBOPT) $(NETPBMLIB) $(MERGELIBS)` $(MATHLIB) $(LADD)
 
 netpbm.o: mergetrylist
 

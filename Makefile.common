@@ -51,7 +51,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 0
+NETPBM_MINOR_RELEASE = 3
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
 NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -92,9 +92,22 @@ $(BUILDDIR)/Makefile.config: $(SRCDIR)/Makefile.config.in
 	$(MAKE) -C $(dir $@) $(notdir $@)
 endif
 
+# Note that any time you do a make on a fresh Netpbm source tree,
+# Make notices that 'Makefile.config', which the make files include, does not
+# exist and runs the "Makefile.config" target, which runs Configure.
+# If the "config" target were to run Configure as well, it would get run
+# twice in a row if you did a 'make config' on a fresh Netpbm source tree.
+# But we don't want to make "config" just a no-op, because someone might
+# try it after Makefile.config already exists, in order to make a new
+# Makefile.config.  Issuing a message as follows seems to make sense in 
+# both cases.
+.PHONY: config
+config:
+	@echo "To reconfigure the build, run 'configure'"
+
 # Rule to make C source from lex source.
 %.c:%.l
-	$(LEX) -t $< >$@
+	$(LEX) -t $< >$(notdir $@)
 
 # Rule for objects.
 $(OBJECTS): %.o: %.c $(HEADERLINKS)
@@ -104,6 +117,11 @@ $(OBJECTS): %.o: %.c $(HEADERLINKS)
 
 # libopt is a utility program used in the make file below.
 LIBOPT = $(BUILDDIR)/buildtools/libopt
+
+LIBOPTOPT = 
+ifeq ($(NEED_RUNTIME_PATH),Y)
+  LIBOPTOPT += -runtime
+endif
 
 ifneq ($(OMIT_BUILDTOOL_RULE),1)
 $(LIBOPT): $(BUILDDIR)/buildtools
@@ -126,12 +144,15 @@ endif
 # Rules for conventional single-object file executables
 $(PORTBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
-	$(LD) -o $@ $@.o `$(LIBOPT) $(NETPBMLIB)` $(LDFLAGS) $(CADD)
+	$(LD) -o $@ $@.o `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB)` \
+	  $(LDFLAGS) $(CADD)
 
+MATHLIB ?= -lm
 # Same as above, but needing math functions
 $(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
-	$(LD) -o $@ $@.o -lm `$(LIBOPT) $(NETPBMLIB)` $(LDFLAGS) $(CADD)
+	$(LD) -o $@ $@.o $(MATHLIB) `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB)` \
+	  $(LDFLAGS) $(CADD)
 
 
 # MERGE STUFF

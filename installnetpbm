@@ -548,6 +548,34 @@ sub getWebdir($) {
 
 
 
+sub userWantsManwebSymlink($$) {
+
+    my ($webdir, $netpbmWebdir) = @_;
+
+    print("Your manweb.conf file says top level documentation " .
+          "is in $webdir, \n");
+    print("but you installed netpbm.url in $netpbmWebdir.\n");
+    print("Do you want to create a symlink in $webdir now?\n");
+
+    my $wants;
+    my $done;
+    
+    while (!$done) {
+        my $response = prompt("create symlink (Y/N)", "Y");
+        
+        if (uc($response) eq "Y") {
+            $wants = $TRUE;
+            $done = $TRUE;
+        } elsif (uc($response) eq "N") {
+            $wants = $FALSE;
+            $done = $TRUE;
+        }
+    }
+    return $wants;
+}
+
+
+
 sub makeInManwebPath($) {
 
     my ($netpbmWebdir) = @_;
@@ -562,12 +590,14 @@ sub makeInManwebPath($) {
         my $webdir = getWebdir("/etc/manweb.conf");
         if (defined($webdir)) {
             if ($webdir ne $netpbmWebdir) {
-                my $old = "$netpbmWebdir/netpbm.url";
-                my $new = "$webdir/netpbm.url";
-                my $success = symlink($old, $new);
-                if (!$success) {
-                    print("Failed to create symbolic link from $new to " .
-                          "$old.  Error is $ERRNO\n");
+                if (userWantsManwebSymlink($webdir, $netpbmWebdir)) {
+                    my $old = "$netpbmWebdir/netpbm.url";
+                    my $new = "$webdir/netpbm.url";
+                    my $success = symlink($old, $new);
+                    if (!$success) {
+                        print("Failed to create symbolic link from $new to " .
+                              "$old.  Error is $ERRNO\n");
+                    }
                 }
             }
         }
@@ -596,6 +626,8 @@ sub installManPage($$) {
     } else {
         print("done.\n");
     }
+
+    print("\n");
 
     removeObsoleteManPage($manDir);
 

@@ -73,7 +73,7 @@ struct cmdlineInfo {
     unsigned int headerdump;
     char *alphaFilename;
     int alphaStdout;
-    int respectfillorder;   /* -respectfillorder option */
+    unsigned int respectfillorder;   /* -respectfillorder option */
 } cmdline;
 
 
@@ -98,7 +98,7 @@ parseCommandLine(int argc, char ** argv,
 
     option_def_index = 0;   /* incremented by OPTENTRY */
     OPTENT3(0, "respectfillorder", 
-            OPT_FLAG,   NULL, &cmdlineP->headerdump, 0);
+            OPT_FLAG,   NULL, &cmdlineP->respectfillorder, 0);
     OPTENT3('h', "headerdump", 
             OPT_FLAG,   NULL, &cmdlineP->headerdump, 0);
     OPTENT3(0,   "alphaout",   

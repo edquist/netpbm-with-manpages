@@ -4,10 +4,10 @@
 **
 ** derived from pnmtorast.c (c) 1990,1991 by Jef Poskanzer and some
 ** parts derived from ppmtogif.c by Marcel Wijkstra <wijkstra@fwi.uva.nl>
-** thanks to Greg Roelofs <newt@pobox.com> for contributions and bug-fixes
 **
 ** Copyright (C) 1995-1998 by Alexander Lehmann <alex@hal.rhein-main.de>
 **                        and Willem van Schaik <willem@schaik.com>
+** Copyright (C) 1999,2001 by Greg Roelofs <newt@pobox.com>
 **
 ** Permission to use, copy, modify, and distribute this software and its
 ** documentation for any purpose and without fee is hereby granted, provided
@@ -57,7 +57,7 @@
 #include <string.h>	/* strcat() */
 #include <limits.h>
 #include <png.h>	/* includes zlib.h and setjmp.h */
-#define VERSION "2.37.5 (24 October 2000) +netpbm"
+#define VERSION "2.37.6 (21 July 2001) +netpbm"
 #include "pnm.h"
 
 #include "ppmcmap.h"
@@ -107,7 +107,6 @@ typedef struct _jmpbuf_wrapper {
 #ifdef __STDC__
 static void read_text (png_info *info_ptr, FILE *tfp);
 static void pnmtopng_error_handler (png_structp png_ptr, png_const_charp msg);
-static int convertpnm (FILE *ifp, FILE *afp, FILE *tfp);
 int main (int argc, char *argv[]);
 #endif
 
@@ -298,9 +297,14 @@ FILE *tfp;
   int i, j;
   int c;
   char *cp;
+  char *texterr = "pnmtopng:  unable to allocate memory for text chunks\n";
 
-  /* GRR:  need to check for malloc failure here */
   info_ptr->text = (png_text *)malloc (MAXCOMMENTS * sizeof (png_text));
+  if (!info_ptr->text) {
+    fprintf(stderr, texterr);
+    fflush(stderr);
+    return;   /* not much else can do */
+  }
   j = 0;
   textpos = 0;
   while ((c = getc (tfp)) != EOF) {
@@ -308,6 +312,10 @@ FILE *tfp;
       textline[textpos++] = c;
     } else {
       textline[textpos++] = '\0';
+      if (textline[0] == '\0') {   /* check for keyword-on-own-line case */
+        textpos = 0;
+        continue;
+      }
       if ((textline[0] != ' ') && (textline[0] != '\t')) {
         /* the following is a not that accurate check on Author or Title */
         if ((!ztxt) || (textline[0] == 'A') || (textline[0] == 'T'))
@@ -315,19 +323,31 @@ FILE *tfp;
         else
           info_ptr->text[j].compression = 0;
         cp = malloc (textpos);
+        if (!cp) {
+          fprintf(stderr, texterr);
+          fflush(stderr);
+          return;   /* not much else can do */
+        }
         info_ptr->text[j].key = cp;
         i = 0;
         if (textline[0] == '"') {
           i++;
-          while (textline[i] != '"' && textline[i] != '\n')
+          while (textline[i] != '"' && textline[i] != '\n' &&
+                 textline[i] != '\0')
             *(cp++) = textline[i++];
           i++;
         } else {
-          while (textline[i] != ' ' && textline[i] != '\t' && textline[i] != '\n')
+          while (textline[i] != ' '  && textline[i] != '\t' &&
+                 textline[i] != '\n' && textline[i] != '\0')
             *(cp++) = textline[i++];
         }
         *(cp++) = '\0';
         cp = malloc (textpos);
+        if (!cp) {
+          fprintf(stderr, texterr);
+          fflush(stderr);
+          return;   /* not much else can do */
+        }
         info_ptr->text[j].text = cp;
         while (textline[i] == ' ' || textline[i] == '\t')
           i++;
@@ -385,6 +405,70 @@ png_const_charp msg;
 
   longjmp(jmpbuf_ptr->jmpbuf, 1);
 }
+
+
+/* The following variables belong to getChv() and freeChv() */
+static bool getChv_computed = FALSE;
+static colorhist_vector getChv_chv;
+static int getChv_colors;
+
+
+
+static void
+getChv(FILE *             const ifP, 
+       int                const imagepos,
+       int                const cols, 
+       int                const rows, 
+       xelval             const maxval,
+       int                const format, 
+       int                const maxColors, 
+       colorhist_vector * const chvP,
+       int *              const colorsP) {
+/*----------------------------------------------------------------------------
+   Return a list of all the colors in a libpnm image and the number of
+   times they occur.  The image is in the seekable file 'ifP', whose
+   raster starts at position 'imagepos' of the file.  The image's properties
+   are 'cols', 'rows', 'maxval', and 'format'.
+
+   Return the number of colors as *colorsP.  Return the details of the 
+   colors in newly malloc'ed storage, and its address as *chvP.  If
+   there are more than 'maxColors' colors, though, just return NULL as
+   *chvP and leave *colorsP undefined.
+
+   Don't spend the time to read the file if this subroutine has been called
+   before.  In that case, just assume the inputs are all the same and return
+   the previously computed information.
+
+   *chvP is in static program storage.
+-----------------------------------------------------------------------------*/
+    if (!getChv_computed) {
+        if (verbose) 
+            pm_message ("Finding colors in input image...");
+
+        pm_seek(ifP, imagepos);
+        getChv_chv = ppm_computecolorhist2(ifP, cols, rows, maxval, format, 
+                                           MAXCOLORS, &getChv_colors);
+        
+        if (getChv_chv)
+            pm_message ("%d colors found", getChv_colors);
+
+        getChv_computed = TRUE;
+    }
+    *chvP = getChv_chv;
+    *colorsP = getChv_colors;
+}
+
+
+
+static void freeChv(void) {
+
+    if (getChv_computed)
+        if (getChv_chv)
+            ppm_freecolorhist(getChv_chv);
+
+    getChv_computed = FALSE;
+}
+
 
 
 static void
@@ -621,9 +705,50 @@ alpha_trans(FILE *  const ifp,
 
 
 static void
+readOrderedPalette(FILE * const   pfp,
+                   xel            ordered_palette[], 
+                   unsigned int * const ordered_palette_size_p) {
+
+    xel ** xels;
+    int cols, rows;
+    xelval maxval;
+    int format;
+    
+    if (verbose)
+        pm_message ("reading ordered palette (colormap)...");
+
+    xels = pnm_readpnm (pfp, &cols, &rows, &maxval, &format);
+    
+    if (PNM_FORMAT_TYPE(format) != PPM_TYPE) 
+        pm_error("ordered palette must be a PPM file, not type %d", format);
+
+    *ordered_palette_size_p = rows * cols;
+    if (*ordered_palette_size_p > MAXCOLORS) 
+        pm_error("ordered-palette image contains %d pixels.  Maximum is %d",
+                 *ordered_palette_size_p, MAXCOLORS);
+    if (verbose)
+      pm_message ("%d colors found", *ordered_palette_size_p);
+
+    {
+        int j;
+        int row;
+        j = 0;  /* initial value */
+        for (row = 0; row < rows; ++row) {
+            int col;
+            for (col = 0; col < cols; ++col) 
+                ordered_palette[j++] = xels[row][col];
+        }
+    }
+    pnm_freearray(xels, rows);
+}        
+
+
+
+static void
 compute_nonalpha_palette(colorhist_vector const chv,
                          int              const colors,
                          pixval           const maxval,
+                         FILE *           const pfp,
                          pixel                  palette_pnm[],
                          unsigned int *   const paletteSizeP,
                          gray                   trans_pnm[],
@@ -632,11 +757,52 @@ compute_nonalpha_palette(colorhist_vector const chv,
    Compute the palette corresponding to the color set 'chv'
    (consisting of 'colors' distinct colors) assuming a pure-color (no
    transparency) palette.
+
+   If 'php' is non-null, assume it's a PPM file and read the palette
+   from that.  Make sure it contains the same colors as the palette
+   we computed ourself would have.  Caller supplied the file because he
+   wants the colors in a particular order in the palette.
 -----------------------------------------------------------------------------*/
     unsigned int colorIndex;
+    
+    xel ordered_palette[MAXCOLORS];
+    unsigned int ordered_palette_size;
 
-    for (colorIndex = 0; colorIndex < colors ; ++colorIndex) {
-        palette_pnm[colorIndex] = chv[colorIndex].color;
+    if (pfp) {
+        readOrderedPalette(pfp, ordered_palette, &ordered_palette_size);
+
+        if (colors != ordered_palette_size) 
+            pm_error("sizes of ordered palette (%d) "
+                     "and existing palette (%d) differ",
+                     ordered_palette_size, colors);
+        
+        /* Make sure the ordered palette contains all the colors in
+           the image 
+        */
+        for (colorIndex = 0; colorIndex < colors; colorIndex++) {
+            int j;
+            bool found;
+            
+            found = FALSE;
+            for (j = 0; j < ordered_palette_size && !found; ++j) {
+                if (PNM_EQUAL(ordered_palette[j], chv[colorIndex].color)) 
+                    found = TRUE;
+            }
+            if (!found) 
+                pm_error("failed to find color (%d, %d, %d), which is in the "
+                         "input image, in the ordered palette",
+                         PPM_GETR(chv[colorIndex].color),
+                         PPM_GETG(chv[colorIndex].color),
+                         PPM_GETB(chv[colorIndex].color));
+        }
+        /* OK, the ordered palette passes muster as a palette; go ahead
+           and return it as the palette.
+        */
+        for (colorIndex = 0; colorIndex < colors; ++colorIndex)
+            palette_pnm[colorIndex] = ordered_palette[colorIndex];
+    } else {
+        for (colorIndex = 0; colorIndex < colors; ++colorIndex) 
+            palette_pnm[colorIndex] = chv[colorIndex].color;
     }
     *paletteSizeP = colors;
     *transSizeP = 0;
@@ -651,8 +817,6 @@ compute_alpha_palette(FILE *         const ifP,
                       xelval         const maxval,
                       int            const format,
                       int            const imagepos,
-                      int            const colors, 
-                      colorhist_vector const chv,
                       gray **        const alpha_mask,
                       pixel                palette_pnm[],
                       gray                 trans_pnm[],
@@ -661,8 +825,7 @@ compute_alpha_palette(FILE *         const ifP,
                       bool *         const tooBigP) {
 /*----------------------------------------------------------------------------
    Return the palette of color/alpha pairs for the image indicated by
-   'ifP', 'cols', 'rows', 'maxval', 'format', and 'imagepos'.  There
-   are 'colors' distinct colors in the image and 'chv' indexes them.
+   'ifP', 'cols', 'rows', 'maxval', 'format', and 'imagepos'.
    alpha_mask[] is the Netpbm-style alpha mask for the image.
 
    Return the palette as the arrays palette_pnm[] and trans_pnm[].
@@ -681,7 +844,9 @@ compute_alpha_palette(FILE *         const ifP,
    If there are more than MAXCOLORS color/alpha pairs in the image, don't
    return any palette information -- just return *tooBigP == TRUE.
 -----------------------------------------------------------------------------*/
-    colorhash_table const cht = ppm_colorhisttocolorhash (chv, colors);
+    colorhist_vector chv;
+    int colors;
+    colorhash_table cht;
     int color_index;
     int row;
     xel * xelrow;
@@ -703,6 +868,10 @@ compute_alpha_palette(FILE *         const ifP,
     gray *alphas_of_color[MAXCOLORS];
     unsigned int alphas_first_index[MAXCOLORS];
     unsigned int alphas_of_color_cnt[MAXCOLORS];
+
+    getChv(ifP, imagepos, cols, rows, maxval, format, MAXCOLORS, 
+           &chv, &colors);
+    cht = ppm_colorhisttocolorhash (chv, colors);
 
     for (color_index = 0 ; color_index < colors + 1 ; ++color_index) {
         alphas_of_color[color_index] = 
@@ -798,7 +967,7 @@ compute_alpha_palette(FILE *         const ifP,
         for (color_index = 0; color_index < colors + 1; ++color_index)
             free(alphas_of_color[color_index]);
     }
-    ppm_freecolorhash (cht);
+    ppm_freecolorhash(cht);
 } 
 
 
@@ -1010,9 +1179,11 @@ createPngPalette(pixel              palette_pnm[],
 }
 
 
-
 static int 
-convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
+convertpnm (FILE * const ifp, 
+            FILE * const afp, 
+            FILE * const pfp, 
+            FILE * const tfp) {
   xel p;
   int rows, cols, format;
   xelval maxval;
@@ -1071,7 +1242,6 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
   int fulldepth;
       /* The total number of bits per pixel, including all channels */
   int x, y;
-  int i;
   int imagepos;  
       /* file position in input image file of start of image (i.e. after
          the header)
@@ -1099,14 +1269,14 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
     &pnmtopng_jmpbuf_struct, pnmtopng_error_handler, NULL);
   if (png_ptr == NULL) {
     pm_closer (ifp);
-    pm_error ("cannot allocate LIBPNG structure");
+    pm_error ("cannot allocate main libpng structure (png_ptr)");
   }
 
   info_ptr = png_create_info_struct (png_ptr);
   if (info_ptr == NULL) {
     png_destroy_write_struct (&png_ptr, (png_infopp)NULL);
     pm_closer (ifp);
-    pm_error ("cannot allocate LIBPNG structures");
+    pm_error ("cannot allocate libpng info structure (info_ptr)");
   }
 
   if (setjmp (pnmtopng_jmpbuf_struct.jmpbuf)) {
@@ -1155,7 +1325,10 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
   if (alpha) {
     pixel alpha_transcolor;
 
+    if (verbose)
+      pm_message ("reading alpha-channel image...");
     alpha_mask = pgm_readpgm (afp, &alpha_cols, &alpha_rows, &alpha_maxval);
+
     if (alpha_cols != cols || alpha_rows != rows) {
       png_destroy_write_struct (&png_ptr, &info_ptr);
       pm_closer (ifp);
@@ -1245,22 +1418,24 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
   else {
       colorhist_vector chv;
 
-      if (verbose) 
-          pm_message ("Finding colors for possible colormap...");
+      getChv(ifp, imagepos, cols, rows, maxval, format, MAXCOLORS, 
+             &chv, &colors);
 
-      pm_seek(ifp, imagepos);
-      chv = ppm_computecolorhist2 (ifp, cols, rows, maxval, format, 
-                                   MAXCOLORS, &colors);
       if (chv == NULL) {
-          colorMapped = FALSE;
-          if (verbose)
-              pm_message("More than %d colors found -- too many for a "
-                         "colormapped PNG", MAXCOLORS);
+          if (pfp)
+              pm_error("You specified -palette, but there are more than %d "
+                       "colors in the "
+                       "image -- too many for a colormapped PNG", MAXCOLORS);
+          else {
+              colorMapped = FALSE;
+              if (verbose)
+                  pm_message("More than %d colors found -- too many for a "
+                             "colormapped PNG", MAXCOLORS);
+          }
       } else {
-          pm_message ("%d colors found", colors);
-          if ((pnm_type == PGM_TYPE && pm_maxvaltobits(colors-1) > 
+          if (!pfp && ((pnm_type == PGM_TYPE && pm_maxvaltobits(colors-1) > 
                (pm_maxvaltobits(maxval) / 2)) ||
-              (pnm_type == PPM_TYPE && maxval > 255)) {
+              (pnm_type == PPM_TYPE && maxval > 255))) {
               
               colorMapped = FALSE;
               if (verbose) 
@@ -1269,8 +1444,12 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
           } else {
               if (alpha) {
                   bool tooBig;
+                  if (pfp)
+                      pm_error("This program is not capable of generating "
+                               "a PNG with transparency when you specify "
+                               "the palette with -palette.");
                   compute_alpha_palette(ifp, cols, rows, maxval, format, 
-                                        imagepos,  colors, chv, alpha_mask,
+                                        imagepos,  alpha_mask,
                                         palette_pnm, trans_pnm, 
                                         &palette_size, &trans_size,
                                         &tooBig);
@@ -1283,7 +1462,7 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
                       colorMapped = TRUE;
               } else {
                   colorMapped = TRUE;
-                  compute_nonalpha_palette(chv, colors, maxval, 
+                  compute_nonalpha_palette(chv, colors, maxval, pfp,
                                            palette_pnm, &palette_size, 
                                            trans_pnm, &trans_size);
 
@@ -1299,10 +1478,8 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
                       &background_index);
               }
           }
-          ppm_freecolorhist(chv);
       }
   }
-
 
   if (colorMapped) {
       /* Compute a lookup table for the palette index.  If there's no alpha
@@ -1461,25 +1638,35 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
         info_ptr->trans = trans;
         info_ptr->num_trans = trans_size;   /* omit opaque values */
     }
-
     /* creating hIST chunk */
     if (hist) {
         colorhist_vector chv;
+        int colors;
+        colorhash_table cht;
+        
+        getChv(ifp, imagepos, cols, rows, maxval, format, MAXCOLORS, 
+               &chv, &colors);
 
-        /* We need to build this from the current palette, which is 
-           complicated by the facts of transparency and background
-           colors.  And there may not be a palette.
-        */
-        pm_error("histogram feature not implemented.");
-            
-        for (i = 0 ; i < MAXCOLORS ; i++)
-            histogram[i] = chv[i].value;
+        cht = ppm_colorhisttocolorhash (chv, colors);
+                
+        { 
+            unsigned int i;
+            for (i = 0 ; i < MAXCOLORS; ++i) {
+                int const chvIndex = ppm_lookupcolor(cht, &palette_pnm[i]);
+                if (chvIndex == -1)
+                    histogram[i] = 0;
+                else
+                    histogram[i] = chv[chvIndex].value;
+            }
+        }
+
+        ppm_freecolorhash(cht);
+
         info_ptr->valid |= PNG_INFO_hIST;
         info_ptr->hist = histogram;
         if (verbose)
             pm_message ("histogram created");
     }
-
   } else { /* color_type != PNG_COLOR_TYPE_PALETTE */
     if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
         info_ptr->color_type == PNG_COLOR_TYPE_RGB) {
@@ -1505,6 +1692,9 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
             pm_message("No transparent color");
     }
   }
+
+  freeChv();
+
   /* bKGD chunk */
   if (background > -1) {
       info_ptr->valid |= PNG_INFO_bKGD;
@@ -1693,18 +1883,55 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
 
 
 
-  int main (int argc, char *argv[]) {
-  FILE *ifp, *tfp, *afp;
+static void
+displayVersion() {
+
+    fprintf(stderr,"pnmtopng version %s.\n", VERSION);
+
+    /* We'd like to display the version of libpng with which we're
+       linked, as we do for zlib, but it isn't practical.
+       While libpng is capable of telling you what it's level
+       is, different versions of it do it two different ways: with
+       png_libpng_ver or with png_get_header_ver.  So we have to be
+       compiled for a particular version just to find out what
+       version it is! It's not worth having a link failure, much
+       less a compile failure, if we choose wrong.
+       png_get_header_ver is no in anything older than libpng 1.0.2a
+       (Dec 1998).  png_libpng_ver is not there in libraries built
+       without USE_GLOBAL_ARRAYS.  Cygwin versions are normally built
+       without USE_GLOBAL_ARRAYS.  -bjh 2002.06.17.
+    */
+    fprintf(stderr, "   Compiled with libpng %s.\n",
+            PNG_LIBPNG_VER_STRING);
+    fprintf(stderr, "   Compiled with zlib %s; using zlib %s.\n",
+            ZLIB_VERSION, zlib_version);
+    fprintf(stderr,    
+            "   Compiled with %d-bit netpbm support "
+            "(PPM_OVERALLMAXVAL = %d).\n",
+            pm_maxvaltobits (PPM_OVERALLMAXVAL), PPM_OVERALLMAXVAL);
+    fprintf(stderr, "\n");
+}
+
+
+
+int 
+main(int argc, char *argv[]) {
+
+  FILE *ifp, *tfp, *afp, *pfp;
+  char *palette_file;
+      /* Name of user-supplied palette, file; NULL if none */
   int argn, errorlevel=0;
 
-  char *usage = "[-verbose] [-downscale] [-interlace] [-alpha file] ...\n\
+  char *usage = "[-verbose] [-downscale] [-interlace] [-force] [-alpha file] ...\n\
              ... [-transparent color] [-background color] [-gamma value] ...\n\
              ... [-hist] [-chroma wx wy rx ry gx gy bx by] [-phys x y unit] ...\n\
              ... [-text file] [-ztxt file] [-time [yy]yy-mm-dd hh:mm:ss] ...\n\
-             ... [-filter 0..4] [-compression 0..9] [-force] [pnmfile]";
+             ... [-palette file] [-filter 0..4] [-compression 0..9] [pnmfile]";
 
   pnm_init (&argc, argv);
   argn = 1;
+
+  palette_file = NULL;   /* Initial value */
 
   while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
     if (pm_keymatch (argv[argn], "-verbose", 2)) {
@@ -1824,6 +2051,12 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
         pm_usage (usage);
       }
     } else 
+    if (pm_keymatch (argv[argn], "-palette", 3)) {
+      if (++argn < argc)
+        palette_file = argv[argn];
+      else
+        pm_usage (usage);
+    } else
     if (pm_keymatch (argv[argn], "-filter", 3)) {
       if (++argn < argc)
       {
@@ -1853,18 +2086,8 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
     } else
     if (pm_keymatch (argv[argn], "-force", 3)) {
       force = TRUE;
-    } else {
-      fprintf(stderr,"pnmtopng version %s.\n", VERSION);
-      fprintf(stderr, "   Compiled with libpng %s; using libpng %s.\n",
-        PNG_LIBPNG_VER_STRING, png_libpng_ver);
-      fprintf(stderr, "   Compiled with zlib %s; using zlib %s.\n",
-        ZLIB_VERSION, zlib_version);
-      fprintf(stderr,    
-        "   Compiled with %d-bit netpbm support (PPM_OVERALLMAXVAL = %d).\n",
-        pm_maxvaltobits (PPM_OVERALLMAXVAL), PPM_OVERALLMAXVAL);
-      fprintf(stderr, "\n");
-      pm_usage (usage);
-    }
+    } else 
+      displayVersion();  /* exits program */
     argn++;
   }
 
@@ -1887,16 +2110,23 @@ convertpnm (FILE *ifp, FILE *afp, FILE *tfp) {
   else
     afp = NULL;
 
+  if (palette_file)
+    pfp = pm_openr (palette_file);
+  else
+    pfp = NULL;
+
   if ((text) || (ztxt))
     tfp = pm_openr (text_file);
   else
     tfp = NULL;
 
-  convertpnm (ifp, afp, tfp);
+  errorlevel = convertpnm(ifp, afp, pfp, tfp);
 
-  if (alpha)
+  if (afp)
     pm_closer (afp);
-  if ((text) || (ztxt))
+  if (pfp)
+    pm_closer (pfp);
+  if (tfp)
     pm_closer (tfp);
 
   pm_closer (ifp);

@@ -30,6 +30,10 @@
  *  error-handler to avoid jmp_buf size-related problems (i.e., jmp_buf
  *  compiled with one size in libpng and another size here).  */
 
+#ifndef PNMTOPNG_WARNING_LEVEL
+#  define PNMTOPNG_WARNING_LEVEL 0   /* use 0 for backward compatibility, */
+#endif                               /*  2 for warnings (1 == error) */
+
 #include <math.h>
 #include <png.h>	/* includes zlib.h and setjmp.h */
 #define VERSION "2.37.4 (5 December 1999) +netpbm"
@@ -67,7 +71,6 @@ static int iscolor (png_color c);
 static void save_text (png_info *info_ptr, FILE *tfp);
 static void show_time (png_info *info_ptr);
 static void pngtopnm_error_handler (png_structp png_ptr, png_const_charp msg);
-static void convertpng (FILE *ifp, FILE *tfp);
 int main (int argc, char *argv[]);
 #endif
 
@@ -244,13 +247,7 @@ png_const_charp msg;
 
 #define SIG_CHECK_SIZE 4
 
-#ifdef __STDC__
-static void convertpng (FILE *ifp, FILE *tfp)
-#else
-static void convertpng (ifp, tfp)
-FILE *ifp;
-FILE *tfp;
-#endif
+static int convertpng (FILE *ifp, FILE *tfp)
 {
   unsigned char sig_buf [SIG_CHECK_SIZE];
   png_struct *png_ptr;
@@ -274,23 +271,25 @@ FILE *tfp;
    * in the absence of any other error condition) */
   static char *type_string;
   static char *alpha_string;
+  static int errorlevel;
 
+  errorlevel = 0;
   type_string = alpha_string = "";
 
   if (fread (sig_buf, 1, SIG_CHECK_SIZE, ifp) != SIG_CHECK_SIZE) {
     pm_closer (ifp);
-    pm_error ("input file empty or too short");
+    pm_error ("input file is empty or too short");
   }
   if (png_sig_cmp (sig_buf, (png_size_t) 0, (png_size_t) SIG_CHECK_SIZE) != 0) {
     pm_closer (ifp);
-    pm_error ("input file not a PNG file");
+    pm_error ("input file is not a PNG file");
   }
 
   png_ptr = png_create_read_struct (PNG_LIBPNG_VER_STRING,
     &pngtopnm_jmpbuf_struct, pngtopnm_error_handler, NULL);
   if (png_ptr == NULL) {
     pm_closer (ifp);
-    pm_error ("cannot allocate LIBPNG structure");
+    pm_error ("cannot allocate main libpng structure (png_ptr)");
   }
 
   info_ptr = png_create_info_struct (png_ptr);
@@ -466,6 +465,7 @@ FILE *tfp;
             alpha == none) {
 	  pm_message ("different bit depths for color channels not supported");
 	  pm_message ("writing file with %d bit resolution", info_ptr->bit_depth);
+	  errorlevel = PNMTOPNG_WARNING_LEVEL;
         } else {
           if ((info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) &&
 	      (info_ptr->sig_bit.red < 255)) {
@@ -571,9 +571,11 @@ FILE *tfp;
     float r;
     r = (float)info_ptr->x_pixels_per_unit / info_ptr->y_pixels_per_unit;
     if (r != 1.0) {
-      pm_message ("warning - non-square pixels; to fix do a 'pnmscale -%cscale %g'",
+      pm_message ("warning - non-square pixels; "
+                  "to fix do a 'pamscale -%cscale %g'",
 		    r < 1.0 ? 'x' : 'y',
 		    r < 1.0 ? 1.0 / r : r );
+	  errorlevel = PNMTOPNG_WARNING_LEVEL;
     }
   }
 
@@ -710,18 +712,14 @@ FILE *tfp;
     free (png_image[y]);
   free (png_image);
   png_destroy_read_struct (&png_ptr, &info_ptr, (png_infopp)NULL);
+
+  return errorlevel;
 }
 
-#ifdef __STDC__
 int main (int argc, char *argv[])
-#else
-int main (argc, argv)
-int argc;
-char *argv[];
-#endif
 {
   FILE *ifp, *tfp;
-  int argn;
+  int argn, errorlevel;
 
   char *usage = "[-verbose] [-alpha | -mix] [-background color] ...\n\
              ... [-gamma value] [-text file] [-time] [pngfile]";
@@ -790,5 +788,6 @@ char *argv[];
 
   pm_closer (ifp);
   pm_closew (stdout);
-  exit (0);
+
+  return errorlevel;
 }

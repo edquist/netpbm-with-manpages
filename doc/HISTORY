@@ -80,11 +80,45 @@ of Netpbm it related to.  All documentation was converted to HTML.
 CHANGE HISTORY 
 --------------
 
+02.07.02 BJH  Release 10.3
+
+              Add pamfunc.
+
+              Add pgmabel.  Thanks Volker Schmidt <lefti@voyager.boerde.de>.
+
+              pamslice: add -xmgr option.
+                       
+              pgmslice: upgrade to pamslice.
+         
+              pamarith: add -mean option.
+
+              pnmarith: upgrade to pamarith.
+
+              pnmtopng: add -palette option.  Functional copy from
+              "Pnmtopng" package.
+
+              pbmtoepsi: Add -dpi option.  Thanks Bill Cheng
+              <bill.cheng@acm.org>
+
+              tifftopnm: make -respectfillorder work.
+
+              pnmtopng: fix bugs in handling of text comment files.
+              Taken from "Pnmtopng" package.
+
+              pnmtopng: fix -hist option.
+
+              Cygwin build accomodations.  Thanks Charles Wilson 
+              <cwilson@ece.gatech.edu>.
+
+              Fix ppmtompeg build failure when JPEGLIB = NONE
+
+              Fix missing -R link options.
+
 02.06.14 BJH  Release 10.2
          
               Works with separate build directory.
 
-              Pnmnorm: fix precision error causes whites to become black
+              pnmnorm: fix precision error causes whites to become black
 
               Fix bug: Pbmpage needs math library
 
@@ -125,7 +159,8 @@ CHANGE HISTORY
          
               Add pbmtextps.  Thanks James McCann <jmccann@eskimo.com>.
 
-              Add pgmminkowski, pgmmorphconv.
+              Add pgmminkowski, pgmmorphconv.  Thanks Luuk van Dijk
+              <lvd@mndmttr.nl>
 
               pnmtotiff: Add -indexbits option to allow fewer than 8 bits
               per sample in apletted image.  Thanks Thomas Henlich

@@ -260,6 +260,7 @@ parse_filename(const char * const filename,
        care. (HOWEVER, the double-suffixed import lib used on 
        cygwin (.dll.a) is NOT understood). 
     */
+    char *p;
 
     lastdot = strrchr(filename, '.');
     if (lastdot == NULL) {
@@ -291,6 +292,13 @@ parse_filename(const char * const filename,
                 else {
                     (*libname_p)[lastdot - filename - prefix_length] = '\0';
                 
+#ifdef DLLVERSTR
+                    if (p = strstr(*libname_p,DLLVERSTR)) {
+                        if (*libname_p + strlen(*libname_p) - strlen(DLLVERSTR) == p) {
+                            *p = '\0';
+                        }
+                    }
+#endif
                     if (strlen(*libname_p) == 0) {
                         *valid_library_p = FALSE;
                         free(*libname_p);

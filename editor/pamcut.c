@@ -24,7 +24,7 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    char *inputFilespec;  /* Filespecs of input files */
+    char *inputFilespec;  /* Filespec of input file */
 
     /* The following describe the rectangle the user wants to cut out. 
        the value UNSPEC for any of them indicates that value was not
@@ -336,7 +336,7 @@ writeBlackRows(struct pam outpam, const int rows, tuple * const outputRow){
 int
 main(int argc, char *argv[]) {
 
-    FILE* ifp;
+    FILE* ifP;
     tuple* inputRow;   /* Row from input image */
     tuple* outputRow;  /* Row of output image */
     int row;
@@ -349,9 +349,9 @@ main(int argc, char *argv[]) {
 
     parseCommandLine(argc, argv, &cmdline);
 
-    ifp = pm_openr(cmdline.inputFilespec);
+    ifP = pm_openr(cmdline.inputFilespec);
 
-    pnm_readpaminit(ifp, &pam, sizeof(pam));
+    pnm_readpaminit(ifP, &pam, sizeof(pam));
 
     inputRow = pnm_allocpamrow(&pam);
 

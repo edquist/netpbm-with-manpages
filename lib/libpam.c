@@ -119,6 +119,18 @@ pnm_scaletuple(const struct pam * const pamP,
 }
 
 
+
+void 
+pnm_scaletuplerow(const struct pam * const pamP,
+                  tuple *            const destRow,
+                  tuple *            const sourceRow,
+                  sample             const newMaxval) {
+
+    unsigned int col;
+    for (col = 0; col < pamP->width; ++col) 
+        pnm_scaletuple(pamP, destRow[col], sourceRow[col], newMaxval);
+}
+
  
 void
 createBlackTuple(const struct pam * const pamP, tuple * const blackTupleP) {
@@ -462,7 +474,7 @@ get_sample(FILE *file, const int bytes) {
         /* Here's a speedup for the common 1-byte sample case: */
         value = getc(file);
         if (value == EOF)
-            pm_error("EOF/error reading 1 byte sample to file.");
+            pm_error("EOF/error reading 1 byte sample from file.");
     } else {
         /* This code works for bytes == 1..4 */
         /* We could speed this up by exploiting knowledge of the format of

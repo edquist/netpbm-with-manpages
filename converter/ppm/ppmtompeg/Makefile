@@ -7,21 +7,20 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-JPEGLD =
-ifeq ($(JPEGLIB_DIR),NONE)
+LIBOPTOPT = 
+ifeq ($(NEED_RUNTIME_PATH),Y)
+  LIBOPTOPT += -runtime
+endif
+
+ifeq ($(JPEGLIB),NONE)
   # 'nojpeg' is a module that implements all the jpeg access routines as
   # error messages that tell you we don't have jpeg capability
   JPEG_MODULE = nojpeg
+  JPEGLIBX =
 else
-  ifneq ($(JPEGLIB_DIR)x,x)
-    JPEGLD += -L$(JPEGLIB_DIR)
-    ifeq ($(NEED_RUNTIME_PATH),Y)
-      JPEGLD += -R$(JPEGLIB_DIR)
-    endif
-  endif
-  JPEGLD += -ljpeg
   # 'jpeg' is a module that accesses J-movies via the JPEG library.
   JPEG_MODULE = jpeg
+  JPEGLIBX = $(JPEGLIB)
 endif
 
 # util is in the following for the benefit of make dep
@@ -68,14 +67,14 @@ all: ppmtompeg
 
 ppmtompeg: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) -o $@ $(LDFLAGS) $(INCLUDE) \
-          $(OBJECTS) `$(LIBOPT) $(NETPBMLIB)` $(JPEGLD) $(LIB_NETWORKLD) \
-	  -lm \
+          $(OBJECTS) `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(JPEGLIBX)` \
+	  $(LIB_NETWORKLD) $(MATHLIB) \
 	  $(LADD)
 
 profile: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) -o $@ -Bstatic -pg $(LDFLAGS) $(INCLUDE) \
-          $(OBJECTS) `$(LIBOPT) $(NETPBMLIB)` $(JPEGLD) $(LIB_NETWORKLD) \
-	-lm \
+          $(OBJECTS) `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(JPEGLIBX)` \
+	  $(LIB_NETWORKLD) $(MATHLIB) \
 	  $(LADD)
 
 

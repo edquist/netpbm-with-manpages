@@ -11,7 +11,9 @@
 #include "rle.h"
 #include <stdio.h>
 #include <unistd.h>
+#include <fcntl.h>
 
+#ifndef NO_OPEN_PIPES
 /* Need to have a SIGCLD signal catcher. */
 #include <signal.h>
 #include <sys/wait.h>
@@ -23,7 +25,7 @@ static int catching_children = 0;
 static int pids[MAX_CHILDREN];
 
 static FILE *my_popen();
-
+#endif
 
 /* 
  *  Purpose : Open a file for input or ouput as controlled by the mode
@@ -63,6 +65,7 @@ rle_open_f_noexit(const char * prog_name, const char * file_name,
     
     if ( file_name != NULL && strcmp( file_name, "-" ) != 0 )
     {
+#ifndef NO_OPEN_PIPES
         /* Check for dead children. */
         if ( catching_children > 0 )
         {
@@ -172,6 +175,7 @@ rle_open_f_noexit(const char * prog_name, const char * file_name,
             }
         }
         else
+#endif /* !NO_OPEN_PIPES */
         {
             /* Ordinary, boring file case. */
             /* In the original code, the code to add of the "b" was
@@ -197,7 +201,7 @@ rle_open_f_noexit(const char * prog_name, const char * file_name,
 
     return fp;
 
- err:
+err:
 	fprintf( stderr, err_str,
              prog_name, file_name,
              (*mode == 'w') ? "output" :
@@ -246,6 +250,7 @@ FILE *fd;
 }
 
 
+#ifndef NO_OPEN_PIPES
 FILE *
 my_popen( cmd, mode, pid )
 char *cmd, *mode;
@@ -316,3 +321,4 @@ int *pid;
 
     return retfile;
 }
+#endif /* !NO_OPEN_PIPES */

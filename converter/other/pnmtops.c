@@ -402,9 +402,9 @@ compute_image_position(int const dpiX, int const dpiY,
    'canturn' means we may rotate the image if it fits better, but don't
    have to.
 
-   *scolsP,*srowsP are the dimensions of the image in 1/72 inch.
+   *scolsP, *srowsP are the dimensions of the image in 1/72 inch.
 
-   *llxP,*llyP are the coordinates, in 1/72 inch, of the lower left
+   *llxP, *llyP are the coordinates, in 1/72 inch, of the lower left
    corner of the image on the page.
 
    *turnedP is true iff the image is to be rotated 90 degrees on the page.

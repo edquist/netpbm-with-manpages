@@ -147,6 +147,12 @@ pnm_scaletuple(const struct pam * const pamP,
                tuple              const source, 
                sample             const newmaxval);
 
+void 
+pnm_scaletuplerow(const struct pam * const pamP,
+                  tuple *            const destRow,
+                  tuple *            const sourceRow,
+                  sample             const newMaxval);
+
 void
 createBlackTuple(const struct pam * const pamP, tuple * const blackTupleP);
 

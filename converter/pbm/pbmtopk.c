@@ -19,7 +19,6 @@
 #define MAXPARAMS 30
 #define NAMELENGTH 80
 
-#define round(a) ((int)(a+.5))
 #define fixword(d) ((int)((double)(d)*1048576))
 #define unfixword(f) ((double)(f) / 1048576)
 #define fixrange(f) ((f) < 16777216 && (f) > -16777216)

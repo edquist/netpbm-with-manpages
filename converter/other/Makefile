@@ -37,11 +37,6 @@ ifneq ($(URTLIB),NONE)
   endif
 endif
 
-LIBOPTOPT = 
-ifeq ($(NEED_RUNTIME_PATH),Y)
-  LIBOPTOPT += -runtime
-endif
-
 PORTBINARIES =  bmptopnm fitstopnm gemtopnm giftopnm hdifftopam \
 		pamtohdiff pamtopnm pamtouil \
 		pbmtopgm pgmtopbm pgmtoppm ppmtopgm \
@@ -98,17 +93,17 @@ include $(SRCDIR)/Makefile.common
 tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
 	  `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(TIFFLIB) $(TIFFJPEGLIB)` \
-	   -lm $(TIFFLIB_LDFLAGS) $(CADD)
+	   $(MATHLIB) $(TIFFLIB_LDFLAGS) $(CADD)
 
 pngtopnm pnmtopng: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
 	  `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(PNGLIB) $(ZLIB)` \
-	  -lm $(CADD)
+	  $(MATHLIB) $(CADD)
 
 jpegtopnm: %: %.o exif.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< exif.o \
 	  `$(LIBOPT) $(LIBOPTOPT) $(NETPBMLIB) $(JPEGLIB)` \
-	  -lm $(CADD) 
+	  $(MATHLIB) $(CADD) 
 
 pnmtojpeg: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \

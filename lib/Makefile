@@ -4,6 +4,7 @@ ifeq ($(SRCDIR)x,x)
 endif
 SUBDIR = lib
 VPATH=.:$(SRCDIR)/$(SUBDIR)
+DLLTOOL=dlltool
 include $(BUILDDIR)/Makefile.config
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
@@ -111,12 +112,12 @@ $(NETPBMSHLIBPREFIX)netpbm$(DLLVER).dll: $(LIBOBJECTS) $(LIBOBJECTS_X) libnetpbm
 else
 $(NETPBMSHLIBPREFIX)netpbm$(DLLVER).dll: $(LIBOBJECTS) $(LIBOBJECTS_X)
 endif
-	dlltool -z libnetpbm.def --export-all-symbols \
+	$(DLLTOOL) -z libnetpbm.def --export-all-symbols \
             $(LIBOBJECTS) $(LIBOBJECTS_X)
 	$(LD) $(LDSHLIB) \
             -Wl,-soname,$(NETPBMSHLIBPREFIX)netpbm$(DLLVER).dll \
             -Wl,--out-implib,libnetpbm.dll.a -o $@ libnetpbm.def \
-            $(LIBOBJECTS) $(LIBOBJECTS_X) $(CADD)
+            $(LIBOBJECTS) $(LIBOBJECTS_X) $(CADD) $(LDFLAGS)
 endif
 
 ifeq ($(NETPBMLIBTYPE),dylib)
