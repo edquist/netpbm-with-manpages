@@ -70,6 +70,31 @@ moved the package's home to Sourceforge.
 CHANGE HISTORY 
 --------------
 
+01.01.10 BJH  Release 9.10
+
+              add -alphaout to giftopnm.
+
+              ppmchange: Add -remainder option.
+
+              Add pnmtopalm, palmtopnm.  Thanks Bill Janssen 
+              <bill@janssen.org>.
+
+              Add pnmmontage.  Thanks Ben Olmstead <bem@mad.scientist.com>.
+
+              ppmtogif: Add -comment option.
+
+              ppmtogif: fix bug: created GIF89 when it should have created
+              GIF87.
+
+              giftopnm: fix bug in displaying of comment extensions.
+
+              jpegtopnm: Add -comments option.
+
+              ppmtojpeg: Add -comment option.
+
+              ppmtompeg: fix crash.  Thanks  Roger Southwick 
+              <rogers@mediaforte.com>
+
 00.11.20 BJH  Release 9.9
 
               add ppmtolj: color HP Laserjet graphics (PCL).  Thanks

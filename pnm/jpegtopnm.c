@@ -75,7 +75,7 @@ enum colorspace {
     CMYK_ADOBE_COLORSPACE
     };
 
-struct cmdline_info {
+static struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
@@ -87,6 +87,7 @@ struct cmdline_info {
     long int max_memory_to_use;
     unsigned int trace_level;
     enum inklevel inklevel;
+    int comments;
 } cmdline;
 
 
@@ -169,7 +170,7 @@ parse_command_line(const int argc, char ** argv,
     OPTENTRY(0, "tracelevel",  OPT_UINT,   &cmdline_p->trace_level,    0);
     OPTENTRY(0, "adobe",       OPT_FLAG,   &adobe,                     0);
     OPTENTRY(0, "notadobe",    OPT_FLAG,   &notadobe,                  0);
-    OPTENTRY(0, "nosmooth",    OPT_FLAG,   &cmdline_p->nosmooth,       0);
+    OPTENTRY(0, "comments",    OPT_FLAG,   &cmdline_p->comments,       0);
 
     /* Set the defaults */
     cmdline_p->verbose = FALSE;
@@ -179,6 +180,7 @@ parse_command_line(const int argc, char ** argv,
     cmdline_p->trace_level = 0;
     adobe = FALSE;
     notadobe = FALSE;
+    cmdline_p->comments = FALSE;
     
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -246,6 +248,9 @@ static boolean
 print_text_marker (j_decompress_ptr cinfo)
 {
   const boolean traceit = (cinfo->err->trace_level >= 1);
+  const boolean display_value = 
+      traceit || (cinfo->unread_marker == JPEG_COM && cmdline.comments);
+
   INT32 length;
   unsigned int ch;
   unsigned int lastch = 0;
@@ -262,31 +267,34 @@ print_text_marker (j_decompress_ptr cinfo)
 	      cinfo->unread_marker - JPEG_APP0, (long) length);
   }
 
+  if (cinfo->unread_marker == JPEG_COM && cmdline.comments)
+      fprintf(stderr, "COMMENT: ");
+
   while (--length >= 0) {
-    ch = jpeg_getc(cinfo);
-    if (traceit) {
-      /* Emit the character in a readable form.
-       * Nonprintables are converted to \nnn form,
-       * while \ is converted to \\.
-       * Newlines in CR, CR/LF, or LF form will be printed as one newline.
-       */
-      if (ch == '\r') {
-	fprintf(stderr, "\n");
-      } else if (ch == '\n') {
-	if (lastch != '\r')
-	  fprintf(stderr, "\n");
-      } else if (ch == '\\') {
-	fprintf(stderr, "\\\\");
-      } else if (isprint(ch)) {
-	putc(ch, stderr);
-      } else {
-	fprintf(stderr, "\\%03o", ch);
+      ch = jpeg_getc(cinfo);
+      if (display_value) {
+          /* Emit the character in a readable form.
+           * Nonprintables are converted to \nnn form,
+           * while \ is converted to \\.
+           * Newlines in CR, CR/LF, or LF form will be printed as one newline.
+           */
+          if (ch == '\r') {
+              fprintf(stderr, "\n");
+          } else if (ch == '\n') {
+              if (lastch != '\r')
+                  fprintf(stderr, "\n");
+          } else if (ch == '\\') {
+              fprintf(stderr, "\\\\");
+          } else if (isprint(ch)) {
+              putc(ch, stderr);
+          } else {
+              fprintf(stderr, "\\%03o", ch);
+          }
+          lastch = ch;
       }
-      lastch = ch;
-    }
   }
 
-  if (traceit)
+  if (display_value)
     fprintf(stderr, "\n");
 
   return TRUE;

@@ -36,7 +36,7 @@ STATICLIB = N
 # do not get built into anything.
 
 # The C compiler (including macro preprocessor)
-#Tru64:
+#Tru64 (= Digital Unix):
 #CC = cc
 #CC = gcc
 CC = gcc
@@ -59,6 +59,12 @@ INSTALL = ginstall
 #INSTALL = installosf
 #Red Hat Linux:
 #INSTALL = install
+
+# STRIPFLAG is the option you pass to the above install program to make it
+# strip unnecessary information out of binaries.
+STRIPFLAG = -s
+# If you don't want to strip the binaries, just leave it null:
+#STRIPFLAG = 
 
 # Normally the man pages are installed using "install".  But via this
 # variable, you can use something else, for example a script that
@@ -99,7 +105,7 @@ LDFLAGS =
 # run standalone:
 #LDFLAGS = -noshare
 #Tru64:
-#LDFLAGS = -call-shared
+#LDFLAGS = -call_shared
 # Many systems, including SunOS and Solaris, and NetBSD, need options to 
 # tell where Netpbm libraries will be at runtime.  Even if you don't need
 # it, you may prefer to use it than to set up environment variables or 
@@ -157,6 +163,12 @@ TIFFLIB_DIR = $(SRCDIR)/libtiff
 # OSF, Tru64:
 #TIFFHDR_DIR = /usr/local1/DEC/include
 #TIFFLIB_DIR = /usr/local1/DEC/lib
+
+# If your Tiff library depends on libraries other than libc and libm, 
+# put the required linker options here.
+TIFFLIB_LDFLAGS =
+# libtiff 3.5.5 with the lzw patch needs libz:
+#TIFFLIB_LDFLAGS = -lz
 
 # Put the location of your JPEG library here.
 # If you want to build the jpeg converters or tiff
@@ -226,8 +238,10 @@ URTLIB_DIR = $(SRCDIR)/urt
 NETWORKLD = 
 # Solaris, SunOS:
 #NETWORKLD = -lsocket -lnsl
-#DJGPP/Windows:
 # Don't build network functions:
+#DJGPP/Windows, Tru64:
+#   (there's some minor header problem that prevents network functions from 
+#   building on Tru64 2000.10.06)
 #NETWORKLD = NONE
 
 VMS = 
@@ -255,6 +269,8 @@ INSTALL_PERM_LIBS = 644       # u=rw,go=r
 INSTALL_PERM_HDR =  644       # u=rw,go=r
 # man pages (pbmmake.1, etc)
 INSTALL_PERM_MAN =  644       # u=rw,go=r
+# data files (pnmtopalm color maps, etc)
+INSTALL_PERM_DATA = 644       # u=rw,go=r
 
 # Everything gets installed relative to directory INSTALL_PREFIX.  If
 # you're spreading Netpbm across your system, use "/".
@@ -297,11 +313,15 @@ SUFFIXMANUALS3 =	3
 INSTALLMANUALS5 =	$(INSTALL_PREFIX)/man/man5
 SUFFIXMANUALS5 =	5
 
-
 # Specify the directory where you want the interface header files for
 # the Netpbm (and possibly Tiff) libraries installed.
 
 INSTALLHDRS = $(INSTALL_PREFIX)/include
+
+# Specify the directory where you want data files that the Neptbm programs
+# access to be installed
+
+INSTALLDATA = $(INSTALL_PREFIX)/lib
 
 
 #NETPBMLIBSUFFIX is the suffix on the filename of the generated and installed

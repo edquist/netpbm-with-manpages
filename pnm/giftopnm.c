@@ -29,6 +29,69 @@
 
 #define LM_to_uint(a,b)                        (((b)<<8)|(a))
 
+struct cmdline_info {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *input_filespec;  /* Filespecs of input files */
+    int verbose;    /* -verbose option */
+    int comments;   /* -comments option */
+    int image_no;   /* image number he wants from input */
+    char *alpha_filename;
+    int alpha_stdout;
+};
+
+
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optStruct *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions2 on how to parse our options.
+         */
+    optStruct2 opt;
+
+    unsigned int option_def_index;
+
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENTRY(0,   "verbose",     OPT_FLAG,   &cmdline_p->verbose,         0);
+    OPTENTRY(0,   "comments",    OPT_FLAG,   &cmdline_p->comments,        0);
+    OPTENTRY(0,   "image",       OPT_UINT,   &cmdline_p->image_no,        0);
+    OPTENTRY(0,   "alphaout",   OPT_STRING, &cmdline_p->alpha_filename, 0);
+
+    /* Set the defaults */
+    cmdline_p->verbose = FALSE;
+    cmdline_p->comments = FALSE;
+    cmdline_p->image_no = 1;
+    cmdline_p->alpha_filename = NULL;
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    pm_optParseOptions2(&argc, argv, opt, 0);
+        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+
+    if (argc-1 == 0) 
+        cmdline_p->input_filespec = "-";
+    else if (argc-1 != 1)
+        pm_error("Program takes zero or one argument (filename).  You "
+                 "specified %d", argc-1);
+    else
+        cmdline_p->input_filespec = argv[1];
+
+    if (cmdline_p->alpha_filename && 
+        strcmp(cmdline_p->alpha_filename, "-") == 0 )
+        cmdline_p->alpha_stdout = 1;
+    else 
+        cmdline_p->alpha_stdout = 0;
+}
+
+
+
 static struct {
        unsigned int    Width;
        unsigned int    Height;
@@ -57,8 +120,6 @@ static struct {
 
 static int verbose;
 int    showComment;
-
-static char    usage[] = "[-verbose] [-comments] [-image N] [GIFfile]";
 
 static int GetDataBlock ARGS(( FILE *fd, unsigned char  *buf ));
 static int GetCode ARGS(( FILE *fd, int code_size, int flag ));
@@ -90,6 +151,35 @@ ReadColorMap(FILE *fd, const int colormapsize,
                 *has_grayP = TRUE;
         } else
             *has_colorP = TRUE;
+    }
+}
+
+
+
+static void
+do_comment_extension(FILE *fd) {
+/*----------------------------------------------------------------------------
+   Read the rest of a comment extension from the input file 'fd' and handle
+   it.
+   
+   We ought to deal with the possibility that the comment is not text.  I.e.
+   it could have nonprintable characters or embedded nulls.  I don't know if
+   the GIF spec requires regular text or not.
+-----------------------------------------------------------------------------*/
+    char buf[255+1];
+    int blocklen;  
+    int done;
+    done = FALSE;
+    while (!done) {
+        blocklen = GetDataBlock(fd, (unsigned char*) buf); 
+        buf[blocklen] = '\0';
+        if (blocklen == 0)
+            done = TRUE;
+        else {
+            if (showComment) {
+                pm_message("gif comment: %s", buf);
+            }
+        }
     }
 }
 
@@ -135,11 +225,7 @@ int    label;
                str = "Application Extension";
                break;
        case 0xfe:              /* Comment Extension */
-               str = "Comment Extension";
-               while (GetDataBlock(fd, (unsigned char*) buf) != 0) {
-                       if (showComment)
-                               pm_message("gif comment: %s", buf );
-               }
+               do_comment_extension(fd);
                return FALSE;
        case 0xf9:              /* Graphic Control Extension */
                str = "Graphic Control Extension";
@@ -257,8 +343,9 @@ WritePnm(FILE *outfile, pixel ** const image,
     if (verbose) 
         pm_message("writing a %s file", format_name);
     
-    pnm_writepnm(outfile, image, cols, rows,
-                 (pixval) GIFMAXVAL, format, FALSE);
+    if (outfile) 
+        pnm_writepnm(outfile, image, cols, rows,
+                     (pixval) GIFMAXVAL, format, FALSE);
 }
 
 
@@ -288,10 +375,57 @@ transparency_message(int transparent_index,
 
 
 static void
-ConvertImages(fd, imageNumber)
-FILE   *fd;
-int    imageNumber;
-{
+output_alpha(FILE *alpha_file, pixel ** const image, 
+             const int cols, const int rows, const int transparent_index,
+             unsigned char cmap[3][MAXCOLORMAPSIZE]) {
+/*----------------------------------------------------------------------------
+   Output to file 'alpha_file' (unless it is NULL) the alpha mask for the
+   image 'image', given that the color whose index in the color map 'cmap' is
+   'transparent_index' is the transparent color.  The image, and thus the
+   alpha mask have dimensions 'cols' by 'rows'.
+
+   transparent_index == -1 means there are no transparent pixels.
+-----------------------------------------------------------------------------*/
+
+    if (alpha_file) {
+        bit *alpha_row;  /* malloc'ed */
+        xel transparent_color;
+
+        if (transparent_index != -1) 
+            PPM_ASSIGN(transparent_color, 
+                       cmap[CM_RED][transparent_index],
+                       cmap[CM_GREEN][transparent_index],
+                       cmap[CM_BLUE][transparent_index]
+                );
+        
+        alpha_row = pbm_allocrow(cols);
+
+        pbm_writepbminit(alpha_file, cols, rows, FALSE);
+
+        {
+            int row;
+            for (row = 0; row < rows; row++) {
+                int col;
+                for (col = 0; col < cols; col++) {
+                    if (transparent_index != -1 && 
+                        PNM_EQUAL(image[row][col], transparent_color))
+                        alpha_row[col] = PBM_BLACK;
+                    else 
+                        alpha_row[col] = PBM_WHITE;
+                }
+                pbm_writepbmrow(alpha_file, alpha_row, cols, FALSE);
+            }
+        }
+        pbm_freerow(alpha_row);
+    }
+}
+
+
+
+static void
+ConvertImages(FILE *fd, const int imageNumber, 
+              FILE *imageout_file, FILE *alphafile) {
+
        unsigned char   buf[16];
        unsigned char   c;
        unsigned char   localColorMap[3][MAXCOLORMAPSIZE];
@@ -355,7 +489,7 @@ int    imageNumber;
                if (c == '!') {         /* Extension */
                        if (! ReadOK(fd,&c,1))
                            pm_error("OF / "
-                                    "read error on extention function code");
+                                    "read error on extension function code");
                        DoExtension(fd, c);
                        continue;
                }
@@ -390,16 +524,21 @@ int    imageNumber;
                    ReadImage(fd, image, cols, rows, localColorMap, 
                              BitSet(buf[8], INTERLACE));
                    if (imageCount == imageNumber)
-                       WritePnm(stdout, image, cols, rows,
+                       WritePnm(imageout_file, image, cols, rows,
                                 has_gray, has_color);
+                   output_alpha(alphafile, image, cols, rows, 
+                                Gif89.transparent, localColorMap);
                } else {
                    transparency_message(Gif89.transparent, GifScreen.ColorMap);
                    ReadImage(fd, image, cols, rows, GifScreen.ColorMap, 
                              BitSet(buf[8], INTERLACE));
                    if (imageCount == imageNumber)
-                       WritePnm(stdout, image, cols, rows,
+                       WritePnm(imageout_file, image, cols, rows,
                                 GifScreen.has_gray, GifScreen.has_color);
+                   output_alpha(alphafile, image, cols, rows, 
+                                Gif89.transparent, GifScreen.ColorMap);
                }
+
                pnm_freearray(image, rows);
        }
 }
@@ -407,50 +546,42 @@ int    imageNumber;
 
 
 int
-main(argc,argv)
-int    argc;
-char   **argv;
-{
-       int             argn;
-       FILE            *in;
-       int             imageNumber;
+main(int argc, char **argv) {
 
-       pnm_init(&argc, argv);
+    struct cmdline_info cmdline;
+    FILE *ifp;
+    FILE *alpha_file, *imageout_file;
 
-       argn = 1;
-       imageNumber = 1;
-       verbose = FALSE;
-       showComment = FALSE;
+    pnm_init(&argc, argv);
 
-       while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
-               if (pm_keymatch(argv[argn], "-verbose", 2)) {
-                       verbose = TRUE;
-                       showComment = TRUE;
-               } else if (pm_keymatch(argv[argn], "-comments", 2)) {
-                       showComment = TRUE;
-               } else if (pm_keymatch(argv[argn], "-image", 2)) {
-                       ++argn;
-                       if (argn == argc || sscanf(argv[argn], "%d", &imageNumber) != 1)
-                               pm_usage(usage);
-               } else {
-                       pm_usage(usage);
-               }
-               ++argn;
-       }
-       if (argn != argc) {
-               in = pm_openr(argv[argn]);
-               ++argn;
-       } else {
-               in = stdin;
-       }
+    parse_command_line(argc, argv, &cmdline);
+    verbose = cmdline.verbose;
+    showComment = cmdline.comments;
+   
+    ifp = pm_openr(cmdline.input_filespec);
 
-       if (argn != argc)
-               pm_usage(usage);
+    if (cmdline.alpha_stdout)
+        alpha_file = stdout;
+    else if (cmdline.alpha_filename == NULL) 
+        alpha_file = NULL;
+    else {
+        alpha_file = pm_openw(cmdline.alpha_filename);
+    }
 
-       ConvertImages(in, imageNumber);
-       pm_close(in);
-       pm_close(stdout);
-       exit(0);
+    if (cmdline.alpha_stdout) 
+        imageout_file = NULL;
+    else
+        imageout_file = stdout;
+
+    ConvertImages(ifp, cmdline.image_no, imageout_file, alpha_file);
+
+    pm_close(ifp);
+    if (imageout_file != NULL) 
+        pm_close( imageout_file );
+    if (alpha_file != NULL)
+        pm_close( alpha_file );
+
+    exit(0);
 }
 
 int    ZeroDataBlock = FALSE;

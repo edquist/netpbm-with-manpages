@@ -26,7 +26,13 @@ struct cmdline_info {
     int ncolors;      /* Number of valid entries in color0[], color1[] */
     pixel color0[TCOLS];  /* colors user wants replaced */
     pixel color1[TCOLS];  /* colors with which he wants them replaced */
-    int closeness;    /* -closeness option value */
+    int closeness;    
+       /* -closeness option value.  Zero if no -closeness option */
+    int remainder;      /* user specified -remainder option */
+    pixel remainder_color;  
+      /* Color user specified for -remainder.  Undefined if he didn't
+         specify -remainder.
+         */
 };
 
 
@@ -45,11 +51,15 @@ parse_command_line(int argc, char ** argv,
 
     unsigned int option_def_index;
 
+    char * remainder_color;  /* value of -remainder option */
+
     option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0,   "closeness",     OPT_INT,   &cmdlineP->closeness,     0);
+    OPTENTRY(0,   "closeness",     OPT_INT,    &cmdlineP->closeness,     0);
+    OPTENTRY(0,   "remainder",     OPT_STRING, &remainder_color,         0);
 
     /* Set the defaults */
     cmdlineP->closeness = 0;
+    remainder_color = NULL;
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -58,6 +68,13 @@ parse_command_line(int argc, char ** argv,
     pm_optParseOptions2(&argc, argv, opt, 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
+    if (remainder_color) {
+        cmdlineP->remainder = TRUE;
+        cmdlineP->remainder_color = 
+            ppm_parsecolor(remainder_color, PPM_MAXMAXVAL);
+    } else
+        cmdlineP->remainder = FALSE;
+    
     if ((argc-1) % 2 == 0) 
         cmdlineP->input_filespec = "-";
     else
@@ -145,13 +162,22 @@ main(int argc, char *argv[]) {
         ppm_readppmrow(ifp, inrow, cols, maxval, format);
         for ( col = 0; col < cols; ++col ) {
             int i;
-            i = 0;  /* Start with first color in list */
-            while (i < cmdline.ncolors && 
-                   ! colormatch(inrow[col], cmdline.color0[i], closeness))
-                i++;
+            int have_match; /* logical: It's a color user said to change */
+            pixel newcolor;  
+              /* Color to which we must change current pixel.  Undefined unless
+                 'have_match' is true.
+                 */
 
-            if (i < cmdline.ncolors)
-                outrow[col] = cmdline.color1[i];
+            have_match = FALSE;  /* haven't found a match yet */
+            for (i = 0; i < cmdline.ncolors && !have_match; i++) {
+                have_match = 
+                    colormatch(inrow[col], cmdline.color0[i], closeness);
+                newcolor = cmdline.color1[i];
+            }
+            if (have_match)
+                outrow[col] = newcolor;
+            else if (cmdline.remainder)
+                outrow[col] = cmdline.remainder_color;
             else
                 outrow[col] = inrow[col];
         }

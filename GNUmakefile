@@ -31,7 +31,9 @@
 # shared libraries, so you might want to avoid the headache and add
 # a STATICLIB=Y to both those Make commands.
 
-SRCDIR = .
+ifeq ($(SRCDIR)x,x)
+  SRCDIR := $(CURDIR)
+endif
 BUILDDIR = .
 # Some day, we'll figure out how to make BUILDDIR != SRCDIR
 include $(SRCDIR)/Makefile.config
@@ -48,7 +50,7 @@ all: compile.h $(SUBDIRS)
 
 .PHONY: $(SUBDIRS) libtiff
 $(SUBDIRS) libtiff:
-	$(MAKE) -C $@ all
+	$(MAKE) -C $@ -f $(SRCDIR)/$@/Makefile all
 
 # Note that we create a new compile.h only for the first make after a 
 # make clean.  This is good enough.  We used to do stamp-date for every
@@ -80,43 +82,44 @@ MERGELIST = $(patsubst %,%.merge,$(SUBDIRS))
 
 .PHONY: $(MERGELIST)
 $(MERGELIST): compile.h
-	$(MAKE) -C $(patsubst %.merge,%,$@) merge
-# e.g.  make -C pbm merge
+	$(MAKE) -C $(patsubst %.merge,%,$@) \
+	  -f $(SRCDIR)/$(patsubst %.merge,%,$@)/Makefile   merge
+# e.g.  make -C pbm -f /usr/src/netpbm/pbm/Makefile merge
 
 .PHONY: merge
 merge:  $(MERGELIST)
 
 .PHONY: install.bin
 install.bin:
-	./mkinstalldirs $(INSTALLBINARIES)
+	$(SRCDIR)/mkinstalldirs $(INSTALLBINARIES)
 	for i in $(SUBDIRS) ; do \
-	    $(MAKE) -C $$i install.bin ; \
+	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.bin ; \
 	done
 
 .PHONY: install-merge
 install.merge:
-	./mkinstalldirs $(INSTALLBINARIES)
+	$(SRCDIR)/mkinstalldirs $(INSTALLBINARIES)
 	for i in $(SUBDIRS) ; do \
-	    $(MAKE) -C $$i install.merge ; \
+	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.merge ; \
 	done
 
 .PHONY: install.lib
 install.lib:
-	./mkinstalldirs $(INSTALLLIBS)
+	$(SRCDIR)/mkinstalldirs $(INSTALLLIBS)
 	for i in $(SUBDIRS) ; do \
-	    $(MAKE) -C $$i install.lib ; \
+	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.lib ; \
 	done
 ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
 # We built using our own TIFF library, so better install it too.
-	cd libtiff; $(MAKE) install.lib
+	$(MAKE) -C libtiff -f $(SRCDIR)/libtiff/Makefile install.lib
 endif
 
 .PHONY: install.man
 install.man:
-	./mkinstalldirs \
+	$(SRCDIR)/mkinstalldirs \
 	    $(INSTALLMANUALS1) $(INSTALLMANUALS3) $(INSTALLMANUALS5)
 	for i in $(SUBDIRS) ; do \
-	    $(MAKE) -C $$i install.man ; \
+	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.man ; \
 	done
 
 .PHONY: install-dev
@@ -124,37 +127,39 @@ install-dev: install.hdr install.staticlib
 
 .PHONY: install.hdr
 install.hdr:
-	./mkinstalldirs $(INSTALLHDRS)
-	$(INSTALL) -c -m$(INSTALL_PERM_HDR) pbmplus.h $(INSTALLHDRS)
-	$(INSTALL) -c -m$(INSTALL_PERM_HDR) shhopt/shhopt.h $(INSTALLHDRS)
+	$(SRCDIR)/mkinstalldirs $(INSTALLHDRS)
+	$(INSTALL) -c -m$(INSTALL_PERM_HDR) \
+	    $(SRCDIR)/pbmplus.h $(INSTALLHDRS)
+	$(INSTALL) -c -m$(INSTALL_PERM_HDR) \
+	    $(SRCDIR)/shhopt/shhopt.h $(INSTALLHDRS)
 	for i in $(SUBDIRS) ; do \
-	    $(MAKE) -C $$i install.hdr ; \
+	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.hdr ; \
 	done
 ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
 # We built using our own TIFF library, so better install it too.
-	cd libtiff; $(MAKE) install.hdr
+	$(MAKE) -C libtiff -f $(SRCDIR)/libtiff/Makefile install.hdr
 endif
 
 .PHONY: install.staticlib
 install.staticlib:
-	./mkinstalldirs $(INSTALLLIBS)
+	$(SRCDIR)/mkinstalldirs $(INSTALLLIBS)
 	for i in $(SUBDIRS) ; do \
-	    $(MAKE) -C $$i install.staticlib ; \
+	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile install.staticlib ; \
 	done
 ifeq ($(TIFFLIB_DIR), $(SRCDIR)/libtiff)
 # We built using our own TIFF library, so better install it too.
-	cd libtiff; $(MAKE) install.staticlib
+	$(MAKE) -C libtiff -f $(SRCDIR)/libtiff/Makefile install.staticlib
 endif
 
 .PHONY: clean
 clean:
 	rm -f compile.h libopt libopt.o
 	for i in $(SUBDIRS) libtiff urt shhopt ; do \
-	    $(MAKE) -C $$i clean ; \
+	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile clean ; \
 	done
 
 .PHONY: dep
 dep:
 	for i in $(SUBDIRS) libtiff ; do \
-	    $(MAKE) -C $$i dep ; \
+	    $(MAKE) -C $$i -f $(SRCDIR)/$$i/Makefile dep ; \
 	done

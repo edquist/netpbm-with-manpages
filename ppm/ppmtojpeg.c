@@ -61,6 +61,7 @@ struct cmdline_info {
   unsigned int restart_value;
   enum restart_unit restart_unit;
   char *restart;
+  char *comment;
 } cmdline;
 
 static void
@@ -219,6 +220,10 @@ main(int argc, char ** argv) {
   /* Start compressor */
   jpeg_start_compress(&cinfo, TRUE);
 
+  if (cmdline.comment) 
+      jpeg_write_marker(&cinfo, JPEG_COM, (const JOCTET *) cmdline.comment, 
+                        strlen(cmdline.comment));
+
   /* Translate and copy over the actual scanlines */
   convert_scanlines(&cinfo, input_file, maxval, input_fmt, rescale);
 
@@ -321,6 +326,8 @@ parse_command_line(const int argc, char ** argv,
     optStruct *option_def = malloc(100*sizeof(optStruct));
     /* Instructions to OptParseOptions on how to parse our options.
      */
+    optStruct2 opt;
+
     unsigned int option_def_index;
 
     int argc_parse;       /* argc, except we modify it as we parse */
@@ -346,6 +353,7 @@ parse_command_line(const int argc, char ** argv,
     OPTENTRY(0, "optimize",    OPT_FLAG,   &cmdline_p->optimize,       0);
     OPTENTRY(0, "optimise",    OPT_FLAG,   &cmdline_p->optimize,       0);
     OPTENTRY(0, "restart",     OPT_STRING, &restart,                   0);
+    OPTENTRY(0, "comment",     OPT_STRING, &cmdline_p->comment,        0);
 
     /* Set the defaults */
     cmdline_p->verbose = FALSE;
@@ -364,13 +372,18 @@ parse_command_line(const int argc, char ** argv,
     cmdline_p->smoothing_factor = -1;
     cmdline_p->optimize = FALSE;
     restart = NULL;
+    cmdline_p->comment = NULL;
 
     /* Make private copy of arguments for optParseOptions to corrupt */
     argc_parse = argc;
     for (i=0; i < argc; i++) argv_parse[i] = argv[i];
 
-    pm_optParseOptions(&argc_parse, argv_parse, option_def, 0);
-    /* Uses and sets argc_parse, argv_parse and all of *cmdline_p. */
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    pm_optParseOptions2(&argc_parse, argv, opt, 0);
+        /* Uses and sets argc_parse, argv, and some of *cmdline_p and others. */
 
     if (argc_parse - 1 == 0)
         cmdline_p->input_filename = NULL;  /* he wants stdin */

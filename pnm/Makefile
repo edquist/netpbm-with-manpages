@@ -59,7 +59,7 @@ PORTBINARIES =  fitstopnm gemtopnm giftopnm pamchannel pamcut \
 		pamfile pamtopnm \
 		pnmalias pnmarith pnmcat pnmcomp pnmconvol pnmcrop \
 		pnmcut pnmdepth pnmenlarge pnmfile pnmflip pnmhisteq \
-		pnmhistmap pnminterp pnminvert pnmpad pnmpaste \
+		pnmhistmap pnminterp pnminvert pnmmontage pnmpad pnmpaste \
 		pnmsmooth pnmsplit pnmtile pnmtoddif pnmtofits \
 		pnmtoplainpnm pnmtops pnmtorast \
 		pnmtosgi pnmtosir pnmtoxwd pstopnm \
@@ -118,12 +118,14 @@ INTERFACE_HEADERS = pnm.h
 
 .PHONY: all
 all:      $(BINARIES)
-	$(MAKE) -C jbig all
 	$(MAKE) -C fiasco all
+	$(MAKE) -C jbig all
+	$(MAKE) -C pnmtopalm all
 PHONY: merge
 merge:    $(MERGENAME) $(NOMERGEBINARIES)
-	$(MAKE) -C jbig all
 	$(MAKE) -C fiasco all
+	$(MAKE) -C jbig all
+	$(MAKE) -C pnmtopalm all
 
 ifeq ($(TIFFLIB_DIR),$(TIFFDIR))
 # We're using the internal Tiff library, so make sure it's built
@@ -182,25 +184,29 @@ install.bin: install.bin.common
 # backward compatibility: program used to be gemtopbm
 	rm -f $(INSTALLBINARIES)/gemtopbm
 	ln -s $(INSTALLBINARIES)/gemtopnm$(EXE) $(INSTALLBINARIES)/gemtopbm
-	$(MAKE) -C jbig install.bin
 	$(MAKE) -C fiasco install.bin
+	$(MAKE) -C jbig install.bin
+	$(MAKE) -C pnmtopalm install.bin
 
 .PHONY: install.merge
 install.merge: install.merge.common
-	$(MAKE) -C jbig install.bin
 	$(MAKE) -C fiasco install.bin
+	$(MAKE) -C jbig install.bin
+	$(MAKE) -C pnmtopalm install.bin
 
 .PHONY: install.lib
 install.lib: install.lib.common
 
 .PHONY: install.man
 install.man: install.man.common
-	$(MAKE) -C jbig install.man
 	$(MAKE) -C fiasco install.man
+	$(MAKE) -C jbig install.man
+	$(MAKE) -C pnmtopalm install.man
 
 .PHONY: clean
 clean: clean.common
-	$(MAKE) -C jbig clean
 	$(MAKE) -C fiasco clean
+	$(MAKE) -C jbig clean
+	$(MAKE) -C pnmtopalm clean
 
 FORCE:

@@ -13,6 +13,7 @@
  *	FType_FutureRef	returns the number of the future reference frame     *
  *	FType_PastRef	returns the number of the past reference frame	     *
  *									     *
+ * 00.12.07 change malloc from frameTable to calloc to fix bug 
  *===========================================================================*/
 
 /*
@@ -277,7 +278,7 @@ ComputeFrameTable()
       table_size = framePatternLen;
     }
 
-    frameTable = (FrameTable *) malloc((1+table_size)*sizeof(FrameTable));
+    frameTable = (FrameTable *) calloc((1+table_size), sizeof(FrameTable));
     ERRCHK(frameTable, "malloc");
 
     lastI = NULL;

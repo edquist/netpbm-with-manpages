@@ -46,7 +46,6 @@ static int colorstobpp ARGS(( int colors ));
 static int GetPixel ARGS(( int x, int y ));
 static void BumpPixel ARGS(( void ));
 static int GIFNextPixel ARGS(( ifunptr getpixel ));
-static void GIFEncode ARGS(( FILE* fp, int GWidth, int GHeight, int GInterlace, int Background, int Transparent, int BitsPerPixel, int* Red, int* Green, int* Blue, ifunptr GetPixel ));
 int Red[MAXCOLORS],Green[MAXCOLORS],Blue[MAXCOLORS],perm[MAXCOLORS],permi[MAXCOLORS];
 int colors;
 pixval maxtmp;
@@ -65,150 +64,65 @@ static int closestcolor ARGS((pixel color));
 static pixel** pixels;
 static colorhash_table cht;
 
-int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
-    FILE* ifp;
-    int argn, rows, cols, i,j,k, BitsPerPixel;
-    int interlace, sort, map, transparent;
-    pixel transcolor;
+struct cmdline_info {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    char *input_filespec;  /* Filespecs of input files */
+    int interlace;
+    int sort;
     char *mapfile;
-    pixval maxval;
-    colorhist_vector chv;
-    char* usage = "[-interlace] [-sort] [-map mapfile] [-transparent color] [ppmfile]";
+    char *transparent;  
+    char *comment;
+};
 
-    ppm_init( &argc, argv );
 
-    argn = 1;
-    interlace = 0;
-    sort = 0;
-    map = 0;
-    transparent = -1;
+static void
+parse_command_line(int argc, char ** argv,
+                   struct cmdline_info *cmdline_p) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optStruct *option_def = malloc(100*sizeof(optStruct));
+        /* Instructions to OptParseOptions2 on how to parse our options.
+         */
+    optStruct2 opt;
 
-    while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
-        {
-        if ( pm_keymatch( argv[argn], "-interlace", 2 ) )
-            interlace = 1;
-        else if ( pm_keymatch( argv[argn], "-nointerlace", 2 ) )
-            interlace = 0;
-        else if ( pm_keymatch( argv[argn], "-sort", 2 ) )
-            sort = 1;
-        else if ( pm_keymatch( argv[argn], "-map", 2 ) ) {
-            map = 1;
-            if (++argn < argc)
-              mapfile = argv[argn];
-            else pm_usage(usage); }
-	else if ( pm_keymatch( argv[argn], "-transparent", 2 ) ) {
-	    transparent = 1;
-	    if (++argn < argc)
-		transcolor = ppm_parsecolor( argv[argn], 255 );
-	    else
-		pm_usage(usage);
-	}
-        else
-            pm_usage( usage );
-        ++argn;
-        }
+    unsigned int option_def_index;
 
-    /* Read the colormap from another file. */
-    if (map) {
-      ifp = pm_openr(mapfile);
-      pixels = ppm_readppm( ifp, &cols, &rows, &maxval );
-      pm_close( ifp );
+    option_def_index = 0;   /* incremented by OPTENTRY */
+    OPTENTRY(0,   "interlace",   OPT_FLAG,   &cmdline_p->interlace,      0);
+    OPTENTRY(0,   "sort",        OPT_FLAG,   &cmdline_p->sort,           0);
+    OPTENTRY(0,   "mapfile",     OPT_STRING, &cmdline_p->mapfile,        0);
+    OPTENTRY(0,   "transparent", OPT_STRING, &cmdline_p->transparent,    0);
+    OPTENTRY(0,   "comment",     OPT_STRING, &cmdline_p->comment,        0);
 
-      /* Figure out the colormap from the <mapfile>. */
-      pm_message( "computing other colormap..." );
-      chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colors );
+    /* Set the defaults */
+    cmdline_p->interlace = FALSE;
+    cmdline_p->sort = FALSE;
+    cmdline_p->mapfile = NULL;
+    cmdline_p->transparent = NULL;  /* no transparency */
+    cmdline_p->comment = NULL;      /* no comment */
 
-      ppm_freearray(pixels,rows); }
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We may have parms that are negative numbers */
 
-    if ( argn < argc )
-        {
-        ifp = pm_openr( argv[argn] );
-        ++argn;
-        }
+    pm_optParseOptions2(&argc, argv, opt, 0);
+        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+
+    if (argc-1 == 0) 
+        cmdline_p->input_filespec = "-";
+    else if (argc-1 != 1)
+        pm_error("Program takes zero or one argument (filename).  You "
+                 "specified %d", argc-1);
     else
-        ifp = stdin;
+        cmdline_p->input_filespec = argv[1];
 
-    if ( argn != argc )
-        pm_usage( usage );
+}
 
-    pixels = ppm_readppm( ifp, &cols, &rows, &maxtmp );
-    if (!map)
-      maxval=maxtmp;
 
-    pm_close( ifp );
-
-    /* Figure out the colormap. */
-    if (!map) {
-      pm_message( "computing colormap..." );
-      chv = ppm_computecolorhist( pixels, cols, rows, MAXCOLORS, &colors ); }
-
-    if ( chv == (colorhist_vector) 0 )
-        pm_error(
-            "too many colors - try doing a 'ppmquant %d'", MAXCOLORS );
-    pm_message( "%d colors found", colors );
-
-    /* Now turn the ppm colormap into the appropriate GIF colormap. */
-    if ( maxval > 255 )
-        pm_message(
-            "maxval is not 255 - automatically rescaling colors" );
-    for ( i = 0; i < colors; ++i )
-        {
-        if ( maxval == 255 )
-            {
-            Red[i] = PPM_GETR( chv[i].color );
-            Green[i] = PPM_GETG( chv[i].color );
-            Blue[i] = PPM_GETB( chv[i].color );
-            }
-        else
-            {
-            Red[i] = (int) PPM_GETR( chv[i].color ) * 255 / maxval;
-            Green[i] = (int) PPM_GETG( chv[i].color ) * 255 / maxval;
-            Blue[i] = (int) PPM_GETB( chv[i].color ) * 255 / maxval;
-            }
-        }
-
-    /* Sort the colormap */
-    for (i=0;i<colors;i++)
-      permi[i]=i;
-    if (sort) {
-      pm_message("sorting colormap");
-      for (i=0;i<colors;i++)
-        for (j=i+1;j<colors;j++)
-          if (((Red[i]*MAXCOLORS)+Green[i])*MAXCOLORS+Blue[i] >
-              ((Red[j]*MAXCOLORS)+Green[j])*MAXCOLORS+Blue[j]) {
-            k=permi[i]; permi[i]=permi[j]; permi[j]=k;
-            k=Red[i]; Red[i]=Red[j]; Red[j]=k;
-            k=Green[i]; Green[i]=Green[j]; Green[j]=k;
-            k=Blue[i]; Blue[i]=Blue[j]; Blue[j]=k; } }
-    for (i=0;i<colors;i++)
-      perm[permi[i]]=i;
-
-    BitsPerPixel = colorstobpp( colors );
-
-    /* And make a hash table for fast lookup. */
-    cht = ppm_colorhisttocolorhash( chv, colors );
-    ppm_freecolorhist( chv );
-
-    /* figure out the transparent colour index */
-    if (transparent > 0) {
-    	transparent = ppm_lookupcolor( cht, &transcolor );
-	if (transparent == -1)
-	    transparent = closestcolor( transcolor );
-        else
-            transparent = perm[transparent];
-    }
-
-    /* All set, let's do it. */
-    GIFEncode(
-        stdout, cols, rows, interlace, 0, transparent, BitsPerPixel,
-        Red, Green, Blue, GetPixel );
-
-    exit( 0 );
-    }
 
 static int
 colorstobpp( colors )
@@ -283,15 +197,6 @@ int x, y;
     return color;
     }
 
-
-/*****************************************************************************
- *
- * GIFENCODE.C    - GIF Image compression interface
- *
- * GIFEncode( FName, GHeight, GWidth, GInterlace, Background, Transparent,
- *            BitsPerPixel, Red, Green, Blue, GetPixel )
- *
- *****************************************************************************/
 
 #define TRUE 1
 #define FALSE 0
@@ -379,21 +284,62 @@ ifunptr getpixel;
         return r;
 }
 
+
+
+static void
+write_transparent_color_index_extension(FILE *fp, const int Transparent) {
+/*----------------------------------------------------------------------------
+   Write out extension for transparent color index.
+-----------------------------------------------------------------------------*/
+
+    fputc( '!', fp );
+    fputc( 0xf9, fp );
+    fputc( 4, fp );
+    fputc( 1, fp );
+    fputc( 0, fp );
+    fputc( 0, fp );
+    fputc( Transparent, fp );
+    fputc( 0, fp );
+}
+
+
+
+static void
+write_comment_extension(FILE *fp, const char comment[]) {
+/*----------------------------------------------------------------------------
+   Write out extension for a comment
+-----------------------------------------------------------------------------*/
+    char *segment;
+    
+    fputc('!', fp);   /* Identifies an extension */
+    fputc(0xfe, fp);  /* Identifies a comment */
+
+    /* Write it out in segments no longer than 255 characters */
+    for (segment = (char *) comment; 
+         segment < comment+strlen(comment); 
+         segment += 255) {
+
+        const int length_this_segment = min(255, strlen(segment));
+
+        fputc(length_this_segment, fp);
+
+        fwrite(segment, 1, length_this_segment, fp);
+    }
+
+    fputc(0, fp);   /* No more comment blocks in this extension */
+}
+
+
+
 /* public */
 
 static void
-GIFEncode( fp, GWidth, GHeight, GInterlace, Background, Transparent,
-           BitsPerPixel, Red, Green, Blue, GetPixel )
+GIFEncode(FILE *fp, const int GWidth, const int GHeight, const int GInterlace,
+          const int Background, const int Transparent,
+          const int BitsPerPixel, 
+          const int Red[], const int Green[], const int Blue[], 
+          ifunptr GetPixel, const char comment[]) {
 
-FILE* fp;
-int GWidth, GHeight;
-int GInterlace;
-int Background;
-int Transparent;
-int BitsPerPixel;
-int Red[], Green[], Blue[];
-ifunptr GetPixel;
-{
         int B;
         int RWidth, RHeight;
         int LeftOfs, TopOfs;
@@ -438,7 +384,10 @@ ifunptr GetPixel;
         /*
          * Write the Magic header
          */
-        fwrite( Transparent < 0 ? "GIF87a" : "GIF89a", 1, 6, fp );
+        if (Transparent != -1 || comment)
+            fwrite("GIF89a", 1, 6, fp);
+        else
+            fwrite("GIF87a", 1, 6, fp);
 
         /*
          * Write out the screen width and height
@@ -485,19 +434,11 @@ ifunptr GetPixel;
                 fputc( Blue[i], fp );
         }
 
-	/*
-	 * Write out extension for transparent colour index, if necessary.
-	 */
-	if ( Transparent >= 0 ) {
-	    fputc( '!', fp );
-	    fputc( 0xf9, fp );
-	    fputc( 4, fp );
-	    fputc( 1, fp );
-	    fputc( 0, fp );
-	    fputc( 0, fp );
-	    fputc( Transparent, fp );
-	    fputc( 0, fp );
-	}
+        if ( Transparent >= 0 ) 
+            write_transparent_color_index_extension(fp, Transparent);
+
+        if ( comment )
+            write_comment_extension(fp, comment);
 
         /*
          * Write an Image separator
@@ -954,4 +895,124 @@ flush_char()
         }
 }
 
-/* The End */
+
+
+int
+main(int argc, char *argv[]) {
+    struct cmdline_info cmdline;
+    FILE* ifp;
+    int rows, cols, i,j,k, BitsPerPixel;
+    pixel transcolor;
+    pixval colormap_maxval, input_maxval;
+    pixval maxval;
+    colorhist_vector chv;
+    int transparent;
+        /* color index number in GIF palette of the color that is to be
+           transparent.  -1 if no color is transparent 
+           */
+
+    ppm_init( &argc, argv );
+
+    parse_command_line(argc, argv, &cmdline);
+
+    ifp = pm_openr(cmdline.input_filespec);
+
+    pixels = ppm_readppm(ifp, &cols, &rows, &input_maxval);
+
+    pm_close(ifp);
+
+    /* Figure out the colormap. */
+
+    if (cmdline.mapfile) {
+        /* Read the colormap from a separate colormap file. */
+        FILE *mapfile;
+        int cols, rows;
+
+        mapfile = pm_openr(cmdline.mapfile);
+        pixels = ppm_readppm(mapfile, &cols, &rows, &colormap_maxval);
+        pm_close(mapfile);
+
+        /* Figure out the colormap from the <mapfile>. */
+        pm_message("computing other colormap...");
+        chv = ppm_computecolorhist(pixels, cols, rows, MAXCOLORS, &colors);
+
+        ppm_freearray(pixels, rows); 
+    } else {
+        /* Figure out the color map from the input file */
+        pm_message("computing colormap...");
+        chv = ppm_computecolorhist(pixels, cols, rows, MAXCOLORS, &colors); 
+    }
+
+    maxval = (cmdline.mapfile) ? colormap_maxval : input_maxval;
+
+    if ( chv == (colorhist_vector) 0 )
+        pm_error(
+            "too many colors - try doing a 'ppmquant %d'", MAXCOLORS );
+    pm_message( "%d colors found", colors );
+
+    /* Now turn the ppm colormap into the appropriate GIF colormap. */
+    if ( maxval > 255 )
+        pm_message(
+            "maxval is not 255 - automatically rescaling colors" );
+    for ( i = 0; i < colors; ++i )
+        {
+        if ( maxval == 255 )
+            {
+            Red[i] = PPM_GETR( chv[i].color );
+            Green[i] = PPM_GETG( chv[i].color );
+            Blue[i] = PPM_GETB( chv[i].color );
+            }
+        else
+            {
+            Red[i] = (int) PPM_GETR( chv[i].color ) * 255 / maxval;
+            Green[i] = (int) PPM_GETG( chv[i].color ) * 255 / maxval;
+            Blue[i] = (int) PPM_GETB( chv[i].color ) * 255 / maxval;
+            }
+        }
+
+    /* Sort the colormap */
+    for (i=0;i<colors;i++)
+      permi[i]=i;
+    if (cmdline.sort) {
+      pm_message("sorting colormap");
+      for (i=0;i<colors;i++)
+        for (j=i+1;j<colors;j++)
+          if (((Red[i]*MAXCOLORS)+Green[i])*MAXCOLORS+Blue[i] >
+              ((Red[j]*MAXCOLORS)+Green[j])*MAXCOLORS+Blue[j]) {
+            k=permi[i]; permi[i]=permi[j]; permi[j]=k;
+            k=Red[i]; Red[i]=Red[j]; Red[j]=k;
+            k=Green[i]; Green[i]=Green[j]; Green[j]=k;
+            k=Blue[i]; Blue[i]=Blue[j]; Blue[j]=k; } }
+    for (i=0;i<colors;i++)
+      perm[permi[i]]=i;
+
+    BitsPerPixel = colorstobpp( colors );
+
+    /* And make a hash table for fast lookup. */
+    cht = ppm_colorhisttocolorhash( chv, colors );
+    ppm_freecolorhist( chv );
+
+    /* figure out the transparent colour index */
+    if (cmdline.transparent) {
+        int colorindex;
+
+        transcolor = ppm_parsecolor(cmdline.transparent, 255);
+    	colorindex = ppm_lookupcolor( cht, &transcolor );
+        
+        if (colorindex != -1)
+            transparent = perm[colorindex];
+        else
+            transparent = closestcolor(transcolor);
+    } else
+        transparent = -1;
+
+    /* All set, let's do it. */
+    GIFEncode(
+        stdout, cols, rows, cmdline.interlace, 0, transparent, BitsPerPixel,
+        Red, Green, Blue, GetPixel, cmdline.comment);
+
+    exit(0);
+}
+
+
+

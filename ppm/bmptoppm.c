@@ -55,7 +55,12 @@
 #include	"ppm.h"
 #include	"bitio.h"
 
+/* MAXCOLORS is the maximum size of a color map in a BMP image */
 #define	MAXCOLORS   	256
+/* BMPCOLORDEPTH is the number of intensities of a color channel (be it
+   truecolor or in a color map) that are represented in a BMP image.
+*/
+#define BMPCOLORDEPTH   256
 
 static char    *ifname;
 
@@ -547,7 +552,7 @@ main(argc, argv)
 	}
 
 	pm_close(ifp);
-	ppm_writeppm(stdout, pixels, cx, cy, (pixval) (MAXCOLORS-1), 0);
+	ppm_writeppm(stdout, pixels, cx, cy, (pixval) BMPCOLORDEPTH-1, 0);
 	pm_close(stdout);
 
 	exit(0);

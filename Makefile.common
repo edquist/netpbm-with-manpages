@@ -73,7 +73,9 @@ $(BUILDDIR)/libopt:
 # SRCDIR=/usr/src/netpbm) but the build directory might be /tmp/buildnetpbm
 # (so BUILDDIR=/tmp/buildnetpbm).  The current directory is 
 # /tmp/buildnetpbm/pgm and SRCSUBDIR=/usr/src/netpbm/pgm.
-SRCSUBDIR = .
+ifeq ($(SRCSUBDIR)x,x)
+  SRCSUBDIR := $(CURDIR)
+endif
 
 # Rule for objects.
 $(OBJECTS): %.o: $(SRCSUBDIR)/%.c

@@ -1,4 +1,4 @@
 /* version.h - define the current version of the package
 */
 
-#define PBMPLUS_VERSION "Netpbm 9.9"
+#define PBMPLUS_VERSION "Netpbm 9.10"

@@ -34,7 +34,6 @@ $(BINARIES): %: %.o jbig.o jbig_tab.o $(NETPBMLIBS) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< jbig.o jbig_tab.o `$(LIBOPT) $(NETPBMLIBS)` \
 	  $(CDEBUG)
 
-$(OBJECTS): jbig.h
 
 .PHONY: install.bin
 install.bin: install.bin.common

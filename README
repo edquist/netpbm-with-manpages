@@ -1,6 +1,6 @@
 
                            N E T P B M
-                           Release 9.9
+                           Release 9.10
 
 Netpbm is a toolkit for conversion of images between a variety of
 different formats, as well as to allow a few basic image operations.
@@ -335,6 +335,8 @@ options.
     ppmtogif      convert PPM to GIF
     pnmtopng      convert portable anymap to Portable Network Graphics
     pngtopnm      convert Portable Network Graphics to portable anymap
+    palmtopnm     convert Palm pixmap to PNM
+    pnmtopalm     convert PNM to Palm pixmap
     jbigtopbm     convert JBIG BIE (compressed bitmap) to PBM
     pbmtojbig     convert PBM to JBIG BIE (compressed bitmap)
     pnmtofiasco   convert Netpbm image to Fiasco (wfa) highly compressed format
@@ -440,7 +442,7 @@ options.
     pbmtoepsi     convert a PBM image to encapsulated Postscript preview bitmap
     pbmtopgm      convert PBM file to PGM by averaging areas
     sbigtopgm     convert Santa Barbara Instrument Group CCD file to PGM
-    vidtoppm      convert Parllax XVideo JPEG to sequence of PPM files
+    vidtoppm      convert Parallax XVideo JPEG to sequence of PPM files
     pnmtorle      convert PNM to Utah Raster Toolkit (urt/rle) file
     rletopnm      convert Utah Raster Toolkit (urt/rle) file to PNM
     ppmtoleaf     convert PPM to Interleaf
@@ -522,8 +524,9 @@ options.
   MISCELLANEOUS
 
     pnmsplit      split a multi-image PNM file into multiple 1-image files
-    pnmindex      build a visual index of a bunch of anymaps
+    pnmindex      build a visual index of a bunch of PNM images
     pcdindex      build a visual index of a photo CD from pcd overview file
+    pnmmontage    build multiple PNM images into a single montage PNM image
     pgmbentley    Bentleyize a portable graymap
     pgmcrater     create cratered terrain by fractal forgery
     pgmoil        turn a portable graymap into an oil painting
@@ -610,9 +613,9 @@ SUPPORT
 -------
 
 The maintainer of Netpbm, since September 1999, is Bryan Henderson:
-bryanh@giraffe-data.com.  Or as a backup, bryanh@home.com.  Bryan
-actively maintains the package and wants to know about any problems
-people have with Netpbm or suggestions for improvement.
+bryanh@giraffe-data.com.  Or as a backup, giraffedata@yahoo.com.
+Bryan actively maintains the package and wants to know about any
+problems people have with Netpbm or suggestions for improvement.
 
 
 
@@ -699,6 +702,22 @@ See <http://www.lcdf.org/gifsicle>.
 To convert an image of text to text (optical character recongition -
 OCR), use Gocr (think of it as an inverse of Pbmtext).  See
 <http://altmark.nat.uni-magdeburg.de/~jschulen/ocr/>.
+
+
+OTHER GRAPHICS FORMATS
+----------------------
+
+People never seem to tire of inventing new graphics formats, often 
+completely redundant with pre-existing ones.  Netpbm cannot keep up
+with them.  Here is a list of a few that we know Netpbm does _not_
+handle (yet).
+
+  CAL (originated by US Department Of Defense, favored by architects).
+  http://www.landfield.com/faqs/graphics/fileformats-faq/part3/section-24.html
+
+  array formats dx, general, netcdf, CDF, hdf, cm
+
+  CGM+
 
 
 

@@ -9,7 +9,10 @@ jpegtopnm \- convert JPEG/JFIF file to portable pixmap or graymap
 .RB [ -maxmemory 
 .IR N ]
 .RB [{ -adobe | -notadobe }]
+.RB [ -comments ]
 .RB [ -verbose ]
+.RB [ -tracelevel
+.IR N ]
 [
 .I filename
 ]
@@ -116,6 +119,9 @@ options have no effect.
 If you don't use the right one of these options, the symptom is output
 that looks like a negative.
 
+.TP
+.B \-comments
+Print any comments in the input file to the Standard Error file.
 .TP
 .B \-verbose
 Print details about the conversion to the Standard Error file.

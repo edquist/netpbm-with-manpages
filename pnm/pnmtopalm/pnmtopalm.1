@@ -1,0 +1,69 @@
+.TH pnmtopalm 1 "7 December 2000"
+.IX pnmtopalm
+.SH NAME
+pnmtopalm - convert a portable anymap into a Palm pixmap
+.SH SYNOPSIS
+.B pnmtopalm
+.RB [-verbose]
+[-depth N]
+[-maxdepth N]
+[-colormap]
+[-transparent color]
+[ ( -rle-compression | -scanline-compression ) ]
+.RI [ pnmfile ]
+.SH DESCRIPTION
+Reads a portable pixmap as input, from stdin or \fIpnmfile\fR.
+Produces a Palm pixmap as output.
+.IX 
+.PP
+Palm pixmap files are either greyscale files 1, 2, or 4 bits wide, or color files 8 bits wide, so \fBpnmtopalm\fR
+will automatically scale colors to have an appropriate maxval, unless a depth or max depth is explicitly specified.
+Input files must have an appropriate number and set of colors for the selected output constraints.  This often means that \fBppmquant\fR should be used on the anymap before it is passed to \fBpnmtopalm\fR.  Several colormap files are provided to be used
+with \fBppmquant\fR;
+they are palmgray2.map (4 shades of gray for a depth of 2), palmgray4.map (16 shades of gray for a depth of 4),
+and palmcolor8.map (232 colors in default Palm colormap).
+.SH OPTIONS
+.TP
+.B -verbose
+Display the format of the output file.
+.TP
+.B -depth N
+Produce a file of depth N, where N must be either 1, 2, 4, or 8.  Any depth greater than 1 will produce a version 1 or 2 bitmap.  Because the default Palm 8-bit colormap is not grayscale, if the input is a grayscale or monochrome pixmap, the output will never be more than 4 bits deep, regardless of the specified depth.
+.TP
+.B -maxdepth N
+Produce a file of minimal depth, but in any case less than N bits wide.
+.TP
+.B -colormap
+Build a custom colormap and include it in the output file.  This is not recommended by Palm, for efficiency reasons.  Otherwise, the default Palm colormap is used for color output.
+.TP
+.B -transparent color
+Marks
+.I one
+particular color as fully transparent. The format to specify the color is either
+(when for example orange) "1.0,0.5,0.0", where the values are floats between 
+zero and one, or with the syntax "#RGB", "#RRGGBB" or "#RRRRGGGGBBBB" where 
+R, G and B are hexadecimal numbers.  This also makes the output bitmap a version 2 bitmap.  Transparency is only supported for Palm OS 3.5 and higher.
+.TP
+.B -rle-compression
+Specifies that the output Palm bitmap will use the Palm RLE compression scheme, and will be a version 2 bitmap.  RLE compression is only supported with Palm OS 3.5 and higher.
+.TP
+.B -scanline-compression
+Specifies that the output Palm bitmap will use the Palm scanline compression scheme, and will be a version 2 bitmap.  Scanline compression is only supported for Palm OS 2.0 and higher.
+.SH "SEE ALSO"
+palmtopnm(1), ppmquant(1), pnm(5)
+.SH BUGS
+There is currently no support for 16-bit colors used in the Handspring Visor series.  This should be added after Palm OS 4.0 is released.
+.SH AUTHORS
+This program was originally written as ppmtoTbmp.c, by Ian Goldberg
+and George Caswell.  It was completely re-written by Bill Janssen to
+add support for color, compression, and transparency.
+.br
+Copyright 1995-2000 by Ian Goldberg, George Caswell, and Bill Janssen.
+.\" Permission to use, copy, modify, and distribute this software and its
+.\" documentation for any purpose and without fee is hereby granted, provided
+.\" that the above copyright notice appear in all copies and that both that
+.\" copyright notice and this permission notice appear in supporting
+.\" documentation.  This software is provided "as is" without express or
+.\" implied warranty.
+.\"
+.\" This man-page was derived from pnmtorast.1 by Jef Poskanzer
