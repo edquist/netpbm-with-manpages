@@ -2,7 +2,7 @@
 /***************************************************************************
 
     PBMTOMDA: Convert portable bitmap to Microdesign area
-    Copyright (C) 1999 John Elliott <jce@seasip.demon.co.uk>
+    Copyright (C) 1999,2004 John Elliott <jce@seasip.demon.co.uk>
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -122,7 +122,7 @@ do_translation(bit ** const bits,
 
 static void usage(char *s)
 {        
-    printf("pbmtomda v1.00, Copyright (C) 1999 John Elliott <jce@seasip.demon.co.uk>\n"
+    printf("pbmtomda v1.01, Copyright (C) 1999,2004 John Elliott <jce@seasip.demon.co.uk>\n"
          "This program is redistributable under the terms of the GNU General Public\n"
                  "License, version 2 or later.\n\n"
                  "Usage: %s [ -d ] [ -i ] [ -- ] [ infile ]\n\n"
@@ -147,8 +147,11 @@ int main(int argc, char **argv)
 
     pbm_init(&argc, argv);
 
-    /* Output v2-format MDA images. Simulate MDA header... */                  
-    strcpy((char*) header, ".MDA pbmtomda Unixv1.00\r\n  GPL  \r\n");
+    /* Output v2-format MDA images. Simulate MDA header...
+     * 2004-01-11: Hmm. Apparently some (but not all) MDA-reading 
+     * programs insist on the program identifier being exactly 
+     * 'MicroDesignPCW'. The spec does not make this clear. */
+    strcpy((char*) header, ".MDAMicroDesignPCWv1.00\r\npbm2mda\r\n");
 
     for (n = 1; n < argc; n++)
     {

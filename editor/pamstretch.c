@@ -381,9 +381,9 @@ main(int argc,char *argv[]) {
     if (PNM_FORMAT_TYPE(inpam.format) == PBM_TYPE) {
         outpam.format = PGM_TYPE;
         /* usual filter message when reading PBM but writing PGM: */
-        pm_message("pamstretch: promoting from PBM to PGM");
+        pm_message("promoting from PBM to PGM");
     } else {
-        outpam.format = PPM_TYPE;
+        outpam.format = inpam.format;
     }
     {
         unsigned int const dropped = cmdline.edge_mode == EDGE_DROP ? 1 : 0;
@@ -394,7 +394,7 @@ main(int argc,char *argv[]) {
         pnm_writepaminit(&outpam);
     }
 
-    createBlackTuple(&outpam, &blackTuple);
+    pnm_createBlackTuple(&outpam, &blackTuple);
 
     stretch(&inpam, &outpam, 
             cmdline.xscale, cmdline.yscale, cmdline.edge_mode);

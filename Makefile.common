@@ -57,7 +57,7 @@
 #   files must be the target of a rule in Makefile.common.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 19
+NETPBM_MINOR_RELEASE = 20
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
   NETPBMLIBFNAME = libnetpbm.$(STATICLIBSUFFIX)
@@ -90,7 +90,8 @@ version.h pm_config.h:%:$(SRCDIR)/%
 	$(SYMLINK) $< $@
 
 pm.h pbm.h pgm.h ppm.h pnm.h pam.h bitio.h pbmfont.h ppmcmap.h \
-     pammap.h colorname.h ppmfloyd.h ppmdraw.h pm_system.h:%:$(SRCDIR)/lib/%
+     pammap.h colorname.h ppmfloyd.h ppmdraw.h pm_system.h \
+     pm_gamma.h:%:$(SRCDIR)/lib/%
 	$(SYMLINK) $< $@
 
 nstring.h shhopt.h mallocvar.h:%:$(SRCDIR)/lib/util/%
@@ -171,19 +172,35 @@ endif
 #   
 #   Notice that SGI and Sun support two such flavors.
 #
+#   Plus, Scott Schwartz observed on March 25, 2003 that while his
+#   compiler understands -Wl, his linker does not understand -rpath.
+#   His compiler is "Sun WorkShop 6 update 2 C 5.3 2001/05/15".
+#
+#   Plus, Mike Saunders found in December 2003 that his Solaris 8 system
+#   (uname -a says 'SunOS cannonball.method.cx 5.8 Generic_108528-14 
+#   sun4u sparc SUNW,Ultra-1') with Gcc 2.95.3 requires the syntax
+#
+#         -Wl,-R,/path/to/dir
+#   
+#   This is apparently because Gcc invokes this linker for Saunders:
+#
+#      ld: Software Generation Utilities - Solaris Link Editors: 5.8-1.273
+#
+#   I'd say there are also Solaris systems where Gcc invokes the GNU linker
+#   and then the option would be -Wl,-rpath...
+#
+#   On IA32 Linux, at least, GNU ld takes -rpath.  It also has a -R option,
+#   but it is something else.
+
 ifneq ($(NETPBMLIB_RUNTIME_PATH)x,x)
   ifeq ($(LINKERISCOMPILER),Y)
     # Before Netpbm 10.14 (March 2003), it looks like we used -R
     # instead of -Wl,-rpath on all but a few selected platforms as configured
     # by Configure.  But that doesn't make sense, because we also used
-    # LD=$(CC) always.  Beebe's notes above indicate that we need 
-    # -Wl,-rpath everywhere that a compiler is used, whether native or GNU, 
-    # to link.  But Scott Schwartz says on March 25, 2003 that while his
-    # compiler understands -Wl, his linker does not understand -rpath.
-    # Apparently, -rpath is a GNU Ld option and not a Solaris Ld option.
-    # On the other hand, -R means something else on GNU Ld (for GNU/Linux,
-    # at least).  Scott's compiler is "Sun WorkShop 6 update 2 C 5.3 
-    # 2001/05/15".
+    # LD=$(CC) always.  Beebe's notes and Saunders' observation above
+    # above indicate that we need
+    # -Wl,... everywhere that a compiler is used, whether native or GNU, 
+    # to link.
     RPATH = -Wl,$(RPATHOPTNAME),$(NETPBMLIB_RUNTIME_PATH)
   else
     RPATH = $(RPATHOPTNAME)$(NETPBMLIB_RUNTIME_PATH)

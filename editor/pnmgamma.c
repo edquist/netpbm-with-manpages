@@ -145,7 +145,7 @@ buildCie709Gamma(xelval table[], xelval const maxval,
        The exponential is slightly stretched and translated, though,
        unlike the popular pure exponential gamma transfer function.
     */
-    xelval const linearCutoff = (xelval) maxval * 0.018 + 0.5;
+    xelval const linearCutoff = (xelval) (maxval * 0.018 + 0.5);
     double const linearExpansion = 
         (1.099 * pow(0.018, oneOverGamma) - 0.099) / 0.018;
 
@@ -179,7 +179,7 @@ buildCie709GammaInverse(xelval table[], xelval const maxval,
        The exponential is slightly stretched and translated, though,
        unlike the popular pure exponential gamma transfer function.
     */
-    xelval const linearCutoff = (xelval) maxval * 0.018 + 0.5;
+    xelval const linearCutoff = (xelval) (maxval * 0.018 + 0.5);
     double const linearExpansion = 
         (1.099 * pow(0.018, oneOverGamma) - 0.099) / 0.018;
 

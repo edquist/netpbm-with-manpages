@@ -80,6 +80,9 @@ pm_proginit(int* const argcP, char* argv[]);
 void
 pm_setMessage(int const newState, int * const oldStateP);
 
+FILE * 
+pm_tmpfile(void);
+
 void
 pm_nextimage(FILE * const file, int * const eofP);
 
@@ -226,5 +229,8 @@ pm_check(FILE *               const file,
 char *
 pm_arg0toprogname(const char arg0[]);
 
+
+
 #endif
+
 

@@ -7,6 +7,8 @@
 #ifndef MALLOCVAR_INCLUDED
 #define MALLOCVAR_INCLUDED
 
+#include "pm_config.h"
+
 #include <limits.h>
 #include <stdlib.h>
 

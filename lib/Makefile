@@ -24,7 +24,9 @@ LIBOBJECTS = libpm.o fileio.o bitio.o colorname.o \
 	libpgm1.o libpgm2.o \
 	libppm1.o libppm2.o libppmcmap.o libppmcolor.o libppmd.o \
 	libppmfloyd.o \
-	libpnm1.o libpnm2.o libpnm3.o libpam.o libpammap.o libsystem.o
+	libpnm1.o libpnm2.o libpnm3.o \
+	libpam.o libpamn.o libpammap.o libpamcolor.o \
+	libsystem.o
 
 ifneq (${VMS}x,x)
 LIBOBJECTS += libpbmvms.o

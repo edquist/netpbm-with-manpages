@@ -355,7 +355,7 @@ main(int argc, char *argv[]) {
 
     inputRow = pnm_allocpamrow(&pam);
 
-    createBlackTuple(&pam, &blackTuple);
+    pnm_createBlackTuple(&pam, &blackTuple);
 
     computeCutBounds(pam.width, pam.height, 
                      cmdline.left, cmdline.right, 

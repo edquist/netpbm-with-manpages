@@ -6,6 +6,7 @@
 #ifndef PAM_H
 #define PAM_H
 
+#include "pm.h"
 #include "pnm.h"
 
 typedef unsigned long sample;
@@ -96,7 +97,7 @@ typedef sample *tuple;
     /* A tuple in a PAM.  This is an array such that tuple[i-1] is the
        ith sample (element) in the tuple.  It's dimension is the depth
        of the image (see pam.depth above).
-       */
+    */
 
 #define PAM_OVERALL_MAXVAL ULONG_MAX
 
@@ -166,7 +167,11 @@ pnm_scaletuplerow(const struct pam * const pamP,
                   sample             const newMaxval);
 
 void
+pnm_createBlackTuple(const struct pam * const pamP, tuple * const blackTupleP);
+
+void
 createBlackTuple(const struct pam * const pamP, tuple * const blackTupleP);
+
 
 #define pnm_allocpamtuple(pamP) \
     ((tuple) pm_allocrow(1, (pamP)->depth*sizeof(sample)))
@@ -212,6 +217,36 @@ pnm_checkpam(const struct pam *   const pamP,
              const enum pm_check_type   check_type, 
              enum pm_check_code * const retvalP);
 
+/*----------------------------------------------------------------------------
+   Facilities for working with maxval-normalized samples.  Such samples
+   are floating point quantities in the range 0..1.
+
+   This is just a working format; there is no Netpbm image format that
+   has normalized samples.
+-----------------------------------------------------------------------------*/
+typedef float samplen;
+
+typedef samplen *tuplen;
+    /* Same as 'tuple', except using normalized samples. */
+
+tuplen *
+pnm_allocpamrown(const struct pam * const pamP);
+
+#define pnm_freepamrown(tuplenrow) pm_freerow((char*) tuplenrow)
+
+tuplen *
+pnm_allocpamrown(const struct pam * const pamP);
+
+void 
+pnm_readpamrown(const struct pam * const pamP, 
+                tuplen *           const tuplenrow);
+
+void 
+pnm_writepamrown(const struct pam * const pamP, 
+                 const tuplen *     const tuplenrow);
+
+/*---------------------------------------------------------------------------*/
+
 extern double 
 pnm_lumin_factor[3];
 
@@ -238,6 +273,7 @@ pm_feed_from_pamtuples(int    const pipeToFeedFd,
 void
 pm_accept_to_pamtuples(int    const pipeToSuckFd,
                        void * const accepterParm );
+
 
 #endif
 

@@ -197,19 +197,6 @@ read_directory(TIFF * const tif,
         *planarconfig_p = PLANARCONFIG_CONTIG;
     }
 
-    switch (*spp_p) {
-    case 1:
-    case 3:
-    case 4:
-        break;
-    default:
-        pm_error(
-            "This program can only handle 1-channel gray scale "
-            "or 1- or 3-channel color.  The input Tiff file has %d channels "
-            "(samples per pixel)",
-            *spp_p);
-    }
-
     switch(*planarconfig_p) {
     case PLANARCONFIG_CONTIG:
         break;
@@ -406,10 +393,13 @@ analyze_image_type(TIFF * const tif, unsigned short const bps,
     } else {
         /* How come we don't deal with the photometric for the monochrome 
            case (make sure it's one we know)?  -Bryan 00.03.04
-           */
+        */
         switch ( photomet ) {
         case PHOTOMETRIC_MINISBLACK:
         case PHOTOMETRIC_MINISWHITE:
+            if (spp != 1)
+                pm_error("This grayscale image has %d samples per pixel.  "
+                         "We understand only 1.", spp);
             grayscale = TRUE;
             *maxvalP = pm_bitstomaxval(MIN(bps,16));
             if (headerdump)
@@ -429,6 +419,10 @@ analyze_image_type(TIFF * const tif, unsigned short const bps,
 
             if (headerdump)
                 pm_message("colormapped");
+
+            if (spp != 1)
+                pm_error("This paletted image has %d samples per pixel.  "
+                         "We understand only 1.", spp);
 
             if (!TIFFGetField(tif, TIFFTAG_COLORMAP, 
                               &redcolormap, &greencolormap, &bluecolormap))
@@ -473,6 +467,11 @@ analyze_image_type(TIFF * const tif, unsigned short const bps,
             if (headerdump)
                 pm_message("RGB truecolor");
             grayscale = FALSE;
+
+            if (spp != 3 && spp != 4)
+                pm_error("This RGB image has %d samples per pixel.  "
+                         "We understand only 3 or 4.", spp);
+
             *maxvalP = (1 << bps) - 1;
             break;
 

@@ -90,9 +90,9 @@ same.
 I repeat: The Unisys U.S. patent has expired.  It is not an issue
 for any future use of Netpbm.
 
-The jbigtopnm and pnmtojbig programs use arithmetic coding patents and
-other patents covering various aspects of the "front end."
 
+The Pnmtojpeg and possibly Jpegtopnm programs in some cases use the
+arithmetic coding patents owned by IBM, AT&T, and Mitsubishi.
 
 Forgent owns a patent it believes covers JPEG compression.  This
 patent was virtually unknown before July 2002, when Forgent began to
@@ -110,3 +110,9 @@ The next best alternative to JPEG is probably PNG and maybe JBIG for
 bilevel (black and white) images.
 
 http://burnalljpegs.org contains information on this issue.
+
+
+The Jbigtopnm and Pnmtojbig programs use arithmetic coding patents and
+other patents covering various aspects of the "front end."
+
+

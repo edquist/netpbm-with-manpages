@@ -20,32 +20,37 @@ my ($TRUE, $FALSE) = (1,0);
 
 sub parseCommandLine(@) {
 
-    my @args = @_;
+    local @ARGV = @_;  # GetOptions takes input from @ARGV only
 
     my ($opt_center, $opt_meancolor, $opt_meanpixel, $opt_floyd,
         $opt_spreadbrightness, $opt_spreadluminosity, $opt_mapfile);
 
-    my $result = GetOptions(
-                            "center" => \$opt_center,
-                            "meancolor" => \$opt_meancolor,
-                            "meanpixel" => \$opt_meanpixel,
-                            "spreadbrightness" => \$opt_spreadbrightness,
-                            "spreadluminosity" => \$opt_spreadluminosity,
-                            "floyd|fs!" => \$opt_floyd,
-                            );
+    my $validOptions = GetOptions
+        (
+         "center" => \$opt_center,
+         "meancolor" => \$opt_meancolor,
+         "meanpixel" => \$opt_meanpixel,
+         "spreadbrightness" => \$opt_spreadbrightness,
+         "spreadluminosity" => \$opt_spreadluminosity,
+         "floyd|fs!" => \$opt_floyd,
+         );
 
-    if (@args > 2) {
+    if (!$validOptions) {
+        print(STDERR "Invalid option syntax.\n");
+        exit(1);
+    }
+    if (@ARGV > 2) {
         print(STDERR "This program takes at most 2 arguments.  You specified ",
-              0+@args, "\n");
+              scalar(@ARGV), "\n");
         exit(1);
     } 
-    if (@args < 1) {
+    if (@ARGV < 1) {
         print(STDERR 
               "You must specify the number of colors as an argument.\n");
         exit(1);
     }
     my $infile;
-    my $ncolors = $args[0];
+    my $ncolors = $ARGV[0];
     
     if (!($ncolors =~ m{ ^[[:digit:]]+$ }x ) || $ncolors == 0) {
         print(STDERR 
@@ -54,8 +59,8 @@ sub parseCommandLine(@) {
         exit(1);
     }
 
-    if (@args > 1) {
-        $infile = $args[1];
+    if (@ARGV > 1) {
+        $infile = $ARGV[1];
     } else {
         $infile = "-";
     }

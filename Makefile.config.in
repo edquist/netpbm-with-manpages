@@ -59,7 +59,7 @@ LINKERISCOMPILER=Y
 #to live in that exact place at run time.  That's not good enough for us.
 
 LINKER_CAN_DO_EXPLICIT_LIBRARY=N
-#GNU
+#GNU:
 #LINKER_CAN_DO_EXPLICIT_LIBRARY=Y
 
 # CC and LD are for building the Netpbm programs, which are not necessarily
@@ -131,6 +131,8 @@ LEX = flex
 #CFLAGS= -O3
 #HP-UX:
 #CFLAGS= -O3 -fPIC
+#IRIX:
+#CFLAGS= -n32 -O3
 #Amiga with GNU compiler:
 #CFLAGS= -m68020-60 -ffast-math -mstackextend 
 # You can add -noixemul for Amiga and successfully compile most of the 
@@ -169,6 +171,8 @@ LDFLAGS =
 #LDFLAGS=-L /usr/pubsw/lib
 #HP-UX:
 #LDFLAGS = -Wl,+b,/usr/pubsw/lib
+#IRIX:
+#LDFLAGS = -n32
 #FreeBSD, OpenBSD:
 #LDFLAGS = -L/usr/local/lib
 
@@ -190,6 +194,8 @@ LDSHLIB = -shared -Wl,-soname,$(SONAME)
 #LDSHLIB = -Wl,-Bdynamic,-G,-h,$(SONAME) 
 #Tru64:
 #LDSHLIB = -shared -expect_unresolved "*"
+#IRIX:
+#LDSHLIB = -shared -n32
 #AIX GNU compiler/linker:
 #LDSHLIB = -shared
 #AIX Visual Age C:

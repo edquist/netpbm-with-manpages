@@ -1652,15 +1652,5 @@ OpenBitRateFile()
 static void
 CloseBitRateFile()
 {
-#ifdef BLEAH
-    char command[256];
-#endif
-
     fclose(bitRateFile);
-#ifdef BLEAH
-    sprintf(command, "sort -n %s > /tmp/fubahr", bitRateFileName);
-    system(command);
-    sprintf(command, "mv /tmp/fubahr %s", bitRateFileName);
-    system(command);
-#endif
 }

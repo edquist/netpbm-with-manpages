@@ -24,7 +24,7 @@ PORTBINARIES = pamcut pamdeinterlace pamdice \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
 	       ppmdim ppmdist ppmdither ppmflash ppmmix \
 	       ppmrelief ppmshift ppmspread ppmtv
-MATHBINARIES = pgmabel pamedge \
+MATHBINARIES = pamedge pamscale pgmabel \
 	       pnmgamma pnmnlfilt pnmrotate pnmscale pnmscalefixed \
 	       pnmshear pnmstitch ppmglobe ppmlabel ppmntsc 
 
@@ -48,7 +48,8 @@ MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2)
 all: $(BINARIES)
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h pam.h pammap.h \
-	shhopt.h nstring.h mallocvar.h colorname.h ppmdraw.h ppmcmap.h
+	shhopt.h nstring.h mallocvar.h colorname.h ppmdraw.h ppmcmap.h \
+	pm_gamma.h
 
 
 include $(SRCDIR)/Makefile.common
