@@ -16,11 +16,19 @@ pnmcat - concatenate portable anymaps
 .RB [ -jleft | -jright ]
 .I pnmfile pnmfile
 .RI ...
+
 .SH DESCRIPTION
 Reads portable anymaps as input.
 Concatenates them either left to right or top to bottom, and produces a
 portable anymap as output.
 .IX concatenation
+
+.B pamdice
+splits an image up into smaller ones.
+
+.B pnmtile
+concatenates a single input image to itself repeatedly.
+
 .SH OPTIONS
 .PP
 If the anymaps are not all the same height (left-right) or width (top-bottom),
@@ -40,8 +48,13 @@ when doing this justification.
 If neither is specified, the program makes a guess.
 .PP
 All flags can be abbreviated to their shortest unique prefix.
+
 .SH "SEE ALSO"
-pnm(5)
+.BR pamdice (1),
+.BR pnmtile (1),
+.BR pamcut (1),
+.BR pnm (5)
+
 .SH AUTHOR
 Copyright (C) 1989 by Jef Poskanzer.
 .\" Permission to use, copy, modify, and distribute this software and its

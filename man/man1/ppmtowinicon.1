@@ -1,13 +1,16 @@
 .TH ppmtowinicon 1 "22 May 2000"
 .IX ppmtowinicon
+
 .SH NAME
 ppmtowinicon \- convert 1 or more portable pixmaps into a Windows .ico 
 file
+
 .SH SYNOPSIS
 .B ppmtowinicon
-.RI [ \-andppms ]
+.RI [ \-andpgms ]
 .RI [ \-output\ output.ico ]
 .RI [ ppmfiles ... ]
+
 .SH DESCRIPTION
 Reads one or more portable pixmaps as input.
 Produces a Microsoft Windows .ico file as output.
@@ -28,15 +31,23 @@ Default I/O is STDIN/STDOUT.
 .IX WINICON
 .SH OPTIONS
 .TP
-.B \-andppms
-If this option is given, every other file is read as a bitmask to be used by windows
-for transparancy data for the previous image.  (These are set to blank by default.)
+.B \-andpgms
+If this option is given, every other file is read as an alpha mask to
+be used by windows for transparancy data for the previous image.
+(These are set to blank by default).  The alpha mask is a PGM image,
+where any value less than or equal to the maxval means transparent,
+and anything greater than the maxval means opaque.  Note that as with
+all Netpbm programs, you may use a PBM file here and it will be used
+as if it were the equivalent PGM.
+
 .TP
 .B \-output output.ico
 File to write.  By default, the icon is written to stdout.
+
 .SH "SEE ALSO"
-winicontoppm(1),
-ppm(5)
+.BR winicontoppm (1),
+.BR ppm (5)
+
 .SH AUTHOR
 Copyright (C) 2000 by Lee Benfield.
 .\" Permission to use, copy, modify, and distribute this software and

@@ -109,8 +109,8 @@ If you enlarge by a factor of 3 or more, you should probably add a
 .IX pnmsmooth
 step; otherwise, you can see the original pixels in the resulting image.
 
-When the scale factor is not an integer, there are two ways to do the
-scaling.  Which one
+When the scale factor is not an integer (including all cases of
+scaling down), there are two ways to do the scaling.  Which one
 .B pnmscale 
 does is controlled by its
 .B -nomix
@@ -133,7 +133,8 @@ rather distorted.  If you scale up by 1.5 horizontally, for example,
 the even numbered input pixels are doubled in the output and the
 odd numbered ones are copied singly.
 
-When the scale factor is an integer, the 
+When the scale factor is an integer (which means you're scaling up),
+the
 .B -nomix
 option has no effect -- output pixels are always just N copies of the 
 input pixels.  In this case, though, consider using

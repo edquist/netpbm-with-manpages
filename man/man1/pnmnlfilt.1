@@ -5,9 +5,10 @@ pnmnlfilt - non-linear filters: smooth, alpha trim mean, optimal
 estimation smoothing, edge enhancement.
 .SH SYNOPSIS
 .B pnmnlfilt
-.RI alpha
-.RI radius
+.I alpha
+.I radius
 .RI [ pnmfile ]
+
 .SH DESCRIPTION
 .IX smoothing
 .IX dithering
@@ -15,6 +16,12 @@ estimation smoothing, edge enhancement.
 .IX mean filter
 .IX median filter
 .IX optimal estimation
+.B pnmnlfilt
+produces an output image where the pixels are a summary of multiple pixels
+near the corresponding location in an input image.
+
+This program works on multi-image streams.
+
 This is something of a swiss army knife filter. It has 3 distinct operating
 modes. In all of the modes each pixel in the image is examined and processed
 according to it and its surrounding pixels values. Rather than using the

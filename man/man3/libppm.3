@@ -366,11 +366,12 @@ raster would.
 
 So, continuing the above example, say you have a 
 .B pixel
-value for chartreuse and in your output file you are going to
+value for chartreuse and in your output file and you are going to
 represent chartreuse by the number 12.  You need a data structure that
-allows your program quickly to find out that 12 is the number for a
+allows your program quickly to find out that the number for a
 chartreuse
-.BR pixel .
+.BR pixel 
+is 12.
 Netpbm's color indexing data types and functions give you that.
 
 .B colorhash_table
@@ -466,9 +467,9 @@ to a
 .BR colorhash_table .
 
 It does create a 
-.B colorhist_vector
-based on a
 .B colorhash_table
+based on a
+.B colorhist_vector
 input, but the integer value for a given color in the output is not the same 
 as the integer value for that same color in the input.
 .B ppm_colorhisttocolorhash()
@@ -517,6 +518,10 @@ whose value for each color is the number of pixels in a specified
 image that have that color.  (I.e. a color histogram).  As a bonus, it
 returns the number of colors in the image.
 
+(It's poorly named because not all
+.BR colorhash_table s
+are color histograms, but that's all it generates).
+
 .BR pixels ", " cols ", and " rows
 describe the input image.
 
@@ -531,17 +536,13 @@ for
 is when you just want to find out whether or not the image has more than
 N colors and don't want to wait to generate a huge color table if so.
 If you don't want any limit on the number of colors, specify 
-.BR maxcolors = 1 .
+.BR maxcolors = 0 .
 
 .B ppm_computecolorhash()
 returns the actual number of colors in the image as 
 .BR *colorsP ,
 but only if it is less than or equal to 
 .BR maxcolors .
-
-(It's poorly named because not all
-.BR colorhash_table s
-are color histograms, but that's all it generates).
 
 .B colorhash_table ppm_computecolorhash2( FILE * const ifp,
 .B const int cols, const int rows, const pixval maxval, const int format,
@@ -569,20 +570,30 @@ except that it creates a
 instead of a 
 .BR colorhash_table .
 
-You must supply as an argument 
-.RB ( maxcolors )
-the maximum number of 
-colors you expect to find in the input image.  The function allocates
-storage for that many regardless of how many actually exist.  If there
-are more colors than you say in the image, 
+If you supply a nonzero
+.B maxcolors
+argument, that is the maximum number of colors you expect to find in
+the input image.  If there are more colors than you say in the image,
 .BR ppm_computecolorhist()
 returns a null pointer as its return value and nothing meaningful as
 .BR *colorsP .
+
 If not, the function returns the
 new 
 .B colorhist_vector 
 as its return value and the actual number of colors in the image as
 .BR *colorsP .
+The returned array has space allocated for the specified number of
+colors regardless of how many actually exist.  The extra space is at
+the high end of the array and is available for your use in expanding
+the
+.BR colorhist_vector .
+
+If you specify 
+.BR maxcolors = 0 ,
+there is no limit on the number of colors returned and the return array has
+space for 5 extra colors at the high end for your use in expanding the 
+.BR colorhist_vector .
 
 .B colorhist_vector ppm_computecolorhist2( FILE * ifp,
 .br

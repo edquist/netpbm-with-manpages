@@ -95,6 +95,21 @@ The program sees the PBM or PGM image as if it were the equivalent PPM
 image, with a maxval of 255 in the PBM case and the same maxval as the
 PGM in the PGM case.
 
+.SH Netpbm and Transparency
+
+In many graphics format, there's a means of indicating that certain parts
+of the image are wholly or partially transparent, meaning that if it were
+displayed "over" another image, the other image would show through there.
+Netpbm formats deliberately omit that capability, since their purpose is to
+be extremely simple.
+
+In Netpbm, you handle transparency via a transparency mask in a separate
+(slightly redefined) PGM image.  In this pseudo-PGM, what would normally be
+a pixel's intensity is instead it an opaqueness value.  See
+.BR pgm (5).
+.B pnmcomp
+is an example of a program that uses a PGM transparency mask.
+
 .SH The Netpbm Programs
 
 The Netpbm programs are generally useful run by a person from a
@@ -658,6 +673,9 @@ obsolete version of
 .B pamcut
 (kept because it may have fewer bugs)
 .TP
+.B pamdice
+slice an image into many horizontally and/or vertically
+.TP
 .B pamdeinterlace
 remove every other row from an image
 .TP
@@ -711,6 +729,9 @@ antialias an image
 .TP              
 .B ppmchange     
 change all of one color to another in PPM image
+.TP
+.B pnmnlfilt
+filter an image by replacing each pixel with a function of nearby pixels
 .TP              
 .B ppmshift      
 shift lines of PPM image left or right a random amount
@@ -822,8 +843,6 @@ Display PBM image on AT&T 4425 ASCII terminal with gfx chars
     
 .SS Uncatalogued As Yet
 
-.TP
-.B pnmnlfilt
 .TP
 .B pnmtoddif
 .TP
@@ -1132,6 +1151,8 @@ Latex, PDF, PNG.  Some of these can be input to Netpbm.
 
   Microsoft Word, RTF.  Microsoft keeps a proprietary hold on these formats.
 Any software you see that can handle them is likely to cost money.
+
+  DXF (AutoCAD)
 
 .SH HISTORY
 

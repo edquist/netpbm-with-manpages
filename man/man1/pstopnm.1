@@ -153,6 +153,17 @@ options,
 .B pstopnm 
 maps the document into the output image by preserving its aspect
 ratio.
+
+It has been reported that on some Postscript Version 1 input, Ghostscript, 
+and therefore
+.BR pstopnm ,
+produces no output.  To solve this problem, you can convert the file to 
+Postscript Version 3 with the program
+.BR ps2ps .
+It is reported that the program
+.B pstops
+does not work.
+
 .SH OPTIONS
 .TP
 .B \-forceplain

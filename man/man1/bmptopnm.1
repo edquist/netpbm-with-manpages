@@ -1,15 +1,19 @@
-.TH bmptoppm 1 "08 June 2000"
-.IX bmptoppm
+.TH bmptopnm 1 "17 February 2002"
+.IX bmptopnm
 .SH NAME
-bmptoppm \- convert a BMP file into a portable pixmap
+bmptopnm \- convert a BMP file into a PBM, PGM, or PNM image
+
 .SH SYNOPSIS
-.B bmptoppm
+.B bmptopnm
 .RI [ bmpfile ]
 
 .SH DESCRIPTION
 Reads a Microsoft Windows or OS/2 BMP file as input.
 .IX BMP
-Produces a portable pixmap as output.
+Produces a PBM, PGM, or PNM image as output.  If the input is colormapped
+and contains only black and white, the output is PBM.  If the input is
+colormapped and contains only black white and gray, the output is PGM.
+Otherwise, the output is PPM.
 
 This program cannot convert BMP files with compressed (run length encoded)
 image data.  It recognizes the compression and issues an error message.
@@ -22,6 +26,7 @@ the format and issues an error message.
 .BR ppmtobmp (1),
 .BR ppmtowinicon (1),
 .BR ppm (5)
+
 .SH AUTHOR
 Copyright (C) 1992 by David W. Sanderson.
 .\" Permission to use, copy, modify, and distribute this software and
