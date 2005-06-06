@@ -14,17 +14,75 @@
 
 /* I used the Epson ESC/P Reference Manual (1997) in writing this. */
 
+#include <string.h>
+
 #include "pbm.h"
 #include "shhopt.h"
 
 static char const esc = 033;
 
-/* compress l data bytes from src to dest and return the compressed length */
+struct cmdlineInfo {
+    const char * inputFileName;
+    unsigned int resolution;
+    unsigned int compress;
+};
+
+
+
+static void
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo *cmdlineP) {
+
+    optStruct3 opt;
+    unsigned int option_def_index = 0;
+    optEntry *option_def = malloc(100*sizeof(optEntry));
+
+    unsigned int compressSpec, resolutionSpec;
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;
+    opt.allowNegNum = FALSE;
+    OPTENT3(0, "compress",     OPT_UINT,    &cmdlineP->compress,    
+            &compressSpec, 0);
+    OPTENT3(0, "resolution",   OPT_UINT,    &cmdlineP->resolution,  
+            &resolutionSpec, 0);
+    
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+    
+    if (argc-1 > 1)
+        pm_error("Too many arguments: %d.  "
+                 "Only argument is the filename", argc-1);
+
+    if (compressSpec) {
+        if (cmdlineP->compress != 0 && cmdlineP->compress != 1)
+            pm_error("Invalid -compress value: %u.  Only 0 and 1 are valid.",
+                     cmdlineP->compress);
+    } else
+        cmdlineP->compress = 1;
+
+    if (resolutionSpec) {
+        if (cmdlineP->resolution != 360 && cmdlineP->resolution != 180)
+            pm_error("Invalid -resolution value: %u.  "
+                     "Only 180 and 360 are valid.", cmdlineP->resolution);
+    } else
+        cmdlineP->resolution = 360;
+
+    if (argc-1 == 1)
+        cmdlineP->inputFileName = argv[1];
+    else
+        cmdlineP->inputFileName = "-";
+}
+
+
+
 static unsigned int
-enc_epson_rle(const unsigned int l, 
-              const unsigned char * src, 
-              unsigned char * dest)
-{
+enc_epson_rle(unsigned int          const l, 
+              const unsigned char * const src, 
+              unsigned char *       const dest) {
+/*----------------------------------------------------------------------------
+  compress l data bytes from src to dest and return the compressed
+  length
+-----------------------------------------------------------------------------*/
     unsigned int i;      /* index */
     unsigned int state;  /* run state */
     unsigned int pos;    /* source position */
@@ -67,52 +125,28 @@ enc_epson_rle(const unsigned int l,
 int
 main(int argc, char* argv[]) {
 
-    FILE* ifp;
+    FILE* ifP;
     int rows, cols;
     int format;
     unsigned int row, idx, len;
-    unsigned int cpr = 1;       /* set default mode: compressed */
-    unsigned int res=360;       /* set default resolution: 360dpi */
     unsigned int h, v;
     unsigned char *bytes, *cprbytes;
+    struct cmdlineInfo cmdline;
+    
+    pbm_init(&argc, argv);
 
-    pbm_init( &argc, argv );
+    parseCommandLine(argc, argv, &cmdline);
 
-    {
-        optStruct3 opt;
-        unsigned int option_def_index = 0;
-        optEntry *option_def = malloc(100*sizeof(optEntry));
-        opt.opt_table = option_def;
-        opt.short_allowed = FALSE;
-        opt.allowNegNum = FALSE;
-        OPTENT3(0, "compress",     OPT_UINT,    &cpr,       NULL, 0);
-        OPTENT3(0, "resolution",   OPT_UINT,    &res,       NULL, 0);
+    ifP = pm_openr(cmdline.inputFileName);
 
-        optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+    pbm_readpbminit(ifP, &cols, &rows, &format);
 
-        if ( argc-1 > 1 )
-            pm_error( "Too many arguments: %d.  "
-                      "Only argument is the filename", argc-1 );
-        if ( cpr != 0 && cpr != 1 )
-            pm_error( "Invalid -compress value: %u.  Only 0 and 1 are valid.",
-                      cpr );
-        if ( res != 360 && res != 180)
-            pm_error( "Invalid -resolution value: %u.  "
-                      "Only 180 and 360 are valid.", res );
-        
-        if (argc-1 == 1)
-            ifp = pm_openr(argv[1]);
-        else
-            ifp = stdin;
-    }
+    bytes = malloc(24*pbm_packed_bytes(cols)+2);
+    cprbytes = malloc(2*24*pbm_packed_bytes(cols));
+    if (bytes == NULL || cprbytes == NULL)
+        pm_error("Cannot allocate memory");
 
-    pbm_readpbminit(ifp, &cols, &rows, &format);
-
-    if ((bytes    = malloc(24*pbm_packed_bytes(cols)+2)) == NULL ||
-        (cprbytes = malloc(2*24*pbm_packed_bytes(cols))) == NULL )
-            pm_error("Cannot allocate memory");
-
-    h = v = 3600/res;
+    h = v = 3600/cmdline.resolution;
 
     /* Set raster graphic mode. */
     printf("%c%c%c%c%c%c", esc, '(', 'G', 1, 0, 1);
@@ -122,26 +156,28 @@ main(int argc, char* argv[]) {
 
     /* Write out raster stripes 24 rows high. */
     for (row = 0; row < rows; row += 24) {
-        unsigned int const m = (rows-row<24) ? rows%24 : 24;
-        printf("%c%c%c%c%c%c%c%c", esc, '.', cpr, v, h, m, cols%256, cols/256);
+        unsigned int const linesThisStripe = (rows-row<24) ? rows%24 : 24;
+        printf("%c%c%c%c%c%c%c%c", esc, '.', cmdline.compress, 
+               v, h, linesThisStripe, 
+               cols%256, cols/256);
         /* Read pbm rows, each padded to full byte */
         for (idx = 0; idx < 24 && row+idx < rows; ++idx)
-            pbm_readpbmrow_packed(ifp,bytes+idx*pbm_packed_bytes(cols),
+            pbm_readpbmrow_packed(ifP,bytes+idx*pbm_packed_bytes(cols),
                                   cols,format);
         /* Write raster data. */
-        if (cpr) {
+        if (cmdline.compress != 0) {
             /* compressed */
-            len = enc_epson_rle(m * pbm_packed_bytes(cols), bytes, cprbytes);
+            len = enc_epson_rle(linesThisStripe * pbm_packed_bytes(cols), 
+                                bytes, cprbytes);
             fwrite(cprbytes,len,1,stdout);
-        }
-        else
+        } else
             /* uncompressed */
-            fwrite(bytes,pbm_packed_bytes(cols),m,stdout);    
+            fwrite(bytes, pbm_packed_bytes(cols), linesThisStripe, stdout);    
 
         if (rows-row >= 24) putchar('\n');
     }
-    free(bytes); free (cprbytes);
-    pm_close(ifp);
+    free(bytes); free(cprbytes);
+    pm_close(ifP);
 
     /* Reset printer. */
     printf("%c%c", esc, '@');

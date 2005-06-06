@@ -13,8 +13,10 @@
 ** implied warranty.
 */
 
-#include "ppm.h"
+#include <string.h>
 #include <math.h>
+
+#include "ppm.h"
 
 #ifndef PI
 #define PI  3.14159265358979323846

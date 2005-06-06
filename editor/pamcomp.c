@@ -591,9 +591,10 @@ main(int argc, char *argv[]) {
                            overlayPam.width,  overlayPam.height,
                            cmdline, &originLeft, &originTop);
 
-    composedPam.size = sizeof(composedPam);
-    composedPam.len  = PAM_STRUCT_SIZE(allocation_depth);
-    composedPam.file = pm_openw(cmdline.outputFilespec);
+    composedPam.size             = sizeof(composedPam);
+    composedPam.len              = PAM_STRUCT_SIZE(allocation_depth);
+    composedPam.allocation_depth = 0;
+    composedPam.file             = pm_openw(cmdline.outputFilespec);
 
     determineOutputType(&composedPam, &underlayPam, &overlayPam);
 

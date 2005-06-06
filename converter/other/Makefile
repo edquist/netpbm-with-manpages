@@ -7,7 +7,7 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-SUBDIRS = jbig pnmtopalm jpeg2000
+SUBDIRS = jbig pnmtopalm jpeg2000 cameratopam
 ifneq ($(BUILD_FIASCO), N)
   SUBDIRS += fiasco
 endif
@@ -182,4 +182,4 @@ install.bin.local: $(PKGDIR)/bin
 	$(SYMLINK) pamtouil$(EXE) ppmtouil
 # In March 2005, we realized that pamtopnm obviates pnmtopnm
 	cd $(PKGDIR)/bin ; \
-	$(SYMLINK) pnmtopnm$(EXE) pamtopnm
+	$(SYMLINK) pamtopnm$(EXE) pnmtopnm

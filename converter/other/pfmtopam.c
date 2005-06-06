@@ -125,7 +125,13 @@ thisMachineEndianness(void) {
 
 
 
-typedef unsigned char pfmSample[4];
+typedef union {
+    unsigned char bytes[4];      /* as read from the file */
+    float value;
+        /* This is valid only if the pfmSample has the same endianness
+           as the machine we're running on.
+        */
+} pfmSample;
 
 
 
@@ -136,20 +142,18 @@ floatFromPfmSample(pfmSample   const sample,
    Type converter
 -----------------------------------------------------------------------------*/
     if (machineEndianness == pfmEndianness) {
-        const float * const floatPointer = (float *)&sample;
-        return *floatPointer;
+        return sample.value;
     } else {
-        unsigned char reversed[sizeof(pfmSample)];
-        const float * const floatPointer = (float *)&reversed;
+        pfmSample rightEndianSample;
         unsigned int i, j;
         
-        for (i = 0, j = sizeof(pfmSample)-1; 
-             i < sizeof(pfmSample); 
+        for (i = 0, j = sizeof(sample.bytes)-1; 
+             i < sizeof(sample.bytes); 
              ++i, --j)
             
-            reversed[i] = sample[j];
+            rightEndianSample.bytes[i] = sample.bytes[j];
 
-        return *floatPointer;
+        return rightEndianSample.value;
     }
 }
 

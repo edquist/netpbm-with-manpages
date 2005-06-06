@@ -366,7 +366,6 @@ pnm_alloctupletable(const struct pam * const pamP,
             pm_error("size %u is too big for arithmetic", size);
         else {
             void * pool;
-            tupletable retval;
             unsigned int i;
     
             pool = malloc(mainTableSize + size * tupleIntSize);

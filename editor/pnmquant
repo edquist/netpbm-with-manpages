@@ -11,13 +11,14 @@
 use strict;
 use English;
 use Getopt::Long;
-#use File::Temp "tempfile";  # not available before Perl 5.8.1
+#use File::Temp "tempfile";  # not available before Perl 5.6.1
 use File::Spec;
-use Fcntl ":seek";
+#use Fcntl ":seek";  # not available in Perl 5.00503
 use Fcntl;  # gets open flags
 
 my ($TRUE, $FALSE) = (1,0);
 
+my ($SEEK_SET, $SEEK_CUR, $SEEK_END) = (0, 1, 2);
 
 sub tempFile($) {
 
@@ -108,7 +109,7 @@ sub openSeekableAsStdin($) {
     # new file handle named STDIN on some arbitrary file descriptor.
     
     if ($infile eq "-") {
-        my $seekWorked = seek(STDIN, 0, SEEK_SET);
+        my $seekWorked = seek(STDIN, 0, $SEEK_SET);
         if ($seekWorked) {
             # STDIN is already as we need it.
         } else {
@@ -125,7 +126,7 @@ sub openSeekableAsStdin($) {
             while (<STDIN>) {
                 print($inFh $_);
             }
-            seek($inFh, 0, SEEK_SET) 
+            seek($inFh, 0, $SEEK_SET) 
                 or die("Seek of temporary input file failed!  " .
                        "Errno = $ERRNO");
             *INFH = *$inFh;  # Because open() rejects '<&$inFh' 
@@ -140,9 +141,10 @@ sub openSeekableAsStdin($) {
 
 
 
-sub makeColormap($$$$) {
+sub makeColormap($$$$$) {
 
-    my ($ncolors, $opt_meanpixel, $opt_meancolor, $opt_spreadluminosity) = @_;
+    my ($ncolors, $opt_meanpixel, $opt_meancolor, $opt_spreadluminosity,
+        $opt_quiet) = @_;
 
     # Make a colormap of $ncolors colors from the image on Standard Input.
     # Put it in a temporary file and return its name.
@@ -171,9 +173,15 @@ sub makeColormap($$$$) {
         $spreadOpt = "-spreadbrightness";
     }
 
+    my @options;
+    @options = ($averageOpt, $spreadOpt);
+    if (defined($opt_quiet)) {
+        push(@options, '-quiet');
+    }
+
     open(STDOUT, ">", $mapfileSpec);
 
-    my $maprc = system("pnmcolormap", $ncolors, $averageOpt, $spreadOpt);
+    my $maprc = system("pnmcolormap", $ncolors, @options);
 
     if ($maprc != 0) {
         print(STDERR "pnmcolormap failed, rc=$maprc\n");
@@ -184,9 +192,9 @@ sub makeColormap($$$$) {
 
 
 
-sub remap($$$) {
+sub remap($$$$) {
 
-    my ($mapfileSpec, $opt_floyd, $opt_plain) = @_;
+    my ($mapfileSpec, $opt_floyd, $opt_plain, $opt_quiet) = @_;
 
     # Remap the image on Standard Input to Standard Output, using the colors
     # from the colormap file named $mapfileSpec.
@@ -200,6 +208,10 @@ sub remap($$$) {
     if ($opt_plain) {
         push(@options, "-plain");
     }
+    if ($opt_quiet) {
+        push(@options, "-quiet");
+    }
+
     my $remaprc = system("pnmremap", "-mapfile=$mapfileSpec", @options);
     
     if ($remaprc != 0) {
@@ -226,15 +238,19 @@ select(OLDOUT);  # avoids Perl bug where it says we never use STDOUT
 my $mapfileSpec = makeColormap($cmdlineR->{ncolors}, 
                                $cmdlineR->{meanpixel}, 
                                $cmdlineR->{meancolor}, 
-                               $cmdlineR->{spreadluminosity});
+                               $cmdlineR->{spreadluminosity},
+                               $cmdlineR->{quiet});
 
-seek(STDIN, 0, SEEK_SET) 
+seek(STDIN, 0, $SEEK_SET) 
     or die("seek back to zero on input file failed.\n");
 
 
 open(STDOUT, ">&OLDOUT");
 
-remap($mapfileSpec, $cmdlineR->{floyd}, $cmdlineR->{plain});
+remap($mapfileSpec, 
+      $cmdlineR->{floyd}, 
+      $cmdlineR->{plain},
+      $cmdlineR->{quiet});
 
 unlink($mapfileSpec) or
     die("Unable to unlink map file.  Errno=$ERRNO");

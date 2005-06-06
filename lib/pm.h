@@ -297,7 +297,7 @@ pm_tell(FILE * const fileP);
 
 void
 pm_tell2(FILE *       const fileP, 
-         pm_filepos * const fileposP,
+         void *       const fileposP,
          unsigned int const fileposSize);
 
 void

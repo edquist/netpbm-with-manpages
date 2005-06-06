@@ -11,3 +11,7 @@ The adaptation involved:
   - Replace build stuff (Jasper uses GNU Autoconf/Automake/Libtool).
 
 See <http://www.ece.uvic.ca/~mdadams/jasper/>.
+
+
+You cannot build this library without a 64 bit compiler (and 64 bit
+types such as int64_t defined).  It does a lot of 64 bit arithmetic.

@@ -33,7 +33,7 @@ static void
 parseCommandLine(int argc, char ** argv, 
                  struct cmdlineInfo * const cmdlineP) {
 
-    optEntry *option_def = malloc(100*sizeof(optEntry));
+    optEntry *option_def;
         /* Instructions to optParseOptions3 on how to parse our options.
          */
     optStruct3 opt;
@@ -41,6 +41,8 @@ parseCommandLine(int argc, char ** argv,
     unsigned int cieramp, srgbramp;
 
     unsigned int option_def_index;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
 
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "ungamma",     OPT_FLAG,   NULL,                  
@@ -68,7 +70,11 @@ parseCommandLine(int argc, char ** argv,
 
     if (argc-1 == 0) {
         if (cmdlineP->transferFunction == XF_SRGBRAMP)
-            cmdlineP->rgamma = cmdlineP->ggamma = cmdlineP->bgamma = 2.2;
+            /* The whole function is often approximated with exponent 2.2 and
+               no linear piece.  We do the linear piece, so we use the real
+               exponent of 2.4.
+            */
+            cmdlineP->rgamma = cmdlineP->ggamma = cmdlineP->bgamma = 2.4;
         else
             cmdlineP->rgamma = cmdlineP->ggamma = cmdlineP->bgamma = 1.0/0.45;
         cmdlineP->filespec = "-";
@@ -150,7 +156,7 @@ buildCie709Gamma(xelval table[], xelval const maxval,
         (1.099 * pow(0.018, oneOverGamma) - 0.099) / 0.018;
 
     for (i = 0; i <= linearCutoff; ++i) 
-        table[i] = i * linearExpansion;
+        table[i] = i * linearExpansion + 0.5;
     for (; i <= maxval; ++i) {
         double const normalized = ((double) i) / maxval;
             /* Xel sample value normalized to 0..1 */
@@ -179,12 +185,14 @@ buildCie709GammaInverse(xelval table[], xelval const maxval,
        The exponential is slightly stretched and translated, though,
        unlike the popular pure exponential gamma transfer function.
     */
+
     xelval const linearCutoff = (xelval) (maxval * 0.018 + 0.5);
     double const linearExpansion = 
         (1.099 * pow(0.018, oneOverGamma) - 0.099) / 0.018;
 
     for (i = 0; i <= linearCutoff * linearExpansion; ++i) 
-        table[i] = i / linearExpansion;
+        table[i] = i / linearExpansion + 0.5;
+
     for (; i <= maxval; ++i) {
         double const normalized = ((double) i) / maxval;
             /* Xel sample value normalized to 0..1 */
@@ -213,12 +221,12 @@ buildSrgbGamma(xelval table[], xelval const maxval,
        The exponential is slightly stretched and translated, though,
        unlike the popular pure exponential gamma transfer function.
     */
-    xelval const linearCutoff = (xelval) maxval * 0.040405 + 0.5;
+    xelval const linearCutoff = (xelval) maxval * 0.0031308 + 0.5;
     double const linearExpansion = 
-        (1.055 * pow(0.040405, oneOverGamma) - 0.055) / 0.040405;
+        (1.055 * pow(0.0031308, oneOverGamma) - 0.055) / 0.0031308;
 
     for (i = 0; i <= linearCutoff; ++i) 
-        table[i] = i * linearExpansion;
+        table[i] = i * linearExpansion + 0.5;
     for (; i <= maxval; ++i) {
         double const normalized = ((double) i) / maxval;
             /* Xel sample value normalized to 0..1 */
@@ -247,12 +255,12 @@ buildSrgbGammaInverse(xelval table[], xelval const maxval,
        The exponential is slightly stretched and translated, though,
        unlike the popular pure exponential gamma transfer function.
     */
-    xelval const linearCutoff = (xelval) maxval * 0.040405 + 0.5;
+    xelval const linearCutoff = (xelval) maxval * 0.0031308 + 0.5;
     double const linearExpansion = 
-        (1.055 * pow(0.040405, oneOverGamma) - 0.055) / 0.040405;
+        (1.055 * pow(0.0031308, oneOverGamma) - 0.055) / 0.0031308;
 
     for (i = 0; i <= linearCutoff * linearExpansion; ++i) 
-        table[i] = i / linearExpansion;
+        table[i] = i / linearExpansion + 0.5;
     for (; i <= maxval; ++i) {
         double const normalized = ((double) i) / maxval;
             /* Xel sample value normalized to 0..1 */
@@ -324,9 +332,9 @@ createGammaTables(bool const ungamma,
 
 
 int
-main(int argc, char *argv[] ) {
+main(int argc, char *argv[]) {
     struct cmdlineInfo cmdline;
-    FILE* ifp;
+    FILE* ifP;
     xel* xelrow;
     xelval maxval;
     int rows, cols, format, row;
@@ -335,13 +343,13 @@ main(int argc, char *argv[] ) {
     xelval* gtable;
     xelval* btable;
 
-    pnm_init( &argc, argv );
+    pnm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
-    ifp = pm_openr(cmdline.filespec);
+    ifP = pm_openr(cmdline.filespec);
 
-    pnm_readpnminit(ifp, &cols, &rows, &maxval, &format);
+    pnm_readpnminit(ifP, &cols, &rows, &maxval, &format);
     xelrow = pnm_allocrow(cols);
 
     if (PNM_FORMAT_TYPE(format) == PPM_TYPE)
@@ -366,7 +374,7 @@ main(int argc, char *argv[] ) {
     pnm_writepnminit( stdout, cols, rows, maxval, outputFormat, 0 );
     for (row = 0; row < rows; ++row) {
         int col;
-        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+        pnm_readpnmrow(ifP, xelrow, cols, maxval, format);
 
         pnm_promoteformatrow(xelrow, cols, maxval, format, 
                              maxval, outputFormat);
@@ -397,9 +405,9 @@ main(int argc, char *argv[] ) {
         pnm_writepnmrow(stdout, xelrow, cols, maxval, outputFormat, 0);
     }
 
-    pm_close(ifp);
+    pm_close(ifP);
     pm_close(stdout);
 
-    exit(0);
+    return 0;
 }
 

@@ -95,6 +95,70 @@ linear and gamma-adjusted.
 CHANGE HISTORY 
 --------------
 
+05.06.06 BJH  Release 10.28
+
+              Add cameratopam (Dave Coffin's dcraw).
+
+              ppmtoxpm: ignore empty or similar malformed XPM line instead
+              of giving up.
+
+              pbmtolj: do multi-image stream.
+
+              pnmindex: rewrite in C.
+
+              Fix Gcc 3 warnings.
+
+              pamcomp: fix out of memory problem due to uninitialized
+              pam.allocation_depth.
+
+              anytopnm: remove apparently redundant traps of signals.
+
+              pnm_alloctupletable(): fix bug - returns random value.
+              (affects pnmcolormap, pnmremap, pnmquant, others).
+         
+              jpeg2ktopam: fix array bounds violation on 64 bit machines.
+              Thanks Frederic Devernay <Frederic.Devernay@inrialpes.fr>.
+
+              rle_open: remove extraneous errno declaration.  Thanks
+              Joerg Sonnenberger <joerg@britannica.bec.de>.
+
+              pm_tmpfile, pm_make_tmpfile: rearrange code.
+
+              ppmtompeg: fix insecure temp file.  Thanks Alexey
+              Tourbin <at@altlinux.ru>.
+
+              libnetpbm: fix basic readlittlelong() bug introduced in 10.27.
+              Affects xwdtopnm, bmptopnm, winicontoppm, lispmtopgm.
+
+              pbmtext/libnetpbm: fix crash with -builtin=fixed.
+
+              pbmtoppa: fix floating point exception always due to
+              undefined DPI.
+
+              fix jpeg2000 build failure on system without inttypes.h,
+              etc.  Build now excludes jpeg2000 if you don't have 64
+              bit capability, which practically means you have
+              inttypes.h, etc.
+
+              jpeg2000: don't do unsafe temporary files.
+
+              ppmshadow: make it work with old Perl.
+
+              pnmquant: remove use of Fcntl::seek, not available in
+              Perl 5.00503.
+
+              pnmquant: make -quiet option work.
+
+              pnmgamma: Correct math in -srgbramp.  Add proper rounding.
+              Thanks Horst J. Wobig (hjw.fsw@wobig.de).
+
+              ppmshadow: fix blurring of non-translucent shadow.
+
+              ppmtoxpm: fix use of uninitialized variable that results
+              in invalid color map.
+         
+              Fix backward pnmtopnm - pamtopnm symlink.
+
 05.03.28 BJH  Release 10.27
 
               tifftopnm: do multi-image streams.
@@ -171,7 +235,8 @@ CHANGE HISTORY
               libnetpbm: fix 2 byte per pixel pnm_pamwriterow(),
               pnm_formatpamrow().
 
-              pbmmake: default to -white, as manual has always said.
+              pbmmake: fix bug: requires color option.  (Introduced ca.
+              10.23).
 
               -plain works with PAM write functions.
 
@@ -320,7 +385,7 @@ CHANGE HISTORY
 
               pamperspective: fix bugs with -frame_include, etc.
 
-              build: Jeg2k programs build properly with newer Jasper library.
+              build: Jpeg2k programs build properly with newer Jasper library.
 
               build: Fix bug: "no rule to build xxx.so" with external
               Jasper or Jbig library.
@@ -1053,7 +1118,7 @@ CHANGE HISTORY
 
 02.11.09 BJH  Release 10.12
               
-              Add pamtojp2k, jp2ktopam.
+              Add pamtojpeg2k, jpeg2ktopam.
 
               pnmtotiff: add test for seekable output.
 

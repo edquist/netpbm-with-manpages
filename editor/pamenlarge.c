@@ -52,7 +52,7 @@ makeOutputRowMap(tuple **     const outTupleRowP,
    Create a tuple *outTupleRowP which is actually a row of pointers into
    inTupleRow[], so as to map input pixels to output pixels by stretching.
 -----------------------------------------------------------------------------*/
-    tuple * const newtuplerow;
+    tuple * newtuplerow;
     int col;
 
     MALLOCARRAY_NOFAIL(newtuplerow, outpamP->width);

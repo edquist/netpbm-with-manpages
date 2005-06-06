@@ -298,7 +298,7 @@ read_basis (const char *filename, wfa_t *wfa)
    {
       unsigned state;
 
-      if (fscanf (input ,"%d", &wfa->basis_states) != 1)
+      if (fscanf (input ,"%u", &wfa->basis_states) != 1)
 	 error ("Format error: ASCII FIASCO initial basis file %s", filename);
 
       /*

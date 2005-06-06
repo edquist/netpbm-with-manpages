@@ -15,15 +15,16 @@
 
   Right now, it simply generates either 
   
-    typedef unsigned int uint32_t;
     typedef int int32_t;
 
   or
 
-    typedef unsigned long uint32_t;
     typedef long int32_t;
 
-  based on which type, unsigned int, or unsigned long, is 32 bits.
+  based on which type, int, or long, is 32 bits.
+
+  We also include the uint32_t and int_fast32_t typedefs.
+
   We also include the multiple inclusion guard ifdef.
 -----------------------------------------------------------------------------*/
 #include <stdio.h>
@@ -47,12 +48,42 @@ createTypedefForUint32_t(void) {
 
 
 static void
+createTypedefForUintFast32_t(void) {
+
+    if (sizeof(unsigned int) == 4)
+        printf("typedef unsigned int uint_fast32_t;\n");
+    else if (sizeof(unsigned long) == 4)
+        printf("typedef unsigned long uint_fast32_t;\n");
+    else {
+        fprintf(stderr, "Cannot find a 32 bit unsigned integer type!\n");
+        exit(1);
+    }
+}
+
+
+
+static void
 createTypedefForInt32_t(void) {
 
     if (sizeof(signed int) == 4)
         printf("typedef signed int int32_t;\n");
     else if (sizeof(signed long) == 4)
         printf("typedef signed long int32_t;\n");
+    else {
+        fprintf(stderr, "Cannot find a 32 bit signed integer type!\n");
+        exit(1);
+    }
+}
+
+
+
+static void
+createTypedefForIntFast32_t(void) {
+
+    if (sizeof(signed int) == 4)
+        printf("typedef signed int int_fast32_t;\n");
+    else if (sizeof(signed long) == 4)
+        printf("typedef signed long int_fast32_t;\n");
     else {
         fprintf(stderr, "Cannot find a 32 bit signed integer type!\n");
         exit(1);
@@ -72,6 +103,8 @@ main(int argc, char **argv) {
 
     createTypedefForUint32_t();
     createTypedefForInt32_t();
+    createTypedefForIntFast32_t();
+    createTypedefForUintFast32_t();
 
     printf("#endif\n");
 

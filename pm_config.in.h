@@ -269,14 +269,14 @@ extern int write();
     If your compiler recognizes any other keyword for this, you can set
     it here.
 */
-#ifndef __GNUC__
-#ifndef __inline__
-#ifdef __sgi
-#define __inline__ __inline
-#else
-#define __inline__
-#endif
-#endif
+#if !defined(__GNUC__)
+  #if (!defined(__inline__))
+    #if (defined(__sgi) || defined(_AIX))
+      #define __inline__ __inline
+    #else   
+      #define __inline__
+    #endif
+  #endif
 #endif
 
 /* CONFIGURE: Some systems seem to need more than standard program linkage

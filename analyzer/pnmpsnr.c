@@ -8,6 +8,7 @@
  *  Copyright (C) 1994-2000 Ullrich Hafner <hafner@bigfoot.de>
  */
 
+#include <string.h>
 #include <stdio.h>
 #include <math.h>
 

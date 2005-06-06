@@ -6,6 +6,7 @@
 
   By Bryan Henderson, San Jose, CA 2002.04.15.
 ******************************************************************************/
+#include <string.h>
 #include <stdio.h>
 
 #include "pam.h"

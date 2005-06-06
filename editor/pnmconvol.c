@@ -1,4 +1,4 @@
-/* pnmconvol.c - general MxN convolution on a portable anymap
+/* pnmconvol.c - general MxN convolution on a PNM image
 **
 ** Version 2.0.1 January 30, 1995
 **

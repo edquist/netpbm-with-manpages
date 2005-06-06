@@ -55,7 +55,7 @@ Software copyrights will soon need family trees... :-)
 
 */
 
-#include "pnm.h"
+#include <string.h>
 #include <math.h>
 /* float.h used to be included only if __osf__ was defined.  On some
    platforms, float.h is also included automatically by math.h.  But at
@@ -65,6 +65,8 @@ Software copyrights will soon need family trees... :-)
 #include <limits.h>
 #include <fcntl.h>
 #include <tiffio.h>
+
+#include "pnm.h"
 
 /* first release after testing */
 /* second release after testing - small mods to netpbm package */

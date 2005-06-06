@@ -12,6 +12,7 @@
   Bryan's work is contributed to the public domain by its author.
 ******************************************************************************/
 
+#include <string.h>
 #include <assert.h>
 
 #include "pnm.h"
@@ -139,14 +140,13 @@ parseCommandLine(int argc, char ** argv,
 
 static xelval *
 createGraymap(unsigned int const ncolors, 
-              unsigned int const minval, 
               xelval       const maxval) {
     int i;
     xelval *map;
 
     MALLOCARRAY_NOFAIL(map, ncolors);
     for (i = 0; i < ncolors; ++i) {
-        map[i] = maxval - (i * (maxval - minval)) / (ncolors - 1);
+        map[i] = maxval - (i * maxval) / (ncolors - 1);
     }
     return map;
 }
@@ -842,8 +842,7 @@ readDecompressedRow(FILE *                   const ifP,
                     unsigned char *          const lastrow,
                     enum palmCompressionType const compressionType,
                     unsigned int             const bytesPerRow,
-                    bool                     const firstRow,
-                    bool                     const verbose) {
+                    bool                     const firstRow) {
 /*----------------------------------------------------------------------------
    Read a row from Palm file 'ifP', in uncompressed form (i.e. decompress if
    necessary).  Assume the row contains 'bytesPerRow' uncompressed bytes,
@@ -981,8 +980,7 @@ writePnm(FILE *            const ofP,
          unsigned int      const nColors,
          int               const format,
          xelval            const maxval,
-         unsigned int **   const seenP,
-         bool              const verbose) {
+         unsigned int **   const seenP) {
 
     int const cols = palmHeader.cols;
     int const rows = palmHeader.rows;
@@ -1023,7 +1021,7 @@ writePnm(FILE *            const ofP,
         readDecompressedRow(ifP, palmrow, lastrow, 
                             palmHeader.compressionType, 
                             palmHeader.bytesPerRow,
-                            row == 0, verbose);
+                            row == 0);
 
         if (palmHeader.directColor) {
             assert(palmHeader.pixelSize == 16);
@@ -1116,12 +1114,11 @@ main(int argc, char **argv) {
         unsigned int * seen;
         xelval * graymap;
 
-        graymap = createGraymap(nColors, 0, maxval);
+        graymap = createGraymap(nColors, maxval);
 
         writePnm(stdout,
                  palmHeader, ifP, colormap, graymap, nColors, format, maxval, 
-                 cmdline.showhist ? &seen : NULL,
-                 cmdline.verbose);
+                 cmdline.showhist ? &seen : NULL);
         
         if (cmdline.showhist)
             showHistogram(seen, colormap, graymap, nColors);

@@ -14,6 +14,7 @@
 */
 
 #include <assert.h>
+#include <string.h>
 
 #include "pam.h"
 #include "shhopt.h"

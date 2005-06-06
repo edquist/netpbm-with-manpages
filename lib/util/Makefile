@@ -13,9 +13,7 @@ CCOPT = $(CFLAGS) $(CFLAGS_SHLIB) $(CADD)
 # snprintf(), e.g. Solaris 2.5.1.  2002.03.29.
 UTILOBJECTS = shhopt.o nstring.o
 
-# We have nothing to contribute to the merge, but must supply at least one
-# merge object file.
-MERGE_OBJECTS = empty.o
+MERGE_OBJECTS =
 
 all: $(UTILOBJECTS)
 

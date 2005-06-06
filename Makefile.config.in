@@ -540,7 +540,7 @@ STATICLIBSUFFIX = a
 
 #SHLIBPREFIXLIST is a blank-delimited list of prefixes that a filename
 #of a shared library may have on this system.  Traditionally, it's
-#just "lib", as in libc or libpbm.  On Windows, though, varying
+#just "lib", as in libc or libnetpbm.  On Windows, though, varying
 #prefixes are used when multiple alternative forms of a library are
 #available.  The first prefix in this list is what we use to name the
 #Netpbm shared libraries.

@@ -14,6 +14,8 @@
  *  $State: Exp $
  */
 
+#include <string.h>
+
 #include "config.h"
 
 #include "types.h"

@@ -11,7 +11,7 @@ include $(BUILDDIR)/Makefile.config
 
 LIB_OBJECTS = jp2_cod.o jp2_dec.o jp2_enc.o
 
-MERGE_OBJECTS = empty.o
+MERGE_OBJECTS =
 
 all: partlist $(LIB_OBJECTS)
 

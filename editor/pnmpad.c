@@ -10,7 +10,9 @@
  *      alignment.  MVB.
  */
 
+#include <string.h>
 #include <stdio.h>
+
 #include "pnm.h"
 #include "shhopt.h"
 #include "mallocvar.h"

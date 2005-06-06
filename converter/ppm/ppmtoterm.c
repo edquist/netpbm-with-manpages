@@ -19,6 +19,8 @@
 **
 */
 
+#include <string.h>
+
 #include "ppm.h"
 #include "shhopt.h"
 

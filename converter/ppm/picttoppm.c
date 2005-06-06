@@ -3197,7 +3197,7 @@ interpret_pict(void) {
             if (verbose)
                 pm_message("reserved 0x%x", opcode);
         }
-        else if (opcode >= 8100 && opcode <= 0xffff) {
+        else if (opcode >= 8100) {
             stage = "skipping reserved";
             if (verbose)
                 pm_message("%s 0x%x", stage, opcode);

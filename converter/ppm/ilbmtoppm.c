@@ -166,21 +166,21 @@ readerr(f, iffid)
 
 
 static void
-read_bytes(ifp, bytes, buffer, iffid, counter)
-    FILE *ifp;
-    int bytes;
-    unsigned char *buffer;
-    IFF_ID iffid;
-    long *counter;
-{
-    if( counter ) {
-        if( *counter < bytes )
+read_bytes(FILE *          const ifP,
+           int             const bytes,
+           unsigned char * const buffer,
+           IFF_ID          const iffid,
+           unsigned long * const counterP) {
+
+    if (counterP) {
+        if (*counterP < bytes)
             pm_error("insufficient data in %s chunk", ID2string(iffid));
-        *counter -= bytes;
+        *counterP -= bytes;
     }
-    if( fread(buffer, 1, bytes, ifp) != bytes )
-        readerr(ifp, iffid);
+    if (fread(buffer, 1, bytes, ifP) != bytes)
+        readerr(ifP, iffid);
 }
+
 
 
 static unsigned char
@@ -204,39 +204,39 @@ get_byte(ifp, iffid, counter)
 }
 
 static long
-get_big_long(ifp, iffid, counter)
-    FILE *ifp;
-    IFF_ID iffid;
-    long *counter;
-{
-    long l;
+get_big_long(FILE *          const ifP,
+             IFF_ID          const iffid,
+             unsigned long * const counterP) {
 
-    if( counter ) {
-        if( *counter < 4 )
+    long l;
+    
+    if (counterP) {
+        if (*counterP < 4)
             pm_error("insufficient data in %s chunk", ID2string(iffid));
-        *counter -= 4;
+        *counterP -= 4;
     }
-    if( pm_readbiglong(ifp, &l) == -1 )
-        readerr(ifp, iffid);
+    if (pm_readbiglong(ifP, &l) == -1)
+        readerr(ifP, iffid);
 
     return l;
 }
 
+
+
 static short
-get_big_short(ifp, iffid, counter)
-    FILE *ifp;
-    IFF_ID iffid;
-    long *counter;
-{
+get_big_short(FILE *          const ifP,
+              IFF_ID          const iffid,
+              unsigned long * const counterP) {
+
     short s;
 
-    if( counter ) {
-        if( *counter < 2 )
+    if (counterP) {
+        if (*counterP < 2)
             pm_error("insufficient data in %s chunk", ID2string(iffid));
-        *counter -= 2;
+        *counterP -= 2;
     }
-    if( pm_readbigshort(ifp, &s) == -1 )
-        readerr(ifp, iffid);
+    if (pm_readbigshort(ifP, &s) == -1)
+        readerr(ifP, iffid);
 
     return s;
 }
@@ -248,48 +248,56 @@ get_big_short(ifp, iffid, counter)
  ****************************************************************************/
 
 static void
-chunk_end(ifp, iffid, chunksize)
-    FILE *ifp;
-    IFF_ID iffid;
-    long chunksize;
-{
-    if( chunksize ) {
+chunk_end(FILE *        const ifP,
+          IFF_ID        const iffid,
+          unsigned long const chunksize) {
+
+    if (chunksize > 0) {
+        unsigned long remainingChunksize;
         pm_message("warning - %ld extraneous byte%s in %s chunk",
                     chunksize, (chunksize == 1 ? "" : "s"), ID2string(iffid));
-        while( chunksize )
-            (void) get_byte(ifp, iffid, &chunksize);
+        remainingChunksize = chunksize;  /* initial value */
+        while (remainingChunksize > 0)
+            get_byte(ifP, iffid, &remainingChunksize);
     }
 }
 
 
+
 static void
-skip_chunk(ifp, iffid, chunksize)
-    FILE *ifp;
-    IFF_ID iffid;
-    long chunksize;
-{
-    while( chunksize )
-        (void) get_byte(ifp, iffid, &chunksize);
+skip_chunk(FILE *        const ifP,
+           IFF_ID        const iffid,
+           unsigned long const chunksize) {
+    unsigned long remainingChunksize;
+
+    remainingChunksize = chunksize;  /* initial value */
+
+    while (remainingChunksize > 0)
+        get_byte(ifP, iffid, &remainingChunksize);
 }
 
 
+
 static void
-display_chunk(ifp, iffid, chunksize)
-    FILE *ifp;
-    IFF_ID iffid;
-    long chunksize;
-{
+display_chunk(FILE *        const ifP,
+              IFF_ID        const iffid,
+              unsigned long const chunksize) {
+
     int byte;
+    unsigned long remainingChunksize;
 
     pm_message("contents of %s chunk:", ID2string(iffid));
 
-    while( chunksize ) {
-        byte = get_byte(ifp, iffid, &chunksize);
-        if( fputc(byte, stderr) == EOF )
+    remainingChunksize = chunksize;  /* initial value */
+    byte = '\0';
+
+    while (remainingChunksize > 0) {
+        byte = get_byte(ifP, iffid, &remainingChunksize);
+        if (fputc(byte, stderr) == EOF)
             pm_error("write error");
     }
-    if( byte != '\n' )
-        if( fputc('\n', stderr) == EOF )
+    if (byte != '\n')
+        if (fputc('\n', stderr) == EOF)
             pm_error("write error");
 }
 
@@ -380,15 +388,16 @@ read_cmyk(ifp, iffid, chunksize, cmap)
 
 
 static ColorMap *
-read_clut(ifp, iffid, chunksize, cmap)
-    FILE *ifp;
-    IFF_ID iffid;
-    long chunksize;
-    ColorMap *cmap;
-{
+read_clut(FILE *        const ifp,
+          IFF_ID        const iffid,
+          unsigned long const chunksize,
+          ColorMap *    const cmapArg) {
+
     long type;
     unsigned char *lut;
     int i;
+    ColorMap * cmap;
+    unsigned long remainingChunksize;
 
     if( chunksize != CLUTSize ) {
         pm_message("invalid size for %s chunk - skipping it", 
@@ -396,16 +405,18 @@ read_clut(ifp, iffid, chunksize, cmap)
         skip_chunk(ifp, iffid, chunksize);
         return cmap;
     }
-
-    if( !cmap )
+    
+    if (cmapArg)
+        cmap = cmapArg;
+    else
         cmap = alloc_cmap();
-
-    type = get_big_long(ifp, iffid, &chunksize);
-    (void) get_big_long(ifp, iffid, &chunksize);    /* skip reserved field */
+        
+    type = get_big_long(ifp, iffid, &remainingChunksize);
+    get_big_long(ifp, iffid, &remainingChunksize);    /* skip reserved field */
 
     MALLOCARRAY_NOFAIL(lut, 256);
     for( i = 0; i < 256; i++ )
-        lut[i] = get_byte(ifp, iffid, &chunksize);
+        lut[i] = get_byte(ifp, iffid, &remainingChunksize);
 
     switch( type ) {
         case CLUT_MONO:
@@ -428,50 +439,54 @@ read_clut(ifp, iffid, chunksize, cmap)
 }
 
 
+
 static BitMapHeader *
-read_bmhd(ifp, iffid, chunksize)
-    FILE *ifp;
-    IFF_ID iffid;
-    long chunksize;
-{
-    BitMapHeader *bmhd;
+read_bmhd(FILE *        const ifP,
+          IFF_ID        const iffid,
+          unsigned long const chunksize) {
+
+    BitMapHeader * bmhdP;
 
     if( chunksize != BitMapHeaderSize ) {
         pm_message("invalid size for %s chunk - skipping it", 
                    ID2string(iffid));
-        skip_chunk(ifp, iffid, chunksize);
-        return NULL;
-    }
+        skip_chunk(ifP, iffid, chunksize);
+        bmhdP = NULL;
+    } else {
+        unsigned long remainingChunksize;
 
-    MALLOCVAR_NOFAIL(bmhd);
+        MALLOCVAR_NOFAIL(bmhdP);
 
-    bmhd->w = get_big_short(ifp, iffid, &chunksize);        /* cols */
-    bmhd->h = get_big_short(ifp, iffid, &chunksize);        /* rows */
-    bmhd->x = get_big_short(ifp, iffid, &chunksize);        /* ignored */
-    bmhd->y = get_big_short(ifp, iffid, &chunksize);        /* ignored */
-    bmhd->nPlanes = get_byte(ifp, iffid, &chunksize);
-    bmhd->masking = get_byte(ifp, iffid, &chunksize);
-    bmhd->compression = get_byte(ifp, iffid, &chunksize);
-    bmhd->flags = get_byte(ifp, iffid, &chunksize);
-    bmhd->transparentColor = get_big_short(ifp, iffid, &chunksize);
-    bmhd->xAspect = get_byte(ifp, iffid, &chunksize);
-    bmhd->yAspect = get_byte(ifp, iffid, &chunksize);
-    bmhd->pageWidth  = get_big_short(ifp, iffid, &chunksize);   /* ignored */
-    bmhd->pageHeight = get_big_short(ifp, iffid, &chunksize);   /* ignored */
+        remainingChunksize = chunksize;  /* initial value */
+        
+        bmhdP->w = get_big_short(ifP, iffid, &remainingChunksize);
+        bmhdP->h = get_big_short(ifP, iffid, &remainingChunksize);
+        bmhdP->x = get_big_short(ifP, iffid, &remainingChunksize);
+        bmhdP->y = get_big_short(ifP, iffid, &remainingChunksize);
+        bmhdP->nPlanes = get_byte(ifP, iffid, &remainingChunksize);
+        bmhdP->masking = get_byte(ifP, iffid, &remainingChunksize);
+        bmhdP->compression = get_byte(ifP, iffid, &remainingChunksize);
+        bmhdP->flags = get_byte(ifP, iffid, &remainingChunksize);
+        bmhdP->transparentColor =
+            get_big_short(ifP, iffid, &remainingChunksize);
+        bmhdP->xAspect = get_byte(ifP, iffid, &remainingChunksize);
+        bmhdP->yAspect = get_byte(ifP, iffid, &remainingChunksize);
+        bmhdP->pageWidth  = get_big_short(ifP, iffid, &remainingChunksize);
+        bmhdP->pageHeight = get_big_short(ifP, iffid, &remainingChunksize);
 
+        if( verbose ) {
+            if( typeid == ID_ILBM )
+                pm_message("dimensions: %dx%d, %d planes", 
+                           bmhdP->w, bmhdP->h, bmhdP->nPlanes);
+            else
+                pm_message("dimensions: %dx%d", bmhdP->w, bmhdP->h);
 
-    if( verbose ) {
-        if( typeid == ID_ILBM )
-            pm_message("dimensions: %dx%d, %d planes", 
-                       bmhd->w, bmhd->h, bmhd->nPlanes);
-        else
-            pm_message("dimensions: %dx%d", bmhd->w, bmhd->h);
+            if( typeid == ID_ILBM || typeid == ID_PBM ) {
+                pm_message("compression: %s",
+                           bmhdP->compression <= cmpMAXKNOWN ?
+                           cmpNAME[bmhdP->compression] : "unknown");
 
-        if( typeid == ID_ILBM || typeid == ID_PBM ) {
-            pm_message("compression: %s", bmhd->compression <= cmpMAXKNOWN ?
-                        cmpNAME[bmhd->compression] : "unknown");
-
-            switch( bmhd->masking ) {
+                switch( bmhdP->masking ) {
                 case mskNone:
                     break;
                 case mskHasMask:
@@ -479,39 +494,40 @@ read_bmhd(ifp, iffid, chunksize)
                     if( !maskfile )
                         pm_message("use '-maskfile <filename>' "
                                    "to generate a PBM mask file from %s", 
-                                   mskNAME[bmhd->masking]);
+                                   mskNAME[bmhdP->masking]);
                     break;
                 case mskLasso:
                     pm_message("warning - masking type '%s' not supported", 
-                               mskNAME[bmhd->masking]);
+                               mskNAME[bmhdP->masking]);
                     break;
                 default:
-                    pm_error("unknown masking type %d", bmhd->masking);
+                    pm_error("unknown masking type %d", bmhdP->masking);
+                }
             }
+            else    /* RGBN/RGB8 */
+                if( !maskfile )
+                    pm_message("use '-maskfile <filename>' "
+                               "to generate a PBM mask file "
+                               "from genlock bits");
         }
-        else    /* RGBN/RGB8 */
-        if( !maskfile )
-            pm_message("use '-maskfile <filename>' "
-                       "to generate a PBM mask file from genlock bits");
-    }
 
-    /* fix aspect ratio */
-    if( bmhd->xAspect == 0 || bmhd->yAspect == 0 ) {
-        pm_message("warning - illegal aspect ratio %d:%d, using 1:1", 
-                   bmhd->xAspect, bmhd->yAspect);
-        bmhd->xAspect = bmhd->yAspect = 1;
-    }
+        /* fix aspect ratio */
+        if( bmhdP->xAspect == 0 || bmhdP->yAspect == 0 ) {
+            pm_message("warning - illegal aspect ratio %d:%d, using 1:1", 
+                       bmhdP->xAspect, bmhdP->yAspect);
+            bmhdP->xAspect = bmhdP->yAspect = 1;
+        }
 
-    if( bmhd->xAspect != bmhd->yAspect ) {
-        pm_message("warning - non-square pixels; "
-                   "to fix do a 'pnmscale -%cscale %g'",
-            bmhd->xAspect > bmhd->yAspect ? 'x' : 'y',
-            bmhd->xAspect > bmhd->yAspect ? 
-                   (float)(bmhd->xAspect)/bmhd->yAspect : 
-                   (float)(bmhd->yAspect)/bmhd->xAspect);
+        if( bmhdP->xAspect != bmhdP->yAspect ) {
+            pm_message("warning - non-square pixels; "
+                       "to fix do a 'pnmscale -%cscale %g'",
+                       bmhdP->xAspect > bmhdP->yAspect ? 'x' : 'y',
+                       bmhdP->xAspect > bmhdP->yAspect ? 
+                       (float)(bmhdP->xAspect)/bmhdP->yAspect : 
+                       (float)(bmhdP->yAspect)/bmhdP->xAspect);
+        }
     }
-
-    return bmhd;
+    return bmhdP;
 }
 
 
@@ -521,43 +537,47 @@ read_bmhd(ifp, iffid, chunksize)
 
 
 static void
-read_ilbm_plane(ifp, chunksizeP, bytes, compression)
-    FILE *ifp;
-    long *chunksizeP;
-    int bytes, compression;
-{
+read_ilbm_plane(FILE *          const ifP,
+                unsigned long * const remainingChunksizeP,
+                int             const bytes,
+                int             const compression) {
+
     unsigned char *ubp;
     int j, byte;
+    int bytesRemaining;
+
+    bytesRemaining = bytes;  /* initial value */
 
     switch(compression) {
         case cmpNone:
-            read_bytes(ifp, bytes, ilbmrow, ID_BODY, chunksizeP);
+            read_bytes(ifP, bytesRemaining, ilbmrow,
+                       ID_BODY, remainingChunksizeP);
             break;
         case cmpByteRun1:
             ubp = ilbmrow;
             do {
-                byte = (int)get_byte(ifp, ID_BODY, chunksizeP);
+                byte = (int)get_byte(ifP, ID_BODY, remainingChunksizeP);
                 if( byte <= 127 ) {
                     j = byte;
-                    bytes -= (j+1);
-                    if( bytes < 0 )
+                    bytesRemaining -= (j+1);
+                    if( bytesRemaining < 0 )
                         pm_error("error doing ByteRun1 decompression");
                     for( ; j >= 0; j-- )
-                        *ubp++ = get_byte(ifp, ID_BODY, chunksizeP);
+                        *ubp++ = get_byte(ifP, ID_BODY, remainingChunksizeP);
                 }
                 else
                 if ( byte != 128 ) {
                     j = 256 - byte;
-                    bytes -= (j+1);
-                    if( bytes < 0 )
+                    bytesRemaining -= (j+1);
+                    if( bytesRemaining < 0 )
                         pm_error("error doing ByteRun1 decompression");
-                    byte = (int)get_byte(ifp, ID_BODY, chunksizeP);
+                    byte = (int)get_byte(ifP, ID_BODY, remainingChunksizeP);
                     for( ; j >= 0; j-- )
                         *ubp++ = (unsigned char)byte;
                 }
                 /* 128 is a NOP */
             }
-            while( bytes > 0 );
+            while( bytesRemaining > 0 );
             break;
         default:
             pm_error("unknown compression type %d", compression);
@@ -568,24 +588,23 @@ read_ilbm_plane(ifp, chunksizeP, bytes, compression)
 static const unsigned char bit_mask[] = {1, 2, 4, 8, 16, 32, 64, 128};
 
 static void
-decode_row(ifp, chunksizeP, chunkyrow, nPlanes, bmhd)
-    FILE *ifp;
-    long *chunksizeP;
-    rawtype *chunkyrow;
-    int nPlanes;
-    BitMapHeader *bmhd;
-{
+decode_row(FILE *          const ifP,
+           unsigned long * const remainingChunksizeP,
+           rawtype *       const chunkyrow,
+           int             const nPlanes,
+           BitMapHeader *  const bmhdP) {
+
     int plane, col, cols, cbit, bytes;
     unsigned char *ilp;
     rawtype *chp;
 
-    cols = bmhd->w;
+    cols = bmhdP->w;
     bytes = RowBytes(cols);
     for( plane = 0; plane < nPlanes; plane++ ) {
         int mask;
 
         mask = 1 << plane;
-        read_ilbm_plane(ifp, chunksizeP, bytes, bmhd->compression);
+        read_ilbm_plane(ifP, remainingChunksizeP, bytes, bmhdP->compression);
 
         ilp = ilbmrow;
         chp = chunkyrow;
@@ -606,60 +625,59 @@ decode_row(ifp, chunksizeP, chunkyrow, nPlanes, bmhd)
 
 
 static void
-decode_mask(ifp, chunksizeP, chunkyrow, bmhd)
-    FILE *ifp;
-    long *chunksizeP;
-    rawtype *chunkyrow;
-    BitMapHeader *bmhd;
-{
+decode_mask(FILE *          const ifP,
+            unsigned long * const remainingChunksizeP,
+            rawtype *       const chunkyrow,
+            BitMapHeader *  const bmhdP) {
+
     int col, cols, cbit;
     unsigned char *ilp;
 
-    cols = bmhd->w;
-    switch( bmhd->masking ) {
-        case mskNone:
-            break;
-        case mskHasMask:        /* mask plane */
-            read_ilbm_plane(ifp, chunksizeP, RowBytes(cols), 
-                            bmhd->compression);
-            if( maskfile ) {
-                ilp = ilbmrow;
-                cbit = 7;
-                for( col = 0; col < cols; col++, cbit-- ) {
-                    if( cbit < 0 ) {
-                        cbit = 7;
-                        ilp++;
-                    }
-                    if( *ilp & bit_mask[cbit] )
-                        maskrow[col] = PBM_BLACK;
-                    else
-                        maskrow[col] = PBM_WHITE;
+    cols = bmhdP->w;
+    switch( bmhdP->masking ) {
+    case mskNone:
+        break;
+    case mskHasMask:        /* mask plane */
+        read_ilbm_plane(ifP, remainingChunksizeP, RowBytes(cols), 
+                        bmhdP->compression);
+        if( maskfile ) {
+            ilp = ilbmrow;
+            cbit = 7;
+            for( col = 0; col < cols; col++, cbit-- ) {
+                if( cbit < 0 ) {
+                    cbit = 7;
+                    ilp++;
                 }
-                pbm_writepbmrow(maskfile, maskrow, cols, 0);
-                wrotemask = 1;
+                if( *ilp & bit_mask[cbit] )
+                    maskrow[col] = PBM_BLACK;
+                else
+                    maskrow[col] = PBM_WHITE;
             }
-            break;
-        case mskHasTransparentColor:
-            if( !chunkyrow )
-                pm_error("decode_mask(): chunkyrow == NULL - can't happen");
-
-            if( maskfile ) {
-                for( col = 0; col < cols; col++ ) {
-                    if( chunkyrow[col] == bmhd->transparentColor )
-                        maskrow[col] = PBM_WHITE;
-                    else
-                        maskrow[col] = PBM_BLACK;
-                }
-                pbm_writepbmrow(maskfile, maskrow, cols, 0);
-                wrotemask = 1;
+            pbm_writepbmrow(maskfile, maskrow, cols, 0);
+            wrotemask = 1;
+        }
+        break;
+    case mskHasTransparentColor:
+        if( !chunkyrow )
+            pm_error("decode_mask(): chunkyrow == NULL - can't happen");
+        
+        if( maskfile ) {
+            for( col = 0; col < cols; col++ ) {
+                if( chunkyrow[col] == bmhdP->transparentColor )
+                    maskrow[col] = PBM_WHITE;
+                else
+                    maskrow[col] = PBM_BLACK;
             }
-            break;
-        case mskLasso:
-            /* not supported yet */
-            break;
-        default:
-            pm_error("decode_mask(): unknown masking type %d - can't happen", 
-                     bmhd->masking);
+            pbm_writepbmrow(maskfile, maskrow, cols, 0);
+                wrotemask = 1;
+        }
+        break;
+    case mskLasso:
+        /* not supported yet */
+        break;
+    default:
+        pm_error("decode_mask(): unknown masking type %d - can't happen", 
+                 bmhdP->masking);
     }
 }
 
@@ -935,6 +953,7 @@ lut_maxval(ColorMap * const cmap,
 }
 
 
+
 static void
 get_color(cmap, idx, red, green, blue)
     ColorMap *cmap;
@@ -999,6 +1018,8 @@ ham_to_ppm(FILE *         const ifp,
         std_to_ppm(ifp, chunksize, bmhd, cmap, assumed_viewportmodes);
         return;
     } else {
+        unsigned long remainingChunksize;
+
         pm_message("input is a %sHAM%d file", 
                    HAS_MULTIPALETTE(cmap) ? "multipalette " : "", 
                    bmhd->nPlanes);
@@ -1031,14 +1052,17 @@ ham_to_ppm(FILE *         const ifp,
         rawrow = alloc_rawrow(cols);
 
         ppm_writeppminit(stdout, cols, rows, MAXCOLVAL, 0);
-        for( row = 0; row < rows; row++ ) {
+
+        remainingChunksize = chunksize;  /* initial value */
+
+        for (row = 0; row < rows; ++row) {
             pixval r, g, b;
 
             if( HAS_MULTIPALETTE(cmap) )
                 multi_update(cmap, row);
 
-            decode_row(ifp, &chunksize, rawrow, bmhd->nPlanes, bmhd);
-            decode_mask(ifp, &chunksize, rawrow, bmhd);
+            decode_row(ifp, &remainingChunksize, rawrow, bmhd->nPlanes, bmhd);
+            decode_mask(ifp, &remainingChunksize, rawrow, bmhd);
 
             r = g = b = 0;
             for( col = 0; col < cols; col++ ) {
@@ -1072,107 +1096,113 @@ ham_to_ppm(FILE *         const ifp,
             }
             ppm_writeppmrow(stdout, pixelrow, cols, MAXCOLVAL, 0);
         }
-        chunk_end(ifp, ID_BODY, chunksize);
+        chunk_end(ifp, ID_BODY, remainingChunksize);
     }
 }
 
 
+
 static void
-std_to_ppm(FILE *         const ifp, 
+std_to_ppm(FILE *         const ifP, 
            long           const chunksize, 
            BitMapHeader * const bmhd, 
            ColorMap *     const cmap, 
            long           const viewportmodes) {
 
-    rawtype *rawrow;
-    int row, rows, col, cols;
-    pixval maxval;
+    if (viewportmodes & vmHAM) {
+        ham_to_ppm(ifP, chunksize, bmhd, cmap, viewportmodes);
+    } else {
+        unsigned int const cols = bmhd->w;
+        unsigned int const rows = bmhd->h;
 
-    if( viewportmodes & vmHAM ) {
-        ham_to_ppm(ifp, chunksize, bmhd, cmap, viewportmodes);
-        return;
-    }
+        rawtype *rawrow;
+        unsigned int row, col;
+        pixval maxval;
+        unsigned long remainingChunksize;
 
-    cols = bmhd->w;
-    rows = bmhd->h;
+        pm_message("input is a %d-plane %s%sILBM", bmhd->nPlanes,
+                   HAS_MULTIPALETTE(cmap) ? "multipalette " : "",
+                   viewportmodes & vmEXTRA_HALFBRITE ? "EHB " : ""
+            );
 
-    pm_message("input is a %d-plane %s%sILBM", bmhd->nPlanes,
-                HAS_MULTIPALETTE(cmap) ? "multipalette " : "",
-                viewportmodes & vmEXTRA_HALFBRITE ? "EHB " : ""
-              );
+        if( bmhd->nPlanes > MAXPLANES )
+            pm_error("too many planes (max %d)", MAXPLANES);
 
-    if( bmhd->nPlanes > MAXPLANES )
-        pm_error("too many planes (max %d)", MAXPLANES);
+        if( HAS_COLORMAP(cmap) ) {
+            if( viewportmodes & vmEXTRA_HALFBRITE )
+                ehbcmap(cmap);  /* Modifies *cmap */
+            maxval = MAXCOLVAL;
+        }
+        else {
+            pm_message("no colormap - interpreting values as grayscale");
+            maxval = lut_maxval(cmap, pm_bitstomaxval(bmhd->nPlanes));
+            if( maxval > PPM_OVERALLMAXVAL )
+                pm_error("nPlanes is too large");
+        }
 
-    if( HAS_COLORMAP(cmap) ) {
-        if( viewportmodes & vmEXTRA_HALFBRITE )
-            ehbcmap(cmap);  /* Modifies *cmap */
-        maxval = MAXCOLVAL;
-    }
-    else {
-        pm_message("no colormap - interpreting values as grayscale");
-        maxval = lut_maxval(cmap, pm_bitstomaxval(bmhd->nPlanes));
-        if( maxval > PPM_OVERALLMAXVAL )
-            pm_error("nPlanes is too large");
-    }
+        if( transpName ) {
+            MALLOCVAR_NOFAIL(transpColor);
+            *transpColor = ppm_parsecolor(transpName, maxval);
+        }
 
-    if( transpName ) {
-        MALLOCVAR_NOFAIL(transpColor);
-        *transpColor = ppm_parsecolor(transpName, maxval);
-    }
-
-    rawrow = alloc_rawrow(cols);
-
-    if( HAS_MULTIPALETTE(cmap) )
-        multi_init(cmap, viewportmodes);
-
-    ppm_writeppminit( stdout, cols, rows, maxval, 0 );
-    for( row = 0; row < rows; row++ ) {
+        rawrow = alloc_rawrow(cols);
 
         if( HAS_MULTIPALETTE(cmap) )
-            multi_update(cmap, row);
+            multi_init(cmap, viewportmodes);
 
-        decode_row(ifp, &chunksize, rawrow, bmhd->nPlanes, bmhd);
-        decode_mask(ifp, &chunksize, rawrow, bmhd);
+        ppm_writeppminit( stdout, cols, rows, maxval, 0 );
 
-        for( col = 0; col < cols; col++ ) {
-            pixval r, g, b;
-            if( transpColor && maskrow && maskrow[col] == PBM_WHITE )
-                pixelrow[col] = *transpColor;
-            else {
-                get_color(cmap, rawrow[col], &r, &g, &b);
-                PPM_ASSIGN(pixelrow[col], r, g, b);
+        remainingChunksize = chunksize;  /* initial value */
+    
+        for (row = 0; row < rows; ++row) {
+
+            if( HAS_MULTIPALETTE(cmap) )
+                multi_update(cmap, row);
+
+            decode_row(ifP, &remainingChunksize, rawrow, bmhd->nPlanes, bmhd);
+            decode_mask(ifP, &remainingChunksize, rawrow, bmhd);
+
+            for( col = 0; col < cols; col++ ) {
+                pixval r, g, b;
+                if( transpColor && maskrow && maskrow[col] == PBM_WHITE )
+                    pixelrow[col] = *transpColor;
+                else {
+                    get_color(cmap, rawrow[col], &r, &g, &b);
+                    PPM_ASSIGN(pixelrow[col], r, g, b);
+                }
             }
+            ppm_writeppmrow(stdout, pixelrow, cols, maxval, 0);
         }
-        ppm_writeppmrow(stdout, pixelrow, cols, maxval, 0);
+        chunk_end(ifP, ID_BODY, remainingChunksize);
     }
-    chunk_end(ifp, ID_BODY, chunksize);
 }
 
 
+
 static void
-deep_to_ppm(FILE *         const ifp, 
+deep_to_ppm(FILE *         const ifP, 
             long           const chunksize, 
-            BitMapHeader * const bmhd, 
+            BitMapHeader * const bmhdP, 
             ColorMap *     const cmap) {
 
-    int cols, rows, col, row;
+    unsigned int const cols = bmhdP->w;
+    unsigned int const rows = bmhdP->h;
+    unsigned int const planespercolor = bmhdP->nPlanes / 3;
+
+    unsigned int col, row;
     rawtype *Rrow, *Grow, *Brow;
-    int planespercolor = bmhd->nPlanes / 3;
     pixval maxval;
+    unsigned long remainingChunksize;
 
-    cols = bmhd->w;
-    rows = bmhd->h;
-
-    pm_message("input is a deep (%d-bit) ILBM", bmhd->nPlanes);
+    pm_message("input is a deep (%d-bit) ILBM", bmhdP->nPlanes);
     if( planespercolor > MAXPLANES )
         pm_error("too many planes (max %d)", MAXPLANES * 3);
 
-    if( bmhd->masking == mskHasTransparentColor || 
-        bmhd->masking == mskLasso ) {
+    if( bmhdP->masking == mskHasTransparentColor || 
+        bmhdP->masking == mskLasso ) {
         pm_message("masking type '%s' in a deep ILBM?? - ignoring it", 
-                   mskNAME[bmhd->masking]);
-        bmhd->masking = mskNone;
+                   mskNAME[bmhdP->masking]);
+        bmhdP->masking = mskNone;
     }
 
     maxval = lut_maxval(cmap, pm_bitstomaxval(planespercolor));
@@ -1189,11 +1219,14 @@ deep_to_ppm(FILE *         const ifp,
     Brow = alloc_rawrow(cols);
 
     ppm_writeppminit(stdout, cols, rows, maxval, 0);
+
+    remainingChunksize = chunksize;  /* initial value */
+
     for( row = 0; row < rows; row++ ) {
-        decode_row(ifp, &chunksize, Rrow, planespercolor, bmhd);
-        decode_row(ifp, &chunksize, Grow, planespercolor, bmhd);
-        decode_row(ifp, &chunksize, Brow, planespercolor, bmhd);
-        decode_mask(ifp, &chunksize, NULL, bmhd);
+        decode_row(ifP, &remainingChunksize, Rrow, planespercolor, bmhdP);
+        decode_row(ifP, &remainingChunksize, Grow, planespercolor, bmhdP);
+        decode_row(ifP, &remainingChunksize, Brow, planespercolor, bmhdP);
+        decode_mask(ifP, &remainingChunksize, NULL, bmhdP);
 
         for( col = 0; col < cols; col++ ) {
             if( transpColor && maskrow && maskrow[col] == PBM_WHITE )
@@ -1205,27 +1238,29 @@ deep_to_ppm(FILE *         const ifp,
         }
         ppm_writeppmrow(stdout, pixelrow, cols, maxval, 0);
     }
-    chunk_end(ifp, ID_BODY, chunksize);
+    chunk_end(ifP, ID_BODY, remainingChunksize);
 }
 
 
+
 static void
-dcol_to_ppm(ifp, chunksize, bmhd, cmap, dcol)
-    FILE *ifp;
-    long chunksize;
-    BitMapHeader *bmhd;
-    ColorMap *cmap;     /* for CLUTs */
-    DirectColor *dcol;
-{
-    int cols, rows, col, row, redplanes, greenplanes, blueplanes, i;
+dcol_to_ppm(FILE *         const ifP,
+            long           const chunksize,
+            BitMapHeader * const bmhdP,
+            ColorMap *     const cmap,
+            DirectColor *  const dcol) {
+
+    unsigned int const cols = bmhdP->w;
+    unsigned int const rows = bmhdP->h;
+    unsigned int const redplanes   = dcol->r;
+    unsigned int const greenplanes = dcol->g;
+    unsigned int const blueplanes  = dcol->b;
+    
+    int col, row, i;
     rawtype *Rrow, *Grow, *Brow;
     pixval maxval, redmaxval, greenmaxval, bluemaxval;
     pixval *redtable, *greentable, *bluetable;
-
-    cols = bmhd->w;
-    rows = bmhd->h;
-
-    redplanes = dcol->r; greenplanes = dcol->g; blueplanes = dcol->b;
+    unsigned long remainingChunksize;
 
     pm_message("input is a %d:%d:%d direct color ILBM",
                 redplanes, greenplanes, blueplanes);
@@ -1235,15 +1270,15 @@ dcol_to_ppm(ifp, chunksize, bmhd, cmap, dcol)
         greenplanes > MAXPLANES )
         pm_error("too many planes (max %d per color component)", MAXPLANES);
 
-    if( bmhd->nPlanes != (redplanes + greenplanes + blueplanes) )
+    if( bmhdP->nPlanes != (redplanes + greenplanes + blueplanes) )
         pm_error("%s/%s plane number mismatch", 
                  ID2string(ID_BMHD), ID2string(ID_DCOL));
 
-    if( bmhd->masking == mskHasTransparentColor || 
-        bmhd->masking == mskLasso ) {
+    if( bmhdP->masking == mskHasTransparentColor || 
+        bmhdP->masking == mskLasso ) {
         pm_message("masking type '%s' in a direct color ILBM?? - ignoring it",
-                   mskNAME[bmhd->masking]);
-        bmhd->masking = mskNone;
+                   mskNAME[bmhdP->masking]);
+        bmhdP->masking = mskNone;
     }
 
     if( HAS_COLORLUT(cmap) ) {      /* TODO */
@@ -1283,11 +1318,14 @@ dcol_to_ppm(ifp, chunksize, bmhd, cmap, dcol)
     Brow = alloc_rawrow(cols);
 
     ppm_writeppminit(stdout, cols, rows, maxval, 0);
+
+    remainingChunksize = chunksize;  /* initial value */
+
     for( row = 0; row < rows; row++ ) {
-        decode_row(ifp, &chunksize, Rrow, redplanes, bmhd);
-        decode_row(ifp, &chunksize, Grow, greenplanes, bmhd);
-        decode_row(ifp, &chunksize, Brow, blueplanes, bmhd);
-        decode_mask(ifp, &chunksize, NULL, bmhd);
+        decode_row(ifP, &remainingChunksize, Rrow, redplanes, bmhdP);
+        decode_row(ifP, &remainingChunksize, Grow, greenplanes, bmhdP);
+        decode_row(ifP, &remainingChunksize, Brow, blueplanes, bmhdP);
+        decode_mask(ifP, &remainingChunksize, NULL, bmhdP);
 
         for( col = 0; col < cols; col++ ) {
             if( transpColor && maskrow && maskrow[col] == PBM_WHITE )
@@ -1299,8 +1337,9 @@ dcol_to_ppm(ifp, chunksize, bmhd, cmap, dcol)
         }
         ppm_writeppmrow(stdout, pixelrow, cols, maxval, 0);
     }
-    chunk_end(ifp, ID_BODY, chunksize);
+    chunk_end(ifP, ID_BODY, remainingChunksize);
 }
+
 
 
 static void
@@ -1317,35 +1356,36 @@ cmap_to_ppm(cmap)
 }
 
 
-static void
-ipbm_to_ppm(ifp, chunksize, bmhd, cmap, viewportmodes)
-    FILE *ifp;
-    long chunksize;
-    BitMapHeader *bmhd;
-    ColorMap *cmap;
-    long viewportmodes;
-{
-    int col, cols, row, rows;
-    pixval maxval;
 
-    cols = bmhd->w;
-    rows = bmhd->h;
+static void
+ipbm_to_ppm(FILE *         const ifP,
+            long           const chunksize,
+            BitMapHeader * const bmhdP,
+            ColorMap *     const cmap,
+            long           const viewportmodes) {
+
+    unsigned int const cols = bmhdP->w;
+    unsigned int const rows = bmhdP->h;
+
+    int col, row;
+    pixval maxval;
+    unsigned long remainingChunksize;
 
     pm_message("input is a %sPBM ", 
                HAS_MULTIPALETTE(cmap) ? "multipalette " : "");
 
-    if( bmhd->nPlanes != 8 )
+    if( bmhdP->nPlanes != 8 )
         pm_error("invalid number of planes for IFF-PBM: %d (must be 8)", 
-                 bmhd->nPlanes);
+                 bmhdP->nPlanes);
 
-    if( bmhd->masking == mskHasMask )
+    if( bmhdP->masking == mskHasMask )
         pm_error("maskplane not supported in IFF-PBM");
 
     if( HAS_COLORMAP(cmap) )
         maxval = MAXCOLVAL;
     else {
         pm_message("no colormap - interpreting values as grayscale");
-        maxval = lut_maxval(cmap, pm_bitstomaxval(bmhd->nPlanes));
+        maxval = lut_maxval(cmap, pm_bitstomaxval(bmhdP->nPlanes));
     }
 
     if( transpName ) {
@@ -1359,11 +1399,14 @@ ipbm_to_ppm(ifp, chunksize, bmhd, cmap, viewportmodes)
     MALLOCARRAY_NOFAIL(ilbmrow, cols);
 
     ppm_writeppminit(stdout, cols, rows, maxval, 0);
+
+    remainingChunksize = chunksize;  /* initial value */
+
     for( row = 0; row < rows; row++ ) {
         if( HAS_MULTIPALETTE(cmap) )
             multi_update(cmap, row);
-
-        read_ilbm_plane(ifp, &chunksize, cols, bmhd->compression);
+        
+        read_ilbm_plane(ifP, &remainingChunksize, cols, bmhdP->compression);
 
         for( col = 0; col < cols; col++ ) {
             pixval r, g, b;
@@ -1376,39 +1419,42 @@ ipbm_to_ppm(ifp, chunksize, bmhd, cmap, viewportmodes)
         }
         ppm_writeppmrow(stdout, pixelrow, cols, maxval, 0);
     }
-    chunk_end(ifp, ID_BODY, chunksize);
+    chunk_end(ifP, ID_BODY, remainingChunksize);
 }
 
 
+
 static void
-rgbn_to_ppm(ifp, chunksize, bmhd, cmap)
-    FILE *ifp;
-    long chunksize;
-    BitMapHeader *bmhd;
-    ColorMap *cmap;     /* for CLUTs */
-{
-    int row, rows, col, cols, count, genlock, tries;
+rgbn_to_ppm(FILE *         const ifP,
+            long           const chunksize,
+            BitMapHeader * const bmhdP,
+            ColorMap *     const cmap  /* for CLUTs */
+    ) {
+
+    unsigned int const rows = bmhdP->h;
+    unsigned int const cols = bmhdP->w;
+
+    int row, col, count, genlock, tries;
     pixval r, g, b, maxval;
+    unsigned long remainingChunksize;
 
     pm_message("input is a %d-bit RGB image", (typeid == ID_RGB8 ? 8 : 4));
 
-    rows = bmhd->h;
-    cols = bmhd->w;
-    if( bmhd->compression != 4 )
+    if( bmhdP->compression != 4 )
         pm_error("invalid compression mode for %s: %d (must be 4)", 
-                 ID2string(typeid), bmhd->compression);
+                 ID2string(typeid), bmhdP->compression);
 
     switch( typeid ) {
         case ID_RGBN:
-            if( bmhd->nPlanes != 13 )
+            if( bmhdP->nPlanes != 13 )
                 pm_error("invalid number of planes for %s: %d (must be 13)", 
-                         ID2string(typeid), bmhd->nPlanes);
+                         ID2string(typeid), bmhdP->nPlanes);
             maxval = lut_maxval(cmap, 15);
             break;
         case ID_RGB8:
-            if( bmhd->nPlanes != 25 )
+            if( bmhdP->nPlanes != 25 )
                 pm_error("invalid number of planes for %s: %d (must be 25)", 
-                         ID2string(typeid), bmhd->nPlanes);
+                         ID2string(typeid), bmhdP->nPlanes);
             maxval = 255;
             break;
         default:
@@ -1422,22 +1468,27 @@ rgbn_to_ppm(ifp, chunksize, bmhd, cmap)
     }
 
     ppm_writeppminit(stdout, cols, rows, maxval, 0);
+
+    remainingChunksize = chunksize;  /* initial value */
     count = 0;
     for( row = 0; row < rows; row++ ) {
         for( col = 0; col < cols; col++ ) {
             tries = 0;
             while( !count ) {
                 if( typeid == ID_RGB8 ) {
-                    r = lookup_red(cmap,   get_byte(ifp, ID_BODY, &chunksize));
-                    g = lookup_green(cmap, get_byte(ifp, ID_BODY, &chunksize));
-                    b = lookup_blue(cmap,  get_byte(ifp, ID_BODY, &chunksize));
-                    count = get_byte(ifp, ID_BODY, &chunksize);
+                    r = lookup_red(cmap,   get_byte(ifP, ID_BODY, 
+                                                    &remainingChunksize));
+                    g = lookup_green(cmap, get_byte(ifP, ID_BODY,
+                                                    &remainingChunksize));
+                    b = lookup_blue(cmap,  get_byte(ifP, ID_BODY,
+                                                    &remainingChunksize));
+                    count = get_byte(ifP, ID_BODY, &remainingChunksize);
                     genlock = count & 0x80;
                     count &= 0x7f;
                 }
                 else {
                     int word;
-                    word = get_big_short(ifp, ID_BODY, &chunksize);
+                    word = get_big_short(ifP, ID_BODY, &remainingChunksize);
                     r = lookup_red(cmap, (word & 0xf000) >> 12);
                     g = lookup_green(cmap, (word & 0x0f00) >> 8);
                     b = lookup_blue(cmap, (word & 0x00f0) >> 4);
@@ -1445,9 +1496,10 @@ rgbn_to_ppm(ifp, chunksize, bmhd, cmap)
                     count = word & 0x0007;
                 }
                 if( !count ) {
-                    count = get_byte(ifp, ID_BODY, &chunksize);
+                    count = get_byte(ifP, ID_BODY, &remainingChunksize);
                     if( !count )
-                        count = get_big_short(ifp, ID_BODY, &chunksize);
+                        count =
+                            get_big_short(ifP, ID_BODY, &remainingChunksize);
                         if( !count )
                             ++tries;
                 }
@@ -1476,7 +1528,7 @@ rgbn_to_ppm(ifp, chunksize, bmhd, cmap)
             wrotemask = 1;
         }
     }
-    chunk_end(ifp, ID_BODY, chunksize);
+    chunk_end(ifP, ID_BODY, remainingChunksize);
 }
 
 /****************************************************************************
@@ -1518,40 +1570,45 @@ rgbn_to_ppm(ifp, chunksize, bmhd, cmap)
 
 
 static ColorMap *
-read_4bit_mp(ifp, iffid, chunksize, cmap)
-    FILE *ifp;
-    IFF_ID iffid;
-    long chunksize;
-    ColorMap *cmap;
-{
+read_4bit_mp(FILE *     const ifP,
+             IFF_ID     const iffid,
+             long       const chunksize,
+             ColorMap * const cmapArg) {
+
     int row, rows, i, type;
     short data;
+    ColorMap * cmap;
+    unsigned long remainingChunksize;
 
-    if( !cmap )
+    if (cmapArg)
+        cmap = cmapArg;
+    else
         cmap = alloc_cmap();
 
     type = (iffid == ID_SHAM ? MP_TYPE_SHAM : MP_TYPE_CTBL);
 
     if( cmap->mp_type >= type ) {
-        skip_chunk(ifp, iffid, chunksize);
+        skip_chunk(ifP, iffid, chunksize);
         return cmap;
     }
     if( cmap->mp_type )
         multi_free(cmap);
     cmap->mp_type = type;
 
+    remainingChunksize = chunksize;  /* initial value */
+
     if( type == MP_TYPE_SHAM ) {
         cmap->mp_flags = MP_FLAGS_SKIPLACED;
-        (void)get_big_short(ifp, iffid, &chunksize);   /* skip first word */
+        get_big_short(ifP, iffid, &remainingChunksize);   /* skip first word */
     }
 
-    cmap->mp_rows = rows = chunksize/32;    /* sizeof(word) * 16 */
+    cmap->mp_rows = rows = remainingChunksize/32;    /* sizeof(word) * 16 */
     MALLOCARRAY_NOFAIL(cmap->mp_change, rows);
 
     for( row = 0; row < rows; row++ ) {
         MALLOCARRAY_NOFAIL(cmap->mp_change[row], 17);   /* 16 + sentinel */
         for( i = 0; i < 16; i++ ) {
-            data = get_big_short(ifp, iffid, &chunksize);
+            data = get_big_short(ifP, iffid, &remainingChunksize);
             cmap->mp_change[row][i].reg = i;
             cmap->mp_change[row][i].r = ((data & 0x0f00) >> 8) * FACTOR_4BIT;
             cmap->mp_change[row][i].g = ((data & 0x00f0) >> 4) * FACTOR_4BIT;
@@ -1559,7 +1616,7 @@ read_4bit_mp(ifp, iffid, chunksize, cmap)
         }
         cmap->mp_change[row][16].reg = MP_REG_END;   /* sentinel */
     }
-    chunk_end(ifp, iffid, chunksize);
+    chunk_end(ifP, iffid, remainingChunksize);
     return cmap;
 }
 
@@ -1833,112 +1890,121 @@ fail2:
 
 
 static ColorMap *
-read_pchg(ifp, iffid, chunksize, cmap)
-    FILE *ifp;
-    IFF_ID iffid;
-    long chunksize;
-    ColorMap *cmap;
-{
-    PCHGHeader      PCHG;
-    unsigned char   *data;
-    unsigned long   datasize;
-    int i;
+read_pchg(FILE *     const ifp,
+          IFF_ID     const iffid,
+          long       const chunksize,
+          ColorMap * const cmapArg) {
 
-    if( !cmap )
+    ColorMap * cmap;
+
+    if (cmapArg)
+        cmap = cmapArg;
+    else
         cmap = alloc_cmap();
 
     if( cmap->mp_type >= MP_TYPE_PCHG ) {
         skip_chunk(ifp, iffid, chunksize);
-        return cmap;
-    }
-    if( cmap->mp_type )
-        multi_free(cmap);
-    cmap->mp_type = MP_TYPE_PCHG;
+    } else {
+        PCHGHeader      PCHG;
+        unsigned char   *data;
+        unsigned long   datasize;
+        unsigned long   remainingChunksize;
+        int i;
 
-    PCHG.Compression = get_big_short(ifp, iffid, &chunksize);
-    PCHG.Flags       = get_big_short(ifp, iffid, &chunksize);
-    PCHG.StartLine   = get_big_short(ifp, iffid, &chunksize);
-    PCHG.LineCount   = get_big_short(ifp, iffid, &chunksize);
-    PCHG.ChangedLines= get_big_short(ifp, iffid, &chunksize);
-    PCHG.MinReg      = get_big_short(ifp, iffid, &chunksize);
-    PCHG.MaxReg      = get_big_short(ifp, iffid, &chunksize);
-    PCHG.MaxChanges  = get_big_short(ifp, iffid, &chunksize);
-    PCHG.TotalChanges= get_big_long(ifp, iffid, &chunksize);
+        if( cmap->mp_type )
+            multi_free(cmap);
+        cmap->mp_type = MP_TYPE_PCHG;
+
+        remainingChunksize = chunksize;  /* initial value */
+
+        PCHG.Compression = get_big_short(ifp, iffid, &remainingChunksize);
+        PCHG.Flags       = get_big_short(ifp, iffid, &remainingChunksize);
+        PCHG.StartLine   = get_big_short(ifp, iffid, &remainingChunksize);
+        PCHG.LineCount   = get_big_short(ifp, iffid, &remainingChunksize);
+        PCHG.ChangedLines= get_big_short(ifp, iffid, &remainingChunksize);
+        PCHG.MinReg      = get_big_short(ifp, iffid, &remainingChunksize);
+        PCHG.MaxReg      = get_big_short(ifp, iffid, &remainingChunksize);
+        PCHG.MaxChanges  = get_big_short(ifp, iffid, &remainingChunksize);
+        PCHG.TotalChanges= get_big_long(ifp, iffid, &remainingChunksize);
 
 #ifdef DEBUG
-    pm_message("PCHG StartLine   : %d", PCHG.StartLine);
-    pm_message("PCHG LineCount   : %d", PCHG.LineCount);
-    pm_message("PCHG ChangedLines: %d", PCHG.ChangedLines);
-    pm_message("PCHG TotalChanges: %d", PCHG.TotalChanges);
+        pm_message("PCHG StartLine   : %d", PCHG.StartLine);
+        pm_message("PCHG LineCount   : %d", PCHG.LineCount);
+        pm_message("PCHG ChangedLines: %d", PCHG.ChangedLines);
+        pm_message("PCHG TotalChanges: %d", PCHG.TotalChanges);
 #endif
 
-    if( PCHG.Compression != PCHG_COMP_NONE ) {
-        PCHGCompHeader  CompHdr;
-        unsigned char *compdata, *comptree;
-        long treesize, compsize;
+        if( PCHG.Compression != PCHG_COMP_NONE ) {
+            PCHGCompHeader  CompHdr;
+            unsigned char *compdata, *comptree;
+            long treesize, compsize;
 
-        CompHdr.CompInfoSize     = get_big_long(ifp, iffid, &chunksize);
-        CompHdr.OriginalDataSize = get_big_long(ifp, iffid, &chunksize);
+            CompHdr.CompInfoSize     =
+                get_big_long(ifp, iffid, &remainingChunksize);
+            CompHdr.OriginalDataSize =
+                get_big_long(ifp, iffid, &remainingChunksize);
 
-        treesize = CompHdr.CompInfoSize;
-        MALLOCVAR_NOFAIL(comptree);
-        read_bytes(ifp, treesize, comptree, iffid, &chunksize);
+            treesize = CompHdr.CompInfoSize;
+            MALLOCVAR_NOFAIL(comptree);
+            read_bytes(ifp, treesize, comptree, iffid, &remainingChunksize);
 
-        compsize = chunksize;
-        MALLOCARRAY_NOFAIL(compdata, chunksize);
-        read_bytes(ifp, compsize, compdata, iffid, &chunksize);
+            compsize = remainingChunksize;
+            MALLOCARRAY_NOFAIL(compdata, remainingChunksize);
+            read_bytes(ifp, compsize, compdata, iffid, &remainingChunksize);
 
-        datasize = CompHdr.OriginalDataSize;
-        MALLOCARRAY_NOFAIL(data, datasize);
-        PCHG_Decompress(&PCHG, &CompHdr, compdata, compsize, comptree, data);
+            datasize = CompHdr.OriginalDataSize;
+            MALLOCARRAY_NOFAIL(data, datasize);
+            PCHG_Decompress(&PCHG, &CompHdr, compdata, 
+                            compsize, comptree, data);
 
-        free(comptree);
-        free(compdata);
-    }
-    else {
+            free(comptree);
+            free(compdata);
+        } else {
 #ifdef DEBUG
-        pm_message("uncompressed PCHG");
+            pm_message("uncompressed PCHG");
 #endif
-        datasize = chunksize;
-        MALLOCARRAY_NOFAIL(data, datasize);
-        read_bytes(ifp, datasize, data, iffid, &chunksize);
-    }
+            datasize = remainingChunksize;
+            MALLOCARRAY_NOFAIL(data, datasize);
+            read_bytes(ifp, datasize, data, iffid, &remainingChunksize);
+        }
 
-    if( PCHG.Flags & PCHGF_USE_ALPHA )
-        pm_message("warning - PCHG alpha channel not supported");
+        if( PCHG.Flags & PCHGF_USE_ALPHA )
+            pm_message("warning - PCHG alpha channel not supported");
 
-    cmap->mp_rows = PCHG.StartLine + PCHG.LineCount;
-    MALLOCARRAY_NOFAIL(cmap->mp_change, cmap->mp_rows);
-    for( i = 0; i < cmap->mp_rows; i++ )
-        cmap->mp_change[i] = NULL;
-    if( PCHG.StartLine < 0 ) {
-        int nch;
-        nch = PCHG.MaxReg - PCHG.MinReg +1;
-        MALLOCARRAY_NOFAIL(cmap->mp_init, nch + 1);
-        for( i = 0; i < nch; i++ )
-            cmap->mp_init[i].reg = MP_REG_IGNORE;
-        cmap->mp_init[nch].reg = MP_REG_END;
-    }
+        cmap->mp_rows = PCHG.StartLine + PCHG.LineCount;
+        MALLOCARRAY_NOFAIL(cmap->mp_change, cmap->mp_rows);
+        for( i = 0; i < cmap->mp_rows; i++ )
+            cmap->mp_change[i] = NULL;
+        if( PCHG.StartLine < 0 ) {
+            int nch;
+            nch = PCHG.MaxReg - PCHG.MinReg +1;
+            MALLOCARRAY_NOFAIL(cmap->mp_init, nch + 1);
+            for( i = 0; i < nch; i++ )
+                cmap->mp_init[i].reg = MP_REG_IGNORE;
+            cmap->mp_init[nch].reg = MP_REG_END;
+        }
 
-    if( PCHG.Flags & PCHGF_12BIT ) {
+        if( PCHG.Flags & PCHGF_12BIT ) {
 #ifdef DEBUG
-        pm_message("SmallLineChanges");
+            pm_message("SmallLineChanges");
 #endif
-        PCHG_ConvertSmall(&PCHG, cmap, data, datasize);
-    }
-    else
-    if( PCHG.Flags & PCHGF_32BIT ) {
+            PCHG_ConvertSmall(&PCHG, cmap, data, datasize);
+        }
+        else {
+            if( PCHG.Flags & PCHGF_32BIT ) {
 #ifdef DEBUG
-        pm_message("BigLineChanges");
+                pm_message("BigLineChanges");
 #endif
-        PCHG_ConvertBig(&PCHG, cmap, data, datasize);
+                PCHG_ConvertBig(&PCHG, cmap, data, datasize);
+            }
+            else
+                pm_error("unknown palette changes structure "
+                         "format in %s chunk", 
+                         ID2string(iffid));
+        }
+        free(data);
+        chunk_end(ifp, iffid, remainingChunksize);
     }
-    else
-        pm_error("unknown palette changes structure format in %s chunk", 
-                 ID2string(iffid));
-
-    free(data);
-    chunk_end(ifp, iffid, chunksize);
     return cmap;
 }
 
@@ -1967,7 +2033,7 @@ ignored_iffid(IFF_ID       const iffid,
 static void 
 process_body( FILE *          const ifp,
               long            const chunksize,
-              BitMapHeader *  const bmhd,
+              BitMapHeader *  const bmhdP,
               ColorMap *      const cmap,
               FILE *          const maskfile,
               int             const fakeviewport,
@@ -1975,53 +2041,53 @@ process_body( FILE *          const ifp,
               DirectColor *   const dcol,
               int *           const viewportmodesP) {
     
-    if( bmhd == NULL )
+    if( bmhdP == NULL )
         pm_error("%s chunk without %s chunk", 
                  ID2string(ID_BODY), ID2string(ID_BMHD));
 
-    check_cmap(bmhd, cmap);
+    check_cmap(bmhdP, cmap);
 
-    pixelrow = ppm_allocrow(bmhd->w);
+    pixelrow = ppm_allocrow(bmhdP->w);
     if( maskfile ) {
-        maskrow = pbm_allocrow(bmhd->w);
-        pbm_writepbminit(maskfile, bmhd->w, bmhd->h, 0);
+        maskrow = pbm_allocrow(bmhdP->w);
+        pbm_writepbminit(maskfile, bmhdP->w, bmhdP->h, 0);
     }
 
     if( typeid == ID_ILBM ) {
         int isdeep;
 
-        MALLOCARRAY_NOFAIL(ilbmrow, RowBytes(bmhd->w));
+        MALLOCARRAY_NOFAIL(ilbmrow, RowBytes(bmhdP->w));
         *viewportmodesP |= fakeviewport;      /* -isham/-isehb */
 
-        if( isdeepopt > 0 && (bmhd->nPlanes % 3 != 0) ) {
+        if( isdeepopt > 0 && (bmhdP->nPlanes % 3 != 0) ) {
             pm_message("cannot interpret %d-plane image as 'deep' "
                        "(# of planes must be divisible by 3)", 
-                       bmhd->nPlanes);
+                       bmhdP->nPlanes);
             isdeep = 0;
         } else
             isdeep = isdeepopt;
         
         if( isdeep > 0 )
-            deep_to_ppm(ifp, chunksize, bmhd, cmap);
+            deep_to_ppm(ifp, chunksize, bmhdP, cmap);
         else if( dcol )
-            dcol_to_ppm(ifp, chunksize, bmhd, cmap, dcol);
-        else if( bmhd->nPlanes > 8 ) {
-            if( bmhd->nPlanes <= 16 && HAS_COLORMAP(cmap) )
-                std_to_ppm(ifp, chunksize, bmhd, cmap, *viewportmodesP);
-            else if( isdeep >= 0 && (bmhd->nPlanes % 3 == 0) )
-                deep_to_ppm(ifp, chunksize, bmhd, cmap);
-            else if( bmhd->nPlanes <= 16 )   
+            dcol_to_ppm(ifp, chunksize, bmhdP, cmap, dcol);
+        else if( bmhdP->nPlanes > 8 ) {
+            if( bmhdP->nPlanes <= 16 && HAS_COLORMAP(cmap) )
+                std_to_ppm(ifp, chunksize, bmhdP, cmap, *viewportmodesP);
+            else if( isdeep >= 0 && (bmhdP->nPlanes % 3 == 0) )
+                deep_to_ppm(ifp, chunksize, bmhdP, cmap);
+            else if( bmhdP->nPlanes <= 16 )   
                 /* will be interpreted as grayscale */
-                std_to_ppm(ifp, chunksize, bmhd, cmap, *viewportmodesP);
+                std_to_ppm(ifp, chunksize, bmhdP, cmap, *viewportmodesP);
             else
                 pm_error("don't know how to interpret %d-plane image", 
-                         bmhd->nPlanes);
+                         bmhdP->nPlanes);
         } else
-            std_to_ppm(ifp, chunksize, bmhd, cmap, *viewportmodesP);
+            std_to_ppm(ifp, chunksize, bmhdP, cmap, *viewportmodesP);
     } else if( typeid == ID_PBM )
-        ipbm_to_ppm(ifp, chunksize, bmhd, cmap, *viewportmodesP);
+        ipbm_to_ppm(ifp, chunksize, bmhdP, cmap, *viewportmodesP);
     else   /* RGBN or RGB8 */
-        rgbn_to_ppm(ifp, chunksize, bmhd, cmap);
+        rgbn_to_ppm(ifp, chunksize, bmhdP, cmap);
 }
 
 
@@ -2180,7 +2246,7 @@ main(int argc, char *argv[]) {
     long formsize, bytesread;
     int viewportmodes = 0, fakeviewport = 0, viewportmask;
     IFF_ID firstIffid;
-    BitMapHeader *bmhd = NULL;
+    BitMapHeader *bmhdP = NULL;
     ColorMap *cmap = NULL;
     DirectColor *dcol = NULL;
 #define MAX_IGNORE  16
@@ -2277,7 +2343,7 @@ main(int argc, char *argv[]) {
                       fakeviewport, viewportmask,
                       isdeepopt, cmaponly,
                       &bodyChunkProcessed,
-                      &endchunk, &bmhd, &cmap, &dcol,
+                      &endchunk, &bmhdP, &cmap, &dcol,
                       &viewportmodes, &bytes_read_for_chunk);
 
         bytesread += bytes_read_for_chunk;
@@ -2290,16 +2356,16 @@ main(int argc, char *argv[]) {
         pbm_freerow(maskrow);
     }
 
-    if( cmaponly || (bmhd && bmhd->nPlanes == 0 )) {
+    if( cmaponly || (bmhdP && bmhdP->nPlanes == 0 )) {
         if( HAS_COLORMAP(cmap) ) {
-            check_cmap(bmhd, cmap);
+            check_cmap(bmhdP, cmap);
             cmap_to_ppm(cmap);
         } else
             pm_error("no colormap");
     } else if( bodyChunkProcessed ) {
         if( HAS_COLORMAP(cmap) ) {
             pm_message("input is a colormap file");
-            check_cmap(bmhd, cmap);
+            check_cmap(bmhdP, cmap);
             cmap_to_ppm(cmap);
         } else
             pm_error("no %s or %s chunk found", 

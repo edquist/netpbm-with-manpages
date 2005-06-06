@@ -11,6 +11,8 @@
 =============================================================================*/
 
 #include <assert.h>
+#include <string.h>
+
 #include "pam.h"
 #include "dithers.h"
 #include "mallocvar.h"

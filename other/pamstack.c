@@ -12,6 +12,8 @@
   Contributed to the public domain by its author 2002.05.05.
 -----------------------------------------------------------------------------*/
 
+#include <string.h>
+
 #include "pam.h"
 #include "shhopt.h"
 

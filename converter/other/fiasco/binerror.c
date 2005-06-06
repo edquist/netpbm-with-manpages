@@ -24,6 +24,7 @@
 
 #include "config.h"
 
+#include <stdlib.h>
 #include <stdio.h>
 
 #if STDC_HEADERS

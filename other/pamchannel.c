@@ -11,6 +11,8 @@
   Contributed to the public domain by its author 2000.08.05.
 -----------------------------------------------------------------------------*/
 
+#include <string.h>
+
 #include "pam.h"
 #include "shhopt.h"
 #include "mallocvar.h"

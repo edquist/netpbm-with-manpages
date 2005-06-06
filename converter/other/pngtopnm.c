@@ -35,7 +35,7 @@
 #endif                               /*  2 for warnings (1 == error) */
 
 #include <math.h>
-#include <png.h>	/* includes zlib.h and setjmp.h */
+#include <png.h>    /* includes zlib.h and setjmp.h */
 #define VERSION "2.37.4 (5 December 1999) +netpbm"
 
 #include "pnm.h"
@@ -75,7 +75,7 @@ struct cmdlineInfo {
     unsigned int verbose;
     enum alpha_handling alpha;
     const char * background;
-    float gamma;
+    float gamma;  /* -1.0 means unspecified */
     const char * text;
     unsigned int time;
 };
@@ -103,10 +103,8 @@ static void pngtopnm_error_handler (png_structp png_ptr, png_const_charp msg);
 int main (int argc, char *argv[]);
 #endif
 
-static png_uint_16 maxval, maxmaxval;
+static png_uint_16 maxval;
 static int verbose = FALSE;
-static float displaygamma; /* display gamma */
-static float totalgamma = -1.0;
 static int mtime;
 static jmpbuf_wrapper pngtopnm_jmpbuf_struct;
 
@@ -193,25 +191,20 @@ parseCommandLine(int                 argc,
 
 #define get_png_val(p) _get_png_val (&(p), info_ptr->bit_depth)
 
-#ifdef __STDC__
-static png_uint_16 _get_png_val (png_byte **pp, int bit_depth)
-#else
-static png_uint_16 _get_png_val (pp, bit_depth)
-png_byte **pp;
-int bit_depth;
-#endif
-{
-  png_uint_16 c = 0;
+static png_uint_16
+_get_png_val (png_byte ** const pp,
+              int         const bit_depth) {
 
-  if (bit_depth == 16) {
-    c = (*((*pp)++)) << 8;
-  }
-  c |= (*((*pp)++));
+    png_uint_16 c;
+    
+    if (bit_depth == 16)
+        c = (*((*pp)++)) << 8;
+    else
+        c = 0;
 
-  if (maxval > maxmaxval)
-    c /= ((maxval + 1) / (maxmaxval + 1));
-
-  return c;
+    c |= (*((*pp)++));
+    
+    return c;
 }
 
 
@@ -251,7 +244,7 @@ float g;
 {
   if (g != -1.0)
     return (png_uint_16) (pow ((double) v / maxval, 
-			       (1.0 / g)) * maxval + 0.5);
+                   (1.0 / g)) * maxval + 0.5);
   else
     return v;
 }
@@ -505,6 +498,251 @@ isTransparentColor(pngcolor   const color,
 
 
 
+#define SIG_CHECK_SIZE 4
+
+static void
+read_sig_buf(FILE * const ifP) {
+
+    unsigned char sig_buf[SIG_CHECK_SIZE];
+    size_t bytesRead;
+
+    bytesRead = fread(sig_buf, 1, SIG_CHECK_SIZE, ifP);
+    if (bytesRead != SIG_CHECK_SIZE)
+        pm_error ("input file is empty or too short");
+
+    if (png_sig_cmp(sig_buf, (png_size_t) 0, (png_size_t) SIG_CHECK_SIZE)
+        != 0)
+        pm_error ("input file is not a PNG file");
+}
+
+
+
+static void
+setupGammaCorrection(png_struct * const png_ptr,
+                     png_info *   const info_ptr,
+                     float        const displaygamma,
+                     float *      const totalgammaP) {
+
+    if (displaygamma == -1.0)
+        *totalgammaP = -1.0;
+    else {
+        if (info_ptr->valid & PNG_INFO_gAMA) {
+            if (displaygamma != info_ptr->gamma) {
+                png_set_gamma(png_ptr, displaygamma, info_ptr->gamma);
+                *totalgammaP =
+                    (double) info_ptr->gamma * (double) displaygamma;
+                /* in case of gamma-corrections, sBIT's as in the
+                   PNG-file are not valid anymore 
+                */
+                info_ptr->valid &= ~PNG_INFO_sBIT;
+                if (verbose)
+                    pm_message("image gamma is %4.2f, "
+                               "converted for display gamma of %4.2f",
+                               info_ptr->gamma, displaygamma);
+            }
+        } else {
+            if (displaygamma != info_ptr->gamma) {
+                png_set_gamma (png_ptr, displaygamma, 1.0);
+                *totalgammaP = (double) displaygamma;
+                info_ptr->valid &= ~PNG_INFO_sBIT;
+                if (verbose)
+                    pm_message("image gamma assumed 1.0, "
+                               "converted for display gamma of %4.2f",
+                               displaygamma);
+            }
+        }
+    }
+}
+
+
+
+static void
+setupSignificantBits(png_struct *        const png_ptr,
+                     png_info *          const info_ptr,
+                     enum alpha_handling const alpha,
+                     png_uint_16 *       const maxvalP,
+                     int *               const errorlevelP) {
+
+
+    /* Initial assumption of maxval */
+    if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE)
+        *maxvalP = 255;
+    else
+        *maxvalP = (1l << info_ptr->bit_depth) - 1;
+
+    /* sBIT handling is very tricky. If we are extracting only the
+       image, we can use the sBIT info for grayscale and color images,
+       if the three values agree. If we extract the transparency/alpha
+       mask, sBIT is irrelevant for trans and valid for alpha. If we
+       mix both, the multiplication may result in values that require
+       the normal bit depth, so we will use the sBIT info only for
+       transparency, if we know that only solid and fully transparent
+       is used 
+    */
+    
+    if (info_ptr->valid & PNG_INFO_sBIT) {
+        switch (alpha) {
+        case ALPHA_MIX:
+            if (info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA ||
+                info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA)
+                break;
+            if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE &&
+                (info_ptr->valid & PNG_INFO_tRNS)) {
+
+                bool trans_mix;
+                unsigned int i;
+                trans_mix = TRUE;
+                for (i = 0; i < info_ptr->num_trans; ++i)
+                    if (info_ptr->trans[i] != 0 && info_ptr->trans[i] != 255) {
+                        trans_mix = FALSE;
+                        break;
+                    }
+                if (!trans_mix)
+                    break;
+            }
+
+            /* else fall though to normal case */
+
+        case ALPHA_NONE:
+            if ((info_ptr->color_type == PNG_COLOR_TYPE_PALETTE ||
+                 info_ptr->color_type == PNG_COLOR_TYPE_RGB ||
+                 info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA) &&
+                (info_ptr->sig_bit.red != info_ptr->sig_bit.green ||
+                 info_ptr->sig_bit.red != info_ptr->sig_bit.blue) &&
+                alpha == ALPHA_NONE) {
+                pm_message("This program cannot handle "
+                           "different bit depths for color channels");
+                pm_message("writing file with %d bit resolution",
+                           info_ptr->bit_depth);
+                *errorlevelP = PNMTOPNG_WARNING_LEVEL;
+            } else {
+                if ((info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) &&
+                    (info_ptr->sig_bit.red < 255)) {
+                    unsigned int i;
+                    for (i = 0; i < info_ptr->num_palette; ++i) {
+                        info_ptr->palette[i].red   >>=
+                            (8 - info_ptr->sig_bit.red);
+                        info_ptr->palette[i].green >>=
+                            (8 - info_ptr->sig_bit.green);
+                        info_ptr->palette[i].blue  >>=
+                            (8 - info_ptr->sig_bit.blue);
+                    }
+                    *maxvalP = (1l << info_ptr->sig_bit.red) - 1;
+                    if (verbose)
+                        pm_message ("image has fewer significant bits, "
+                                    "writing file with %d bits per channel", 
+                                    info_ptr->sig_bit.red);
+                } else
+                    if ((info_ptr->color_type == PNG_COLOR_TYPE_RGB ||
+                         info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA) &&
+                        (info_ptr->sig_bit.red < info_ptr->bit_depth)) {
+                        png_set_shift (png_ptr, &(info_ptr->sig_bit));
+                        *maxvalP = (1l << info_ptr->sig_bit.red) - 1;
+                        if (verbose)
+                            pm_message("image has fewer significant bits, "
+                                       "writing file with %d "
+                                       "bits per channel", 
+                                       info_ptr->sig_bit.red);
+                    } else 
+                        if ((info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
+                             info_ptr->color_type ==
+                                 PNG_COLOR_TYPE_GRAY_ALPHA) &&
+                            (info_ptr->sig_bit.gray < info_ptr->bit_depth)) {
+                            png_set_shift (png_ptr, &(info_ptr->sig_bit));
+                            *maxvalP = (1l << info_ptr->sig_bit.gray) - 1;
+                            if (verbose)
+                                pm_message("image has fewer significant bits, "
+                                           "writing file with %d bits",
+                                           info_ptr->sig_bit.gray);
+                        }
+            }
+            break;
+
+        case ALPHA_ONLY:
+            if ((info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA ||
+                 info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA) && 
+                (info_ptr->sig_bit.gray < info_ptr->bit_depth)) {
+                png_set_shift (png_ptr, &(info_ptr->sig_bit));
+                if (verbose)
+                    pm_message ("image has fewer significant bits, "
+                                "writing file with %d bits", 
+                                info_ptr->sig_bit.alpha);
+                *maxvalP = (1l << info_ptr->sig_bit.alpha) - 1;
+            }
+            break;
+
+        }
+    }
+}
+
+
+
+static void
+getBackgroundColor(png_info *        const info_ptr,
+                   const char *      const requestedColor,
+                   float             const totalgamma,
+                   xelval            const maxval,
+                   struct pngcolor * const bgColorP) {
+/*----------------------------------------------------------------------------
+   Figure out what the background color should be.  If the user requested
+   a particular color ('requestedColor' not null), that's the one.
+   Otherwise, if the PNG specifies a background color, that's the one.
+   And otherwise, it's white.
+-----------------------------------------------------------------------------*/
+    if (requestedColor) {
+        /* Background was specified from the command-line; we always
+           use that.  I chose to do no gamma-correction in this case;
+           which is a bit arbitrary.  
+        */
+        pixel const backcolor = ppm_parsecolor(requestedColor, maxval);
+        switch (info_ptr->color_type) {
+        case PNG_COLOR_TYPE_GRAY:
+        case PNG_COLOR_TYPE_GRAY_ALPHA:
+            bgColorP->r = bgColorP->g = bgColorP->b = PNM_GET1(backcolor);
+            break;
+        case PNG_COLOR_TYPE_PALETTE:
+        case PNG_COLOR_TYPE_RGB:
+        case PNG_COLOR_TYPE_RGB_ALPHA:
+            bgColorP->r = PPM_GETR(backcolor);
+            bgColorP->g = PPM_GETG(backcolor);
+            bgColorP->b = PPM_GETB(backcolor);
+            break;
+        }
+    } else if (info_ptr->valid & PNG_INFO_bKGD) {
+        /* didn't manage to get libpng to work (bugs?) concerning background
+           processing, therefore we do our own.
+        */
+        switch (info_ptr->color_type) {
+        case PNG_COLOR_TYPE_GRAY:
+        case PNG_COLOR_TYPE_GRAY_ALPHA:
+            bgColorP->r = bgColorP->g = bgColorP->b = 
+                gamma_correct(info_ptr->background.gray, totalgamma);
+            break;
+        case PNG_COLOR_TYPE_PALETTE: {
+            png_color const rawBgcolor = 
+                info_ptr->palette[info_ptr->background.index];
+            bgColorP->r = gamma_correct(rawBgcolor.red, totalgamma);
+            bgColorP->g = gamma_correct(rawBgcolor.green, totalgamma);
+            bgColorP->b = gamma_correct(rawBgcolor.blue, totalgamma);
+        }
+        break;
+        case PNG_COLOR_TYPE_RGB:
+        case PNG_COLOR_TYPE_RGB_ALPHA: {
+            png_color_16 const rawBgcolor = info_ptr->background;
+            
+            bgColorP->r = gamma_correct(rawBgcolor.red,   totalgamma);
+            bgColorP->g = gamma_correct(rawBgcolor.green, totalgamma);
+            bgColorP->b = gamma_correct(rawBgcolor.blue,  totalgamma);
+        }
+        break;
+        }
+    } else 
+        /* when no background given, we use white [from version 2.37] */
+        bgColorP->r = bgColorP->g = bgColorP->b = maxval;
+}
+
+
+
 static void
 writePnm(FILE *              const ofP,
          xelval              const maxval,
@@ -612,377 +850,166 @@ writePnm(FILE *              const ofP,
 
 
 
-#define SIG_CHECK_SIZE 4
-
-static void
-getBackgroundColor(png_info *        const info_ptr,
-                   const char *      const requestedColor,
-                   float             const totalgamma,
-                   struct pngcolor * const bgColorP) {
-/*----------------------------------------------------------------------------
-   Figure out what the background color should be.  If the user requested
-   a particular color ('requestedColor' not null), that's the one.
-   Otherwise, if the PNG specifies a background color, that's the one.
-   And otherwise, it's white.
------------------------------------------------------------------------------*/
-    if (requestedColor) {
-        /* Background was specified from the command-line; we always
-           use that.  I chose to do no gamma-correction in this case;
-           which is a bit arbitrary.  
-        */
-        pixel const backcolor = ppm_parsecolor(requestedColor, maxval);
-        switch (info_ptr->color_type) {
-        case PNG_COLOR_TYPE_GRAY:
-        case PNG_COLOR_TYPE_GRAY_ALPHA:
-            bgColorP->r = bgColorP->g = bgColorP->b = PNM_GET1(backcolor);
-            break;
-        case PNG_COLOR_TYPE_PALETTE:
-        case PNG_COLOR_TYPE_RGB:
-        case PNG_COLOR_TYPE_RGB_ALPHA:
-            bgColorP->r = PPM_GETR(backcolor);
-            bgColorP->g = PPM_GETG(backcolor);
-            bgColorP->b = PPM_GETB(backcolor);
-            break;
-        }
-    } else if (info_ptr->valid & PNG_INFO_bKGD) {
-        /* didn't manage to get libpng to work (bugs?) concerning background
-           processing, therefore we do our own.
-        */
-        switch (info_ptr->color_type) {
-        case PNG_COLOR_TYPE_GRAY:
-        case PNG_COLOR_TYPE_GRAY_ALPHA:
-            bgColorP->r = bgColorP->g = bgColorP->b = 
-                gamma_correct(info_ptr->background.gray, totalgamma);
-            break;
-        case PNG_COLOR_TYPE_PALETTE: {
-            png_color const rawBgcolor = 
-                info_ptr->palette[info_ptr->background.index];
-            bgColorP->r = gamma_correct(rawBgcolor.red, totalgamma);
-            bgColorP->g = gamma_correct(rawBgcolor.green, totalgamma);
-            bgColorP->b = gamma_correct(rawBgcolor.blue, totalgamma);
-        }
-        break;
-        case PNG_COLOR_TYPE_RGB:
-        case PNG_COLOR_TYPE_RGB_ALPHA: {
-            png_color_16 const rawBgcolor = info_ptr->background;
-            
-            bgColorP->r = gamma_correct(rawBgcolor.red,   totalgamma);
-            bgColorP->g = gamma_correct(rawBgcolor.green, totalgamma);
-            bgColorP->b = gamma_correct(rawBgcolor.blue,  totalgamma);
-        }
-        break;
-        }
-    } else 
-        /* when no background given, we use white [from version 2.37] */
-        bgColorP->r = bgColorP->g = bgColorP->b = maxval;
-}
-
-
-
 static void 
 convertpng (FILE *             const ifp, 
             FILE *             const tfp, 
             struct cmdlineInfo const cmdline,
             int *              const errorlevelP) {
 
-  unsigned char sig_buf [SIG_CHECK_SIZE];
-  png_struct *png_ptr;
-  png_info *info_ptr;
-  png_byte **png_image;
-  int x, y;
-  int linesize;
-  int pnm_type;
-  int i;
-  int trans_mix;
-  pngcolor bgColor;
+    png_struct *png_ptr;
+    png_info *info_ptr;
+    png_byte **png_image;
+    int x, y;
+    int linesize;
+    int pnm_type;
+    int i;
+    pngcolor bgColor;
+    float totalgamma;
 
-  /* these variables are declared static because gcc wasn't kidding
-   * about "variable XXX might be clobbered by `longjmp' or `vfork'"
-   * (stack corruption observed on Solaris 2.6 with gcc 2.8.1, even
-   * in the absence of any other error condition) */
+    *errorlevelP = 0;
 
-  *errorlevelP = 0;
+    read_sig_buf(ifp);
 
-  if (fread (sig_buf, 1, SIG_CHECK_SIZE, ifp) != SIG_CHECK_SIZE) {
-    pm_closer (ifp);
-    pm_error ("input file is empty or too short");
-  }
-  if (png_sig_cmp(sig_buf, (png_size_t) 0, (png_size_t) SIG_CHECK_SIZE) != 0) {
-    pm_closer (ifp);
-    pm_error ("input file is not a PNG file");
-  }
+    png_ptr = png_create_read_struct(
+        PNG_LIBPNG_VER_STRING,
+        &pngtopnm_jmpbuf_struct, pngtopnm_error_handler, NULL);
+    if (png_ptr == NULL)
+        pm_error("cannot allocate main libpng structure (png_ptr)");
 
-  png_ptr = png_create_read_struct (PNG_LIBPNG_VER_STRING,
-    &pngtopnm_jmpbuf_struct, pngtopnm_error_handler, NULL);
-  if (png_ptr == NULL) {
-    pm_closer (ifp);
-    pm_error ("cannot allocate main libpng structure (png_ptr)");
-  }
+    info_ptr = png_create_info_struct (png_ptr);
+    if (info_ptr == NULL)
+        pm_error("cannot allocate LIBPNG structures");
 
-  info_ptr = png_create_info_struct (png_ptr);
-  if (info_ptr == NULL) {
-    png_destroy_read_struct (&png_ptr, (png_infopp)NULL, (png_infopp)NULL);
-    pm_closer (ifp);
-    pm_error ("cannot allocate LIBPNG structures");
-  }
+    if (setjmp(pngtopnm_jmpbuf_struct.jmpbuf))
+        pm_error ("setjmp returns error condition");
 
-  if (setjmp (pngtopnm_jmpbuf_struct.jmpbuf)) {
-    png_destroy_read_struct (&png_ptr, &info_ptr, (png_infopp)NULL);
-    pm_closer (ifp);
-    pm_error ("setjmp returns error condition");
-  }
+    png_init_io (png_ptr, ifp);
+    png_set_sig_bytes (png_ptr, SIG_CHECK_SIZE);
+    png_read_info (png_ptr, info_ptr);
 
-  png_init_io (png_ptr, ifp);
-  png_set_sig_bytes (png_ptr, SIG_CHECK_SIZE);
-  png_read_info (png_ptr, info_ptr);
-
-  MALLOCARRAY(png_image, info_ptr->height);
-  if (png_image == NULL) {
-    png_destroy_read_struct (&png_ptr, &info_ptr, (png_infopp)NULL);
-    pm_closer (ifp);
-    pm_error ("couldn't allocate space for image");
-  }
-
-  if (info_ptr->bit_depth == 16)
-    linesize = 2 * info_ptr->width;
-  else
-    linesize = info_ptr->width;
-
-  if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA)
-    linesize *= 2;
-  else
-  if (info_ptr->color_type == PNG_COLOR_TYPE_RGB)
-    linesize *= 3;
-  else
-  if (info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA)
-    linesize *= 4;
-
-  for (y = 0 ; y < info_ptr->height ; y++) {
-    png_image[y] = malloc (linesize);
-    if (png_image[y] == NULL) {
-      for (x = 0 ; x < y ; x++)
-        free (png_image[x]);
-      free (png_image);
-      png_destroy_read_struct (&png_ptr, &info_ptr, (png_infopp)NULL);
-      pm_closer (ifp);
-      pm_error ("couldn't allocate space for image");
+    MALLOCARRAY(png_image, info_ptr->height);
+    if (png_image == NULL) {
+        png_destroy_read_struct (&png_ptr, &info_ptr, (png_infopp)NULL);
+        pm_closer (ifp);
+        pm_error ("couldn't allocate space for image");
     }
-  }
 
-  if (info_ptr->bit_depth < 8)
-    png_set_packing (png_ptr);
+    if (info_ptr->bit_depth == 16)
+        linesize = 2 * info_ptr->width;
+    else
+        linesize = info_ptr->width;
 
-  if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
-    maxval = 255;
-  } else {
-    maxval = (1l << info_ptr->bit_depth) - 1;
-  }
+    if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA)
+        linesize *= 2;
+    else
+        if (info_ptr->color_type == PNG_COLOR_TYPE_RGB)
+            linesize *= 3;
+        else
+            if (info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA)
+                linesize *= 4;
 
-  /* gamma-correction */
-  if (displaygamma != -1.0) {
-    if (info_ptr->valid & PNG_INFO_gAMA) {
-      if (displaygamma != info_ptr->gamma) {
-        png_set_gamma (png_ptr, displaygamma, info_ptr->gamma);
-	totalgamma = (double) info_ptr->gamma * (double) displaygamma;
-	/* in case of gamma-corrections, sBIT's as in the PNG-file are not
-       valid anymore 
-    */
-	info_ptr->valid &= ~PNG_INFO_sBIT;
+    for (y = 0 ; y < info_ptr->height ; y++) {
+        png_image[y] = malloc (linesize);
+        if (png_image[y] == NULL) {
+            for (x = 0 ; x < y ; x++)
+                free (png_image[x]);
+            free (png_image);
+            png_destroy_read_struct (&png_ptr, &info_ptr, (png_infopp)NULL);
+            pm_closer (ifp);
+            pm_error ("couldn't allocate space for image");
+        }
+    }
+
+    if (info_ptr->bit_depth < 8)
+        png_set_packing (png_ptr);
+
+    setupGammaCorrection(png_ptr, info_ptr, cmdline.gamma, &totalgamma);
+
+    setupSignificantBits(png_ptr, info_ptr, cmdline.alpha,
+                         &maxval, errorlevelP);
+
+    getBackgroundColor(info_ptr, cmdline.background, totalgamma, maxval,
+                       &bgColor);
+
+    png_read_image (png_ptr, png_image);
+    png_read_end (png_ptr, info_ptr);
+
     if (verbose)
-        pm_message("image gamma is %4.2f, "
-                   "converted for display gamma of %4.2f",
-                   info_ptr->gamma, displaygamma);
-      }
-    } else {
-      if (displaygamma != info_ptr->gamma) {
-	png_set_gamma (png_ptr, displaygamma, 1.0);
-	totalgamma = (double) displaygamma;
-	info_ptr->valid &= ~PNG_INFO_sBIT;
-	if (verbose)
-	  pm_message("image gamma assumed 1.0, "
-                 "converted for display gamma of %4.2f",
-                 displaygamma);
-      }
-    }
-  }
-
-  /* sBIT handling is very tricky. If we are extracting only the image, we
-     can use the sBIT info for grayscale and color images, if the three
-     values agree. If we extract the transparency/alpha mask, sBIT is
-     irrelevant for trans and valid for alpha. If we mix both, the
-     multiplication may result in values that require the normal bit depth,
-     so we will use the sBIT info only for transparency, if we know that only
-     solid and fully transparent is used */
-
-  if (info_ptr->valid & PNG_INFO_sBIT) {
-    switch (cmdline.alpha) {
-      case ALPHA_MIX:
-        if (info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA ||
-            info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA)
-          break;
-        if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE &&
-            (info_ptr->valid & PNG_INFO_tRNS)) {
-          trans_mix = TRUE;
-          for (i = 0 ; i < info_ptr->num_trans ; i++)
-            if (info_ptr->trans[i] != 0 && info_ptr->trans[i] != 255) {
-              trans_mix = FALSE;
-              break;
-            }
-          if (!trans_mix)
-            break;
-        }
-
-        /* else fall though to normal case */
-
-      case ALPHA_NONE:
-        if ((info_ptr->color_type == PNG_COLOR_TYPE_PALETTE ||
-             info_ptr->color_type == PNG_COLOR_TYPE_RGB ||
-             info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA) &&
-            (info_ptr->sig_bit.red != info_ptr->sig_bit.green ||
-             info_ptr->sig_bit.red != info_ptr->sig_bit.blue) &&
-            cmdline.alpha == ALPHA_NONE) {
-	  pm_message ("different bit depths for color channels not supported");
-	  pm_message ("writing file with %d bit resolution", info_ptr->bit_depth);
-	  *errorlevelP = PNMTOPNG_WARNING_LEVEL;
-        } else {
-          if ((info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) &&
-	      (info_ptr->sig_bit.red < 255)) {
-	    for (i = 0 ; i < info_ptr->num_palette ; i++) {
-	      info_ptr->palette[i].red   >>= (8 - info_ptr->sig_bit.red);
-	      info_ptr->palette[i].green >>= (8 - info_ptr->sig_bit.green);
-	      info_ptr->palette[i].blue  >>= (8 - info_ptr->sig_bit.blue);
-	    }
-	    maxval = (1l << info_ptr->sig_bit.red) - 1;
-	    if (verbose)
-	      pm_message ("image has fewer significant bits, "
-                      "writing file with %d bits per channel", 
-		info_ptr->sig_bit.red);
-          } else
-          if ((info_ptr->color_type == PNG_COLOR_TYPE_RGB ||
-               info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA) &&
-	      (info_ptr->sig_bit.red < info_ptr->bit_depth)) {
-	    png_set_shift (png_ptr, &(info_ptr->sig_bit));
-	    maxval = (1l << info_ptr->sig_bit.red) - 1;
-	    if (verbose)
-	      pm_message ("image has fewer significant bits, "
-                      "writing file with %d bits per channel", 
-		info_ptr->sig_bit.red);
-          } else 
-          if ((info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
-               info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA) &&
-	      (info_ptr->sig_bit.gray < info_ptr->bit_depth)) {
-	    png_set_shift (png_ptr, &(info_ptr->sig_bit));
-	    maxval = (1l << info_ptr->sig_bit.gray) - 1;
-	    if (verbose)
-	      pm_message ("image has fewer significant bits, "
-                      "writing file with %d bits",
-		info_ptr->sig_bit.gray);
-          }
-        }
-        break;
-
-      case ALPHA_ONLY:
-        if ((info_ptr->color_type == PNG_COLOR_TYPE_RGB_ALPHA ||
-             info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA) && 
-	    (info_ptr->sig_bit.gray < info_ptr->bit_depth)) {
-	  png_set_shift (png_ptr, &(info_ptr->sig_bit));
-	  if (verbose)
-	    pm_message ("image has fewer significant bits, "
-                    "writing file with %d bits", 
-		info_ptr->sig_bit.alpha);
-	  maxval = (1l << info_ptr->sig_bit.alpha) - 1;
-        }
-        break;
-
-      }
-  }
-
-  getBackgroundColor(info_ptr, cmdline.background, totalgamma, &bgColor);
-
-  png_read_image (png_ptr, png_image);
-  png_read_end (png_ptr, info_ptr);
-
-  if (verbose)
-    /* Note that some of info_ptr is not defined until png_read_end() 
+        /* Note that some of info_ptr is not defined until png_read_end() 
        completes.  That's because it comes from chunks that are at the
        end of the stream.
     */
-    dump_png_info(info_ptr);
+        dump_png_info(info_ptr);
 
-  if (mtime)
-    show_time (info_ptr);
-  if (tfp)
-    save_text (info_ptr, tfp);
+    if (mtime)
+        show_time (info_ptr);
+    if (tfp)
+        save_text (info_ptr, tfp);
 
-  if (info_ptr->valid & PNG_INFO_pHYs) {
-    float r;
-    r = (float)info_ptr->x_pixels_per_unit / info_ptr->y_pixels_per_unit;
-    if (r != 1.0) {
-      pm_message ("warning - non-square pixels; "
-                  "to fix do a 'pamscale -%cscale %g'",
-		    r < 1.0 ? 'x' : 'y',
-		    r < 1.0 ? 1.0 / r : r );
-	  *errorlevelP = PNMTOPNG_WARNING_LEVEL;
+    if (info_ptr->valid & PNG_INFO_pHYs) {
+        float r;
+        r = (float)info_ptr->x_pixels_per_unit / info_ptr->y_pixels_per_unit;
+        if (r != 1.0) {
+            pm_message ("warning - non-square pixels; "
+                        "to fix do a 'pamscale -%cscale %g'",
+                        r < 1.0 ? 'x' : 'y',
+                        r < 1.0 ? 1.0 / r : r );
+            *errorlevelP = PNMTOPNG_WARNING_LEVEL;
+        }
     }
-  }
 
-  if (cmdline.alpha == ALPHA_ONLY) {
-    if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
-        info_ptr->color_type == PNG_COLOR_TYPE_RGB) {
-      pnm_type = PBM_TYPE;
-    } else
-      if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
-        pnm_type = PBM_TYPE;
-        if (info_ptr->valid & PNG_INFO_tRNS) {
-          for (i = 0 ; i < info_ptr->num_trans ; i++) {
-            if (info_ptr->trans[i] != 0 && info_ptr->trans[i] != maxval) {
-              pnm_type = PGM_TYPE;
-              break;
+    if (cmdline.alpha == ALPHA_ONLY) {
+        if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
+            info_ptr->color_type == PNG_COLOR_TYPE_RGB) {
+            pnm_type = PBM_TYPE;
+        } else
+            if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
+                pnm_type = PBM_TYPE;
+                if (info_ptr->valid & PNG_INFO_tRNS) {
+                    for (i = 0 ; i < info_ptr->num_trans ; i++) {
+                        if (info_ptr->trans[i] != 0 &&
+                            info_ptr->trans[i] != maxval) {
+                            pnm_type = PGM_TYPE;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                if (maxval == 1)
+                    pnm_type = PBM_TYPE;
+                else
+                    pnm_type = PGM_TYPE;
             }
-          }
-        }
-      } else {
-        if (maxval == 1)
-          pnm_type = PBM_TYPE;
-        else
-          pnm_type = PGM_TYPE;
-      }
-  } else {
-    if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
-        info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA) {
-      if (info_ptr->bit_depth == 1) {
-        pnm_type = PBM_TYPE;
-      } else {
-        pnm_type = PGM_TYPE;
-      }
-    } else
-    if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
-      pnm_type = PGM_TYPE;
-      for (i = 0 ; i < info_ptr->num_palette ; i++) {
-        if (iscolor (info_ptr->palette[i])) {
-          pnm_type = PPM_TYPE;
-          break;
-        }
-      }
     } else {
-      pnm_type = PPM_TYPE;
+        if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
+            info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA) {
+            if (info_ptr->bit_depth == 1) {
+                pnm_type = PBM_TYPE;
+            } else {
+                pnm_type = PGM_TYPE;
+            }
+        } else
+            if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
+                pnm_type = PGM_TYPE;
+                for (i = 0 ; i < info_ptr->num_palette ; i++) {
+                    if (iscolor (info_ptr->palette[i])) {
+                        pnm_type = PPM_TYPE;
+                        break;
+                    }
+                }
+            } else {
+                pnm_type = PPM_TYPE;
+            }
     }
-  }
 
-  if ((pnm_type == PGM_TYPE) && (maxval > PGM_OVERALLMAXVAL))
-    maxmaxval = PGM_OVERALLMAXVAL;
-  else if ((pnm_type == PPM_TYPE) && (maxval > PPM_OVERALLMAXVAL))
-    maxmaxval = PPM_OVERALLMAXVAL;
-  else maxmaxval = maxval;
+    writePnm(stdout, maxval, pnm_type, info_ptr, png_image, bgColor, 
+             cmdline.alpha, totalgamma);
 
-  writePnm(stdout, maxval, pnm_type, info_ptr, png_image, bgColor, 
-           cmdline.alpha, totalgamma);
-
-  fflush(stdout);
-  for (y = 0 ; y < info_ptr->height ; y++)
-    free (png_image[y]);
-  free (png_image);
-  png_destroy_read_struct (&png_ptr, &info_ptr, (png_infopp)NULL);
+    fflush(stdout);
+    for (y = 0 ; y < info_ptr->height ; y++)
+        free (png_image[y]);
+    free (png_image);
+    png_destroy_read_struct (&png_ptr, &info_ptr, (png_infopp)NULL);
 }
 
 
@@ -999,7 +1026,6 @@ main(int argc, char *argv[]) {
     parseCommandLine(argc, argv, &cmdline);
 
     verbose = cmdline.verbose;
-    displaygamma = cmdline.gamma;
     mtime = cmdline.time;
 
     ifp = pm_openr(cmdline.inputFilespec);

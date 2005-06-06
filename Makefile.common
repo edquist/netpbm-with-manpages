@@ -66,7 +66,7 @@
 # specific to Netpbm.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 27
+NETPBM_MINOR_RELEASE = 28
 NETPBM_POINT_RELEASE = 0
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
@@ -290,7 +290,14 @@ mergelist: $(SUBDIRS:%=%/mergelist) $(MERGE_OBJECTS)
 # merge.o is the object file that contains all the code in this directory
 # that needs to be linked into the merged Netpbm program.  This is not used
 # today, but some day it will be used instead of mergelist (above).
-merge.o: $(SUBDIRS:%=%/merge.o) $(MERGE_OBJECTS)
+
+ifeq ($(MERGE_OBJECTS),)
+  MERGE_O_OBJECTS = empty.o
+else
+  MERGE_O_OBJECTS = $(MERGE_OBJECTS)
+endif
+
+merge.o: $(SUBDIRS:%=%/merge.o) $(MERGE_O_OBJECTS)
 	$(LDRELOC) -o $@ $^
 
 # empty.o is useful in doing a merge build.  Every directory must be able to
@@ -408,7 +415,7 @@ dep: $(SUBDIRS:%=%/dep) $(HEADERLINKS)
 # before the first make after a clean.
 
 ifneq ($(DEP_SOURCES)x,x)
-	$(CC) -MM -MG -I$(BUILDDIR)/$(SUBDIR) -I. $(INCLUDES) \
+	$(CC) -MM -MG -I. $(INCLUDES) \
 	    $(DEP_SOURCES) >Makefile.depend
 endif
 

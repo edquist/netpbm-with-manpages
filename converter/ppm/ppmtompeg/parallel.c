@@ -1056,11 +1056,7 @@ GetRemoteFrame(MpegFrame * const frameP,
                the last message for a frame) the I/O server sends.
             */
             int numBytes;  /* Number of data bytes in message */
-            FILE * filePtr;
-            char fileName[256];
-
-            sprintf(fileName, "/tmp/foobar%d", machineNumber);
-            filePtr = fopen(fileName, "wb");
+            FILE * filePtr = pm_tmpfile();
 
             /* read in stuff, write to file, perform local conversion */
             do {
@@ -1075,10 +1071,8 @@ GetRemoteFrame(MpegFrame * const frameP,
                 fwrite(buffer, 1, numBytes, filePtr);
             } while ( numBytes == sizeof(buffer) );
             fflush(filePtr);
-            fclose(filePtr);
-
+            rewind(filePtr);
             /* now do slave conversion */
-            filePtr = fopen(fileName, "rb");
             ReadFrameFile(frameP, filePtr, slaveConversion);
             fclose(filePtr);
         } else {

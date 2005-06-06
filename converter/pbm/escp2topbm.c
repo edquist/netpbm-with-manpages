@@ -16,6 +16,8 @@
 ** implied warranty.
 */
 
+#include <string.h>
+
 #include "pbm.h"
 
 /* RLE decoder */

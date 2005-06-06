@@ -689,59 +689,6 @@ pm_openw(const char * const name) {
 
 
 
-FILE * 
-pm_tmpfile(void) {
-
-    int fd;
-    FILE * retval;
-    char buf[FILENAME_MAX];
-    const char * tbuf;
-    unsigned int fnamelen;
-
-    fnamelen = strlen (pm_progname) + 10; /* "/" + "_XXXXXX\0" */
-
-    tbuf = getenv("TMPDIR");
-
-    if ((tbuf != NULL) && (strlen(tbuf) > FILENAME_MAX - fnamelen))
-        /* length of TMPDIR value too big for buf */
-        tbuf = NULL;
-
-    buf[FILENAME_MAX - fnamelen -1] = 0;
-
-    if ((tbuf == NULL) || (strlen(tbuf) == 0))
-        /* environment variable not suitable to construct file name.
-           Use default.
-        */
-        strncpy(buf, TMPDIR, sizeof(buf) - fnamelen);
-    else
-        strncpy(buf, tbuf, sizeof(buf) - fnamelen);
-
-    if (buf[strlen(buf) - 1] != '/')
-        strcat (buf, "/");
-    
-    strcat(buf, pm_progname);
-    strcat(buf, "_XXXXXX");
-
-    fd = mkstemp(buf);
-
-    if (fd < 0)
-        pm_error("Unable to create temporary file.  mkstemp() failed with "
-                 "errno %d (%s)", errno, strerror(errno));
-    else {
-        unlink(buf);
-
-        retval = fdopen(fd, "w+b");
-
-        if (retval == NULL)
-            pm_error("Unable to create temporary file.  fdopen() failed "
-                     "with errno %d (%s)", errno, strerror(errno));
-    }
-
-    return retval;
-}
-
-
-
 void
 pm_make_tmpfile(FILE **       const filePP,
                 const char ** const filenameP) {
@@ -797,6 +744,23 @@ pm_make_tmpfile(FILE **       const filePP,
 
 
 
+FILE * 
+pm_tmpfile(void) {
+
+    FILE * fileP;
+    const char * tmpfile;
+
+    pm_make_tmpfile(&fileP, &tmpfile);
+
+    unlink(tmpfile);
+
+    strfree(tmpfile);
+
+    return fileP;
+}
+
+
+
 FILE *
 pm_openr_seekable(const char name[]) {
 /*----------------------------------------------------------------------------
@@ -808,7 +772,7 @@ pm_openr_seekable(const char name[]) {
   and return that file's stream descriptor.
 
   We use a file that the operating system recognizes as temporary, so
-  it picks the filename and deletes the file when we close it.
+  it picks the filename and deletes the file when Caller closes it.
 -----------------------------------------------------------------------------*/
     int stat_rc;
     int seekable;  /* logical: file is seekable */
@@ -997,19 +961,19 @@ pm_readbiglong(FILE * const ifP,
     c = getc(ifP);
     if (c == EOF)
         abortWithReadError(ifP);
-    l = (c & 0xff) << 24;
+    l = c << 24;
     c = getc(ifP);
     if (c == EOF)
         abortWithReadError(ifP);
-    l |= (c & 0xff) << 16;
+    l |= c << 16;
     c = getc(ifP);
     if (c == EOF)
         abortWithReadError(ifP);
-    l |= (c & 0xff) << 8;
+    l |= c << 8;
     c = getc(ifP);
     if (c == EOF)
         abortWithReadError(ifP);
-    l |= c & 0xff;
+    l |= c;
 
     *lP = l;
 
@@ -1074,17 +1038,19 @@ pm_readlittlelong(FILE * const ifP,
     c = getc(ifP);
     if (c == EOF)
         abortWithReadError(ifP);
-    l = c & 0xff;
+    l = c;
     c = getc(ifP);
     if (c == EOF)
         abortWithReadError(ifP);
-    l |= (c & 0xff) << 8;
+    l |= c << 8;
+    c = getc(ifP);
     if (c == EOF)
         abortWithReadError(ifP);
-    l |= (c & 0xff) << 16;
+    l |= c << 16;
+    c = getc(ifP);
     if (c == EOF)
         abortWithReadError(ifP);
-    l |= (c & 0xff) << 24;
+    l |= c << 24;
 
     *lP = l;
 
@@ -1172,7 +1138,7 @@ pm_read_unknown_size(FILE * const file,
 
 void
 pm_tell2(FILE *       const fileP, 
-         pm_filepos * const fileposP,
+         void *       const fileposP,
          unsigned int const fileposSize) {
 /*----------------------------------------------------------------------------
    Return the current file position as *filePosP, which is a buffer
@@ -1189,15 +1155,18 @@ pm_tell2(FILE *       const fileP,
         pm_error("ftello() to get current file position failed.  "
                  "Errno = %s (%d)\n", strerror(errno), errno);
 
-    if (fileposSize == sizeof(pm_filepos))
-        *fileposP = filepos;
-    else if (fileposSize == sizeof(long)) {
+    if (fileposSize == sizeof(pm_filepos)) {
+        pm_filepos * const fileposP_filepos = fileposP;
+        *fileposP_filepos = filepos;
+    } else if (fileposSize == sizeof(long)) {
         if (sizeof(pm_filepos) > sizeof(long) &&
             filepos >= (pm_filepos) 1 << (sizeof(long)*8))
             pm_error("File size is too large to represent in the %u bytes "
                      "that were provided to pm_tell2()", fileposSize);
-        else 
-            *(long*)fileposP = (long)filepos;
+        else {
+            long * const fileposP_long = fileposP;
+            *fileposP_long = (long)filepos;
+        }
     } else
         pm_error("File position size passed to pm_tell() is invalid: %u.  "
                  "Valid sizes are %u and %u", 
@@ -1211,7 +1180,7 @@ pm_tell(FILE * const fileP) {
     
     long filepos;
 
-    pm_tell2(fileP, (pm_filepos *)&filepos, sizeof(filepos));
+    pm_tell2(fileP, &filepos, sizeof(filepos));
 
     return filepos;
 }

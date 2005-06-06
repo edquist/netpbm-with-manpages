@@ -37,11 +37,11 @@
 /*-----------------------------------------------------
  * System includes.
  */
-#define NO_DECLARE_MALLOC   /* pnm.h does it */
-#include <rle.h>
+#include <string.h>
 #include <stdio.h>
 #include "pnm.h"
 #include "mallocvar.h"
+#include "rle.h"
 
 #define VPRINTF if (verbose || header) fprintf
 

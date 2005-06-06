@@ -72,11 +72,11 @@ static const char * const printable =
 ASDFGHJKLPIUYTREWQ!~^/()_`'][{}|";
 
 
-struct cmdline_info {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    const char *input_filespec;  /* Filespecs of input files */
+    const char *inputFilename;
     const char *name;
     const char *rgb;
     const char *alpha_filename;
@@ -88,12 +88,12 @@ struct cmdline_info {
 
 static void
 parseCommandLine(int argc, char ** argv,
-                 struct cmdline_info * const cmdlineP) {
+                 struct cmdlineInfo * const cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
-    optEntry *option_def = malloc(100*sizeof(optStruct));
+    optEntry *option_def;
         /* Instructions to OptParseOptions3 on how to parse our options.
          */
     optStruct3 opt;
@@ -101,6 +101,8 @@ parseCommandLine(int argc, char ** argv,
     unsigned int option_def_index;
     const char * nameOpt;
     unsigned int nameSpec;
+
+    MALLOCARRAY(option_def, 100);
 
     option_def_index = 0;   /* incremented by OPTENTRY */
     OPTENT3(0,   "alphamask",   OPT_STRING, &cmdlineP->alpha_filename, 
@@ -126,23 +128,23 @@ parseCommandLine(int argc, char ** argv,
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
     if (argc-1 == 0) 
-        cmdlineP->input_filespec = "-";
+        cmdlineP->inputFilename = "-";
     else if (argc-1 != 1)
         pm_error("Program takes zero or one argument (filename).  You "
                  "specified %d", argc-1);
     else
-        cmdlineP->input_filespec = argv[1];
+        cmdlineP->inputFilename = argv[1];
 
     /* If output filename not specified, use input filename as default. */
     if (nameSpec)
         cmdlineP->name = nameOpt;
-    else if (strcmp(cmdlineP->input_filespec, "-") == 0)
+    else if (strcmp(cmdlineP->inputFilename, "-") == 0)
         cmdlineP->name = "noname";
     else {
         static char name[80+1];
         char *cp;
 
-        STRSCPY(name, cmdlineP->input_filespec);
+        STRSCPY(name, cmdlineP->inputFilename);
         cp = strchr(name, '.');
         if (cp)
             *cp = '\0';     /* remove extension */
@@ -300,7 +302,6 @@ genCmap(colorhist_vector const chv,
 -----------------------------------------------------------------------------*/
     unsigned int const cmapSize = ncolors + (includeTransparent ? 1 : 0);
 
-    int mval;
     cixel_map * cmap;  /* malloc'ed */
     unsigned int cmapIndex;
     unsigned int charsPerPixel;
@@ -355,7 +356,7 @@ genCmap(colorhist_vector const chv,
 
             PPM_DEPTH(scaledColor, color, maxval, xppMaxval);
 
-            asprintfN(&hexString, mval == 0x000F ? "#%X%X%X" :
+            asprintfN(&hexString, xppMaxval == 0x000F ? "#%X%X%X" :
                       xppMaxval == 0x00FF ? "#%02X%02X%02X" :
                       xppMaxval == 0x0FFF ? "#%03X%03X%03X" :
                       "#%04X%04X%04X", 
@@ -608,13 +609,13 @@ main(int argc, char *argv[]) {
 
     unsigned int charsPerPixel;  
 
-    struct cmdline_info cmdline;
+    struct cmdlineInfo cmdline;
 
     ppm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
-    ifp = pm_openr(cmdline.input_filespec);
+    ifp = pm_openr(cmdline.inputFilename);
     pixels = ppm_readppm(ifp, &cols, &rows, &maxval);
     pm_close(ifp);
 
@@ -650,3 +651,4 @@ main(int argc, char *argv[]) {
 
     return 0;
 }
+

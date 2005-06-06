@@ -927,5 +927,4 @@ main(int argc, char * argv[] ) {
     pm_close(stdout);
 
     return 0;
-    
 }

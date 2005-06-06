@@ -35,7 +35,6 @@ my_popen(const char * const cmd,
     int thepid = 0;
     int pipefd[2];
     int i;
-    extern int errno;
 
     /* Check args. */
     if ( *mode != 'r' && *mode != 'w' )

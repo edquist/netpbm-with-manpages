@@ -10,6 +10,7 @@
 ** implied warranty.
 */
 
+#include <string.h>
 #include "pnm.h"
 #include "shhopt.h"
 #include "mallocvar.h"

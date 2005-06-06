@@ -6,7 +6,7 @@ SUBDIR = buildtools
 VPATH = .:$(SRCDIR)/$(SUBDIR)
 include $(BUILDDIR)/Makefile.config
 
-MERGE_OBJECTS = empty.o
+MERGE_OBJECTS =
 
 # These are programs that are used by the make files:
 PROGS = libopt typegen endiangen

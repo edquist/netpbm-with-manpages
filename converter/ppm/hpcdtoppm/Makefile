@@ -10,7 +10,7 @@ include $(BUILDDIR)/Makefile.config
 all: hpcdtoppm
 
 SCRIPTS = hpcdtoppm pcdovtoppm
-MERGE_OBJECTS = empty.o
+MERGE_OBJECTS =
 
 include $(SRCDIR)/Makefile.common
 

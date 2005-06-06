@@ -482,8 +482,10 @@ void ppa_print_sweep(ppa_stat* prn,ppa_sweep_data* data)
   }
   sweep_packet[47]=nozzle_data_size;
 
-  for(pc=sweep_packet+48, i=0; i<nozzle_data_size; i++, pc+=16)
+  for(i=0; i<nozzle_data_size; ++i)
   {
+    unsigned char * const pc = sweep_packet + 48 + i*16;
+
     place_2bytes(data->nozzle_data[i].DPI,pc);
     place_2bytes(data->nozzle_data[i].pins_used_d2,pc+2);
     place_2bytes(data->nozzle_data[i].unused_pins_p1,pc+4);
@@ -510,7 +512,7 @@ void ppa_print_sweep(ppa_stat* prn,ppa_sweep_data* data)
     scp3_put (prn->fptr, 0x0180, sweep_packet_size, 7, 1, datasize, sweep_packet);
     break;
   default:
-    fprintf(stderr,"ppa_print_sweep(): unknown printer verson\n");
+    fprintf(stderr,"ppa_print_sweep(): unknown printer version\n");
     return;
   }
 }

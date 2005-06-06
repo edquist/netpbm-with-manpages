@@ -16,6 +16,7 @@
  *  
  */
 
+#include <string.h>
 #include <stdio.h>
 #include <assert.h>
 #include <limits.h>
@@ -175,7 +176,6 @@ determinePalmFormat(unsigned int   const cols,
                     bool           const custom_colormap,
                     bool           const verbose,
                     unsigned int * const bppP, 
-                    unsigned int * const maxmaxvalP, 
                     bool *         const directColorP, 
                     Colormap *     const colormapP) {
 
@@ -187,7 +187,6 @@ determinePalmFormat(unsigned int   const cols,
             *bppP = specified_bpp;
         else
             *bppP = 1;    /* no point in wasting bits */
-        *maxmaxvalP = 1;
         *directColorP = FALSE;
         *colormapP = NULL;
         if (verbose)
@@ -213,7 +212,6 @@ determinePalmFormat(unsigned int   const cols,
             *bppP = 4;
         if (verbose)
             pm_message("output is grayscale %d bits-per-pixel", *bppP);
-        *maxmaxvalP = PGM_OVERALLMAXVAL;
         *directColorP = FALSE;
         *colormapP = NULL;
     } else if (PNM_FORMAT_TYPE(format) == PPM_TYPE) {
@@ -266,9 +264,8 @@ determinePalmFormat(unsigned int   const cols,
                            "with %d colors at %d bpp", 
                            (*colormapP)->ncolors, *bppP);
         }
-        *maxmaxvalP = PPM_OVERALLMAXVAL;
     } else {
-        pm_error("unknown format 0x%x on input file\n", (unsigned) format);
+        pm_error("unknown format 0x%x on input file", (unsigned) format);
     }
 }
 
@@ -1195,7 +1192,6 @@ main( int argc, char **argv ) {
     int format;
     unsigned int bpp;
     bool directColor;
-    unsigned int maxmaxval;
     unsigned int newMaxval;
     Colormap colormap;
     
@@ -1215,7 +1211,7 @@ main( int argc, char **argv ) {
     
     determinePalmFormat(cols, rows, maxval, format, xels, cmdline.depth,
                         cmdline.maxdepth, cmdline.colormap, cmdline.verbose,
-                        &bpp, &maxmaxval, &directColor, &colormap);
+                        &bpp, &directColor, &colormap);
 
     newMaxval = (1 << bpp) - 1;
 

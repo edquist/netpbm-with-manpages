@@ -14,19 +14,30 @@ ifneq ($(JASPERHDR_DIR),NONE)
   INCLUDES += -I$(JASPERHDR_DIR)
 endif
 
-ifneq ($(JASPERHDR_DIR),NONE)
-  ifneq ($(JASPERLIB),NONE)
-    BINARIES = pamtojpeg2k jpeg2ktopam
-  endif
-endif
 
 INTERNAL_JASPERLIB = $(BUILDDIR)/$(SUBDIR)/libjasper/libjasper.a
 INTERNAL_JASPERHDR_DIR = $(BUILDDIR)/$(SUBDIR)/libjasper/include
 
 ifeq ($(JASPERLIB),$(INTERNAL_JASPERLIB))
-  JASPERLIB_DEP = $(JASPERLIB)
+  ifeq ($(HAVE_INT64),Y)
+    JASPERLIB_DEP = $(JASPERLIB)
+    JASPERLIB_USE = $(JASPERLIB)
+  else
+    # He wants the internal library, but doesn't have a 64 bit compiler,
+    # so we have no way to build it.  Ergo, he doesn't have a Jasper
+    # library.
+    JASPERLIB_USE = NONE
+  endif
 else
   # It's not our internal version; user's on his own to make sure it's built
+  JASPERLIB_USE = $(JASPERLIB)
+endif
+
+
+ifneq ($(JASPERHDR_DIR),NONE)
+  ifneq ($(JASPERLIB_USE),NONE)
+    BINARIES = pamtojpeg2k jpeg2ktopam
+  endif
 endif
 
 
@@ -48,7 +59,7 @@ include $(SRCDIR)/Makefile.common
 $(BINARIES): %: %.o $(JASPERLIB_DEP) $(NETPBMLIB) $(LIBOPT)
 	echo deps: $^
 	$(LD) $(LDFLAGS) $(MATHLIB) $(LDLIBS) -o $@ $< \
-	 `$(LIBOPT) $(NETPBMLIB) $(JASPERLIB)` $(JASPERDEPLIBS) -lm \
+	 `$(LIBOPT) $(NETPBMLIB) $(JASPERLIB_USE)` $(JASPERDEPLIBS) -lm \
 	  $(RPATH) $(LADD)
 
 $(INTERNAL_JASPERLIB): FORCE

@@ -2,6 +2,9 @@
    an extension to C, as they do allocations with a cognizance of C 
    variables.  You can use them to make C read more like a high level
    language.
+
+   Before including this, you must define an __inline__ macro if your
+   compiler doesn't recognize it as a keyword.
 */
 
 #ifndef MALLOCVAR_INCLUDED
@@ -22,6 +25,8 @@ mallocProduct(void **      const resultP,
    return NULL without allocating anything.  Also return NULL if the malloc
    fails.
 
+   If either factor is zero, malloc a single byte.
+
    Note that malloc() actually takes a size_t size argument, so the
    proper test would be whether the size can be represented by size_t,
    not unsigned int.  But there is no reliable indication available to
@@ -29,10 +34,14 @@ mallocProduct(void **      const resultP,
    assume size_t is at least as expressive as unsigned int and that
    nobody really needs to allocate more than 4GB of memory.
 -----------------------------------------------------------------------------*/
-    if (UINT_MAX / factor2 < factor1) 
-        *resultP = NULL; \
-    else 
-        *resultP = malloc(factor1 * factor2); 
+    if (factor1 == 0 || factor2 == 0)
+        *resultP = malloc(1);
+    else {
+        if (UINT_MAX / factor2 < factor1) 
+            *resultP = NULL;
+        else 
+            *resultP = malloc(factor1 * factor2); 
+    }
 }
 
 
@@ -43,18 +52,24 @@ reallocProduct(void **      const blockP,
                unsigned int const factor2) {
     
     if (UINT_MAX / factor2 < factor1) 
-        *blockP = NULL; \
+        *blockP = NULL;
     else 
         *blockP = realloc(*blockP, factor1 * factor2); 
 }
 
 
 
-#define MALLOCARRAY(arrayName, nElements) \
-    mallocProduct((void **)&arrayName, nElements, sizeof(arrayName[0]))
+#define MALLOCARRAY(arrayName, nElements) do { \
+    void * array; \
+    mallocProduct(&array, nElements, sizeof(arrayName[0])); \
+    arrayName = array; \
+} while (0)
 
-#define REALLOCARRAY(arrayName, nElements) \
-    reallocProduct((void **)&arrayName, nElements, sizeof(arrayName[0]))
+#define REALLOCARRAY(arrayName, nElements) { \
+    void * array; \
+    reallocProduct(&array, nElements, sizeof(arrayName[0])); \
+    arrayName = array; \
+} while (0)
 
 
 #define MALLOCARRAY_NOFAIL(arrayName, nElements) \

@@ -83,8 +83,45 @@ struct row_control {
       /* This is the number of carryover bits in 'carryover_bits' */
 };
 
-static short bs_short ARGS(( short s ));
-static long bs_long ARGS(( long l ));
+/* Byte-swapping junk. */
+
+union cheat {
+    uint32n l;
+    short s;
+    unsigned char c[4];
+};
+
+
+
+static short
+bs_short(short const s) {
+    union cheat u;
+    unsigned char t;
+
+    u.s = s;
+    t = u.c[0];
+    u.c[0] = u.c[1];
+    u.c[1] = t;
+    return u.s;
+}
+
+
+
+static long
+bs_long(long const l) {
+    union cheat u;
+    unsigned char t;
+
+    u.l = l;
+    t = u.c[0];
+    u.c[0] = u.c[3];
+    u.c[3] = t;
+    t = u.c[1];
+    u.c[1] = u.c[2];
+    u.c[2] = t;
+    return u.l;
+}
+
 
 
 static int
@@ -756,7 +793,7 @@ getpix(FILE *file, struct row_control * const row_controlP,
 
    Each item can contain one or more pixels, and may contain
    fractional pixels.  'bits_per_pixel' tells us how many bits each
-   pixel has, and 'bits_per_pixel' is always less than
+   pixel has, and 'bits_per_pixel' is always less than or equal to
    'bits_per_item', but not necessarily a factor of it.  Within an item,
    after taking care of the endianness of its storage format, the pixels
    may be arranged from left to right or right to left.  'bit_order' tells
@@ -787,25 +824,22 @@ getpix(FILE *file, struct row_control * const row_controlP,
          */
     DEBUG_PIXEL_1;
 
-    if ( row_controlP->bits_left <= 0) {
+    if (row_controlP->bits_left <= 0) {
         /* We've used up the most recently read item.  Get the next one
            from the input file.
-           */
-        switch ( bits_per_item )
-        {
+        */
+        switch (bits_per_item) {
         case 8:
-            row_controlP->item.c = getc( file );
+            row_controlP->item.c = getc(file);
             break;
 
         case 16:
             switch (byte_order) {
             case MSBFirst:
-                if (pm_readbigshort(file, &row_controlP->item.s) == -1)
-                    pm_error( "error reading image" );
+                pm_readbigshort(file, &row_controlP->item.s);
                 break;
             case LSBFirst:
-                if (pm_readlittleshort(file, &row_controlP->item.s) == -1)
-                    pm_error( "error reading image" );
+                pm_readlittleshort(file, &row_controlP->item.s);
                 break;
             }
             break;
@@ -813,18 +847,16 @@ getpix(FILE *file, struct row_control * const row_controlP,
         case 32:
             switch (byte_order) {
             case MSBFirst:
-                if (pm_readbiglong(file, &row_controlP->item.l) == -1)
-                    pm_error( "error reading image" );
+                pm_readbiglong(file, &row_controlP->item.l);
                 break;
             case LSBFirst:
-                if (pm_readlittlelong(file, &row_controlP->item.l) == -1) 
-                    pm_error( "error reading image");
+                pm_readlittlelong(file, &row_controlP->item.l);
                 break;
             }
             break;
 
         default:
-            pm_error( "can't happen" );
+            pm_error("INTERNAL ERROR: impossible bits_per_item");
         }
         DEBUG_PIXEL_2;
 
@@ -1160,6 +1192,29 @@ convertRow(FILE*            const ifp,
 
 
 
+static void
+reportOutputType(int const format) {
+
+    switch (PNM_FORMAT_TYPE(format)) {
+    case PBM_TYPE:
+        pm_message("writing PBM file");
+    break;
+
+    case PGM_TYPE:
+        pm_message("writing PGM file");
+    break;
+    
+    case PPM_TYPE:
+        pm_message("writing PPM file");
+    break;
+    
+    default:
+        pm_error("shouldn't happen");
+    }
+}
+
+
+
 int
 main( int argc, char *argv[] ) {
     FILE* ifp;
@@ -1196,23 +1251,8 @@ main( int argc, char *argv[] ) {
                    byte_order, bit_order);
 
     pnm_writepnminit( stdout, cols, rows, maxval, format, 0 );
-    switch ( PNM_FORMAT_TYPE(format) )
-    {
-    case PBM_TYPE:
-    pm_message( "writing PBM file" );
-    break;
 
-    case PGM_TYPE:
-    pm_message( "writing PGM file" );
-    break;
-
-    case PPM_TYPE:
-    pm_message( "writing PPM file" );
-    break;
-
-    default:
-    pm_error( "shouldn't happen" );
-    }
+    reportOutputType(format);
 
     for ( row = 0; row < rows; ++row ) {
         convertRow(ifp, stdout, bits_per_pixel, bits_per_item,
@@ -1227,47 +1267,9 @@ main( int argc, char *argv[] ) {
     }
 
 
-/* Byte-swapping junk. */
-
-union cheat {
-    uint32n l;
-    short s;
-    unsigned char c[4];
-    };
-
-static short
-bs_short( short s )
-    {
-    union cheat u;
-    unsigned char t;
-
-    u.s = s;
-    t = u.c[0];
-    u.c[0] = u.c[1];
-    u.c[1] = t;
-    return u.s;
-    }
-
-static long
-bs_long( long l )
-    {
-    union cheat u;
-    unsigned char t;
-
-    u.l = l;
-    t = u.c[0];
-    u.c[0] = u.c[3];
-    u.c[3] = t;
-    t = u.c[1];
-    u.c[1] = u.c[2];
-    u.c[2] = t;
-    return u.l;
-    }
-
-
 /* 
    This used to be the way we parsed a direct/true color pixel.  I'm 
-   keeping it here in case we find out some applications needs it this way.
+   keeping it here in case we find out some application needs it this way.
 
    There doesn't seem to be any reason to do this hard-coded stuff when
    the header contains 32 bit masks that tell exactly how to extract the

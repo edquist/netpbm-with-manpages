@@ -15,6 +15,7 @@
 #include "pam.h"
 #include "shhopt.h"
 #include "nstring.h"
+#include "mallocvar.h"
 
 #include <jasper/jasper.h>
 #include "libjasper_compat.h"
@@ -68,7 +69,7 @@ parseCommandLine(int argc, char ** argv,
    sometimes, one of these strings is actually just a suffix of an entry
    in argv!
 -----------------------------------------------------------------------------*/
-    optEntry *option_def = malloc(100*sizeof(optEntry));
+    optEntry *option_def;
         /* Instructions to OptParseOptions3 on how to parse our options.
          */
     optStruct3 opt;
@@ -86,6 +87,8 @@ parseCommandLine(int argc, char ** argv,
     char * modeOpt;
 
     unsigned int option_def_index;
+    
+    MALLOCARRAY_NOFAIL(option_def, 100);
 
     option_def_index = 0;   /* incremented by OPTENTRY */
     OPTENT3(0, "imgareatlx",   OPT_UINT,   &cmdlineP->imgareatlx,
@@ -234,9 +237,7 @@ createJasperRaster(struct pam *  const inpamP,
     bool oddMaxval;
     sample jasperMaxval;
 
-    matrix = malloc(inpamP->depth * sizeof(jas_matrix_t *));
-    if (matrix == NULL)
-        pm_error("Out of memory");
+    MALLOCARRAY_NOFAIL(matrix, inpamP->depth);
 
     for (plane = 0; plane < inpamP->depth; ++plane) {
         matrix[plane] = jas_matrix_create(1, inpamP->width);
@@ -300,10 +301,7 @@ createJasperImage(struct pam *   const inpamP,
 	jas_image_cmptparm_t * cmptparms;
     unsigned int plane;
 
-    cmptparms = malloc(sizeof(jas_image_cmptparm_t) * inpamP->depth);
-
-    if (cmptparms == NULL)
-        pm_error("Unable to allocate storage for cmptparms");
+    MALLOCARRAY_NOFAIL(cmptparms, inpamP->depth);
 
     for (plane = 0; plane < inpamP->depth; ++plane) {
         cmptparms[plane].tlx = 0;

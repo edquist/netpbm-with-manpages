@@ -314,7 +314,9 @@ doPage(FILE * const ifp, int const page, double const dpi) {
 
 
 static void 
-doPages(FILE * const ifp, int * const pagesP, double const dpi) {
+doPages(FILE * const ifP,
+        int *  const pagesP,
+        double const dpi) {
 
     bool eof;
     unsigned int page;
@@ -323,8 +325,8 @@ doPages(FILE * const ifp, int * const pagesP, double const dpi) {
     
     eof= FALSE;
     for (page = 1; !eof; page++) {
-        doPage(ifp, page, dpi);
-        pbm_nextimage(ifp, &eof);
+        doPage(ifP, page, dpi);
+        pbm_nextimage(ifP, &eof);
     }
     *pagesP = page-1;
 }
