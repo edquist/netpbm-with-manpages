@@ -12,6 +12,8 @@
 
    Contributed to the public domain.
 =============================================================================*/
+#define _XOPEN_SOURCE
+
 #include <unistd.h>
 #include <stdlib.h>
 #include <stdio.h>

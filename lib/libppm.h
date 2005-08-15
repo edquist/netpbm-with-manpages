@@ -5,8 +5,13 @@
 #define _LIBPPM_H_
 
 #include "libpgm.h"
+
 /* Here are some routines internal to the ppm library. */
 
-void ppm_readppminitrest ARGS(( FILE* file, int* colsP, int* rowsP, pixval* maxvalP ));
+void
+ppm_readppminitrest (FILE *   file,
+                     int *    colsP,
+                     int*     rowsP,
+                     pixval * maxvalP);
 
 #endif /*_LIBPPM_H_*/

@@ -1,3 +1,7 @@
+#define _BSD_SOURCE
+    /* Make sure setenv is in stdlib.h and strcasecmp is in string.h */
+
+#include <stdlib.h>
 #include <string.h>
 #include <assert.h>
 #include <netinet/in.h>
@@ -48,7 +52,7 @@ merror (const void *ptr, const char *where)
 
 
 static void  
-adobe_copy_pixel (int row, int col, ushort **rp, bool use_secondary)
+adobe_copy_pixel (int row, int col, unsigned short **rp, bool use_secondary)
 {
   unsigned r=row, c=col;
 
@@ -74,7 +78,7 @@ adobe_dng_load_raw_lj()
 {
   int save, twide, trow=0, tcol=0, jrow, jcol;
   struct jhead jh;
-  ushort *rp;
+  unsigned short *rp;
 
   while (1) {
     save = ftell(ifp);
@@ -109,7 +113,7 @@ adobe_dng_load_raw_lj()
 void
 adobe_dng_load_raw_nc()
 {
-    ushort *pixel, *rp;
+    unsigned short *pixel, *rp;
     int row, col;
 
     pixel = calloc (raw_width * tiff_samples, sizeof *pixel);
@@ -134,7 +138,7 @@ nikon_compressed_load_raw(void)
         5,4,3,6,2,7,1,0,8,9,11,10,12
     };
     int csize, row, col, i, diff;
-    ushort vpred[4], hpred[2], *curve;
+    unsigned short vpred[4], hpred[2], *curve;
 
     init_decoder();
     make_decoder (nikon_tree, 0);
@@ -290,7 +294,7 @@ void
 nikon_e2100_load_raw()
 {
   unsigned char   data[3432], *dp;
-  ushort pixel[2288], *pix;
+  unsigned short pixel[2288], *pix;
   int row, col;
 
   for (row=0; row <= height; row+=2) {
@@ -336,7 +340,7 @@ nikon_e950_load_raw()
 void
 fuji_s2_load_raw()
 {
-  ushort pixel[2944];
+  unsigned short pixel[2944];
   int row, col, r, c;
 
   fseek (ifp, (2944*24+32)*2, SEEK_CUR);
@@ -353,7 +357,7 @@ fuji_s2_load_raw()
 void
 fuji_s3_load_raw()
 {
-  ushort pixel[4352];
+  unsigned short pixel[4352];
   int row, col, r, c;
 
   fseek (ifp, (4352*2+32)*2, SEEK_CUR);
@@ -369,7 +373,7 @@ fuji_s3_load_raw()
 
 static void  fuji_common_load_raw (int ncol, int icol, int nrow)
 {
-  ushort pixel[2048];
+  unsigned short pixel[2048];
   int row, col, r, c;
 
   for (row=0; row < nrow; row++) {
@@ -403,7 +407,7 @@ fuji_s7000_load_raw()
 void
 fuji_f700_load_raw()
 {
-  ushort pixel[2944];
+  unsigned short pixel[2944];
   int row, col, r, c, val;
 
   for (row=0; row < 2168; row++) {
@@ -448,7 +452,7 @@ void
 phase_one_load_raw()
 {
   int row, col, a, b;
-  ushort *pixel, akey, bkey;
+  unsigned short *pixel, akey, bkey;
 
   fseek (ifp, 8, SEEK_CUR);
   fseek (ifp, get4(ifp) + 296, SEEK_CUR);
@@ -474,7 +478,7 @@ phase_one_load_raw()
 void
 ixpress_load_raw()
 {
-  ushort pixel[4090];
+  unsigned short pixel[4090];
   int row, col;
 
   order = 0x4949;
@@ -489,7 +493,7 @@ ixpress_load_raw()
 void
 leaf_load_raw()
 {
-  ushort *pixel;
+  unsigned short *pixel;
   int r, c, row, col;
 
   pixel = calloc (raw_width, sizeof *pixel);
@@ -523,7 +527,7 @@ packed_12_load_raw()
 void
 unpacked_load_raw()
 {
-  ushort *pixel;
+  unsigned short *pixel;
   int row, col;
 
   pixel = calloc (raw_width, sizeof *pixel);
@@ -540,13 +544,13 @@ void
 olympus_e300_load_raw()
 {
   unsigned char  *data,  *dp;
-  ushort *pixel, *pix;
+  unsigned short *pixel, *pix;
   int dwide, row, col;
 
   dwide = raw_width * 16 / 10;
   data = malloc (dwide + raw_width*2);
   merror (data, "olympus_e300_load_raw()");
-  pixel = (ushort *) (data + dwide);
+  pixel = (unsigned short *) (data + dwide);
   for (row=0; row < height; row++) {
     fread (data, 1, dwide, ifp);
     for (dp=data, pix=pixel; pix < pixel+raw_width; dp+=3, pix+=2) {
@@ -597,7 +601,7 @@ void
 casio_qv5700_load_raw()
 {
   unsigned char  data[3232],  *dp;
-  ushort pixel[2576], *pix;
+  unsigned short pixel[2576], *pix;
   int row, col;
 
   for (row=0; row < height; row++) {
@@ -617,7 +621,7 @@ casio_qv5700_load_raw()
 void
 nucore_load_raw()
 {
-  ushort *pixel;
+  unsigned short *pixel;
   int irow, row, col;
 
   pixel = calloc (width, 2);
@@ -816,7 +820,7 @@ kodak_dc120_load_raw()
     fread (pixel, 848, 1, ifp);
     shift = row * mul[row & 3] + add[row & 3];
     for (col=0; col < width; col++)
-      BAYER(row,col) = (ushort) pixel[(col + shift) % 848];
+      BAYER(row,col) = (unsigned short) pixel[(col + shift) % 848];
   }
   maximum = 0xff;
 }
@@ -855,7 +859,7 @@ kodak_easy_load_raw()
     for (col=0; col < raw_width; col++) {
       icol = col - left_margin;
       if (icol < width)
-    BAYER(row,icol) = (ushort) curve[pixel[col]];
+    BAYER(row,icol) = (unsigned short) curve[pixel[col]];
       else
     black += curve[pixel[col]];
     }
@@ -872,7 +876,7 @@ void
 kodak_compressed_load_raw()
 {
   unsigned char c, blen[256];
-  ushort raw[6];
+  unsigned short raw[6];
   unsigned row, col, len, save, i, israw=0, bits=0, pred[2];
   INT64 bitbuf=0;
   int diff;
@@ -939,7 +943,7 @@ kodak_yuv_load_raw()
   unsigned row, col, len, bits=0;
   INT64 bitbuf=0;
   int i, li=0, si, diff, six[6], y[4], cb=0, cr=0, rgb[3];
-  ushort *ip;
+  unsigned short *ip;
 
   assert(have64BitArithmetic);
 
@@ -1012,7 +1016,7 @@ void
 sony_load_raw()
 {
   unsigned char head[40];
-  ushort *pixel;
+  unsigned short *pixel;
   unsigned i, key, row, col;
 
   fseek (ifp, 200896, SEEK_SET);
@@ -1080,7 +1084,7 @@ parse_minolta(FILE * const ifp)
  */
 static void  ciff_block_1030()
 {
-  static const ushort key[] = { 0x410, 0x45f3 };
+  static const unsigned short key[] = { 0x410, 0x45f3 };
   int i, bpp, row, col, vbits=0;
   unsigned long bitbuf=0;
 
@@ -1113,7 +1117,7 @@ parse_ciff(FILE * const ifp,
   static const int remap[] = { 1,2,3,4,5,1 };
   static const int remap_10d[] = { 0,1,3,4,5,6,0,0,2,8 };
   static const int remap_s70[] = { 0,1,2,9,4,3,6,7,8,9,10,0,0,0,7,0,0,8 };
-  ushort key[] = { 0x410, 0x45f3 };
+  unsigned short key[] = { 0x410, 0x45f3 };
 
   if (strcmp(model,"Canon PowerShot G6") &&
       strcmp(model,"Canon PowerShot S70") &&
@@ -1494,7 +1498,7 @@ parse_tiff_ifd(FILE * const ifp, int base, int level)
   char software[64];
   static const int flip_map[] = { 0,1,3,2,4,6,7,5 };
   unsigned char cfa_pat[16], cfa_pc[] = { 0,1,2,3 }, tab[256];
-  ushort scale[4];
+  unsigned short scale[4];
   double dblack, cc[4][4], cm[4][3];
   double ab[]={ 1,1,1,1 }, asn[] = { 0,0,0,0 }, xyz[] = { 1,1,1 };
 

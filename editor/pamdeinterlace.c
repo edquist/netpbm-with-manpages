@@ -10,6 +10,7 @@
 
 #include "pam.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 enum evenodd {EVEN, ODD};
 
@@ -30,10 +31,12 @@ parseCommandLine(int argc, char ** argv,
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
     optStruct3 opt;  /* set by OPTENT3 */
-    optEntry *option_def = malloc(100*sizeof(optEntry));
+    optEntry *option_def;
     unsigned int option_def_index;
 
     unsigned int takeeven, takeodd;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
 
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0,   "takeeven", OPT_FLAG, NULL, &takeeven, 0);
@@ -71,9 +74,9 @@ parseCommandLine(int argc, char ** argv,
 int
 main(int argc, char *argv[]) {
 
-    FILE* ifp;
-    tuple* tuplerow;   /* Row from input image */
-    int row;
+    FILE * ifP;
+    tuple * tuplerow;   /* Row from input image */
+    unsigned int row;
     struct cmdlineInfo cmdline;
     struct pam inpam;  
     struct pam outpam;
@@ -82,9 +85,9 @@ main(int argc, char *argv[]) {
 
     parseCommandLine(argc, argv, &cmdline);
 
-    ifp = pm_openr(cmdline.inputFilespec);
+    ifP = pm_openr(cmdline.inputFilespec);
     
-    pnm_readpaminit(ifp, &inpam, PAM_STRUCT_SIZE(tuple_type));
+    pnm_readpaminit(ifP, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
     tuplerow = pnm_allocpamrow(&inpam);
 
@@ -124,6 +127,6 @@ main(int argc, char *argv[]) {
     pm_close(inpam.file);
     pm_close(outpam.file);
     
-    exit(0);
+    return 0;
 }
 

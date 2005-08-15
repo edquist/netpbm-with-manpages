@@ -49,6 +49,8 @@
  * edge. Make craters wrap around the image (enables tiling of image).
  */
 
+#define _XOPEN_SOURCE   /* get M_PI in math.h */
+
 #include <assert.h>
 #include <math.h>
 #include "pgm.h"
@@ -56,10 +58,6 @@
 
 static void gencraters ARGS((void));
 static void initseed ARGS((void));
-
-#ifndef M_PI
-#define M_PI	3.14159265358979323846
-#endif
 
 /* Definitions for obtaining random numbers. */
 

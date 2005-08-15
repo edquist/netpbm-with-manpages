@@ -234,20 +234,20 @@ setXel(xel *               const xelP,
     }
 }
 
-#ifdef __STDC__
-static png_uint_16 gamma_correct (png_uint_16 v, float g)
-#else
-static png_uint_16 gamma_correct (v, g)
-png_uint_16 v;
-float g;
-#endif
-{
-  if (g != -1.0)
-    return (png_uint_16) (pow ((double) v / maxval, 
-                   (1.0 / g)) * maxval + 0.5);
-  else
-    return v;
+
+
+static png_uint_16
+gamma_correct(png_uint_16 const v,
+              float       const g) {
+
+    if (g != -1.0)
+        return (png_uint_16) (pow ((double) v / maxval, 
+                                   (1.0 / g)) * maxval + 0.5);
+    else
+        return v;
 }
+
+
 
 #ifdef __STDC__
 static int iscolor (png_color c)
@@ -405,7 +405,8 @@ dump_png_info(png_info *info_ptr) {
     strfree(filter_string);
 
     if (info_ptr->valid & PNG_INFO_tRNS)
-        pm_message("tRNS chunk (transparency): present");
+        pm_message("tRNS chunk (transparency): %u entries",
+                   info_ptr->num_trans);
     else
         pm_message("tRNS chunk (transparency): not present");
 
@@ -425,7 +426,7 @@ dump_png_info(png_info *info_ptr) {
         pm_message("cHRM chunk: not present");
 
     if (info_ptr->valid & PNG_INFO_PLTE)
-        pm_message("PLTE chunk: present");
+        pm_message("PLTE chunk: %d entries", info_ptr->num_palette);
     else
         pm_message("PLTE chunk: not present");
 
@@ -556,19 +557,67 @@ setupGammaCorrection(png_struct * const png_ptr,
 
 
 
+static bool
+paletteHasPartialTransparency(png_info * const info_ptr) {
+
+    bool retval;
+
+    if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
+        if (info_ptr->valid & PNG_INFO_tRNS) {
+            bool foundGray;
+            unsigned int i;
+            
+            for (i = 0, foundGray = FALSE;
+                 i < info_ptr->num_trans && !foundGray;
+                 ++i) {
+                if (info_ptr->trans[i] != 0 &&
+                    info_ptr->trans[i] != maxval) {
+                    foundGray = TRUE;
+                }
+            }
+            retval = foundGray;
+        } else
+            retval = FALSE;
+    } else
+        retval = FALSE;
+
+    return retval;
+}
+
+
+
 static void
 setupSignificantBits(png_struct *        const png_ptr,
                      png_info *          const info_ptr,
                      enum alpha_handling const alpha,
                      png_uint_16 *       const maxvalP,
                      int *               const errorlevelP) {
+/*----------------------------------------------------------------------------
+  Figure out what maxval would best express the information in the PNG
+  described by 'png_ptr' and 'info_ptr', with 'alpha' telling which
+  information in the PNG we care about (image or alpha mask).
 
-
+  Return the result as *maxvalP.
+-----------------------------------------------------------------------------*/
     /* Initial assumption of maxval */
-    if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE)
-        *maxvalP = 255;
-    else
+    if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
+        if (alpha == ALPHA_ONLY) {
+            if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
+                info_ptr->color_type == PNG_COLOR_TYPE_RGB)
+                /* The alpha mask will be all opaque, so maxval 1 is plenty */
+                *maxvalP = 1;
+            else if (paletteHasPartialTransparency(info_ptr))
+                /* Use same maxval as PNG transparency palette for simplicity*/
+                *maxvalP = 255;
+            else
+                /* A common case, so we conserve bits */
+                *maxvalP = 1;
+        } else
+            /* Use same maxval as PNG palette for simplicity */
+            *maxvalP = 255;
+    } else {
         *maxvalP = (1l << info_ptr->bit_depth) - 1;
+    }
 
     /* sBIT handling is very tricky. If we are extracting only the
        image, we can use the sBIT info for grayscale and color images,
@@ -677,6 +726,52 @@ setupSignificantBits(png_struct *        const png_ptr,
 
 
 
+static bool
+imageHasColor(png_info * const info_ptr) {
+
+    bool retval;
+
+    if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
+        info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA)
+
+        retval = TRUE;
+    else if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
+        bool foundColor;
+        unsigned int i;
+            
+        for (i = 0, foundColor = FALSE;
+             i < info_ptr->num_palette && !foundColor;
+             ++i) {
+            if (iscolor(info_ptr->palette[i]))
+                foundColor = TRUE;
+        }
+        retval = foundColor;
+    } else
+        retval = TRUE;
+
+    return retval;
+}
+
+
+
+static void
+determineOutputType(png_info *          const info_ptr,
+                    enum alpha_handling const alphaHandling,
+                    xelval              const maxval,
+                    int *               const pnmTypeP) {
+
+    if (alphaHandling != ALPHA_ONLY && imageHasColor(info_ptr))
+        *pnmTypeP = PPM_TYPE;
+    else {
+        if (maxval > 1)
+            *pnmTypeP = PGM_TYPE;
+        else
+            *pnmTypeP = PBM_TYPE;
+    }
+}
+
+
+
 static void
 getBackgroundColor(png_info *        const info_ptr,
                    const char *      const requestedColor,
@@ -752,7 +847,16 @@ writePnm(FILE *              const ofP,
          pngcolor            const bgColor,
          enum alpha_handling const alpha_handling,
          double              const totalgamma) {
+/*----------------------------------------------------------------------------
+   Write a PNM of either the image or the alpha mask, according to
+   'alpha_handling' that is in the PNG image described by 'info_ptr' and
+   png_image.
 
+   'pnm_type' and 'maxval' are of the output image.
+
+   Use background color 'bgColor' in the output if the PNG is such that a
+   background color is needed.
+-----------------------------------------------------------------------------*/
     xel * xelrow;
     unsigned int row;
 
@@ -851,10 +955,10 @@ writePnm(FILE *              const ofP,
 
 
 static void 
-convertpng (FILE *             const ifp, 
-            FILE *             const tfp, 
-            struct cmdlineInfo const cmdline,
-            int *              const errorlevelP) {
+convertpng(FILE *             const ifp, 
+           FILE *             const tfp, 
+           struct cmdlineInfo const cmdline,
+           int *              const errorlevelP) {
 
     png_struct *png_ptr;
     png_info *info_ptr;
@@ -862,7 +966,6 @@ convertpng (FILE *             const ifp,
     int x, y;
     int linesize;
     int pnm_type;
-    int i;
     pngcolor bgColor;
     float totalgamma;
 
@@ -958,49 +1061,7 @@ convertpng (FILE *             const ifp,
         }
     }
 
-    if (cmdline.alpha == ALPHA_ONLY) {
-        if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
-            info_ptr->color_type == PNG_COLOR_TYPE_RGB) {
-            pnm_type = PBM_TYPE;
-        } else
-            if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
-                pnm_type = PBM_TYPE;
-                if (info_ptr->valid & PNG_INFO_tRNS) {
-                    for (i = 0 ; i < info_ptr->num_trans ; i++) {
-                        if (info_ptr->trans[i] != 0 &&
-                            info_ptr->trans[i] != maxval) {
-                            pnm_type = PGM_TYPE;
-                            break;
-                        }
-                    }
-                }
-            } else {
-                if (maxval == 1)
-                    pnm_type = PBM_TYPE;
-                else
-                    pnm_type = PGM_TYPE;
-            }
-    } else {
-        if (info_ptr->color_type == PNG_COLOR_TYPE_GRAY ||
-            info_ptr->color_type == PNG_COLOR_TYPE_GRAY_ALPHA) {
-            if (info_ptr->bit_depth == 1) {
-                pnm_type = PBM_TYPE;
-            } else {
-                pnm_type = PGM_TYPE;
-            }
-        } else
-            if (info_ptr->color_type == PNG_COLOR_TYPE_PALETTE) {
-                pnm_type = PGM_TYPE;
-                for (i = 0 ; i < info_ptr->num_palette ; i++) {
-                    if (iscolor (info_ptr->palette[i])) {
-                        pnm_type = PPM_TYPE;
-                        break;
-                    }
-                }
-            } else {
-                pnm_type = PPM_TYPE;
-            }
-    }
+    determineOutputType(info_ptr, cmdline.alpha, maxval, &pnm_type);
 
     writePnm(stdout, maxval, pnm_type, info_ptr, png_image, bgColor, 
              cmdline.alpha, totalgamma);
@@ -1045,4 +1106,3 @@ main(int argc, char *argv[]) {
 
     return errorlevel;
 }
-

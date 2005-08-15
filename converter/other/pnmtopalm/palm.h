@@ -28,13 +28,21 @@
 #define PALM_FORMAT_565LE       0x02    /* Palm says internal use only */
 #define PALM_FORMAT_INDEXEDLE   0x03    /* Palm says internal use only */
 
-typedef unsigned long Color_s, *Color;
+typedef unsigned long Color_s;
+
+typedef Color_s * Color;
 
 typedef struct {
-  unsigned int nentries;    /* number of allocated Colors */
-  unsigned int ncolors;     /* number of actually used Colors */
-  Color color_entries;      /* pointer to vector of Colors */
-} Colormap_s, *Colormap;
+    unsigned int nentries;
+        /* number of allocated entries in 'color_entries' */
+    unsigned int ncolors;
+        /* number of colors actually in 'color_entries' -- entries are
+           filled from 0 consecutively, one color per entry.
+        */
+    Color_s * color_entries;  /* Array of colors */
+} Colormap_s;
+
+typedef Colormap_s * Colormap;
 
 int 
 palmcolor_compare_indices(const void *, 

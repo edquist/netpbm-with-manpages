@@ -15,6 +15,13 @@
 #include <limits.h>
 #include <stdlib.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if 0
+} /* to fake out automatic code indenters */
+#endif
+
 static __inline__ void
 mallocProduct(void **      const resultP, 
               unsigned int const factor1,
@@ -93,5 +100,7 @@ do { \
 #define MALLOCVAR_NOFAIL(varName) \
     do {if ((varName = malloc(sizeof(*varName))) == NULL) abort();} while(0)
 
+#ifdef __cplusplus
+}
 #endif
-
+#endif

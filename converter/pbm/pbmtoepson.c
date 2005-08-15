@@ -11,6 +11,8 @@
 ** implied warranty.
 */
 
+#define _BSD_SOURCE    /* Make sure strcasecmp() is in string.h */
+
 #include <stdio.h>
 #include <string.h>
 

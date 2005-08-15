@@ -28,14 +28,14 @@
 
 #define BUFFER_SIZE 2048
 
-const char *gs_exe_path = 
+static const char *gs_exe_path = 
 #ifdef GHOSTSCRIPT_EXECUTABLE_PATH
 GHOSTSCRIPT_EXECUTABLE_PATH;
 #else
 0;
 #endif
 
-const char *pnmcrop_exe_path = 
+static const char *pnmcrop_exe_path = 
 #ifdef PNMCROP_EXECUTABLE_PATH
 PNMCROP_EXECUTABLE_PATH;
 #else

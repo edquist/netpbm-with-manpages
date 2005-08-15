@@ -10,12 +10,11 @@
 ** implied warranty.
 */
 
+#define _XOPEN_SOURCE  /* get M_PI in math.h */
+
 #include <math.h>
 #include "ppm.h"
 #include "ppmdraw.h"
-#ifndef M_PI
-#define M_PI	3.14159265358979323846
-#endif /*M_PI*/
 
 static pixel random_color ARGS(( pixval maxval ));
 static pixel random_bright_color ARGS(( pixval maxval ));

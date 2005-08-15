@@ -10,10 +10,12 @@
 */
 #define _FILE_OFFSET_BITS 64
 #define _LARGE_FILES  
+#define _XOPEN_SOURCE
 
 #include <string.h>
 #include <limits.h>
 #include <assert.h>
+#include <stdio.h>
 
 #include <math.h>
 

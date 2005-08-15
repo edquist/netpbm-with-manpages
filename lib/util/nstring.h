@@ -4,6 +4,13 @@
 #include <stdarg.h>
 #include <string.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if 0
+} /* to fake out automatic code indenters */
+#endif
+
 /* Here is are string functions that respect the size of the array
    into which you are copying -- E.g. STRSCPY truncates the source string as
    required so that it fits, with the terminating null, in the destination
@@ -15,6 +22,12 @@
 	(strncmp((A), (B), sizeof(A)))
 #define STRSCAT(A,B) \
     (strncpy(A+strlen(A), B, sizeof(A)-strlen(A)), *((A)+sizeof(A)-1) = '\0')
+
+#define STREQ(A, B) \
+    (strcmp((A), (B)) == 0)
+#define STRSEQ(A, B) \
+	(strncmp((A), (B), sizeof(A)) == 0)
+
 
 /* The standard C library routines isdigit(), for some weird 
    historical reason, does not take a character (type 'char') as its
@@ -95,5 +108,8 @@ strfree(const char * const string);
 const char *
 strsepN(char ** const stringP, const char * const delim);
 
+#ifdef __cplusplus
+}
 #endif
 
+#endif

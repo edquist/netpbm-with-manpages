@@ -105,7 +105,7 @@ all:	$(BINARIES) $(SUBDIRS:%=%/all)
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h pam.h \
 	shhopt.h nstring.h bmp.h tga.h bitio.h ppmcmap.h pammap.h colorname.h \
-	mallocvar.h pm_gamma.h
+	mallocvar.h pm_gamma.h version.h
 
 include $(SRCDIR)/Makefile.common
 

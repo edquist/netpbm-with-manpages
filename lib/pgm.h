@@ -6,6 +6,13 @@
 
 #include "pbm.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if 0
+} /* to fake out automatic code indenters */
+#endif
+
 /* The following definition has nothing to do with the format of a PGM file */
 typedef unsigned int gray;
 
@@ -81,5 +88,10 @@ pgm_check(FILE *               const file,
           int                  const rows, 
           gray                 const maxval,
           enum pm_check_code * const retval_p);
+
+#ifdef __cplusplus
+}
+#endif
+
 
 #endif /*_PGM_H_*/

@@ -26,6 +26,14 @@
 #include <perror.h>
 #endif
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if 0
+} /* to fake out automatic code indenters */
+#endif
+
+
 /* GNU_PRINTF_ATTR lets the GNU compiler check pm_message() and pm_error()
    calls to be sure the arguments match the format string, thus preventing
    runtime segmentation faults and incorrect messages.
@@ -329,8 +337,9 @@ pm_check(FILE *               const file,
 char *
 pm_arg0toprogname(const char arg0[]);
 
-
-
+#ifdef __cplusplus
+}
 #endif
 
 
+#endif

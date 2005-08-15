@@ -9,6 +9,13 @@
 #include "pm.h"
 #include "pnm.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if 0
+} /* to fake out automatic code indenters */
+#endif
+
 typedef unsigned long sample;
 
 struct pam {
@@ -445,4 +452,7 @@ void
 pm_accept_to_pamtuples(int    const pipeToSuckFd,
                        void * const accepterParm);
 
+#ifdef __cplusplus
+}
+#endif
 #endif

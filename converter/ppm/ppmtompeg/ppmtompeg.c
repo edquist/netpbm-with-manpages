@@ -30,6 +30,8 @@
  * HEADER FILES *
  *==============*/
 
+#define _BSD_SOURCE   /* Make sure strdup() is in string.h */
+
 #include <assert.h>
 #include <sys/utsname.h>
 
@@ -48,6 +50,7 @@
 #include "opts.h"
 #include "frametype.h"
 #include "input.h"
+#include "gethostname.h"
 
 #include "ppm.h"
 #include "nstring.h"
@@ -310,25 +313,6 @@ parseArgs(int     const argc,
     }
 
     cmdlineP->paramFileName = argv[argc-1];
-}
-
-
-
-static const char *
-getHostName(void) {
-/*----------------------------------------------------------------------------
-   Return the host name of this system.
------------------------------------------------------------------------------*/
-    struct utsname utsname;
-    int rc;
-
-    rc = uname(&utsname);
-
-    if (rc != 0)
-        pm_error("Unable to find out host name.  "
-                 "uname() failed with errno %d (%s)", errno, strerror(errno));
-
-    return strdup(utsname.nodename);
 }
 
 
@@ -656,7 +640,7 @@ main(int argc, char **argv) {
 
     SetStatFileName("");
 
-    hostname = getHostName();
+    hostname = GetHostName();
 
     parseArgs(argc, argv, &cmdline);
 

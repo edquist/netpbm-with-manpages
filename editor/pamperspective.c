@@ -18,13 +18,14 @@
     Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 */
 
-#include "pam.h"
-#include "shhopt.h"
-#include "mallocvar.h"
+#define _BSD_SOURCE   /* Make sure strdup is int string.h */
 
 #include <math.h>
 #include <string.h>
 
+#include "pam.h"
+#include "shhopt.h"
+#include "mallocvar.h"
 
 typedef double number;
 

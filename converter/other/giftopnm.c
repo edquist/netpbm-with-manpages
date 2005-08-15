@@ -18,6 +18,8 @@
    describe the Lempel-Ziv base.
 */
 
+#define _BSD_SOURCE   /* Make sure strcasecmp() is in string.h */
+
 #include <string.h>
 #include <assert.h>
 
@@ -1344,5 +1346,5 @@ main(int argc, char **argv) {
     if (alpha_file != NULL)
         pm_close( alpha_file );
 
-    exit(0);
+    return 0;
 }

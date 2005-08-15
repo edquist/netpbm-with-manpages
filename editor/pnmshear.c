@@ -10,15 +10,13 @@
 ** implied warranty.
 */
 
+#define _XOPEN_SOURCE   /* get M_PI in math.h */
+
 #include <math.h>
 #include <string.h>
 
 #include "pnm.h"
 #include "shhopt.h"
-
-#ifndef M_PI
-#define M_PI    3.14159265358979323846
-#endif /*M_PI*/
 
 #define SCALE 4096
 #define HALFSCALE 2048

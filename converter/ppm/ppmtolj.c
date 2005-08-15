@@ -43,7 +43,6 @@ static int compress_row_delta (unsigned char *op, unsigned char *prev_op,
 #define C_LEFT_MARGIN           "\033*r%dA"
 #define C_Y_OFFSET              "\033*b%dY"
 
-char *testimage;
 
 /*
  * delta encoding. 

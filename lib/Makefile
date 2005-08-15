@@ -22,7 +22,8 @@ endif
 LIBOBJECTS = libpm.o fileio.o bitio.o colorname.o \
 	libpbm1.o libpbm2.o libpbm3.o libpbmfont.o \
 	libpgm1.o libpgm2.o \
-	libppm1.o libppm2.o libppmcmap.o libppmcolor.o libppmd.o \
+	libppm1.o libppm2.o libppmcmap.o libppmcolor.o \
+	libppmd.o ppmdfont.o standardppmdfont.o \
 	libppmfloyd.o \
 	libpnm1.o libpnm2.o libpnm3.o \
 	libpam.o libpamread.o libpamwrite.o \
@@ -58,6 +59,7 @@ SCRIPTS =
 BINARIES = 
 
 OMIT_LIBRARY_RULE = 1
+OMIT_VERSION_H_RULE = 1
 include $(SRCDIR)/Makefile.common
 
 # The following must go after Makefile.common because $(LIBNETPBM) may 
@@ -170,6 +172,13 @@ libnetpbm.$(STATICLIBSUFFIX): $(LIBOBJECTS) $(LIBOBJECTS_X)
 	ar rc $@ $(LIBOBJECTS) $(LIBOBJECTS_X)
 	-$(RANLIB) $@
 endif
+
+
+# To avoid major hassles with having ppmdcfont available here, we just
+# ship a pre-made standardppmfont.c, so this rule will not normally be
+# used.
+standardppmdfont.c:standard.ppmdfont
+	ppmdcfont <$< >$@ || (rm $@ && false)
 
 MAJOR=$(NETPBM_MAJOR_RELEASE)
 MINOR=$(NETPBM_MINOR_RELEASE)

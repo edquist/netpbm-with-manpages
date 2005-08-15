@@ -22,6 +22,8 @@
    implied warranty.
 */
 
+#define _XOPEN_SOURCE   /* get M_PI in math.h */
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <math.h>
@@ -45,10 +47,6 @@
 ** kaiser window.
 ** For sinc and bessel the blackman window will be used per default.
 */
-
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
 
 #define EPSILON 1e-7
 

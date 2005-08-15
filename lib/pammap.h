@@ -12,6 +12,13 @@
 #include "colorname.h"
 #include "pam.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if 0
+} /* to fake out automatic code indenters */
+#endif
+
 struct tupleint {
     /* An ordered pair of a tuple value and an integer, such as you 
        would find in a tuple table or tuple hash.
@@ -96,6 +103,8 @@ pam_colorname(struct pam *         const pamP,
               tuple                const color, 
               enum colornameFormat const format);
 
+#ifdef __cplusplus
+}
 #endif
 
-
+#endif

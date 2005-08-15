@@ -5,6 +5,13 @@
 
 #include <math.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if 0
+} /* to fake out automatic code indenters */
+#endif
+
 static __inline__ float
 pm_gamma709(float const intensity) {
 
@@ -55,4 +62,7 @@ pm_ungamma709(float const brightness) {
     return intensity;
 }
 
+#ifdef __cplusplus
+}
+#endif
 #endif

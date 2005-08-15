@@ -16,18 +16,20 @@ include $(BUILDDIR)/Makefile.config
 
 PORTBINARIES = pamcomp pamcut pamdeinterlace pamdice pamditherbw pamedge \
 	       pamenlarge \
-	       pamflip pamfunc pammasksharpen pamoil pamperspective pampop9 \
+	       pamflip pamfunc pammasksharpen pammixinterlace \
+	       pamoil pamperspective pampop9 \
 	       pamscale pamstretch \
 	       pbmclean pbmlife pbmmask pbmpscale pbmreduce \
-	       pgmabel pgmbentley pgmenhance pgmmorphconv \
-	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut \
+	       pgmabel pgmbentley pgmenhance pgmmedian pgmmorphconv \
+	       pnmaddnoise pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut \
 	       pnmgamma \
 	       pnmhisteq pnmindex pnminvert pnmmontage \
 	       pnmnlfilt pnmnorm pnmpad pnmpaste \
 	       pnmremap pnmrotate \
 	       pnmscale pnmscalefixed pnmshear pnmsmooth pnmstitch pnmtile \
 	       ppm3d ppmbrighten ppmchange ppmcolormask \
-	       ppmdim ppmdist ppmdither ppmflash ppmglobe ppmlabel ppmmix \
+	       ppmdim ppmdist ppmdither ppmdraw \
+	       ppmflash ppmglobe ppmlabel ppmmix \
 	       ppmntsc ppmrelief ppmshift ppmspread ppmtv
 
 # We don't include programs that have special library dependencies in the
@@ -52,7 +54,7 @@ all: $(BINARIES)
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h pam.h pammap.h \
 	shhopt.h nstring.h mallocvar.h bitreverse.h \
 	colorname.h ppmdraw.h ppmcmap.h \
-	pm_gamma.h
+	pm_gamma.h ppmdfont.h
 
 
 include $(SRCDIR)/Makefile.common

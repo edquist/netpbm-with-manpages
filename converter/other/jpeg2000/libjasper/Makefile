@@ -9,7 +9,7 @@ include $(BUILDDIR)/Makefile.config
 
 SUBDIRS = base jp2 jpc
 
-# NOTE: you the library source code uses 64 bit types, so you cannot
+# NOTE: The library source code uses 64 bit types, so you cannot
 # build it (compile will fail) if you don't have 64 bit types defined
 # by pm_config.h (normally by including <inttypes.h>)
 

@@ -534,8 +534,6 @@ writeColormap(bool         const explicitColormap,
         pm_writebigshort( stdout, colormap->ncolors );
         for (row = 0;  row < colormap->ncolors; ++row)
             pm_writebiglong (stdout, colormap->color_entries[row]);
-        qsort (colormap->color_entries, colormap->ncolors,
-               sizeof(Color_s), palmcolor_compare_colors);
     }
 
     if (directColor && (version < 3)) {

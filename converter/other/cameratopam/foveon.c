@@ -1,5 +1,7 @@
 /* This code is licensed to the public by its copyright owners under GPL. */
 
+#define _XOPEN_SOURCE   /* get M_PI */
+
 #include <stdio.h>
 #include <assert.h>
 #include <string.h>
@@ -337,7 +339,7 @@ foveon_fixed (void *       const ptr,
     return 1;
 }
 
-static float  foveon_avg (ushort *pix, int range[2], float cfilt)
+static float  foveon_avg (unsigned short *pix, int range[2], float cfilt)
 {
     int i;
     float val, min=FLT_MAX, max=-FLT_MAX, sum=0;
@@ -384,8 +386,8 @@ static void foveon_make_curves
 
 static int  foveon_apply_curve (short *curve, int i)
 {
-    if (abs(i) >= (ushort)curve[0]) return 0;
-    return i < 0 ? -(ushort)curve[1-i] : (ushort)curve[1+i];
+    if (abs(i) >= (unsigned short)curve[0]) return 0;
+    return i < 0 ? -(unsigned short)curve[1-i] : (unsigned short)curve[1+i];
 }
 
 void  

@@ -61,8 +61,6 @@ static int compress_row ARGS((unsigned char *op, unsigned char *oe, unsigned cha
 #define C_MOVE_X			"\033*p+%dX"
 #define C_MOVE_Y			"\033*p+%dY"
 
-char *testimage;
-
 static const char * const rmode[] = { 
     "none", "snap", "bw", "dither", "diffuse", 
     "monodither", "monodiffuse", "clusterdither", 

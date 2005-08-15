@@ -173,7 +173,7 @@ putinit(struct cmdlineInfo const cmdline) {
 
 static void
 putitem(void) {
-    assert (rowBufferIndex < rowBufferSize);
+    assert(rowBufferIndex < rowBufferSize);
     rowBuffer[rowBufferIndex++] = item;
     bitsperitem = 0;
     item = 0;
@@ -183,11 +183,14 @@ putitem(void) {
 
 static void
 putbit(bit const b) {
-    if ( b == PBM_BLACK )
+
+    if (b == PBM_BLACK)
         item += 1 << bitshift;
-    bitshift--;
-    if ( bitsperitem == 8 ) {
-        putitem( );
+
+    --bitshift;
+
+    if (bitsperitem == 8) {
+        putitem();
         bitshift = 7;
     }
     ++bitsperitem;
@@ -338,29 +341,43 @@ deltarow(void) {
 
 
 static void
+findRightmostBlackCol(const bit *    const bitrow,
+                      unsigned int   const cols,
+                      bool *         const allWhiteP,
+                      unsigned int * const blackColP) {
+
+    int i;
+
+    for (i = cols - 1; i >= 0 && bitrow[i] == PBM_WHITE; --i);
+
+    if (i < 0)
+        *allWhiteP = TRUE;
+    else {
+        *allWhiteP = FALSE;
+        *blackColP = i;
+    }
+}
+
+
+
+static void
 convertRow(const bit *    const bitrow,
            unsigned int   const cols,
            bool           const pack,
            bool           const delta,
            bool *         const rowIsBlankP) {
+
+    unsigned int rightmostBlackCol;
         
-    int i;
+    findRightmostBlackCol(bitrow, cols, rowIsBlankP, &rightmostBlackCol);
 
-    /* Find rightmost black pixel. */
-    for (i = cols - 1; i >= 0 && bitrow[i] == PBM_WHITE; --i);
-
-    if (i < 0)
-        *rowIsBlankP = TRUE;
-    else {
-        unsigned int const nzcol = i;
+    if (!*rowIsBlankP) {
+        unsigned int const nzcol = rightmostBlackCol + 1;
             /* Number of columns excluding white right margin */
         unsigned int const rucols = ((nzcol + 7) / 8) * 8;
             /* 'nzcol' rounded up to nearest multiple of 8 */
-        unsigned int const padright = rucols - (nzcol + 1);
         
         unsigned int col;
-
-        *rowIsBlankP = FALSE;
 
         memset(rowBuffer, 0, rowBufferSize);
 
@@ -368,10 +385,13 @@ convertRow(const bit *    const bitrow,
 
         /* Generate the unpacked data */
 
-        for (col = 0; col <= nzcol; ++col)
+        for (col = 0; col < nzcol; ++col)
             putbit(bitrow[col]);
-        for (col = 0; col < padright; ++col)
+
+        /* Pad out to a full byte with white */
+        for (col = nzcol; col < rucols; ++col)
             putbit(0);
+
         putflush();
 
         /* Try optional compression algorithms */

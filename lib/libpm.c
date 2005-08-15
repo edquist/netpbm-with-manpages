@@ -192,11 +192,11 @@ pm_allocarray(int const cols, int const rows, int const size )  {
     char * rowheap;
 
     MALLOCARRAY(rowIndex, rows + 1);
-    if ( rowIndex == NULL )
+    if (rowIndex == NULL)
         pm_error("out of memory allocating row index (%u rows) for an array",
                  rows);
-    rowheap = malloc( rows * cols * size );
-    if ( rowheap == NULL ) {
+    rowheap = malloc(rows * cols * size);
+    if (rowheap == NULL) {
         /* We couldn't get the whole heap in one block, so try fragmented
            format.
         */
@@ -1006,6 +1006,8 @@ pm_readlittleshort(FILE *  const ifP,
     if (c == EOF)
         abortWithReadError(ifP);
     s = c & 0xff;
+
+    c = getc(ifP);
     if (c == EOF)
         abortWithReadError(ifP);
     s |= (c & 0xff) << 8;

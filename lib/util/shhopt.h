@@ -81,9 +81,6 @@ typedef enum {
 } optArgType;
 
 
-/* flags modifying the default way options are handeled. */
-#define OPT_CALLFUNC  1    /* pass argument to a function. */
-
 typedef struct {
     /* This structure describes a single program option in a form for
      use by the optParseOptions() or optParseOptions2() function.

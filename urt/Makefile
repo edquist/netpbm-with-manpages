@@ -24,7 +24,7 @@ librle.a: $(LIBOBJECTS)
 
 # Rule for objects.
 $(LIBOBJECTS): %.o: %.c
-	$(CC) -c $(CFLAGS) -I. -o $@ $<
+	$(CC) -c $(CFLAGS) -I. -o $@ $< $(CFLAGS_PERSONAL) $(CADD)
 
 HEADERLINKS = nstring.h
 

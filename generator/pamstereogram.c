@@ -62,7 +62,7 @@ typedef sample *(*COORD2COLOR)(int, int);
 
 enum outputType {OUTPUT_BW, OUTPUT_GRAYSCALE, OUTPUT_COLOR};
 
-bool verbose;
+static bool verbose;
 
 /* ---------------------------------------------------------------------- */
 

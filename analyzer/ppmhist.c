@@ -1,4 +1,4 @@
-/* ppmhist.c - read a portable pixmap and compute a color histogram
+/* ppmhist.c - read a PPM image and compute a color histogram
 **
 ** Copyright (C) 1989 by Jef Poskanzer.
 **
@@ -276,8 +276,8 @@ main(int argc, char *argv[] ) {
         dictColornames = NULL;
     }
         
-    printColors( chv, nColors, maxval,
-                 cmdline.colorFmt, nDictColor, dictColors, dictColornames);
+    printColors(chv, nColors, maxval,
+                cmdline.colorFmt, nDictColor, dictColors, dictColornames);
 
     if (dictColors)
         free(dictColors);
@@ -285,6 +285,6 @@ main(int argc, char *argv[] ) {
         free(dictColornames);
 
     ppm_freecolorhist(chv);
-    exit(0);
-}
 
+    return 0;
+}

@@ -12,28 +12,16 @@
 
 #include "ppm.h"
 
-int
-main (int argc, char *argv[]) {
 
-   int offset; 
-   int cols, rows, row;
-   pixel* pixelrow;
-   pixval maxval;
-
-   FILE* Lifp;
-   pixel* Lpixelrow;
-   gray* Lgrayrow;
-   int Lrows, Lcols, Lformat;
-   pixval Lmaxval;
-
-   FILE* Rifp;
-   pixel* Rpixelrow;
-   gray* Rgrayrow;
-   int Rrows, Rcols, Rformat;
-   pixval Rmaxval;
+static void
+computeGrayscaleRow(const pixel * const inputRow,
+                    gray *        const outputRow,
+                    pixval        const maxval,
+                    unsigned int  const cols) {
 
     /* Lookup tables for fast RGB -> luminance calculation. */
-    static int times77[256] = {
+
+    static unsigned int times77[256] = {
         0,    77,   154,   231,   308,   385,   462,   539,
       616,   693,   770,   847,   924,  1001,  1078,  1155,
      1232,  1309,  1386,  1463,  1540,  1617,  1694,  1771,
@@ -66,7 +54,8 @@ main (int argc, char *argv[]) {
     17864, 17941, 18018, 18095, 18172, 18249, 18326, 18403,
     18480, 18557, 18634, 18711, 18788, 18865, 18942, 19019,
     19096, 19173, 19250, 19327, 19404, 19481, 19558, 19635 };
-    static int times150[256] = {
+
+    static unsigned int times150[256] = {
         0,   150,   300,   450,   600,   750,   900,  1050,
      1200,  1350,  1500,  1650,  1800,  1950,  2100,  2250,
      2400,  2550,  2700,  2850,  3000,  3150,  3300,  3450,
@@ -99,7 +88,8 @@ main (int argc, char *argv[]) {
     34800, 34950, 35100, 35250, 35400, 35550, 35700, 35850,
     36000, 36150, 36300, 36450, 36600, 36750, 36900, 37050,
     37200, 37350, 37500, 37650, 37800, 37950, 38100, 38250 };
-    static int times29[256] = {
+
+    static unsigned int times29[256] = {
         0,    29,    58,    87,   116,   145,   174,   203,
       232,   261,   290,   319,   348,   377,   406,   435,
       464,   493,   522,   551,   580,   609,   638,   667,
@@ -133,10 +123,49 @@ main (int argc, char *argv[]) {
      6960,  6989,  7018,  7047,  7076,  7105,  7134,  7163,
      7192,  7221,  7250,  7279,  7308,  7337,  7366,  7395 };
 
+    if (maxval <= 255) {
+        unsigned int col;
+        /* Use fast approximation to 0.299 r + 0.587 g + 0.114 b. */
+        for (col = 0; col < cols; ++col)
+            outputRow[col] =
+                (times77[PPM_GETR(inputRow[col])] + 
+                 times150[PPM_GETG(inputRow[col])] +
+                 times29[PPM_GETB(inputRow[col])]) >> 8;
+    } else {
+        unsigned int col;
+        /* Can't use fast approximation, so fall back on floats. */
+        for (col = 0; col < cols; ++col)
+            outputRow[col] = PPM_LUMIN(inputRow[col]) + 0.5;
+    }
+}
+
+
+
+int
+main (int argc, char *argv[]) {
+
+    int offset; 
+    int cols, rows, row;
+    pixel* pixelrow;
+    pixval maxval;
+
+    FILE* Lifp;
+    pixel* Lpixelrow;
+    gray* Lgrayrow;
+    int Lrows, Lcols, Lformat;
+    pixval Lmaxval;
+   
+    FILE* Rifp;
+    pixel* Rpixelrow;
+    gray* Rgrayrow;
+    int Rrows, Rcols, Rformat;
+    pixval Rmaxval;
+   
     ppm_init (&argc, argv);
 
     if (argc-1 > 3 || argc-1 < 2) 
-        pm_usage( "leftppmfile rightppmfile [horizontal_offset]" );
+        pm_error("Wrong number of arguments (%d).  Arguments are "
+                 "leftppmfile rightppmfile [horizontal_offset]", argc-1);
 
     Lifp = pm_openr (argv[1]);
     Rifp = pm_openr (argv[2]);
@@ -157,7 +186,7 @@ main (int argc, char *argv[]) {
     cols = Lcols;
     rows = Lrows;
     maxval = Lmaxval;
-
+   
     ppm_writeppminit (stdout, cols, rows, maxval, 0);
     Lpixelrow = ppm_allocrow (cols);
     Lgrayrow = pgm_allocrow (cols);
@@ -165,31 +194,12 @@ main (int argc, char *argv[]) {
     Rgrayrow = pgm_allocrow (cols);
     pixelrow = ppm_allocrow (cols);
 
-    for ( row = 0; row < rows; ++row ) {
-        ppm_readppmrow (Lifp, Lpixelrow, cols, maxval, Lformat);
-        ppm_readppmrow (Rifp, Rpixelrow, cols, maxval, Rformat);
+    for (row = 0; row < rows; ++row) {
+        ppm_readppmrow(Lifp, Lpixelrow, cols, maxval, Lformat);
+        ppm_readppmrow(Rifp, Rpixelrow, cols, maxval, Rformat);
 
-        if (maxval <= 255) {
-            int col;
-            /* Use fast approximation to 0.299 r + 0.587 g + 0.114 b. */
-            for (col = 0; col < cols; ++col) {
-                Lgrayrow[col] = (gray) 
-                    ( ( times77[PPM_GETR( Lpixelrow[col] )] + 
-                        times150[PPM_GETG( Lpixelrow[col] )] +
-                        times29[PPM_GETB( Lpixelrow[col] )] ) >> 8 );
-                Rgrayrow[col] = (gray) ( 
-                    ( times77[PPM_GETR( Rpixelrow[col] )] + 
-                      times150[PPM_GETG( Rpixelrow[col] )] +
-                      times29[PPM_GETB( Rpixelrow[col] )] ) >> 8 );
-            } 
-        } else {
-            int col;
-            /* Can't use fast approximation, so fall back on floats. */
-            for (col = 0; col < cols; ++col) {
-                Lgrayrow[col] = (gray) ( PPM_LUMIN( Lpixelrow[col] ) + 0.5 );
-                Rgrayrow[col] = (gray) ( PPM_LUMIN( Rpixelrow[col] ) + 0.5 );
-            } 
-        }
+        computeGrayscaleRow(Lpixelrow, Lgrayrow, maxval, cols);
+        computeGrayscaleRow(Rpixelrow, Rgrayrow, maxval, cols);
         {
             int col;
             gray* LgP;
@@ -199,38 +209,37 @@ main (int argc, char *argv[]) {
                  col < cols + offset;
                  ++col) {
             
-                if (col < (offset >> 1)) ++LgP;
-                else if ((col >= (offset >> 1)) && (col < offset)) {
+                if (col < offset/2)
+                    ++LgP;
+                else if (col >= offset/2 && col < offset) {
                     const pixval Blue = (pixval) (float) *LgP;
                     const pixval Red = (pixval) 0;
                     PPM_ASSIGN (*pP, Red, Blue, Blue);
                     ++LgP;
                     ++pP;
-                } else if ((col >= offset) && (col < cols)) {
+                } else if (col >= offset && col < cols) {
                     const pixval Red = (pixval) (float) *RgP;
                     const pixval Blue = (pixval) (float) *LgP;
                     PPM_ASSIGN (*pP, Red, Blue, Blue);
                     ++LgP;
                     ++RgP;
                     ++pP;
-                }
-                else if ((col >= cols) && (col < (cols + (offset >> 1)))) {
+                } else if (col >= cols && col < cols + offset/2) {
                     const pixval Blue = (pixval) 0;
                     const pixval Red = (pixval) (float) *RgP;
                     PPM_ASSIGN (*pP, Red, Blue, Blue);
                     ++RgP;
                     ++pP;
-
-                } else ++RgP;
+                } else
+                    ++RgP;
             }
         }    
-        ppm_writeppmrow( stdout, pixelrow, cols, maxval, 0 );
-
+        ppm_writeppmrow(stdout, pixelrow, cols, maxval, 0);
     }
 
     pm_close(Lifp);
     pm_close(Rifp);
     pm_close(stdout);
 
-    exit(0);
+    return 0;
 }

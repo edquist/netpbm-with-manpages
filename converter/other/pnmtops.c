@@ -41,8 +41,6 @@
 #include "nstring.h"
 #include "bmepsoe.h"
 
-#define STRSEQ(a,b) (strncmp((a), (b), sizeof(a)) == 0)
-
 struct cmdline_info {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.

@@ -7,7 +7,7 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-CCOPT = $(CFLAGS) $(CFLAGS_SHLIB) $(CADD)
+CCOPT = $(CFLAGS) $(CFLAGS_SHLIB) $(CFLAGS_PERSONAL) $(CADD)
 
 # nstring is required for asprintf(), etc.  Also some systems don't have
 # snprintf(), e.g. Solaris 2.5.1.  2002.03.29.

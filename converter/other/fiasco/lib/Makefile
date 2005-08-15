@@ -8,7 +8,16 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
-OBJECTS = arith.o bit-io.o dither.o error.o image.o list.o misc.o rpf.o
+OBJECTS = \
+  arith.o \
+  bit-io.o \
+  dither.o \
+  error.o \
+  image.o \
+  list.o \
+  misc.o \
+  rpf.o \
+  mvcode.o \
 
 MERGE_OBJECTS = $(OBJECTS)
 

@@ -6,6 +6,13 @@
 
 #include "pm.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if 0
+} /* to fake out automatic code indenters */
+#endif
+
 typedef unsigned char bit;
 #define PBM_WHITE 0
 #define PBM_BLACK 1
@@ -68,5 +75,8 @@ pbm_check(FILE * file, const enum pm_check_type check_type,
           const int format, const int cols, const int rows,
           enum pm_check_code * const retval_p);
 
-#endif /*_PBM_H_*/
+#ifdef __cplusplus
+}
+#endif
 
+#endif /*_PBM_H_*/

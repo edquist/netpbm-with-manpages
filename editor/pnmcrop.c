@@ -23,124 +23,130 @@
 #include <unistd.h>
 #include <string.h>
 #include <errno.h>
+#include <assert.h>
+
 #include "pnm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 enum bg_choice {BG_BLACK, BG_WHITE, BG_DEFAULT, BG_SIDES};
 
-struct cmdline_info {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    const char *input_filespec;  /* Filespecs of input files */
+    const char * inputFilespec;
     enum bg_choice background;
-    int left, right, top, bottom;
-    int verbose;
-} cmdline;
+    unsigned int left, right, top, bottom;
+    unsigned int verbose;
+    unsigned int margin;
+    const char * borderfile;  /* NULL if none */
+};
 
 
 
 static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdline_p) {
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo *cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
 -----------------------------------------------------------------------------*/
-    optStruct *option_def = malloc(100*sizeof(optStruct));
-        /* Instructions to OptParseOptions2 on how to parse our options.
+    optEntry * option_def;
+        /* Instructions to OptParseOptions3 on how to parse our options.
          */
-    optStruct2 opt;
+    optStruct3 opt;
 
+    unsigned int blackOpt, whiteOpt, sidesOpt;
+    unsigned int marginSpec, borderfileSpec;
+    
     unsigned int option_def_index;
 
-    int black_opt, white_opt, sides_opt;
-    
-    option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0,   "black",      OPT_FLAG,   &black_opt,                 0);
-    OPTENTRY(0,   "white",      OPT_FLAG,   &white_opt,                 0);
-    OPTENTRY(0,   "sides",      OPT_FLAG,   &sides_opt,                 0);
-    OPTENTRY(0,   "left",       OPT_FLAG,   &cmdline_p->left,           0);
-    OPTENTRY(0,   "right",      OPT_FLAG,   &cmdline_p->right,          0);
-    OPTENTRY(0,   "top",        OPT_FLAG,   &cmdline_p->top,            0);
-    OPTENTRY(0,   "bottom",     OPT_FLAG,   &cmdline_p->bottom,         0);
-    OPTENTRY(0,   "verbose",    OPT_FLAG,   &cmdline_p->verbose,        0);
+    MALLOCARRAY_NOFAIL(option_def, 100);
 
-    /* Set the defaults */
-    cmdline_p->left = cmdline_p->right = cmdline_p->top = cmdline_p->bottom 
-        = FALSE;
-    cmdline_p->verbose = FALSE;
-    black_opt = FALSE;
-    white_opt = FALSE;
-    sides_opt = FALSE;
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0, "black",      OPT_FLAG, NULL, &blackOpt,            0);
+    OPTENT3(0, "white",      OPT_FLAG, NULL, &whiteOpt,            0);
+    OPTENT3(0, "sides",      OPT_FLAG, NULL, &sidesOpt,            0);
+    OPTENT3(0, "left",       OPT_FLAG, NULL, &cmdlineP->left,      0);
+    OPTENT3(0, "right",      OPT_FLAG, NULL, &cmdlineP->right,     0);
+    OPTENT3(0, "top",        OPT_FLAG, NULL, &cmdlineP->top,       0);
+    OPTENT3(0, "bottom",     OPT_FLAG, NULL, &cmdlineP->bottom,    0);
+    OPTENT3(0, "verbose",    OPT_FLAG, NULL, &cmdlineP->verbose,   0);
+    OPTENT3(0, "margin",     OPT_UINT,   &cmdlineP->margin,    
+            &marginSpec,     0);
+    OPTENT3(0, "borderfile", OPT_STRING, &cmdlineP->borderfile,
+            &borderfileSpec, 0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
-    optParseOptions2(&argc, argv, opt, 0);
-        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
     if (argc-1 == 0)
-        cmdline_p->input_filespec = "-";  /* stdin */
+        cmdlineP->inputFilespec = "-";  /* stdin */
     else if (argc-1 == 1)
-        cmdline_p->input_filespec = argv[1];
+        cmdlineP->inputFilespec = argv[1];
     else 
         pm_error("Too many arguments (%d).  "
                  "Only need one: the input filespec", argc-1);
 
-    if (black_opt && white_opt)
+    if (blackOpt && whiteOpt)
         pm_error("You cannot specify both -black and -white");
-    else if (sides_opt &&( black_opt || white_opt ))
+    else if (sidesOpt &&( blackOpt || whiteOpt ))
         pm_error("You cannot specify both -sides and either -black or -white");
-    else if (black_opt)
-        cmdline_p->background = BG_BLACK;
-    else if (white_opt)
-        cmdline_p->background = BG_WHITE;
-    else if (sides_opt)
-        cmdline_p->background = BG_SIDES;
+    else if (blackOpt)
+        cmdlineP->background = BG_BLACK;
+    else if (whiteOpt)
+        cmdlineP->background = BG_WHITE;
+    else if (sidesOpt)
+        cmdlineP->background = BG_SIDES;
     else
-        cmdline_p->background = BG_DEFAULT;
+        cmdlineP->background = BG_DEFAULT;
 
-    if (!cmdline_p->left && !cmdline_p->right && !cmdline_p->top
-        && !cmdline_p->bottom) {
-        cmdline_p->left = cmdline_p->right = cmdline_p->top 
-            = cmdline_p->bottom = TRUE;
+    if (!cmdlineP->left && !cmdlineP->right && !cmdlineP->top
+        && !cmdlineP->bottom) {
+        cmdlineP->left = cmdlineP->right = cmdlineP->top 
+            = cmdlineP->bottom = TRUE;
     }
+
+    if (!marginSpec)
+        cmdlineP->margin = 0;
+
+    if (!borderfileSpec)
+        cmdlineP->borderfile = NULL;
 }
 
 
 
 static xel
-background_3_corners(FILE * image_file, const int rows, const int cols,
-                     const pixval maxval, const int format) {
+background3Corners(FILE * const ifP,
+                   int    const rows,
+                   int    const cols,
+                   pixval const maxval,
+                   int    const format) {
 /*----------------------------------------------------------------------------
   Read in the whole image, and check all the corners to determine the
   background color.  This is a quite reliable way to determine the
   background color.
+
+  Expect the file to be positioned to the start of the raster, and leave
+  it positioned arbitrarily.
 ----------------------------------------------------------------------------*/
-    int filepos;
-    int seek_rc;
     int row;
-    xel** xels;
+    xel ** xels;
     xel background;   /* our return value */
 
-    filepos = ftell(image_file);
-    if (filepos < 0)
-        pm_error("ftell() was unable to tell the position of the file, "
-                 "for purposes of resetting after checking the "
-                 "background color.  Errno = %s (%d)",
-                 strerror(errno), errno);
-    xels = pnm_allocarray( cols, rows );
-    for ( row = 0; row < rows; ++row )
-        pnm_readpnmrow( image_file, xels[row], cols, maxval, format );
+    xels = pnm_allocarray(cols, rows);
+
+    for (row = 0; row < rows; ++row)
+        pnm_readpnmrow( ifP, xels[row], cols, maxval, format );
+
     background = pnm_backgroundxel(xels, cols, rows, maxval, format);
+
     pnm_freearray(xels, rows);
-    seek_rc = fseek(image_file, filepos, SEEK_SET);
-    if (seek_rc < 0)
-        pm_error("lseek() failed to reposition file after checking "
-                 "background color.  "
-                 "Errno = %s (%d)", strerror(errno), errno);
 
     return background;
 }
@@ -148,35 +154,28 @@ background_3_corners(FILE * image_file, const int rows, const int cols,
 
 
 static xel
-background_2_corners(FILE * image_file, const int cols,
-                     const pixval maxval, const int format) {
+background2Corners(FILE * const ifP,
+                   int    const cols,
+                   pixval const maxval,
+                   int    const format) {
 /*----------------------------------------------------------------------------
   Look at just the top row of pixels and determine the background
   color from the top corners; often this is enough to accurately
   determine the background color.
+
+  Expect the file to be positioned to the start of the raster, and leave
+  it positioned arbitrarily.
 ----------------------------------------------------------------------------*/
-    int filepos;
-    int seek_rc;
     xel *xelrow;
     xel background;   /* our return value */
     
-    filepos = ftell(image_file);
-    if (filepos < 0)
-        pm_error("ftell() was unable to tell the position of the file, "
-                 "for purposes of resetting after checking the "
-                 "background color.  Errno = %s (%d)",
-                 strerror(errno), errno);
-    
     xelrow = pnm_allocrow(cols);
-    pnm_readpnmrow(image_file, xelrow, cols, maxval, format);
+
+    pnm_readpnmrow(ifP, xelrow, cols, maxval, format);
+
     background = pnm_backgroundxelrow(xelrow, cols, maxval, format);
+
     pnm_freerow(xelrow);
-    
-    seek_rc = fseek(image_file, filepos, SEEK_SET);
-    if (seek_rc < 0) 
-        pm_error("lseek() failed to reposition file after checking "
-                 "background color.  "
-                 "Errno = %s (%d)", strerror(errno), errno);
 
     return background;
 }
@@ -184,13 +183,26 @@ background_2_corners(FILE * image_file, const int cols,
 
 
 static xel
-compute_background(const enum bg_choice background_choice,
-                   FILE * image_file, const int cols, const int rows,
-                   const xelval maxval, const int format, const int verbose) {
+computeBackground(FILE *         const ifP,
+                  int            const cols,
+                  int            const rows,
+                  xelval         const maxval,
+                  int            const format,
+                  enum bg_choice const backgroundChoice,
+                  int            const verbose) {
+/*----------------------------------------------------------------------------
+   Determine what color is the background color of the image in file
+   *ifP, which is described by 'cols', 'rows', 'maxval', and 'format'.
 
+   'backgroundChoice' is the method we are to use in determining the
+   background color.
+   
+   Expect the file to be positioned to the start of the raster, and leave
+   it positioned arbitrarily.
+-----------------------------------------------------------------------------*/
     xel background;  /* Our return value */
     
-    switch (background_choice) {
+    switch (backgroundChoice) {
     case BG_WHITE:
 	    background = pnm_whitexel(maxval, format);
         break;
@@ -199,14 +211,12 @@ compute_background(const enum bg_choice background_choice,
         break;
     case BG_SIDES: 
         background = 
-            background_3_corners(image_file, rows, cols, maxval, format);
+            background3Corners(ifP, rows, cols, maxval, format);
         break;
     case BG_DEFAULT: 
         background = 
-            background_2_corners(image_file, cols, maxval, format);
+            background2Corners(ifP, cols, maxval, format);
         break;
-    default:
-        pm_error("Internal error: impossible value for background_choice");
     }
 
     if (verbose)
@@ -219,180 +229,385 @@ compute_background(const enum bg_choice background_choice,
 
 
 static void
-find_borders(FILE *image_file, const enum bg_choice background_choice, 
-             const int verbose, 
-             int * const left_p, int * const right_p, 
-             int * const top_p, int * const bottom_p) {
+findBordersInImage(FILE *         const ifP,
+                   unsigned int   const cols,
+                   unsigned int   const rows,
+                   xelval         const maxval,
+                   int            const format,
+                   xel            const backgroundColor,
+                   bool           const verbose, 
+                   bool *         const hasBordersP,
+                   unsigned int * const leftP,
+                   unsigned int * const rightP, 
+                   unsigned int * const topP,
+                   unsigned int * const bottomP) {
 /*----------------------------------------------------------------------------
-   Find the left, right, top, and bottom borders in the image
-   'image_file'.  Return as *left_p the column number of the leftmost
-   column that contains something besides background color.  Return as
-   *right_p the column number of the rightmost such column.  Return as
-   *top_p the row number of the topmost not-all-background row, and
-   return as *bottom_p the bottommost such row.
+   Find the left, right, top, and bottom borders in the image 'ifP'.
+   Return their sizes in pixels as *leftP, *rightP, *topP, and *bottomP.
    
-   Note that these are rown and column numbers, not border sizes, and
-   all refer to a row or column that is part of the image, not the
-   border.
+   Iff the image is all background, *hasBordersP == FALSE.
 
-   Iff the image is all background, *right_p == -1.
-
-   Expect the input file to be positioned to the beginning of an image
-   and leave it positioned just after that image.
+   Expect the input file to be positioned to the beginning of the
+   image raster and leave it positioned arbitrarily.
 -----------------------------------------------------------------------------*/
-
     xel* xelrow;        /* A row of the input image */
-    xel background;
-    xelval maxval;
-    int format;
-    int rows, cols;
-    int row, gottop;
-
-    pnm_readpnminit(image_file, &cols, &rows, &maxval, &format);
-
-    background = compute_background(background_choice, image_file,
-                                    cols, rows, maxval, format, verbose);
+    int row;
+    bool gottop;
+    int left, right, bottom, top;
+        /* leftmost, etc. nonbackground pixel found so far; -1 for none */
 
     xelrow = pnm_allocrow(cols);
     
-    *left_p = cols;  /* initial value */
-    *right_p = -1;   /* initial value */
-    *top_p = rows;   /* initial value */
-    *bottom_p = -1;  /* initial value */
+    left   = cols;  /* initial value */
+    right  = -1;   /* initial value */
+    top    = rows;   /* initial value */
+    bottom = -1;  /* initial value */
 
     gottop = FALSE;
-    for (row = 0; row < rows; row++) {
+    for (row = 0; row < rows; ++row) {
         int col;
-        int gotleft;
-        int this_row_right, this_row_left;
+        int thisRowLeft;
+        int thisRowRight;
 
-        gotleft = FALSE;  /* initial value */
-        this_row_right = -1;  /* initial value */
-        this_row_left = cols;
-        pnm_readpnmrow(image_file, xelrow, cols, maxval, format);
-        for (col = 0; col < cols; col++) {
-            if (!PNM_EQUAL(xelrow[col], background)) {
-                if (!gotleft) {
-                    gotleft = TRUE;
-                    this_row_left = col;
-                }
-                this_row_right = col;   /* New candidate */
-            }
-        }
-        *right_p = MAX(this_row_right, *right_p);
-        *left_p = MIN(this_row_left, *left_p);
+        pnm_readpnmrow(ifP, xelrow, cols, maxval, format);
+        
+        col = 0;
+        while (PNM_EQUAL(xelrow[col], backgroundColor) && col < cols)
+            ++col;
+        thisRowLeft = col;
 
-        if (this_row_left < cols) {
+        col = cols-1;
+        while (col >= thisRowLeft && PNM_EQUAL(xelrow[col], backgroundColor))
+            --col;
+        thisRowRight = col + 1;
+
+        if (thisRowLeft < cols) {
             /* This row is not entirely background */
+            
+            left  = MIN(thisRowLeft,  left);
+            right = MAX(thisRowRight, right);
+
             if (!gottop) {
                 gottop = TRUE;
-                *top_p = row;
+                top = row;
             }
-            *bottom_p = row;   /* New candidate */
+            bottom = row + 1;   /* New candidate */
         }
+    }
+
+    if (right == -1)
+        *hasBordersP = FALSE;
+    else {
+        *hasBordersP = TRUE;
+        assert(right <= cols); assert(bottom <= rows);
+        *leftP       = left - 0;
+        *rightP      = cols - right;
+        *topP        = top - 0;
+        *bottomP     = rows - bottom;
     }
 }
 
 
 
 static void
-report_cropping_parameters(const int left, const int right, 
-                           const int top, const int bottom,
-                           const int rows, const int cols) {
+findBordersInFile(const char *   const borderFileName,
+                  xel            const backgroundColor,
+                  bool           const verbose, 
+                  bool *         const hasBordersP,
+                  unsigned int * const leftP,
+                  unsigned int * const rightP, 
+                  unsigned int * const topP,
+                  unsigned int * const bottomP) {
+
+    FILE * borderFileP;
+    int cols;
+    int rows;
+    xelval maxval;
+    int format;
+    
+    borderFileP = pm_openr(borderFileName);
+    
+    pnm_readpnminit(borderFileP, &cols, &rows, &maxval, &format);
+    
+    findBordersInImage(borderFileP, cols, rows, maxval, format, 
+                       backgroundColor, verbose, hasBordersP,
+                       leftP, rightP, topP, bottomP);
+
+    pm_close(borderFileP);
+} 
+
+
+
+static void
+reportOneEdge(unsigned int const oldBorderSize,
+              unsigned int const newBorderSize,
+              const char * const place) {
 
 #define ending(n) (((n) > 1) ? "s" : "")
 
-    if (top > 0)
-        pm_message("cropping %d row%s off the top", top, ending(top));
-    if (bottom < rows - 1)
-        pm_message("cropping %d row%s off the bottom", 
-                   rows-1-bottom, ending(rows-1-bottom));
-    if (left > 0)
-        pm_message("cropping %d col%s off the left", left, ending(left));
-    if (right < cols - 1)
-        pm_message("cropping %d col%s off the right", 
-                    cols-1-right, ending(cols-1-right));
+    if (newBorderSize > oldBorderSize)
+        pm_message("Adding %u pixel%s to the %u-pixel %s border",
+                   newBorderSize - oldBorderSize,
+                   ending(newBorderSize - oldBorderSize),
+                   oldBorderSize, place);
+    else if (newBorderSize < oldBorderSize)
+        pm_message("Cropping %u pixel%s from the %u-pixel %s border",
+                   oldBorderSize - newBorderSize,
+                   ending(oldBorderSize - newBorderSize),
+                   oldBorderSize, place);
+    else
+        pm_message("Leaving %s border unchanged at %u pixel%s",
+                   place, oldBorderSize, ending(oldBorderSize));
+}        
 
-    if (top == 0 && bottom == rows-1 && left == 0 && right == cols-1) {
-        pm_message("Not cropping.  No border found.");
-    }
+
+
+static void
+reportCroppingParameters(unsigned int const oldLeftBorderSize,
+                         unsigned int const oldRightBorderSize,
+                         unsigned int const oldTopBorderSize,
+                         unsigned int const oldBottomBorderSize,
+                         unsigned int const newLeftBorderSize,
+                         unsigned int const newRightBorderSize,
+                         unsigned int const newTopBorderSize,
+                         unsigned int const newBottomBorderSize) {
+
+    if (oldLeftBorderSize == 0 && oldRightBorderSize == 0 &&
+        oldTopBorderSize == 0 && oldBottomBorderSize == 0)
+        pm_message("No Border found.");
+
+    reportOneEdge(oldLeftBorderSize,   newLeftBorderSize,   "left"   );
+    reportOneEdge(oldRightBorderSize,  newRightBorderSize,  "right"  );
+    reportOneEdge(oldTopBorderSize,    newTopBorderSize,    "top"    );
+    reportOneEdge(oldBottomBorderSize, newBottomBorderSize, "bottom" );
 }
 
+
+
+
+static void
+fillRow(xel *        const xelrow,
+        unsigned int const cols,
+        xel          const color) {
+
+    unsigned int col;
+
+    for (col = 0; col < cols; ++col)
+        xelrow[col] = color;
+}
+
+
+
+static void
+writeCropped(FILE *       const ifP,
+             unsigned int const cols,
+             unsigned int const rows,
+             xelval       const maxval,
+             int          const format,
+             unsigned int const oldLeftBorder,
+             unsigned int const oldRightBorder,
+             unsigned int const oldTopBorder,
+             unsigned int const oldBottomBorder,
+             unsigned int const newLeftBorder,
+             unsigned int const newRightBorder,
+             unsigned int const newTopBorder,
+             unsigned int const newBottomBorder,
+             xel          const backgroundColor,
+             FILE *       const ofP) {
+
+    /* In order to do cropping, padding or both at the same time, we have
+       a rather complicated row buffer:
+
+       xelrow[] is both the input and the output buffer.  So it contains
+       the foreground pixels, the original border pixels, and the new
+       border pixels.
+
+       The foreground pixels are in the center of the
+       buffer, starting at Column 'foregroundLeft' and going to
+       'foregroundRight'.
+
+       There is space to the left of that for the larger of the input
+       left border and the output left border.
+
+       Similarly, there is space to the right of the foreground pixels
+       for the larger of the input right border and the output right
+       border.
+
+       We have to read an entire row, including the pixels we'll be
+       leaving out of the output, so we pick a starting location in
+       the buffer that lines up the first foreground pixel at
+       'foregroundLeft'.
+
+       When we output the row, we pick a starting location in the 
+       buffer that includes the proper number of left border pixels
+       before 'foregroundLeft'.
+
+       That's for the middle rows.  For the top and bottom, we just use
+       the left portion of xelrow[], starting at 0.
+    */
+
+    unsigned int const foregroundCols =
+        cols - oldLeftBorder - oldRightBorder;
+    unsigned int const outputCols     = 
+        foregroundCols + newLeftBorder + newRightBorder;
+    unsigned int const foregroundRows =
+        rows - oldTopBorder - oldBottomBorder;
+    unsigned int const outputRows     =
+        foregroundRows + newTopBorder + newBottomBorder;
+
+    unsigned int const foregroundLeft  = MAX(oldLeftBorder, newLeftBorder);
+        /* Index into xelrow[] of leftmost pixel of foreground */
+    unsigned int const foregroundRight = foregroundLeft + foregroundCols;
+        /* Index into xelrow[] just past rightmost pixel of foreground */
+
+    unsigned int const allocCols =
+        foregroundRight + MAX(oldRightBorder, newRightBorder);
+
+    xel *xelrow;
+    unsigned int i;
+
+    assert(outputCols == newLeftBorder + foregroundCols + newRightBorder);
+    assert(outputRows == newTopBorder + foregroundRows + newBottomBorder);
+    
+    pnm_writepnminit(ofP, outputCols, outputRows, maxval, format, 0);
+
+    xelrow = pnm_allocrow(allocCols);
+
+    /* Read off existing top border */
+    for (i = 0; i < oldTopBorder; ++i)
+        pnm_readpnmrow(ifP, xelrow, cols, maxval, format);
+
+
+    /* Output new top border */
+    fillRow(xelrow, outputCols, backgroundColor);
+    for (i = 0; i < newTopBorder; ++i)
+        pnm_writepnmrow(ofP, xelrow, outputCols, maxval, format, 0);
+
+
+    /* Read and output foreground rows */
+    for (i = 0; i < foregroundRows; ++i) {
+        /* Set left border pixels */
+        fillRow(&xelrow[foregroundLeft - newLeftBorder], newLeftBorder,
+                backgroundColor);
+
+        /* Read foreground pixels */
+        pnm_readpnmrow(ifP, &(xelrow[foregroundLeft - oldLeftBorder]), cols,
+                       maxval, format);
+
+        /* Set right border pixels */
+        fillRow(&xelrow[foregroundRight], newRightBorder, backgroundColor);
+        
+        pnm_writepnmrow(ofP,
+                        &(xelrow[foregroundLeft - newLeftBorder]), outputCols,
+                        maxval, format, 0);
+    }
+
+    /* Read off existing bottom border */
+    for (i = 0; i < oldBottomBorder; ++i)
+        pnm_readpnmrow(ifP, xelrow, cols, maxval, format);
+
+    /* Output new bottom border */
+    fillRow(xelrow, outputCols, backgroundColor);
+    for (i = 0; i < newBottomBorder; ++i)
+        pnm_writepnmrow(ofP, xelrow, outputCols, maxval, format, 0);
+
+    pnm_freerow(xelrow);
+}
+
+
+
+static void
+determineNewBorders(struct cmdlineInfo const cmdline,
+                    unsigned int       const leftBorderSize,
+                    unsigned int       const rightBorderSize,
+                    unsigned int       const topBorderSize,
+                    unsigned int       const bottomBorderSize,
+                    unsigned int *     const newLeftSizeP,
+                    unsigned int *     const newRightSizeP,
+                    unsigned int *     const newTopSizeP,
+                    unsigned int *     const newBottomSizeP) {
+
+    *newLeftSizeP   = cmdline.left   ? cmdline.margin : leftBorderSize   ;
+    *newRightSizeP  = cmdline.right  ? cmdline.margin : rightBorderSize  ;
+    *newTopSizeP    = cmdline.top    ? cmdline.margin : topBorderSize    ;
+    *newBottomSizeP = cmdline.bottom ? cmdline.margin : bottomBorderSize ;
+}
+        
 
 
 int
 main(int argc, char *argv[]) {
 
-    FILE* ifp;   
-        /* The program's input file.  Could be a seekable copy of it
+    struct cmdlineInfo cmdline;
+    FILE * ifP;   
+        /* The program's regular input file.  Could be a seekable copy of it
            in a temporary file.
         */
 
     xelval maxval;
     int format;
     int rows, cols;   /* dimensions of input image */
-    int left, right, top, bottom;
-        /* The places at which we crop */
-    int left_border, right_border, top_border, bottom_border;
-        /* The locations of the borders in the input image */
-    int seek_rc;  /* return code from a file seek operation */
+    bool hasBorders;
+    unsigned int oldLeftBorder, oldRightBorder, oldTopBorder, oldBottomBorder;
+        /* The sizes of the borders in the input image */
+    unsigned int newLeftBorder, newRightBorder, newTopBorder, newBottomBorder;
+        /* The sizes of the borders in the output image */
+    xel background;
+    pm_filepos rasterpos;
 
     pnm_init(&argc, argv);
 
-    parse_command_line(argc, argv, &cmdline);
+    parseCommandLine(argc, argv, &cmdline);
 
-    ifp = pm_openr_seekable(cmdline.input_filespec);
+    ifP = pm_openr_seekable(cmdline.inputFilespec);
 
-    find_borders(ifp, cmdline.background, cmdline.verbose, 
-                 &left_border, &right_border, &top_border, &bottom_border);
+    pnm_readpnminit(ifP, &cols, &rows, &maxval, &format);
 
-    if (right_border == -1) {
+    pm_tell2(ifP, &rasterpos, sizeof(rasterpos));
+
+    background = computeBackground(ifP, cols, rows, maxval, format,
+                                   cmdline.background, cmdline.verbose);
+
+    if (cmdline.borderfile) {
+        findBordersInFile(cmdline.borderfile,
+                          background, cmdline.verbose, &hasBorders,
+                          &oldLeftBorder, &oldRightBorder,
+                          &oldTopBorder,  &oldBottomBorder);
+    } else {
+        pm_seek2(ifP, &rasterpos, sizeof(rasterpos));
+
+        findBordersInImage(ifP, cols, rows, maxval, format, 
+                           background, cmdline.verbose, &hasBorders,
+                           &oldLeftBorder, &oldRightBorder,
+                           &oldTopBorder,  &oldBottomBorder);
+    }
+    if (!hasBorders)
         pm_error("The image is entirely background; "
                  "there is nothing to crop.");
-    }
 
-    seek_rc = fseek(ifp, 0, SEEK_SET);
-    if (seek_rc != 0) 
-        pm_error("fseek() failed to reset the image file to the beginning "
-                 "after examining it for borders.  Errno = %s (%d)",
-                 strerror(errno), errno);
-    
-    pnm_readpnminit(ifp, &cols, &rows, &maxval, &format);
-    
-    if (cmdline.left) left = left_border;
-    else left = 0;
-    if (cmdline.right) right = right_border;
-    else right = cols-1;
-    if (cmdline.top) top = top_border;
-    else top = 0;
-    if (cmdline.bottom) bottom = bottom_border;
-    else bottom = rows-1;
-        
+    determineNewBorders(cmdline, 
+                        oldLeftBorder, oldRightBorder,
+                        oldTopBorder,  oldBottomBorder,
+                        &newLeftBorder, &newRightBorder,
+                        &newTopBorder,  &newBottomBorder);
+
     if (cmdline.verbose) 
-        report_cropping_parameters(left, right, top, bottom, rows, cols);
+        reportCroppingParameters(oldLeftBorder, oldRightBorder,
+                                 oldTopBorder,  oldBottomBorder,
+                                 newLeftBorder, newRightBorder,
+                                 newTopBorder,  newBottomBorder);
 
-    {
-        /* Now we just do a Pnmcut */
-        int row;
-        int newcols, newrows;
-        xel *xelrow;
+    pm_seek2(ifP, &rasterpos, sizeof(rasterpos));
 
-        xelrow = pnm_allocrow(cols);
-
-        newcols = right - left + 1;
-        newrows = bottom - top + 1;
-        pnm_writepnminit(stdout, newcols, newrows, maxval, format, 0);
-        for (row = 0; row < rows; row++) {
-            pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
-            if (row >= top && row <= bottom)
-                pnm_writepnmrow(stdout, &(xelrow[left]), newcols, 
-                                maxval, format, 0);
-        }
-        pnm_freerow(xelrow);
-    }
+    writeCropped(ifP, cols, rows, maxval, format,
+                 oldLeftBorder, oldRightBorder,
+                 oldTopBorder,  oldBottomBorder,
+                 newLeftBorder, newRightBorder,
+                 newTopBorder,  newBottomBorder,
+                 background, stdout);
 
     pm_close(stdout);
-    pm_close(ifp);
-
-    exit(0);
-    }
+    pm_close(ifP);
+    
+    return 0;
+}

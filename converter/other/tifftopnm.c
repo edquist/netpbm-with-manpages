@@ -90,7 +90,7 @@ struct cmdlineInfo {
     unsigned int respectfillorder;   /* -respectfillorder option */
     unsigned int byrow;
     unsigned int verbose;
-} cmdline;
+};
 
 
 
@@ -141,7 +141,6 @@ parseCommandLine(int argc, char ** argv,
     else 
         cmdlineP->alphaStdout = 0;
 }
-
 
 
 
@@ -399,14 +398,15 @@ computeFillorder(unsigned short   const fillorderTag,
 
 
 static void
-analyze_image_type(TIFF *         const tif, 
-                   unsigned short const bps, 
-                   unsigned short const spp, 
-                   unsigned short const photomet,
-                   xelval *       const maxvalP, 
-                   int *          const formatP, 
-                   xel                  colormap[],
-                   bool           const headerdump) {
+analyzeImageType(TIFF *             const tif, 
+                 unsigned short     const bps, 
+                 unsigned short     const spp, 
+                 unsigned short     const photomet,
+                 xelval *           const maxvalP, 
+                 int *              const formatP, 
+                 xel                      colormap[],
+                 bool               const headerdump,
+                 struct cmdlineInfo const cmdline) {
 
     bool grayscale; 
 
@@ -941,8 +941,8 @@ convertImage(TIFF *             const tifP,
 
     computeFillorder(fillorderTag, &fillorder, cmdline.respectfillorder);
 
-    analyze_image_type(tifP, bps, spp, photomet, 
-                       &maxval, &format, colormap, cmdline.headerdump);
+    analyzeImageType(tifP, bps, spp, photomet, 
+                     &maxval, &format, colormap, cmdline.headerdump, cmdline);
 
     if (imageoutFile != NULL) 
         pnm_writepnminit( imageoutFile, 
@@ -1009,6 +1009,7 @@ convertIt(TIFF *             const tifP,
 int
 main(int argc, char * argv[]) {
 
+    struct cmdlineInfo cmdline;
     TIFF* tif;
     FILE *alphaFile, *imageoutFile;
 
@@ -1030,9 +1031,8 @@ main(int argc, char * argv[]) {
         alphaFile = stdout;
     else if (cmdline.alphaFilename == NULL) 
         alphaFile = NULL;
-    else {
+    else
         alphaFile = pm_openw(cmdline.alphaFilename);
-    }
 
     if (cmdline.alphaStdout) 
         imageoutFile = NULL;

@@ -66,7 +66,7 @@
 # specific to Netpbm.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 28
+NETPBM_MINOR_RELEASE = 29
 NETPBM_POINT_RELEASE = 0
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
@@ -98,7 +98,7 @@ endif
 # just so the compile commands don't have to be littered with -I's.
 
 pm.h pbm.h pgm.h ppm.h pnm.h pam.h bitio.h pbmfont.h ppmcmap.h \
-     pammap.h colorname.h ppmfloyd.h ppmdraw.h pm_system.h \
+     pammap.h colorname.h ppmfloyd.h ppmdraw.h pm_system.h ppmdfont.h \
      pm_gamma.h:%:$(SRCDIR)/lib/%
 	rm -f $@
 	$(SYMLINK) $< $@
@@ -111,6 +111,15 @@ nstring.h shhopt.h mallocvar.h bitreverse.h \
 bmp.h tga.h:%:$(SRCDIR)/converter/%
 	rm -f $@
 	$(SYMLINK) $< $@
+
+ifneq ($(OMIT_VERSION_H_RULE),1)
+version.h:%:$(SRCDIR)/lib/%
+	rm -f $@
+	$(SYMLINK) $< $@
+
+$(SRCDIR)/lib/version.h:
+	$(MAKE) -C $(dir $@) $(notdir $@)
+endif
 
 ifneq ($(OMIT_CONFIG_RULE),1)
 $(BUILDDIR)/Makefile.config: $(SRCDIR)/Makefile.config.in

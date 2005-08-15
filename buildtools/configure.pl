@@ -1647,7 +1647,7 @@ sub gnuCflags($) {
     my ($gccCommandName) = @_;
 
     return("CFLAGS = " . gnuOptimizeOpt($gccCommandName) . " -ffast-math " .
-           " -pedantic " . 
+           " -pedantic -fno-common " . 
            "-Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit " .
            "-Wwrite-strings -Wmissing-prototypes\n");
 }

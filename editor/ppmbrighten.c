@@ -13,6 +13,7 @@
 
 #include "ppm.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
 #define MULTI   1000
 
@@ -42,7 +43,7 @@ parseCommandLine (int argc, char ** argv,
    Note that the strings we return are stored in the storage that
    was passed to us as the argv array.  We also trash *argv.
 -----------------------------------------------------------------------------*/
-    optEntry *option_def = malloc(100*sizeof(optEntry));
+    optEntry *option_def;
         /* Instructions to optParseOptions3 on how to parse our options.
          */
     optStruct3 opt;
@@ -51,6 +52,8 @@ parseCommandLine (int argc, char ** argv,
 
     unsigned int saturationSpec, valueSpec;
     int saturationOpt, valueOpt;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
 
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0, "saturation",  OPT_INT,    &saturationOpt,
@@ -216,7 +219,7 @@ HSVtoRGB(unsigned int   const h,
             B = n;
             break;
         default:
-            pm_error("Invalid H value passed to getRGB: %u/%u", h, MULTI);
+            pm_error("Invalid H value passed to HSVtoRGB: %u/%u", h, MULTI);
         }
     }
     PPM_ASSIGN(*colorP, 

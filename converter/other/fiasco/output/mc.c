@@ -23,10 +23,9 @@
 
 #include "wfa.h"
 #include "bit-io.h"
+#include "mvcode.h"
 
 #include "mc.h"
-
-int mv_code_table [33][2];		/* VLC table for coordinates, mwfa.c */
 
 /*****************************************************************************
 

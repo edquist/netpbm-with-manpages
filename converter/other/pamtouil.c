@@ -36,7 +36,7 @@ struct cmdlineInfo {
     const char *inputFilespec;  /* Filespecs of input files */
     char *outname;         /* output filename, less "_icon" */
     unsigned int verbose;
-} cmdline;
+};
 
 
 
@@ -51,7 +51,7 @@ typedef struct {    /* character-pixel mapping */
 
 static void
 parseCommandLine(int argc, char ** argv,
-                 struct cmdlineInfo *cmdlineP) {
+                 struct cmdlineInfo * const cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.  The outname array is in newly
@@ -433,5 +433,5 @@ main(int argc, char *argv[]) {
     free(cmdline.outname);
     freeCmap(cmap, ncolors);
 
-    exit(0);
+    return 0;
 }

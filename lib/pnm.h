@@ -5,6 +5,15 @@
 #define _PNM_H_
 
 #include "ppm.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if 0
+} /* to fake out automatic code indenters */
+#endif
+
+
 typedef pixel xel;
 typedef pixval xelval;
 #define PNM_OVERALLMAXVAL PPM_OVERALLMAXVAL
@@ -67,5 +76,10 @@ pnm_promoteformatrow(xel* xelrow, int cols, xelval maxval, int format,
 
 pixel
 xeltopixel(xel const inputxel);
+
+#ifdef __cplusplus
+}
+#endif
+
 
 #endif /*_PNM_H_*/

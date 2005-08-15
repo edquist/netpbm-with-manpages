@@ -110,15 +110,12 @@
  * __END_OF_JASPER_LICENSE__
  */
 
-/*
- * I/O Stream Library
- *
- * $Id$
- */
-
-/******************************************************************************\
-* Includes.
-\******************************************************************************/
+#define _SVID_SOURCE
+    /* Make sure P_tmpdir is defined in GNU libc 2.0.7 (_XOPEN_SOURCE 500
+       does it in other libc's).  pm_config.h defines TMPDIR as P_tmpdir
+       in some environments.
+    */
+#define _XOPEN_SOURCE 500    /* Make sure P_tmpdir is defined */
 
 #include <assert.h>
 #include <fcntl.h>
@@ -138,9 +135,9 @@
 #include "jasper/jas_malloc.h"
 #include "jasper/jas_math.h"
 
-/******************************************************************************\
+/****************************************************************************\
 * Local function prototypes.
-\******************************************************************************/
+\****************************************************************************/
 
 static int jas_strtoopenmode(const char *s);
 static void jas_stream_destroy(jas_stream_t *stream);

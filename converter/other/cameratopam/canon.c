@@ -11,7 +11,7 @@
 void 
 canon_600_load_raw(void) {
     unsigned char  data[1120], *dp;
-    ushort pixel[896], *pix;
+    unsigned short pixel[896], *pix;
     int irow, orow, col;
 
     for (irow=orow=0; irow < height; irow++)
@@ -44,7 +44,7 @@ canon_600_load_raw(void) {
 void
 canon_a5_load_raw(void) {
     unsigned char  data[1940], *dp;
-    ushort pixel[1552], *pix;
+    unsigned short pixel[1552], *pix;
     int row, col;
 
     for (row=0; row < height; row++) {
@@ -98,7 +98,7 @@ canon_has_lowbits()
 
 void 
 canon_compressed_load_raw(void) {
-    ushort *pixel, *prow;
+    unsigned short *pixel, *prow;
     int lowbits, i, row, r, col, save, val;
     unsigned irow, icol;
     struct decode *decode, *dindex;

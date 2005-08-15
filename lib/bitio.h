@@ -34,6 +34,13 @@
 
 #include "pm.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if 0
+} /* to fake out automatic code indenters */
+#endif
+
 typedef struct bitstream	*BITSTREAM;
 
 struct bitstream *
@@ -49,7 +56,8 @@ pm_bitinit(FILE * const f, const char * const mode);
  * Returns the number of bytes written, -1 on error.
  */
 
-extern int pm_bitfini ARGS((BITSTREAM b));
+int
+pm_bitfini(BITSTREAM b);
 
 /*
  * pm_bitread() - read the next nbits into *val from the given file.
@@ -57,7 +65,10 @@ extern int pm_bitfini ARGS((BITSTREAM b));
  * Returns the number of bytes read, -1 on error.
  */
 
-extern int pm_bitread ARGS((BITSTREAM b, unsigned long nbits, unsigned long *val));
+int
+pm_bitread(BITSTREAM       b,
+           unsigned long   nbits,
+           unsigned long * val);
 
 /*
  * pm_bitwrite() - write the low nbits of val to the given file.
@@ -67,6 +78,12 @@ extern int pm_bitread ARGS((BITSTREAM b, unsigned long nbits, unsigned long *val
  * Returns the number of bytes written, -1 on error.
  */
 
-extern int pm_bitwrite ARGS((BITSTREAM b, unsigned long nbits, unsigned long val));
+int
+pm_bitwrite(BITSTREAM     b,
+            unsigned long nbits,
+            unsigned long val);
 
+#ifdef __cplusplus
+}
+#endif
 #endif /* _BITIO_H_ */

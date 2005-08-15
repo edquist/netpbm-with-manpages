@@ -3,6 +3,14 @@
 /* ppmcmap.h - header file for colormap routines in libppm
 */
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+#if 0
+} /* to fake out automatic code indenters */
+#endif
+
+
 /* Color histogram stuff. */
 
 typedef struct colorhist_item* colorhist_vector;
@@ -97,4 +105,8 @@ ppm_findclosestcolor(const pixel * const colormap,
 
 /* standard sort function for ppm_sortcolorrow() */
 #define PPM_STDSORT     (int (*)(pixel *, pixel *))0
+#endif
+
+#ifdef __cplusplus
+}
 #endif

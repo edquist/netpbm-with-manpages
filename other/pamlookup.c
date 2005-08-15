@@ -208,16 +208,16 @@ doLookup(struct pam const indexpam,
          tuple **   const lookup,
          struct pam const lookuppam) {
 
-    unsigned int row;
     struct pam outpam;
+    unsigned int row;
 
     tuple* tuplerowIndex;
     tuple* tuplerowOut;
 
+    outpam = outpamarg;
+
     tuplerowIndex = pnm_allocpamrow(&indexpam);
     tuplerowOut = pnm_allocpamrow(&outpam);
-
-    outpam = outpamarg;
 
     pnm_writepaminit(&outpam);
 
