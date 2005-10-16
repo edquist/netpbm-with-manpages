@@ -731,12 +731,9 @@ addEntryToIcon(MS_Ico       const MSIconData,
     /*
     * Add the entry to the entries array.
     */
-    MSIconData->count++;
-    /* 
-    * Perhaps I should use something that allocs a decent amount at start...
-    */
-    MSIconData->entries = 
-        realloc (MSIconData->entries, MSIconData->count * sizeof(IC_Entry *));
+    ++MSIconData->count;
+    /* Perhaps I should allocate ahead, and take fewer trips to the well. */
+    REALLOCARRAY(MSIconData->entries, MSIconData->count);
     MSIconData->entries[MSIconData->count-1] = entry;
 }
 

@@ -1,5 +1,5 @@
 /*
-** pnmtotiff.c - converts a portable anymap to a Tagged Image File
+** pnmtotiff.c - converts a PNM image to a TIFF (Tagged Image File) image
 **
 ** Derived by Jef Poskanzer from ras2tif.c, which is:
 **
@@ -36,9 +36,11 @@
 
 #include <string.h>
 
-#include "pnm.h"
+#include "pam.h"
+#include "pammap.h"
 #include "shhopt.h"
 #include "mallocvar.h"
+#include "nstring.h"
 
 #define MAXCOLORS 256
 
@@ -69,7 +71,7 @@ struct cmdlineInfo {
     float yresolution; /* YRESOLUTION Tiff tag value or -1 for none */
     int resolutionUnit;  /* RESOLUTIONUNIT Tiff tag value */
     struct sizeset indexsizeAllowed;
-        /* Which bit widths are allowable in a raster of palette indices */
+    /* Which bit widths are allowable in a raster of palette indices */
     unsigned int verbose;
     unsigned int append;
 };
@@ -77,8 +79,9 @@ struct cmdlineInfo {
 
 
 static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdlineInfo * const cmdlineP) {
+parseCommandLine(int                        argc,
+                 char **              const argv,
+                 struct cmdlineInfo * const cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to us as the argv array.
@@ -93,7 +96,7 @@ parse_command_line(int argc, char ** argv,
     char * resolutionUnit;
 
     unsigned int predictorSpec, rowsperstripSpec, xresolutionSpec,
-                 yresolutionSpec, indexbitsSpec, resolutionUnitSpec;
+        yresolutionSpec, indexbitsSpec, resolutionUnitSpec;
 
     unsigned int option_def_index;
 
@@ -137,7 +140,7 @@ parse_command_line(int argc, char ** argv,
     opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
 
     optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
-        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+    /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
     if (none + packbits + lzw + g3 + g4 + flate + adobeflate > 1)
         pm_error("You specified more than one compression option.  "
@@ -211,17 +214,17 @@ parse_command_line(int argc, char ** argv,
         cmdlineP->yresolution = -1;
 
     if (resolutionUnitSpec) {
-        if (strcmp(resolutionUnit, "inch") == 0)
+        if (STREQ(resolutionUnit, "inch"))
             cmdlineP->resolutionUnit = RESUNIT_INCH;
-        else if (strcmp(resolutionUnit, "in") == 0)
+        else if (STREQ(resolutionUnit, "in"))
             cmdlineP->resolutionUnit = RESUNIT_INCH;
-        else if (strcmp(resolutionUnit, "centimeter") == 0)
+        else if (STREQ(resolutionUnit, "centimeter"))
             cmdlineP->resolutionUnit = RESUNIT_CENTIMETER;
-        else if (strcmp(resolutionUnit, "cm") == 0)
+        else if (STREQ(resolutionUnit, "cm"))
             cmdlineP->resolutionUnit = RESUNIT_CENTIMETER;
-        else if (strcmp(resolutionUnit, "none") == 0)
+        else if (STREQ(resolutionUnit, "none"))
             cmdlineP->resolutionUnit = RESUNIT_NONE;
-        else if (strcmp(resolutionUnit, "no") == 0)
+        else if (STREQ(resolutionUnit, "no"))
             cmdlineP->resolutionUnit = RESUNIT_NONE;
         else
             pm_error("The only acceptable values for -resolutionunit are "
@@ -265,76 +268,93 @@ parse_command_line(int argc, char ** argv,
 
 
 
-/* Note: PUTSAMPLE doesn't work if bitspersample is 1-4. */
+static void
+putSample(sample           const s,
+          sample           const maxval,
+          sample           const tiff_maxval,
+          unsigned int     const bitspersample,
+          unsigned char ** const tPP) {
 
-#define PUTSAMPLE { \
-    if (maxval != tiff_maxval) \
-        s = s * tiff_maxval / maxval; \
-    if (bitspersample > 8) { \
-        *((unsigned short *)tP) = s; \
-        tP += sizeof(short); \
-    } else { \
-        *tP++ = s & 0xff; \
-    } \
+    xelval s2;
+
+    s2 = s;
+    if (maxval != tiff_maxval)
+        s2 = s * tiff_maxval / maxval;
+    if (bitspersample > 8) {
+        *((unsigned short *)(*tPP)) = s;
+        (*tPP) += sizeof(short);
+    } else
+        *(*tPP)++ = s & 0xff;
 }
 
 
 
+
+/* Note: PUTSAMPLE doesn't work if bitspersample is 1-4. */
+
+#define PUTSAMPLE putSample(s, maxval, tiff_maxval, bitspersample, &tP);
+
+
+
 static void
-fillRowOfSubBytePixels(const xel * const xelrow, unsigned char* const buf,
-                       xelval const maxval, unsigned short const tiff_maxval,
-                       unsigned short const photometric,
-                       int const fillorder, int const bitspersample,
-                       int const cols, colorhash_table const cht) {
+fillRowOfSubBytePixels(struct pam *    const pamP,
+                       const tuple *   const tuplerow,
+                       unsigned char * const buf,
+                       unsigned short  const tiff_maxval,
+                       unsigned short  const photometric,
+                       int             const fillorder,
+                       int             const bitspersample,
+                       tuplehash       const cht) {
 /*----------------------------------------------------------------------------
   This subroutine deals with cases where multiple pixels are packed into
   a single byte of the Tiff output image, i.e. bits per pixel < 8.
 -----------------------------------------------------------------------------*/
     int col;
     int bitshift;
-    /* The number of bits we have to shift a pixel value left to line
-       it up with where the current pixel goes in the current byte of
-       the output buffer.  
-    */
+        /* The number of bits we have to shift a pixel value left to line
+           it up with where the current pixel goes in the current byte of
+           the output buffer.  
+        */
     int const firstbitshift = 
         (fillorder == FILLORDER_MSB2LSB) ? 8 - bitspersample : 0;
-    /* The value of 'bitshift' for the first pixel into a
-       byte of the output buffer.  (MSB2LSB is normal).
-    */
-    xelval s;
-    /* The value of the current pixel */
+        /* The value of 'bitshift' for the first pixel into a
+           byte of the output buffer.  (MSB2LSB is normal).
+        */
+    sample s;
+        /* The value of the current sample */
     unsigned char* tP;
-    /* The address of the byte in the output buffer in which
-       the current pixel goes.
-    */
+        /* The address of the byte in the output buffer in which
+           the current pixel goes.
+        */
     unsigned char byte;
-    /* The under-construction value of the byte pointed to by
-       tP, above.
-    */
+        /* The under-construction value of the byte pointed to by
+           tP, above.
+        */
                 
     bitshift = firstbitshift;
     byte = 0;
-    for (col = 0, tP = buf; col < cols; ++col) {
+    for (col = 0, tP = buf; col < pamP->width; ++col) {
         if (cht == NULL) {
-	    /* It's grayscale */
-	    s = PNM_GET1( xelrow[col] );
-	    if ( maxval != tiff_maxval )
-	        s = (long) s * tiff_maxval / maxval;
+            /* It's grayscale */
+            s = tuplerow[col][0];
+            if (pamP->maxval != tiff_maxval )
+                s = (long) s * tiff_maxval / pamP->maxval;
  
-	    if (photometric == PHOTOMETRIC_MINISWHITE)
-	        s = tiff_maxval - s;
-	} else {
-	    /* It's a colormapped raster */
-	    int si;
-	    si = ppm_lookupcolor(cht, &xelrow[col]);
-	    if (si == -1)
-	        pm_error("color not found?!?  "
-			 "col=%d  r=%d g=%d b=%d",
-			 col, PPM_GETR( xelrow[col] ), 
-			 PPM_GETG(xelrow[col]),
-			 PPM_GETB(xelrow[col]));
-	    s = (unsigned char) si;
-	}
+            if (photometric == PHOTOMETRIC_MINISWHITE)
+                s = tiff_maxval - s;
+        } else {
+            /* It's a colormapped raster */
+            int si;
+            int found;
+            pnm_lookuptuple(pamP, cht, tuplerow[col], &found, &si);
+            if (!found)
+                pm_error("INTERNAL ERROR.  We made a color map, and a "
+                         "color map we need is not in it!.  "
+                         "col=%d  r=%lu g=%lu b=%lu",
+                         col, tuplerow[col][0], tuplerow[col][1],
+                         tuplerow[col][2]);
+            s = (unsigned char) si;
+        }
         byte |= s << bitshift;
         if (fillorder == FILLORDER_MSB2LSB)
             bitshift -= bitspersample;  /* normal case */
@@ -353,13 +373,9 @@ fillRowOfSubBytePixels(const xel * const xelrow, unsigned char* const buf,
 
 
 static void
-writeScanLines(FILE *          const ifp,
+writeScanLines(struct pam *    const pamP,
                TIFF *          const tif, 
-               colorhash_table const cht,
-               int             const format, 
-               int             const cols, 
-               int             const rows, 
-               xelval          const maxval, 
+               tuplehash       const cht,
                unsigned short  const tiff_maxval,
                unsigned short  const bitspersample, 
                unsigned short  const photometric,
@@ -367,11 +383,11 @@ writeScanLines(FILE *          const ifp,
                bool            const grayscale,
                int             const fillorder) {
 /*----------------------------------------------------------------------------
-   Write out the raster for the image in file 'ifp', which is positioned
-   to the header of the image.
+   Write out the raster for the input image described by 'pamP', whose
+   file is positioned to the raster of the image.
 -----------------------------------------------------------------------------*/
-    xel * xelrow;  /* malloc'ed */
-    unsigned char* buf;
+    tuple * tuplerow;  /* malloc'ed */
+    unsigned char * buf; /* malloc'ed */
     int row;
 
     /* The man page for TIFFWriteScanLine doesn't tell the format of
@@ -388,89 +404,134 @@ writeScanLines(FILE *          const ifp,
        In all cases, the array elements are in order left to right going
        from low array indices to high array indices.
     */
+    MALLOCARRAY(buf, bytesperrow);
 
-    buf = (unsigned char*) malloc( bytesperrow );
-    if ( buf == (unsigned char*) 0 )
-    pm_error( "can't allocate memory for row buffer" );
+    if (buf == NULL)
+        pm_error("can't allocate memory for row buffer");
 
-    xelrow = pnm_allocrow(cols);
+    tuplerow = pnm_allocpamrow(pamP);
     
-    for (row = 0; row < rows; ++row) {
+    for (row = 0; row < pamP->height; ++row) {
         int col;
 
-        pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
+        pnm_readpamrow(pamP, tuplerow);
 
-        if ( PNM_FORMAT_TYPE(format) == PPM_TYPE && ! grayscale ) {
-            if (cht == NULL) {
-                /* It's an RGB raster */
-                unsigned char* tP;
-                for (col = 0, tP = buf; col < cols; ++col) {
-                    register xelval s;
+        if (cht == NULL) {
+            /* It's a truecolor raster */
+            unsigned char * tP;
+            unsigned int col;
 
-                    s = PPM_GETR( xelrow[col] );
-                    PUTSAMPLE;  /* advances tP */
-                    s = PPM_GETG( xelrow[col] );
-                    PUTSAMPLE;  /* advances tP */
-                    s = PPM_GETB( xelrow[col] );
-                    PUTSAMPLE;  /* advances tP */
+            if (bitspersample == 8 || bitspersample == 16) {
+                for (col = 0, tP = buf; col < pamP->width; ++col) {
+                    unsigned int plane;
+                    for (plane = 0; plane < pamP->depth; ++plane) {
+                        putSample(tuplerow[col][plane], pamP->maxval,
+                                  tiff_maxval, bitspersample, &tP);
+                        /* Advances tP */
+                    }
+                }
+            } else
+                fillRowOfSubBytePixels(pamP, tuplerow, buf,
+                                       tiff_maxval,photometric,
+                                       fillorder, bitspersample, NULL);
+        } else {
+            /* It's a colormapped raster */
+            if (bitspersample == 8) {
+                for (col = 0; col < pamP->width; ++col) {
+                    int si;
+                    int found;
+                    
+                    pnm_lookuptuple(pamP, cht, tuplerow[col], &found, &si);
+                    
+                    if (!found)
+                        pm_error("INTERNAL ERROR.  We made a color map, and a "
+                                 "color map we need is not in it!.  "
+                                 "col=%d  r=%lu g=%lu b=%lu",
+                                 col, tuplerow[col][0], tuplerow[col][1],
+                                 tuplerow[col][2]);
+                    buf[col] = (unsigned char) si;
                 }
             } else {
-                /* It's a colormapped raster */
-	        if (bitspersample == 8) {
-		    for (col = 0; col < cols; ++col) {
-			int s;
-
-			s = ppm_lookupcolor(cht, &xelrow[col]);
-			if (s == -1)
-			    pm_error("color not found?!?  "
-				     "row=%d col=%d  r=%d g=%d b=%d",
-				     row, col, PPM_GETR( xelrow[col] ), 
-				     PPM_GETG(xelrow[col]),
-				     PPM_GETB(xelrow[col]));
-			buf[col] = (unsigned char) s;
-		    }
-		} else {
-		    fillRowOfSubBytePixels(xelrow, buf, 0, 0, 0, fillorder,
-					   bitspersample, cols, cht);
-                }
+                fillRowOfSubBytePixels(pamP, tuplerow, buf, 0, 0, fillorder,
+                                       bitspersample, cht);
             }
-        } else {
-            /* It's grayscale */
-            if (bitspersample == 8 || bitspersample == 16) {
-                unsigned char* tP;
-                tP = buf;
-                for (col = 0; col < cols; ++col) {
-                    xelval s = PNM_GET1(xelrow[col]);
-                    PUTSAMPLE; /* advances tP */
-                }
-            } else 
-                fillRowOfSubBytePixels(xelrow, buf, maxval, tiff_maxval,
-                                       photometric,
-                                       fillorder, bitspersample, cols, NULL);
         }
-        if (TIFFWriteScanline( tif, buf, row, 0 ) < 0)
-            pm_error( "failed a scanline write on row %d", row );
+        if (TIFFWriteScanline(tif, buf, row, 0) < 0)
+            pm_error("failed a scanline write on row %d", row);
     }
-    pnm_freerow(xelrow);
+    pnm_freepamrow(tuplerow);
     free(buf);
 }
 
 
 
 static void
-analyzeColors(FILE *              const ifp,
+analyzeColorsInRgbInput(struct pam *        const pamP,
+                        struct cmdlineInfo  const cmdline,
+                        int                 const maxcolors, 
+                        tupletable *        const chvP, 
+                        unsigned int *      const colorsP, 
+                        bool *              const grayscaleP) {
+/*----------------------------------------------------------------------------
+   Same as analyzeColors(), except assuming input image has R/G/B tuples.
+-----------------------------------------------------------------------------*/
+    if (cmdline.color && cmdline.truecolor) {
+        *chvP = NULL;
+        *grayscaleP = FALSE;
+    } else {
+        tupletable chv;
+        bool grayscale;
+
+        pm_message("computing colormap...");
+        chv = pnm_computetuplefreqtable2(pamP, NULL, maxcolors,
+                                         pamP->maxval,
+                                         colorsP);
+        if (chv == NULL) {
+            grayscale = FALSE;
+        } else {
+            unsigned int i;
+            pm_message("%u color%s found", 
+                       *colorsP, *colorsP == 1 ? "" : "s");
+            grayscale = TRUE;  /* initial assumption */
+            for (i = 0; i < *colorsP && grayscale; ++i) {
+                if (!pnm_rgbtupleisgray(chv[i]->tuple))
+                    grayscale = FALSE;
+            }
+        }
+        *grayscaleP = grayscale;
+
+        if (grayscale || cmdline.truecolor) {
+            *chvP = NULL;
+            if (chv)
+                pnm_freetupletable(pamP, chv);
+        } else {
+            /* He wants a colormap.  But can we give it to him? */
+            if (chv)
+                *chvP = chv;
+            else {
+                pm_message("Too many colors - "
+                           "proceeding to write a 24-bit RGB file.");
+                pm_message("If you want an 8-bit palette file, "
+                           "try doing a 'pnmquant %d'.",
+                           maxcolors);
+                *chvP = NULL;
+            }
+        }
+    }
+}
+
+
+
+static void
+analyzeColors(struct pam *        const pamP,
               struct cmdlineInfo  const cmdline,
-              int                 const cols,
-              int                 const rows,
-              xelval              const maxval,
-              int                 const format,
               int                 const maxcolors, 
-              colorhist_vector *  const chvP, 
-              int *               const colorsP, 
+              tupletable *        const chvP, 
+              unsigned int *      const colorsP, 
               bool *              const grayscaleP) {
 /*----------------------------------------------------------------------------
-   Analyze the colors in the image that is in the file 'ifp', which is
-   positioned to the raster. 
+   Analyze the colors in the input image described by 'pamP', whose file
+   is positioned to the raster. 
 
    If the colors, combined with command line options 'cmdline', indicate
    a colormapped TIFF should be generated, return as *chvP the address
@@ -479,71 +540,23 @@ analyzeColors(FILE *              const ifp,
 
    Leave the file position undefined.
 -----------------------------------------------------------------------------*/
-    switch (PNM_FORMAT_TYPE(format)) {
-    case PPM_TYPE:
-        if (cmdline.color && cmdline.truecolor) {
-            *chvP = NULL;
-            *grayscaleP = FALSE;
-        } else {
-            colorhist_vector chv;
-            bool grayscale;
-
-            pm_message( "computing colormap..." );
-            chv = ppm_computecolorhist2(ifp, cols, rows, maxval, format, 
-                                        maxcolors, colorsP);
-            if (chv == NULL) {
-                grayscale = FALSE;
-            } else {
-                int i;
-                pm_message("%d color%s found", 
-                           *colorsP, *colorsP == 1 ? "" : "s");
-                grayscale = TRUE;  /* initial assumption */
-                for (i = 0; i < *colorsP && grayscale; ++i) {
-                    xelval r, g, b;
-
-                    r = PPM_GETR(chv[i].color);
-                    g = PPM_GETG(chv[i].color);
-                    b = PPM_GETB(chv[i].color);
-                    if (r != g || g != b) 
-                        grayscale = FALSE;
-                }
-            }
-            *grayscaleP = grayscale;
-
-            if (grayscale || cmdline.truecolor) {
-                *chvP = NULL;
-                if (chv)
-                    ppm_freecolorhist(chv);
-            } else {
-                /* He wants a colormap.  But can we give it to him? */
-                if (chv)
-                    *chvP = chv;
-                else {
-                    pm_message("Too many colors - "
-                               "proceeding to write a 24-bit RGB file.");
-                    pm_message("If you want an 8-bit palette file, "
-                               "try doing a 'pnmquant %d'.",
-                               maxcolors);
-                    *chvP = NULL;
-                }
-            }
-        }
-        break;
-
-    default:
+    if (pamP->depth >= 3)
+        /* Assume it's a color-capable input image
+           (tuple type RGB or RGB_ALPHA)
+        */
+        analyzeColorsInRgbInput(pamP, cmdline, maxcolors,
+                                chvP, colorsP, grayscaleP);
+    else {
         *chvP = NULL;
         *grayscaleP = TRUE;
-        break;
     }
 }
 
 
 
 static void
-computeRasterParm(int              const cols,
-                  int              const format, 
-                  xelval           const maxval, 
-                  colorhist_vector const chv, 
+computeRasterParm(struct pam *     const pamP,
+                  tupletable       const chv, 
                   int              const colors, 
                   bool             const grayscale,
                   int              const compression,
@@ -563,7 +576,7 @@ computeRasterParm(int              const cols,
    photometric.  Both FALSE means user has no explicit requirement.
 -----------------------------------------------------------------------------*/
     unsigned short defaultPhotometric;
-        /* The photometric we use if the user specified no preference */
+    /* The photometric we use if the user specified no preference */
 
     /* We determine the bits per sample by the maxval, except that if
        it would be more than 8, we just use 16.  I don't know if bits
@@ -575,7 +588,7 @@ computeRasterParm(int              const cols,
        backward compatibility requirements.  
     */
 
-    if (PNM_FORMAT_TYPE(format) == PBM_TYPE) {
+    if (pamP->depth < 3 && pamP->maxval == 1) {
         *samplesperpixelP = 1;
         *bitspersampleP = 1;
         if ((compression == COMPRESSION_CCITTFAX3) ||
@@ -600,11 +613,12 @@ computeRasterParm(int              const cols,
         } else {
             if (grayscale) {
                 *samplesperpixelP = 1;
-                *bitspersampleP = maxval > 255 ? 16 : pm_maxvaltobits(maxval);
+                *bitspersampleP =
+                    pamP->maxval > 255 ? 16 : pm_maxvaltobits(pamP->maxval);
                 defaultPhotometric = PHOTOMETRIC_MINISBLACK;
             } else {
                 *samplesperpixelP = 3;
-                *bitspersampleP = maxval > 255 ? 16 : 8;
+                *bitspersampleP = pamP->maxval > 255 ? 16 : 8;
                 defaultPhotometric = PHOTOMETRIC_RGB;
             }
         }
@@ -621,9 +635,11 @@ computeRasterParm(int              const cols,
         int samplesperbyte;
         samplesperbyte = 8 / *bitspersampleP;
         *bytesperrowP = 
-            (cols * *samplesperpixelP + samplesperbyte-1) / samplesperbyte;
+            (pamP->width * *samplesperpixelP + samplesperbyte-1) /
+                samplesperbyte;
     } else 
-        *bytesperrowP = (cols * *samplesperpixelP * *bitspersampleP) / 8;
+        *bytesperrowP =
+            (pamP->width * *samplesperpixelP * *bitspersampleP) / 8;
 
     if (requested_rowsperstrip == -1 )
         *rowsperstripP = (8 * 1024) / *bytesperrowP;
@@ -713,41 +729,85 @@ destroyTiffGenerator(TIFF * const tifP) {
 
 
 static void
+createTiffColorMap(struct pam *       const pamP,
+                   unsigned int       const bitspersample,
+                   tupletable         const chv,
+                   unsigned int       const colors,
+                   unsigned short *** const tiffColorMapP) {
+
+    unsigned int const colorMapSize = 1 << bitspersample;
+    unsigned short ** tiffColorMap;
+    unsigned int plane;
+    unsigned int i;
+    
+    MALLOCARRAY_NOFAIL(tiffColorMap, pamP->depth);
+    for (plane = 0; plane < pamP->depth; ++plane)
+        MALLOCARRAY_NOFAIL(tiffColorMap[plane], colorMapSize);
+    
+    for (i = 0; i < colorMapSize; ++i) {
+        unsigned int plane;
+        for (plane = 0; plane < pamP->depth; ++plane) {
+            if (i < colors)
+                tiffColorMap[plane][i] =
+                    chv[i]->tuple[plane] * 65535L / pamP->maxval;
+            else
+                tiffColorMap[plane][i] = 0;
+        }
+    }
+    *tiffColorMapP = tiffColorMap;
+}
+        
+
+
+static void
+destroyTiffColorMap(struct pam *      const pamP,
+                    unsigned short ** const tiffColorMap) {
+
+    unsigned int plane;
+
+    for (plane = 0; plane < pamP->depth; ++plane)
+        free(tiffColorMap[plane]);
+
+    free(tiffColorMap);
+}
+
+
+
+static void
 convertImage(FILE *             const ifP,
              TIFF *             const tifP,
              const char *       const inputFileDescription,
              struct cmdlineInfo const cmdline) {
 
-    colorhist_vector chv;
-    colorhash_table cht;
-    unsigned short red[MAXCOLORS], grn[MAXCOLORS], blu[MAXCOLORS];
-    int cols, rows, format, colors, i;
-    xelval maxval;  /* maxval of PNM input */
-    int grayscale;
+    tupletable chv;
+    tuplehash cht;
+    unsigned short ** tiffColorMap;  /* malloc'ed */
+    struct pam pam;
+    unsigned int colors;
+    bool grayscale;
     unsigned short photometric;
     unsigned short rowsperstrip;
     unsigned short samplesperpixel;
     unsigned short bitspersample;
     unsigned short tiff_maxval;
-       /* This is the maxval of the samples in the tiff file.  It is 
-          determined solely by the bits per sample ('bitspersample').
+    /* This is the maxval of the samples in the tiff file.  It is 
+       determined solely by the bits per sample ('bitspersample').
        */
     int bytesperrow;
     pm_filepos rasterPos;
 
-    pnm_readpnminit(ifP, &cols, &rows, &maxval, &format);
+    pnm_readpaminit(ifP, &pam, PAM_STRUCT_SIZE(tuple_type));
 
     pm_tell2(ifP, &rasterPos, sizeof(rasterPos));
 
-    analyzeColors(ifP, cmdline, cols, rows, maxval, format, MAXCOLORS, 
-                  &chv, &colors, &grayscale);
+    analyzeColors(&pam, cmdline, MAXCOLORS, &chv, &colors, &grayscale);
 
     /* Go back to beginning of raster */
     pm_seek2(ifP, &rasterPos, sizeof(rasterPos));  
 
     /* Figure out TIFF parameters. */
 
-    computeRasterParm(cols, format, maxval, chv, colors, grayscale, 
+    computeRasterParm(&pam, chv, colors, grayscale, 
                       cmdline.compression,
                       cmdline.minisblack, cmdline.miniswhite,
                       cmdline.indexsizeAllowed,
@@ -755,11 +815,11 @@ convertImage(FILE *             const ifP,
                       &samplesperpixel, &bitspersample, &photometric,
                       &bytesperrow, &rowsperstrip);
 
-    tiff_maxval = pm_bitstomaxval( bitspersample );
+    tiff_maxval = pm_bitstomaxval(bitspersample);
 
     /* Set TIFF parameters. */
-    TIFFSetField(tifP, TIFFTAG_IMAGEWIDTH,    cols);
-    TIFFSetField(tifP, TIFFTAG_IMAGELENGTH,   rows);
+    TIFFSetField(tifP, TIFFTAG_IMAGEWIDTH,    pam.width);
+    TIFFSetField(tifP, TIFFTAG_IMAGELENGTH,   pam.height);
     TIFFSetField(tifP, TIFFTAG_BITSPERSAMPLE, bitspersample);
     TIFFSetField(tifP, TIFFTAG_ORIENTATION,   ORIENTATION_TOPLEFT);
     TIFFSetField(tifP, TIFFTAG_COMPRESSION,   cmdline.compression);
@@ -778,32 +838,32 @@ convertImage(FILE *             const ifP,
     if (cmdline.yresolution != -1)
         TIFFSetField(tifP, TIFFTAG_YRESOLUTION, cmdline.yresolution);
     TIFFSetField(tifP, TIFFTAG_RESOLUTIONUNIT,   cmdline.resolutionUnit);
-    /* TIFFSetField( tifP, TIFFTAG_STRIPBYTECOUNTS, rows / rowsperstrip ); */
+    /* TIFFSetField(tifP, TIFFTAG_STRIPBYTECOUNTS,
+       pam.height / rowsperstrip); */
     TIFFSetField(tifP, TIFFTAG_PLANARCONFIG,     PLANARCONFIG_CONTIG);
 
-    if (!chv)
+    if (!chv) {
         cht = NULL;
-    else {
-        /* Make TIFF colormap. */
-        for (i = 0; i < colors; ++i) {
-            red[i] = (long) PPM_GETR(chv[i].color) * 65535L / maxval;
-            grn[i] = (long) PPM_GETG(chv[i].color) * 65535L / maxval;
-            blu[i] = (long) PPM_GETB(chv[i].color) * 65535L / maxval;
-        }
-        /* Clear unused colormap entries. */
-        for (i = colors; i < (1 << bitspersample); ++i) {
-            red[i] = grn[i] = blu[i] = 0;
-        }
-        TIFFSetField(tifP, TIFFTAG_COLORMAP, red, grn, blu);
+        tiffColorMap = NULL;
+    } else {
+        createTiffColorMap(&pam, bitspersample, chv, colors, &tiffColorMap);
+
+        TIFFSetField(tifP, TIFFTAG_COLORMAP,
+                     tiffColorMap[PAM_RED_PLANE],
+                     tiffColorMap[PAM_GRN_PLANE],
+                     tiffColorMap[PAM_BLU_PLANE]);
 
         /* Convert color vector to color hash table, for fast lookup. */
-        cht = ppm_colorhisttocolorhash(chv, colors);
-        ppm_freecolorhist(chv);
+        cht = pnm_computetupletablehash(&pam, chv, colors);
+        pnm_freetupletable(&pam, chv);
     }
 
-    writeScanLines(ifP, tifP, cht, format, cols, rows, maxval, 
+    writeScanLines(&pam, tifP, cht,
                    tiff_maxval, bitspersample, photometric, bytesperrow, 
                    grayscale, cmdline.fillorder);
+
+    if (tiffColorMap)
+        destroyTiffColorMap(&pam, tiffColorMap);
 }
 
 
@@ -811,13 +871,13 @@ convertImage(FILE *             const ifP,
 static void
 validateReadableStdout(void) {
 /*----------------------------------------------------------------------------
-   We validate that Standard Output is readable and fail the program if
-   it isn't.
+  We validate that Standard Output is readable and fail the program if
+  it isn't.
 
-   This is useful because there are situations in which the TIFF library
-   must read the output file and if it can't, it fails with an unhelpful
-   error message about a file I/O error.  We, on the other hand, produce
-   a helpful error message.
+  This is useful because there are situations in which the TIFF library
+  must read the output file and if it can't, it fails with an unhelpful
+  error message about a file I/O error.  We, on the other hand, produce
+  a helpful error message.
 -----------------------------------------------------------------------------*/
     int flags;
 
@@ -848,11 +908,11 @@ main(int argc, char *argv[]) {
 
     pnm_init(&argc, argv);
 
-    parse_command_line(argc, argv, &cmdline);
+    parseCommandLine(argc, argv, &cmdline);
     
     ifP = pm_openr_seekable(cmdline.input_filespec);
 
-    if (strcmp(cmdline.input_filespec, "-") == 0)
+    if (STREQ(cmdline.input_filespec, "-"))
         inputFileDescription = "Standard Input";
     else 
         inputFileDescription = cmdline.input_filespec;

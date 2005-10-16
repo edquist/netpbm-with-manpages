@@ -55,7 +55,8 @@ initRateControl(bool const wantUnderflowWarning,
  *
  * RETURNS:     target size in bits
  *===========================================================================*/
-extern void  targetRateControl _ANSI_ARGS_((MpegFrame   *frame));
+void
+targetRateControl(MpegFrame * const frameP);
 
 
 /*===========================================================================*
@@ -80,7 +81,8 @@ extern void MB_RateOut _ANSI_ARGS_((int type));
  *
  * SIDE EFFECTS:   many global variables
  *===========================================================================*/
-extern void updateRateControl _ANSI_ARGS_((int type));
+void
+updateRateControl(int const type);
 
 
 /*===========================================================================*

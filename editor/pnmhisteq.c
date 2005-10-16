@@ -1,370 +1,416 @@
 /*
-			     pnmhisteq.c
+                 pnmhisteq.c
 
-	       Equalise histogram for a PGM or PPM file
+           Equalize histogram for a PNM image
 
-   Options:	-gray:	  modify gray pixels only; leave colours unchanged
-		-rmap fn: read luminosity map from PGM file fn
-		-wmap wn: write luminosity map to PGM file fn
-		-verbose: print histogram and luminosity map
+  By Bryan Henderson 2005.09.10, based on ideas from the program of
+  the same name by John Walker (kelvin@fourmilab.ch) -- March MVM.
+  WWW home page: http://www.fourmilab.ch/ in 1995.
 
-    Accepts PGM and PPM as input.  PBM input is allowed, but histogram
-    equalisation does not modify a PBM file.
-
-	  by John Walker (kelvin@fourmilab.ch) -- March MVM.
-	       WWW home page: http://www.fourmilab.ch/
-
-		  Copyright (C) 1995 by John Walker
-
-    Permission	to use, copy, modify, and distribute this software and
-    its documentation for  any	purpose  and  without  fee  is	hereby
-    granted, without any conditions or restrictions.  This software is
-    provided "as is" without express or implied warranty.
-
+  This program is contributed to the public domain by its author.
 */
 
 #include <string.h>
+
 #include "pnm.h"
+#include "shhopt.h"
+#include "mallocvar.h"
 
-/* Prototypes */
 
-static void hsv_rgb ARGS((double h, double s, double v,
-			  double *r, double *g, double *b));
-static void rgb_hsv ARGS((double r, double g, double b,
-			  double *h, double *s, double *v));
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    const char * inputFileName;
+    unsigned int gray;
+    const char * wmap;
+    const char * rmap;
+    unsigned int verbose;
+};
 
-/*  HSV_RGB  --  Convert HSV colour specification to RGB  intensities.
-		 Hue is specified as a	real  value  from  0  to  360,
-		 Saturation  and  Intensity as reals from 0 to 1.  The
-		 RGB components are returned as reals from 0 to 1. */
 
-static void hsv_rgb(h, s, v, r, g, b)
-  double h, s, v;
-  double *r, *g, *b;
-{
-    int i;
-    double f, p, q, t;
 
-    if (s == 0) {
-	*r = *g = *b = v;
-    } else {
-	if (h == 360.0) {
-	    h = 0;
-	}
-	h /= 60.0;
+static void
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo * const cmdlineP) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def;
+        /* Instructions to optParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
 
-	i = h;
-	f = h - i;
-	p = v * (1.0 - s);
-	q = v * (1.0 - (s * f));
-	t = v * (1.0 - (s * (1.0 - f)));
-	switch (i) {
+    unsigned int option_def_index;
+    unsigned int rmapSpec, wmapSpec;
 
-	    case 0:
-		*r = v;
-		*g = t;
-		*b = p;
-		break;
+    MALLOCARRAY_NOFAIL(option_def, 100);
 
-	    case 1:
-		*r = q;
-		*g = v;
-		*b = p;
-		break;
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0, "rmap",     OPT_STRING, &cmdlineP->rmap, 
+            &rmapSpec,          0);
+    OPTENT3(0, "wmap",     OPT_STRING, &cmdlineP->wmap, 
+            &wmapSpec,          0);
+    OPTENT3(0, "gray",     OPT_FLAG,   NULL,
+            &cmdlineP->gray,    0);
+    OPTENT3(0, "verbose",  OPT_FLAG,   NULL,
+            &cmdlineP->verbose, 0);
 
-	    case 2:
-		*r = p;
-		*g = v;
-		*b = t;
-		break;
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We may have parms that are negative numbers */
 
-	    case 3:
-		*r = p;
-		*g = q;
-		*b = v;
-		break;
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
 
-	    case 4:
-		*r = t;
-		*g = p;
-		*b = v;
-		break;
 
-	    case 5:
-		*r = v;
-		*g = p;
-		*b = q;
-		break;
-	 }
+    if (!wmapSpec)
+        cmdlineP->wmap = NULL;
+    if (!rmapSpec)
+        cmdlineP->rmap = NULL;
+
+    if (argc-1 < 1)
+        cmdlineP->inputFileName = "-";
+    else {
+        cmdlineP->inputFileName = argv[1];
+        if (argc-1 > 1)
+            pm_error("Too many arguments (%d).  The only argument is the "
+                     "input file name.", argc-1);
     }
 }
 
-/*  RGB_HSV  --  Map R, G, B intensities in the range from 0 to 1 into
-		 Hue, Saturation,  and	Value:	Hue  from  0  to  360,
-		 Saturation  from  0  to  1,  and  Value  from 0 to 1.
-                 Special case: if Saturation is 0 (it's a  grayscale
-		 tone), Hue is undefined and is returned as -1.
 
-		 This follows Foley & van Dam, section 17.4.4. */
 
-static void rgb_hsv(r, g, b, h, s, v)
-  double r, g, b;
-  double *h, *s, *v;
-{
-    double imax = MAX(r, MAX(g, b)),
-	   imin = MIN(r, MIN(g, b)),
-	   rc, gc, bc;
+static void
+computeLuminosityHistogram(xel * const *   const xels,
+                           unsigned int    const rows,
+                           unsigned int    const cols,
+                           xelval          const maxval,
+                           int             const format,
+                           bool            const monoOnly,
+                           unsigned int ** const lumahistP,
+                           xelval *        const lminP,
+                           xelval *        const lmaxP,
+                           unsigned int *  const pixelCountP) {
+/*----------------------------------------------------------------------------
+  Scan the image and build the luminosity histogram.  If the input is
+  a PPM, we calculate the luminosity of each pixel from its RGB
+  components.
+-----------------------------------------------------------------------------*/
+    xelval lmin, lmax;
+    unsigned int pixelCount;
+    unsigned int * lumahist;
 
-    *v = imax;
-    if (imax != 0) {
-	*s = (imax - imin) / imax;
-    } else {
-	*s = 0;
+    MALLOCARRAY(lumahist, maxval + 1);
+    if (lumahist == NULL)
+        pm_error("Out of storage allocating array for %u histogram elements",
+                 maxval + 1);
+
+    {
+        unsigned int i;
+        /* Initialize histogram to zeroes everywhere */
+        for (i = 0; i <= maxval; ++i)
+            lumahist[i] = 0;
+    }
+    lmin = maxval;  /* initial value */
+    lmax = 0;       /* initial value */
+
+    switch (PNM_FORMAT_TYPE(format)) {
+    case PGM_TYPE:
+    case PBM_TYPE: {
+        /* Compute intensity histogram */
+
+        unsigned int row;
+
+        pixelCount = rows * cols;
+        for (row = 0; row < rows; ++row) {
+            unsigned int col;
+            for (col = 0; col < cols; ++col) {
+                xelval const l = PNM_GET1(xels[row][col]);
+                lmin = MIN(lmin, l);
+                lmax = MAX(lmax, l);
+                ++lumahist[l];
+            }
+        }
+    }
+    break;
+    case PPM_TYPE: {
+        unsigned int row;
+
+        for (row = 0, pixelCount = 0; row < rows; ++row) {
+            unsigned int col;
+            for (col = 0; col < cols; ++col) {
+                xel const thisXel = xels[row][col];
+                if (!monoOnly || PPM_ISGRAY(thisXel)) {
+                    xelval const l = PPM_LUMIN(thisXel);
+
+                    lmin = MIN(lmin, l);
+                    lmax = MAX(lmax, l);
+
+                    ++lumahist[l];
+                    ++pixelCount;
+                }
+            }
+        }
+    }
+    break;
+    default:
+        pm_error("invalid input format format");
     }
 
-    if (*s == 0) {
-	*h = -1;
-    } else {
-	rc = (imax - r) / (imax - imin);
-	gc = (imax - g) / (imax - imin);
-	bc = (imax - b) / (imax - imin);
-	if (r == imax) {
-	    *h = bc - gc;
-	} else if (g == imax) {
-	    *h = 2.0 + rc - bc;
-	} else {
-	    *h = 4.0 + gc - rc;
-	}
-	*h *= 60.0;
-	if (*h < 0.0) {
-	    *h += 360.0;
-	}
+    *lumahistP = lumahist;
+    *pixelCountP = pixelCount;
+    *lminP = lmin;
+    *lmaxP = lmax;
+}
+
+
+
+static void
+findMaxLuma(const xelval * const lumahist,
+            xelval         const maxval,
+            xelval *       const maxLumaP) {
+
+    xelval maxluma;
+    unsigned int i;
+
+    for (i = 0, maxluma = 0; i <= maxval; ++i)
+        if (lumahist[i] > 0)
+            maxluma = i;
+
+    *maxLumaP = maxluma;
+}
+
+
+
+static void
+readMapFile(const char * const rmapFileName,
+            xelval       const maxval,
+            gray *       const lumamap) {
+
+    int rmcols, rmrows; 
+    gray rmmaxv;
+    int rmformat;
+    FILE * rmapfP;
+        
+    rmapfP = pm_openr(rmapFileName);
+    pgm_readpgminit(rmapfP, &rmcols, &rmrows, &rmmaxv, &rmformat);
+    
+    if (rmmaxv != maxval)
+        pm_error("maxval in map file (%u) different from input (%u)",
+                 rmmaxv, maxval);
+    
+    if (rmrows != 1)
+        pm_error("Map must have 1 row.  Yours has %u", rmrows);
+    
+    if (rmcols != maxval + 1)
+        pm_error("Map must have maxval + 1 (%u) columns.  Yours has %u",
+                 maxval + 1, rmcols);
+    
+    pgm_readpgmrow(rmapfP, lumamap, maxval+1, rmmaxv, rmformat);
+    
+    pm_close(rmapfP);
+}
+
+
+
+static void
+computeMap(const unsigned int * const lumahist,
+           xelval               const maxval,
+           unsigned int         const pixelCount,
+           gray *               const lumamap) {
+
+    /* Calculate initial histogram equalization curve. */
+    
+    unsigned int i;
+    unsigned int pixsum;
+    xelval maxluma;
+
+    for (i = 0, pixsum = 0; i <= maxval; ++i) {
+            
+        /* With 16 bit grays, the following calculation can
+           overflow a 32 bit long.  So, we do it in floating
+           point.
+        */
+
+        lumamap[i] = ROUNDU((((double) pixsum * maxval)) / pixelCount);
+
+        pixsum += lumahist[i];
+    }
+
+    findMaxLuma(lumahist, maxval, &maxluma);
+
+    {
+        double const lscale = (double)maxval /
+            ((lumahist[maxluma] > 0) ?
+             (double) lumamap[maxluma] : (double) maxval);
+
+        unsigned int i;
+
+        /* Normalize so that the brightest pixels are set to maxval. */
+
+        for (i = 0; i <= maxval; ++i)
+            lumamap[i] = MIN(maxval, ROUNDU(lumamap[i] * lscale));
     }
 }
 
-int main(argc, argv)
-  int argc;
-  char *argv[];
-{
-    FILE *ifp;
-    int argn = 1, i, j, verbose = 0, mono_only = 0;
-    gray lmin, lmax;
-    gray **lumamap;		      /* Luminosity map */
-    long *lumahist;		      /* Histogram of luminosity values */
-    int rows, hist_cols;	      /* Rows, columns of input image */
-    xelval maxval;		      /* Maxval of input image */
-    int format; 		      /* Format indicator (PBM/PGM/PPM) */
-    xel** xels; 		      /* Pixel array */
-    unsigned long pixels = 0, pixsum = 0, maxluma = 0;
-    double lscale;
-    xel *grayrow;
-    pixel *pixrow;
-    FILE *rmap = NULL, *wmap = NULL;
-    const char * const usage = "[-gray] [-verbose] [-rmap pgmfile] [-wmap pgmfile] [pnmfile]";
+
+
+static void
+getMapping(const char *         const rmapFileName,
+           const unsigned int * const lumahist,
+           xelval               const maxval,
+           unsigned int         const pixelCount,
+           gray **              const lumamapP) {
+/*----------------------------------------------------------------------------
+  Calculate the luminosity mapping table which gives the
+  histogram-equalized luminosity for each original luminosity.
+-----------------------------------------------------------------------------*/
+    gray * lumamap;
+
+    lumamap = pgm_allocrow(maxval+1);
+
+    if (rmapFileName)
+        readMapFile(rmapFileName, maxval, lumamap);
+    else
+        computeMap(lumahist, maxval, pixelCount, lumamap);
+
+    *lumamapP = lumamap;
+}
+
+
+
+static void
+reportMap(const unsigned int * const lumahist,
+          xelval               const maxval,
+          const gray *         const lumamap) {
+
+    unsigned int i;
+
+    fprintf(stderr, "  Luminosity map    Number of\n");
+    fprintf(stderr, " Original    New     Pixels  \n");
+
+    for (i = 0; i <= maxval; ++i) {
+        if (lumahist[i] > 0) {
+            fprintf(stderr,"%6d -> %6d  %8u\n", i,
+                    lumamap[i], lumahist[i]);
+        }
+    }
+}
+
+
+
+static void
+remap(xel **       const xels,
+      unsigned int const cols,
+      unsigned int const rows,
+      xelval       const maxval,
+      int          const format,
+      bool         const monoOnly,
+      const gray * const lumamap) {
+/*----------------------------------------------------------------------------
+   Update the array 'xels' to have the new intensities.
+-----------------------------------------------------------------------------*/
+    switch (PNM_FORMAT_TYPE(format)) {
+    case PPM_TYPE: {
+        unsigned int row;
+        for (row = 0; row < rows; ++row) {
+            unsigned int col;
+            for (col = 0; col < cols; ++col) {
+                xel const thisXel = xels[row][col];
+                if (monoOnly && PPM_ISGRAY(thisXel)) {
+                    /* Leave this pixel alone */
+                } else {
+                    struct hsv hsv;
+                    xelval iv;
+
+                    hsv = ppm_hsv_from_color(thisXel, maxval);
+                    iv = MIN(maxval, ROUNDU(hsv.v * maxval));
+                    
+                    hsv.v = MIN(1.0, 
+                                ((double) lumamap[iv]) / ((double) maxval));
+
+                    xels[row][col] = ppm_color_from_hsv(hsv, maxval);
+                }
+            }
+        }
+    }
+    break;
+
+    case PBM_TYPE:
+    case PGM_TYPE: {
+        unsigned int row;
+        for (row = 0; row < rows; ++row) {
+            unsigned int col;
+            for (col = 0; col < cols; ++col)
+                PNM_ASSIGN1(xels[row][col],
+                            lumamap[PNM_GET1(xels[row][col])]);
+        }
+    }
+    break;
+    }
+}
+
+
+
+static void
+writeMap(const char * const wmapFileName,
+         const gray * const lumamap,
+         xelval       const maxval) {
+
+    FILE * const wmapfP = pm_openw(wmapFileName);
+
+    pgm_writepgminit(wmapfP, maxval+1, 1, maxval, 0);
+
+    pgm_writepgmrow(wmapfP, lumamap, maxval+1, maxval, 0);
+
+    pm_close(wmapfP);
+}
+
+
+
+int
+main(int argc, char * argv[]) {
+
+    struct cmdlineInfo cmdline;
+    FILE * ifP;
+    xelval lmin, lmax;
+    gray * lumamap;           /* Luminosity map */
+    unsigned int * lumahist;  /* Histogram of luminosity values */
+    int rows, cols;           /* Rows, columns of input image */
+    xelval maxval;            /* Maxval of input image */
+    int format;               /* Format indicator (PBM/PGM/PPM) */
+    xel ** xels;              /* Pixel array */
+    unsigned int pixelCount;
 
     pnm_init(&argc, argv);
 
-    /* Check for flags. */
+    parseCommandLine(argc, argv, &cmdline);
 
-    while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
-        if (pm_keymatch(argv[argn], "-gray", 1)) {
-	    mono_only = 1;
-        } else if (pm_keymatch(argv[argn], "-verbose", 1)) {
-	    verbose = 1;
-        } else if (pm_keymatch(argv[argn], "-rmap", 1)) {
-	    if (rmap != NULL) {
-                pm_error("already specified an input map");
-	    }
-	    argn++;
-            if (argn == argc || strcmp(argv[argn], "-") == 0) {
-		pm_usage(usage);
-	    }
-	    rmap = pm_openr(argv[argn]);
-        } else if (pm_keymatch(argv[argn], "-wmap", 1)) {
-	    if (wmap != NULL) {
-                pm_error("already specified an output map");
-	    }
-	    argn++;
-	    if (argn == argc) {
-		pm_usage(usage);
-	    }
-	    wmap = pm_openw(argv[argn]);
-	} else {
-	    pm_usage(usage);
-	}
-	argn++;
-    }
+    ifP = pm_openr(cmdline.inputFileName);
 
-    if (--argc > argn) {
-	pm_usage(usage);
-    } else if (argc == argn) {
-	ifp = pm_openr(argv[argn]);
-    } else {
-	ifp = stdin;
-    }
+    xels = pnm_readpnm(ifP, &cols, &rows, &maxval, &format);
 
-    xels = pnm_readpnm(ifp, &hist_cols, &rows, &maxval, &format);
-    pm_close(ifp);
+    pm_close(ifP);
 
-    /* Allocate histogram and luminosity map arrays.  If the
-       user has specified an input map file, read it in at
-       this point. */
+    computeLuminosityHistogram(xels, rows, cols, maxval, format,
+                               cmdline.gray, &lumahist, &lmin, &lmax,
+                               &pixelCount);
 
-    lumahist = (long *) pm_allocrow(maxval + 1, sizeof(long));
-    memset((char *) lumahist, 0, (maxval + 1) * sizeof(long));
+    getMapping(cmdline.rmap, lumahist, maxval, pixelCount, &lumamap);
 
-    if (rmap == NULL) {
-	lumamap = pgm_allocarray(maxval + 1, 1);
-    } else {
-	int rmcols, rmrows; 
-	gray rmmaxv;
+    if (cmdline.verbose)
+        reportMap(lumahist, maxval, lumamap);
 
-	lumamap = pgm_readpgm(rmap, &rmcols, &rmrows, &rmmaxv);
-	if (rmmaxv != maxval) {
-            pm_error("maxval in map file (%d) different from input (%d)",
-		rmmaxv, maxval);
-	}
-	if (rmrows != 1 || rmcols != rmmaxv) {
-            pm_error("map size (%d by %d) wrong; must be (%d by 1)",
-		rmcols, rmrows, maxval);
-	}
-    }
+    remap(xels, cols, rows, maxval, format, !!cmdline.gray, lumamap);
 
-    /* Scan the image and build the luminosity histogram.  If
-       the input is a PPM, we calculate the luminosity of each
-       pixel from its RGB components. */
+    pnm_writepnm(stdout, xels, cols, rows, maxval, format, 0);
 
-    lmin = maxval;
-    lmax = 0;
-    if (PNM_FORMAT_TYPE(format) == PGM_TYPE ||
-	PNM_FORMAT_TYPE(format) == PBM_TYPE) {
+    if (cmdline.wmap)
+        writeMap(cmdline.wmap, lumamap, maxval);
 
-	/* Compute intensity histogram */
-
-	pixels = ((unsigned long) rows) * ((unsigned long) hist_cols);
-	for (i = 0; i < rows; i++) {
-	    xel *grayrow = xels[i];
-	    for (j = 0; j < hist_cols; j++) {
-		gray l = PNM_GET1(grayrow[j]);
-		lmin = MIN(lmin, l);
-		lmax = MAX(lmax, l);
-		lumahist[l]++;
-	    }
-	}
-    } else if (PNM_FORMAT_TYPE(format) == PPM_TYPE) {
-	for (i = 0; i < rows; i++) {
-	    pixel *pixrow = (pixel *) xels[i];
-
-	    for (j = 0; j < hist_cols; j++) {
-		if (!mono_only ||
-		    ((PPM_GETR(pixrow[j]) == PPM_GETG(pixrow[j])) &&
-		     (PPM_GETR(pixrow[j]) == PPM_GETB(pixrow[j])))) {
-		    gray l = (gray) PPM_LUMIN(pixrow[j]);
-		    lmin = MIN(lmin, l);
-		    lmax = MAX(lmax, l);
-		    lumahist[l]++;
-		    pixels++;
-		}
-	    }
-	}
-    } else {
-        pm_error("unknown input format");
-    }
-
-    /* The PGM and PPM branches rejoin here to calculate the
-       luminosity mapping table which gives the histogram-equalized
-       luminosity for each original luminosity. */
-
-    /* Calculate initial histogram equalisation curve. */
-
-    for (i = 0; i <= (int) maxval; i++) {
-
-	/* Yick.  With 16 bit grays, the following calculation can
-       overflow a 32 bit long.  So, we do it in floating point.  Since
-       this happens only maxval times, the inefficiency is trivial
-       compared to the every-pixel code above and below. */
-
-	lumamap[0][i] = (gray) (((((double) pixsum * maxval)) / pixels) + 0.5);
-	if (lumahist[i] > 0) {
-	    maxluma = i;
-	}
-	pixsum += lumahist[i];
-    }
-
-    /* Normalise so that the brightest pixels are set to
-       maxval. */
-
-    lscale = ((double) maxval) / ((lumahist[maxluma] > 0) ?
-	     ((double) lumamap[0][maxluma]) : ((double) maxval));
-    for (i = 0; i <= (int) maxval; i++) {
-	lumamap[0][i] = (gray)
-	    MIN(((long) maxval), ((long) (lumamap[0][i] * lscale + 0.5)));
-    }
-
-    /* If requested, print the luminosity map and original histogram. */
-
-    if (verbose) {
-	fprintf(stderr,
-            "  Luminosity map    Number of\n Original    New     Pixels\n");
-	for (i = 0; i <= (int) maxval; i++) {
-	    if (lumahist[i] > 0) {
-                fprintf(stderr,"%6d -> %6d  %8ld\n", i,
-			lumamap[0][i], lumahist[i]);
-	    }
-	}
-    }
-
-    switch (PNM_FORMAT_TYPE(format)) {
-	case PBM_TYPE:
-	case PPM_TYPE:
-	    for (i = 0; i < rows; i++) {
-		pixrow = (pixel *) xels[i];
-		for (j = 0; j < hist_cols; j++) {
-		    if (!mono_only ||
-			((PPM_GETR(pixrow[j]) == PPM_GETG(pixrow[j])) &&
-			 (PPM_GETR(pixrow[j]) == PPM_GETB(pixrow[j])))) {
-			double r, g, b, h, s, v;
-			int iv;
-
-			r = (double) PPM_GETR(pixrow[j]) / ((double) maxval);
-			g = (double) PPM_GETG(pixrow[j]) / ((double) maxval);
-			b = (double) PPM_GETB(pixrow[j]) / ((double) maxval);
-			rgb_hsv(r, g, b, &h, &s, &v);
-			iv = (int) ((v * maxval) + 0.5);
-
-			if (iv > ((int) maxval)) {
-			    iv = maxval;
-			}
-			v = ((double) lumamap[0][iv]) / ((double) maxval);
-			if (v > 1.0) {
-			    v = 1.0;
-			}
-			hsv_rgb(h, s, v, &r, &g, &b);
-			PPM_ASSIGN(pixrow[j], (int) (r * maxval),
-			    (int) (g * maxval), (int) (b * maxval));
-		    }
-		}
-	    }
-	    break;
-
-	case PGM_TYPE:
-	    for (i = 0; i < rows; i++) {
-		grayrow = xels[i];
-		for (j = 0; j < hist_cols; j++) {
-		    PNM_ASSIGN1(grayrow[j], lumamap[0][PNM_GET1(grayrow[j])]);
-		}
-	    }
-	    break;
-    }
-
-    pnm_writepnm(stdout, xels, hist_cols, rows, maxval, format, 0);
-
-    /* If requested, save the map as a PGM file. */
-
-    if (wmap != NULL) {
-	pgm_writepgm(wmap, lumamap, maxval, 1, maxval, 0);
-	fclose(wmap);
-    }
+    pgm_freerow(lumamap);
 
     return 0;
 }

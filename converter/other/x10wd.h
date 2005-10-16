@@ -1,8 +1,8 @@
 /* x10wd.h - the following defs are taken from various X10 header files
 */
 
-#ifndef _X10WD_H_
-#define _X10WD_H_
+#ifndef X10WD_H_INCLUDED
+#define X10WD_H_INCLUDED
 
 #define XYFormat 0
 #define ZFormat 1
@@ -29,4 +29,4 @@ typedef struct {
     unsigned short red, green, blue;
     } X10Color;
 
-#endif /*_X10WD_H_*/
+#endif

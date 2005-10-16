@@ -16,13 +16,13 @@
 
 #include "ppm.h"
 #include "mallocvar.h"
+#include "nstring.h"
 
-/* Different types of object we support */
-typedef enum
- {
-   BDATA, IRED, IGREEN, IBLUE, ILUM, FRED, FGREEN, FBLUE, FLUM,
-   WIDTH, HEIGHT, POSX, POSY
- } SKL_OBJ_TYP;
+typedef enum {
+/* The types of object we handle */
+    BDATA, IRED, IGREEN, IBLUE, ILUM, FRED, FGREEN, FBLUE, FLUM,
+    WIDTH, HEIGHT, POSX, POSY
+} SKL_OBJ_TYP;
 
 /* Maximum size for a format string ("%d" etc.) */
 #define MAXFORMAT 16
@@ -38,7 +38,7 @@ typedef union
                  int icolmin, icolmax;
                } icol_data;
 
-  struct FCDAT { char fcformat[MAXFORMAT];  /* Float colours */
+  struct FCDAT { char fcformat[MAXFORMAT];  /* Float colors */
                  double fcolmin, fcolmax;
                } fcol_data;
 
@@ -293,21 +293,21 @@ SKL_OBJ **skl;
    typstr[0] = '\0';           /* Get typ of data */
    sscanf (objstr,"%s",typstr);
 
-                   /* Check for integer colours */
-   if      (strcmp (typstr,"ired")   == 0) otyp = IRED;
-   else if (strcmp (typstr,"igreen") == 0) otyp = IGREEN;
-   else if (strcmp (typstr,"iblue")  == 0) otyp = IBLUE;
-   else if (strcmp (typstr,"ilum")   == 0) otyp = ILUM;
-                   /* Check for real colours */
-   else if (strcmp (typstr,"fred")   == 0) otyp = FRED;
-   else if (strcmp (typstr,"fgreen") == 0) otyp = FGREEN;
-   else if (strcmp (typstr,"fblue")  == 0) otyp = FBLUE;
-   else if (strcmp (typstr,"flum")   == 0) otyp = FLUM;
+                   /* Check for integer colors */
+   if      (STREQ(typstr,"ired")  ) otyp = IRED;
+   else if (STREQ(typstr,"igreen")) otyp = IGREEN;
+   else if (STREQ(typstr,"iblue") ) otyp = IBLUE;
+   else if (STREQ(typstr,"ilum")  ) otyp = ILUM;
+                   /* Check for real colors */
+   else if (STREQ(typstr,"fred")  ) otyp = FRED;
+   else if (STREQ(typstr,"fgreen")) otyp = FGREEN;
+   else if (STREQ(typstr,"fblue") ) otyp = FBLUE;
+   else if (STREQ(typstr,"flum")  ) otyp = FLUM;
                    /* Check for integer data */
-   else if (strcmp (typstr,"width")  == 0) otyp = WIDTH;
-   else if (strcmp (typstr,"height") == 0) otyp = HEIGHT;
-   else if (strcmp (typstr,"posx")   == 0) otyp = POSX;
-   else if (strcmp (typstr,"posy")   == 0) otyp = POSY;
+   else if (STREQ(typstr,"width") ) otyp = WIDTH;
+   else if (STREQ(typstr,"height")) otyp = HEIGHT;
+   else if (STREQ(typstr,"posx")  ) otyp = POSX;
+   else if (STREQ(typstr,"posy")  ) otyp = POSY;
    else                                    otyp = BDATA;
 
    if ((otyp == IRED) || (otyp == IGREEN) || (otyp == IBLUE) || (otyp == ILUM))

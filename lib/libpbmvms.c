@@ -18,7 +18,7 @@ char argproc_version[] = "@(#)argproc.c VMS uucp Version infopiz-1.0";
 
 /*
  * getredirection() is intended to aid in porting C programs
- * to VMS (Vax-11 C) which does not support '>' and '<'
+ * to VMS (Vax-11 C) which does not have '>' and '<'
  * I/O redirection, along with a command line pipe mechanism
  * using the '|' AND background command execution '&'.
  * The piping mechanism will probably work with almost any 'filter' type

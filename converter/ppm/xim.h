@@ -1,3 +1,6 @@
+#ifndef XIM_H_INCLUDED
+#define XIM_H_INCLUDED
+
 /* xim.h - header file for Xim files
 **
 ** Taken from the X.V11R4 version of XimHeader.h:
@@ -119,3 +122,4 @@ typedef struct XimAsciiHeader {
 *   header is used.
 * - Data size = image_width * image_height.
 */
+#endif

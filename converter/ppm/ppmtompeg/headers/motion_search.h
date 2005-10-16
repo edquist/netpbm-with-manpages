@@ -59,28 +59,51 @@ const char *
 BSearchName(void);
 const char *
 PSearchName(void);
-int PLogarithmicSearch _ANSI_ARGS_((LumBlock currentBlock,
-                                    MpegFrame *prev,
-                                    int by, int bx,
-                                    int *motionYP, int *motionXP, 
-                                    int searchRange));
-int PSubSampleSearch _ANSI_ARGS_((LumBlock currentBlock,
-                                  MpegFrame *prev, int by, int bx,
-                                  int *motionYP, int *motionXP, 
-                                  int searchRange));
-int PLocalSearch _ANSI_ARGS_((LumBlock currentBlock,
-                              MpegFrame *prev, int by, int bx,
-                              int *motionYP, int *motionXP,
-                              int bestSoFar, int searchRange));
-int PTwoLevelSearch _ANSI_ARGS_((LumBlock currentBlock,
-                                 MpegFrame *prev, int by, int bx,
-                                 int *motionYP, int *motionXP,
-                                 int bestSoFar, int searchRange));
+
+int
+PLogarithmicSearch(LumBlockConstPtr const currentBlock,
+                   MpegFrame *     const prev,
+                   int             const by,
+                   int             const bx,
+                   int *           const motionYP,
+                   int *           const motionXP, 
+                   int             const searchRange);
+
+int
+PSubSampleSearch(LumBlockConstPtr const currentBlock,
+                 MpegFrame *      const prev,
+                 int              const by,
+                 int              const bx,
+                 int *            const motionYP,
+                 int *            const motionXP, 
+                 int              const searchRange);
+
+int
+PLocalSearch(LumBlockConstPtr const currentBlock,
+             MpegFrame *      const prev,
+             int              const by,
+             int              const bx,
+             int *            const motionYP,
+             int *            const motionXP,
+             int              const bestSoFar,
+             int              const searchRange);
+
+int
+PTwoLevelSearch(LumBlockConstPtr const currentBlock,
+                MpegFrame *      const prev,
+                int              const by,
+                int              const bx,
+                int *            const motionYP,
+                int *            const motionXP,
+                int              const bestSoFar,
+                int              const searchRange);
 void
-PMotionSearch(LumBlock currentBlock, 
-              MpegFrame * const prev, 
-              int const by, int const bx, 
-              int * const motionYP, int * const motionXP);
+PMotionSearch(LumBlockConstPtr const currentBlock, 
+              MpegFrame *      const prev, 
+              int              const by,
+              int              const bx, 
+              int *            const motionYP,
+              int *            const motionXP);
 
 /*==================*
  * GLOBAL VARIABLES *

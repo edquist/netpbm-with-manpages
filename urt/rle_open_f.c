@@ -10,6 +10,7 @@
 
 #define _XOPEN_SOURCE  /* Make sure fdopen() is in stdio.h */
 
+#include <string.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <fcntl.h>

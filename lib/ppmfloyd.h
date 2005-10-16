@@ -56,7 +56,11 @@ ppm_fs_update(    ppm_fs_info *fi, int col, pixel *pP);
 
 
 void
-ppm_fs_update3(ppm_fs_info *fi, int col, pixval r, pixval g, pixval b);
+ppm_fs_update3(ppm_fs_info * const fi, 
+               int           const col, 
+               pixval        const r, 
+               pixval        const g, 
+               pixval        const b);
 
 #ifdef __cplusplus
 }

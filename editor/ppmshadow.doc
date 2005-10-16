@@ -41,7 +41,7 @@ processing it with <b>pnmshadow</b>.
 We start by determining the size of the input image with
 <b>pnmfile</b> and then constructing an image with the same
 size as the input image consisting entirely of the background
-colour, which is defined as the colour of the pixel at the upper
+color, which is defined as the color of the pixel at the upper
 left corner of the source image.  This is performed by the
 command:
 
@@ -64,7 +64,7 @@ yielding the image:
 <h3>The Positive Mask</h3>
 
 A positive mask image is created in which all pixels of the background
-colour are set to white and all other pixels are black.  This is accomplished
+color are set to white and all other pixels are black.  This is accomplished
 by subtracting the blank background image from the input (using the
 <tt>-difference</tt> option on <b>pnmarith</b> to avoid clipping at
 zero or the maximum pixel value), then inverting the result and
@@ -92,7 +92,7 @@ Since we wish to simulate a shadow from a nearby extended
 light source rather than a sharp shadow as cast by the
 Sun, we need to prepare a blurred version of the original
 image.  If the <b>-t</b> option is not specified on
-<b>pnmshadow</b> the shadow cast by an object of any colour
+<b>pnmshadow</b> the shadow cast by an object of any color
 is always black, so the positive mask serves as the source image
 when preparing the shadow.  A convolution kernel which averages
 the number of pixels specified by the <b>-b</b> option
@@ -117,13 +117,13 @@ below is generated.
 </table>
 </center>
 
-<h3>Shadow on Background Colour</h3>
+<h3>Shadow on Background Color</h3>
 
 Having generated the blurred shadow from the monochrome mask image,
 it will consist of pixels ranging from white to black on a white
-background.  In order to preserve the background colour in the
-original image, we multiply the shadow by the blank background colour
-image created previously.  White pixels take on the background colour
+background.  In order to preserve the background color in the
+original image, we multiply the shadow by the blank background color
+image created previously.  White pixels take on the background color
 and pixels belonging to the shadow are scaled to be relative to the
 background.
 
@@ -140,7 +140,7 @@ original image.
 <center>
 <table border=5>
 <tr><td>
-<img src="figures/shadt10.jpg" width=536 height=141 alt="Shadow with background colour">
+<img src="figures/shadt10.jpg" width=536 height=141 alt="Shadow with background color">
 </table>
 </center>
 
@@ -162,7 +162,7 @@ displacement in the respective axis.
 </pre>
 <p>
 
-The shadow clip is the identical to the shadow on background colour, but
+The shadow clip is the identical to the shadow on background color, but
 smaller by the offset in each direction.
 
 <p>
@@ -369,7 +369,7 @@ processing it with <b>pnmshadow</b>.
 We start by determining the size of the input image with
 <b>pnmfile</b> and then constructing an image with the same
 size as the input image consisting entirely of the background
-colour, which is defined as the colour of the pixel at the upper
+color, which is defined as the color of the pixel at the upper
 left corner of the source image.  This is performed by the
 command:
 
@@ -392,7 +392,7 @@ yielding the image:
 <h3>The Positive Mask</h3>
 
 A positive mask image is created in which all pixels of the background
-colour are set to white and all other pixels are black.  This is accomplished
+color are set to white and all other pixels are black.  This is accomplished
 by subtracting the blank background image from the input (using the
 <tt>-difference</tt> option on <b>pnmarith</b> to avoid clipping at
 zero or the maximum pixel value), then inverting the result and
@@ -461,7 +461,7 @@ displacement in the respective axis.
 </pre>
 <p>
 
-The shadow clip is the identical to the shadow on background colour, but
+The shadow clip is the identical to the shadow on background color, but
 smaller by the offset in each direction.
 
 <p>

@@ -21,6 +21,7 @@
 #include "pammap.h"
 #include "colorname.h"
 #include "shhopt.h"
+#include "nstring.h"
 
 /* Max number of colors allowed in ppm input. */
 #define MAXCOLORS 256
@@ -94,10 +95,10 @@ parseCommandLine(int argc, char ** argv,
 
         /* Remove trailing "_icon" */
         barPos = strrchr(cmdlineP->outname, '_');
-        if (strcmp(barPos, "_icon") == 0) 
+        if (STREQ(barPos, "_icon")) 
             *barPos = '\0';
     } else {
-        if (strcmp(cmdlineP->inputFilespec, "-") == 0)
+        if (STREQ(cmdlineP->inputFilespec, "-"))
             cmdlineP->outname = strdup("noname");
         else {
             char * dotPos;
@@ -236,7 +237,7 @@ genCmap(struct pam *   const pamP,
         nameAlreadyInCmap = FALSE;   /* initial assumption */
         for (j = 0; j < colorIndex; ++j) {
             if (cmap[j].rgbname != NULL && 
-                strcmp(colorname, cmap[j].rgbname) == 0 &&
+                STREQ(colorname, cmap[j].rgbname) &&
                 cmap[j].transparent == transparent) {
                 nameAlreadyInCmap = TRUE;
                 indexOfName = j;

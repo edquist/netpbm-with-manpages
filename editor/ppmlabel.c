@@ -20,7 +20,7 @@
 static int argn, rows, cols, x, y, size, angle, transparent;
 static pixel **pixels;
 static pixval maxval;
-static pixel rgbcolour, backcolour;
+static pixel rgbcolor, backcolor;
 
 /*  DRAWTEXT  --  Draw text at current location and advance to
           start of next line.  */
@@ -78,11 +78,11 @@ drawtext(const char * const text) {
 
 
         ppmd_fill(pixels, cols, rows, maxval,
-                  handle, PPMD_NULLDRAWPROC, (char *) &backcolour);
+                  handle, PPMD_NULLDRAWPROC, (char *) &backcolor);
     }
     ppmd_text(pixels, cols, rows, maxval,
               x, y, size, angle, text,
-              PPMD_NULLDRAWPROC, (char *) &rgbcolour);
+              PPMD_NULLDRAWPROC, (char *) &rgbcolor);
 
     /* For convenience, simulate a carriage return to the next line.
        This allows multiple "-text" specifications or multiple lines
@@ -131,8 +131,8 @@ main(int argc, char *argv[]) {
     y = rows / 2;
     size = 12;
     angle = 0;
-    PPM_ASSIGN(rgbcolour, maxval, maxval, maxval);
-    PPM_ASSIGN(backcolour, 0, 0, 0);
+    PPM_ASSIGN(rgbcolor, maxval, maxval, maxval);
+    PPM_ASSIGN(backcolor, 0, 0, 0);
     transparent = TRUE;
 
     while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
@@ -148,13 +148,13 @@ main(int argc, char *argv[]) {
                 transparent = TRUE;
             } else {
                 transparent = FALSE;
-                backcolour = ppm_parsecolor(argv[argn], maxval);
+                backcolor = ppm_parsecolor(argv[argn], maxval);
             }
 
         } else if (pm_keymatch(argv[argn], "-color", 1)
                    || pm_keymatch(argv[argn], "-colour", 1)) {
             argn++;
-            rgbcolour = ppm_parsecolor(argv[argn], maxval);
+            rgbcolor = ppm_parsecolor(argv[argn], maxval);
 
         } else if (pm_keymatch(argv[argn], "-file", 1)) {
             char s[512];

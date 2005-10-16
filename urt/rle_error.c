@@ -25,6 +25,8 @@
  * Copyright (c) 1992, University of Michigan
  */
 
+#include <string.h>
+
 #include "rle.h"
 
 /*****************************************************************

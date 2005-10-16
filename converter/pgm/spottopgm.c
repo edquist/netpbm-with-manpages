@@ -20,7 +20,7 @@ static long Firstline = 0,     /* The rectangle the user wants */
 static long Diff = 0;          /* Firstcol - Lastcol */
 static char *Bufptr;           /* Pointer into the input image */
 static int Color = 1;          /* Either 1, 2 or 3 */
-static int Colbool = 0;        /* 1 if colour */
+static int Colbool = 0;        /* 1 if color */
 
 
 /* Get_image extracts the pixel data from one line
@@ -138,7 +138,7 @@ get_imghdr(int length)
     if (fread (header.description, 1, 16, spotfile) != 16)
         pm_error ("EOF / read error reading header");
 
-    /* Determine mono or colour */
+    /* Determine mono or color */
     if (header.description[0] == 'X' && header.description[9] == 'S')
         Colbool = 1;
     else Colbool = 0;

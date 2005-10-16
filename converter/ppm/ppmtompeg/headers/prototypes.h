@@ -1,8 +1,8 @@
 /*===========================================================================*
- * prototypes.h								     *
- *									     *
- *	miscellaneous prototypes					     *
- *									     *
+ * prototypes.h                                  *
+ *                                       *
+ *  miscellaneous prototypes                         *
+ *                                       *
  *===========================================================================*/
 
 /*
@@ -38,52 +38,53 @@
  * EXTERNAL PROCEDURE prototypes *
  *===============================*/
 
-int	GetBQScale _ANSI_ARGS_((void));
-int	GetPQScale _ANSI_ARGS_((void));
-void	ResetBFrameStats _ANSI_ARGS_((void));
-void	ResetPFrameStats _ANSI_ARGS_((void));
-void	SetSearchRange _ANSI_ARGS_((int pixelsP, int pixelsB));
-void	ResetIFrameStats _ANSI_ARGS_((void));
+int GetBQScale _ANSI_ARGS_((void));
+int GetPQScale _ANSI_ARGS_((void));
+void    ResetBFrameStats _ANSI_ARGS_((void));
+void    ResetPFrameStats _ANSI_ARGS_((void));
+void SetSearchRange (int const pixelsP,
+                     int const pixelsB);
+void    ResetIFrameStats _ANSI_ARGS_((void));
 void
 SetPixelSearch(const char * const searchType);
-void	SetIQScale _ANSI_ARGS_((int qI));
-void	SetPQScale _ANSI_ARGS_((int qP));
-void	SetBQScale _ANSI_ARGS_((int qB));
-float	EstimateSecondsPerIFrame _ANSI_ARGS_((void));
-float	EstimateSecondsPerPFrame _ANSI_ARGS_((void));
-float	EstimateSecondsPerBFrame _ANSI_ARGS_((void));
-void	SetGOPSize _ANSI_ARGS_((int size));
+void    SetIQScale _ANSI_ARGS_((int qI));
+void    SetPQScale _ANSI_ARGS_((int qP));
+void    SetBQScale _ANSI_ARGS_((int qB));
+float   EstimateSecondsPerIFrame _ANSI_ARGS_((void));
+float   EstimateSecondsPerPFrame _ANSI_ARGS_((void));
+float   EstimateSecondsPerBFrame _ANSI_ARGS_((void));
+void    SetGOPSize _ANSI_ARGS_((int size));
 void
 SetStatFileName(const char * const fileName);
-void	SetSlicesPerFrame _ANSI_ARGS_((int number));
-void	SetBlocksPerSlice _ANSI_ARGS_((void));
+void    SetSlicesPerFrame _ANSI_ARGS_((int number));
+void    SetBlocksPerSlice _ANSI_ARGS_((void));
 
 
 void DCTFrame _ANSI_ARGS_((MpegFrame * mf));
 
 void PPMtoYCC _ANSI_ARGS_((MpegFrame * mf));
 
-void	MotionSearchPreComputation _ANSI_ARGS_((MpegFrame *frame));
+void    MotionSearchPreComputation _ANSI_ARGS_((MpegFrame *frame));
 
-void	ComputeHalfPixelData _ANSI_ARGS_((MpegFrame *frame));
+void    ComputeHalfPixelData _ANSI_ARGS_((MpegFrame *frame));
 void mp_validate_size _ANSI_ARGS_((int *x, int *y));
 
 /* block.c */
-void	BlockToData _ANSI_ARGS_((uint8 **data, Block block, int by, int bx));
-void	AddMotionBlock _ANSI_ARGS_((Block block, uint8 **prev, int by, int bx,
-		       int my, int mx));
-void	AddBMotionBlock _ANSI_ARGS_((Block block, uint8 **prev, uint8 **next,
-				     int by, int bx, int mode,
-				     int fmy, int fmx, int bmy, int bmx));
+void    BlockToData _ANSI_ARGS_((uint8 **data, Block block, int by, int bx));
+void    AddMotionBlock _ANSI_ARGS_((Block block, uint8 **prev, int by, int bx,
+               int my, int mx));
+void    AddBMotionBlock _ANSI_ARGS_((Block block, uint8 **prev, uint8 **next,
+                     int by, int bx, int mode,
+                     int fmy, int fmx, int bmy, int bmx));
 
-void	BlockifyFrame _ANSI_ARGS_((MpegFrame *frame));
+void    BlockifyFrame _ANSI_ARGS_((MpegFrame *frame));
 
 
 
-extern void	SetFCode _ANSI_ARGS_((void));
+extern void SetFCode _ANSI_ARGS_((void));
 
 
 /* psearch.c */
-void	ShowPMVHistogram _ANSI_ARGS_((FILE *fpointer));
-void	ShowBBMVHistogram _ANSI_ARGS_((FILE *fpointer));
-void	ShowBFMVHistogram _ANSI_ARGS_((FILE *fpointer));
+void    ShowPMVHistogram _ANSI_ARGS_((FILE *fpointer));
+void    ShowBBMVHistogram _ANSI_ARGS_((FILE *fpointer));
+void    ShowBFMVHistogram _ANSI_ARGS_((FILE *fpointer));

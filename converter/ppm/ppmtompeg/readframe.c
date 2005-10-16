@@ -936,7 +936,7 @@ int w,h;
  * Debugging of ReadAYUV
  *
  * Revision 1.8  1995/01/16  13:18:24  eyhung
- * Interlaced YUV format (e.g. Abekas) support added (slightly buggy)
+ * Interlaced YUV format (e.g. Abekas) capability added (slightly buggy)
  *
  * Revision 1.7  1995/01/16  06:58:23  eyhung
  * Added skeleton of ReadAYUV (for Abekas YUV files)

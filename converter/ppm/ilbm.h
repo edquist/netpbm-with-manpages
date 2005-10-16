@@ -1,4 +1,7 @@
-/* ilbm.h - header file for IFF ILBM files */
+#ifndef ILBM_H_INCLUDED
+#define ILBM_H_INCLUDED
+
+/* ilbm.h - definitions for IFF ILBM files */
 
 #define RowBytes(cols)          ((((cols) + 15) / 16) * 2)
 
@@ -250,3 +253,4 @@ typedef unsigned short  rawtype;
 #define MAXCMAPCOLORS   (1 << MAXPLANES)
 #define MAXCOLVAL       255     /* max value of color component */
 
+#endif

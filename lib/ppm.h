@@ -82,11 +82,12 @@ void ppm_init(int * argcP, char* argv[]);
 #define ppm_allocarray(cols, rows) \
   ((pixel**) pm_allocarray(cols, rows, sizeof(pixel)))
 
-#define ppm_allocrow(cols) ((pixel*) pm_allocrow(cols, sizeof(pixel)))
+pixel *
+ppm_allocrow(unsigned int const cols);
 
 #define ppm_freearray(pixels, rows) pm_freearray((char**) pixels, rows)
 
-#define ppm_freerow(pixelrow) pm_freerow((char*) pixelrow)
+#define ppm_freerow(pixelrow) free(pixelrow);
 
 pixel**
 ppm_readppm(FILE *   const fileP, 
@@ -144,7 +145,8 @@ ppm_nextimage(FILE * const fileP,
               int *  const eofP);
 
 pixel 
-ppm_parsecolor(const char* colorname, pixval maxval);
+ppm_parsecolor(const char * const colorname,
+               pixval       const maxval);
 
 pixel
 ppm_parsecolor2(const char * const colorname,
@@ -171,7 +173,7 @@ ppm_readcolornamefile(const char *      const fileName,
                       const char ***    const colornamesP);
 
 void
-ppm_freecolornames(const char ** colornames);
+ppm_freecolornames(const char ** const colornames);
 
 #define PPM_ISGRAY(pixel) \
     (PPM_GETR(pixel) == PPM_GETG(pixel) && PPM_GETR(pixel) == PPM_GETB(pixel))
@@ -188,6 +190,11 @@ ppm_freecolornames(const char ** colornames);
   SQR(PPM_GETR(p1)-PPM_GETR(p2)) + \
   SQR(PPM_GETG(p1)-PPM_GETR(p2)) + \
   SQR(PPM_GETB(p1)-PPM_GETB(p2)) )
+
+/* Note that because a sample can be at most 1 << 16 - 1, PPM_DISTANCE
+   is less than UINT_MAX.  That means you can use UINT_MAX as an infinite
+   distance in some applications.
+*/
 
 /* Luminance, Chrominance macros. */
 

@@ -101,12 +101,15 @@ before you read these.
   determines the proper naming of the program and which set of library
   subroutines you should use.
 
-* If your program involves transparency (alpha masks), follow the
-  example of Pngtopnm/Pnmtopng and Giftopnm/Pnmtogif command syntax,
-  etc.  And don't consider inventing a new Netpbm format that includes
-  transparency.  That's been carefully considered in the past and
-  determined to violate the simple building block principle of Netpbm.
-  In Netpbm, an alpha mask is represented as a separate PGM image.
+* If your program involves transparency (alpha masks), you have two
+  alternatives.  The older method is to use a separate PGM file for the
+  alpha mask, in the style of Pngtopnm/Pnmtopng and Giftopnm/Pnmtogif,
+  and use command syntax like those programs.  See the PGM format spec
+  for details.
+  
+  A newer method involves a PAM image with an alpha plane (tuple type
+  RGB_ALPHA, etc.).  This is preferred because it's easier for users
+  to pipe stuff around.  Pamtotga is an example of this.
 
 * Declare all your symbols except 'main' as static so that they won't
   cause problems to other programs when you do a "merge build" of 

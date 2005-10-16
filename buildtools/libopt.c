@@ -23,8 +23,8 @@
   If you specify the option "-runtime", the output includes a -R
   option in addition, for every library after "-runtime" in the
   arguments.  -R tells the buildtime linker to include the specified
-  library in the search path that the runtime linker uses to find
-  dynamically linked libraries.
+  library's directory in the search path that the runtime linker uses
+  to find dynamically linked libraries.
 
   But if you compile this program with the EXPLICIT macro defined, and
   a library filepath contains a slash, then it skips all that -L/-l

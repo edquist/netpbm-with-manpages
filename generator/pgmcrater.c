@@ -126,14 +126,14 @@ static void gencraters()
 
 #define Auxadr(x, y)  &aux[modulo(y, SCRY)*SCRX+modulo(x, SCRX)]
 
-    /* Acquire the elevation array and initialise it to mean
+    /* Acquire the elevation array and initialize it to mean
        surface elevation. */
 
     MALLOCARRAY(aux, SCRX * SCRY);
     if (aux == NULL) 
         pm_error("out of memory allocating elevation array");
 
-    /* Acquire the elevation buffer and initialise to mean
+    /* Acquire the elevation buffer and initialize to mean
        initial elevation. */
 
     for (i = 0; i < SCRY; i++) {

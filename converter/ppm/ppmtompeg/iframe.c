@@ -66,7 +66,7 @@
  * reorganized to ease rate control experimentation
  *
  * Revision 1.17  1995/02/24  23:49:38  smoot
- * added support for Specifics file version 2
+ * added handling of Specifics file version 2
  *
  * Revision 1.16  1995/01/30  20:02:34  smoot
  * cleanup, killed a couple warnings

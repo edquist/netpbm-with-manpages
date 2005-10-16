@@ -1,7 +1,9 @@
 #include <stdio.h>
 
 void 
-parse_ciff(FILE * const ifp, int offset, int length);
+parse_ciff(FILE * const ifp,
+           int    const offset,
+           int    const length);
 
 void
 parse_external_jpeg(const char * const ifname);
@@ -16,7 +18,8 @@ void
 parse_rollei(FILE * const ifp);
 
 void
-parse_mos(FILE * const ifp, int offset);
+parse_mos(FILE * const ifp,
+          int    const offset);
 
 void
 adobe_dng_load_raw_lj(void);
@@ -100,7 +103,7 @@ void
 kodak_yuv_load_raw(void);
 
 void
-kodak_dc20_coeff (float juice);
+kodak_dc20_coeff (float const juice);
 
 void
 kodak_radc_load_raw(void);

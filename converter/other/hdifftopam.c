@@ -11,6 +11,7 @@
 
 #include "pam.h"
 #include "shhopt.h"
+#include "nstring.h"
 
 struct cmdlineInfo {
     /* All the information the user supplied in the command line,
@@ -105,7 +106,7 @@ main(int argc, char *argv[]) {
 
     if (diffpam.format != PAM_FORMAT) 
         pm_error("Input must be a PAM file, not PNM");
-    else if (strcmp(diffpam.tuple_type, "hdiff") != 0) 
+    else if (!STREQ(diffpam.tuple_type, "hdiff")) 
         pm_error("Input tuple type is '%s'.  Must be 'hdiff'",
                  diffpam.tuple_type);
 

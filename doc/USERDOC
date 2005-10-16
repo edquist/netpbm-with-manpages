@@ -120,7 +120,8 @@ Here is an example of making troff pages:
   cd netpbmdoc
   wget --recursive --relative http://netpbm.sourceforge.net/doc/
   cd netpbm.sourceforge.net/doc
-  PATH="/usr/src/netpbm/buildtools/:$PATH"
+  make MAKEMAN=/usr/src/netpbm/buildtools/makeman \
+    -f /usr/src/netpbm/buildtools/Makefile.manpage manpages
   make -f /usr/src/netpbm/buildtools/Makefile.manpage manpages
   make -f /usr/src/netpbm/buildtools/Makefile.manpage installman
   cd ../../..

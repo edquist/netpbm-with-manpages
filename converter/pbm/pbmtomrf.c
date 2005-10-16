@@ -75,7 +75,7 @@ doSquare(unsigned char * const image,
     /* if the total's 0, it's black. if it's size*size, it's white. */
     if (t == 0 || t == size*size) {
         if (size != 1)     /* (it's implicit when size is 1, of course) */
-            bit_output(1);  /* all same colour */
+            bit_output(1);  /* all same color */
         bit_output(t?1:0);
         return;
     }

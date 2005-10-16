@@ -12,6 +12,7 @@
 
 #include <string.h>
 
+#include "nstring.h"
 #include "ppm.h"
 
 static int compress_row ARGS((unsigned char *op, unsigned char *oe, unsigned char *cp));
@@ -120,7 +121,7 @@ char *argv[];
 		{
 		++argn;
 		for (r = 0; rmode[r] != NULL; r++)
-		     if (strcmp(rmode[r], argv[argn]) == 0)
+		     if (STREQ(rmode[r], argv[argn]))
 			 break;
 		if (rmode[r] != NULL)
 		    render_mode = r;
@@ -130,9 +131,9 @@ char *argv[];
 	    else if ( pm_keymatch(argv[argn],"-back",2) && argn + 1 < argc )
 		{
 		++argn;
-		if (strcmp(argv[argn], "dark") == 0)
+		if (STREQ(argv[argn], "dark"))
 		    back_scale = C_BACK_SCALE_DARK;
-		else if (strcmp(argv[argn], "lite") == 0)
+		else if (STREQ(argv[argn], "lite"))
 		    back_scale = C_BACK_SCALE_LIGHT;
 		else
 		    pm_usage(usage);

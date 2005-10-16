@@ -90,15 +90,14 @@
  *
  *===========================================================================*/
 int32
-LumMotionErrorA(currentBlock, prevFrame, by, bx, my, mx, bestSoFar)
-    LumBlock currentBlock;
-    MpegFrame *prevFrame;
-    int by;
-    int bx;
-    int my;
-    int mx;
-    int32 bestSoFar;
-{
+LumMotionErrorA(LumBlockConstPtr const currentBlock,
+                MpegFrame *      const prevFrame,
+                int              const by,
+                int              const bx,
+                int              const my,
+                int              const mx,
+                int32            const bestSoFar) {
+
     register int32    diff = 0;	    /* max value of diff is 255*256 = 65280 */
     register int32 localDiff;
     register uint8 *macross;
@@ -267,15 +266,14 @@ LumMotionErrorA(currentBlock, prevFrame, by, bx, my, mx, bestSoFar)
  *
  *===========================================================================*/
 int32
-LumMotionErrorB(currentBlock, prevFrame, by, bx, my, mx, bestSoFar)
-    LumBlock currentBlock;
-    MpegFrame *prevFrame;
-    int by;
-    int bx;
-    int my;
-    int mx;
-    int32 bestSoFar;
-{
+LumMotionErrorB(LumBlockConstPtr const currentBlock,
+                MpegFrame *      const prevFrame,
+                int              const by,
+                int              const bx,
+                int              const my,
+                int              const mx,
+                int32            const bestSoFar) {
+
     register int32    diff = 0;	    /* max value of diff is 255*256 = 65280 */
     register int32 localDiff;
     register uint8 *macross;
@@ -444,15 +442,14 @@ LumMotionErrorB(currentBlock, prevFrame, by, bx, my, mx, bestSoFar)
  *
  *===========================================================================*/
 int32
-LumMotionErrorC(currentBlock, prevFrame, by, bx, my, mx, bestSoFar)
-    LumBlock currentBlock;
-    MpegFrame *prevFrame;
-    int by;
-    int bx;
-    int my;
-    int mx;
-    int32 bestSoFar;
-{
+LumMotionErrorC(LumBlockConstPtr const currentBlock,
+                MpegFrame * const prevFrame,
+                int         const by,
+                int         const bx,
+                int         const my,
+                int         const mx,
+                int32       const bestSoFar) {
+
     register int32    diff = 0;	    /* max value of diff is 255*256 = 65280 */
     register int32 localDiff;
     register uint8 *macross;
@@ -621,15 +618,14 @@ LumMotionErrorC(currentBlock, prevFrame, by, bx, my, mx, bestSoFar)
  *
  *===========================================================================*/
 int32
-LumMotionErrorD(currentBlock, prevFrame, by, bx, my, mx, bestSoFar)
-    LumBlock currentBlock;
-    MpegFrame *prevFrame;
-    int by;
-    int bx;
-    int my;
-    int mx;
-    int32 bestSoFar;
-{
+LumMotionErrorD(LumBlockConstPtr const currentBlock,
+                MpegFrame *      const prevFrame,
+                int              const by,
+                int              const bx,
+                int              const my,
+                int              const mx,
+                int32            const bestSoFar) {
+
     register int32    diff = 0;	    /* max value of diff is 255*256 = 65280 */
     register int32 localDiff;
     register uint8 *macross;

@@ -1,3 +1,6 @@
+#ifndef MITSU_H_INCLUDED
+#define MITSU_H_INCLUDED
+
 /* static char SCCSid[] = "@(#)mitsu.h\t\t1.3\t(SPZ)\t3/11/92\n"; */
 #define MAXLUTCOL   255
 
@@ -91,3 +94,4 @@ const struct mediasize MSize_AS  ={'3',1216,1650};
 #define PRINTIT cmd('\014')
 #define OFFLINE cmd('\023')
 
+#endif

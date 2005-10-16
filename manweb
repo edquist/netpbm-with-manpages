@@ -198,7 +198,8 @@ sub executablePathUrl($) {
     my $i;
     my $progDir;
     for ($i = 0; $i < @path && !$progDir; ++$i) {
-        if (-x($path[$i] . "/" . $progName)) {
+        my $testProgName = $path[$i] . "/" . $progName;
+        if (-x($testProgName) && -f($testProgName)) {
             $progDir = $path[$i];
         }
     }
@@ -424,6 +425,3 @@ if (defined($url)) {
         exit(1);
     }
 }
-
-
-

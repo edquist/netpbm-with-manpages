@@ -10,11 +10,14 @@
 ** implied warranty.
 */
 
+#include <string.h>
+#include <errno.h>
+
 #include "pgm.h"
 #include "libpgm.h"
+#include "mallocvar.h"
 
-static void pgm_writepgmrowplain ARGS((FILE* file, gray* grayrow, int cols, gray maxval));
-static void pgm_writepgmrowraw ARGS((FILE* file, gray* grayrow, int cols, gray maxval));
+
 
 void
 pgm_writepgminit(FILE * const fileP, 
@@ -48,18 +51,20 @@ putus(unsigned short const n,
 
     if (n >= 10)
         putus(n / 10, fileP);
-    putc(n % 10 + '0', fileP);
+    putc('0' + n % 10, fileP);
 }
 
 
 
 void
-pgm_writerawsample(FILE *file, const gray val, const gray maxval) {
+pgm_writerawsample(FILE * const fileP,
+                   gray   const val,
+                   gray   const maxval) {
 
     if (maxval < 256) {
         /* Samples fit in one byte, so write just one byte */
         int rc;
-        rc = putc(val, file);
+        rc = putc(val, fileP);
         if (rc == EOF)
             pm_error("Error writing single byte sample to file");
     } else {
@@ -72,7 +77,7 @@ pgm_writerawsample(FILE *file, const gray val, const gray maxval) {
            */
         outval[0] = val >> 8;
         outval[1] = val & 0xFF;
-        n_written = fwrite(&outval, 2, 1, file);
+        n_written = fwrite(&outval, 2, 1, fileP);
         if (n_written == 0) 
             pm_error("Error writing double byte sample to file");
     }
@@ -81,31 +86,93 @@ pgm_writerawsample(FILE *file, const gray val, const gray maxval) {
 
 
 static void
-pgm_writepgmrowraw(FILE *file, gray *grayrow, int cols, gray maxval ) {
-    int col;
+format1bpsRow(const gray *    const grayrow,
+              unsigned int    const cols,
+              unsigned char * const rowBuffer) {
+
+    /* single byte samples. */
+
+    unsigned int col;
+    unsigned int bufferCursor;
+
+    bufferCursor = 0;
+
+    for (col = 0; col < cols; ++col)
+        rowBuffer[bufferCursor++] = grayrow[col];
+}
+
+
+
+
+static void
+format2bpsRow(const gray    * const grayrow,
+              unsigned int    const cols,
+              unsigned char * const rowBuffer) {
+
+    /* two byte samples. */
+
+    unsigned int col;
+    unsigned int bufferCursor;
+
+    bufferCursor = 0;
 
     for (col = 0; col < cols; ++col) {
-#ifdef DEBUG
-    if (grayrow[col] > maxval)
-        pm_error( "value out of bounds (%u > %u)", grayrow[col], maxval);
-#endif /*DEBUG*/
-    pgm_writerawsample(file, grayrow[col], maxval);
+        gray const val = grayrow[col];
+        
+        rowBuffer[bufferCursor++] = val >> 8;
+        rowBuffer[bufferCursor++] = (unsigned char) val;
     }
 }
 
 
 
 static void
-pgm_writepgmrowplain(FILE * const fileP,
-                     gray * const grayrow, 
-                     int    const cols, 
-                     gray   const maxval) {
+writepgmrowraw(FILE *       const fileP,
+               const gray * const grayrow,
+               unsigned int const cols,
+               gray         const maxval) {
+
+    unsigned int const bytesPerSample = maxval < 256 ? 1 : 2;
+    unsigned int const bytesPerRow    = cols * bytesPerSample;
+
+    unsigned char * rowBuffer;
+    ssize_t rc;
+
+    MALLOCARRAY(rowBuffer, bytesPerRow);
+
+    if (rowBuffer == NULL)
+        pm_error("Unable to allocate memory for row buffer "
+                 "for %u columns", cols);
+
+    if (maxval < 256)
+        format1bpsRow(grayrow, cols, rowBuffer);
+    else
+        format2bpsRow(grayrow, cols, rowBuffer);
+
+    rc = fwrite(rowBuffer, 1, bytesPerRow, fileP);
+
+    if (rc < 0)
+        pm_error("Error writing row.  fwrite() errno=%d (%s)",
+                 errno, strerror(errno));
+    else if (rc != bytesPerRow)
+        pm_error("Error writing row.  Short write of %u bytes "
+                 "instead of %u", rc, bytesPerRow);
+
+    free(rowBuffer);
+}
+
+
+
+static void
+writepgmrowplain(FILE *       const fileP,
+                 const gray * const grayrow, 
+                 unsigned int const cols, 
+                 gray         const maxval) {
 
     int col, charcount;
-    gray* gP;
 
     charcount = 0;
-    for (col = 0, gP = grayrow; col < cols; ++col, ++gP) {
+    for (col = 0; col < cols; ++col) {
         if (charcount >= 65) {
             putc('\n', fileP);
             charcount = 0;
@@ -114,10 +181,10 @@ pgm_writepgmrowplain(FILE * const fileP,
             ++charcount;
         }
 #ifdef DEBUG
-        if (*gP > maxval)
-            pm_error("value out of bounds (%u > %u)", *gP, maxval);
+        if (grayrow[col] > maxval)
+            pm_error("value out of bounds (%u > %u)", grayrow[col], maxval);
 #endif /*DEBUG*/
-        putus((unsigned short)*gP, fileP);
+        putus((unsigned short)grayrow[col], fileP);
         charcount += 3;
     }
     if (charcount > 0)
@@ -127,37 +194,32 @@ pgm_writepgmrowplain(FILE * const fileP,
 
 
 void
-pgm_writepgmrow(FILE* const fileP, 
-                gray* const grayrow, 
-                int   const cols, 
-                gray  const maxval, 
-                int   const forceplain) {
+pgm_writepgmrow(FILE *       const fileP, 
+                const gray * const grayrow, 
+                int          const cols, 
+                gray         const maxval, 
+                int          const forceplain) {
 
     if (forceplain || pm_plain_output || maxval >= 1<<16)
-        pgm_writepgmrowplain(fileP, grayrow, cols, maxval);
+        writepgmrowplain(fileP, grayrow, cols, maxval);
     else
-        pgm_writepgmrowraw(fileP, grayrow, cols, maxval);
+        writepgmrowraw(fileP, grayrow, cols, maxval);
 }
 
 
 
-#if __STDC__
 void
-pgm_writepgm( FILE* file, gray** grays, int cols, int rows, gray maxval, int forceplain )
-#else /*__STDC__*/
-void
-pgm_writepgm( file, grays, cols, rows, maxval, forceplain )
-    FILE* file;
-    gray** grays;
-    int cols, rows;
-    gray maxval;
-    int forceplain;
-#endif /*__STDC__*/
-    {
-    int row;
+pgm_writepgm(FILE *  const fileP,
+             gray ** const grays,
+             int     const cols,
+             int     const rows,
+             gray    const maxval,
+             int     const forceplain) {
 
-    pgm_writepgminit( file, cols, rows, maxval, forceplain );
+    unsigned int row;
 
-    for ( row = 0; row < rows; ++row )
-     pgm_writepgmrow( file, grays[row], cols, maxval, forceplain );
-    }
+    pgm_writepgminit(fileP, cols, rows, maxval, forceplain);
+
+    for (row = 0; row < rows; ++row)
+        pgm_writepgmrow(fileP, grays[row], cols, maxval, forceplain);
+}

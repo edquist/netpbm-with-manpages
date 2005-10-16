@@ -1,4 +1,7 @@
-/* sgi.h - header file for sgitopnm.c and pnmtosgi.c */
+#ifndef SGI_H_INCLUDED
+#define SGI_H_INCLUDED
+
+/* sgi.h - definitions for SGI format */
 
 typedef struct {
     short           magic;
@@ -26,4 +29,5 @@ typedef struct {
 #define CMAP_SCREEN         2   /* not supported */
 #define CMAP_COLORMAP       3   /* not supported */
 
+#endif
 

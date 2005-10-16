@@ -413,7 +413,7 @@ nucore:
     return 1;
   }
 
-/*  File format is OK.  Do we support this camera? */
+/*  File format is OK.  Do we know this camera? */
 /*  Start with some useful defaults:           */
 
   top_margin = left_margin = 0;

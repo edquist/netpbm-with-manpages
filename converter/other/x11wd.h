@@ -1,8 +1,8 @@
 /* x11wd.h - the following defs are taken from various X.V11R2 header files
 */
 
-#ifndef _X11WD_H_
-#define _X11WD_H_
+#ifndef X11WD_H_INCLUDED
+#define X11WD_H_INCLUDED
 
 enum byteorder {LSBFirst=0, MSBFirst=1};
 /* They used to be defined wrongly as macros:  2000.05.08 -Bryan
@@ -79,4 +79,4 @@ typedef struct {
     char pad;
     } X11XColor;
 
-#endif /*_X11WD_H_*/
+#endif

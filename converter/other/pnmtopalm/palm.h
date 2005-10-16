@@ -44,23 +44,23 @@ typedef struct {
 
 typedef Colormap_s * Colormap;
 
-int 
-palmcolor_compare_indices(const void *, 
-                          const void *);
+int
+palmcolor_compare_indices(const void * const p1,
+                          const void * const p2);
 
-int 
-palmcolor_compare_colors(const void *, 
-                         const void *);
+int
+palmcolor_compare_colors(const void * const p1,
+                         const void * const p2);
 
-Colormap 
-palmcolor_build_custom_8bit_colormap(unsigned int rows, 
-                                     unsigned int cols, 
-                                     pixel **     pixels);
+Colormap
+palmcolor_build_custom_8bit_colormap(unsigned int const rows,
+                                     unsigned int const cols,
+                                     pixel **     const pixels);
 
-Colormap 
+Colormap
 palmcolor_build_default_8bit_colormap(void);
 
-Colormap 
-palmcolor_read_colormap(FILE *);
+Colormap
+palmcolor_read_colormap (FILE * const ifP);
 
 #endif

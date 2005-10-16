@@ -1,3 +1,6 @@
+#ifndef EXIF_H_INCLUDED
+#define EXIF_H_INCLUDED
+
 #define MAX_COMMENT 2000
 
 #ifdef _WIN32
@@ -50,3 +53,4 @@ process_EXIF(unsigned char * const ExifSection,
 void 
 ShowImageInfo(ImageInfo_t * const ImageInfoP);
 
+#endif

@@ -42,7 +42,7 @@ ppm_addtocolorhist( colorhist_vector chv,
                     const int value, const int position );
 
 void
-ppm_freecolorhist( colorhist_vector chv );
+ppm_freecolorhist(colorhist_vector const chv);
 
 
 /* Color hash table stuff. */
@@ -87,7 +87,6 @@ ppm_alloccolorhash(void);
 
 void
 ppm_freecolorhash(colorhash_table const cht);
-
 
 
 colorhash_table ppm_colorrowtocolorhash ARGS((pixel *colorrow, int ncolors));

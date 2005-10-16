@@ -12,6 +12,7 @@
 
 #include <string.h>
 
+#include "nstring.h"
 #include "pbm.h"
 
 /* size in bytes of a bitmap */
@@ -45,35 +46,35 @@ ReadIconFile(FILE *                const file,
         }
         variable[i] = '\0';
 
-        if ( strcmp( variable, "*/" ) == 0 && gotsome )
+        if ( STREQ( variable, "*/" )&& gotsome )
             break;
 
         if ( fscanf( file, "%d", &value ) != 1 )
             continue;
 
-        if ( strcmp( variable, "Width" ) == 0 )
+        if ( STREQ( variable, "Width" ) )
         {
             *widthP = value;
             gotsome = 1;
         }
-        else if ( strcmp( variable, "Height" ) == 0 )
+        else if ( STREQ( variable, "Height" ) )
         {
             *heightP = value;
             gotsome = 1;
         }
-        else if ( strcmp( variable, "Depth" ) == 0 )
+        else if ( STREQ( variable, "Depth" )  )
         {
             if ( value != 1 )
                 pm_error( "invalid depth" );
             gotsome = 1;
         }
-        else if ( strcmp( variable, "Format_version" ) == 0 )
+        else if ( STREQ( variable, "Format_version" ) )
         {
             if ( value != 1 )
                 pm_error( "invalid Format_version" );
             gotsome = 1;
         }
-        else if ( strcmp( variable, "Valid_bits_per_item" ) == 0 )
+        else if ( STREQ( variable, "Valid_bits_per_item" ) )
         {
             if ( value != 16 )
                 pm_error( "invalid Valid_bits_per_item" );

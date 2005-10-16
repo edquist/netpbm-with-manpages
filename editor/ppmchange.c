@@ -10,7 +10,7 @@
 ** implied warranty.
 **
 ** Modified by Alberto Accomazzi (alberto@cfa.harvard.edu).
-**     28 Jan 94 -  Added support for multiple color substitution.
+**     28 Jan 94 -  Added multiple color substitution function.
 */
 
 #include "ppm.h"
@@ -173,7 +173,7 @@ changeRow(const pixel * const inrow,
 int
 main(int argc, char *argv[]) {
     struct cmdlineInfo cmdline;
-    FILE* ifp;
+    FILE * ifP;
     int format;
     int rows, cols;
     pixval maxval;
@@ -187,15 +187,15 @@ main(int argc, char *argv[]) {
     pixel remainder_color;
       /* Color user specified for -remainder.  Undefined if he didn't
          specify -remainder.
-         */
+      */
 
     ppm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
     
-    ifp = pm_openr(cmdline.input_filespec);
+    ifP = pm_openr(cmdline.input_filespec);
 
-    ppm_readppminit(ifp, &cols, &rows, &maxval, &format);
+    ppm_readppminit(ifP, &cols, &rows, &maxval, &format);
 
     if (cmdline.remainder_colorname)
         remainder_color = ppm_parsecolor2(cmdline.remainder_colorname, maxval,
@@ -217,7 +217,7 @@ main(int argc, char *argv[]) {
 
     /* Scan for the desired color */
     for (row = 0; row < rows; row++) {
-        ppm_readppmrow(ifp, inrow, cols, maxval, format);
+        ppm_readppmrow(ifP, inrow, cols, maxval, format);
 
         changeRow(inrow, outrow, cols, cmdline.ncolors, oldcolor, newcolor,
                   cmdline.remainder_colorname != NULL,
@@ -226,7 +226,7 @@ main(int argc, char *argv[]) {
         ppm_writeppmrow(stdout, outrow, cols, maxval, 0);
     }
 
-    pm_close(ifp);
+    pm_close(ifP);
 
-    exit(0);
+    return 0;
 }

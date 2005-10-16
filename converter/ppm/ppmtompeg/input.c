@@ -172,7 +172,7 @@ JM2JPEG(struct inputSource * const inputSourceP) {
                         inputSourceP->inputFileEntries[ci]->startID, 
                         inputSourceP->inputFileEntries[ci]->endID);
         } else
-            pm_error("ERROR: JMovie format not supported with stdin yet.");
+            pm_error("ERROR: Cannot use JMovie format on Standard Input");
     }
 }
 

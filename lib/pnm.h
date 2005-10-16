@@ -33,18 +33,35 @@ void pnm_init ARGS(( int* argcP, char* argv[] ));
 void
 pnm_nextimage(FILE *file, int * const eofP);
 
-#define pnm_allocarray( cols, rows ) ((xel**) pm_allocarray( cols, rows, sizeof(xel) ))
-#define pnm_allocrow( cols ) ((xel*) pm_allocrow( cols, sizeof(xel) ))
+xel *
+pnm_allocrow(unsigned int const cols);
+
+#define pnm_freerow(xelrow) free(xelrow)
+
+#define pnm_allocarray( cols, rows ) \
+  ((xel**) pm_allocarray( cols, rows, sizeof(xel) ))
 #define pnm_freearray( xels, rows ) pm_freearray( (char**) xels, rows )
-#define pnm_freerow( xelrow ) pm_freerow( (char*) xelrow )
 
 xel** pnm_readpnm ARGS(( FILE* file, int* colsP, int* rowsP, xelval* maxvalP, int* formatP ));
 void pnm_readpnminit ARGS(( FILE* file, int* colsP, int* rowsP, xelval* maxvalP, int* formatP ));
 void pnm_readpnmrow ARGS(( FILE* file, xel* xelrow, int cols, xelval maxval, int format ));
 
 void pnm_writepnm ARGS(( FILE* file, xel** xels, int cols, int rows, xelval maxval, int format, int forceplain ));
-void pnm_writepnminit ARGS(( FILE* file, int cols, int rows, xelval maxval, int format, int forceplain ));
-void pnm_writepnmrow ARGS(( FILE* file, xel* xelrow, int cols, xelval maxval, int format, int forceplain ));
+void
+pnm_writepnminit(FILE * const fileP, 
+                 int    const cols, 
+                 int    const rows, 
+                 xelval const maxval, 
+                 int    const format, 
+                 int    const forceplain);
+
+void
+pnm_writepnmrow(FILE * const fileP, 
+                xel *  const xelrow, 
+                int    const cols, 
+                xelval const maxval, 
+                int    const format, 
+                int    const forceplain);
 
 void
 pnm_check(FILE * file, const enum pm_check_type check_type, 
@@ -65,7 +82,9 @@ xel
 pnm_blackxel(xelval maxval, int format);
 
 void 
-pnm_invertxel(xel* x, xelval maxval, int format);
+pnm_invertxel(xel *  const x,
+              xelval const maxval,
+              int    const format);
 
 void 
 pnm_promoteformat(xel** xels, int cols, int rows, xelval maxval, int format, 

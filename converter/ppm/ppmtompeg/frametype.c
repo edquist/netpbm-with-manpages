@@ -200,60 +200,55 @@ FType_PastRef(currFrameNum)
  *===========================================================================*/
 #define SIMPLE_ASCII_UPPER(x)  (((x)>='a') ? ((x)-'a'+'A') : (x))
 void
-SetFramePattern(const char * const pattern)
-{
-    int len = strlen(pattern);
+SetFramePattern(const char * const pattern) {
+    unsigned int const len = strlen(pattern);
+
     char *buf;
-    int index;
+    unsigned int index;
 
-    if ( ! pattern ) {
-	fprintf(stderr, "pattern cannot be NULL\n");
-	exit(1);
-    }
+    if (!pattern)
+        pm_error("INTERNAL ERROR: pattern cannot be NULL "
+            "in SetFramePattern");
 
-    if ( SIMPLE_ASCII_UPPER(pattern[0]) != 'I' ) {
-      for (index=0; index < len; index++) {
-
-	if (SIMPLE_ASCII_UPPER(pattern[index]) == 'I') {
-	  break;
-	} else if (SIMPLE_ASCII_UPPER(pattern[index]) == 'P') {
-	  fprintf(stderr, "first reference frame must be 'i'\n");
-	  exit(1);
-	}
-      }
+    if (SIMPLE_ASCII_UPPER(pattern[0]) != 'I') {
+        unsigned int index;
+        for (index = 0; index < len; ++index) {
+            if (SIMPLE_ASCII_UPPER(pattern[index]) == 'I') {
+                break;
+            } else if (SIMPLE_ASCII_UPPER(pattern[index]) == 'P')
+                pm_error("first reference frame must be 'i', not '%c'",
+                         pattern[index]);
+        }
     }
 
     buf = (char *)malloc(sizeof(char)*(len+1));
     ERRCHK(buf, "malloc");
 
     firstI = -1;
-    for ( index = 0; index < len; index++ ) {
-      switch( SIMPLE_ASCII_UPPER(pattern[index]) ) {
-      case 'I':	
-	buf[index] = 'i';
-	if (firstI == -1) firstI = index;
-	break;
-      case 'P':	
-	buf[index] = 'p'; 
-	break;
-      case 'B':	
-	buf[index] = 'b';
-	break;
-      default:
-	fprintf(stderr, "Frame type '%c' not supported.\n", pattern[index]);
-	exit(1);
-      }
+    for (index = 0; index < len; index++) {
+        switch( SIMPLE_ASCII_UPPER(pattern[index]) ) {
+        case 'I':	
+            buf[index] = 'i';
+            if (firstI == -1) firstI = index;
+            break;
+        case 'P':	
+            buf[index] = 'p'; 
+            break;
+        case 'B':	
+            buf[index] = 'b';
+            break;
+        default:
+            pm_error("Invalid MPEG Frame type '%c'.", pattern[index]);
+        }
     }
     buf[len] = 0;
 
-    if (firstI == -1) {
-      fprintf(stderr, "Must have an I-frame in PATTERN\n");
-      exit(1);
-    }
+    if (firstI == -1)
+        pm_error("Must have an I-frame in PATTERN");
 
     framePattern = buf;
     framePatternLen = len;
-
+    
     /* Used to ComputeFrameTable(), but now must wait until param
        parsed. (STDIN or not)
     */

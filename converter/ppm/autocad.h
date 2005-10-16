@@ -1,9 +1,10 @@
-
-/* The following table maps the  256 standard AutoCAD colours into RGB
-   values with a Maxval of 255.  These colours are actually derived in
-   an  algorithmic way from the HLS colour system, but it's easier and
+#ifndef AUTOCAD_H_INCLUDED
+#define AUTOCAD_H_INCLUDED
+/* The following table maps the  256 standard AutoCAD colors into RGB
+   values with a Maxval of 255.  These colors are actually derived in
+   an  algorithmic way from the HLS color system, but it's easier and
    faster  to  just provide a table than to compute the RGB components
-   on the fly from the colour index. */
+   on the fly from the color index. */
 
 static unsigned char acadcol[256][3] = {
     {0, 0, 0}, {255, 0, 0}, {255, 255, 0}, {0, 255, 0}, {0, 255, 255},
@@ -59,3 +60,5 @@ static unsigned char acadcol[256][3] = {
     {76, 38, 47}, {38, 0, 9}, {38, 19, 23}, {84, 84, 84}, {118, 118, 118},
     {152, 152, 152}, {186, 186, 186}, {220, 220, 220}, {255, 255, 255}
 };
+
+#endif

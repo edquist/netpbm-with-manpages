@@ -152,7 +152,7 @@ static void
 init_hilbert(int const w, 
              int const h) {
 /*----------------------------------------------------------------------------
-  Initialise the Hilbert curve tracer 
+  Initialize the Hilbert curve tracer 
 -----------------------------------------------------------------------------*/
     int big,ber;
     hil_width = w;

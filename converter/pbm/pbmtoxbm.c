@@ -34,7 +34,7 @@ generateName(char const filenameArg[], const char ** const nameP) {
    "noname".  Also, if the argument is null or ends in a slash, we
    return "noname".
 -----------------------------------------------------------------------------*/
-    if (strcmp(filenameArg, "-") == 0) 
+    if (STREQ(filenameArg, "-"))
         *nameP = strdup("noname");
     else {
         int nameIndex, argIndex;

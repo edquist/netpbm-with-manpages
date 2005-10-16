@@ -12,6 +12,8 @@
 
 #include <stdio.h>
 #include <string.h>
+
+#include "nstring.h"
 #include "pbm.h"
 
 #define DEFAULTSCALE (1<<16)
@@ -134,7 +136,7 @@ main(int argc, char *argv[]) {
     else if (argc-1 == 1) {
         ifd = pm_openr( argv[1] );
         strcpy(name, argv[1]);
-        if (strcmp( name, "-") == 0)
+        if (STREQ( name, "-"))
             strcpy(name, "noname");
         
         if ((cp = strchr(name, '.')) != 0)

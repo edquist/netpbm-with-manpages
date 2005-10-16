@@ -13,14 +13,14 @@
 
 History
   07.06.2001 Created
-  20.11.2001 Support Picture Messages
+  20.11.2001 Handle Picture Messages
              new option -txt to embed text into Picture Messages
              new option -net to specify operator network code for 
                 Nokia Operator Logos
 
 Notes:
-  - limited to rows<=255 and columns<=255
-  - supports only b/w graphics, not animated
+  - limited to rows <= 255 and columns <= 255
+  - limited to b/w graphics, not animated
 
 Testing:
   Testing was done with SwissCom SMSC (Switzerland) and IC3S SMSC (Germany).
@@ -86,7 +86,7 @@ main(int argc, char *argv[])
             if (argv[argpos][1]=='-') {
                 if (argc>argpos+1 && ISDIGIT(argv[argpos+1][0]))
                     {argpos++;break;}
-            } else if (!strcmp(argv[argpos],"-fmt") && argc>argpos+1) {
+            } else if (STREQ(argv[argpos],"-fmt") && argc>argpos+1) {
                 ++argpos;
                 if (!strcasecmp(argv[argpos],"HEX_NOL")) output=FMT_HEX_NOL;
                 else if (!strcasecmp(argv[argpos],"HEX_NGG")) 
@@ -96,7 +96,7 @@ main(int argc, char *argv[])
                 else if (!strcasecmp(argv[argpos],"NOL")) output=FMT_NOL;
                 else if (!strcasecmp(argv[argpos],"NGG")) output=FMT_NGG;
                 else usage(myname);
-            } else if (!strcmp(argv[argpos],"-net") && argc>argpos+1) {
+            } else if (STREQ(argv[argpos],"-net") && argc>argpos+1) {
                 char * const network_code_arg=argv[++argpos];
                 unsigned int it;
                 len=strlen(network_code_arg);
@@ -108,7 +108,7 @@ main(int argc, char *argv[])
                     network_code[it]=TOUPPER(network_code_arg[it]);
                 }
                 network_code[it] = '\0';
-            } else if (!strcmp(argv[argpos],"-txt") && argc>argpos+1) {
+            } else if (STREQ(argv[argpos],"-txt") && argc>argpos+1) {
                 text=argv[++argpos];
             }
             else usage(myname);

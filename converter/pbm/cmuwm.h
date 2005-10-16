@@ -1,8 +1,8 @@
 /* cmuwm.h - definitions for the CMU window manager format
 */
 
-#ifndef _CMUWM_H_
-#define _CMUWM_H_
+#ifndef CMUWM_H_INCLUDED
+#define CMUWM_H_INCLUDED
 
 struct cmuwm_header
     {
@@ -14,4 +14,4 @@ struct cmuwm_header
 
 #define CMUWM_MAGIC 0xf10040bbL
 
-#endif /*_CMUWM_H_*/
+#endif

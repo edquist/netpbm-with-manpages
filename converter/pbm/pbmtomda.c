@@ -127,7 +127,7 @@ static void usage(char *s)
                  "License, version 2 or later.\n\n"
                  "Usage: %s [ -d ] [ -i ] [ -- ] [ infile ]\n\n"
                  "-d: Halve height (to compensate for the PCW aspect ratio)\n"
-                 "-i: Invert colours\n"
+                 "-i: Invert colors\n"
                  "--: No more options (use if filename begins with a dash)\n",
         s);
 

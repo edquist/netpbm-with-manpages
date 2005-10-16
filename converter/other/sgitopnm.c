@@ -164,7 +164,7 @@ read_header(ifp, channel)
     if( head->bpc < 1 || head->bpc > 2 )
         pm_error("illegal precision value %d (only 1-2 allowed)", head->bpc );
     if( head->colormap != CMAP_NORMAL )
-        pm_error("unsupported non-normal pixel data");
+        pm_error("non-normal pixel data of a form we don't recognize");
 
     /* adjust ysize/zsize to dimension, just to be sure */
     switch( head->dimension ) {

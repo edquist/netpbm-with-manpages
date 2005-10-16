@@ -11,7 +11,7 @@
 ** implied warranty.
 **
 ** 11/Dec/94: first version
-** 12/Dec/94: added support for "packed" format (16 colors or less)
+** 12/Dec/94: added handling of "packed" format (16 colors or less)
 */
 #include <assert.h>
 

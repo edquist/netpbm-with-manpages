@@ -19,8 +19,6 @@
 
 #include "pbm.h"
 
-/* Support both US and A4. */
-
 /* US is 8.5 in by 11 in */
 
 #define USWIDTH  (5100)

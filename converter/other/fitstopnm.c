@@ -23,11 +23,11 @@
  **
  ** Modified by Alberto Accomazzi (alberto@cfa.harvard.edu), Dec 1, 1992.
  **
- ** Added support for 3-planes FITS files, the program is renamed fitstopnm.
- ** Fixed some non-ansi declarations (DBL_MAX and FLT_MAX replace MAXDOUBLE
- ** and MAXFLOAT), fixed some scaling parameters to map the full FITS data
- ** resolution to the maximum PNM resolution, disabled min max scanning when
- ** reading from stdin.
+ ** Added understanding of 3-plane FITS files, the program is renamed
+ ** fitstopnm.  Fixed some non-ansi declarations (DBL_MAX and FLT_MAX
+ ** replace MAXDOUBLE and MAXFLOAT), fixed some scaling parameters to
+ ** map the full FITS data resolution to the maximum PNM resolution,
+ ** disabled min max scanning when reading from stdin.
  */
 
 #include <string.h>

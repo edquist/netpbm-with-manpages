@@ -63,12 +63,30 @@ void pbm_readpbmrow_packed(
     FILE* const file, unsigned char * const packed_bits, 
     const int cols, const int format);
 
-void pbm_writepbm (FILE* file, bit** bits, int cols, int rows, int forceplain);
-void pbm_writepbminit(FILE* file, int cols, int rows, int forceplain);
-void pbm_writepbmrow (FILE* file, bit* bitrow, int cols, int forceplain);
-void pbm_writepbmrow_packed(
-    FILE* const file, const unsigned char * const packed_bits, 
-    const int cols, const int format);
+void
+pbm_writepbminit(FILE * const fileP, 
+                 int    const cols, 
+                 int    const rows, 
+                 int    const forceplain);
+
+void
+pbm_writepbm(FILE * const fileP, 
+             bit ** const bits, 
+             int    const cols, 
+             int    const rows, 
+             int    const forceplain);
+
+void
+pbm_writepbmrow(FILE * const fileP, 
+                bit *  const bitrow, 
+                int    const cols, 
+                int    const forceplain);
+
+void
+pbm_writepbmrow_packed(FILE *                const fileP, 
+                       const unsigned char * const packed_bits,
+                       int                   const cols, 
+                       int                   const forceplain);
 
 void
 pbm_check(FILE * file, const enum pm_check_type check_type, 

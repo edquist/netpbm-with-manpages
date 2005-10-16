@@ -20,6 +20,8 @@
 #   should be made recursively.
 # PKGDIR_DEFAULT: The place to put the packaged stuff for 'make package'
 #   if the user doesn't put "pkgdir=" on the Make command line.
+# PKGMANDIR: The subdirectory (e.g. "man" or "share/man" of the package
+#   directory root in which man pages should be packaged.
 # OBJECTS: .o files to be built from .c files with the standard rule.
 # PORTBINARIES: list of conventional executables to be built with the standard
 #   rule
@@ -66,7 +68,7 @@
 # specific to Netpbm.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 29
+NETPBM_MINOR_RELEASE = 30
 NETPBM_POINT_RELEASE = 0
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
@@ -381,21 +383,23 @@ install.man: install.man1 install.man3 install.man5 \
 
 MANUALS1 = $(BINARIES) $(SCRIPTS)
 
-install.man1: $(PKGDIR)/man/man1 $(MANUALS1:%=%_installman1)
+PKGMANDIR = man
 
-install.man3: $(PKGDIR)/man/man3 $(MANUALS3:%=%_installman3)
+install.man1: $(PKGDIR)/$(PKGMANDIR)/man1 $(MANUALS1:%=%_installman1)
 
-install.man5: $(PKGDIR)/man/man5 $(MANUALS5:%=%_installman5)
+install.man3: $(PKGDIR)/$(PKGMANDIR)/man3 $(MANUALS3:%=%_installman3)
 
-%_installman1: $(PKGDIR)/man/man1
+install.man5: $(PKGDIR)/$(PKGMANDIR)/man5 $(MANUALS5:%=%_installman5)
+
+%_installman1: $(PKGDIR)/$(PKGMANDIR)/man1
 	perl -w $(SRCDIR)/buildtools/makepointerman $(@:%_installman1=%) \
           $(NETPBM_DOCURL) $< 1 $(MANPAGE_FORMAT) $(INSTALL_PERM_MAN)
 
-%_installman3: $(PKGDIR)/man/man3
+%_installman3: $(PKGDIR)/$(PKGMANDIR)/man3
 	perl -w $(SRCDIR)/buildtools/makepointerman $(@:%_installman3=%) \
           $(NETPBM_DOCURL) $< 3 $(MANPAGE_FORMAT) $(INSTALL_PERM_MAN)
 
-%_installman5: $(PKGDIR)/man/man5
+%_installman5: $(PKGDIR)/$(PKGMANDIR)/man5
 	perl -w $(SRCDIR)/buildtools/makepointerman $(@:%_installman5=%) \
           $(NETPBM_DOCURL) $< 5 $(MANPAGE_FORMAT) $(INSTALL_PERM_MAN)
 

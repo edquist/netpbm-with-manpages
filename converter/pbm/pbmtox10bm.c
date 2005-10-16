@@ -11,23 +11,23 @@
 */
 
 #include <string.h>
+
+#include "nstring.h"
 #include "pbm.h"
 
 int
-main( argc, argv )
-    int argc;
-    char* argv[];
-    {
+main(int argc, char * argv[]) {
+
     FILE* ifp;
     bit* bitrow;
-    register bit* bP;
+    bit * bP;
     int rows, cols, format, padright, row;
-    register int col;
+    int col;
     char name[100];
     char* cp;
     int itemsperline;
-    register int bitsperitem;
-    register int item;
+    int bitsperitem;
+    int item;
     int firstitem;
     const char* const hexchar = "0123456789abcdef";
 
@@ -35,22 +35,22 @@ main( argc, argv )
     pbm_init( &argc, argv );
 
     if ( argc > 2 )
-	pm_usage( "[pbmfile]" );
+        pm_usage( "[pbmfile]" );
 
     if ( argc == 2 )
 	{
-	ifp = pm_openr( argv[1] );
-	strcpy( name, argv[1] );
-	if ( strcmp( name, "-" ) == 0 )
-	    strcpy( name, "noname" );
+        ifp = pm_openr( argv[1] );
+        strcpy( name, argv[1] );
+        if (STREQ( name, "-" ))
+            strcpy( name, "noname" );
 
-	if ( ( cp = strchr( name, '.' ) ) != 0 )
-	    *cp = '\0';
+        if ( ( cp = strchr( name, '.' ) ) != 0 )
+            *cp = '\0';
 	}
     else
 	{
-	ifp = stdin;
-	strcpy( name, "noname" );
+        ifp = stdin;
+        strcpy( name, "noname" );
 	}
 
     pbm_readpbminit( ifp, &cols, &rows, &format );
@@ -70,17 +70,17 @@ main( argc, argv )
 
 #define PUTITEM \
     { \
-    if ( firstitem ) \
-	firstitem = 0; \
-    else \
-	putchar( ',' ); \
+        if ( firstitem ) \
+	        firstitem = 0; \
+        else \
+	        putchar( ',' ); \
     if ( itemsperline == 11 ) \
 	{ \
-	putchar( '\n' ); \
-	itemsperline = 0; \
+	    putchar( '\n' ); \
+	    itemsperline = 0; \
 	} \
     if ( itemsperline == 0 ) \
-	putchar( ' ' ); \
+	    putchar( ' ' ); \
     ++itemsperline; \
     putchar('0'); \
     putchar('x'); \
@@ -95,26 +95,26 @@ main( argc, argv )
 #define PUTBIT(b) \
     { \
     if ( bitsperitem == 16 ) \
-	PUTITEM; \
+	    PUTITEM; \
     if ( (b) == PBM_BLACK ) \
-	item += 1 << bitsperitem; \
+	    item += 1 << bitsperitem; \
     ++bitsperitem; \
     }
 
     for ( row = 0; row < rows; ++row )
 	{
-	pbm_readpbmrow( ifp, bitrow, cols, format );
+        pbm_readpbmrow( ifp, bitrow, cols, format );
         for ( col = 0, bP = bitrow; col < cols; ++col, ++bP )
-	    PUTBIT(*bP);
-	for ( col = 0; col < padright; ++col )
-	    PUTBIT(0);
-        }
+            PUTBIT(*bP);
+        for ( col = 0; col < padright; ++col )
+            PUTBIT(0);
+    }
 
     pm_close( ifp );
     
     if ( bitsperitem > 0 )
-	PUTITEM;
+        PUTITEM;
     printf( "};\n" );
 
-    exit( 0 );
-    }
+    return 0;
+}

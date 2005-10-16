@@ -219,7 +219,7 @@ parseCommandLine(int argc, char ** argv,
         cmdlineP->inputFilename = strdup(argv[1]);
     else 
         pm_error("Too many arguments.  The only argument accepted\n"
-                 "is the input file specificaton");
+                 "is the input file specification");
 
 }
 

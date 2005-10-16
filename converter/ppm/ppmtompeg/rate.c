@@ -159,7 +159,7 @@ static int reactionParameter;  /*  Reaction parameter */
 
 /*	Adaptive Quantization variables */
 static int act_j;              /*  spatial activity measure */
-static float N_act;            /*  Normalised spacial activity */
+static float N_act;            /*  Normalized spacial activity */
 static int avg_act;	   /*  average activity value in last picture encoded */
 static int total_act_j;	       /*  Sum of activity values in current frame */
 
@@ -748,7 +748,7 @@ int
  *
  *      Calculates the fullness of the virtual buffer for each
  *  frame type.  Called before encoding each macro block.  Along
- *  with the normalisec spatial activity measure (N_act), it
+ *  with the normalized spatial activity measure (N_act), it
  *  determine the quantization factor for the next macroblock.
  *
  * RETURNS:     nothing
@@ -777,7 +777,7 @@ void checkBufferFullness (oldQScale)
  * void checkSpatialActivity()
  *
  *      Calcualtes the spatial activity for the four luminance blocks of the
- *	macroblock.  Along with the normalised reference quantization parameter 
+ *	macroblock.  Along with the normalized reference quantization parameter 
  *  (rc_Q) , it determines the quantization factor for the next macroblock.
  *
  * RETURNS:     nothing

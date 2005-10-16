@@ -1,8 +1,8 @@
 /* G3 fax format declarations
 */
 
-#ifndef _G3_H_
-#define _G3_H_
+#ifndef G3_H_INCLUDED
+#define G3_H_INCLUDED
 
 /* G3 is nearly universal as the format for fax transmissions in the
    US.  Its full name is CCITT Group 3 (G3).  It is specified in
@@ -397,4 +397,4 @@ g3tableDummyReference(void) {
     return NULL;
 }
 
-#endif /*_G3_H_*/
+#endif

@@ -14,14 +14,15 @@ include $(BUILDDIR)/Makefile.config
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamcomp pamcut pamdeinterlace pamdice pamditherbw pamedge \
+PORTBINARIES = pamaddnoise pamcomp pamcut \
+	       pamdeinterlace pamdice pamditherbw pamedge \
 	       pamenlarge \
 	       pamflip pamfunc pammasksharpen pammixinterlace \
 	       pamoil pamperspective pampop9 \
 	       pamscale pamstretch \
 	       pbmclean pbmlife pbmmask pbmpscale pbmreduce \
 	       pgmabel pgmbentley pgmenhance pgmmedian pgmmorphconv \
-	       pnmaddnoise pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut \
+	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut \
 	       pnmgamma \
 	       pnmhisteq pnmindex pnminvert pnmmontage \
 	       pnmnlfilt pnmnorm pnmpad pnmpaste \

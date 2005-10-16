@@ -28,6 +28,7 @@
   We also include the multiple inclusion guard ifdef.
 -----------------------------------------------------------------------------*/
 #include <stdio.h>
+#include <stdlib.h>
 #include <unistd.h>
 
 

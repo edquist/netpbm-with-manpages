@@ -146,17 +146,17 @@ pm_colorget(FILE * const f) {
 
 
 void
-pm_parse_dictionary_name(const char       colorname[], 
-                         pixval     const maxval,
-                         int        const closeOk,
-                         pixel *    const colorP) {
+pm_parse_dictionary_name(char    const colorname[], 
+                         pixval  const maxval,
+                         int     const closeOk,
+                         pixel * const colorP) {
 
     FILE* f;
     bool gotit;
     bool colorfileExhausted;
     struct colorfile_entry colorfile_entry;
     char * canoncolor;
-    long r,g,b;
+    pixval r,g,b;
 
     f = pm_openColornameFile(NULL, TRUE);  /* exits if error */
     canoncolor = strdup(colorname);
@@ -188,8 +188,11 @@ pm_parse_dictionary_name(const char       colorname[],
                 g * 255 / maxval != colorfile_entry.g ||
                 b * 255 / maxval != colorfile_entry.b)
                 pm_message("WARNING: color '%s' cannot be represented "
-                           "exactly with a maxval of %lu.  Try 255",
-                           colorname, (unsigned long)maxval);
+                           "exactly with a maxval of %u.  "
+                           "Approximating as (%u,%u,%u).  "
+                           "The color dictionary uses maxval 255, so that "
+                           "maxval will always work.",
+                           colorname, maxval, r, g, b);
         }
     } else {
         r = colorfile_entry.r;

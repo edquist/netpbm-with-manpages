@@ -297,7 +297,7 @@ hex_area(double sx, double sy, double hx, double hy, double d) {
 
 
 
-/* Table initialisation function - return alpha range */
+/* Table initialization function - return alpha range */
 static int 
 atfilt_setup(double alpha, double radius, double maxscale) {
     /* other function variables */
@@ -338,7 +338,7 @@ atfilt_setup(double alpha, double radius, double maxscale) {
         int i;
         double noinmean = 7.0;
         alpharange = 5;                 /* edge enhancement function */
-        alpha -= 1.0;                   /* normalise it to 0.0 -> 1.0 */
+        alpha -= 1.0;                   /* normalize it to 0.0 -> 1.0 */
         mmeanscale = meanscale = maxscale;      /* compute scaled hex values */
         alphafraction = 1.0/noinmean;   
             /* Set up 1:1 division lookup - not used */
@@ -381,7 +381,7 @@ atfilt_setup(double alpha, double radius, double maxscale) {
             /* horizontal offset of vertical hex centers */
         hexvoff = 3.0 * radius/sqrt(12.0); 
             /* vertical offset of vertical hex centers */
-        /* scale tables to normalise by hexagon area, and number of
+        /* scale tables to normalize by hexagon area, and number of
            hexes used in mean 
         */
         tabscale = meanscale / (radius * hexvoff);

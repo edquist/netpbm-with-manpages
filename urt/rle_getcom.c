@@ -46,22 +46,25 @@
  * Algorithm:
  *	[None]
  */
-static char *
-match( n, v )
-register char *n;
-register char *v;
-{
-    for ( ; *n != '\0' && *n != '=' && *n == *v; n++, v++ )
-	;
-    if (*n == '\0' || *n == '=') {
-	if ( *v == '\0' )
-	    return v;
-	else if ( *v == '=' )
-	    return ++v;
-    }
+static const char *
+match(const char * const nArg,
+      const char * const vArg) {
 
+    const char * n;
+    const char * v;
+
+    for (n = nArg, v = vArg; *n != '\0' && *n != '=' && *n == *v; n++, v++)
+        ;
+    if (*n == '\0' || *n == '=') {
+        if (*v == '\0')
+            return v;
+        else if (*v == '=')
+            return ++v;
+    }
     return NULL;
 }
+
+
 
 /*****************************************************************
  * TAG( rle_getcom )
@@ -77,21 +80,20 @@ register char *v;
  * Algorithm:
  *	[None]
  */
-char *
-rle_getcom( name, the_hdr )
-CONST_DECL char *name;
-rle_hdr *the_hdr;
-{
-    CONST_DECL char ** cp;
-    char * v;
+const char *
+rle_getcom(const char * const name,
+           rle_hdr *    const the_hdr) {
 
-    if ( the_hdr->comments == NULL )
-	return NULL;
+    const char ** cp;
 
-    for ( cp = the_hdr->comments; *cp; cp++ )
-	if ( (v = match( name, *cp )) != NULL )
-	    return v;
+    if (the_hdr->comments == NULL)
+        return NULL;
 
+    for (cp = the_hdr->comments; *cp; ++cp) {
+        const char * const v = match(name, *cp);
+        if (v != NULL )
+            return v;
+    }
     return NULL;
 }
 

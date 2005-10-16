@@ -1,3 +1,6 @@
+#ifndef DITHERS_H_INCLUDED
+#define DITHERS_H_INCLUDED
+
 /*
 ** dithers.h
 **
@@ -85,3 +88,4 @@ static int cluster8[16][16] = {
    { 62, 55, 47, 37, 36, 46, 54, 61, 65, 72, 80, 90, 91, 81, 73, 66}
 };
 
+#endif

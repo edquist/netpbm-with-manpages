@@ -27,42 +27,42 @@
 
 #define EOS     '\0'
 
-#define MAXHIST         32767         /* Colour histogram maximum size */
+#define MAXHIST         32767         /* Color histogram maximum size */
 
 static pixel **pixels;                /* Input pixel map */
-static colorhash_table cht;           /* Colour hash table */
-static int curcol = -1;               /* Current slide output colour */
+static colorhash_table cht;           /* Color hash table */
+static int curcol = -1;               /* Current slide output color */
 static int polymode = FALSE;          /* Output filled polygons ? */
 static int dxbmode = FALSE;           /* Output .dxb format ? */
-static int bgcol = -1;                /* Screen background colour */
+static int bgcol = -1;                /* Screen background color */
 static double aspect = 1.0;           /* Pixel aspect ratio correction */
-static int gamut = 256;               /* Output colour gamut */
+static int gamut = 256;               /* Output color gamut */
 
-#include "autocad.h"                  /* AutoCAD standard colour assignments */
+#include "autocad.h"                  /* AutoCAD standard color assignments */
 
 /* prototypes */
-static void outrun ARGS((int colour, int ysize, int y, int xstart, int xend));
-static void slideout ARGS((int xdots, int ydots, int ncolours,
+static void outrun ARGS((int color, int ysize, int y, int xstart, int xend));
+static void slideout ARGS((int xdots, int ydots, int ncolors,
         unsigned char *red, unsigned char *green, unsigned char *blue));
 
 
 /*  OUTRUN  --  Output a run of pixels. */
 
-static void outrun(colour, ysize, y, xstart, xend)
-  int colour, ysize, y, xstart, xend;
+static void outrun(color, ysize, y, xstart, xend)
+  int color, ysize, y, xstart, xend;
 {
-    if (colour == 0) {
+    if (color == 0) {
         return;                       /* Let screen background handle this */
     }
 
-    if (curcol != colour) {
+    if (curcol != color) {
         if (dxbmode) {
             putchar((char)136);
-            (void) pm_writelittleshort(stdout, colour);
+            (void) pm_writelittleshort(stdout, color);
         } else {
-            (void) pm_writelittleshort(stdout, (short) 0xFF00 | colour);
+            (void) pm_writelittleshort(stdout, (short) 0xFF00 | color);
         }
-        curcol = colour;
+        curcol = color;
     }
     if (polymode) {
         int v, yb = (ysize - y) + 1, yspan = 1;
@@ -71,7 +71,7 @@ static void outrun(colour, ysize, y, xstart, xend)
            in the pixmap and see if we can extend the run on this line
            vertically  as  well.   If  so, emit a polygon that handles
            both the horizontal and vertical run and clear  the  pixels
-           in the subsequent lines to the background colour. */
+           in the subsequent lines to the background color. */
 
         for (v = y + 1; v <= ysize; v++) {
             int j, mismatch = FALSE;
@@ -150,8 +150,8 @@ static void outrun(colour, ysize, y, xstart, xend)
 
 /*  SLIDEOUT  --  Write an AutoCAD slide.  */
 
-static void slideout(xdots, ydots, ncolours, red, green, blue)
-  int xdots, ydots, ncolours;
+static void slideout(xdots, ydots, ncolors, red, green, blue)
+  int xdots, ydots, ncolors;
   unsigned char *red, *green, *blue;
 {
     static char sldhead[18] = "AutoCAD Slide\r\n\32";
@@ -159,10 +159,10 @@ static void slideout(xdots, ydots, ncolours, red, green, blue)
     unsigned char *acadmap;
     int i, xsize, ysize;
 
-    /* If the user has specified a non-black screen background colour,
-       swap the screen background colour into colour  index  zero  and
+    /* If the user has specified a non-black screen background color,
+       swap the screen background color into color  index  zero  and
        move  black into the slot previously occupied by the background
-       colour. */
+       color. */
 
     if (bgcol > 0) {
         acadcol[0][0] = acadcol[bgcol][0];
@@ -171,7 +171,7 @@ static void slideout(xdots, ydots, ncolours, red, green, blue)
         acadcol[bgcol][0] = acadcol[bgcol][1] = acadcol[bgcol][2] = 0;
     }
 
-    acadmap = (unsigned char *) pm_allocrow(ncolours, sizeof(unsigned char));
+    acadmap = (unsigned char *) pm_allocrow(ncolors, sizeof(unsigned char));
     xsize = polymode ? xdots : (xdots - 1);
     ysize = polymode ? ydots : (ydots - 1);
     if (dxbmode) {
@@ -191,11 +191,11 @@ static void slideout(xdots, ydots, ncolours, red, green, blue)
         (void) pm_writelittleshort(stdout, 0x1234);   /* Byte order indicator */
     }
 
-    /* Now  build  a  mapping  from  the  image's computed colour map
-       indices to the closest representation  of  each  colour  within
-       AutoCAD's colour repertoire. */
+    /* Now  build  a  mapping  from  the  image's computed color map
+       indices to the closest representation  of  each  color  within
+       AutoCAD's color repertoire. */
 
-    for (i = 0; i < ncolours; i++) {
+    for (i = 0; i < ncolors; i++) {
         int best, j;
         long dist = 3 * 256 * 256;
 
@@ -214,7 +214,7 @@ static void slideout(xdots, ydots, ncolours, red, green, blue)
     }
 
     /* Swoop  over the entire map and replace each  RGB pixel with its
-       closest  AutoCAD  colour  representation.   We  do  this  in  a
+       closest  AutoCAD  color  representation.   We  do  this  in  a
        separate  pass  since it avoids repetitive mapping of pixels as
        we examine them for compression. */
 
@@ -267,7 +267,7 @@ int main(argc, argv)
   char* argv[];
 {
     FILE *ifp;
-    int argn, rows, cols, ncolours, i;
+    int argn, rows, cols, ncolors, i;
     int aspectspec = FALSE;
     pixval maxval;
     colorhist_vector chv;
@@ -287,18 +287,18 @@ int main(argc, argv)
             polymode = TRUE;
         } else if (pm_keymatch(argv[argn], "-white", 2)) {
             if (bgcol >= 0) {
-                pm_error("already specified a background colour");
+                pm_error("already specified a background color");
             }
             bgcol = 7;
         } else if (pm_keymatch(argv[argn], "-background", 2)) {
             if (bgcol >= 0) {
-                pm_error("already specified a background colour");
+                pm_error("already specified a background color");
             }
             argn++;
             if ((argn == argc) || (sscanf(argv[argn], "%d", &bgcol) != 1))
                 pm_usage(usage);
             if (bgcol < 0) {
-                pm_error("background colour must be >= 0 and <= 255");
+                pm_error("background color must be >= 0 and <= 255");
             }
         } else if (pm_keymatch(argv[argn], "-aspect", 2)) {
             if (aspectspec) {
@@ -335,20 +335,20 @@ int main(argc, argv)
     pm_close(ifp);
 
     /* Figure out the colormap.  Logic for squeezing depth to limit the
-       number of colours in the image was swiped from ppmquant.c. */
+       number of colors in the image was swiped from ppmquant.c. */
 
     while (TRUE) {
         int row, col;
         pixval newmaxval;
         pixel *pP;
 
-        pm_message("computing colourmap...");
-        chv = ppm_computecolorhist(pixels, cols, rows, MAXHIST, &ncolours);
+        pm_message("computing colormap...");
+        chv = ppm_computecolorhist(pixels, cols, rows, MAXHIST, &ncolors);
         if (chv != (colorhist_vector) 0)
             break;
         newmaxval = maxval / 2;
         pm_message(
-        "scaling colours from maxval=%d to maxval=%d to improve clustering...",
+        "scaling colors from maxval=%d to maxval=%d to improve clustering...",
                    maxval, newmaxval );
         for (row = 0; row < rows; ++row) {
             for (col = 0, pP = pixels[row]; col < cols; ++col, ++pP) {
@@ -357,19 +357,19 @@ int main(argc, argv)
         }
         maxval = newmaxval;
     }
-    pm_message("%d colours found", ncolours);
+    pm_message("%d colors found", ncolors);
 
-    /* Scale the colour map derived for the PPM file into one compatible
+    /* Scale the color map derived for the PPM file into one compatible
        with AutoCAD's convention of 8 bit intensities. */
 
     if (maxval != 255) {
-        pm_message("maxval is not 255 - automatically rescaling colours");
+        pm_message("maxval is not 255 - automatically rescaling colors");
     }
-    Red = (unsigned char *) pm_allocrow(ncolours, sizeof(unsigned char));
-    Green = (unsigned char *) pm_allocrow(ncolours, sizeof(unsigned char));
-    Blue = (unsigned char *) pm_allocrow(ncolours, sizeof(unsigned char));
+    Red = (unsigned char *) pm_allocrow(ncolors, sizeof(unsigned char));
+    Green = (unsigned char *) pm_allocrow(ncolors, sizeof(unsigned char));
+    Blue = (unsigned char *) pm_allocrow(ncolors, sizeof(unsigned char));
 
-    for (i = 0; i < ncolours; ++i) {
+    for (i = 0; i < ncolors; ++i) {
         if ( maxval == 255 ) {
             Red[i] = PPM_GETR(chv[i].color);
             Green[i] = PPM_GETG(chv[i].color);
@@ -383,10 +383,10 @@ int main(argc, argv)
 
     /* And make a hash table for fast lookup. */
 
-    cht = ppm_colorhisttocolorhash(chv, ncolours);
+    cht = ppm_colorhisttocolorhash(chv, ncolors);
     ppm_freecolorhist(chv);
 
-    slideout(cols, rows, ncolours, Red, Green, Blue);
+    slideout(cols, rows, ncolors, Red, Green, Blue);
     pm_freerow((char *) Red);
     pm_freerow((char *) Green);
     pm_freerow((char *) Blue);

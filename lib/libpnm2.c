@@ -106,23 +106,21 @@ pnm_writepnmrow(FILE * const fileP,
     }
 }
 
-#if __STDC__
-void
-pnm_writepnm( FILE* file, xel** xels, int cols, int rows, xelval maxval, int format, int forceplain )
-#else /*__STDC__*/
-void
-pnm_writepnm( file, xels, cols, rows, maxval, format, forceplain )
-    FILE* file;
-    xel** xels;
-    xelval maxval;
-    int cols, rows, format;
-    int forceplain;
-#endif /*__STDC__*/
-    {
-    int row;
 
-    pnm_writepnminit( file, cols, rows, maxval, format, forceplain );
 
-    for ( row = 0; row < rows; ++row )
-    pnm_writepnmrow( file, xels[row], cols, maxval, format, forceplain );
-    }
+void
+pnm_writepnm(FILE * const fileP,
+             xel ** const xels,
+             int    const cols,
+             int    const rows,
+             xelval const maxval,
+             int    const format,
+             int    const forceplain) {
+
+    unsigned int row;
+
+    pnm_writepnminit(fileP, cols, rows, maxval, format, forceplain);
+    
+    for (row = 0; row < rows; ++row)
+        pnm_writepnmrow(fileP, xels[row], cols, maxval, format, forceplain);
+}

@@ -276,7 +276,7 @@ computeOutName(struct cmdlineInfo const cmdline,
 
     if (cmdline.outName)
         workarea = strdup(cmdline.outName);
-    else if (strcmp(cmdline.inputFilespec, "-") == 0)
+    else if (STREQ(cmdline.inputFilespec, "-"))
         workarea = NULL;
     else {
         char * cp;
@@ -301,18 +301,18 @@ computeOutName(struct cmdlineInfo const cmdline,
 static void
 validateTupleType(struct pam * const pamP) {
 
-    if (strcmp(pamP->tuple_type, "RGB_ALPHA") == 0) {
+    if (STREQ(pamP->tuple_type, "RGB_ALPHA")) {
         if (pamP->depth < 4)
             pm_error("Invalid depth for tuple type RGB_ALPHA.  "
                      "Should have at least 4 planes, but has %d.", 
                      pamP->depth);
-    } else if (strcmp(pamP->tuple_type, "RGB") == 0) {
+    } else if (STREQ(pamP->tuple_type, "RGB")) {
         if (pamP->depth < 3)
             pm_error("Invalid depth for tuple type RGB.  "
                      "Should have at least 3 planes, but has %d.", 
                      pamP->depth);
-    } else if (strcmp(pamP->tuple_type, "GRAYSCALE") == 0) {
-    } else if (strcmp(pamP->tuple_type, "BLACKANDWHITE") == 0) {
+    } else if (STREQ(pamP->tuple_type, "GRAYSCALE")) {
+    } else if (STREQ(pamP->tuple_type, "BLACKANDWHITE")) {
     } else 
         pm_error("Invalid type of input.  PAM tuple type is '%s'.  "
                  "This programs understands only RGB_ALPHA, RGB, GRAYSCALE, "
@@ -337,7 +337,7 @@ computeImageType_cht(struct pam *            const pamP,
 
     validateTupleType(pamP);
 
-    withAlpha = (strcmp(pamP->tuple_type, "RGB_ALPHA") == 0);
+    withAlpha = (STREQ(pamP->tuple_type, "RGB_ALPHA"));
 
     if (cmdline.defaultFormat) {
         /* default the image type */

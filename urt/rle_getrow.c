@@ -30,7 +30,12 @@
  * $Id: rle_getrow.c,v 3.0.1.5 1992/03/04 19:33:08 spencer Exp spencer $
  */
 
-#include "stdio.h"
+#include <string.h>
+#include <stdio.h>
+
+#include "pm.h"
+#include "mallocvar.h"
+
 #include "rle.h"
 #include "rle_code.h"
 #include "vaxshort.h"
@@ -67,68 +72,65 @@ static int     debug_f;     /* If non-zero, print debug info. */
  *  Read in the setup info and fill in the_hdr.
  */
 int
-rle_get_setup( the_hdr )
-rle_hdr * the_hdr;
-{
+rle_get_setup(rle_hdr * const the_hdr) {
     struct XtndRsetup setup;
     short magic;
-    register FILE *infile = the_hdr->rle_file;
-    rle_pixel * bg_color;
-    register int i;
+    FILE * infile = the_hdr->rle_file;
+    int i;
     char * comment_buf;
     
     /* Clear old stuff out of the header. */
     rle_hdr_clear( the_hdr );
     if ( the_hdr->is_init != RLE_INIT_MAGIC )
-    rle_names( the_hdr, "Urt", "some file", 0 );
+        rle_names( the_hdr, "Urt", "some file", 0 );
     the_hdr->img_num++;     /* Count images. */
 
     VAXSHORT( magic, infile );
     if ( feof( infile ) )
-    return RLE_EMPTY;
+        return RLE_EMPTY;
     if ( magic != RLE_MAGIC )
-    return RLE_NOT_RLE;
+        return RLE_NOT_RLE;
     fread( &setup, 1, SETUPSIZE, infile );  /* assume VAX packing */
     if ( feof( infile ) )
-    return RLE_EOF;
+        return RLE_EOF;
 
     /* Extract information from setup */
     the_hdr->ncolors = setup.h_ncolors;
     for ( i = 0; i < the_hdr->ncolors; i++ )
-    RLE_SET_BIT( *the_hdr, i );
+        RLE_SET_BIT( *the_hdr, i );
 
     if ( !(setup.h_flags & H_NO_BACKGROUND) && setup.h_ncolors > 0 )
     {
-    the_hdr->bg_color = (int *)malloc(
-        (unsigned)(sizeof(int) * setup.h_ncolors) );
-    bg_color = (rle_pixel *)malloc(
-        (unsigned)(1 + (setup.h_ncolors / 2) * 2) );
-    RLE_CHECK_ALLOC( the_hdr->cmd, the_hdr->bg_color && bg_color,
-             "background color" );
-    fread( (char *)bg_color, 1, 1 + (setup.h_ncolors / 2) * 2, infile );
-    for ( i = 0; i < setup.h_ncolors; i++ )
-        the_hdr->bg_color[i] = bg_color[i];
-    free( bg_color );
+        rle_pixel * bg_color;
+
+        MALLOCARRAY(the_hdr->bg_color, setup.h_ncolors);
+        MALLOCARRAY(bg_color, 1 + (setup.h_ncolors / 2) * 2);
+        RLE_CHECK_ALLOC( the_hdr->cmd, the_hdr->bg_color && bg_color,
+                         "background color" );
+        fread( (char *)bg_color, 1, 1 + (setup.h_ncolors / 2) * 2, infile );
+        for ( i = 0; i < setup.h_ncolors; i++ )
+            the_hdr->bg_color[i] = bg_color[i];
+        free( bg_color );
     }
     else
     {
-    (void)getc( infile );   /* skip filler byte */
-    the_hdr->bg_color = NULL;
+        (void)getc( infile );   /* skip filler byte */
+        the_hdr->bg_color = NULL;
     }
 
     if ( setup.h_flags & H_NO_BACKGROUND )
-    the_hdr->background = 0;
+        the_hdr->background = 0;
     else if ( setup.h_flags & H_CLEARFIRST )
-    the_hdr->background = 2;
+        the_hdr->background = 2;
     else
-    the_hdr->background = 1;
+        the_hdr->background = 1;
     if ( setup.h_flags & H_ALPHA )
     {
-    the_hdr->alpha = 1;
-    RLE_SET_BIT( *the_hdr, RLE_ALPHA );
+        the_hdr->alpha = 1;
+        RLE_SET_BIT( *the_hdr, RLE_ALPHA );
     }
     else
-    the_hdr->alpha = 0;
+        the_hdr->alpha = 0;
 
     the_hdr->xmin = vax_gshort( setup.hc_xpos );
     the_hdr->ymin = vax_gshort( setup.hc_ypos );
@@ -139,78 +141,74 @@ rle_hdr * the_hdr;
     the_hdr->cmaplen = setup.h_cmaplen;
     if ( the_hdr->ncmap > 0 )
     {
-    register int maplen =
-             the_hdr->ncmap * (1 << the_hdr->cmaplen);
-    register int i;
-    register char *maptemp;
+        int const maplen = the_hdr->ncmap * (1 << the_hdr->cmaplen);
+        int i;
+        char *maptemp;
 
-    the_hdr->cmap = (rle_map *)malloc(
-        (unsigned)(sizeof(rle_map) * maplen) );
-    maptemp = (char *)malloc( 2 * maplen );
-    if ( the_hdr->cmap == NULL || maptemp == NULL )
-    {
-        fprintf( stderr,
-"%s: Malloc failed for color map of size %d*%d in rle_get_setup, reading %s\n",
-             the_hdr->cmd,
-             the_hdr->ncmap, (1 << the_hdr->cmaplen),
-             the_hdr->file_name );
-        return RLE_NO_SPACE;
-    }
-    fread( maptemp, 2, maplen, infile );
-    for ( i = 0; i < maplen; i++ )
-        the_hdr->cmap[i] = vax_gshort( &maptemp[i * 2] );
-    free( maptemp );
+        MALLOCARRAY(the_hdr->cmap, maplen);
+        MALLOCARRAY(maptemp, 2 * maplen);
+        if ( the_hdr->cmap == NULL || maptemp == NULL )
+        {
+            pm_error("Malloc failed for color map of size %d*%d "
+                     "in rle_get_setup, reading '%s'",
+                     the_hdr->ncmap, (1 << the_hdr->cmaplen),
+                     the_hdr->file_name );
+            return RLE_NO_SPACE;
+        }
+        fread( maptemp, 2, maplen, infile );
+        for ( i = 0; i < maplen; i++ )
+            the_hdr->cmap[i] = vax_gshort( &maptemp[i * 2] );
+        free( maptemp );
     }
 
     /* Check for comments */
     if ( setup.h_flags & H_COMMENT )
     {
-    short comlen, evenlen;
-    register char * cp;
+        short comlen, evenlen;
+        register char * cp;
 
-    VAXSHORT( comlen, infile ); /* get comment length */
-    evenlen = (comlen + 1) & ~1;    /* make it even */
-    if ( evenlen )
-    {
-        comment_buf = (char *)malloc( (unsigned) evenlen );
+        VAXSHORT( comlen, infile ); /* get comment length */
+        evenlen = (comlen + 1) & ~1;    /* make it even */
+        if ( evenlen )
+        {
+            MALLOCARRAY(comment_buf, evenlen);
     
-        if ( comment_buf == NULL )
-        {
-        fprintf( stderr,
-"%s: Malloc failed for comment buffer of size %d in rle_get_setup, reading %s\n",
-             the_hdr->cmd, comlen, the_hdr->file_name );
-        return RLE_NO_SPACE;
+            if ( comment_buf == NULL )
+            {
+                pm_error("Malloc failed for comment buffer of size %d "
+                         "in rle_get_setup, reading '%s'",
+                         comlen, the_hdr->file_name );
+                return RLE_NO_SPACE;
+            }
+            fread( comment_buf, 1, evenlen, infile );
+            /* Count the comments */
+            for ( i = 0, cp = comment_buf; cp < comment_buf + comlen; cp++ )
+                if ( *cp == 0 )
+                    i++;
+            i++;            /* extra for NULL pointer at end */
+            /* Get space to put pointers to comments */
+            MALLOCARRAY(the_hdr->comments, i);
+            if ( the_hdr->comments == NULL )
+            {
+                pm_error("Malloc failed for %d comment pointers "
+                         "in rle_get_setup, reading '%s'",
+                         i, the_hdr->file_name );
+                return RLE_NO_SPACE;
+            }
+            /* Get pointers to the comments */
+            *the_hdr->comments = comment_buf;
+            for ( i = 1, cp = comment_buf + 1;
+                  cp < comment_buf + comlen;
+                  cp++ )
+                if ( *(cp - 1) == 0 )
+                    the_hdr->comments[i++] = cp;
+            the_hdr->comments[i] = NULL;
         }
-        fread( comment_buf, 1, evenlen, infile );
-        /* Count the comments */
-        for ( i = 0, cp = comment_buf; cp < comment_buf + comlen; cp++ )
-        if ( *cp == 0 )
-            i++;
-        i++;            /* extra for NULL pointer at end */
-        /* Get space to put pointers to comments */
-        the_hdr->comments =
-        (CONST_DECL char **)malloc( (unsigned)(i * sizeof(char *)) );
-        if ( the_hdr->comments == NULL )
-        {
-        fprintf( stderr,
- "%s: Malloc failed for %d comment pointers in rle_get_setup, reading %s\n",
-             the_hdr->cmd, i, the_hdr->file_name );
-        return RLE_NO_SPACE;
-        }
-        /* Get pointers to the comments */
-        *the_hdr->comments = comment_buf;
-        for ( i = 1, cp = comment_buf + 1;
-          cp < comment_buf + comlen;
-          cp++ )
-        if ( *(cp - 1) == 0 )
-            the_hdr->comments[i++] = cp;
-        the_hdr->comments[i] = NULL;
+        else
+            the_hdr->comments = NULL;
     }
     else
         the_hdr->comments = NULL;
-    }
-    else
-    the_hdr->comments = NULL;
 
     /* Initialize state for rle_getrow */
     the_hdr->priv.get.scan_y = the_hdr->ymin;
@@ -220,11 +218,11 @@ rle_hdr * the_hdr;
     debug_f = 0;
 
     if ( !feof( infile ) )
-    return RLE_SUCCESS; /* success! */
+        return RLE_SUCCESS; /* success! */
     else
     {
-    the_hdr->priv.get.is_eof = 1;
-    return RLE_EOF;
+        the_hdr->priv.get.is_eof = 1;
+        return RLE_EOF;
     }
 }
 
@@ -249,8 +247,8 @@ rle_hdr * the_hdr;
 void
 rle_get_setup_ok( the_hdr, prog_name, file_name )
 rle_hdr * the_hdr;
-CONST_DECL char *prog_name;
-CONST_DECL char *file_name;
+const char *prog_name;
+const char *file_name;
 {
     int code;
 

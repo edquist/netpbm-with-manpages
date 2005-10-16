@@ -75,10 +75,12 @@ void
 WaitForOutputFile(int number);
 
 void
-GetRemoteFrame(MpegFrame *frame, int frameNumber);
+GetRemoteFrame(MpegFrame * const frameP,
+               int         const frameNumber);
 
 void
-SendRemoteFrame(int frameNumber, BitBucket *bb);
+SendRemoteFrame(int         const frameNumber,
+                BitBucket * const bbP);
 
 void
 NoteFrameDone(int frameStart, int frameEnd);
@@ -90,17 +92,17 @@ void
 SetRemoteShell(const char * const shell);
 
 void 
-NotifyDecodeServerReady(int id);
+NotifyDecodeServerReady(int const id);
 
 void 
 WaitForDecodedFrame(int id);
 
 void 
-SendDecodedFrame(MpegFrame *frame);
+SendDecodedFrame(MpegFrame * const frameP);
 
 void 
-GetRemoteDecodedRefFrame(MpegFrame *frame,
-                         int frameNumber);
+GetRemoteDecodedRefFrame(MpegFrame * const frameP,
+                         int         const frameNumber);
 
 void 
 SetParallelPerfect(boolean val);

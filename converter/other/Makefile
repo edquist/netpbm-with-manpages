@@ -59,10 +59,10 @@ endif
 
 PORTBINARIES =  bmptopnm fitstopnm \
 		gemtopnm giftopnm hdifftopam infotopam \
-		pamtodjvurle \
+		pamtodjvurle pamtofits \
 		pamtohdiff pamtohtmltbl pamtopfm pamtopnm pamtouil \
 		pbmtopgm pfmtopam \
-	        pgmtopbm pgmtoppm ppmtopgm pnmtoddif pnmtofits \
+	        pgmtopbm pgmtoppm ppmtopgm pnmtoddif \
 		pnmtopclxl \
 		pnmtosgi pnmtosir pamtotga pnmtoxwd pstopnm \
 		sgitopnm sirtopnm xwdtopnm zeisstopnm
@@ -71,14 +71,14 @@ BINARIES = $(PORTBINARIES) pnmtorast rasttopnm
 
 ifneq ($(PNGLIB),NONE)
   ifneq ($(ZLIB),NONE)
-    BINARIES += pnmtopng pngtopnm
+    BINARIES += pnmtopng pngtopnm pamrgbatopng
   endif
 endif
 ifneq ($(JPEGLIB),NONE)
   BINARIES += jpegtopnm pnmtojpeg
 endif
 ifneq ($(TIFF_PREREQ_MISSING),Y)
-  BINARIES += tifftopnm pnmtotiff pnmtotiffcmyk
+  BINARIES += tifftopnm pamtotiff pnmtotiffcmyk
 endif
 ifneq ($(URTLIB),NONE)
   BINARIES +=  rletopnm pnmtorle
@@ -115,7 +115,7 @@ else
   LIBOPTR =
 endif
 
-tifftopnm pnmtotiff pnmtotiffcmyk: %: %.o $(NETPBMLIB) $(LIBOPT)
+tifftopnm pamtotiff pnmtotiffcmyk: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(TIFFLIB) $(TIFFLIB_EXTRALIBS)` \
 	   $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD)
@@ -127,6 +127,11 @@ pngtopnm: %: %.o $(NETPBMLIB) $(LIBOPT)
 
 pnmtopng: %: %.o pngtxt.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o pngtxt.o \
+	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(PNGLIB) $(ZLIB)` \
+	  $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD)
+
+pamrgbatopng: %: %.o $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(PNGLIB) $(ZLIB)` \
 	  $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD)
 
@@ -183,3 +188,9 @@ install.bin.local: $(PKGDIR)/bin
 # In March 2005, we realized that pamtopnm obviates pnmtopnm
 	cd $(PKGDIR)/bin ; \
 	$(SYMLINK) pamtopnm$(EXE) pnmtopnm
+# In October 2005, pamtofits replaced pnmtofits
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) pamtofits$(EXE) pnmtofits
+# In October 2005, pamtotiff replaced pnmtotiff
+	cd $(PKGDIR)/bin ; \
+	$(SYMLINK) pamtotiff$(EXE) pnmtotiff

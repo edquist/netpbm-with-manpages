@@ -1,8 +1,8 @@
 /* mgr.h - the following defs are taken from the MGR header file lib/dump.h
 */
 
-#ifndef _MGR_H_
-#define _MGR_H_
+#ifndef MGR_H_INCLUDED
+#define MGR_H_INCLUDED
 
 struct old_b_header {
    char magic[2];
@@ -22,4 +22,4 @@ struct b_header {
    char _reserved;
    };
 
-#endif /*_MGR_H_*/
+#endif

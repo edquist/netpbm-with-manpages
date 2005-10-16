@@ -24,8 +24,8 @@
 ** in the data stream.
 */
 
-#ifndef _RAST_H_
-#define _RAST_H_
+#ifndef RAST_H_INCLUDED
+#define RAST_H_INCLUDED
 
 #define PIX_ERR		-1
 
@@ -108,4 +108,4 @@ int pr_load_colormap ARGS(( FILE* in, struct rasterfile* hP, colormap_t* colorma
 
 struct pixrect* pr_load_image ARGS(( FILE* in, struct rasterfile* hP, colormap_t* colormap ));
 
-#endif /*_RAST_H_*/
+#endif

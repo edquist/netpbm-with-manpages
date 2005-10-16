@@ -222,6 +222,8 @@ pm_allocarray(int const cols, int const rows, int const size )  {
     return rowIndex;
 }
 
+
+
 void
 pm_freearray(char ** const rowIndex, 
              int     const rows) {

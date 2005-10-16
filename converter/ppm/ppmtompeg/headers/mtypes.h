@@ -101,6 +101,11 @@ typedef int16 FlatBlock[DCTSIZE_SQ];
 typedef	    int32   LumBlock[2*DCTSIZE][2*DCTSIZE];
 typedef	    int32   ChromBlock[DCTSIZE][DCTSIZE];
 
+/* This is a const pointer to a LumBlock, for use by code that is supposed
+   to look at, but not modify it.
+*/
+typedef const int32 * const * LumBlockConstPtr;
+
 /*========*
  * MACROS *
  *========*/

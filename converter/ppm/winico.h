@@ -1,5 +1,5 @@
-#ifndef WINICO_H
-#define WINICO_H
+#ifndef WINICO_H_INCLUDED
+#define WINICO_H_INCLUDED
 
 /* A specification for the Windows icon format is at   (2000.06.08)
 

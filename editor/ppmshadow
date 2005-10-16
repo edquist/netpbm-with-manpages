@@ -206,7 +206,7 @@ if ($translucent) {
         ++$ckern;
     }
 
-    #   Multiply the shadow by the background colour
+    #   Multiply the shadow by the background color
 
     system("pamarith -multiply $blurredblackshadfile $backgroundfile " .
            ">$ourtmp/blurred.ppm");

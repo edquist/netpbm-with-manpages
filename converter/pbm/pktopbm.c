@@ -13,6 +13,8 @@
 
 #include <stdio.h>
 #include <string.h>
+
+#include "nstring.h"
 #include "pbm.h"
 
 #define NAMELENGTH 80
@@ -47,7 +49,7 @@ pktopbm_add_suffix(char *       const name,
     char * const slash = strrchr(name, '/');
     char * const dot   = strrchr(name, '.');
     
-    if ((dot && slash ? dot < slash : !dot) && strcmp(name, "-"))
+    if ((dot && slash ? dot < slash : !dot) && !STREQ(name, "-"))
         strcat(name, suffix);
 }
 
@@ -389,7 +391,7 @@ main(int argc, char *argv[]) {
             dprintf ("bmy: %d\n ", bmy);
             dprintf ("y: %d\n", cheight-rowsleft+(bmy-2*yoffs-1));
             while (rowsleft > 0) {
-                integer count = pkpackednum() ; /* get current colour count */
+                integer count = pkpackednum() ; /* get current color count */
                 while (count > 0) {
                     if (count < hbit) {     /* doesn't extend past row */
                         hbit -= count ;

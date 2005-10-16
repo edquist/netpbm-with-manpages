@@ -24,6 +24,25 @@
 #include "pbm.h"
 #include "libpbm.h"
 
+#include "mallocvar.h"
+
+
+
+xel *
+pnm_allocrow(unsigned int const cols) {
+
+    xel * xelrow;
+
+    MALLOCARRAY(xelrow, cols);
+
+    if (xelrow == 0)
+        pm_error("Unable to allocate space for a %u-column xel row", cols);
+
+    return xelrow;
+}
+
+
+
 void
 pnm_init( argcP, argv )
     int* argcP;
@@ -39,38 +58,65 @@ pnm_nextimage(FILE *file, int * const eofP) {
 
 
 
+static void
+validateComputableSize(unsigned int const cols,
+                       unsigned int const rows) {
+/*----------------------------------------------------------------------------
+   Validate that the dimensions of the image are such that it can be
+   processed in typical ways on this machine without worrying about
+   overflows.  Note that in C, arithmetic is always modulus
+   arithmetic, so if your values are too big, the result is not what
+   you expect.  That failed expectation can be disastrous if you use
+   it to allocate memory.
+
+   A common operation is adding 1 or 2 to the highest row or
+   column number in the image, so we make sure that's possible.
+-----------------------------------------------------------------------------*/
+    if (cols > INT_MAX - 2)
+        pm_error("image width (%u) too large to be processed", cols);
+    if (rows > INT_MAX - 2)
+        pm_error("image height (%u) too large to be processed", rows);
+}
+
+
+
 void
-pnm_readpnminit( file, colsP, rowsP, maxvalP, formatP )
-    FILE* file;
-    int* colsP;
-    int* rowsP;
-    int* formatP;
-    xelval* maxvalP;
-    {
-    gray gmaxval;
+pnm_readpnminit(FILE *   const fileP,
+                int *    const colsP,
+                int *    const rowsP,
+                xelval * const maxvalP,
+                int *    const formatP) {
 
     /* Check magic number. */
-    *formatP = pm_readmagicnumber( file );
-    switch ( PNM_FORMAT_TYPE(*formatP) )
-	{
-	case PPM_TYPE:
-	ppm_readppminitrest( file, colsP, rowsP, (pixval*) maxvalP );
-	break;
+    *formatP = pm_readmagicnumber(fileP);
+    switch (PNM_FORMAT_TYPE(*formatP)) {
+	case PPM_TYPE: {
+        pixval maxval;
+        ppm_readppminitrest(fileP, colsP, rowsP, &maxval);
+        *maxvalP = maxval;
+    }
+    break;
 
-	case PGM_TYPE:
-	pgm_readpgminitrest( file, colsP, rowsP, &gmaxval );
-	*maxvalP = (xelval) gmaxval;
-	break;
+	case PGM_TYPE: {
+        gray maxval;
+
+        pgm_readpgminitrest(fileP, colsP, rowsP, &maxval);
+        *maxvalP = maxval;
+    }
+    break;
 
 	case PBM_TYPE:
-	pbm_readpbminitrest( file, colsP, rowsP );
-	*maxvalP = 1;
+        pbm_readpbminitrest(fileP, colsP, rowsP);
+        *maxvalP = 1;
 	break;
 
 	default:
-	pm_error( "bad magic number - not a ppm, pgm, or pbm file" );
+        pm_error("bad magic number - not a ppm, pgm, or pbm file");
 	}
-    }
+    validateComputableSize(*colsP, *rowsP);
+}
+
+
 
 #if __STDC__
 void

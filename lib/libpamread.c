@@ -244,7 +244,7 @@ pnm_readpamrow(const struct pam * const pamP,
 
 
 
-tuple** 
+tuple ** 
 pnm_readpam(FILE *       const file, 
             struct pam * const pamP, 
             int          const size) {

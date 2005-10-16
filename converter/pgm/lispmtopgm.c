@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "nstring.h"
 #include "pgm.h"
 
 #define LISPM_MAGIC  "This is a BitMap file"
@@ -88,7 +89,7 @@ getinit( file, colsP, rowsP, depthP, padrightP )
     for ( i = 0; i < sizeof(magic)-1; ++i )
         magic[i] = getc( file );
     magic[i]='\0';
-    if (0 != strcmp(LISPM_MAGIC, magic))
+    if (!STREQ(LISPM_MAGIC, magic))
         pm_error( "bad id string in Lispm file" );
     
     if ( pm_readlittleshort( file, colsP ) == -1 )

@@ -996,7 +996,7 @@ writeGifHeader(FILE * const fp,
     Putword( Width, fp );
     Putword( Height, fp );
 
-    /* Indicate that there is a global colour map */
+    /* Indicate that there is a global color map */
     B = 0x80;       /* Yes, there is a color map */
 
     /* OR in the resolution */

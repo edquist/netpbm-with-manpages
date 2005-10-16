@@ -45,9 +45,11 @@
 #include <stdio.h>
 #define NO_DECLARE_MALLOC
 #include <rle.h>
+
 #include "pnm.h"
 #include "shhopt.h"
 #include "mallocvar.h"
+#include "nstring.h"
 
 #define VPRINTF if (cmdline.verbose || cmdline.headerdump) fprintf
 #define GRAYSCALE   001	/* 8 bits, no colormap */
@@ -119,16 +121,16 @@ parse_command_line(int argc, char ** argv,
     if (argc - 1 == 0)
         cmdlineP->input_filename = NULL;  /* he wants stdin */
     else if (argc - 1 == 1) {
-        if (strcmp(argv[1], "-") == 0)
+        if (STREQ(argv[1], "-"))
             cmdlineP->input_filename = NULL;  /* he wants stdin */
         else 
             cmdlineP->input_filename = strdup(argv[1]);
     } else 
         pm_error("Too many arguments.  The only argument accepted "
-                 "is the input file specificaton");
+                 "is the input file specification");
 
     if (cmdlineP->alpha_filename && 
-        strcmp(cmdlineP->alpha_filename, "-") == 0 )
+        STREQ(cmdlineP->alpha_filename, "-"))
         cmdlineP->alpha_stdout = TRUE;
     else 
         cmdlineP->alpha_stdout = FALSE;

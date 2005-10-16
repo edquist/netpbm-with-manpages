@@ -65,6 +65,12 @@ LINKER_CAN_DO_EXPLICIT_LIBRARY=N
 # This is the name of the header file that declares the types
 # uint32_t, etc.  This name is used as #include $(INTTYPES_H)  .
 # Set to null if the types come automatically without including anything.
+
+# We have a report (2005.09.17) that on IRIX 5.3 with the native IDO
+# cc, inttypes.h and sys/types.h conflict (and Netpbm programs include
+# sys/types for other things), so for that environment, say <sys/types.h>
+# here rather than <inttypes.h>.
+
 INTTYPES_H = <inttypes.h>
 # Linux libc5:
 #INTTYPES_H = <types.h>
@@ -469,6 +475,10 @@ VMS =
 # This is where everything goes when you do 'make package', unless you
 # override it by setting 'pkgdir' on the Make command line.
 PKGDIR_DEFAULT = /tmp/netpbm
+
+# Subdirectory of the package directory ($(pkgdir)) in which man pages
+# go.
+PKGMANDIR = man
 
 # File permissions for installed files.
 # Note that on some systems (e.g. Solaris), 'install' can't use the 

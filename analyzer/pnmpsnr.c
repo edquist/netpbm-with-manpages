@@ -108,15 +108,15 @@ reportPsnr(struct pam const pam1, struct pam const pam2,
         if (yPsnr > 1e-9)
             pm_message("Y  color component: %.2f dB", 10 * log10(1/yPsnr));
         else
-            pm_message("Y color component doesn't differ.");
+            pm_message("Y color component does not differ.");
         if (cbPsnr > 1e-9)
             pm_message("Cb color component: %.2f dB", 10 * log10(1/cbPsnr));
         else
-        pm_message("Cb color component  doesn't differ.");
+        pm_message("Cb color component does not differ.");
         if (crPsnr > 1e-9)
             pm_message("Cr color component: %.2f dB", 10 * log10(1/crPsnr));
         else
-            pm_message("Cr color component doesn't differ.");
+            pm_message("Cr color component does not differ.");
     } else {
         if (yPsnr > 1e-9)
             pm_message("PSNR between %s and %s: %.2f dB",

@@ -30,7 +30,7 @@
  * $Id: rle_putrow.c,v 3.0.1.2 1992/01/28 18:29:22 spencer Exp $
  */
  
-#include "stdio.h"
+#include <stdio.h>
 #include "rle_put.h"
 #include "rle.h"
 

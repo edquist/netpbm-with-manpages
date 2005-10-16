@@ -15,7 +15,7 @@
 
 usage()
 {
-    echo "usage: $0 [-ext extension] <newcolours> <ppmfile> ..."
+    echo "usage: $0 [-ext extension] <newcolors> <ppmfile> ..."
     exit 1
 }
 
@@ -80,7 +80,7 @@ y=0
 i=0
 
 while [ $i -lt $nfiles ]; do
-    pnmcut -left 0 -top $y -width ${widths[$i]} -height ${heights[$i]} $all \
+    pamcut -left 0 -top $y -width ${widths[$i]} -height ${heights[$i]} $all \
         > ${files[$i]}$ext
     if [ $? != 0 ]; then
         exit $?

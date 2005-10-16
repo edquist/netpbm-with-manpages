@@ -19,7 +19,7 @@
 #include "pm_gamma.h"
 #include "shhopt.h"
 #include "mallocvar.h"
-
+#include "nstring.h"
 
 enum endian {ENDIAN_BIG, ENDIAN_LITTLE};
 
@@ -70,9 +70,9 @@ parseCommandLine(int argc,
     /* Uses and sets argc, argv, and some of *cmdline_p and others. */
 
     if (endianSpec) {
-        if (strcmp(endianOpt, "big") == 0)
+        if (STREQ(endianOpt, "big"))
             cmdlineP->endian = ENDIAN_BIG;
-        else if (strcmp(endianOpt, "little") == 0)
+        else if (STREQ(endianOpt, "little"))
             cmdlineP->endian = ENDIAN_LITTLE;
         else
             pm_error("Invalid value '%s' for -endian.  "

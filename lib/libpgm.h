@@ -6,10 +6,19 @@
 
 /* Here are some routines internal to the pgm, ppm, and pnm libraries. */
 
-void pgm_readpgminitrest(FILE* file, int* colsP, int* rowsP, gray* maxvalP);
+void
+pgm_readpgminitrest(FILE * const file, 
+                    int *  const colsP, 
+                    int *  const rowsP, 
+                    gray * const maxvalP);
 
-gray pgm_getrawsample(FILE *file, const gray maxval);
+gray
+pgm_getrawsample(FILE * const file,
+                 gray   const maxval);
 
-void pgm_writerawsample(FILE *file, const gray val, const gray maxval);
+void
+pgm_writerawsample(FILE * const fileP,
+                   gray   const val,
+                   gray   const maxval);
 
 #endif /*_LIBPGM_H_*/

@@ -33,7 +33,7 @@
  * Added more tests for garbage.
  *
  * 2000/04/30 John Elliott <jce@seasip.demon.co.uk> Added ability to
- * read 4-plane colour IMG files.  Therefore changed from PBM to PPM.
+ * read 4-plane color IMG files.  Therefore changed from PBM to PPM.
  * Bryan changed it further to use the PNM facilities so it outputs
  * both PBM and PPM in the Netpbm tradition.  Name changed from
  * gemtopbm to gemtopnm.  
@@ -69,7 +69,7 @@ main(argc, argv)
 	const char * const usage = "[-debug] [gem IMG file]";
 	int argn;
 
-/* Support multiple planes by maintaining a separate row of bits for each
+/* Process multiple planes by maintaining a separate row of bits for each
  * plane. In a single-plane image, all we have to do is write out the 
  * first plane; in a multiple-plane image, we combine them just before writing
  * out the row.
@@ -278,7 +278,7 @@ getinit (file, colsP, rowsP, padrightP, patlenP, planesP)
   if (pm_readbigshort (file, &s) == -1) /* Number of planes */
     pm_error ("EOF / read error");
   if (s != 4 && s != 1)
-    pm_error ("This program only supports IMGs with 1 or 4 planes");
+    pm_error ("This program can interpret IMGs with only 1 or 4 planes");
   *planesP = s;
   if (pm_readbigshort (file, &s) == -1) /* Pattern definition length (bytes) */
     pm_error ("EOF / read error");

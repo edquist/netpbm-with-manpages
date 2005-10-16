@@ -220,7 +220,7 @@ main (int argc, char **argv) {
       pm_usage(usage);
 
 
-   /* Initialise pbm file */
+   /* Initialize pbm file */
    pbm_readpbminit (input, &width, &height, &format) ;
 
    if (format != PBM_FORMAT && format != RPBM_FORMAT)
@@ -239,7 +239,7 @@ main (int argc, char **argv) {
  *      "1;1            DECGRA  aspect ratio (1:1)
  */
 
-   /* Initialise sixel file */
+   /* Initialize sixel file */
    printf ("\033[!p\033[11h\033[7 I\033[?52l\033[%s;%ss\033"
            "[%s;%sr\033[%st\033P0;0;1q\"1;1",
       opt_left_margin, opt_right_margin, opt_top_margin, opt_bottom_margin,

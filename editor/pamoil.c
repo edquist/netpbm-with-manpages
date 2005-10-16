@@ -1,7 +1,7 @@
 /* pgmoil.c - read a portable pixmap and turn into an oil painting
 **
 ** Copyright (C) 1990 by Wilson Bent (whb@hoh-2.att.com)
-** Shamelessly butchered into a colour version by Chris Sheppard
+** Shamelessly butchered into a color version by Chris Sheppard
 ** 2001
 **
 ** Permission to use, copy, modify, and distribute this software and its

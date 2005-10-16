@@ -208,7 +208,7 @@ mp_fwd_dct_fast(data2d, dest2d)
 	for (rowctr = DCTSIZE - 1; rowctr >= 0; rowctr--) {
 	    /*
 	     * many tmps have nonoverlapping lifetime -- flashy
-	     * register colourers should be able to do this lot
+	     * register colorers should be able to do this lot
 	     * very well
 	     */
 	    int32 tmp0, tmp1, tmp2, tmp3, tmp4, tmp5, tmp6, tmp7;

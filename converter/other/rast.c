@@ -93,16 +93,17 @@ pr_dump( p, out, colormap, type, copy_flag )
     switch ( type )
     {
     case RT_OLD:
-        pm_error( "old rasterfile type is not supported" );
+        pm_error( "This program does not know the Old rasterfile type" );
 
     case RT_FORMAT_TIFF:
-        pm_error( "tiff rasterfile type is not supported" );
+        pm_error( "This program does not know the TIFF rasterfile type" );
 
     case RT_FORMAT_IFF:
-        pm_error( "iff rasterfile type is not supported" );
+        pm_error( "This program does not know the IFF rasterfile type" );
 
     case RT_EXPERIMENTAL:
-        pm_error( "experimental rasterfile type is not supported" );
+        pm_error( "This program does not know the Experimental "
+                  "rasterfile type" );
 
     case RT_STANDARD:
     case RT_FORMAT_RGB:
@@ -390,16 +391,17 @@ pr_load_image( in, hP, colormap )
     switch ( hP->ras_type )
     {
     case RT_OLD:
-        pm_error( "old rasterfile type is not supported" );
+        pm_error( "This program does not know the Old rasterfile type" );
 
     case RT_FORMAT_TIFF:
-        pm_error( "tiff rasterfile type is not supported" );
+        pm_error( "This program does not know the TIFF rasterfile type" );
 
     case RT_FORMAT_IFF:
-        pm_error( "iff rasterfile type is not supported" );
+        pm_error( "This program does not know the IFF rasterfile type" );
 
     case RT_EXPERIMENTAL:
-        pm_error( "experimental rasterfile type is not supported" );
+        pm_error( "This program does not know the Experimental "
+                  "rasterfile type" );
 
     case RT_STANDARD:
     case RT_FORMAT_RGB:

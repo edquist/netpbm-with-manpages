@@ -118,10 +118,10 @@ sub openSeekableAsStdin($) {
             
             my ($inFh, $inFilename) = tempFile(".pnm");
             if (!defined($inFh)) {
-                die("Unable to create temporary file.  Errno=$ERRNO\n");
+                die("Unable to create temporary file.  Errno=$ERRNO");
             }
             unlink($inFilename) or
-                die("Unable to unlink temporary file.  Errno=$ERRNO\n");
+                die("Unable to unlink temporary file.  Errno=$ERRNO");
 
             while (<STDIN>) {
                 print($inFh $_);
@@ -242,7 +242,7 @@ my $mapfileSpec = makeColormap($cmdlineR->{ncolors},
                                $cmdlineR->{quiet});
 
 seek(STDIN, 0, $SEEK_SET) 
-    or die("seek back to zero on input file failed.\n");
+    or die("seek back to zero on input file failed.");
 
 
 open(STDOUT, ">&OLDOUT");
@@ -254,4 +254,3 @@ remap($mapfileSpec,
 
 unlink($mapfileSpec) or
     die("Unable to unlink map file.  Errno=$ERRNO");
-

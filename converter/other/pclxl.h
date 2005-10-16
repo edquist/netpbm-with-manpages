@@ -1,5 +1,6 @@
 #ifndef PCLXL_H_INCLUDED
 #define PCLXL_H_INCLUDED
+
 /* This file defines elements of Hewlett Packard's PCL-XL printer
    control language (fka PCL-6)
 */
@@ -387,4 +388,3 @@ enum {
 } RLEstates;
 
 #endif
-

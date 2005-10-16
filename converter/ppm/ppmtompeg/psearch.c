@@ -79,10 +79,12 @@ int psearchAlg;
  *
  *===========================================================================*/
 void
-PMotionSearch(LumBlock currentBlock, 
-              MpegFrame * const prev, 
-              int const by, int const bx, 
-              int * const motionYP, int * const motionXP) {
+PMotionSearch(LumBlockConstPtr const currentBlock, 
+              MpegFrame *      const prev, 
+              int              const by,
+              int              const bx, 
+              int *            const motionYP,
+              int *            const motionXP) {
 
     /* CALL SEARCH PROCEDURE */
 
@@ -271,10 +273,14 @@ MotionSearchPreComputation(frame)
  *
  *===========================================================================*/
 int
-PSubSampleSearch(LumBlock currentBlock, MpegFrame *prev, 
-                 int by, int bx, int * motionYP, int * motionXP, 
-                 int searchRange)
-{
+PSubSampleSearch(LumBlockConstPtr const currentBlock,
+                 MpegFrame *      const prev, 
+                 int              const by,
+                 int              const bx,
+                 int *            const motionYP,
+                 int *            const motionXP, 
+                 int              const searchRange) {
+
     register int mx, my;
     int diff, bestBestDiff;
     int     stepSize;
@@ -416,14 +422,18 @@ PSubSampleSearch(LumBlock currentBlock, MpegFrame *prev,
 
 
 static void
-findBestSpaced(int const minBoundY, int const minBoundX, 
-               int const maxBoundY, int const maxBoundX,
-               int const spacing,
-               LumBlock currentBlock, 
-               MpegFrame * const prev,
-               int const by, int const bx,
-               int * const bestDiffP, 
-               int * const centerYP, int * const centerXP) {
+findBestSpaced(int              const minBoundY,
+               int              const minBoundX, 
+               int              const maxBoundY,
+               int              const maxBoundX,
+               int              const spacing,
+               LumBlockConstPtr const currentBlock, 
+               MpegFrame *      const prev,
+               int              const by,
+               int              const bx,
+               int *            const bestDiffP, 
+               int *            const centerYP,
+               int *            const centerXP) {
 /*----------------------------------------------------------------------------
    Examine every 'spacing'th half-pixel within the rectangle 
    ('minBoundX', 'minBoundY', 'maxBoundX', 'maxBoundY'), 
@@ -473,11 +483,13 @@ findBestSpaced(int const minBoundY, int const minBoundX,
  *
  *===========================================================================*/
 int
-PLogarithmicSearch(LumBlock currentBlock, 
-                   MpegFrame * const prev, 
-                   int const by, int const bx, 
-                   int * const motionYP, int * const motionXP, 
-                   int const searchRange) {
+PLogarithmicSearch(LumBlockConstPtr const currentBlock, 
+                   MpegFrame *      const prev, 
+                   int              const by,
+                   int              const bx, 
+                   int *            const motionYP,
+                   int *            const motionXP, 
+                   int              const searchRange) {
 
     int const stepSize = (pixelFullSearch ? 2 : 1);
 
@@ -566,10 +578,15 @@ PLogarithmicSearch(LumBlock currentBlock,
  *
  *===========================================================================*/
 int
-PLocalSearch(LumBlock currentBlock, MpegFrame * prev, 
-             int by, int bx, int * motionYP, int * motionXP, 
-             int bestSoFar, int searchRange)
-{
+PLocalSearch(LumBlockConstPtr const currentBlock,
+             MpegFrame *      const prev, 
+             int              const by,
+             int              const bx,
+             int *            const motionYP,
+             int *            const motionXP, 
+             int              const bestSoFar,
+             int              const searchRange) {
+
     register int mx, my;
     int     diff, bestDiff;
     int     stepSize;
@@ -675,10 +692,14 @@ PLocalSearch(LumBlock currentBlock, MpegFrame * prev,
  *
  *===========================================================================*/
 int
-PTwoLevelSearch(LumBlock currentBlock, MpegFrame * prev, 
-                int by, int bx, 
-                int * motionYP, int * motionXP, 
-                int bestSoFar, int searchRange)
+PTwoLevelSearch(LumBlockConstPtr const currentBlock,
+                MpegFrame *      const prev, 
+                int              const by,
+                int              const bx, 
+                int *            const motionYP,
+                int *            const motionXP, 
+                int              const bestSoFar,
+                int              const searchRange)
 {
     register int mx, my;
     register int   loopInc;

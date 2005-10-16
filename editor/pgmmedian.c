@@ -27,10 +27,24 @@
 
 
 #include "pgm.h"
+#include "shhopt.h"
+#include "mallocvar.h"
+#include "nstring.h"
 
+enum medianMethod {MEDIAN_UNSPECIFIED, SELECT_MEDIAN, HISTOGRAM_SORT_MEDIAN};
 #define MAX_MEDIAN_TYPES      2
-#define SELECT_MEDIAN         0
-#define HISTOGRAM_SORT_MEDIAN 1
+
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    const char *inputFilespec;  /* Filespecs of input files */
+    unsigned int width;
+    unsigned int height;
+    unsigned int cutoff;
+    enum medianMethod type;
+};
+
 
 /* Global variables common to each median sort routine. */
 static int const forceplain = 0;
@@ -41,6 +55,71 @@ static gray *grayrow;
 static gray **rowptr;
 static int ccolso2, crowso2;
 static int row;
+
+
+
+static void
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo * const cmdlineP) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def;
+        /* Instructions to optParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
+
+    unsigned int option_def_index;
+    unsigned int widthSpec, heightSpec, cutoffSpec, typeSpec;
+    const char * type;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0, "width",     OPT_UINT, &cmdlineP->width,
+            &widthSpec, 0);
+    OPTENT3(0, "height",    OPT_UINT, &cmdlineP->height,
+            &heightSpec, 0);
+    OPTENT3(0, "cutoff",    OPT_UINT, &cmdlineP->cutoff,
+            &cutoffSpec, 0);
+    OPTENT3(0, "type",    OPT_STRING, &type,
+            &typeSpec, 0);
+
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We may have parms that are negative numbers */
+
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+    if (!widthSpec)
+        cmdlineP->width = 3;
+    if (!heightSpec)
+        cmdlineP->height = 3;
+    if (!cutoffSpec)
+        cmdlineP->cutoff = 250;
+
+    if (typeSpec) {
+        if (STREQ(type, "histogram_sort"))
+            cmdlineP->type = HISTOGRAM_SORT_MEDIAN;
+        else if (STREQ(type, "select"))
+            cmdlineP->type = SELECT_MEDIAN;
+        else
+            pm_error("Invalid value '%s' for -type.  Valid values are "
+                     "'histogram_sort' and 'select'", type);
+    } else
+        cmdlineP->type = MEDIAN_UNSPECIFIED;
+
+    if (argc-1 < 1)
+        cmdlineP->inputFilespec = "-";
+    else {
+        cmdlineP->inputFilespec = argv[1];
+        if (argc-1 > 1)
+            pm_error ("Too many arguments.");
+    }
+}
 
 
 
@@ -308,181 +387,75 @@ int
 main(int    argc,
      char * argv[]) {
 
-    FILE *ifp;
-    int argn;
-    int ccols, crows;
-    int median_type;
-    int i;
-    int median_cutoff;  
+    struct cmdlineInfo cmdline;
+    FILE * ifP;
     int cols, rows;
     int median;
-    const char * const usage =
-        "[-size width height] [-type median_type] [-cutoff value] [pgmfile]";
-
-    int median_type_selected;
-    const char * const median_name[] = {
-        "select",
-        "histogram_sort",
-    };
-
-    int const median_id[] = {
-        SELECT_MEDIAN,
-        HISTOGRAM_SORT_MEDIAN
-    };
-
-    int const median_compare[] = {
-        1,
-        2
-    };
+    enum medianMethod medianMethod;
 
     pgm_init(&argc, argv);
 
-    ccols = 3;
-    crows = 3;
+    parseCommandLine(argc, argv, &cmdline);
+    
+    ifP = pm_openr(cmdline.inputFilespec);
 
-    /* Cutoff to choose between select and histogram median. */
-    median_cutoff = 250;
-    median_type = SELECT_MEDIAN;
-    median_type_selected = 0;
+    ccolso2 = cmdline.width / 2;
+    crowso2 = cmdline.height / 2;
 
-    argn = 1;
-    while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
-    {
-        if ( pm_keymatch( argv[argn], "-cutoff", 2 ) )
-        {
-            ++argn;
-            if ( argn >= argc )
-            {
-                pm_message("incorrect number of arguments for -cutoff option");
-                pm_usage( usage );
-            }
-            else if ( argv[argn][0] == '-' )
-            {
-                pm_message( "invalid argument to -cutoff option: %s",
-                            argv[argn] );
-                pm_usage( usage );
-            }
-            if ( (median_cutoff = atoi(argv[argn])) == 0 )
-                pm_error( "invalid cutoff specification: %s", argv[argn] );
-        }
-        else if ( pm_keymatch( argv[argn], "-size", 2 ) )
-        {
-            ++argn;
-            if ( argn+1 >= argc )
-            {
-                pm_message( "incorrect number of arguments for -size option" );
-                pm_usage( usage );
-            }
-            else if ( argv[argn][0] == '-' || argv[argn+1][0] == '-' )
-            {
-                pm_message( "invalid arguments to -size option: %s %s",
-                            argv[argn], argv[argn+1] );
-                pm_usage( usage );
-            }
-            if ( (ccols = atoi(argv[argn])) == 0 )
-                pm_error( "invalid width size specification: %s", argv[argn] );
-            ++argn;
-            if ( (crows = atoi(argv[argn])) == 0 )
-                pm_error( "invalid height size specification: %s",argv[argn] );
-            if ( ccols % 2 != 1 || crows % 2 != 1 )
-                pm_error( "the convolution matrix must have "
-                          "an odd number of rows and columns" );
-        }
-        else if ( pm_keymatch( argv[argn], "-type", 2 ) )
-        {
-            ++argn;
-            if ( argn >= argc )
-            {
-                pm_message( "incorrect number of arguments for -type option" );
-                pm_usage( usage );
-            }
-            else if ( argv[argn][0] == '-' )
-            {
-                pm_message( "invalid argument to -type option: %s",
-                            argv[argn] );
-                pm_usage( usage );
-            }
-            i = 0;
-            while ( ( i < MAX_MEDIAN_TYPES ) && 
-                    !pm_keymatch( argv[argn],
-                                  median_name[i], median_compare[i] ) )
-                ++i;
-            if ( i == MAX_MEDIAN_TYPES )
-            {
-                pm_message( "invalid argument to -type option: %s",
-                            argv[argn] );
-                pm_usage( usage );
-            }
-            median_type = median_id[i];
-            median_type_selected = 1;
-        }
-        else
-            pm_usage( usage );
-        ++argn;
-    }
-
-    if ( argn < argc )
-    {
-        ifp = pm_openr( argv[argn] );
-        ++argn;
-    }
-    else
-        ifp = stdin;
-
-    if ( argn != argc )
-        pm_usage( usage );
-
-    ccolso2 = ccols / 2;
-    crowso2 = crows / 2;
-
-    pgm_readpgminit(ifp, &cols, &rows, &maxval, &format);
+    pgm_readpgminit(ifP, &cols, &rows, &maxval, &format);
     pgm_writepgminit(stdout, cols, rows, maxval, forceplain);
 
     /* Allocate space for number of rows in mask size. */
-    grays = pgm_allocarray(cols, crows);
+    grays = pgm_allocarray(cols, cmdline.height);
     grayrow = pgm_allocrow(cols);
 
     /* Allocate pointers to mask row buffer. */
-    rowptr = pgm_allocarray(1, crows);
+    rowptr = pgm_allocarray(1, cmdline.height);
 
     /* Read in and write out initial rows that won't get changed. */
-    for (row = 0; row < crows - 1; ++row) {
-        pgm_readpgmrow(ifp, grays[row], cols, maxval, format);
+    for (row = 0; row < cmdline.height - 1; ++row) {
+        pgm_readpgmrow(ifP, grays[row], cols, maxval, format);
         /* Write out the unchanged row. */
         if (row < crowso2)
             pgm_writepgmrow(stdout, grays[row], cols, maxval, forceplain);
     }
 
-    median = (crows * ccols) / 2;
+    median = (cmdline.height * cmdline.width) / 2;
 
     /* Choose which sort to run. */
-    if (!median_type_selected) {
-        if ((maxval / ((ccols * crows) - 1)) < median_cutoff)
-            median_type = HISTOGRAM_SORT_MEDIAN;
+    if (cmdline.type == MEDIAN_UNSPECIFIED) {
+        if ((maxval / ((cmdline.width * cmdline.height) - 1)) < cmdline.cutoff)
+            medianMethod = HISTOGRAM_SORT_MEDIAN;
         else
-            median_type = SELECT_MEDIAN;
-    }
+            medianMethod = SELECT_MEDIAN;
+    } else
+        medianMethod = cmdline.type;
 
-    switch (median_type) {
+    switch (medianMethod) {
     case SELECT_MEDIAN:
-        select_median(ifp, ccols, crows, cols, rows, median);
+        select_median(ifP, cmdline.width, cmdline.height, cols, rows, median);
         break;
-
+        
     case HISTOGRAM_SORT_MEDIAN:
-        histogram_sort_median(ifp, ccols, crows, cols, rows, median);
+        histogram_sort_median(ifP, cmdline.width, cmdline.height,
+                              cols, rows, median);
         break;
-
-    default:
-        pm_error("no median type");
-        break;
+    case MEDIAN_UNSPECIFIED:
+        pm_error("INTERNAL ERROR: median unspecified");
     }
     
-    pm_close(ifp);
+    pm_close(ifP);
     pm_close(stdout);
 
-    pgm_freearray(grays, crows);
+    pgm_freearray(grays, cmdline.height);
     pgm_freerow(grayrow);
-    pgm_freearray(rowptr, crows);
+    pgm_freearray(rowptr, cmdline.height);
 
     return 0;
 }
+
+
+
+
+
+

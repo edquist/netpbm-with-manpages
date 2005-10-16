@@ -405,7 +405,8 @@ ppm_freecolorhist(colorhist_vector const chv) {
 
 
 void
-ppm_freecolorhash( colorhash_table cht ) {
+ppm_freecolorhash(colorhash_table const cht) {
+
     int i;
     colorhist_list chl, chlnext;
 

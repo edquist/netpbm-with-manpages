@@ -11,6 +11,8 @@
 */
 
 #include <string.h>
+
+#include "nstring.h"
 #include "pbm.h"
 
 #define TRUE 1
@@ -112,9 +114,9 @@ ReadBitmapFile( stream, widthP, heightP, dataP )
           t = name_and_type;
         else
           ++t;
-        if ( ! strcmp( "width", t ) )
+        if ( STREQ( "width", t ) )
           *widthP = v;
-        else if ( ! strcmp( "height", t ) )
+        else if ( STREQ( "height", t ) )
           *heightP = v;
         continue;
       }

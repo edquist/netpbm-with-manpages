@@ -11,7 +11,7 @@
 **
 ** Changes:
 ** 
-** 03/2003 - Added 24+32 bpp support.
+** 03/2003 - Added 24+32 bpp capability.
 */
 
 #define _BSD_SOURCE 1      /* Make sure strdup() is in string.h */
@@ -572,7 +572,7 @@ trimOutputName(const char inputName[])
      * oh, for =~ ... :)
      */
     char * outFile = strdup(inputName);
-    if (!strcmp (outFile + (strlen (outFile) - 4), ".ppm")) {
+    if (STREQ(outFile + (strlen (outFile) - 4), ".ppm")) {
         *(outFile + (strlen (outFile) - 4)) = 0;
     }
     return outFile;
@@ -828,7 +828,7 @@ main(int argc, char *argv[]) {
         pm_message("-bestqual doesn't make sense with -allicons.  "
                    "Ignoring -bestqual.");
    
-    if (strcmp(cmdline.outputFilespec, "-") == 0)
+    if (STREQ(cmdline.outputFilespec, "-"))
         outputFileBase = NULL;
     else
         outputFileBase = trimOutputName(cmdline.outputFilespec);

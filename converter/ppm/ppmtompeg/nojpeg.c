@@ -83,14 +83,13 @@
  * sizes and qualities.                                                  *
  ************************************************************************/
 void
-JMovie2JPEG(infilename,obase,start,end)
-    char *infilename;       /* input filename string */
-    char *obase;            /* output filename base string=>obase##.jpg */ 
-    int start;              /* first frame to be extracted */
-    int end;                /* last frame to be extracted */
-{
-    fprintf(stderr, "ERROR:  This has not been compiled with JPEG support\n");
-    exit(1);
+JMovie2JPEG(const char * const infilename,
+            const char * const obase,
+            int          const start,
+            int          const end) {
+
+    pm_error("This program has not been built with the "
+             "ability to handle JPEG input files");
 }
 
 
@@ -126,10 +125,9 @@ JMovie2JPEG(infilename,obase,start,end)
  *
  */
 void
-ReadJPEG(mf, fp)
-    MpegFrame *mf;
-    FILE *fp;
-{
-    fprintf(stderr, "ERROR:  This has not been compiled with JPEG support\n");
-    exit(1);
+ReadJPEG(MpegFrame * const mf,
+         FILE *      const fp) {
+
+    pm_error("This program has not been built with the "
+             "ability to handle JPEG input files");
 }

@@ -188,7 +188,7 @@ usage(char *s) {
            "Usage: %s [ -a ] [ -d ] [ -i ] [ -- ] [ infile ]\n\n"
            "-a: Output an ASCII pbm file\n"
            "-d: Double height (to compensate for the PCW aspect ratio)\n"
-           "-i: Invert colours\n"
+           "-i: Invert colors\n"
            "--: No more options (use if filename begins with a dash)\n",
            s);
 

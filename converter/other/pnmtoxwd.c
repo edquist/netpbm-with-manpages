@@ -14,6 +14,7 @@
 #include "pnm.h"
 #include "shhopt.h"
 #include "mallocvar.h"
+#include "nstring.h"
 #include "x11wd.h"
 
 
@@ -470,7 +471,7 @@ main(int argc, char * argv[]) {
         }
     }
 
-    if (strcmp(cmdline.inputFilespec, "-"))
+    if (STREQ(cmdline.inputFilespec, "-"))
         dumpname = "stdin";
     else {
         if (strlen(cmdline.inputFilespec) > XWDVAL_MAX - sizeof(h11) - 1)

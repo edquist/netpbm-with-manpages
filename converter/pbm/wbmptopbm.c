@@ -63,7 +63,7 @@ readwbmp(FILE *f, int *cols, int *rows) {
   bit **image;
   /* Type */
   c = readint(f);
-  if(c != 0) pm_error("Unsupported WBMP type");
+  if(c != 0) pm_error("Unrecognized WBMP type");
   /* Headers */
   c = readc(f); /* FixHeaderField */
   while(c & 0x80) { /* ExtHeaderFields */

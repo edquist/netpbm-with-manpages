@@ -18,7 +18,7 @@ endif
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamarith pamchannel pamendian pamlookup \
+PORTBINARIES = pamarith pambayer pamchannel pamendian pamlookup \
 	pamstack pamsummcol pnmdepth pnmsplit \
 	ppmdcfont ppmddumpfont ppmdmkfont 
 
@@ -53,7 +53,7 @@ include $(SRCDIR)/Makefile.common
 
 ppmsvgalib: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $< \
-	  `$(LIBOPT) $(NETPBMLIB)` $(LINUXSVGALIB) $(MATHLIB) $(LDLIBS) \
+	  `$(LIBOPT) $(NETPBMLIB) $(LINUXSVGALIB)` $(MATHLIB) $(LDLIBS) \
 	  $(LADD) 
 
 install.bin: install.bin.local

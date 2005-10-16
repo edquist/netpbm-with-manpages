@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/types.h>
+
+#include "nstring.h"
 #include "pbm.h"
 #include "mallocvar.h"
 
@@ -271,8 +273,8 @@ ReadATKRaster(FILE * const file,
 
     /* read the keyword */
     fscanf(file, " %5s", keyword);
-    if (strcmp(keyword, "bits") != 0)
-      pm_error ("keyword is not bits!");
+    if (!STREQ(keyword, "bits"))
+      pm_error ("keyword is not 'bits'!");
 
     fscanf(file, " %d %d %d ", &objectid, &width, &height);
 

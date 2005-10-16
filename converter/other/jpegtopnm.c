@@ -231,16 +231,16 @@ parse_command_line(const int argc, char ** argv,
         cmdlineP->input_filespec = strdup(argv_parse[1]);
     else 
         pm_error("Too many arguments.  The only argument accepted "
-                 "is the input file specificaton");
+                 "is the input file specification");
 
     if (!dctvalSpec)
         cmdlineP->dct_method = JDCT_DEFAULT;
     else {
-        if (strcmp(dctval, "int") == 0)
+        if (STREQ(dctval, "int"))
             cmdlineP->dct_method = JDCT_ISLOW;
-        else if (strcmp(dctval, "fast") == 0)
+        else if (STREQ(dctval, "fast"))
             cmdlineP->dct_method = JDCT_IFAST;
-        else if (strcmp(dctval, "float") == 0)
+        else if (STREQ(dctval, "float"))
             cmdlineP->dct_method = JDCT_FLOAT;
         else pm_error("Invalid value for the --dct option: '%s'.", dctval);
     }
@@ -926,7 +926,7 @@ main(int argc, char **argv) {
 
     parse_command_line(argc, argv, &cmdline);
 
-    if (cmdline.exif_filespec && strcmp(cmdline.exif_filespec, "-") == 0)
+    if (cmdline.exif_filespec && STREQ(cmdline.exif_filespec, "-"))
         /* He's got exif going to stdout, so there can be no image output */
         ofP = NULL;
     else

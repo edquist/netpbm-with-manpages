@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <limits.h>
 
+#include "nstring.h"
 #include "pbm.h"
 
 
@@ -174,7 +175,7 @@ main(int argc, char *argv[]) {
 
     expandAll = FALSE;  /* initial assumption */
 
-    if (argc-1 >= 1 && strcmp(argv[1], "-a") == 0) {
+    if (argc-1 >= 1 && STREQ(argv[1], "-a")) {
         expandAll = TRUE;
         argc--,argv++;
     }

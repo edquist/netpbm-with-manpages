@@ -1,4 +1,4 @@
-/* ppmwheel.c - create a colour circle of a specified size
+/* ppmwheel.c - create a color circle of a specified size
 **
 ** This was adapted by Bryan Henderson in January 2003 from ppmcirc.c by
 ** Peter Kirchgessner:

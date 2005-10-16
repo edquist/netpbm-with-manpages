@@ -14,7 +14,7 @@
  * compression.  Added a few comments to the source.
  * 
  * Revision 1.3  89/11/24  13:43:43  13:43:43  root (Bo Thide)
- * Added support for > 63 repeated bytes and > 62 repeated lines in
+ * Added capability for > 63 repeated bytes and > 62 repeated lines in
  * the 2D compression scheme.
  * 
  * Revision 1.2  89/11/15  01:04:47  01:04:47  root (Bo Thide)

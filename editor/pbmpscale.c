@@ -28,7 +28,7 @@ int yd_pscale[] = {  0, -1, -1, -1, 0, 1, 1,  1 } ;
 
 typedef unsigned short sixteenbits ;
 
-/* list of corner patterns; bit 7 is current colour, bits 0-6 are squares
+/* list of corner patterns; bit 7 is current color, bits 0-6 are squares
  * around (excluding square behind), going clockwise.
  * The high byte of the patterns is a mask, which determines which bits are
  * not ignored.
