@@ -27,6 +27,8 @@
 */
 
 #include <math.h>
+
+#include "pm_c_util.h"
 #include "ppm.h"
 #include "ppmdraw.h"
 #include "nstring.h"

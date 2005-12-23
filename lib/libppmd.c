@@ -15,8 +15,9 @@
 ** Copyright (C) 1994 by John Walker, kelvin@fourmilab.ch
 */
 
-#include "ppm.h"
+#include "pm_c_util.h"
 #include "mallocvar.h"
+#include "ppm.h"
 #include "ppmdfont.h"
 #include "ppmdraw.h"
 

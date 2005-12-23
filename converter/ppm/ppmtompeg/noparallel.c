@@ -1,7 +1,7 @@
 /*===========================================================================*
- * noparallel.c
+ *  noparallel.c
  *
- *  would be procedures to make encoder to run in parallel -- except
+ *  Would be procedures to make encoder to run in parallel -- except
  *  this machine doesn't have sockets, so we can only run sequentially
  *  so this file has dummy procedures which lets it compile
  *
@@ -78,68 +78,70 @@ IoServer(struct inputSource * const inputSourceP,
 }
 
 
+
 void
-SetIOConvert(separate)
-    boolean separate;
-{
+SetIOConvert(boolean const separate) {
+    /* do nothing -- this may be called during non-parallel execution */
+}
+
+
+
+void
+SetParallelPerfect(boolean const val) {
     /* do nothing -- this may be called during non-parallel execution */
 }
 
 
 void
-SetParallelPerfect(boolean val)
-{
+SetRemoteShell(const char * const shell) {
     /* do nothing -- this may be called during non-parallel execution */
 }
 
 
-void
-SetRemoteShell(const char * const shell)
-{
-    /* do nothing -- this may be called during non-parallel execution */
-}
-
 
 void
-NoteFrameDone(frameStart, frameEnd)
-    int frameStart;
-    int frameEnd;
-{
-    fprintf(stdout, "ERROR:  (NoteFrameDone) This machine can NOT run parallel version\n");
+NoteFrameDone(int const frameStart,
+              int const frameEnd) {
+    fprintf(stdout, 
+            "ERROR:  (NoteFrameDone) "
+            "This machine can NOT run parallel version\n");
     exit(1);
 }
+
+
 
 /* SendRemoteFrame
  */
 void
-SendRemoteFrame(frameNumber, bb)
-    int frameNumber;
-    BitBucket *bb;
-{
-    fprintf(stdout, "ERROR:  (SendRemoteFrame) This machine can NOT run parallel version\n");
+SendRemoteFrame(int         const frameNumber,
+                BitBucket * const bb) {
+    fprintf(stdout, "ERROR:  (SendRemoteFrame) "
+            "This machine can NOT run parallel version\n");
     exit(1);
 }
+
 
 
 /* GetRemoteFrame
  */
 void
-GetRemoteFrame(frame, frameNumber)
-    MpegFrame *frame;
-    int frameNumber;
-{
-    fprintf(stdout, "ERROR:  (GetRemoteFrame) This machine can NOT run parallel version\n");
+GetRemoteFrame(MpegFrame * const frame,
+               int         const frameNumber) {
+
+    fprintf(stdout, "ERROR:  (GetRemoteFrame) "
+            "This machine can NOT run parallel version\n");
     exit(1);
 }
+
 
 
 void
-WaitForOutputFile(number)
-    int number;
-{
-    fprintf(stdout, "ERROR:  (WaitForOutputFile) This machine can NOT run parallel version\n");
+WaitForOutputFile(int const number) {
+    fprintf(stdout, "ERROR:  (WaitForOutputFile) "
+            "This machine can NOT run parallel version\n");
     exit(1);
 }
+
 
 
 /*=======================*
@@ -156,6 +158,8 @@ MasterServer(struct inputSource * const inputSourceP,
              "it does not have socket capability.");
 }
 
+
+
 void
 CombineServer(int          const numFrames, 
               const char * const masterHostName, 
@@ -163,8 +167,9 @@ CombineServer(int          const numFrames,
 
     pm_error("This version of Ppmtompeg cannot run combine server because "
              "it does not have socket capability.");
-
 }
+
+
 
 void
 DecodeServer(int          const numInputFiles, 
@@ -174,11 +179,10 @@ DecodeServer(int          const numInputFiles,
 
     pm_error("This version of Ppmtompeg cannot run a decode server because "
              "it does not have socket capability.");
-
 }
 
-/* NotifyMasterDone
- */
+
+
 void
 NotifyMasterDone(const char * const hostName, 
                  int          const portNum, 
@@ -186,44 +190,40 @@ NotifyMasterDone(const char * const hostName,
                  unsigned int const seconds,
                  boolean *    const moreWorkToDoP,
                  int *        const frameStartP,
-                 int *        const frameEndP)
-{
-    pm_error("This version of Ppmtompeg cannot run parallel mode because "
-             "it does not have socket capability.");
-
-}
-
-
-void
-NotifyDecodeServerReady(id)
-    int id;
-{
+                 int *        const frameEndP) {
     pm_error("This version of Ppmtompeg cannot run parallel mode because "
              "it does not have socket capability.");
 }
 
 
+
 void
-WaitForDecodedFrame(id)
-    int id;
-{
+NotifyDecodeServerReady(int const id) {
     pm_error("This version of Ppmtompeg cannot run parallel mode because "
              "it does not have socket capability.");
 }
 
+
+
 void
-SendDecodedFrame(frame)
-    MpegFrame *frame;
-{
+WaitForDecodedFrame(int const id) {
     pm_error("This version of Ppmtompeg cannot run parallel mode because "
              "it does not have socket capability.");
 }
 
+
+
 void
-GetRemoteDecodedRefFrame(frame, frameNumber)
-    MpegFrame *frame;
-    int frameNumber;
-{
+SendDecodedFrame(MpegFrame * const frame) {
+    pm_error("This version of Ppmtompeg cannot run parallel mode because "
+             "it does not have socket capability.");
+}
+
+
+
+void
+GetRemoteDecodedRefFrame(MpegFrame * const frame,
+                         int         const frameNumber) {
     pm_error("This version of Ppmtompeg cannot run parallel mode because "
              "it does not have socket capability.");
 }

@@ -30,27 +30,6 @@
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
 
-/*  
- *  $Header: /n/charlie-brown/project/mm/mpeg/mpeg_dist/mpeg_encode/RCS/nojpeg.c,v 1.2 1995/01/19 23:08:55 eyhung Exp $
- *  $Log: nojpeg.c,v $
- * Revision 1.2  1995/01/19  23:08:55  eyhung
- * Changed copyrights
- *
- * Revision 1.1  1994/03/15  00:27:11  keving
- * nothing
- *
- * Revision 1.2  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.1  1993/07/22  22:23:43  keving
- * nothing
- *
- */
-
-/*==============*
- * HEADER FILES *
- *==============*/
-
 #include "all.h"
 #include "mtypes.h"
 #include "frames.h"
@@ -62,26 +41,6 @@
 #include "jpeg.h"
 
 
-
-/*=======================================================================*
- *                                                                       *
- * JMovie2JPEG                                                           *
- *                                                                       *
- *      Splits up a Parallax J_Movie into a set of JFIF image files      *
- *                                                                       *
- * RETURNS:     nothing                                                  *
- *                                                                       *
- * SIDE EFFECTS:    none                                                 *
- *                                                                       *
- *   Contributed By James Boucher(jboucher@flash.bu.edu)                 *
- *               Boston University Multimedia Communications Lab         *
- * This code was adapted from the Berkeley Playone.c and Brian Smith's   *
- * JGetFrame code after being modified on 10-7-93 by Dinesh Venkatesh    *
- * of BU.                                                                *
- *       This code converts a version 2 Parallax J_Movie into a          *
- * set of JFIF compatible JPEG images. It works for all image            *
- * sizes and qualities.                                                  *
- ************************************************************************/
 void
 JMovie2JPEG(const char * const infilename,
             const char * const obase,
@@ -93,37 +52,6 @@ JMovie2JPEG(const char * const infilename,
 }
 
 
-
-
-/*===========================================================================*
- *
- * ReadJPEG  contributed by James Arthur Boucher of Boston University's
- *                                Multimedia Communications Lab
- *
- *      read a JPEG file and copy data into frame original data arrays
- *
- * RETURNS:     mf modified
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-/*************************JPEG LIBRARY INTERFACE*********************/
-/*
- * THE BIG PICTURE:
- *
- * The rough outline this JPEG decompression operation is:
- *
- *      allocate and initialize JPEG decompression object
- *      specify data source (eg, a file)
- *      jpeg_read_header();     // obtain image dimensions and other parameters
- *      set parameters for decompression
- *      jpeg_start_decompress();
- *      while (scan lines remain to be read)
- *              jpeg_read_scanlines(...);
- *      jpeg_finish_decompress();
- *      release JPEG decompression object
- *
- */
 void
 ReadJPEG(MpegFrame * const mf,
          FILE *      const fp) {

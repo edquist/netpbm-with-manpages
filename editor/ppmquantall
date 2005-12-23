@@ -12,6 +12,13 @@
 # pnmquant; this script solves it for multiple pixmaps.  All it does is
 # concatenate them together into one big pixmap, run pnmquant on that, and
 # then split it up into little pixmaps again.
+#
+# IMPLEMENTATION NOTE:  Now that Pnmcolormap can compute a single colormap
+# for a whole stream of images, this program could be implemented more
+# simply.  Today, it concatenates a bunch of images into one image, uses
+# Pnmquant to quantize that, then splits the result back into multiple
+# images.  It could instead just run Pnmcolormap over all the images,
+# then run Pnmremap on each input image using the one colormap for all.
 
 usage()
 {

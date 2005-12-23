@@ -46,7 +46,8 @@ INTERFACE_HEADERS =  pm.h pbm.h bitio.h pbmfont.h \
 
 DATAFILES = rgb.txt
 
-HEADERLINKS = pm_config.h version.h compile.h shhopt.h nstring.h mallocvar.h \
+HEADERLINKS = pm_config.h pm_c_util.h version.h compile.h \
+	      shhopt.h nstring.h mallocvar.h \
               bitreverse.h
 
 .PHONY: all

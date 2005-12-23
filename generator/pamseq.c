@@ -40,7 +40,7 @@ parseCommandLine(int argc, char ** argv,
     unsigned int tupletypeSpec;
     unsigned int option_def_index;
 
-    option_def_index = 0;   /* incremented by OPTENTRY */
+    option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0,   "tupletype",  OPT_STRING, &cmdlineP->tupletype, 
             &tupletypeSpec,     0);
 
@@ -178,7 +178,6 @@ main(int argc, char **argv) {
     pam.height = 1;
     pam.depth = cmdline.depth;
     pam.maxval = cmdline.maxval;
-    pam.bytes_per_sample = pam.maxval < 256 ? 8 : 16;
     strcpy(pam.tuple_type, cmdline.tupletype);
 
     pnm_writepaminit(&pam);

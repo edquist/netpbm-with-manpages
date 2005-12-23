@@ -24,6 +24,8 @@
 #include "libpgm.h"
 #include "pbm.h"
 #include "libpbm.h"
+#include "pam.h"
+#include "libpam.h"
 #include "fileio.h"
 #include "mallocvar.h"
 
@@ -60,7 +62,7 @@ pgm_nextimage(FILE * const file, int * const eofP) {
 
 
 void
-pgm_readpgminitrest(FILE * const file, 
+pgm_readpgminitrest(FILE * const fileP, 
                     int *  const colsP, 
                     int *  const rowsP, 
                     gray * const maxvalP) {
@@ -68,11 +70,11 @@ pgm_readpgminitrest(FILE * const file,
     gray maxval;
     
     /* Read size. */
-    *colsP = (int)pm_getuint(file);
-    *rowsP = (int)pm_getuint(file);
+    *colsP = (int)pm_getuint(fileP);
+    *rowsP = (int)pm_getuint(fileP);
 
     /* Read maxval. */
-    maxval = pm_getuint(file);
+    maxval = pm_getuint(fileP);
     if (maxval > PGM_OVERALLMAXVAL)
         pm_error("maxval of input image (%u) is too large.  "
                  "The maximum allowed by PGM is %u.", 
@@ -108,21 +110,25 @@ validateComputableSize(unsigned int const cols,
 
 
 void
-pgm_readpgminit(FILE * const file,
+pgm_readpgminit(FILE * const fileP,
                 int *  const colsP, 
                 int *  const rowsP,
                 gray * const maxvalP,
                 int *  const formatP) {
 
+    int realFormat;
+
     /* Check magic number. */
-    *formatP = pm_readmagicnumber( file );
-    switch ( PGM_FORMAT_TYPE(*formatP) ) {
-        case PGM_TYPE:
-            pgm_readpgminitrest( file, colsP, rowsP, maxvalP );
-    break;
-    
+    realFormat = pm_readmagicnumber(fileP);
+    switch (PAM_FORMAT_TYPE(realFormat)) {
+    case PGM_TYPE:
+        *formatP = realFormat;
+        pgm_readpgminitrest(fileP, colsP, rowsP, maxvalP);
+        break;
+        
     case PBM_TYPE:
-        pbm_readpbminitrest( file, colsP, rowsP );
+        *formatP = realFormat;
+        pbm_readpbminitrest(fileP, colsP, rowsP);
         
         /* Mathematically, it makes the most sense for the maxval of a PBM
            file seen as a PGM to be 1.  But we tried this for a while and
@@ -143,8 +149,16 @@ pgm_readpgminit(FILE * const file,
         *maxvalP = PGM_MAXMAXVAL;
         break;
 
+    case PAM_TYPE:
+        pnm_readpaminitrestaspnm(fileP, colsP, rowsP, maxvalP, formatP);
+
+        if (PAM_FORMAT_TYPE(*formatP) != PGM_TYPE)
+            pm_error("Format of PAM input is not consistent with PGM");
+
+        break;
+
     default:
-        pm_error( "bad magic number - not a pgm or pbm file" );
+        pm_error("bad magic number - not a pgm or pbm file");
     }
     validateComputableSize(*colsP, *rowsP);
 }
@@ -196,11 +210,47 @@ pgm_readpgmrow(FILE * const file,
     break;
         
     case RPGM_FORMAT: {
-        unsigned int col;
-        for (col = 0; col < cols; ++col)
-            grayrow[col] = pgm_getrawsample(file, maxval);
+        unsigned int const bytesPerSample = maxval < 256 ? 1 : 2;
+        int          const bytesPerRow    = cols * bytesPerSample;
+
+        unsigned char * rowBuffer;
+        ssize_t rc;
+
+        MALLOCARRAY(rowBuffer, bytesPerRow);
+        if (rowBuffer == NULL)
+            pm_error("Unable to allocate memory for row buffer "
+                     "for %u columns", cols);
+
+        rc = fread(rowBuffer, 1, bytesPerRow, file);
+        if (rc == 0)
+            pm_error("Error reading row.  fread() errno=%d (%s)",
+                     errno, strerror(errno));
+        else if (rc != bytesPerRow)
+            pm_error("Error reading row.  Short read of %u bytes "
+                     "instead of %u", rc, bytesPerRow);
+
+        if (maxval < 256) {
+            unsigned int col;
+            for (col = 0; col < cols; ++col)
+                grayrow[col] = (gray)rowBuffer[col];
+        } else {
+            unsigned int bufferCursor;
+            unsigned int col;
+
+            bufferCursor = 0;  /* Start at beginning of rowBuffer[] */
+
+            for (col = 0; col < cols; ++col) {
+                gray g;
+
+                g = rowBuffer[bufferCursor++] << 8;
+                g |= rowBuffer[bufferCursor++];
+
+                grayrow[col] = g;
+            }
+        }
+        free(rowBuffer);
     }
-    break;
+        break;
     
     case PBM_FORMAT:
     case RPBM_FORMAT: {
@@ -213,7 +263,7 @@ pgm_readpgmrow(FILE * const file,
             grayrow[col] = (bitrow[col] == PBM_WHITE ) ? maxval : 0;
         pbm_freerow(bitrow);
     }
-    break;
+        break;
         
     default:
         pm_error( "can't happen" );

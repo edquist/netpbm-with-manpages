@@ -14,16 +14,18 @@ main ( int argc, char **argv ) {
     int height=7;
     int verbose_flag=7;
     int debug_flag=7;
+    struct optNameValue * optlist;
     
     optStruct3 opt;
     unsigned int option_def_index = 0;
-    optEntry *option_def = malloc(100*sizeof(optEntry));
+    optEntry *option_def = malloc(100*sizeof(option_def[0]));
 
-    OPTENT3(0,   "help",     OPT_FLAG,   &help_flag,    &help_spec,   0);
-    OPTENT3(0,   "height",   OPT_INT,    &height,       &height_spec, 0);
-    OPTENT3('n', "name",     OPT_STRING, &name,         &name_spec,   0);
-    OPTENT3('v', "verbose",  OPT_FLAG,   &verbose_flag, NULL,         0);
-    OPTENT3('g', "debug",    OPT_FLAG,   &debug_flag,   NULL,         0);
+    OPTENT3(0,   "help",     OPT_FLAG,     &help_flag,    &help_spec,   0);
+    OPTENT3(0,   "height",   OPT_INT,      &height,       &height_spec, 0);
+    OPTENT3('n', "name",     OPT_STRING,   &name,         &name_spec,   0);
+    OPTENT3('v', "verbose",  OPT_FLAG,     &verbose_flag, NULL,         0);
+    OPTENT3('g', "debug",    OPT_FLAG,     &debug_flag,   NULL,         0);
+    OPTENT3(0,   "options",  OPT_NAMELIST, &optlist,      NULL,         0);
 
     opt.opt_table = option_def;
     opt.short_allowed = 1;
@@ -43,7 +45,15 @@ main ( int argc, char **argv ) {
     printf("verbose_flag=%d\n", verbose_flag);
     printf("debug_flag=%d\n", verbose_flag);
 
-
+    if (optlist) {
+        unsigned int i;
+        while (optlist[i].name) {
+            printf("option '%s' = '%s'\n", optlist[i].name, optlist[i].value);
+            ++i;
+        }
+        optDestroyNameValueList(optlist);
+    } else
+        printf("No -options\n");
 }
 
 Now run this program with something like
@@ -77,7 +87,8 @@ typedef enum {
     OPT_UINT,              /* unsigned integer argument. */
     OPT_LONG,              /* signed long integer argument. */
     OPT_ULONG,             /* unsigned long integer argument. */
-    OPT_FLOAT              /* floating point argument. */
+    OPT_FLOAT,             /* floating point argument. */
+    OPT_NAMELIST           /* list like "key1=val1,key2=val2" */
 } optArgType;
 
 
@@ -192,6 +203,10 @@ typedef struct {
     }
 
 
+struct optNameValue {
+    const char * name;
+    const char * value;
+};
 
 
         
@@ -205,8 +220,21 @@ void
 optParseOptions3(int * const argc_p, char *argv[], const optStruct3 opt, 
                  const unsigned int optStructSize, const unsigned long flags);
 
+void
+optDestroyNameValueList(struct optNameValue * const list);
+
 #ifdef __cplusplus
 }
 #endif
+
+/* Here's a hack to help us introduce pm_c_util.h.  That should be
+   #included in nearly every Netpbm program, but we're too lazy to insert
+   it into hundreds of files right now.  But shhopt.h is included into
+   most of those files, so we #include it here!
+
+   Before 2005.12.03, the stuff that is now in pm_c_util.h was in pm.h,
+   but that's a bad place for it because pm.h is an external header file.
+*/
+#include "pm_c_util.h"
 
 #endif

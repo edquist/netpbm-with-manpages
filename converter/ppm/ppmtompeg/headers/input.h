@@ -1,6 +1,7 @@
 #ifndef INPUT_H_INCLUDED
 #define INPUT_H_INCLUDED
 
+#include "pm_c_util.h"
 #include "ppm.h"
 #include "frame.h"
 

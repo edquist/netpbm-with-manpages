@@ -55,6 +55,7 @@
 #include <sys/socket.h>
 
 #include "pm.h"
+#include "pm_c_util.h"
 #include "nstring.h"
 
 #include "gethostname.h"

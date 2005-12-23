@@ -13,25 +13,6 @@
 
 
 
-findAwk() {
-# Find the best Awk command to use and set AWK to its name
-#
-# On some systems, 'awk' is a primitive version and 'nawk' has more function
-# and is, for our purposes, backward compatible.  In particular, on these
-# systems, 'awk' does not have gsub().  On other systems, 'awk' has all the
-# functions and 'nawk' does not exist.  On Solaris 8 and 9, we need 'nawk.
-
-  nawk 1>/dev/null 2>/dev/null 1</dev/null
-    
-  if [ $? -eq 127 ]; then
-    AWK=awk
-  else
-    AWK=nawk
-  fi
-}
-
-
-
 putInputIntoTempfile() {
 
     # $1 is the input file specification
@@ -90,26 +71,26 @@ computeTypeFromMimeType () {
     case "$1" in
 
         image/jpeg )
-            type="jfif"
+            filetype="jfif"
             ;;
         image/gif )
-            type="gif"
+            filetype="gif"
             ;;
         image/tiff )
-            type="tiff"
+            filetype="tiff"
             ;;
         image/bmp )
-            type="bmp"
+            filetype="bmp"
             ;;
         image/png )
-            type="png"
+            filetype="png"
             ;;
         image/x-portable-bitmap | image/x-portable-pixmap | \
                 image/x-portable-greymap)
-            type="pnm"
+            filetype="pnm"
             ;;
         image/x-xpm )
-            type="xpm"
+            filetype="xpm"
             ;;
         * )
             filetype=unknown
@@ -528,12 +509,15 @@ chmod 700 $tempdir
 
 trap 'rm -rf $tempdir' 0
 
-findAwk;
-
 # Take out all spaces
 # Find the filename extension for last-ditch efforts later
-fileExtension=`echo "$inputFile" | \
-               $AWK '{gsub(" ","");gsub(".*\\\\.",".");print}'`
+
+# We used to do this, but it doesn't work with all Awks.  The sed below
+# is universal.  2005.11.02.
+#fileExtension=`echo "$inputFile" | \
+#               $AWK '{gsub(" ","");gsub(".*\\\\.",".");print}'`
+
+fileExtension=`echo "$inputFile" | sed 's/ //;s/.*\././g'`
 
 file="$tempdir/atn.stdin.$$"
 

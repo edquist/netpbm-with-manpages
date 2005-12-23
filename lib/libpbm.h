@@ -1,14 +1,12 @@
-/* libpbm.h - internal header file for libpbm portable bitmap library
+/* This is the intra-libnetpbm interface header file for libpbm*.c
 */
 
-#ifndef _LIBPBM_H_
-#define _LIBPBM_H_
-
-/* Here are some routines internal to the pbm library. */
+#ifndef LIBPBM_H_INCLUDED
+#define LIBPBM_H_INCLUDED
 
 void
 pbm_readpbminitrest(FILE * file,
                     int  * colsP,
                     int *  rowsP);
 
-#endif /*_LIBPBM_H_*/
+#endif

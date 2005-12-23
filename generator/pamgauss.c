@@ -179,7 +179,6 @@ main(int argc, char **argv) {
     pam.height = cmdline.height;
     pam.depth = 1;
     pam.maxval = cmdline.maxval;
-    pam.bytes_per_sample = pam.maxval < 256 ? 8 : 16;
     strcpy(pam.tuple_type, cmdline.tupletype);
 
     normalizer = imageNormalizer(&pam, cmdline.sigma);

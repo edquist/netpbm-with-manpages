@@ -1,10 +1,10 @@
-/* libpgm.h - internal header file for libpgm portable graymap library
+/* This is the intra-libnetpbm interface header file for libpgm*.c
 */
 
-#ifndef _LIBPGM_H_
-#define _LIBPGM_H_
+#ifndef LIBPGM_H_INCLUDED
+#define LIBPGM_H_INCLUDED
 
-/* Here are some routines internal to the pgm, ppm, and pnm libraries. */
+#include "pgm.h"
 
 void
 pgm_readpgminitrest(FILE * const file, 
@@ -21,4 +21,4 @@ pgm_writerawsample(FILE * const fileP,
                    gray   const val,
                    gray   const maxval);
 
-#endif /*_LIBPGM_H_*/
+#endif

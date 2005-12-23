@@ -16,7 +16,9 @@
 #include <math.h>
 
 #include "ppm.h"
-
+#include "colorname.h"
+#include "shhopt.h"
+#include "mallocvar.h"
 
 #ifdef M_PI
 #define PI M_PI
@@ -24,57 +26,139 @@
 #define PI 3.1415926535897932384626433832795028841971693993751
 #endif
 
-int main(int argc, char *argv[])
-{
-    pixel **src;
-    pixel **dst;
-    int srcw, srch;
-    int dstw, dsth;
-    pixval srcmv, dstmv;
-    int stripWidth;
-    int y;
 
-    ppm_init( &argc, argv );
 
-    if(argc-1 != 1)
-        pm_error("Program takes 1 argument: the strip count.  "
-                 "You specified %d", argc-1);
-  
-    src = ppm_readppm(stdin, &srcw, &srch, &srcmv);
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    const char * inputFileName;  /* Filename of input files */
+    unsigned int stripcount;
+    const char * background;
+    unsigned int closeok;
+};
 
-    stripWidth = srcw / atoi(argv[1]);
 
-    dstw = srcw;
-    dsth = srch;
-    dstmv = srcmv;
 
-    dst = ppm_allocarray(dstw, dsth);
+static void
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo * const cmdlineP) {
+/*----------------------------------------------------------------------------
+   Note that the file spec array we return is stored in the storage that
+   was passed to us as the argv array.
+-----------------------------------------------------------------------------*/
+    optEntry *option_def;
+        /* Instructions to optParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
 
-    for(y=0 ; y<dsth ; y++)
-    {
-        double const factor = sin( PI * y / dsth );
+    unsigned int option_def_index;
+
+    unsigned int backgroundSpec;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0, "background",     OPT_STRING, &cmdlineP->background, 
+            &backgroundSpec, 0);
+    OPTENT3(0, "closeok",        OPT_FLAG, NULL,
+            &cmdlineP->closeok, 0);
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+    if (!backgroundSpec)
+        cmdlineP->background = NULL;
+
+    if (argc - 1 < 1) 
+        pm_error("You must specify at least one argument:  the strip count");
+    else {
+        int const stripcount = atoi(argv[2]);
+        if (stripcount <= 0)
+            pm_error("The strip count must be positive.  You specified %d",
+                     stripcount);
+            
+        cmdlineP->stripcount = stripcount;
+
+        if (argc-1 < 2)
+            cmdlineP->inputFileName = "-";
+        else
+            cmdlineP->inputFileName = argv[2];
+    
+        if (argc - 1 > 2)
+            pm_error("There are at most two arguments: strip count "
+                     "and input file name.  "
+                     "You specified %u", argc-1);
+    }
+}
+
+
+
+int
+main(int argc, char *argv[]) {
+
+    struct cmdlineInfo cmdline;
+    FILE * ifP;
+    pixel ** srcPixels;
+    pixel ** dstPixels;
+    int srcCols, srcRows;
+    unsigned int dstCols, dstRows;
+    pixval srcMaxval, dstMaxval;
+    unsigned int stripWidth;
+    unsigned int row;
+    pixel backgroundColor;
+
+    ppm_init(&argc, argv);
+
+    parseCommandLine(argc, argv, &cmdline);
+    
+    ifP = pm_openr(cmdline.inputFileName);
+    
+    srcPixels = ppm_readppm(ifP, &srcCols, &srcRows, &srcMaxval);
+
+    pm_close(ifP);
+
+    stripWidth = srcCols / cmdline.stripcount;
+
+    dstCols   = srcCols;
+    dstRows   = srcRows;
+    dstMaxval = srcMaxval;
+
+    if (cmdline.background == NULL)
+        PPM_ASSIGN(backgroundColor, 0, 0, 0);
+    else
+        pm_parse_dictionary_name(cmdline.background,
+                                 dstMaxval, cmdline.closeok,
+                                 &backgroundColor);
+
+    dstPixels = ppm_allocarray(dstCols, dstRows);
+
+    for (row = 0 ; row < dstRows; ++row) {
+        double const factor = sin( PI * row / dstRows );
         int const stripBorder = (int)( (stripWidth*(1.0-factor)/2.0) + 0.5);
             /* Distance from edge of strip in the original picture to
                edge of strip in the scaled picture in the current line 
             */
 
-        int x;
+        unsigned int col;
 
-        for(x = 0 ; x < dstw ; x++)
-        {
-            if( x % stripWidth < stripBorder
-                || x % stripWidth > stripWidth - stripBorder)
-            {
-                PPM_ASSIGN(dst[y][x], 0, 0, 0);
-            } else {
-                int const origX = (int)((x / stripWidth) * stripWidth) + 
-                    (int)( (int)(x % stripWidth - stripBorder) / factor);
-                dst[y][x] = src[y][origX];
+        for (col = 0; col < dstCols; ++col) {
+            if (col % stripWidth < stripBorder
+                || col % stripWidth > stripWidth - stripBorder)
+                dstPixels[row][col] = backgroundColor;
+            else {
+                int const origCol = (int)((col / stripWidth) * stripWidth) + 
+                    (int)( (int)(col % stripWidth - stripBorder) / factor);
+                dstPixels[row][col] = srcPixels[row][origCol];
             }
         }
     }
 
-    ppm_writeppm(stdout, dst, dstw, dsth, dstmv, 0);
+    ppm_writeppm(stdout, dstPixels, dstCols, dstRows, dstMaxval, 0);
 
-    exit(0);
+    return 0;
 }

@@ -1,6 +1,8 @@
 #ifndef JPEGDATASOURCE_H_INCLUDED
 #define JPEGDATASOURCE_H_INCLUDED
 
+#include "pm_c_util.h"
+
 struct sourceManager * 
 dsCreateSource(const char * const fileName);
 

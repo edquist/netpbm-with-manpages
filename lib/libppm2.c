@@ -14,9 +14,10 @@
 #include <errno.h>
 
 
+#include "pm_c_util.h"
+#include "mallocvar.h"
 #include "ppm.h"
 #include "libppm.h"
-#include "mallocvar.h"
 
 void
 ppm_writeppminit(FILE*  const fileP, 

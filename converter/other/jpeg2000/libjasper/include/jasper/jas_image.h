@@ -123,6 +123,7 @@
 * Includes.
 \******************************************************************************/
 
+#include "pm_c_util.h"
 #include <jasper/jas_stream.h>
 #include <jasper/jas_seq.h>
 

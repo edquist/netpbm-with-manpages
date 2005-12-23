@@ -218,7 +218,7 @@ genNumstr(unsigned int const input, int const digits) {
 
 
 static unsigned int
-xppMaxvalFromMaxval(pixval const maxval) {
+xpmMaxvalFromMaxval(pixval const maxval) {
 
     unsigned int retval;
 
@@ -246,19 +246,24 @@ static unsigned int
 charsPerPixelForSize(unsigned int const cmapSize) { 
 /*----------------------------------------------------------------------------
    Return the number of characters it will take to represent a pixel in
-   an XPP that has a colormap of size 'cmapSize'.  Each pixel in an XPP
+   an XPM that has a colormap of size 'cmapSize'.  Each pixel in an XPM
    represents an index into the colormap with a base-92 scheme where each
    character is one of 92 printable characters.  Ergo, if the colormap
-   has fewer than 92 characters, each pixel will be represented by a
-   single character.  If it has more than 92, but fewer than 92*92, it
-   will take 2, etc.
+   has at most 92 characters, each pixel will be represented by a single
+   character.  If it has more than 92, but at most 92*92, it will take 2, 
+   etc.
+
+   If cmapSize is zero, there's no such thing as an XPM pixel, so we
+   return an undefined value.
 -----------------------------------------------------------------------------*/
     unsigned int charsPerPixel;
-    unsigned int j;
 
-    for (charsPerPixel = 0, j = cmapSize; j; charsPerPixel++)
-        j /= MAXPRINTABLE;
+    if (cmapSize > 0) {
+        unsigned int j;
 
+        for (charsPerPixel = 0, j = cmapSize-1; j > 0; ++charsPerPixel)
+            j /= MAXPRINTABLE;
+    }
     return charsPerPixel;
 } 
 
@@ -279,7 +284,7 @@ genCmap(colorhist_vector const chv,
    Generate the XPM color map in cixel_map format (which is just a step
    away from the actual text that needs to be written the XPM file).  The
    color map is defined by 'chv', which contains 'ncolors' colors which
-   have maxval 'maxval'.  Iff 
+   have maxval 'maxval'.
 
    Output is in newly malloc'ed storage, with its address returned as
    *cmapP.  We return the number of entries in it as *cmapSizeP.
@@ -305,14 +310,14 @@ genCmap(colorhist_vector const chv,
     cixel_map * cmap;  /* malloc'ed */
     unsigned int cmapIndex;
     unsigned int charsPerPixel;
-    unsigned int xppMaxval;
+    unsigned int xpmMaxval;
     
     MALLOCARRAY(cmap, cmapSize);
     if (cmapP == NULL)
         pm_error("Out of memory allocating %u bytes for a color map.",
                  sizeof(cixel_map) * (ncolors+1));
 
-    xppMaxval = xppMaxvalFromMaxval(maxval);
+    xpmMaxval = xpmMaxvalFromMaxval(maxval);
 
     charsPerPixel = charsPerPixelForSize(cmapSize);
 
@@ -354,11 +359,11 @@ genCmap(colorhist_vector const chv,
             pixel scaledColor;
             const char * hexString;  /* malloc'ed */
 
-            PPM_DEPTH(scaledColor, color, maxval, xppMaxval);
+            PPM_DEPTH(scaledColor, color, maxval, xpmMaxval);
 
-            asprintfN(&hexString, xppMaxval == 0x000F ? "#%X%X%X" :
-                      xppMaxval == 0x00FF ? "#%02X%02X%02X" :
-                      xppMaxval == 0x0FFF ? "#%03X%03X%03X" :
+            asprintfN(&hexString, xpmMaxval == 0x000F ? "#%X%X%X" :
+                      xpmMaxval == 0x00FF ? "#%02X%02X%02X" :
+                      xpmMaxval == 0x0FFF ? "#%03X%03X%03X" :
                       "#%04X%04X%04X", 
                       PPM_GETR(scaledColor),
                       PPM_GETG(scaledColor),

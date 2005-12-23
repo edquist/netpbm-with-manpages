@@ -17,14 +17,14 @@ my $TRUE=1; my $FALSE = 0;
 
 my @ppmquantArgv = @ARGV;
 
-Getopt::Long::Configure("pass_through");
+Getopt::Long::Configure('pass_through');
 
-my $validOptions = GetOptions("mapfile" => \my $mapfileopt);
+my $validOptions = GetOptions('mapfile' => \my $mapfileopt);
 
 my $mapfileOptionPresent = ($validOptions && $mapfileopt);
 
 if ($mapfileOptionPresent) {
-    system("pnmremap", @ppmquantArgv);
+    system('pnmremap', @ppmquantArgv);
 } else {
-    system("pnmquant", @ppmquantArgv);
+    system('pnmquant', @ppmquantArgv);
 }

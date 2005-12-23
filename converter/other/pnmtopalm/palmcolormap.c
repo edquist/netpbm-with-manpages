@@ -1,8 +1,9 @@
 /* See LICENSE file for licensing information.
 */
 
-#include "pnm.h"
+#include "pm_c_util.h"
 #include "mallocvar.h"
+#include "pnm.h"
 
 #include "palm.h"
 

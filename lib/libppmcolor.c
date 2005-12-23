@@ -16,9 +16,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+
+#include "pm_c_util.h"
+#include "mallocvar.h"
 #include "ppm.h"
 #include "colorname.h"
-#include "mallocvar.h"
 
 
 static void

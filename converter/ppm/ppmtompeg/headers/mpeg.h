@@ -32,6 +32,7 @@
 
 #include <time.h>
 
+#include "pm_c_util.h"
 #include "ppm.h"
 #include "ansi.h"
 #include "mtypes.h"

@@ -42,17 +42,18 @@ PNMCROP_EXECUTABLE_PATH;
 0;
 #endif
 
-static struct cmdlineInfo {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    int res;         /* resolution, DPI */
-    int fontsize;    /* Size of font in points */
-    const char *font;      /* Name of postscript font */
-    float stroke;    /* Width of stroke in points (only for outline font) */
+    int          res;         /* resolution, DPI */
+    int          fontsize;    /* Size of font in points */
+    const char * font;      /* Name of postscript font */
+    float        stroke;
+        /* Width of stroke in points (only for outline font) */
     unsigned int verbose;
-    const char *text;
-} cmdline;
+    const char * text;
+};
 
 
 
@@ -331,7 +332,7 @@ cropToStdout(const char * const inputFileName,
 
 
 static void
-create_outputfile(struct cmdlineInfo *cmdl) {
+createOutputFile(struct cmdlineInfo const cmdline) {
 
     const char * const template = "./pstextpbm.%d.tmp.%s";
     
@@ -342,18 +343,18 @@ create_outputfile(struct cmdlineInfo *cmdl) {
     if (psFname == NULL)
         pm_error("Unable to allocate memory");
  
-    writeProgram(psFname, *cmdl);
+    writeProgram(psFname, cmdline);
 
     asprintfN(&uncroppedPbmFname, template, getpid(), "pbm");
     if (uncroppedPbmFname == NULL)
         pm_error("Unable to allocate memory");
  
-    executeProgram(psFname, uncroppedPbmFname, *cmdl);
+    executeProgram(psFname, uncroppedPbmFname, cmdline);
 
     unlink(psFname);
     strfree(psFname);
 
-    cropToStdout(uncroppedPbmFname, cmdl->verbose);
+    cropToStdout(uncroppedPbmFname, cmdline.verbose);
 
     unlink(uncroppedPbmFname);
     strfree(uncroppedPbmFname);
@@ -364,11 +365,13 @@ create_outputfile(struct cmdlineInfo *cmdl) {
 int 
 main(int argc, char *argv[]) {
 
+    struct cmdlineInfo cmdline;
+
     pbm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
 
-    create_outputfile(&cmdline);
+    createOutputFile(cmdline);
 
-    exit(0);
+    return 0;
 }

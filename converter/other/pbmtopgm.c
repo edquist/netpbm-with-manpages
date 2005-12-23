@@ -3,6 +3,8 @@
  */
 
 #include <stdio.h>
+
+#include "pm_c_util.h"
 #include "pgm.h"
 
 int
@@ -73,5 +75,6 @@ main(int argc, char *argv[]) {
         pgm_writepgmrow(stdout, outrow, cols, maxval, 0) ;
     }
     pm_close(ifd);
-    exit(0);
+
+    return 0;
 }

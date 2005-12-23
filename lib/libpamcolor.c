@@ -13,6 +13,7 @@
 
 #include <limits.h>
 
+#include "pm_c_util.h"
 #include "pam.h"
 #include "ppm.h"
 
@@ -25,6 +26,7 @@ pnm_parsecolor(const char * const colorname,
     pixel color;
     struct pam pam;
 
+    pam.len = PAM_STRUCT_SIZE(bytes_per_sample);
     pam.depth = 3;
     pam.maxval = maxval;
     pam.bytes_per_sample = pnm_bytespersample(maxval);

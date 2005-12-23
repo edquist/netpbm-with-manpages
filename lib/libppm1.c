@@ -25,6 +25,8 @@
 #include "libpgm.h"
 #include "pbm.h"
 #include "libpbm.h"
+#include "pam.h"
+#include "libpam.h"
 #include "fileio.h"
 #include "mallocvar.h"
 
@@ -61,18 +63,18 @@ ppm_nextimage(FILE * const fileP,
 
 
 void
-ppm_readppminitrest(FILE *   const file, 
+ppm_readppminitrest(FILE *   const fileP, 
                     int *    const colsP, 
                     int *    const rowsP, 
                     pixval * const maxvalP) {
     unsigned int maxval;
 
     /* Read size. */
-    *colsP = (int)pm_getuint(file);
-    *rowsP = (int)pm_getuint(file);
+    *colsP = (int)pm_getuint(fileP);
+    *rowsP = (int)pm_getuint(fileP);
 
     /* Read maxval. */
-    maxval = pm_getuint(file);
+    maxval = pm_getuint(fileP);
     if (maxval > PPM_OVERALLMAXVAL)
         pm_error("maxval of input image (%u) is too large.  "
                  "The maximum allowed by the PPM is %u.",
@@ -114,25 +116,35 @@ ppm_readppminit(FILE *   const fileP,
                 pixval * const maxvalP, 
                 int *    const formatP) {
 
+    int realFormat;
+
     /* Check magic number. */
-    *formatP = pm_readmagicnumber(fileP);
-    switch (PPM_FORMAT_TYPE(*formatP)) {
-	case PPM_TYPE:
+    realFormat = pm_readmagicnumber(fileP);
+    switch (PAM_FORMAT_TYPE(realFormat)) {
+    case PPM_TYPE:
+        *formatP = realFormat;
         ppm_readppminitrest(fileP, colsP, rowsP, maxvalP);
         break;
 
-	case PGM_TYPE:
+    case PGM_TYPE:
+        *formatP = realFormat;
         pgm_readpgminitrest(fileP, colsP, rowsP, maxvalP);
         break;
 
-	case PBM_TYPE:
-        pbm_readpbminitrest(fileP, colsP, rowsP);
+    case PBM_TYPE:
+        *formatP = realFormat;
         *maxvalP = 1;
+        pbm_readpbminitrest(fileP, colsP, rowsP);
         break;
 
-	default:
-        pm_error("bad magic number - not a ppm, pgm, or pbm file");
-	}
+    case PAM_TYPE:
+        pnm_readpaminitrestaspnm(fileP, colsP, rowsP, maxvalP, formatP);
+        break;
+
+    default:
+        pm_error("bad magic number %d - not a PPM, PGM, PBM, or PAM file",
+                 PAM_FORMAT_TYPE(*formatP));
+    }
     validateComputableSize(*colsP, *rowsP);
 }
 
@@ -146,7 +158,7 @@ ppm_readppmrow(FILE*  const fileP,
                int    const format) {
 
     switch (format) {
-	case PPM_FORMAT: {
+    case PPM_FORMAT: {
         unsigned int col;
         for (col = 0; col < cols; ++col) {
             pixval const r = pm_getuint(fileP);
@@ -164,23 +176,71 @@ ppm_readppmrow(FILE*  const fileP,
                          b, maxval);
 
             PPM_ASSIGN(pixelrow[col], r, g, b);
-	    }
+        }
     }
     break;
 
-	case RPPM_FORMAT: {
-        unsigned int col;
-        for (col = 0; col < cols; ++col) {
-            pixval const r = pgm_getrawsample(fileP, maxval);
-            pixval const g = pgm_getrawsample(fileP, maxval);
-            pixval const b = pgm_getrawsample(fileP, maxval);
-            PPM_ASSIGN(pixelrow[col], r, g, b);
-	    }
-    }
-	break;
+    /* For PAM, we require a depth of 3, which means the raster format
+       is identical to Raw PPM!  How convenient.
+    */
+    case PAM_FORMAT:
+    case RPPM_FORMAT: {
+        unsigned int const bytesPerSample = maxval < 256 ? 1 : 2;
+        unsigned int const bytesPerRow    = cols * 3 * bytesPerSample;
+        
+        unsigned int bufferCursor;
+        unsigned char * rowBuffer;
+        ssize_t rc;
 
-	case PGM_FORMAT:
-	case RPGM_FORMAT: {
+        MALLOCARRAY(rowBuffer, bytesPerRow);
+        
+        if (rowBuffer == NULL)
+            pm_error("Unable to allocate memory for row buffer "
+                     "for %u columns", cols);
+
+        rc = fread(rowBuffer, 1, bytesPerRow, fileP);
+    
+        if (rc == 0)
+            pm_error("Error reading row.  fread() errno=%d (%s)",
+                     errno, strerror(errno));
+        else if (rc != bytesPerRow)
+            pm_error("Error reading row.  Short read of %u bytes "
+                     "instead of %u", rc, bytesPerRow);
+    
+        bufferCursor = 0;  /* start at beginning of rowBuffer[] */
+        
+        if (bytesPerSample == 1) {
+            unsigned int col;
+            for (col = 0; col < cols; ++col) {
+                pixval const r = rowBuffer[bufferCursor++];
+                pixval const g = rowBuffer[bufferCursor++];
+                pixval const b = rowBuffer[bufferCursor++];
+                PPM_ASSIGN(pixelrow[col], r, g, b);
+            }
+        } else  {
+            /* two byte samples */
+            unsigned int col;
+            for (col = 0; col < cols; ++col) {
+                pixval r, g, b;
+
+                r = rowBuffer[bufferCursor++] << 8;
+                r |= rowBuffer[bufferCursor++];
+
+                g = rowBuffer[bufferCursor++] << 8;
+                g |= rowBuffer[bufferCursor++];
+
+                b = rowBuffer[bufferCursor++] << 8;
+                b |= rowBuffer[bufferCursor++];
+                
+                PPM_ASSIGN(pixelrow[col], r, g, b);
+            }
+        }
+        free(rowBuffer);
+    }
+    break;
+
+    case PGM_FORMAT:
+    case RPGM_FORMAT: {
         gray * const grayrow = pgm_allocrow(cols);
         unsigned int col;
 
@@ -188,13 +248,13 @@ ppm_readppmrow(FILE*  const fileP,
         for (col = 0; col < cols; ++col) {
             pixval const g = grayrow[col];
             PPM_ASSIGN(pixelrow[col], g, g, g);
-	    }
+        }
         pgm_freerow(grayrow);
     }
     break;
 
-	case PBM_FORMAT:
-	case RPBM_FORMAT: {
+    case PBM_FORMAT:
+    case RPBM_FORMAT: {
         bit * const bitrow = pbm_allocrow(cols);
         unsigned int col;
 
@@ -202,14 +262,14 @@ ppm_readppmrow(FILE*  const fileP,
         for (col = 0; col < cols; ++col) {
             pixval const g = (bitrow[col] == PBM_WHITE) ? maxval : 0;
             PPM_ASSIGN(pixelrow[col], g, g, g);
-	    }
+        }
         pbm_freerow(bitrow);
     }
     break;
 
-	default:
+    default:
         pm_error("Invalid format code");
-	}
+    }
 }
 
 

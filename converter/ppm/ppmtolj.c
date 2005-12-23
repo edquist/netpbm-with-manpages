@@ -119,11 +119,12 @@ int bufsize;
 
 
 int main(int argc, char *argv[]) {
-    pixel **pixels;
+    pixel * pixelrow;
     FILE *ifp;
     int argn, rows, cols, r, c, k;
     pixval maxval;
     unsigned char *obuf, *op, *cbuf, *previous_obuf;
+    int format;
     int gamma = 0;
     int mode = C_TRANS_MODE_STD;
     int currentmode = 0;
@@ -178,9 +179,9 @@ int main(int argc, char *argv[]) {
     if ( argn != argc )
         pm_usage( usage );
 
-    pixels = ppm_readppm( ifp, &cols, &rows, &maxval );
+    ppm_readppminit( ifp, &cols, &rows, &maxval, &format );
+    pixelrow = ppm_allocrow( cols );
 
-    pm_close( ifp );
     obuf = (unsigned char *) pm_allocrow(cols * 3, sizeof(unsigned char));
     cbuf = (unsigned char *) pm_allocrow(cols * 6, sizeof(unsigned char));
     if (mode == C_TRANS_MODE_DELTA)
@@ -234,15 +235,17 @@ int main(int argc, char *argv[]) {
     
     for (r = 0; r < rows; r++)
     {
+        ppm_readppmrow(ifp, pixelrow, cols, maxval, format);
+
         /* get a row of data with 3 bytes per pixel */
         for (c = 0, op = &obuf[-1]; c < cols; c++)
         {
             ++op;
-            *op = (PPM_GETR(pixels[r][c])*255)/maxval;
+            *op = (PPM_GETR(pixelrow[c])*255)/maxval;
             ++op;
-            *op = (PPM_GETG(pixels[r][c])*255)/maxval;
+            *op = (PPM_GETG(pixelrow[c])*255)/maxval;
             ++op;
-            *op = (PPM_GETB(pixels[r][c])*255)/maxval;
+            *op = (PPM_GETB(pixelrow[c])*255)/maxval;
         }
         ++op;
         k = op - obuf; /*size of row*/
@@ -287,5 +290,8 @@ int main(int argc, char *argv[]) {
         /* Printer reset. */
         printf(C_RESET);
     }
-    exit(0);
+    pm_close( ifp );
+    ppm_freerow(pixelrow);
+
+    return 0;
 }

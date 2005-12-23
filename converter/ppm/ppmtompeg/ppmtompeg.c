@@ -52,6 +52,7 @@
 #include "input.h"
 #include "gethostname.h"
 
+#include "pm_c_util.h"
 #include "ppm.h"
 #include "nstring.h"
 

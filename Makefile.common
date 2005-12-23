@@ -40,7 +40,8 @@
 # INSTALL_PERM_MAN: ...same for man pages
 # MERGE_OBJECTS: list of object files that go into the merged executable
 #   from the current directory (not subdirectories).  All of these are to
-#   be built with the standard rule for merged objects.
+#   be built with the standard rule for merged objects.  These names are
+#   relative to the current make directory (must not start with / ).
 # MERGEBINARIES: list of the programs that, in a merge build, are invoked
 #   via the merged Netpbm program
 # CC: C compiler command 
@@ -68,7 +69,7 @@
 # specific to Netpbm.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 30
+NETPBM_MINOR_RELEASE = 31
 NETPBM_POINT_RELEASE = 0
 
 ifeq ($(NETPBMLIBTYPE),unixstatic)
@@ -105,7 +106,7 @@ pm.h pbm.h pgm.h ppm.h pnm.h pam.h bitio.h pbmfont.h ppmcmap.h \
 	rm -f $@
 	$(SYMLINK) $< $@
 
-nstring.h shhopt.h mallocvar.h bitreverse.h \
+bitreverse.h mallocvar.h nstring.h pm_c_util.h shhopt.h \
      wordaccess.h:%:$(SRCDIR)/lib/util/%
 	rm -f $@
 	$(SYMLINK) $< $@

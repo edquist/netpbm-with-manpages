@@ -52,8 +52,8 @@ typedef struct {
     xwdval colormap_entries;
         /* I have no idea what this is.  An old comment says "number of
            entries in colormap," but readers seem to use 'ncolors' for that
-           instead.  That's how Pnmtoxwd sets ncolors, and is now Xwdtopnm
-           interprets it.  Pnmtoxwd doesn't even look at 'colormap_entries'.
+           instead.  That's how Pnmtoxwd sets ncolors, and is how Xwdtopnm
+           interprets it.  Xwdtopnm doesn't even look at 'colormap_entries'.
 
            This could be an old mistake; maybe colormap_entries was 
            originally the number of entries in the colormap, and ncolors

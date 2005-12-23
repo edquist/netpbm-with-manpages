@@ -1,12 +1,10 @@
-/* libppm.h - internal header file for libppm portable pixmap library
+/* This is the intra-libnetpbm interface header file for libppm*.c
 */
 
-#ifndef _LIBPPM_H_
-#define _LIBPPM_H_
+#ifndef LIBPPM_H_INCLUDED
+#define LIBPPM_H_INCLUDED
 
-#include "libpgm.h"
-
-/* Here are some routines internal to the ppm library. */
+#include "ppm.h"
 
 void
 ppm_readppminitrest(FILE *   const file, 
@@ -14,4 +12,4 @@ ppm_readppminitrest(FILE *   const file,
                     int *    const rowsP, 
                     pixval * const maxvalP);
 
-#endif /*_LIBPPM_H_*/
+#endif

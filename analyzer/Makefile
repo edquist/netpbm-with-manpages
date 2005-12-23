@@ -34,7 +34,7 @@ MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2)
 all: $(BINARIES)
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h pnm.h pam.h shhopt.h \
-	nstring.h mallocvar.h ppmcmap.h
+	nstring.h mallocvar.h ppmcmap.h pm_c_util.h
 include $(SRCDIR)/Makefile.common
 
 install.bin: install.bin.local

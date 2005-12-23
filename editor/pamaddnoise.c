@@ -30,6 +30,7 @@
 
 #include <math.h>
 
+#include "pm_c_util.h"
 #include "pam.h"
 
 #define RANDOM_MASK 0x7FFF  /* only compare lower 15 bits.  Stupid PCs. */

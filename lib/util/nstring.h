@@ -25,6 +25,8 @@ extern "C" {
 
 #define STREQ(A, B) \
     (strcmp((A), (B)) == 0)
+#define STRCASEEQ(A, B) \
+    (strcasecmp((A), (B)) == 0)
 #define STRSEQ(A, B) \
 	(strncmp((A), (B), sizeof(A)) == 0)
 

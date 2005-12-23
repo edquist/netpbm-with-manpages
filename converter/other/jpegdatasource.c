@@ -27,8 +27,10 @@
 */
 #include <jpeglib.h>
 
-#include "pnm.h"
+#include "pm_c_util.h"
 #include "mallocvar.h"
+#include "pnm.h"
+
 #include "jpegdatasource.h"
 
 #define BUFFER_SIZE 4096

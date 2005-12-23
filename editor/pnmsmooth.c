@@ -25,6 +25,7 @@
 #include <errno.h>
 #include <sys/wait.h>
 
+#include "pm_c_util.h"
 #include "pnm.h"
 #include "nstring.h"
 

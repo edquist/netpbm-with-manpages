@@ -61,6 +61,7 @@
 #include <string.h>
 #include <stdlib.h>
 
+#include "pm_c_util.h"
 #include "ppm.h"
 #include "mallocvar.h"
 

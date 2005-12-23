@@ -14,31 +14,16 @@ extern "C" {
 
 typedef gray pixval;
 
-#ifdef PPM_PACKCOLORS
+/* These are just for use in this header file */
+#define PPM_MAX(a,b) ((a) > (b) ? (a) : (b))
+#define PPM_MIN(a,b) ((a) < (b) ? (a) : (b))
 
-#define PPM_MAXMAXVAL 1023
-typedef unsigned long pixel;
-#define PPM_GETR(p) (((p) & 0x3ff00000) >> 20)
-#define PPM_GETG(p) (((p) & 0xffc00) >> 10)
-#define PPM_GETB(p) ((p) & 0x3ff)
-
-/************* added definitions *****************/
-#define PPM_PUTR(p, red) ((p) |= (((red) & 0x3ff) << 20))
-#define PPM_PUTG(p, grn) ((p) |= (((grn) & 0x3ff) << 10))
-#define PPM_PUTB(p, blu) ((p) |= ( (blu) & 0x3ff))
-/**************************************************/
-
-#define PPM_ASSIGN(p,red,grn,blu) (p) = ((pixel) (red) << 20) | ((pixel) (grn) << 10) | (pixel) (blu)
-#define PPM_EQUAL(p,q) ((p) == (q))
-
-#else /*PPM_PACKCOLORS*/
 
 #define PPM_OVERALLMAXVAL PGM_OVERALLMAXVAL
 #define PPM_MAXMAXVAL PGM_MAXMAXVAL
-typedef struct
-    {
+typedef struct {
     pixval r, g, b;
-    } pixel;
+} pixel;
 #define PPM_GETR(p) ((p).r)
 #define PPM_GETG(p) ((p).g)
 #define PPM_GETB(p) ((p).b)
@@ -53,8 +38,6 @@ typedef struct
   do { (p).r = (red); (p).g = (grn); (p).b = (blu); } while (0)
 #define PPM_EQUAL(p,q) \
   ( (p).r == (q).r && (p).g == (q).g && (p).b == (q).b )
-
-#endif /*PPM_PACKCOLORS*/
 
 
 /* Magic constants. */
@@ -186,10 +169,17 @@ ppm_freecolornames(const char ** const colornames);
 	( (int) PPM_GETG(p) * (newmaxval) + (oldmaxval) / 2 ) / (oldmaxval), \
 	( (int) PPM_GETB(p) * (newmaxval) + (oldmaxval) / 2 ) / (oldmaxval) )
 
-#define PPM_DISTANCE(p1,p2) ( \
-  SQR(PPM_GETR(p1)-PPM_GETR(p2)) + \
-  SQR(PPM_GETG(p1)-PPM_GETR(p2)) + \
-  SQR(PPM_GETB(p1)-PPM_GETB(p2)) )
+#define PPM_SQR(x) (x)*(x)
+
+static __inline__ unsigned int
+PPM_DISTANCE(pixel const p1,
+             pixel const p2) {
+    return (
+        PPM_SQR(PPM_GETR(p1)-PPM_GETR(p2)) +
+        PPM_SQR(PPM_GETG(p1)-PPM_GETG(p2)) +
+        PPM_SQR(PPM_GETB(p1)-PPM_GETB(p2)) );
+}
+#undef PPM_SQR
 
 /* Note that because a sample can be at most 1 << 16 - 1, PPM_DISTANCE
    is less than UINT_MAX.  That means you can use UINT_MAX as an infinite
@@ -248,7 +238,7 @@ ppm_colorvalue(pixel const p) {
 /*----------------------------------------------------------------------------
   The color value (V is HSV) as a pixval
 -----------------------------------------------------------------------------*/
-    return MAX(PPM_GETR(p), MAX(PPM_GETG(p), PPM_GETB(p)));
+    return PPM_MAX(PPM_GETR(p), PPM_MAX(PPM_GETG(p), PPM_GETB(p)));
 }
 
 static __inline pixval
@@ -259,9 +249,9 @@ ppm_saturation(pixel const p,
   is 100, this is 50).
 -----------------------------------------------------------------------------*/
     pixval const maxIntensity =
-        MAX(PPM_GETR(p), MAX(PPM_GETG(p), PPM_GETB(p)));
+        PPM_MAX(PPM_GETR(p), PPM_MAX(PPM_GETG(p), PPM_GETB(p)));
     pixval const minIntensity =
-        MIN(PPM_GETR(p), MIN(PPM_GETG(p), PPM_GETB(p)));
+        PPM_MIN(PPM_GETR(p), PPM_MIN(PPM_GETG(p), PPM_GETB(p)));
     pixval const range = maxIntensity - minIntensity;
 
     return (pixval)((unsigned long)range * maxval / maxIntensity);
@@ -271,5 +261,7 @@ ppm_saturation(pixel const p,
 }
 #endif
 
+#undef PPM_MIN
+#undef PPM_MAX
 
 #endif /*_PPM_H_*/

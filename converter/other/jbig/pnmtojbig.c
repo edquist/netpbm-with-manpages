@@ -40,6 +40,7 @@
 #include <ctype.h>
 #include <jbig.h>
 
+#include "pm_c_util.h"
 #include "mallocvar.h"
 #include "pnm.h"
 

@@ -13,7 +13,7 @@
 
 
 static void
-readOffKey(const char           textline[],
+readOffKey(char           const textline[],
            unsigned int   const lineLength,
            unsigned int * const cursorP,
            char **        const keyP) {
@@ -24,7 +24,7 @@ readOffKey(const char           textline[],
 
     cursor = *cursorP;
     
-    cp = malloc(lineLength + 1);  /* leave room for terminating NUL */
+    MALLOCARRAY(cp, lineLength + 1);  /* leave room for terminating NUL */
     if (cp == NULL) 
         pm_error("Unable to allocate memory for text chunks");
     
@@ -58,7 +58,7 @@ readOffKey(const char           textline[],
 
 static void
 startComment(struct png_text_struct * const commentP, 
-             const char *                   textline,
+             char                     const textline[],
              unsigned int             const lineLength,
              bool                     const compressed) {
 /*----------------------------------------------------------------------------
@@ -97,7 +97,7 @@ startComment(struct png_text_struct * const commentP,
         unsigned int const startPos = cursor;
         char *cp;
 
-        cp = malloc(lineLength+1);  /* leave room for safety NUL */
+        MALLOCARRAY(cp, lineLength+1);  /* leave room for safety NUL */
         if (!cp) 
             pm_error("Unable to allocate memory for text chunks");
 
@@ -112,7 +112,7 @@ startComment(struct png_text_struct * const commentP,
 
 static void
 continueComment(struct png_text_struct * const commentP, 
-                const char                     textline[],
+                char                     const textline[],
                 unsigned int             const lineLength) {
 /*----------------------------------------------------------------------------
    Update the comment record *commentP by adding to it the text
@@ -124,12 +124,14 @@ continueComment(struct png_text_struct * const commentP,
 -----------------------------------------------------------------------------*/
     unsigned int cursor;  /* cursor into textline[] */
 
-    commentP->text = 
-        realloc(commentP->text, commentP->text_length + lineLength + 1 + 1);
+    unsigned int const newTextLength =
+        commentP->text_length + lineLength + 1 + 1;
+
+    REALLOCARRAY(commentP->text, newTextLength);
 
     if (commentP->text == NULL)
         pm_error("Unable to allocate %u bytes of memory for comment chunk",
-                 commentP->text_length + lineLength + 1 +1);
+                 newTextLength);
 
     commentP->text[commentP->text_length++] = '\n';
 
@@ -197,7 +199,7 @@ getFileLine(FILE *         const fileP,
         else {
             if (cursor > allocated - 1 - 1) { /* leave space for safety NUL */
                 allocated *= 2;
-                textline = realloc(textline, allocated * sizeof(textline[0]));
+                REALLOCARRAY(textline, allocated);
                 if (textline == NULL)
                     pm_error("Unable to allocate buffer to read a line of "
                              "a file.");
@@ -225,7 +227,7 @@ handleArrayAllocation(png_text **    const arrayP,
 
     if (commentIdx >= *allocatedCommentsP) {
         *allocatedCommentsP *= 2;
-        *arrayP = realloc(*arrayP, *allocatedCommentsP * sizeof((*arrayP)[0]));
+        REALLOCARRAY(*arrayP, *allocatedCommentsP);
         if (*arrayP == NULL) 
             pm_error("unable to allocate memory for comment array");
     }
@@ -240,8 +242,8 @@ handleArrayAllocation(png_text **    const arrayP,
 void 
 pnmpng_read_text (png_info * const info_ptr, 
                   FILE *     const tfp, 
-                  bool const ztxt,
-                  bool const verbose) {
+                  bool       const ztxt,
+                  bool       const verbose) {
 
     const char * textline;
     unsigned int lineLength;

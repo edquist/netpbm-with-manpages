@@ -18,8 +18,9 @@ endif
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamarith pambayer pamchannel pamendian pamlookup \
-	pamstack pamsummcol pnmdepth pnmsplit \
+PORTBINARIES = pamarith pambayer pamchannel \
+	pamendian pamlookup pampick pamsplit \
+	pamstack pamsummcol pnmdepth \
 	ppmdcfont ppmddumpfont ppmdmkfont 
 
 MATHBINARIES = pnmcolormap 
@@ -47,7 +48,7 @@ all: $(BINARIES)
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h \
         pnm.h pam.h pammap.h \
 	colorname.h shhopt.h nstring.h mallocvar.h pm_system.h \
-	ppmdfont.h
+	ppmdfont.h pm_c_util.h
 
 include $(SRCDIR)/Makefile.common
 
@@ -60,7 +61,13 @@ install.bin: install.bin.local
 .PHONY: install.bin.local
 install.bin.local: $(PKGDIR)/bin
 # Remember that $(SYMLINK) might just be a copy command.
-# backward compatibility: program replaces pnmarith
+# In July 2002, pamarith replaced pnmarith
 	cd $(PKGDIR)/bin ; \
-	$(SYMLINK) pamarith$(EXE) pnmarith
+	  rm -f pnmarith ; \
+	  $(SYMLINK) pamarith$(EXE) pnmarith
+# In December 2005, pamsplit replaced pnmsplit
+	cd $(PKGDIR)/bin ; \
+	  rm -f pnmsplit ; \
+	  $(SYMLINK) pamsplit$(EXE) pnmsplit
+
 FORCE:

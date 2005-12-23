@@ -144,7 +144,7 @@ explained above.
 Pstopnm (the Postscript to PNM image converter) requires Ghostscript
 (installed with the name 'gs' in your command search path).  And it 
 requires in particular that Ghostscript be built with the relevant 
-PNM device drivers.  See http://www.gnu.org/ghostscript/ .
+PNM device drivers.  See http://www.ghostscript.com/doc/GPL/ .
 
 The Utah Raster Toolkit is not a prerequisite because Netpbm includes
 a subset of it that meets the needs of Pnmtorle and Rletopnm.

@@ -12,6 +12,7 @@
 #include <ctype.h>
 #include <string.h>
 
+#include "pm_c_util.h"
 #include "pbm.h"
 #include "nstring.h"
 #include "mallocvar.h"

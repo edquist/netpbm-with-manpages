@@ -31,6 +31,8 @@
  */
 
 #include <string.h>
+
+#include "pm_c_util.h"
 #include "pnm.h"
 
 /* Do what you have to, to get a sensible value here.  This may not be so */

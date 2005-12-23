@@ -19,30 +19,34 @@
 #include <string.h>
 
 #include "pbm.h"
+#include "mallocvar.h"
 
 /* RLE decoder */
 static unsigned int 
-dec_epson_rle(const unsigned int k, 
-              unsigned const char * in, 
-              unsigned char * out)
-{
-    unsigned int  i, pos=0, dpos=0;
+dec_epson_rle(unsigned        const int k, 
+              unsigned        const char * in, 
+              unsigned char * const out) {
 
-    while (dpos < k)
-    {
-        if (in[pos]<128)
-        {
-            for(i=0;i<in[pos]+1;i++) out[dpos+i]=in[pos+i+1];     
-                /* copy through */
-            pos+=i+1;
+    unsigned int i;
+    unsigned int pos;
+    unsigned int dpos;
+
+    pos = 0;  /* initial value */
+    dpos = 0; /* initial value */
+
+    while (dpos < k) {
+        if (in[pos] < 128) {
+            for (i = 0; i < in[pos] + 1; ++i)
+                out[dpos+i] = in[pos + i + 1];     
+            /* copy through */
+            pos += i + 1;
+        } else {
+            for (i = 0; i < 257 - in[pos]; ++i)
+                out[dpos + i] = in[pos + 1];  
+            /* inflate this run */
+            pos += 2;
         }
-        else
-        {
-            for (i=0; i<257-in[pos]; i++) out[dpos+i]=in[pos+1];  
-                /* inflate this run */
-            pos+=2;
-        }
-        dpos+=i;
+        dpos += i;
     }
     return pos;        /* return number of treated input bytes */
 }
@@ -50,61 +54,76 @@ dec_epson_rle(const unsigned int k,
 
 
 int
-main(int argc, char* argv[])
-{
-    FILE *ifp;
-    unsigned int i, k, l, len, pos, opos, width, height, size;
+main(int    argc,
+     char * argv[]) {
+
+    unsigned int const size = 4096; /* arbitrary value */
+
+    FILE *ifP;
+    unsigned int i, len, pos, opos, width, height;
     unsigned char *input, *output;
+    const char * fileName;
 
-    pbm_init( &argc, argv );
+    pbm_init(&argc, argv);
 
-    height = len = pos = opos = 0;
-    size = 4096;        /* arbitrary value */
-
-    if ((input  = malloc(size)) == NULL ||
-        (output = malloc(size)) == NULL )
+    MALLOCARRAY(input, size);
+    MALLOCARRAY(output, size);
+    
+    if (input == NULL || output == NULL)
         pm_error("Cannot allocate memory");
 
-    if ( argc-1 > 1 )
-        pm_error("Too many arguments (%d).  Only argument is filename",
+    if (argc-1 > 1)
+        pm_error("Too many arguments (%u).  Only argument is filename.",
                  argc-1);
 
-    if ( argc == 2 )
-        ifp = pm_openr( argv[1] );
+    if (argc == 2)
+        fileName = argv[1];
     else
-        ifp = stdin;
+        fileName = "-";
+
+    ifP = pm_openr(fileName);
 
     /* read the whole file */
-    for (i=0;!feof(ifp);i++)          
-    {
-        input = (unsigned char*) realloc(input,(i+1)*size);
-        if(!input) pm_error("Cannot allocate memory");
-        l = fread (input+i*size,1,size,ifp);
-        len+=l;
+    len = 0;  /* initial value */
+    for (i = 0; !feof(ifP); ++i) {
+        size_t bytesRead;
+        REALLOCARRAY(input, (i+1) * size);
+        if (input == NULL)
+            pm_error("Cannot allocate memory");
+        bytesRead = fread(input + i * size, 1, size, ifP);
+        len += bytesRead;
     }
 
     /* filter out raster data */
-    while ( pos < len )           
-    {
-        /* only ESC. sequences are regarded  */
-        if(input[pos]=='\x1b' && input[pos+1]=='.') 
-        {
-            height += input[pos+5];
-            width = input[pos+7]*256+input[pos+6];
-            k = input[pos+5]*((input[pos+7]*256+input[pos+6]+7)/8);
-            output = (unsigned char*) realloc(output,opos+k);
-            if(!output) pm_error("Cannot allocate memory");
+    height = 0;  /* initial value */
+    pos = 0;     /* initial value */
+    opos = 0;    /* initial value */
 
-            switch (input[pos+2]){
+    while (pos < len) {
+        /* only ESC sequences are regarded  */
+        if (input[pos] == '\x1b' && input[pos+1] == '.') {
+            unsigned int const k =
+                input[pos+5] * ((input[pos+7] * 256 + input[pos+6] + 7) / 8);
+            height += input[pos+5];
+            width = input[pos+7] * 256 + input[pos+6];
+            REALLOCARRAY(output, opos + k);
+            if (output == NULL)
+                pm_error("Cannot allocate memory");
+
+            switch (input[pos+2]) {
             case 0:
                 /* copy the data block */
-                memcpy(output+opos,input+pos+8,k);        
-                pos+=k+8;opos+=k;
+                memcpy(output + opos, input + pos + 8, k);        
+                pos += k + 8;
+                opos += k;
                 break;
-            case 1:
+            case 1: {
                 /* inflate the data block */
+                unsigned int l;
                 l = dec_epson_rle(k,input+pos+8,output+opos);  
-                pos+=l+8;opos+=k;
+                pos += l + 8;
+                opos += k;
+            }
                 break;
             default:
                 pm_error("unknown compression mode");
@@ -112,13 +131,13 @@ main(int argc, char* argv[])
             }
         }
         else
-            pos++;      /* skip bytes outside the ESC. sequence */
+            ++pos;      /* skip bytes outside the ESCX sequence */
     }
 
-    pbm_writepbminit(stdout,width,height,FALSE);
-    fwrite(output,opos,1,stdout);
-    free (input); free (output);
-    fclose(stdout); fclose(ifp);
+    pbm_writepbminit(stdout, width, height, 0);
+    fwrite(output, opos, 1, stdout);
+    free(input); free(output);
+    fclose(stdout); fclose(ifP);
 
     return 0;
 }

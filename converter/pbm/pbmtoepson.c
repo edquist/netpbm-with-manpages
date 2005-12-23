@@ -1,4 +1,4 @@
-/* pbmtoeps.c - read a portable bitmap and produce Epson graphics
+/* pbmtoeps.c - read a PBM image and produce Epson graphics
 **
 ** Copyright (C) 1990 by John Tiller (tiller@galois.msfc.nasa.gov)
 **			 and Jef Poskanzer.

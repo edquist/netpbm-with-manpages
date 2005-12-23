@@ -8,8 +8,9 @@
 
 #include <assert.h>
 
-#include "pam.h"
+#include "pm_c_util.h"
 #include "mallocvar.h"
+#include "pam.h"
 #include "fileio.h"
 #include "pm_gamma.h"
 

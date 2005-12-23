@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <math.h>
 
+#include "pm_c_util.h"
 #include "pam.h"
 
 #define MAXFILES 16

@@ -55,7 +55,7 @@ MP_INCLUDE = mproto.h mtypes.h huff.h bitio.h
 MP_MISC = Makefile huff.table parse_huff.pl
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h \
-	nstring.h mallocvar.h
+	nstring.h mallocvar.h pm_c_util.h
 
 BINARIES = ppmtompeg
 MERGEBINARIES = $(BINARIES)

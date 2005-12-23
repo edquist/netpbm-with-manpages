@@ -66,6 +66,7 @@ Software copyrights will soon need family trees... :-)
 #include <fcntl.h>
 #include <tiffio.h>
 
+#include "pm_c_util.h"
 #include "nstring.h"
 #include "pnm.h"
 

@@ -93,6 +93,9 @@ EXTRA_OBJECTS = exif.o rast.o pngtxt.o bmepsoe.o
 ifneq ($(JPEGLIB),NONE)
   EXTRA_OBJECTS += jpegdatasource.o
 endif
+ifneq (($TIFF_PREREQ_MISSING),Y)
+  EXTRA_OBJECTS += tiff.o
+endif
 
 OBJECTS = $(BINARIES:%=%.o) $(EXTRA_OBJECTS)
 MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2) $(EXTRA_OBJECTS)
@@ -103,7 +106,8 @@ SCRIPTS = anytopnm pnmtoplainpnm
 .PHONY: all
 all:	$(BINARIES) $(SUBDIRS:%=%/all)
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h pam.h \
+HEADERLINKS = pm_config.h pm_c_util.h \
+        pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h pam.h \
 	shhopt.h nstring.h bmp.h tga.h bitio.h ppmcmap.h pammap.h colorname.h \
 	mallocvar.h pm_gamma.h version.h
 
@@ -115,8 +119,8 @@ else
   LIBOPTR =
 endif
 
-tifftopnm pamtotiff pnmtotiffcmyk: %: %.o $(NETPBMLIB) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o $@ $@.o \
+tifftopnm pamtotiff pnmtotiffcmyk: %: %.o tiff.o $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o tiff.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(TIFFLIB) $(TIFFLIB_EXTRALIBS)` \
 	   $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD)
 

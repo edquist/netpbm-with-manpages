@@ -22,6 +22,7 @@ x**  - mymalloc() and check_and_rotate() functions for often used
 
 #include <string.h>
 
+#include "pm_c_util.h"
 #include "ppm.h"
 #include "nstring.h"
 #include "mallocvar.h"
@@ -79,7 +80,7 @@ int main( argc, argv )
     struct hashinfo  *hashrun;
     pixel            *xP;
     int              argn;
-        int              dpi300=FALSE;
+    bool             dpi300;
     int              cols, rows, format, col, row;
     int              sharpness, enlarge, copy, tiny;
     pixval           maxval;
@@ -89,6 +90,7 @@ int main( argc, argv )
 
     ppm_init(&argc, argv);
 
+    dpi300 = FALSE;
     argn = 1;
     sharpness = 32;
     enlarge   = 1;

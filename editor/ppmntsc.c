@@ -46,6 +46,7 @@
 #include <math.h>
 #include <string.h>
 #include "ppm.h"
+#include "mallocvar.h"
 #include "shhopt.h"
 
 #define TRUE 1
@@ -54,16 +55,16 @@
 enum legalize {RAISE_SAT, LOWER_SAT, ALREADY_LEGAL};
    /* The actions that make a legal pixel */
 
-static struct cmdline_info {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    const char * input_filename;
+    const char * inputFilename;
     unsigned int verbose;
     unsigned int debug;
     unsigned int pal;
     enum {ALL, LEGAL_ONLY, ILLEGAL_ONLY, CORRECTED_ONLY} output;
-} cmdline;
+};
 
 
 
@@ -320,7 +321,7 @@ report_mapping(const pixel old_pixel, const pixel new_pixel) {
 
 
 static void
-convert_one_image(FILE * const ifp, struct cmdline_info const cmdline, 
+convert_one_image(FILE * const ifp, struct cmdlineInfo const cmdline, 
                   bool * const eofP, 
                   int * const hicountP, int * const locountP) {
 
@@ -398,8 +399,8 @@ convert_one_image(FILE * const ifp, struct cmdline_info const cmdline,
 
 
 static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdlineP) {
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo * const cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that many of the strings that this function returns in the
    *cmdlineP structure are actually in the supplied argv array.  And
@@ -407,11 +408,13 @@ parse_command_line(int argc, char ** argv,
    in argv!
 -----------------------------------------------------------------------------*/
     optStruct3 opt;
-    optEntry *option_def = malloc(100*sizeof(optEntry));
+    optEntry *option_def;
         /* Instructions to OptParseOptions on how to parse our options.
          */
     unsigned int option_def_index;
     unsigned int legalonly, illegalonly, correctedonly;
+
+    MALLOCARRAY(option_def, 100);
 
     option_def_index = 0;   /* incremented by OPTENTRY */
     OPTENT3('v', "verbose",        OPT_FLAG, NULL,  &cmdlineP->verbose,  0);
@@ -428,9 +431,9 @@ parse_command_line(int argc, char ** argv,
     optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
 
     if (argc - 1 == 0)
-        cmdlineP->input_filename = "-";  /* he wants stdin */
+        cmdlineP->inputFilename = "-";  /* he wants stdin */
     else if (argc - 1 == 1)
-        cmdlineP->input_filename = argv[1];
+        cmdlineP->inputFilename = argv[1];
     else 
         pm_error("Too many arguments.  The only arguments accepted "
                  "are the mask color and optional input file specification");
@@ -454,6 +457,7 @@ parse_command_line(int argc, char ** argv,
 int
 main(int argc, char **argv) {
     
+    struct cmdlineInfo cmdline;
     FILE * ifP;
     int total_hicount, total_locount;
     int image_count;
@@ -462,9 +466,9 @@ main(int argc, char **argv) {
 
     ppm_init(&argc, argv);
 
-    parse_command_line(argc, argv, &cmdline);
+    parseCommandLine(argc, argv, &cmdline);
 
-    ifP = pm_openr(cmdline.input_filename);
+    ifP = pm_openr(cmdline.inputFilename);
 
     image_count = 0;    /* initial value */
     total_hicount = 0;  /* initial value */

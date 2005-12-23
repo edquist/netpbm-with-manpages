@@ -31,6 +31,7 @@
 #include <errno.h>
 #include <assert.h>
 
+#include "pm_c_util.h"
 #include "ppm.h"
 #include "pbmfont.h"
 #include "mallocvar.h"

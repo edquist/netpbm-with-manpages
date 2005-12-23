@@ -34,6 +34,11 @@ struct tupleint {
 };
 typedef struct tupleint ** tupletable;
 
+typedef struct {
+    unsigned int size;
+    tupletable table;
+} tupletable2;
+
 struct tupleint_list_item {
     struct tupleint_list_item * next;
     struct tupleint tupleint;
@@ -53,6 +58,12 @@ pnm_addtotuplehash(struct pam *   const pamP,
                    int *          const fitsP);
 
 void
+pnm_addtuplefreqoccurrence(struct pam *   const pamP,
+                           tuple          const value, 
+                           tuplehash      const tuplefreqhash,
+                           int *          const firstOccurrenceP);
+
+void
 pnm_lookuptuple(struct pam * const pamP, const tuplehash tuplehash, 
                 const tuple searchval, 
                 int * const foundP, int * const retvalP);
@@ -62,6 +73,9 @@ pnm_alloctupletable(const struct pam * const pamP, unsigned int const size);
 
 void
 pnm_freetupletable(struct pam * const pamP, tupletable const tupletable);
+
+void
+pnm_freetupletable2(struct pam * const pamP, tupletable2 const tupletable);
 
 tuplehash
 pnm_createtuplehash(void);

@@ -91,10 +91,11 @@
 #include <limits.h>
 #include <math.h>
 
-#include "pam.h"
+#include "pm_c_util.h"
 #include "shhopt.h"
 #include "nstring.h"
 #include "mallocvar.h"
+#include "pam.h"
 
 /*
  *  Structures
@@ -400,9 +401,7 @@ openWithPossibleExtension(const char *  const baseName,
 
     ifP = NULL;   /* initial value -- no file opened yet */
 
-    for (extIndex = 0; 
-         extIndex < sizeof(extlist)/sizeof(extlist[0]) && !ifP;
-         ++extIndex) {
+    for (extIndex = 0; extIndex < ARRAY_SIZE(extlist) && !ifP; ++extIndex) {
         
         const char * trialName;
         

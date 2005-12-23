@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <limits.h>
 
+#include "pm_c_util.h"
 #include "pbm.h"
 
 static int bitbox;

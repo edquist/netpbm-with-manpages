@@ -39,8 +39,10 @@
     #include <errno.h>
 #endif
 
+#include "pm_c_util.h"
 #include "pm.h"
 #include "nstring.h"
+
 #include "exif.h"
 
 static unsigned char * LastExifRefd;

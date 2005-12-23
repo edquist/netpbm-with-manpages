@@ -274,13 +274,11 @@ main(int argc, char **argv) {
     
     ifP = pm_openr(cmdline.inputFilespec);
     
-    pnm_readpaminit(ifP, &inpam, PAM_STRUCT_SIZE(tuple_type));
+    intuples = pnm_readpam(ifP, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
     compActionTable = actionTableForType(cmdline.bayerType);
 
     makeOutputPam(&inpam, &outpam);
-
-    intuples = pnm_allocpamarray(&inpam);
 
     outtuples = pnm_allocpamarray(&outpam);
 
@@ -297,4 +295,3 @@ main(int argc, char **argv) {
 
     return 0;
 }
-

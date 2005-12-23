@@ -1,5 +1,5 @@
 /******************************************************************************
-                               pnmsplit
+                               pamsplit
 *******************************************************************************
   Split a Netpbm format input file into multiple Netpbm format output files
   with one image per output file.
@@ -14,26 +14,26 @@
 
 #include <string.h>
 #include <stdio.h>
-#include "pnm.h"
+#include "pam.h"
 #include "shhopt.h"
 #include "nstring.h"
 #include "mallocvar.h"
 
-struct cmdline_info {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    const char *input_file;
-    const char *output_file_pattern;
+    const char * inputFileName;
+    const char * outputFilePattern;
     unsigned int debug;
     unsigned int padname;
-} cmdline;
+};
 
 
 
 static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdlineP) {
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo * const cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the pointers we place into *cmdlineP are sometimes to storage
    in the argv array.
@@ -64,84 +64,85 @@ parse_command_line(int argc, char ** argv,
         cmdlineP->padname = 0;
 
     if (argc - 1 < 1) 
-        cmdlineP->input_file = "-";
+        cmdlineP->inputFileName = "-";
     else
-        cmdlineP->input_file = argv[1];
+        cmdlineP->inputFileName = argv[1];
     if (argc -1 < 2)
-        cmdlineP->output_file_pattern = "image%d";
+        cmdlineP->outputFilePattern = "image%d";
     else
-        cmdlineP->output_file_pattern = argv[2];
+        cmdlineP->outputFilePattern = argv[2];
 
-    if (!strstr(cmdlineP->output_file_pattern, "%d"))
+    if (!strstr(cmdlineP->outputFilePattern, "%d"))
         pm_error("output file spec pattern parameter must include the "
                  "string '%%d',\n"
                  "to stand for the image sequence number.\n"
-                 "You specified '%s'.", cmdlineP->output_file_pattern);
+                 "You specified '%s'.", cmdlineP->outputFilePattern);
 }
 
 
 
 static void
-extract_one_image(FILE *infile, const char outputfilename[]) {
+extractOneImage(FILE * const infileP,
+                FILE * const outfileP) {
 
-    FILE *outfile;
-    xelval maxval;
-    int rows, cols, format;
-    enum pm_check_code check_retval;
+    struct pam inpam;
+    struct pam outpam;
+    enum pm_check_code checkRetval;
     
-    int row;
-    xel *xelrow;
+    unsigned int row;
+    tuple * tuplerow;
 
-    pnm_readpnminit(infile, &cols, &rows, &maxval, &format);
+    pnm_readpaminit(infileP, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
-    pnm_check(infile, PM_CHECK_BASIC, format, cols, rows, maxval, 
-              &check_retval);
+    pnm_checkpam(&inpam, PM_CHECK_BASIC, &checkRetval);
 
-    outfile = pm_openw(outputfilename);
-    pnm_writepnminit(outfile, cols, rows, maxval, format, 0);
+    outpam = inpam;
+    outpam.file = outfileP;
 
-    xelrow = pnm_allocrow(cols);
-    for (row = 0; row < rows; row++) {
-        pnm_readpnmrow(infile, xelrow, cols, maxval, format);
-        pnm_writepnmrow(outfile, xelrow, cols, maxval, format, 0);
+    pnm_writepaminit(&outpam);
+
+    tuplerow = pnm_allocpamrow(&inpam);
+    for (row = 0; row < inpam.height; ++row) {
+        pnm_readpamrow(&inpam, tuplerow);
+        pnm_writepamrow(&outpam, tuplerow);
     }
-    pnm_freerow(xelrow);
-    pm_close(outfile);
+    pnm_freepamrow(tuplerow);
 }
 
 
 
 static void
-compute_output_name(char          const output_file_pattern[], 
-                    unsigned int  const padCount,
-                    unsigned int  const image_seq,
-                    const char ** const output_name_p) {
+computeOutputName(char          const outputFilePattern[], 
+                  unsigned int  const padCount,
+                  unsigned int  const imageSeq,
+                  const char ** const outputNameP) {
 /*----------------------------------------------------------------------------
    Compute the name of an output file given the pattern
-   output_file_pattern[] and the image sequence number 'image_seq'.
-   output_file_pattern[] contains at least one instance of the string
+   outputFilePattern[] and the image sequence number 'imageSeq'.
+   outputFilePattern[] contains at least one instance of the string
    "%d" and we substitute the ASCII decimal representation of
-   image_seq for the firstone of them to generate the output file
+   imageSeq for the firstone of them to generate the output file
    name.  We add leading zeroes as necessary to bring the number up to
    at least 'padCount' characters.
 -----------------------------------------------------------------------------*/
-    char *before_sub, *after_sub;
+    char * beforeSub;
+    const char * afterSub;
     const char * filenameFormat;
         /* A format string for asprintfN for the file name */
 
-    before_sub = strdup(output_file_pattern);
-    *(strstr(before_sub, "%d")) = '\0';
+    beforeSub = strdup(outputFilePattern);
+    *(strstr(beforeSub, "%d")) = '\0';
 
-    after_sub = strstr(output_file_pattern, "%d") + 2;
+    afterSub = strstr(outputFilePattern, "%d") + 2;
 
     /* Make filenameFormat something like "%s%04u%s" */
     asprintfN(&filenameFormat, "%%s%%0%ud%%s", padCount);
 
-    asprintfN(output_name_p, filenameFormat, before_sub, image_seq, after_sub);
+    asprintfN(outputNameP, filenameFormat, beforeSub, imageSeq, afterSub);
 
     strfree(filenameFormat);
 
-    free(before_sub);
+    free(beforeSub);
 }
 
 
@@ -149,29 +150,37 @@ compute_output_name(char          const output_file_pattern[],
 int
 main(int argc, char *argv[]) {
 
-    FILE* ifP;
-    int eof;  /* No more images in input */
-    unsigned int image_seq;  
+    struct cmdlineInfo cmdline;
+
+    FILE * ifP;
+    bool eof;  /* No more images in input */
+    unsigned int imageSeq;  
         /* Sequence of current image in input file.  First = 0 */
 
-    pnm_init( &argc, argv );
+    pnm_init(&argc, argv);
 
-    parse_command_line(argc, argv, &cmdline);
-
-    ifP = pm_openr(cmdline.input_file);
+    parseCommandLine(argc, argv, &cmdline);
+    
+    ifP = pm_openr(cmdline.inputFileName);
 
     eof = FALSE;
-    for (image_seq = 0; !eof; image_seq++) {
-        const char *output_file_name;  /* malloc'ed */
-        compute_output_name(cmdline.output_file_pattern, cmdline.padname, 
-                            image_seq,
-                            &output_file_name);
-        pm_message("WRITING %s\n", output_file_name);
-        extract_one_image(ifP, output_file_name);
-        strfree(output_file_name);
+    for (imageSeq = 0; !eof; ++imageSeq) {
+        FILE * ofP;
+        const char * outputFileName;  /* malloc'ed */
+
+        computeOutputName(cmdline.outputFilePattern, cmdline.padname, 
+                          imageSeq,
+                          &outputFileName);
+        pm_message("WRITING %s", outputFileName);
+
+        ofP = pm_openw(outputFileName);
+        extractOneImage(ifP, ofP);
+
+        pm_close(ofP);
+        strfree(outputFileName);
+
         pnm_nextimage(ifP, &eof);
     }
-
     pm_close(ifP);
     
     return 0;

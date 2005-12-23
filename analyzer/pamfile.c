@@ -12,53 +12,59 @@
 
 #include "pam.h"
 #include "shhopt.h"
+#include "mallocvar.h"
 
-struct cmdline_info {
+struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    int n_input_file;  /* Number of input files */
-    char **input_filespec;  /* Filespecs of input files */
-    int allimages;  /* He wants info on all images in each file */
+    int inputFileCount;  /* Number of input files */
+    const char ** inputFilespec;  /* Filespecs of input files */
+    unsigned int allimages;  /* -allimages or -count */
+    unsigned int count;      /* -count */
 };
 
 
 
 static void
-parse_command_line(int argc, char ** argv,
-                   struct cmdline_info *cmdline_p) {
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo * const cmdlineP) {
 /*----------------------------------------------------------------------------
    Note that the file spec array we return is stored in the storage that
    was passed to as as the argv array.
 -----------------------------------------------------------------------------*/
-    optStruct *option_def = malloc(100*sizeof(optStruct));
-        /* Instructions to OptParseOptions2 on how to parse our options.
+    optEntry * option_def;
+        /* Instructions to optParseOptions3 on how to parse our options.
          */
-    optStruct2 opt;
+    optStruct3 opt;
 
     unsigned int option_def_index;
 
-    option_def_index = 0;   /* incremented by OPTENTRY */
-    OPTENTRY(0,   "allimages", OPT_FLAG,   &cmdline_p->allimages,     0);
-
-    /* Set the defaults */
-    cmdline_p->allimages = FALSE;
+    MALLOCARRAY_NOFAIL(option_def, 100);
+    
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0,   "allimages", OPT_FLAG,  NULL, &cmdlineP->allimages,   0);
+    OPTENT3(0,   "count",     OPT_FLAG,  NULL, &cmdlineP->count,       0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
     opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
     
-    optParseOptions2(&argc, argv, opt, 0);
-        /* Uses and sets argc, argv, and all of *cmdline_p. */
+    optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
+        /* Uses and sets argc, argv, and some of *cmdlineP and others */
 
-    cmdline_p->input_filespec = argv + 1;
-    cmdline_p->n_input_file = argc - 1;
+    if (cmdlineP->count)
+        cmdlineP->allimages = 1;
+
+    cmdlineP->inputFilespec = (const char **)&argv[1];
+    cmdlineP->inputFileCount = argc - 1;
 }
 
 
 
 static void
-dump_header(const struct pam pam) {
+dumpHeader(struct pam const pam) {
+
     switch (pam.format) {
     case PAM_FORMAT:
         printf("PAM, %d by %d by %d maxval %ld\n", 
@@ -99,39 +105,60 @@ dump_header(const struct pam pam) {
 
 
 static void
-describe_one_file(const char * const name, FILE *file, const int allimages) {
+describeOneFile(const char * const name,
+                FILE *       const fileP,
+                bool         const allimages,
+                bool         const justCount) {
+/*----------------------------------------------------------------------------
+   Describe one image stream (file).  Its name, for purposes of display,
+   is 'name'.  The file is open as *fileP and positioned to the beginning.
 
+   'allimages' means report on every image in the stream and read all of
+   every image from it, as opposed to reading just the header of the first
+   image and reporting just on that.
+
+   'justCount' means don't tell anything about the stream except how
+   many images are in it.  Pretty useless without 'allimages'.
+-----------------------------------------------------------------------------*/
     struct pam pam;
-    enum pm_check_code check_retval;
-    int image_no;  /* Sequence number of current image in file.  First = 0 */
-    int done;  /* No more images we must describe */
+    unsigned int imageDoneCount;
+        /* Number of images we've processed so far */
+    bool eof;
     
-    done = FALSE;  /* At least one image is required */
-    for (image_no = 0; !done; image_no++) {
-        if (allimages)
-            printf("%s:\tImage %d:\t", name, image_no);
-        else 
-            printf( "%s:\t", name );
+    eof = FALSE;
+    imageDoneCount = 0;
 
-        pnm_readpaminit(file, &pam, PAM_STRUCT_SIZE(tuple_type));
+    while (!eof && (imageDoneCount < 1 || allimages)) {
+        enum pm_check_code checkRetval;
+
+        pnm_readpaminit(fileP, &pam, PAM_STRUCT_SIZE(tuple_type));
         
-        dump_header(pam);
-
-        pnm_checkpam(&pam, PM_CHECK_BASIC, &check_retval);
+        if (!justCount) {
+            if (allimages)
+                printf("%s:\tImage %d:\t", name, imageDoneCount);
+            else 
+                printf("%s:\t", name);
+            
+            dumpHeader(pam);
+        }
+        pnm_checkpam(&pam, PM_CHECK_BASIC, &checkRetval);
         if (allimages) {
-            tuple *tuplerow;
-            int eof;
-            int row;
+            tuple * tuplerow;
+            unsigned int row;
 
             tuplerow = pnm_allocpamrow(&pam);
-            for (row = 0; row < pam.height; row++) 
+
+            for (row = 0; row < pam.height; ++row) 
                 pnm_readpamrow(&pam, tuplerow);
+
             pnm_freepamrow(tuplerow);
-            pnm_nextimage(file, &eof);
-            done = eof;
-        } else
-            done = TRUE;
+
+            pnm_nextimage(fileP, &eof);
+        }
+        ++imageDoneCount;
     }
+    if (justCount)
+        printf("%s:\t%u images\n", name, imageDoneCount);
 }
 
 
@@ -139,24 +166,24 @@ describe_one_file(const char * const name, FILE *file, const int allimages) {
 int
 main(int argc, char *argv[]) {
 
-    struct cmdline_info cmdline;
+    struct cmdlineInfo cmdline;
 
     pnm_init(&argc, argv);
 
-    parse_command_line(argc, argv, &cmdline);
+    parseCommandLine(argc, argv, &cmdline);
 
-    if (cmdline.n_input_file == 0)
-        describe_one_file("stdin", stdin, cmdline.allimages);
+    if (cmdline.inputFileCount == 0)
+        describeOneFile("stdin", stdin, cmdline.allimages, cmdline.count);
     else {
-        int i;
-        for (i = 0; i < cmdline.n_input_file; i++) {
-            FILE* ifp;
-            ifp = pm_openr(cmdline.input_filespec[i]);
-            describe_one_file(cmdline.input_filespec[i], ifp, 
-                              cmdline.allimages);
+        unsigned int i;
+        for (i = 0; i < cmdline.inputFileCount; ++i) {
+            FILE * ifp;
+            ifp = pm_openr(cmdline.inputFilespec[i]);
+            describeOneFile(cmdline.inputFilespec[i], ifp, 
+                            cmdline.allimages, cmdline.count);
             pm_close(ifp);
 	    }
 	}
     
-    exit(0);
+    return 0;
 }

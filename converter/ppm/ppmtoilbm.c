@@ -62,6 +62,7 @@
 
 #include <string.h>
 
+#include "pm_c_util.h"
 #include "ppm.h"
 #include "ppmfloyd.h"
 #include "pbm.h"

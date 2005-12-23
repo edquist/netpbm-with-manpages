@@ -44,6 +44,7 @@
   #include <io.h>
 #endif
 
+#include "pm_c_util.h"
 #include "version.h"
 #include "compile.h"
 #include "nstring.h"

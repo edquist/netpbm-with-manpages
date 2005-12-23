@@ -44,6 +44,7 @@ all: $(BINARIES) $(SUBDIRS:%=%/all)
 
 HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h bmp.h tga.h \
 	shhopt.h ppmcmap.h \
-	pbmfont.h bitio.h ppmfloyd.h ppmdraw.h nstring.h mallocvar.h
+	pbmfont.h bitio.h ppmfloyd.h ppmdraw.h nstring.h mallocvar.h \
+	pm_c_util.h
 
 include $(SRCDIR)/Makefile.common

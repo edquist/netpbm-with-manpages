@@ -597,7 +597,6 @@ setupOutput(struct pam *       const outPamP,
             break;
         }
     }
-    outPamP->bytes_per_sample = pnm_bytespersample(outPamP->maxval);
 
     pnm_writepaminit(outPamP);
 }

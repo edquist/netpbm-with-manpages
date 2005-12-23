@@ -4,7 +4,7 @@
 */
 #include <stdio.h>
 #include <time.h>
-#include "pm.h"
+#include "pm_c_util.h"
 
 extern FILE * ifp;
 extern int flip;

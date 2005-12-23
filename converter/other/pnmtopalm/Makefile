@@ -16,7 +16,7 @@ DATAFILES = palmcolor8.map palmgray1.map palmgray2.map palmgray4.map
 
 all: $(BINARIES)
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h \
+HEADERLINKS = pm_config.h pm_c_util.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h \
 	shhopt.h mallocvar.h
 
 include $(SRCDIR)/Makefile.common

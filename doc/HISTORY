@@ -95,6 +95,93 @@ linear and gamma-adjusted.
 CHANGE HISTORY 
 --------------
 
+05.12.23 BJH  Release 10.31
+
+              Add pamgradient.
+
+              libnetpbm/everything: speed up ppm_readppmrow() and
+              pgm_readpgmrow() by doing one fread per row instead of
+              a pgm_readrawsample() per sample.
+
+              libnetpbm: Make PGM, PPM, and PNM routines read suitable
+              PAM images.
+
+              pnmsplit: upgrade to pamsplit.
+
+              xwdtopnm: Add ability to work with bits per pixel >
+              bits per item.  Replace whole pixel reader.
+
+              pamtotiff: Use TIFFDefaultStripSize() for ROWSPERSTRIP default.
+
+              pamtotiff: add -tag option.  Thanks Gary Gorbet
+              <ggorbet@sdicgm.com>.
+
+              ppmglobe: add -background, -closeok, filename argument.
+
+              pnmcolormap: Work on multi-image stream (one map for all).
+
+              pnmtopclxl: read/convert/write one row at a time.
+              Thanks Martin Buck <m@rtin-buck.de>.
+
+              ppmtolj: read/convert/write one row at a time.
+              Thanks Martin Buck <m@rtin-buck.de>.
+
+              ppmtoxpm: fix bug: produced incorrect output when number
+              of colors is a power of 92.  Thanks Mark Weyer.
+
+              pnmcolormap: fix bug: crashes with input depth > 3.
+
+              pambayer: fix bug: doesn't actually read input file.
+
+              ppmtompeg build: add missing const to work around TRU64
+              compile failure.
+
+              xwdtopnm: Fix handling of padding at end of XWD row.
+
+              pamtotiff: fix bug with PAMs with > 3 planes.
+
+              Remove PPM_PACKCOLORS.
+
+              pnmremap: fix arithmetic overflow bug with maxval > 255 that
+              caused random pixels.
+
+              remove global "cmdline" variables from all program (4 had them).
+
+              pnmtops: remove extra %%%%Page from 10.27.
+
+              mkinstalldirs: remove chmod 755 to match Automake's
+              mkinstalldirs.
+
+              libopt: add -quiet option
+
+              ppmtojpeg: fix prototype mismatch when building without
+              the JPEG function.
+
+              libnetpbm: fix: PPM_DISTANCE uses red twice instead of and green.
+
+              pnmnlfilt: fix alpha ranges.
+         
+              cameratopam: replace setenv with putenv so it works on Solaris.
+
+              cameratopam: put in workaround for Solaris header file bug.
+
+              pngtopnm: fix bug: grayscale PNG produces PPM.  s/b PGM.
+
+              anytopnm: Use sed instead of Awk -- more universal.
+
+              anytopnm: fix "INTERNAL ERROR" crash due to "filetype" variable
+              not set.
+
+              rletopnm: fix crash when input file is empty or
+              there are various other problems reading its header.
+
+              rletopnm: fix universal crash in option parser.
+
+              tifftopnm: fix crash due to uninitialized variable.
+
+              libnetpbm: Fix bug from 10.30: erroneously says a PAM header
+              line is missing.
+
 05.10.16 BJH  Release 10.30
 
               Add pambayer.
@@ -107,7 +194,7 @@ CHANGE HISTORY
 
               pamtofits: create from pnmtofits.
 
-              pamaddnoise: crate from pnmaddnoise.
+              pamaddnoise: create from pnmaddnoise.
          
               pamarith: Add -divide.
 
@@ -190,10 +277,10 @@ CHANGE HISTORY
               pnmtopsnr: minor adjustments to messages.
 
               pnmnorm: don't crash when wvalue == bvalue.  Thanks Thomas
-              <http://sourceforge.net/users/thenlich/>.
+              Henlich <http://sourceforge.net/users/thenlich/>.
 
               pnmnorm: fix rounding of output values.  Thanks Thomas
-              <http://sourceforge.net/users/thenlich/>.
+              Henlich <http://sourceforge.net/users/thenlich/>.
 
               pnmhisteq: Fix external map to have width maxval + 1 instead
               of maxval, so full intensity input pixels map properly.
@@ -491,7 +578,8 @@ CHANGE HISTORY
 
               pnmtops: Add -noshowpage option.
 
-              pnmtops: Add %%%%Page.
+              pnmtops: Add %%%%Page. (whoops, this actually added a second
+              %%%%Page.  Removed in 10.31).
 
               pnmtopalm: fix bug with -offset option.
 

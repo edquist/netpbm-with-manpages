@@ -26,7 +26,7 @@
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
 
-#include "pm.h"
+#include "pm_c_util.h"
 
 /*===========*
  * CONSTANTS *

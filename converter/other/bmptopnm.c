@@ -22,10 +22,11 @@
 #include <limits.h>
 #include <assert.h>
 
-#include "pnm.h"
+#include "pm_c_util.h"
 #include "shhopt.h"
-#include "bitio.h"
 #include "nstring.h"
+#include "bitio.h"
+#include "pnm.h"
 #include "bmp.h"
 
 /* MAXCOLORS is the maximum size of a color map in a BMP image */

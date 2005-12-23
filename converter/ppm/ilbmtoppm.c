@@ -42,6 +42,7 @@
 
 #include <string.h>
 
+#include "pm_c_util.h"
 #include "ppm.h"
 #include "ilbm.h"
 #include "mallocvar.h"
