@@ -1,13 +1,8 @@
 /*===========================================================================*
- * bsearch.c                                     *
- *                                       *
- *  Procedures concerned with the B-frame motion search          *
- *                                       *
- * EXPORTED PROCEDURES:                              *
- *  SetBSearchAlg                                *
- *  BMotionSearch                                *
- *  BSearchName                              *
- *                                       *
+ * bsearch.c
+ *
+ *  Procedures concerned with the B-frame motion search
+ *
  *===========================================================================*/
 
 /*
@@ -75,6 +70,8 @@
  * HEADER FILES *
  *==============*/
 
+#include "pm_c_util.h"
+#include "pm.h"
 #include "all.h"
 #include "mtypes.h"
 #include "frames.h"
@@ -106,18 +103,15 @@ static int  bsearchAlg;
  *
  *===========================================================================*/
 void
-SetBSearchAlg(const char * const alg)
-{
-    if ( strcmp(alg, "SIMPLE") == 0 ) {
+SetBSearchAlg(const char * const alg) {
+    if (strcmp(alg, "SIMPLE") == 0)
         bsearchAlg = BSEARCH_SIMPLE;
-    } else if ( strcmp(alg, "CROSS2") == 0 ) {
+    else if (strcmp(alg, "CROSS2") == 0)
         bsearchAlg = BSEARCH_CROSS2;
-    } else if ( strcmp(alg, "EXHAUSTIVE") == 0 ) {
+    else if (strcmp(alg, "EXHAUSTIVE") == 0)
         bsearchAlg = BSEARCH_EXHAUSTIVE;
-    } else {
-        fprintf(stderr, "ERROR:  Illegal bsearch alg:  %s\n", alg);
-        exit(1);
-    }
+    else
+        pm_error("ERROR:  Impossible bsearch alg:  %s", alg);
 }
 
 
@@ -145,9 +139,7 @@ BSearchName(void)
     case BSEARCH_EXHAUSTIVE:
         retval = "EXHAUSTIVE";break;
     default:
-        fprintf(stderr, "ERROR:  Illegal BSEARCH ALG:  %d\n", psearchAlg);
-        exit(1);
-        break;
+        pm_error("ERROR:  Impossible BSEARCH ALG:  %d", psearchAlg);
     }
     return retval;
 }
@@ -165,23 +157,22 @@ BSearchName(void)
  *
  *===========================================================================*/
 static int32
-FindBestMatchExhaust(LumBlockConstPtr const block,
-                     LumBlockConstPtr const currentBlock,
+FindBestMatchExhaust(const LumBlock * const blockP,
+                     const LumBlock * const currentBlockP,
                      MpegFrame *      const prev,
                      int              const by,
                      int              const bx,
-                     int *            const motionY,
-                     int *            const motionX,
+                     vector *         const motionP,
                      int32            const bestSoFar,
                      int              const searchRange) {
 
     register int mx, my;
-    int32 diff, bestDiff;
-    int     stepSize;
-    int     leftMY, leftMX;
-    int     rightMY, rightMX;
-    int     distance;
-    int     tempRightMY, tempRightMX;
+    int32 bestDiff;
+    int   stepSize;
+    int   leftMY, leftMX;
+    int   rightMY, rightMX;
+    int   distance;
+    int   tempRightMY, tempRightMX;
     boolean changed = FALSE;
 
     stepSize = (pixelFullSearch ? 2 : 1);
@@ -189,92 +180,76 @@ FindBestMatchExhaust(LumBlockConstPtr const block,
     COMPUTE_MOTION_BOUNDARY(by,bx,stepSize,leftMY,leftMX,rightMY,rightMX);
 
     /* try old motion vector first */
-    if ( VALID_MOTION(*motionY, *motionX) ) {
-        bestDiff = LumAddMotionError(currentBlock, block, prev, by, bx,
-                                     *motionY, *motionX, bestSoFar);
+    if (VALID_MOTION(*motionP)) {
+        bestDiff = LumAddMotionError(currentBlockP, blockP, prev, by, bx,
+                                     *motionP, bestSoFar);
 
-        if ( bestSoFar < bestDiff ) {
+        if (bestSoFar < bestDiff)
             bestDiff = bestSoFar;
-        }
-    }
-    else
-    {
-        *motionY = 0;
-        *motionX = 0;
-
+    } else {
+        motionP->y = motionP->x = 0;
         bestDiff = bestSoFar;
     }
 
     /* maybe should try spiral pattern centered around  prev motion vector? */
 
-
     /* try a spiral pattern */    
-    for ( distance = stepSize;
-          distance <= searchRange;
-          distance += stepSize ) {
-        tempRightMY = rightMY;
-        if ( distance < tempRightMY ) {
-            tempRightMY = distance;
-        }
-        tempRightMX = rightMX;
-        if ( distance < tempRightMX ) {
-            tempRightMX = distance;
-        }
+    for (distance = stepSize;
+         distance <= searchRange;
+         distance += stepSize) {
+        tempRightMY = MIN(distance, rightMY);
+        tempRightMX = MIN(distance, rightMX);
 
         /* do top, bottom */
-        for ( my = -distance; my < tempRightMY;
-              my += max(tempRightMY+distance-stepSize, stepSize) ) {
-            if ( my < leftMY ) {
-                continue;
-            }
-
-            for ( mx = -distance; mx < tempRightMX; mx += stepSize ) {
-                if ( mx < leftMX ) {
-                    continue;
-                }
-
-                diff = LumAddMotionError(currentBlock, block, prev, by, bx,
-                                         my, mx, bestDiff);
-
-                if ( diff < bestDiff ) {
-                    *motionY = my;
-                    *motionX = mx;
-                    bestDiff = diff;
+        for (my = -distance; my < tempRightMY;
+             my += max(tempRightMY+distance-stepSize, stepSize)) {
+            if (my >= leftMY) {
+                for (mx = -distance; mx < tempRightMX; mx += stepSize) {
+                    if (mx >= leftMX) {
+                        int diff;
+                        vector m;
+                        m.y = my; m.x = mx;
+                        diff = LumAddMotionError(currentBlockP, blockP, prev,
+                                                 by, bx, m, bestDiff);
+                        
+                        if (diff < bestDiff) {
+                            *motionP = m;
+                            bestDiff = diff;
+                        }
+                    }
                 }
             }
         }
 
         /* do left, right */
-        for ( mx = -distance;
-              mx < tempRightMX;
-              mx += max(tempRightMX+distance-stepSize, stepSize) ) {
-            if ( mx < leftMX ) {
-                continue;
-            }
-
-            for ( my = -distance+stepSize;
-                  my < tempRightMY-stepSize;
-                  my += stepSize ) {
-                if ( my < leftMY ) {
-                    continue;
-                }
-
-                diff = LumAddMotionError(currentBlock, block, prev, by, bx,
-                                         my, mx, bestDiff);
-
-                if ( diff < bestDiff ) {
-                    *motionY = my;
-                    *motionX = mx;
-                    bestDiff = diff;
-                    changed = TRUE;
+        for (mx = -distance;
+             mx < tempRightMX;
+             mx += max(tempRightMX+distance-stepSize, stepSize)) {
+            if (mx >= leftMX) {
+                for (my = -distance+stepSize;
+                     my < tempRightMY-stepSize;
+                     my += stepSize) {
+                    if (my >= leftMY) {
+                        int diff;
+                        vector m;
+                        m.y = my; m.x = mx;
+                        diff = LumAddMotionError(currentBlockP, blockP, prev,
+                                                 by, bx,
+                                                 m, bestDiff);
+                        
+                        if (diff < bestDiff) {
+                            *motionP = m;
+                            bestDiff = diff;
+                            changed = TRUE;
+                        }
+                    }
                 }
             }
         }
     }
 
-    if ( ! changed ) {
-        bestDiff++;
-    }
+    if (!changed)
+        ++bestDiff;
 
     return bestDiff;
 }
@@ -292,162 +267,223 @@ FindBestMatchExhaust(LumBlockConstPtr const block,
  *
  *===========================================================================*/
 static int32
-FindBestMatchTwoLevel(LumBlockConstPtr const block,
-                      LumBlockConstPtr const currentBlock,
+FindBestMatchTwoLevel(const LumBlock * const blockP,
+                      const LumBlock * const currentBlockP,
                       MpegFrame *      const prev,
                       int              const by,
                       int              const bx,
-                      int *            const motionY,
-                      int *            const motionX,
+                      vector *         const motionP,
                       int32            const bestSoFar,
                       int              const searchRange) {
 
-    register int mx, my;
-    int32 diff, bestDiff;
-    int     leftMY, leftMX;
-    int     rightMY, rightMX;
-    int     distance;
-    int     tempRightMY, tempRightMX;
+    int mx, my;
+    int32 bestDiff;
+    int leftMY, leftMX;
+    int rightMY, rightMX;
+    int distance;
+    int tempRightMY, tempRightMX;
     boolean changed = FALSE;
-    int     yOffset, xOffset;
+    int yOffset, xOffset;
 
     /* exhaustive full-pixel search first */
 
     COMPUTE_MOTION_BOUNDARY(by,bx,2,leftMY,leftMX,rightMY,rightMX);
 
-    rightMY--;
-    rightMX--;
+    --rightMY;
+    --rightMX;
 
     /* convert vector into full-pixel vector */
-    if ( *motionY > 0 ) {
-        if ( ((*motionY) % 2) == 1 ) {
-            (*motionY)--;
-        }
-    } else if ( ((-(*motionY)) % 2) == 1 ) {
-        (*motionY)++;
-    }
+    if (motionP->y > 0 ) {
+        if ((motionP->y % 2) == 1)
+            --motionP->y;
+    } else if ((-motionP->y % 2) == 1)
+        ++motionP->y;
 
-    if ( *motionX > 0 ) {
-        if ( ((*motionX) % 2) == 1 ) {
-            (*motionX)--;
-        }
-    } else if ( ((-(*motionX)) % 2) == 1 ) {
-        (*motionX)++;
-    }
+    if (motionP->x > 0 ) {
+        if ((motionP->x % 2) == 1 )
+            --motionP->x;
+    } else if ((-motionP->x % 2) == 1)
+        ++motionP->x;
 
     /* try old motion vector first */
-    if ( VALID_MOTION(*motionY, *motionX) ) {
-        bestDiff = LumAddMotionError(currentBlock, block, prev, by, bx,
-                                     *motionY, *motionX, bestSoFar);
-
-        if ( bestSoFar < bestDiff ) {
+    if (VALID_MOTION(*motionP)) {
+        bestDiff = LumAddMotionError(currentBlockP, blockP, prev, by, bx,
+                                     *motionP, bestSoFar);
+        
+        if (bestSoFar < bestDiff)
             bestDiff = bestSoFar;
-        }
-    }
-    else
-    {
-        *motionY = 0;
-        *motionX = 0;
-
+    } else {
+        motionP->y = motionP->x = 0;
         bestDiff = bestSoFar;
     }
 
-    rightMY++;
-    rightMX++;
+    ++rightMY;
+    ++rightMX;
 
     /* maybe should try spiral pattern centered around  prev motion vector? */
 
-
     /* try a spiral pattern */    
     for ( distance = 2; distance <= searchRange; distance += 2 ) {
-        tempRightMY = rightMY;
-        if ( distance < tempRightMY ) {
-            tempRightMY = distance;
-        }
-        tempRightMX = rightMX;
-        if ( distance < tempRightMX ) {
-            tempRightMX = distance;
-        }
+        tempRightMY = MIN(distance, rightMY);
+        tempRightMX = MIN(distance, rightMX);
 
         /* do top, bottom */
-        for ( my = -distance; my < tempRightMY;
-              my += max(tempRightMY+distance-2, 2) ) {
-            if ( my < leftMY ) {
-                continue;
-            }
-
-            for ( mx = -distance; mx < tempRightMX; mx += 2 ) {
-                if ( mx < leftMX ) {
-                    continue;
-                }
-
-                diff = LumAddMotionError(currentBlock, block, prev, by, bx,
-                                         my, mx, bestDiff);
-
-                if ( diff < bestDiff ) {
-                    *motionY = my;
-                    *motionX = mx;
-                    bestDiff = diff;
+        for (my = -distance; my < tempRightMY;
+             my += max(tempRightMY+distance-2, 2)) {
+            if (my >= leftMY) {
+                for ( mx = -distance; mx < tempRightMX; mx += 2 ) {
+                    if (mx >= leftMX) {
+                        int diff;
+                        vector m;
+                        m.y = my; m.x = mx;
+                        diff = LumAddMotionError(currentBlockP, blockP, prev,
+                                                 by, bx, m, bestDiff);
+                        
+                        if (diff < bestDiff) {
+                            *motionP = m;
+                            bestDiff = diff;
+                        }
+                    }
                 }
             }
         }
 
         /* do left, right */
-        for ( mx = -distance;
-              mx < tempRightMX;
-              mx += max(tempRightMX+distance-2, 2) ) {
-            if ( mx < leftMX ) {
-                continue;
-            }
-
-            for ( my = -distance+2; my < tempRightMY-2; my += 2 ) {
-                if ( my < leftMY ) {
-                    continue;
-                }
-
-                diff = LumAddMotionError(currentBlock, block, prev, by, bx,
-                                         my, mx, bestDiff);
-
-                if ( diff < bestDiff ) {
-                    *motionY = my;
-                    *motionX = mx;
-                    bestDiff = diff;
-                    changed = TRUE;
+        for (mx = -distance;
+             mx < tempRightMX;
+             mx += max(tempRightMX+distance-2, 2)) {
+            if (mx >= leftMX) {
+                for (my = -distance+2; my < tempRightMY-2; my += 2) {
+                    if (my >= leftMY) {
+                        int diff;
+                        vector m;
+                        m.y = my; m.x = mx;
+                        diff = LumAddMotionError(currentBlockP, blockP, prev,
+                                                 by, bx, m, bestDiff);
+                        
+                        if (diff < bestDiff) {
+                            *motionP = m;
+                            bestDiff = diff;
+                            changed = TRUE;
+                        }
+                    }
                 }
             }
         }
     }
 
     /* now look at neighboring half-pixels */
-    my = *motionY;
-    mx = *motionX;
+    my = motionP->y;
+    mx = motionP->x;
 
-    rightMY--;
-    rightMX--;
+    --rightMY;
+    --rightMX;
 
-    for ( yOffset = -1; yOffset <= 1; yOffset++ ) {
-        for ( xOffset = -1; xOffset <= 1; xOffset++ ) {
-            if ( (yOffset == 0) && (xOffset == 0) )
-                continue;
-
-            if ( VALID_MOTION(my+yOffset, mx+xOffset) &&
-                 ((diff = LumAddMotionError(currentBlock, block, prev, by, bx,
-                                            my+yOffset, mx+xOffset,
-                                            bestDiff)) < bestDiff) ) {
-                *motionY = my+yOffset;
-                *motionX = mx+xOffset;
-                bestDiff = diff;
-                changed = TRUE;
+    for (yOffset = -1; yOffset <= 1; ++yOffset) {
+        for (xOffset = -1; xOffset <= 1; ++xOffset) {
+            if ((yOffset != 0) || (xOffset != 0)) {
+                vector m;
+                m.y = my + yOffset;
+                m.x = mx + xOffset;
+                if (VALID_MOTION(m)) {
+                    int diff;
+                    diff = LumAddMotionError(currentBlockP, blockP,
+                                             prev, by, bx, m, bestDiff);
+                    if (diff < bestDiff) {
+                        *motionP = m;
+                        bestDiff = diff;
+                        changed = TRUE;
+                    }
+                }
             }
         }
     }
 
-    if ( ! changed ) {
-        bestDiff++;
-    }
+    if (!changed)
+        ++bestDiff;
 
     return bestDiff;
 }
+
+
+
+static void
+trySpacing(int              const spacing,
+           vector           const center,
+           int              const bestDiffSoFar,
+           vector *         const newCenterP,
+           int32 *          const newBestDiffP,
+           int              const leftMY,
+           int              const leftMX,
+           int              const rightMY,
+           int              const rightMX,
+           const LumBlock * const currentBlockP,
+           const LumBlock * const blockP,
+           MpegFrame *      const prev,
+           int              const by,
+           int              const bx) {
+           
+    int tempRightMY, tempRightMX;
+    int my;
+    int bestDiff;
+    vector newCenter;
+
+    /* Initial values */
+    newCenter = center;
+    bestDiff   = bestDiffSoFar;
+
+    tempRightMY = MIN(rightMY, center.y + spacing + 1);
+    tempRightMX = MIN(rightMX, center.x + spacing + 1);
+    
+    for (my = center.y - spacing; my < tempRightMY; my += spacing) {
+        if (my >= leftMY) {
+            int mx;
+            for (mx = center.x - spacing; mx < tempRightMX; mx += spacing) {
+                if (mx >= leftMX) {
+                    int32 diff;
+                    vector m;
+                    m.y = my; m.x = mx;
+                    diff = LumAddMotionError(currentBlockP, blockP, prev,
+                                             by, bx, m, bestDiff);
+                    
+                    if (diff < bestDiff) {
+                        /* We have a new best */
+                        newCenter = m;
+                        bestDiff   = diff;
+                    }
+                }
+            }
+        }
+    }
+    *newCenterP  = newCenter;
+    *newBestDiffP = bestDiff;
+}
+
+
+
+static void
+chooseNewSpacing(int   const oldSpacing,
+                 int   const stepSize,
+                 int * const newSpacingP) {
+        
+    if (stepSize == 2) {  /* make sure spacing is even */
+        if (oldSpacing == 2)
+            *newSpacingP = 0;
+        else {
+            int const trialSpacing = (oldSpacing + 1) / 2;
+            if ((trialSpacing % 2) != 0)
+                *newSpacingP = trialSpacing + 1;
+            else
+                *newSpacingP = trialSpacing;
+        }
+    } else {
+        if (oldSpacing == 1)
+            *newSpacingP = 0;
+        else
+            *newSpacingP = (oldSpacing + 1) / 2;
+    }
+}
+
 
 
 /*===========================================================================*
@@ -461,122 +497,64 @@ FindBestMatchTwoLevel(LumBlockConstPtr const block,
  *
  *===========================================================================*/
 static int32
-FindBestMatchLogarithmic(LumBlockConstPtr const block,
-                         LumBlockConstPtr const currentBlock,
+FindBestMatchLogarithmic(const LumBlock * const blockP,
+                         const LumBlock * const currentBlockP,
                          MpegFrame *      const prev,
                          int              const by,
                          int              const bx,
-                         int *            const motionY,
-                         int *            const motionX,
+                         vector *         const motionP,
                          int32            const bestSoFar,
                          int              const searchRange) {
 
-    register int mx, my;
+    int const stepSize = (pixelFullSearch ? 2 : 1);
+
     int32 diff, bestDiff;
-    int     stepSize;
-    int     leftMY, leftMX;
-    int     rightMY, rightMX;
-    int     tempRightMY, tempRightMX;
-    int     spacing;
-    int     centerX, centerY;
-    int     newCenterX, newCenterY;
+    int leftMY, leftMX;
+    int rightMY, rightMX;
+    int spacing;
+    vector center;
 
-    stepSize = (pixelFullSearch ? 2 : 1);
-
-    COMPUTE_MOTION_BOUNDARY(by,bx,stepSize,leftMY,leftMX,rightMY,rightMX);
+    COMPUTE_MOTION_BOUNDARY(by, bx, stepSize,
+                            leftMY, leftMX, rightMY, rightMX);
 
     bestDiff = 0x7fffffff;
 
     /* grid spacing */
-    if ( stepSize == 2 ) {  /* make sure spacing is even */
-        spacing = (searchRange+1)/2;
-        if ( (spacing % 2) != 0 ) {
-            spacing++;
-        }
-    }
-    else
-        spacing = (searchRange+1)/2;
-    centerX = 0;
-    centerY = 0;
+    if (stepSize == 2) {  /* make sure spacing is even */
+        spacing = (searchRange + 1) / 2;
+        if ((spacing % 2) != 0)
+            ++spacing;
+    } else
+        spacing = (searchRange + 1) / 2;
 
-    while ( spacing >= stepSize ) {
-        newCenterY = centerY;
-        newCenterX = centerX;
+    /* Start at (0,0) */
+    center.y = center.x = 0;
+    
+    while (spacing >= stepSize) {
+        trySpacing(spacing, center, bestDiff,
+                   &center, &bestDiff,
+                   leftMY, leftMX, rightMY, rightMX,
+                   currentBlockP, blockP, prev, by, bx);
 
-        tempRightMY = rightMY;
-        if ( centerY+spacing+1 < tempRightMY ) {
-            tempRightMY = centerY+spacing+1;
-        }
-        tempRightMX = rightMX;
-        if ( centerX+spacing+1 < tempRightMX ) {
-            tempRightMX = centerX+spacing+1;
-        }
-
-        for ( my = centerY-spacing; my < tempRightMY; my += spacing ) {
-            if ( my < leftMY ) {
-                continue;
-            }
-
-            for ( mx = centerX-spacing; mx < tempRightMX; mx += spacing ) {
-                if ( mx < leftMX ) {
-                    continue;
-                }
-
-                diff = LumAddMotionError(currentBlock, block, prev, by, bx,
-                                         my, mx, bestDiff);
-
-                if ( diff < bestDiff ) {
-                    newCenterY = my;
-                    newCenterX = mx;
-
-                    bestDiff = diff;
-                }
-            }
-        }
-
-        centerY = newCenterY;
-        centerX = newCenterX;
-
-        if ( stepSize == 2 ) {  /* make sure spacing is even */
-            if ( spacing == 2 ) {
-                spacing = 0;
-            }
-            else
-            {
-                spacing = (spacing+1)/2;
-                if ( (spacing % 2) != 0 ) {
-                    spacing++;
-                }
-            }
-        }
-        else
-        {
-            if ( spacing == 1 ) {
-                spacing = 0;
-            }
-            else
-                spacing = (spacing+1)/2;
-        }
+        chooseNewSpacing(spacing, stepSize, &spacing);
     }
 
     /* check old motion -- see if it's better */
-    if ( (*motionY >= leftMY) && (*motionY < rightMY) &&
-         (*motionX >= leftMX) && (*motionX < rightMX) ) {
-        diff = LumAddMotionError(currentBlock, block, prev, by, bx,
-                                 *motionY, *motionX, bestDiff);
-    } else {
+    if ((motionP->y >= leftMY) && (motionP->y < rightMY) &&
+        (motionP->x >= leftMX) && (motionP->x < rightMX)) {
+        diff = LumAddMotionError(currentBlockP, blockP, prev, by, bx,
+                                 *motionP, bestDiff);
+    } else
         diff = 0x7fffffff;
-    }
 
-    if ( bestDiff < diff ) {
-        *motionY = centerY;
-        *motionX = centerX;
-    }
+    if (bestDiff < diff)
+        *motionP = center;
     else
         bestDiff = diff;
 
     return bestDiff;
 }
+
 
 
 /*===========================================================================*
@@ -591,20 +569,19 @@ FindBestMatchLogarithmic(LumBlockConstPtr const block,
  *
  *===========================================================================*/
 static int32
-FindBestMatchSubSample(LumBlockConstPtr const block,
-                       LumBlockConstPtr const currentBlock,
+FindBestMatchSubSample(const LumBlock * const blockP,
+                       const LumBlock * const currentBlockP,
                        MpegFrame *      const prev,
                        int              const by,
                        int              const bx,
-                       int *            const motionY,
-                       int *            const motionX,
+                       vector *         const motionP,
                        int32            const bestSoFar,
                        int              const searchRange) {
 
     /* too lazy to write the code for this... */
-
-    return FindBestMatchExhaust(block, currentBlock, prev,
-                                by, bx, motionY, motionX, bestSoFar,
+    
+    return FindBestMatchExhaust(blockP, currentBlockP, prev,
+                                by, bx, motionP, bestSoFar,
                                 searchRange);
 }
 
@@ -625,40 +602,41 @@ FindBestMatchSubSample(LumBlockConstPtr const block,
  *
  *===========================================================================*/
 static int32
-FindBestMatch(LumBlockConstPtr const block,
-              LumBlockConstPtr const currentBlock,
+FindBestMatch(const LumBlock * const blockP,
+              const LumBlock * const currentBlockP,
               MpegFrame *      const prev,
               int              const by,
               int              const bx,
-              int *            const motionY,
-              int *            const motionX,
+              vector *         const motionP,
               int32            const bestSoFar,
               int              const searchRange) {
 
-    int32   result;
+    int32 result;
 
     switch(psearchAlg) {
     case PSEARCH_SUBSAMPLE:
-        result = FindBestMatchSubSample(block, currentBlock, prev, by, bx,
-                        motionY, motionX, bestSoFar, searchRange);
+        result = FindBestMatchSubSample(
+            blockP, currentBlockP, prev, by, bx,
+            motionP, bestSoFar, searchRange);
         break;
     case PSEARCH_EXHAUSTIVE:
-        result = FindBestMatchExhaust(block, currentBlock, prev, by, bx,
-                      motionY, motionX, bestSoFar, searchRange);
+        result = FindBestMatchExhaust(
+            blockP, currentBlockP, prev, by, bx,
+            motionP, bestSoFar, searchRange);
         break;
     case PSEARCH_LOGARITHMIC:
-        result = FindBestMatchLogarithmic(block, currentBlock, prev, by, bx,
-                          motionY, motionX, bestSoFar, searchRange);
+        result = FindBestMatchLogarithmic(
+            blockP, currentBlockP, prev, by, bx,
+            motionP, bestSoFar, searchRange);
         break;
     case PSEARCH_TWOLEVEL:
-        result = FindBestMatchTwoLevel(block, currentBlock, prev, by, bx,
-                       motionY, motionX, bestSoFar, searchRange);
+        result = FindBestMatchTwoLevel(
+            blockP, currentBlockP, prev, by, bx,
+            motionP, bestSoFar, searchRange);
         break;
     default:
-        fprintf(stderr, "ERROR:  Illegal P-search alg %d\n", psearchAlg);
-        exit(1);
+        pm_error("ERROR:  Impossible P-search alg %d", psearchAlg);
     }
-
     return result;
 }
 
@@ -666,72 +644,72 @@ FindBestMatch(LumBlockConstPtr const block,
 
 /*===========================================================================*
  *
- * BMotionSearchNoInterp
- *
  *  finds the best backward and forward motion vectors
  *  if backNeeded == FALSE, then won't find best backward vector if it
  *  is worse than the best forward vector
  *
- * RETURNS: (*fmy,*fmx) and associated error *forwardErr
- *      (*bmy,*bmx) and associated error *backErr
+ * *motionP is input as well as output.  We do not update it
+ * if it would make the error worse than the existing value.
+ *
+ * RETURNS: *motionP and associated errors *forwardErrP and *backErrP.
  *
  * SIDE EFFECTS:    none
  *
  *===========================================================================*/
 static void
-BMotionSearchNoInterp(LumBlockConstPtr const currentBlock,
+BMotionSearchNoInterp(const LumBlock * const currentBlockP,
                       MpegFrame *      const prev,
                       MpegFrame *      const next,
                       int              const by,
                       int              const bx,
-                      int *            const fmy,
-                      int *            const fmx,
-                      int32 *          const forwardErr,
-                      int *            const bmy,
-                      int *            const bmx,
-                      int32 *          const backErr,
+                      motion *         const motionP,
+                      int32 *          const forwardErrP,
+                      int32 *          const backErrP,
                       boolean          const backNeeded) {
 
     /* CALL SEARCH PROCEDURE */
     switch(psearchAlg) {
     case PSEARCH_SUBSAMPLE:
-        *forwardErr = PSubSampleSearch(currentBlock, prev, by, bx, 
-                                       fmy, fmx, searchRangeB);
-        *backErr = PSubSampleSearch(currentBlock, next, by, bx, 
-                                    bmy, bmx, searchRangeB);
+        *forwardErrP = PSubSampleSearch(currentBlockP, prev, by, bx, 
+                                        &motionP->fwd,searchRangeB);
+        *backErrP = PSubSampleSearch(currentBlockP, next, by, bx, 
+                                     &motionP->bwd, searchRangeB);
         break;
     case PSEARCH_EXHAUSTIVE:
-        *forwardErr = PLocalSearch(currentBlock, prev, by, bx, fmy, fmx, 
-                                   0x7fffffff, searchRangeB);
-        if ( backNeeded ) {
-            *backErr = PLocalSearch(currentBlock, next, by, bx, bmy, bmx, 
+        *forwardErrP = PLocalSearch(currentBlockP, prev, by, bx,
+                                    &motionP->fwd,
                                     0x7fffffff, searchRangeB);
-        } else {
-            *backErr = PLocalSearch(currentBlock, next, by, bx, bmy, bmx, 
-                                    *forwardErr, searchRangeB);
-        }
+        if (backNeeded)
+            *backErrP = PLocalSearch(currentBlockP, next, by, bx,
+                                     &motionP->bwd,
+                                     0x7fffffff, searchRangeB);
+        else
+            *backErrP = PLocalSearch(currentBlockP, next, by, bx,
+                                     &motionP->bwd,
+                                     *forwardErrP, searchRangeB);
         break;
     case PSEARCH_LOGARITHMIC:
-        *forwardErr = PLogarithmicSearch(currentBlock, prev, by, bx, 
-                                         fmy, fmx, searchRangeB);
-        *backErr = PLogarithmicSearch(currentBlock, next, by, bx, 
-                                      bmy, bmx, searchRangeB);
+        *forwardErrP = PLogarithmicSearch(currentBlockP, prev, by, bx, 
+                                          &motionP->fwd, searchRangeB);
+        *backErrP = PLogarithmicSearch(currentBlockP, next, by, bx, 
+                                       &motionP->bwd, searchRangeB);
         break;
     case PSEARCH_TWOLEVEL:
-        *forwardErr = PTwoLevelSearch(currentBlock, prev, by, bx, fmy, fmx, 
-                                      0x7fffffff, searchRangeB);
+        *forwardErrP =
+            PTwoLevelSearch(currentBlockP, prev, by, bx,
+                            &motionP->fwd, 0x7fffffff, searchRangeB);
         if ( backNeeded ) {
-            *backErr = PTwoLevelSearch(currentBlock, next, by, bx, bmy, bmx, 
-                                       0x7fffffff, searchRangeB);
+            *backErrP =
+                PTwoLevelSearch(currentBlockP, next, by, bx,
+                                &motionP->bwd, 0x7fffffff, searchRangeB);
         } else {
-            *backErr = PTwoLevelSearch(currentBlock, next, by, bx, bmy, bmx, 
-                                       *forwardErr, searchRangeB);
+            *backErrP =
+                PTwoLevelSearch(currentBlockP, next, by, bx,
+                                &motionP->bwd, *forwardErrP, searchRangeB);
         }
         break;
     default:
-        fprintf(stderr, "ERROR:  Illegal PSEARCH ALG:  %d\n", psearchAlg);
-        exit(1);    
-        break;
+        pm_error("ERROR:  Impossible PSEARCH ALG:  %d", psearchAlg);
     }
 }
 
@@ -749,48 +727,50 @@ BMotionSearchNoInterp(LumBlockConstPtr const currentBlock,
  *  2)  compute interpolated error using those two vectors
  *  3)  return the best of the three choices
  *
+ * *fmyP,fmxP,bmyP,bmxP are inputs as well as outputs.  We do not update
+ * them if it would make the error worse than the existing values.  Otherwise,
+ * we update them to the vectors we find to be best.
+ * 
  *===========================================================================*/
 static int
-BMotionSearchSimple(LumBlockConstPtr const currentBlock,
+BMotionSearchSimple(const LumBlock * const currentBlockP,
                     MpegFrame *      const prev,
                     MpegFrame *      const next,
                     int              const by,
                     int              const bx,
-                    int *            const fmy,
-                    int *            const fmx,
-                    int *            const bmy,
-                    int *            const bmx,
+                    motion *         const motionP,
                     int              const oldMode) {
 
-    int32   forwardErr, backErr, interpErr;
+    int retval;
+    int32 forwardErr, backErr, interpErr;
     LumBlock interpBlock;
-    int32   bestSoFar;
+    int32 bestSoFar;
 
-                    /* STEP 1 */
-    BMotionSearchNoInterp(currentBlock, prev, next, by, bx, fmy, fmx,
-                          &forwardErr, bmy, bmx, &backErr, TRUE);
+    /* STEP 1 */
+    BMotionSearchNoInterp(currentBlockP, prev, next, by, bx, motionP,
+                          &forwardErr, &backErr, TRUE);
               
     /* STEP 2 */
 
     ComputeBMotionLumBlock(prev, next, by, bx, MOTION_INTERPOLATE,
-                           *fmy, *fmx, *bmy, *bmx, interpBlock);
+                           *motionP, &interpBlock);
     bestSoFar = min(backErr, forwardErr);
     interpErr =
-        LumBlockMAD(currentBlock, (LumBlockConstPtr)interpBlock, bestSoFar);
+        LumBlockMAD(currentBlockP, &interpBlock, bestSoFar);
 
     /* STEP 3 */
 
-    if ( interpErr <= forwardErr ) {
-        if ( interpErr <= backErr ) {
-            return MOTION_INTERPOLATE;
-        }
+    if (interpErr <= forwardErr) {
+        if (interpErr <= backErr)
+            retval = MOTION_INTERPOLATE;
         else
-            return MOTION_BACKWARD;
-    } else if ( forwardErr <= backErr ) {
-        return MOTION_FORWARD;
-    } else {
-        return MOTION_BACKWARD;
-    }
+            retval = MOTION_BACKWARD;
+    } else if (forwardErr <= backErr)
+        retval = MOTION_FORWARD;
+    else
+        retval = MOTION_BACKWARD;
+
+    return retval;
 }
 
 
@@ -806,79 +786,80 @@ BMotionSearchSimple(LumBlockConstPtr const currentBlock,
  *  2)  find best matching interpolating vectors
  *  3)  return the best of the 4 choices
  *
+ * *fmyP,fmxP,bmyP,bmxP are inputs as well as outputs.  We do not update
+ * them if it would make the error worse than the existing values.  Otherwise,
+ * we update them to the vectors we find to be best.
  *===========================================================================*/
 static int
-BMotionSearchCross2(LumBlockConstPtr const currentBlock,
+BMotionSearchCross2(const LumBlock * const currentBlockP,
                     MpegFrame *      const prev,
                     MpegFrame *      const next,
                     int              const by,
                     int              const bx,
-                    int *            const fmy,
-                    int *            const fmx,
-                    int *            const bmy,
-                    int *            const bmx,
-                    int              oldMode) {
-
-    LumBlock    forwardBlock, backBlock;
-    int32   forwardErr, backErr, interpErr;
-    int     newfmy, newfmx, newbmy, newbmx;
-    int32   interpErr2;
+                    motion *         const motionP,
+                    int              const oldMode) {
+    
+    int retval;
+    LumBlock forwardBlock, backBlock;
+    int32   forwardErr, backErr;
+    motion newMotion;
+    int32   interpErrF, interpErrB, interpErr;
     int32   bestErr;
 
-                /* STEP 1 */
+    /* STEP 1 */
 
-    BMotionSearchNoInterp(currentBlock, prev, next, by, bx, fmy, fmx,
-                          &forwardErr, bmy, bmx, &backErr, TRUE);
+    BMotionSearchNoInterp(currentBlockP, prev, next, by, bx, motionP,
+                          &forwardErr, &backErr, TRUE);
 
     bestErr = min(forwardErr, backErr);
 
-                /* STEP 2 */
-    ComputeBMotionLumBlock(prev, next, by, bx, MOTION_FORWARD,
-                           *fmy, *fmx, 0, 0, forwardBlock);
-    ComputeBMotionLumBlock(prev, next, by, bx, MOTION_BACKWARD,
-                           0, 0, *bmy, *bmx, backBlock);
-
+    {
+        /* STEP 2 */
+        
+        struct motion motion;
+        motion.fwd = motionP->fwd;
+        motion.bwd.y = motion.bwd.x = 0;
+        ComputeBMotionLumBlock(prev, next, by, bx, MOTION_FORWARD, motion,
+                               &forwardBlock);
+        
+        motion.fwd.y = motion.fwd.x = 0;
+        motion.bwd = motionP->bwd;
+        ComputeBMotionLumBlock(prev, next, by, bx, MOTION_BACKWARD, motion,
+                               &backBlock);
+    }
     /* try a cross-search; total of 4 local searches */    
-    newbmy = *bmy;  newbmx = *bmx;
-    newfmy = *fmy;  newfmx = *fmx;
+    newMotion = *motionP;
 
-    interpErr = FindBestMatch((LumBlockConstPtr)forwardBlock, currentBlock,
-                              next, by, bx,
-                              &newbmy, &newbmx, bestErr, searchRangeB);
+    interpErrF = FindBestMatch(&forwardBlock, currentBlockP,
+                               next, by, bx, &newMotion.bwd,
+                               bestErr, searchRangeB);
     bestErr = min(bestErr, interpErr);
-    interpErr2 = FindBestMatch((LumBlockConstPtr)backBlock, currentBlock,
-                               prev, by, bx,
-                               &newfmy, &newfmx, bestErr, searchRangeB);
+    interpErrB = FindBestMatch(&backBlock, currentBlockP,
+                               prev, by, bx, &newMotion.fwd,
+                               bestErr, searchRangeB);
 
     /* STEP 3 */
 
-    if ( interpErr <= interpErr2 ) {
-        newfmy = *fmy;
-        newfmx = *fmx;
-    }
-    else
-    {
-        newbmy = *bmy;
-        newbmx = *bmx;
-        interpErr = interpErr2;
-    }
-
-    if ( interpErr <= forwardErr ) {
-        if ( interpErr <= backErr ) {
-            *fmy = newfmy;
-            *fmx = newfmx;
-            *bmy = newbmy;
-            *bmx = newbmx;
-
-            return MOTION_INTERPOLATE;
-        }
-        else
-            return MOTION_BACKWARD;
-    } else if ( forwardErr <= backErr ) {
-        return MOTION_FORWARD;
+    if (interpErrF <= interpErrB) {
+        newMotion.fwd = motionP->fwd;
+        interpErr = interpErrF;
     } else {
-        return MOTION_BACKWARD;
+        newMotion.bwd = motionP->bwd;
+        interpErr = interpErrB;
     }
+
+    if (interpErr <= forwardErr) {
+        if (interpErr <= backErr) {
+            *motionP = newMotion;
+            retval = MOTION_INTERPOLATE;
+        } else
+            retval = MOTION_BACKWARD;
+    } else if (forwardErr <= backErr)
+        retval = MOTION_FORWARD;
+    else
+        retval = MOTION_BACKWARD;
+
+    return retval;
 }
 
 
@@ -894,40 +875,37 @@ BMotionSearchCross2(LumBlockConstPtr const currentBlock,
  *  2)  use exhaustive search to find best interpolating vectors
  *  3)  return the best of the 3 choices
  *
+ * *fmyP,fmxP,bmyP,bmxP are inputs as well as outputs.  We do not update
+ * them if it would make the error worse than the existing values.  Otherwise,
+ * we update them to the vectors we find to be best.
  *===========================================================================*/
 static int
-BMotionSearchExhaust(LumBlockConstPtr const currentBlock,
+BMotionSearchExhaust(const LumBlock * const currentBlockP,
                      MpegFrame *      const prev,
                      MpegFrame *      const next,
                      int              const by,
                      int              const bx,
-                     int *            const fmy,
-                     int *            const fmx,
-                     int *            const bmy,
-                     int *            const bmx,
+                     motion *         const motionP,
                      int              const oldMode) {
 
-    register int mx, my;
-    int32 diff, bestDiff;
+    int mx, my;
+    int32 bestDiff;
     int     stepSize;
     LumBlock    forwardBlock;
     int32   forwardErr, backErr;
-    int     newbmy, newbmx;
     int     leftMY, leftMX;
     int     rightMY, rightMX;
     boolean result;
 
     /* STEP 1 */
 
-    BMotionSearchNoInterp(currentBlock, prev, next, by, bx, fmy, fmx,
-                          &forwardErr, bmy, bmx, &backErr, FALSE);
+    BMotionSearchNoInterp(currentBlockP, prev, next, by, bx, motionP,
+                          &forwardErr, &backErr, FALSE);
 
-    if ( forwardErr <= backErr ) {
+    if (forwardErr <= backErr) {
         bestDiff = forwardErr;
         result = MOTION_FORWARD;
-    }
-    else
-    {
+    } else {
         bestDiff = backErr;
         result = MOTION_BACKWARD;
     }
@@ -938,43 +916,39 @@ BMotionSearchExhaust(LumBlockConstPtr const currentBlock,
 
     COMPUTE_MOTION_BOUNDARY(by,bx,stepSize,leftMY,leftMX,rightMY,rightMX);
 
-    if ( searchRangeB < rightMY ) {
+    if (searchRangeB < rightMY)
         rightMY = searchRangeB;
-    }
-    if ( searchRangeB < rightMX ) {
+    if (searchRangeB < rightMX)
         rightMX = searchRangeB;
-    }
 
-    for ( my = -searchRangeB; my < rightMY; my += stepSize ) {
-        if ( my < leftMY ) {
-            continue;
-        }
+    for (my = -searchRangeB; my < rightMY; my += stepSize) {
+        if (my >= leftMY) {
+            for (mx = -searchRangeB; mx < rightMX; mx += stepSize) {
+                if (mx >= leftMX) {
+                    struct motion motion;
+                    vector newMotion;
+                    int32 diff;
+                    motion.fwd.y = my; motion.fwd.x = mx;
+                    motion.bwd.y = 0;  motion.bwd.x = 0;
+                    ComputeBMotionLumBlock(prev, next, by, bx, MOTION_FORWARD,
+                                           motion, &forwardBlock);
 
-        for ( mx = -searchRangeB; mx < rightMX; mx += stepSize ) {
-            if ( mx < leftMX ) {
-                continue;
-            }
-
-            ComputeBMotionLumBlock(prev, next, by, bx, MOTION_FORWARD,
-                                   my, mx, 0, 0, forwardBlock);
-
-            newbmy = my;    newbmx = mx;
-
-            diff = FindBestMatch((LumBlockConstPtr)forwardBlock,
-                                 currentBlock, next, by, bx,
-                                 &newbmy, &newbmx, bestDiff, searchRangeB);
-
-            if ( diff < bestDiff ) {
-                *fmy = my;
-                *fmx = mx;
-                *bmy = newbmy;
-                *bmx = newbmx;
-                bestDiff = diff;
-                result = MOTION_INTERPOLATE;
+                    newMotion = motion.fwd;
+                    
+                    diff = FindBestMatch(&forwardBlock,
+                                         currentBlockP, next, by, bx,
+                                         &newMotion, bestDiff, searchRangeB);
+                    
+                    if (diff < bestDiff) {
+                        motionP->fwd = motion.fwd;
+                        motionP->bwd = newMotion;
+                        bestDiff = diff;
+                        result = MOTION_INTERPOLATE;
+                    }
+                }
             }
         }
     }
-
     return result;
 }
 
@@ -982,16 +956,13 @@ BMotionSearchExhaust(LumBlockConstPtr const currentBlock,
 
 /*===========================================================================*
  *
- * BMotionSearch
- *
  *  search for the best B-frame motion vectors
  *
  * RETURNS: MOTION_FORWARD      forward motion should be used
  *      MOTION_BACKWARD     backward motion should be used
  *      MOTION_INTERPOLATE  both should be used and interpolated
  *
- * OUTPUTS: *fmx, *fmy  =   TWICE the forward motion vector
- *      *bmx, *bmy  =   TWICE the backward motion vector
+ * OUTPUTS: *motionP  =   TWICE the forward motion vectors
  *
  * SIDE EFFECTS:    none
  *
@@ -1015,46 +986,42 @@ BMotionSearchExhaust(LumBlockConstPtr const currentBlock,
  *
  *===========================================================================*/
 int
-BMotionSearch(LumBlockConstPtr const currentBlock,
+BMotionSearch(const LumBlock * const currentBlockP,
               MpegFrame *      const prev,
               MpegFrame *      const next,
               int              const by,
               int              const bx,
-              int *            const fmy,
-              int *            const fmx,
-              int *            const bmy,
-              int *            const bmx,
+              motion *         const motionP,
               int              const oldMode) {
 
     int retval;
 
     /* If we are an initial B frame, no possibility of forward motion */
     if (prev == (MpegFrame *) NULL) {
-        PMotionSearch(currentBlock, next, by, bx, bmy, bmx);
+        PMotionSearch(currentBlockP, next, by, bx, &motionP->bwd);
         return MOTION_BACKWARD;
     }
   
     /* otherwise simply call the appropriate algorithm, based on user
        preference
     */
-  
+
     switch(bsearchAlg) {
     case BSEARCH_SIMPLE:
-        retval = BMotionSearchSimple(currentBlock, prev, next, by, bx, fmy,
-                                     fmx, bmy, bmx, oldMode);
+        retval = BMotionSearchSimple(currentBlockP, prev, next, by, bx,
+                                     motionP, oldMode);
         break;
     case BSEARCH_CROSS2:
-        retval = BMotionSearchCross2(currentBlock, prev, next, by, bx, fmy,
-                                     fmx, bmy, bmx, oldMode);
+        retval = BMotionSearchCross2(currentBlockP, prev, next, by, bx,
+                                     motionP, oldMode);
         break;
     case BSEARCH_EXHAUSTIVE:
-        retval = BMotionSearchExhaust(currentBlock, prev, next, by, bx, fmy,
-                                      fmx, bmy, bmx, oldMode);
+        retval = BMotionSearchExhaust(currentBlockP, prev, next, by, bx,
+                                      motionP, oldMode);
         break;
     default:
-        fprintf(stderr, "Illegal B-frame motion search algorithm:  %d\n",
-                bsearchAlg);
-        exit(1);
+        pm_error("Impossible B-frame motion search algorithm:  %d",
+                 bsearchAlg);
     }
     return retval;
 }

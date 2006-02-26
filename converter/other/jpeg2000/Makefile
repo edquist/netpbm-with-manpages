@@ -55,12 +55,6 @@ MERGEBINARIES = $(BINARIES)
 .PHONY: all
 all: $(BINARIES)
 
-HEADERLINKS = pm_config.h pm_c_util.h pm.h pbm.h pgm.h ppm.h ppmcmap.h \
-  pnm.h pam.h shhopt.h nstring.h mallocvar.h
-
-test:
-	@echo MERGE_OBJECTS=$(MERGE_OBJECTS)
-
 include $(SRCDIR)/Makefile.common
 
 $(BINARIES): %: %.o $(JASPERLIB_DEP) $(NETPBMLIB) $(LIBOPT)

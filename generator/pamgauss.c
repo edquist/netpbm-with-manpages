@@ -4,9 +4,10 @@
 #include <stdio.h>
 #include <math.h>
 
-#include "pam.h"
+#include "pm_c_util.h"
 #include "shhopt.h"
 #include "mallocvar.h"
+#include "pam.h"
 
 #define true (1)
 #define false (0)
@@ -83,6 +84,8 @@ parseCommandLine(int argc, char ** argv,
             pm_error("The maxval you specified (%u) is too big.  "
                      "Maximum is %u", (unsigned int) cmdlineP->maxval, 
                      PNM_OVERALLMAXVAL);
+        if (cmdlineP->maxval < 1)
+            pm_error("-maxval must be at least 1");
     }    
 
     if (argc-1 < 2)
@@ -152,7 +155,7 @@ imageNormalizer(struct pam * const pamP,
         for (col = 0; col < pamP->width; ++col)
             volume += gauss(distFromCenter(pamP, col, row), sigma);
     }
-    return pamP->maxval / volume;
+    return 1.0 / volume;
 }
 
 
@@ -164,28 +167,28 @@ main(int argc, char **argv) {
     struct pam pam;
     int row;
     double normalizer;
-    tuple * tuplerow;
+    tuplen * tuplerown;
     
     pnm_init(&argc, argv);
    
     parseCommandLine(argc, argv, &cmdline);
 
-    pam.size = sizeof(pam);
-    pam.len = PAM_STRUCT_SIZE(tuple_type);
-    pam.file = stdout;
-    pam.format = PAM_FORMAT;
+    pam.size        = sizeof(pam);
+    pam.len         = PAM_STRUCT_SIZE(tuple_type);
+    pam.file        = stdout;
+    pam.format      = PAM_FORMAT;
     pam.plainformat = 0;
-    pam.width = cmdline.width;
-    pam.height = cmdline.height;
-    pam.depth = 1;
-    pam.maxval = cmdline.maxval;
+    pam.width       = cmdline.width;
+    pam.height      = cmdline.height;
+    pam.depth       = 1;
+    pam.maxval      = cmdline.maxval;
     strcpy(pam.tuple_type, cmdline.tupletype);
 
     normalizer = imageNormalizer(&pam, cmdline.sigma);
     
     pnm_writepaminit(&pam);
    
-    tuplerow = pnm_allocpamrow(&pam);
+    tuplerown = pnm_allocpamrown(&pam);
 
     for (row = 0; row < pam.height; ++row) {
         int col;
@@ -193,12 +196,12 @@ main(int argc, char **argv) {
             double const gauss1 = gauss(distFromCenter(&pam, col, row),
                                         cmdline.sigma);
 
-            tuplerow[col][0] = (sample) (gauss1 * normalizer + 0.5);
+            tuplerown[col][0] = gauss1 * normalizer;
         }
-        pnm_writepamrow(&pam, tuplerow);
+        pnm_writepamrown(&pam, tuplerown);
     }
     
-    pnm_freepamrow(tuplerow);
+    pnm_freepamrown(tuplerown);
 
     return 0;
 }

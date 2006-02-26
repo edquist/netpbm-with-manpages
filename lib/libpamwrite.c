@@ -350,8 +350,11 @@ pnm_writepamrow(const struct pam * const pamP,
             writePamPlainRow(pamP, tuplerow);
             break;
         case PAM_TYPE:
-            pm_error("There is no plain version of PAM.  -plain option "
-                     "is not allowed");
+            /* pm_plain_output is impossible here due to assumption stated
+               above about pnm_writepaminit() having checked it.  The
+               pamP->plainformat is meaningless for PAM.
+            */
+            writePamRawRow(pamP, tuplerow, 1);
             break;
         default:
             pm_error("Invalid 'format' value %u in pam structure", 
@@ -370,11 +373,12 @@ pnm_writepamrowmult(const struct pam * const pamP,
 /*----------------------------------------------------------------------------
    Write mutiple ('count') copies of the same row ('tuplerow') to the file.
 -----------------------------------------------------------------------------*/
-   if (pm_plain_output) {
+   if (pm_plain_output || pamP->plainformat) {
        unsigned int i;
        for (i = 0; i < count; ++i)
            pnm_writepamrow(pamP, tuplerow);
    } else
+       /* Simple common case - use fastpath */
        writePamRawRow(pamP, tuplerow, count);
 }
 

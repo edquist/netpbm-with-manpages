@@ -169,416 +169,324 @@ extern rle_hdr rle_dflt_hdr;
 
 /* Declare RLE library routines. */
 
-#ifdef USE_PROTOTYPES
-    /* From rle_error.c. */
-    /*****************************************************************
-     * TAG( rle_alloc_error )
-     * 
-     * Print memory allocation error message and exit.
-     */
-    extern int rle_alloc_error( const char *pgm,
-                                const char *name );
+/* From rle_error.c. */
+/*****************************************************************
+ * TAG( rle_alloc_error )
+ * 
+ * Print memory allocation error message and exit.
+ */
+extern int rle_alloc_error( const char *pgm,
+                            const char *name );
 
-    /*****************************************************************
-     * TAG( rle_get_error )
-     *
-     * Print an error message based on the error code returned by
-     * rle_get_setup.
-     */
-    extern int rle_get_error( int code,
-                              const char *pgmname,
-                              const char *fname );
+/*****************************************************************
+ * TAG( rle_get_error )
+ *
+ * Print an error message based on the error code returned by
+ * rle_get_setup.
+ */
+extern int rle_get_error( int code,
+                          const char *pgmname,
+                          const char *fname );
               
-    /* From rle_getrow.c */
+/* From rle_getrow.c */
 
-    /*****************************************************************
-     * TAG( rle_debug )
-     * 
-     * Turn RLE debugging on or off.
-     */
-    extern void rle_debug( int on_off );
+/*****************************************************************
+ * TAG( rle_debug )
+ * 
+ * Turn RLE debugging on or off.
+ */
+extern void rle_debug( int on_off );
 
-    /*****************************************************************
-     * TAG( rle_get_setup )
-     */
-    extern int rle_get_setup( rle_hdr *the_hdr );
+int
+rle_get_setup(rle_hdr * const the_hdr);
 
-    /*****************************************************************
-     * TAG( rle_get_setup_ok )
-     *
-     * Call rle_get_setup.  If it returns an error code, call
-     * rle_get_error to print the error message, then exit with the error
-     * code. 
-     */
-    extern void rle_get_setup_ok( rle_hdr *the_hdr,
-                                  const char *prog_name,
-                                  const char *file_name);
+/*****************************************************************
+ * TAG( rle_get_setup_ok )
+ *
+ * Call rle_get_setup.  If it returns an error code, call
+ * rle_get_error to print the error message, then exit with the error
+ * code. 
+ */
+extern void rle_get_setup_ok( rle_hdr *the_hdr,
+                              const char *prog_name,
+                              const char *file_name);
 
-    /*****************************************************************
-     * TAG( rle_getrow )
-     *
-     * Read a scanline worth of data from an RLE file.
-     */
-    extern int rle_getrow( rle_hdr * the_hdr, 
-                           rle_pixel * scanline[] );
+/*****************************************************************
+ * TAG( rle_getrow )
+ *
+ * Read a scanline worth of data from an RLE file.
+ */
+extern int rle_getrow( rle_hdr * the_hdr, 
+                       rle_pixel * scanline[] );
 
-    /* From rle_getskip.c */
+/* From rle_getskip.c */
 
-    /*****************************************************************
-     * TAG( rle_getskip )
-     * Skip a scanline, return the number of the next one.
-     */
-    extern unsigned int rle_getskip( rle_hdr *the_hdr );
+/*****************************************************************
+ * TAG( rle_getskip )
+ * Skip a scanline, return the number of the next one.
+ */
+extern unsigned int rle_getskip( rle_hdr *the_hdr );
 
-    /* From rle_hdr.c. */
+/* From rle_hdr.c. */
 
-    /*****************************************************************
-     * TAG( rle_names )
-     *
-     * Load the command and file names into the rle_hdr.
-     */
-    extern void rle_names( rle_hdr *the_hdr,
-                           const char *pgmname,
-                           const char *fname,
-                           int img_num );
+/*****************************************************************
+ * TAG( rle_names )
+ *
+ * Load the command and file names into the rle_hdr.
+ */
+extern void rle_names( rle_hdr *the_hdr,
+                       const char *pgmname,
+                       const char *fname,
+                       int img_num );
 
-    /*****************************************************************
-     * TAG( rle_hdr_cp )
-     * 
-     * Make a "safe" copy of a rle_hdr structure.
-     */
-    extern rle_hdr * rle_hdr_cp( rle_hdr *from_hdr,
-                                 rle_hdr *to_hdr );
+/*****************************************************************
+ * TAG( rle_hdr_cp )
+ * 
+ * Make a "safe" copy of a rle_hdr structure.
+ */
+extern rle_hdr * rle_hdr_cp( rle_hdr *from_hdr,
+                             rle_hdr *to_hdr );
 
-    /*****************************************************************
-     * TAG( rle_hdr_init )
-     * 
-     * Initialize a rle_hdr structure.
-     */
-    extern rle_hdr * rle_hdr_init( rle_hdr *the_hdr );
+/*****************************************************************
+ * TAG( rle_hdr_init )
+ * 
+ * Initialize a rle_hdr structure.
+ */
+extern rle_hdr * rle_hdr_init( rle_hdr *the_hdr );
 
-    /*****************************************************************
-     * TAG( rle_hdr_clear )
-     * 
-     */
-    extern void rle_hdr_clear( rle_hdr *the_hdr );
+/*****************************************************************
+ * TAG( rle_hdr_clear )
+ * 
+ */
+extern void rle_hdr_clear( rle_hdr *the_hdr );
 
-    /* From rle_putrow.c. */
+/* From rle_putrow.c. */
 
-    /*****************************************************************
-     * TAG( rgb_to_bw )
-     *
-     * Converts RGB data to gray data via the NTSC Y transform.
-     */
-    extern void rgb_to_bw( rle_pixel *red_row,
-                           rle_pixel *green_row,
-                           rle_pixel *blue_row,
-                           rle_pixel *bw_row,
-                           int rowlen );
+/*****************************************************************
+ * TAG( rgb_to_bw )
+ *
+ * Converts RGB data to gray data via the NTSC Y transform.
+ */
+extern void rgb_to_bw( rle_pixel *red_row,
+                       rle_pixel *green_row,
+                       rle_pixel *blue_row,
+                       rle_pixel *bw_row,
+                       int rowlen );
 
-    /*****************************************************************
-     * TAG( rle_puteof )
-     *
-     * Write an End-of-image opcode to the RLE file.
-     */
-    extern void rle_puteof( rle_hdr *the_hdr );
+/*****************************************************************
+ * TAG( rle_puteof )
+ *
+ * Write an End-of-image opcode to the RLE file.
+ */
+extern void rle_puteof( rle_hdr *the_hdr );
 
-    /*****************************************************************
-     * TAG( rle_putrow )
-     *
-     * Write a scanline of data to the RLE file.
-     */
-    extern void rle_putrow( rle_pixel *rows[], int rowlen, rle_hdr *the_hdr );
+/*****************************************************************
+ * TAG( rle_putrow )
+ *
+ * Write a scanline of data to the RLE file.
+ */
+extern void rle_putrow( rle_pixel *rows[], int rowlen, rle_hdr *the_hdr );
 
-    /*****************************************************************
-     * TAG( rle_put_init )
-     *
-     * Initialize header for output, but don't write it to the file.
-     */
-    extern void rle_put_init( rle_hdr * the_hdr );
+/*****************************************************************
+ * TAG( rle_put_init )
+ *
+ * Initialize header for output, but don't write it to the file.
+ */
+extern void rle_put_init( rle_hdr * the_hdr );
 
-    /*****************************************************************
-     * TAG( rle_put_setup )
-     *
-     * Write header information to a new RLE image file.
-     */
-    extern void rle_put_setup( rle_hdr * the_hdr );
+/*****************************************************************
+ * TAG( rle_put_setup )
+ *
+ * Write header information to a new RLE image file.
+ */
+extern void rle_put_setup( rle_hdr * the_hdr );
 
-    /*****************************************************************
-     * TAG( rle_skiprow )
-     *
-     * Skip nrow scanlines in the output file.
-     */
-    extern void rle_skiprow( rle_hdr *the_hdr, int nrow );
+/*****************************************************************
+ * TAG( rle_skiprow )
+ *
+ * Skip nrow scanlines in the output file.
+ */
+extern void rle_skiprow( rle_hdr *the_hdr, int nrow );
 
-    /* From rle_cp.c */
-    /*****************************************************************
-     * TAG( rle_cp )
-     * Copy image data from input to output with minimal interpretation.
-     */
-    extern void rle_cp( rle_hdr *in_hdr, rle_hdr *out_hdr );
+/* From rle_cp.c */
+/*****************************************************************
+ * TAG( rle_cp )
+ * Copy image data from input to output with minimal interpretation.
+ */
+extern void rle_cp( rle_hdr *in_hdr, rle_hdr *out_hdr );
 
-    /* From rle_row_alc.c. */
-    /*****************************************************************
-     * TAG( rle_row_alloc )
-     *
-     * Allocate scanline memory for use by rle_getrow.
-     */
-    extern int rle_row_alloc( rle_hdr * the_hdr,
-                              rle_pixel *** scanp );
+/* From rle_row_alc.c. */
+/*****************************************************************
+ * TAG( rle_row_alloc )
+ *
+ * Allocate scanline memory for use by rle_getrow.
+ */
+extern int rle_row_alloc( rle_hdr * the_hdr,
+                          rle_pixel *** scanp );
 
-    /*****************************************************************
+/*****************************************************************
      * TAG( rle_row_free )
      *
      * Free the above.
      */
-    extern void rle_row_free( rle_hdr *the_hdr, rle_pixel **scanp );
+extern void rle_row_free( rle_hdr *the_hdr, rle_pixel **scanp );
 
-    /* From buildmap.c. */
-    /* 
-     * buildmap - build a more usable colormap from data in the_hdr struct.
+/* From buildmap.c. */
+/* 
+ * buildmap - build a more usable colormap from data in the_hdr struct.
      */
-    extern rle_pixel **buildmap( rle_hdr *the_hdr,
-                                 int minmap,
-                                 double orig_gamma,
-                                 double new_gamma );
+extern rle_pixel **buildmap( rle_hdr *the_hdr,
+                             int minmap,
+                             double orig_gamma,
+                             double new_gamma );
 
-    /* From rle_getcom.c. */
-    /*****************************************************************
-     * TAG( rle_getcom )
-     *
-     * Get a specific comment from the image comments.
-     */
-     const char *
-     rle_getcom(const char * const name,
-                rle_hdr *    const the_hdr);
+/* From rle_getcom.c. */
+/*****************************************************************
+ * TAG( rle_getcom )
+ *
+ * Get a specific comment from the image comments.
+ */
+const char *
+rle_getcom(const char * const name,
+           rle_hdr *    const the_hdr);
 
-    /* From rle_putcom.c. */
-    /*****************************************************************
-     * TAG( rle_delcom )
-     *
-     * Delete a specific comment from the image comments.
-     */
-    extern const char *
-    rle_delcom( const char * name, rle_hdr * the_hdr );
+/* From rle_putcom.c. */
 
-    /*****************************************************************
-     * TAG( rle_putcom )
-     * 
-     * Put (or replace) a comment into the image comments.
-     */
-    extern const char *
-    rle_putcom( const char * value, rle_hdr * the_hdr );
+/* Delete a specific comment from the image comments. */
+const char *
+rle_delcom(const char * const name,
+           rle_hdr *    const the_hdr);
 
-    /* From dither.c. */
-    /*****************************************************************
-     * TAG( bwdithermap )
-     * Create a color map for ordered dithering in grays.
-     */
-    extern void bwdithermap( int levels, double gamma, int bwmap[],
-                             int divN[256], int modN[256], int magic[16][16] );
-    /*****************************************************************
-     * TAG( ditherbw )
-     * Dither a gray-scale value.
-     */
-    extern int ditherbw( int x, int y, int val, 
+/* Put (or replace) a comment into the image comments. */
+const char *
+rle_putcom(const char * const value,
+           rle_hdr *    const the_hdr);
+
+/* From dither.c. */
+/*****************************************************************
+ * TAG( bwdithermap )
+ * Create a color map for ordered dithering in grays.
+ */
+extern void bwdithermap( int levels, double gamma, int bwmap[],
                          int divN[256], int modN[256], int magic[16][16] );
-    /*****************************************************************
-     * TAG( dithergb )
-     * Dither a color value.
-     */
-    extern int dithergb( int x, int y, int r, int g, int b,
-                         int divN[256], int modN[256], int magic[16][16] );
-    /*****************************************************************
-     * TAG( dithermap )
-     * Create a color map for ordered dithering in color.
-     */
-    extern void dithermap( int levels, double gamma, int rgbmap[][3],
-                           int divN[256], int modN[256], int magic[16][16] );
-    /*****************************************************************
-     * TAG( make_square )
-     * Make a 16x16 magic square for ordered dithering.
-     */
-    extern void make_square( double N, int divN[256], int modN[256],
-                             int magic[16][16] );
+/*****************************************************************
+ * TAG( ditherbw )
+ * Dither a gray-scale value.
+ */
+extern int ditherbw( int x, int y, int val, 
+                     int divN[256], int modN[256], int magic[16][16] );
+/*****************************************************************
+ * TAG( dithergb )
+ * Dither a color value.
+ */
+extern int dithergb( int x, int y, int r, int g, int b,
+                     int divN[256], int modN[256], int magic[16][16] );
+/*****************************************************************
+ * TAG( dithermap )
+ * Create a color map for ordered dithering in color.
+ */
+extern void dithermap( int levels, double gamma, int rgbmap[][3],
+                       int divN[256], int modN[256], int magic[16][16] );
+/*****************************************************************
+ * TAG( make_square )
+ * Make a 16x16 magic square for ordered dithering.
+ */
+extern void make_square( double N, int divN[256], int modN[256],
+                         int magic[16][16] );
 
-    /* From float_to_exp.c. */
-    /*****************************************************************
-     * TAG( float_to_exp )
-     * Convert a list of floating point numbers to "exp" format.
-     */
-    extern void float_to_exp( int count, float * floats, rle_pixel * pixels );
+/* From float_to_exp.c. */
+/*****************************************************************
+ * TAG( float_to_exp )
+ * Convert a list of floating point numbers to "exp" format.
+ */
+extern void float_to_exp( int count, float * floats, rle_pixel * pixels );
 
-    /* From rle_open_f.c. */
-    /*****************************************************************
-     * TAG( rle_open_f )
-     *
-     * Open an input/output file with default.
-     */
-     FILE *
-     rle_open_f(const char * prog_name, const char * file_name, 
-                const char * mode);
+/* From rle_open_f.c. */
+/*****************************************************************
+ * TAG( rle_open_f )
+ *
+ * Open an input/output file with default.
+ */
+FILE *
+rle_open_f(const char * prog_name, const char * file_name, 
+           const char * mode);
 
-    /*****************************************************************
-     * TAG( rle_open_f_noexit )
-     *
-     * Open an input/output file with default.
-     */
-    FILE *
-    rle_open_f_noexit(const char * const prog_name,
-                      const char * const file_name, 
-                      const char * const mode);
+/*****************************************************************
+ * TAG( rle_open_f_noexit )
+ *
+ * Open an input/output file with default.
+ */
+FILE *
+rle_open_f_noexit(const char * const prog_name,
+                  const char * const file_name, 
+                  const char * const mode);
 
-    /*****************************************************************
-     * TAG( rle_close_f )
-     * 
-     * Close a file opened by rle_open_f.  If the file is stdin or stdout,
-     * it will not be closed.
-     */
-    extern void 
-    rle_close_f( FILE *fd );
+/*****************************************************************
+ * TAG( rle_close_f )
+ * 
+ * Close a file opened by rle_open_f.  If the file is stdin or stdout,
+ * it will not be closed.
+ */
+extern void 
+rle_close_f( FILE *fd );
 
-    /* From colorquant.c. */
-    /*****************************************************************
-     * TAG( colorquant )
-     * Compute a colormap for quantizing an image to a limited set of colors.
-     */
-    extern int colorquant( rle_pixel *red, rle_pixel *green, rle_pixel *blue,
-                           unsigned long pixels, rle_pixel *colormap[3],
-                           int colors, int bits,
-                           rle_pixel *rgbmap, int fast, int otherimages );
+/* From colorquant.c. */
+/*****************************************************************
+ * TAG( colorquant )
+ * Compute a colormap for quantizing an image to a limited set of colors.
+ */
+extern int colorquant( rle_pixel *red, rle_pixel *green, rle_pixel *blue,
+                       unsigned long pixels, rle_pixel *colormap[3],
+                       int colors, int bits,
+                       rle_pixel *rgbmap, int fast, int otherimages );
 
-    /* From rle_addhist.c. */
-    /*****************************************************************
-     * TAG( rle_addhist )
-     * Append history information to the HISTORY comment.
-     */
-    extern void rle_addhist( char *argv[],
-                             rle_hdr *in_hdr,
-                             rle_hdr *out_hdr );
+/* From rle_addhist.c. */
 
-    /* From cmd_name.c. */
-    /*****************************************************************
-     * TAG( cmd_name )
-     * Extract command name from argv.
-     */
-    extern char *cmd_name( char **argv );
+/* Append history information to the HISTORY comment. */
+void
+rle_addhist(char *          argv[],
+            rle_hdr * const in_hdr,
+            rle_hdr * const out_hdr);
 
-    /* From scanargs.c. */
-    /*****************************************************************
-     * TAG( scanargs )
-     * Scan command argument list and parse arguments.
-     */
-    extern int scanargs( int argc,
-                         char **argv,
-                         const char *format,
-                         ... );
+/* From cmd_name.c. */
+/*****************************************************************
+ * TAG( cmd_name )
+ * Extract command name from argv.
+ */
+extern char *cmd_name( char **argv );
 
-    /* From hilbert.c */
-    /*****************************************************************
-     * TAG( hilbert_i2c )
-     * Convert an index into a Hilbert curve to a set of coordinates.
-     */
-    extern void hilbert_c2i( int n, int m, int a[], long int *r );
+/* From scanargs.c. */
+/*****************************************************************
+ * TAG( scanargs )
+ * Scan command argument list and parse arguments.
+ */
+extern int scanargs( int argc,
+                     char **argv,
+                     const char *format,
+                     ... );
 
-    /*****************************************************************
-     * TAG( hilbert_c2i )
-     * Convert coordinates of a point on a Hilbert curve to its index.
-     */
-    extern void hilbert_i2c( int n, int m, long int r, int a[] );
+/* From hilbert.c */
+/*****************************************************************
+ * TAG( hilbert_i2c )
+ * Convert an index into a Hilbert curve to a set of coordinates.
+ */
+extern void hilbert_c2i( int n, int m, int a[], long int *r );
 
-    /* From inv_cmap.c */
-    /*****************************************************************
-     * TAG( inv_cmap )
-     * Compute an inverse colormap efficiently.
-     */
-    extern void inv_cmap( int colors,
-                          unsigned char *colormap[3],
-                          int bits,
-                          unsigned long *dist_buf,
-                          unsigned char *rgbmap );
+/*****************************************************************
+ * TAG( hilbert_c2i )
+ * Convert coordinates of a point on a Hilbert curve to its index.
+ */
+extern void hilbert_i2c( int n, int m, long int r, int a[] );
 
-#else /* USE_PROTOTYPES */
-    /* Return value decls for "K&R" C.  See above for full descriptions. */
-    /* From rle_error.c. */
-    extern int rle_alloc_error();
-    extern int rle_get_error();
-
-    /* From rle_getrow.c. */
-    extern void rle_debug();
-    extern int rle_get_setup();
-    extern void rle_get_setup_ok();
-    extern int rle_getrow();
-
-    /* From rle_getskip.c */
-    extern unsigned int rle_getskip();
-
-    /* From rle_hdr.c */
-    extern void rle_names();
-    extern rle_hdr *rle_hdr_cp();
-    extern rle_hdr *rle_hdr_init();
-    extern void rle_hdr_clear();
-
-    /* From rle_putrow.c. */
-    extern void rgb_to_bw();
-    extern void rle_puteof();
-    extern void rle_putrow();
-    extern void rle_put_init();
-    extern void rle_put_setup();
-    extern void rle_skiprow();
-
-    /* From rle_cp.c */
-    extern void rle_cp();
-
-    /* From rle_row_alc.c. */
-    extern int rle_row_alloc();
-    extern void rle_row_free();
-
-    /* From buildmap.c. */
-    extern rle_pixel **buildmap();
-    
-    /* From rle_getcom.c. */
-    extern char *rle_getcom();
-
-    /* From rle_putcom.c. */
-    extern char *rle_delcom();
-    extern char *rle_putcom();
-
-    /* From dither.c. */
-    extern void bwdithermap();
-    extern int ditherbw();
-    extern int dithergb();
-    extern void dithermap();
-    extern void magic4x4();
-    extern void make_square();
-
-    /* From float_to_exp.c. */
-    extern void float_to_exp();
-
-    /* From rle_open_f.c. */
-    extern FILE *rle_open_f();
-    extern FILE *rle_open_f_noexit();
-    extern void rle_close_f( );
-
-    /* From colorquant.c. */
-    extern int colorquant();
-
-    /* From rle_addhist.c. */
-    extern void rle_addhist();
-
-    /* From cmd_name.c. */
-    extern char *cmd_name();
-
-    /* From scanargs.c. */
-    extern int scanargs();
-
-    /* From hilbert.c */
-    extern void hilbert_c2i();
-    extern void hilbert_i2c();
-
-    /* From inv_cmap.c */
-    extern void inv_cmap();
-
-#endif /* USE_PROTOTYPES */
+/* From inv_cmap.c */
+/*****************************************************************
+ * TAG( inv_cmap )
+ * Compute an inverse colormap efficiently.
+ */
+extern void inv_cmap( int colors,
+                      unsigned char *colormap[3],
+                      int bits,
+                      unsigned long *dist_buf,
+                      unsigned char *rgbmap );
 
 #endif /* RLE_H */

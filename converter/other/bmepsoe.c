@@ -119,34 +119,46 @@ static char   ascii85_char(unsigned long x)
   return back;
 }
 
-static void ascii85_output(Output_Encoder *o)
-{
-  int i;
-  char buffer[6], c, *ptr;
-  unsigned long value;
-  value = o->a85_value;
-  buffer[0] = ascii85_char(value / (o->a85_4));
-  value = value % (o->a85_4);
-  buffer[1] = ascii85_char(value / (o->a85_3));
-  value = value % (o->a85_3);
-  buffer[2] = ascii85_char(value / (o->a85_2));
-  value = value % (o->a85_2);
-  buffer[3] = ascii85_char(value / (o->a85_1));
-  value = value % (o->a85_1);
-  buffer[4] = ascii85_char(value);
-  buffer[5] = '\0';
-  i = o->a85_consumed + 1;
-  ptr = buffer;
-  o->textpos = o->textpos + i;
-  while(i--) {
-    c = *(ptr++);
-    FINALOUTPUT(c) ;
-  }
-  if(o->textpos >= 64) {
-    FINALOUTPUT('\n') ;
-    o->textpos = 0;
-  }
+
+
+static void
+ascii85_output(Output_Encoder * const o) {
+    unsigned long value;
+
+    value = o->a85_value;  /* initial value */
+
+    if (value == 0 && o->a85_consumed == 4) {
+        FINALOUTPUT('z');
+        ++o->textpos;
+    } else {
+        unsigned int i;
+        unsigned int j;
+        char buffer[6];
+
+        buffer[0] = ascii85_char(value / (o->a85_4));
+        value = value % (o->a85_4);
+        buffer[1] = ascii85_char(value / (o->a85_3));
+        value = value % (o->a85_3);
+        buffer[2] = ascii85_char(value / (o->a85_2));
+        value = value % (o->a85_2);
+        buffer[3] = ascii85_char(value / (o->a85_1));
+        value = value % (o->a85_1);
+        buffer[4] = ascii85_char(value);
+        buffer[5] = '\0';
+
+        i = o->a85_consumed + 1;
+        o->textpos += i;
+
+        for (j = 0; j < i; ++j)
+            FINALOUTPUT(buffer[j]);
+    }
+    if (o->textpos >= 64) {
+        FINALOUTPUT('\n');
+        o->textpos = 0;
+    }
 }
+
+
 
 static void ascii85_add(Output_Encoder *o, int b)
 {
@@ -212,55 +224,55 @@ static void do_flate_flush(Output_Encoder *o, int final)
       (o->flate_stream).next_in = iptr;
       (o->flate_stream).avail_in = is;
       if(final) { 
-	must_continue = 1;
-	while(must_continue) {
-	  (o->flate_stream).next_out = optr;
-	  (o->flate_stream).avail_out = os;
-	  must_continue = 0;
-	  err = deflate(&(o->flate_stream), Z_FINISH);
-	  switch(err) {
-	    case Z_STREAM_END: { 
+    must_continue = 1;
+    while(must_continue) {
+      (o->flate_stream).next_out = optr;
+      (o->flate_stream).avail_out = os;
+      must_continue = 0;
+      err = deflate(&(o->flate_stream), Z_FINISH);
+      switch(err) {
+        case Z_STREAM_END: { 
               xptr = optr;
-	      
-	      xs = os - ((o->flate_stream).avail_out);
-	      while(xs--) {
-		after_flate_add(o, (*(xptr++)));
-	      }
-	    } break;
-	    case Z_OK : {
-	      must_continue = 1;
+          
+          xs = os - ((o->flate_stream).avail_out);
+          while(xs--) {
+        after_flate_add(o, (*(xptr++)));
+          }
+        } break;
+        case Z_OK : {
+          must_continue = 1;
               xptr = optr;
-	      
-	      xs = os - ((o->flate_stream).avail_out);
-	      while(xs--) {
-		after_flate_add(o, (*(xptr++)));
-	      }
-	    } break;
-	    default : { 
-	    } break;
-	  }
-	}
+          
+          xs = os - ((o->flate_stream).avail_out);
+          while(xs--) {
+        after_flate_add(o, (*(xptr++)));
+          }
+        } break;
+        default : { 
+        } break;
+      }
+    }
       } else { 
-	must_continue = 1;
-	while(must_continue) {
-	  must_continue = 0;
-	  (o->flate_stream).avail_out = os; (o->flate_stream).next_out = optr;
-	  err = deflate(&(o->flate_stream), 0);
-	  switch(err) {
-	    case Z_OK: {
-	      if((o->flate_stream).avail_in) {
-		must_continue = 1;
-	      }
-	      
-	      xptr = optr; xs = os - ((o->flate_stream).avail_out);
-	      while(xs--) {
-		after_flate_add(o, (*(xptr++)));
-	      }
-	    } break;
-	    default : { 
-	    } break;
-	  }
-	}
+    must_continue = 1;
+    while(must_continue) {
+      must_continue = 0;
+      (o->flate_stream).avail_out = os; (o->flate_stream).next_out = optr;
+      err = deflate(&(o->flate_stream), 0);
+      switch(err) {
+        case Z_OK: {
+          if((o->flate_stream).avail_in) {
+        must_continue = 1;
+          }
+          
+          xptr = optr; xs = os - ((o->flate_stream).avail_out);
+          while(xs--) {
+        after_flate_add(o, (*(xptr++)));
+          }
+        } break;
+        default : { 
+        } break;
+      }
+    }
       }
     }
   }
@@ -327,74 +339,74 @@ static void rl_add(Output_Encoder *o, int b)
     
     if(lgt > 0) {
       if(o->rl_lastbyte == b) {
-	switch(o->rl_state) {
-	  case 2: {
-	    buffer[lgt++] = b;
-	    o->rl_bufused = lgt;
-	    o->rl_state = 2;
-	    o->rl_lastbyte = b;
-	    if(lgt >= RL_MAXLENGTH) {
-	      after_rl_add(o, RL_RUNLENGTH(lgt));
-	      after_rl_add(o, b);
-	      o->rl_bufused = 0;
-	      o->rl_state = 0;
-	      o->rl_lastbyte = b;
-	    }
-	  } break;
-	  case 1: {
-	    buffer[lgt++] = b;
-	    o->rl_bufused = lgt;
-	    o->rl_state = 2;
-	    o->rl_lastbyte = b;
-	    lgt = lgt - 3;
-	    if(lgt > 0) {
-	      after_rl_add(o, RL_STRINGLENGTH(lgt));
-	      for(i = 0; i < lgt; i++) {
-		after_rl_add(o, buffer[i]);
-	      }
-	      buffer[0] = buffer[1] = buffer[2] = b;
-	      o->rl_bufused = 3;
-	      o->rl_state = 2;
-	      o->rl_lastbyte = b;
-	    }
-	  } break;
-	  default: {
-	    buffer[lgt++] = b;
-	    o->rl_bufused = lgt;
-	    o->rl_state = 1;
-	    o->rl_lastbyte = b;
-	    if(lgt >= RL_MAXLENGTH) {
-	      lgt = lgt - 2;
-	      after_rl_add(o, RL_STRINGLENGTH(lgt));
-	      for(i = 0; i < lgt; i++) {
-		after_rl_add(o, buffer[i]);
-	      }
-	      buffer[0] = buffer[1] = b;
-	      o->rl_bufused = 2;
-	      o->rl_state = 1;
-	      o->rl_lastbyte = b;
-	    }
-	  } break;
-	}
+    switch(o->rl_state) {
+      case 2: {
+        buffer[lgt++] = b;
+        o->rl_bufused = lgt;
+        o->rl_state = 2;
+        o->rl_lastbyte = b;
+        if(lgt >= RL_MAXLENGTH) {
+          after_rl_add(o, RL_RUNLENGTH(lgt));
+          after_rl_add(o, b);
+          o->rl_bufused = 0;
+          o->rl_state = 0;
+          o->rl_lastbyte = b;
+        }
+      } break;
+      case 1: {
+        buffer[lgt++] = b;
+        o->rl_bufused = lgt;
+        o->rl_state = 2;
+        o->rl_lastbyte = b;
+        lgt = lgt - 3;
+        if(lgt > 0) {
+          after_rl_add(o, RL_STRINGLENGTH(lgt));
+          for(i = 0; i < lgt; i++) {
+        after_rl_add(o, buffer[i]);
+          }
+          buffer[0] = buffer[1] = buffer[2] = b;
+          o->rl_bufused = 3;
+          o->rl_state = 2;
+          o->rl_lastbyte = b;
+        }
+      } break;
+      default: {
+        buffer[lgt++] = b;
+        o->rl_bufused = lgt;
+        o->rl_state = 1;
+        o->rl_lastbyte = b;
+        if(lgt >= RL_MAXLENGTH) {
+          lgt = lgt - 2;
+          after_rl_add(o, RL_STRINGLENGTH(lgt));
+          for(i = 0; i < lgt; i++) {
+        after_rl_add(o, buffer[i]);
+          }
+          buffer[0] = buffer[1] = b;
+          o->rl_bufused = 2;
+          o->rl_state = 1;
+          o->rl_lastbyte = b;
+        }
+      } break;
+    }
       } else {
-	if(o->rl_state == 2) {
-	  after_rl_add(o, RL_RUNLENGTH(lgt));
-	  after_rl_add(o, (o->rl_lastbyte));
-	  buffer[0] = b; o->rl_bufused = 1; o->rl_lastbyte = b;
-	  o->rl_state = 0;
-	} else {
-	  buffer[lgt++] = b;
-	  o->rl_bufused = lgt;
-	  o->rl_lastbyte = b;
-	  if(lgt >= RL_MAXLENGTH) {
-	    after_rl_add(o, RL_STRINGLENGTH(lgt));
-	    for(i = 0; i < lgt; i++) {
-	      after_rl_add(o, buffer[i]);
-	    }
-	    o->rl_bufused = 0;
-	  }
-	  o->rl_state = 0;
-	}
+    if(o->rl_state == 2) {
+      after_rl_add(o, RL_RUNLENGTH(lgt));
+      after_rl_add(o, (o->rl_lastbyte));
+      buffer[0] = b; o->rl_bufused = 1; o->rl_lastbyte = b;
+      o->rl_state = 0;
+    } else {
+      buffer[lgt++] = b;
+      o->rl_bufused = lgt;
+      o->rl_lastbyte = b;
+      if(lgt >= RL_MAXLENGTH) {
+        after_rl_add(o, RL_STRINGLENGTH(lgt));
+        for(i = 0; i < lgt; i++) {
+          after_rl_add(o, buffer[i]);
+        }
+        o->rl_bufused = 0;
+      }
+      o->rl_state = 0;
+    }
       }
     } else {
       buffer[0] = b;
@@ -437,7 +449,7 @@ static void rl_flush(Output_Encoder *o)
     } else {
       after_rl_add(o,RL_STRINGLENGTH(lgt));
       for(i = 0; i < lgt; i++) {
-	after_rl_add(o,buffer[i]);
+    after_rl_add(o,buffer[i]);
       }
     }
   }
@@ -507,9 +519,9 @@ void oe_byte_add(Output_Encoder *o, int b)
     testval = 128;
     for(i = 0; i < 8; i++) {
       if(b & testval) {
-	oe_bit_add(o,1);
+    oe_bit_add(o,1);
       } else {
-	oe_bit_add(o,0);
+    oe_bit_add(o,0);
       }
       testval = testval / 2;
     }
@@ -525,5 +537,3 @@ void oe_byte_flush(Output_Encoder *o)
   oe_bit_flush(o);
   
 }
-
-

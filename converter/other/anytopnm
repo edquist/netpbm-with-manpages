@@ -82,6 +82,9 @@ computeTypeFromMimeType () {
         image/bmp )
             filetype="bmp"
             ;;
+        image/x-ms-bmp )
+            filetype="bmp"
+            ;;
         image/png )
             filetype="png"
             ;;

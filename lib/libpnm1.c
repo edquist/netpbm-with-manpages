@@ -95,7 +95,7 @@ pnm_readpnminit(FILE *   const fileP,
     /* Check magic number. */
     realFormat = pm_readmagicnumber(fileP);
     switch (PAM_FORMAT_TYPE(realFormat)) {
-	case PPM_TYPE: {
+    case PPM_TYPE: {
         pixval maxval;
         *formatP = realFormat;
         ppm_readppminitrest(fileP, colsP, rowsP, &maxval);
@@ -103,7 +103,7 @@ pnm_readpnminit(FILE *   const fileP,
     }
     break;
 
-	case PGM_TYPE: {
+    case PGM_TYPE: {
         gray maxval;
 
         *formatP = realFormat;
@@ -112,11 +112,11 @@ pnm_readpnminit(FILE *   const fileP,
     }
     break;
 
-	case PBM_TYPE:
+    case PBM_TYPE:
         *formatP = realFormat;
         pbm_readpbminitrest(fileP, colsP, rowsP);
         *maxvalP = 1;
-	break;
+    break;
 
     case PAM_TYPE: {
         gray maxval;
@@ -125,96 +125,96 @@ pnm_readpnminit(FILE *   const fileP,
     }
     break;
 
-	default:
+    default:
         pm_error("bad magic number - not a ppm, pgm, or pbm file");
-	}
+    }
     validateComputableSize(*colsP, *rowsP);
 }
 
 
 
-#if __STDC__
 void
-pnm_readpnmrow( FILE* file, xel* xelrow, int cols, xelval maxval, int format )
-#else /*__STDC__*/
-void
-pnm_readpnmrow( file, xelrow, cols, maxval, format )
-    FILE* file;
-    xel* xelrow;
-    xelval maxval;
-    int cols, format;
-#endif /*__STDC__*/
-    {
-    register int col;
-    register xel* xP;
-    gray* grayrow;
-    register gray* gP;
-    bit* bitrow;
-    register bit* bP;
+pnm_readpnmrow(FILE * const fileP,
+               xel *  const xelrow,
+               int    const cols,
+               xelval const maxval,
+               int    const format) {
 
-    switch ( PNM_FORMAT_TYPE(format) )
-	{
-	case PPM_TYPE:
-	ppm_readppmrow( file, (pixel*) xelrow, cols, (pixval) maxval, format );
-	break;
+    switch (PNM_FORMAT_TYPE(format)) {
+    case PPM_TYPE:
+        ppm_readppmrow(fileP, (pixel*) xelrow, cols, (pixval) maxval, format);
+        break;
 
-	case PGM_TYPE:
-	grayrow = pgm_allocrow( cols );
-	pgm_readpgmrow( file, grayrow, cols, (gray) maxval, format );
-	for ( col = 0, xP = xelrow, gP = grayrow; col < cols; ++col, ++xP, ++gP )
-	    PNM_ASSIGN1( *xP, *gP );
-	pgm_freerow( grayrow );
-	break;
+    case PGM_TYPE: {
+        gray * grayrow;
+        unsigned int col;
 
-	case PBM_TYPE:
-	bitrow = pbm_allocrow( cols );
-	pbm_readpbmrow( file, bitrow, cols, format );
-	for ( col = 0, xP = xelrow, bP = bitrow; col < cols; ++col, ++xP, ++bP )
-	    PNM_ASSIGN1( *xP, *bP == PBM_BLACK ? 0: maxval );
-	pbm_freerow( bitrow );
-	break;
-
-	default:
-	pm_error( "can't happen" );
-	}
+        grayrow = pgm_allocrow(cols);
+        pgm_readpgmrow(fileP, grayrow, cols, (gray) maxval, format);
+        for (col = 0; col < cols; ++col)
+            PNM_ASSIGN1(xelrow[col], grayrow[col]);
+        pgm_freerow(grayrow);
     }
+    break;
+        
+    case PBM_TYPE: {
+        bit * bitrow;
+        unsigned int col;
+        bitrow = pbm_allocrow(cols);
+        pbm_readpbmrow(fileP, bitrow, cols, format);
+        for (col = 0; col < cols; ++col)
+            PNM_ASSIGN1(xelrow[col], bitrow[col] == PBM_BLACK ? 0: maxval);
+        pbm_freerow(bitrow);
+    }
+    break;
 
-xel**
-pnm_readpnm( file, colsP, rowsP, maxvalP, formatP )
-    FILE* file;
-    int* colsP;
-    int* rowsP;
-    int* formatP;
-    xelval* maxvalP;
-    {
-    xel** xels;
+    default:
+        pm_error("INTERNAL ERROR.  Impossible format.");
+    }
+}
+
+
+
+xel **
+pnm_readpnm(FILE *   const fileP,
+            int *    const colsP,
+            int *    const rowsP,
+            xelval * const maxvalP,
+            int *    const formatP) {
+
+    xel ** xels;
     int row;
 
-    pnm_readpnminit( file, colsP, rowsP, maxvalP, formatP );
+    pnm_readpnminit(fileP, colsP, rowsP, maxvalP, formatP);
 
-    xels = pnm_allocarray( *colsP, *rowsP );
+    xels = pnm_allocarray(*colsP, *rowsP);
 
-    for ( row = 0; row < *rowsP; ++row )
-	pnm_readpnmrow( file, xels[row], *colsP, *maxvalP, *formatP );
+    for (row = 0; row < *rowsP; ++row)
+        pnm_readpnmrow(fileP, xels[row], *colsP, *maxvalP, *formatP);
 
     return xels;
-    }
+}
+
 
 
 void
-pnm_check(FILE * file, const enum pm_check_type check_type, 
-          const int format, const int cols, const int rows, const int maxval,
+pnm_check(FILE *               const fileP,
+          enum pm_check_type   const check_type, 
+          int                  const format,
+          int                  const cols,
+          int                  const rows,
+          int                  const maxval,
           enum pm_check_code * const retvalP) {
 
     switch (PNM_FORMAT_TYPE(format)) {
     case PBM_TYPE:
-        pbm_check(file, check_type, format, cols, rows, retvalP);
+        pbm_check(fileP, check_type, format, cols, rows, retvalP);
         break;
     case PGM_TYPE: 
-        pgm_check(file, check_type, format, cols, rows, maxval, retvalP);
+        pgm_check(fileP, check_type, format, cols, rows, maxval, retvalP);
         break;
     case PPM_TYPE:
-        ppm_check(file, check_type, format, cols, rows, maxval, retvalP);
+        ppm_check(fileP, check_type, format, cols, rows, maxval, retvalP);
         break;
     default:
         pm_error("pnm_check() called with invalid format parameter");

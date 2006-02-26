@@ -23,10 +23,6 @@ OBJECTS = util.o identify.o cameratopam.o camera.o foveon.o decode.o \
 
 MERGE_OBJECTS =
 
-HEADERLINKS = pm_config.h pm_c_util.h pm.h \
-  pam.h pnm.h ppm.h pgm.h pbm.h ppmcmap.h \
-  mallocvar.h shhopt.h
-
 BINARIES = cameratopam
 MERGEBINARIES = 
 SCRIPTS = 

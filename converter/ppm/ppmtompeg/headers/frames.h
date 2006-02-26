@@ -162,43 +162,71 @@ EncodeCDC(int32       const dc_term,
     x2 = (bx2)*DCTSIZE;             \
     }
 
-#define MOTION_TO_FRAME_COORD(bx1, bx2, mx1, mx2, x1, x2) { \
-    x1 = (bx1)*DCTSIZE+(mx1);               \
-    x2 = (bx2)*DCTSIZE+(mx2);               \
-    }
+static __inline__ void
+MotionToFrameCoord(int   const by,
+                   int   const bx,
+                   int   const my,
+                   int   const mx,
+                   int * const yP,
+                   int * const xP) {
+/*----------------------------------------------------------------------------
+   Given a DCT block location and a motion vector, return the pixel
+   coordinates to which the upper left corner of the block moves.
+
+   Return negative coordinates if it moves out of frame.
+-----------------------------------------------------------------------------*/
+    *yP = by * DCTSIZE + my;
+    *xP = bx * DCTSIZE + mx;
+}
 
 #define COORD_IN_FRAME(fy,fx, type)                 \
     ((type == LUM_BLOCK) ?                      \
      ((fy >= 0) && (fx >= 0) && (fy < Fsize_y) && (fx < Fsize_x)) : \
      ((fy >= 0) && (fx >= 0) && (fy < (Fsize_y>>1)) && (fx < (Fsize_x>>1))))
 
-#define ENCODE_MOTION_VECTOR(x,y,xq, yq, xr, yr, f) {           \
-    int tempC;                          \
-                                    \
-    if ( x < RANGE_NEG )        tempX = x + MODULUS;        \
-    else if ( x > RANGE_POS ) tempX = x - MODULUS;          \
-    else                    tempX = x;          \
-                                    \
-    if ( y < RANGE_NEG )        tempY = y + MODULUS;        \
-    else if ( y > RANGE_POS ) tempY = y - MODULUS;          \
-    else                    tempY = y;          \
-                                    \
-    if ( tempX >= 0 ) {                     \
-        xq = int_ceil_div(tempX, f, tempC);             \
-        xr = f - 1 + tempX - xq*f;                  \
-    } else {                            \
-        xq = int_floor_div(tempX, f, tempC);            \
-        xr = f - 1 - tempX + xq*f;                  \
-    }                               \
-                                    \
-    if ( tempY >= 0 ) {                     \
-        yq = int_ceil_div(tempY, f, tempC);             \
-        yr = f - 1 + tempY - yq*f;                  \
-    } else {                            \
-        yq = int_floor_div(tempY, f, tempC);            \
-        yr = f - 1 - tempY + yq*f;                  \
-    }                               \
+
+static __inline__ void
+encodeMotionVector(int      const x,
+                   int      const y,
+                   vector * const qP,
+                   vector * const rP,
+                   int      const f,
+                   int      const fCode) {
+
+    int tempX;
+    int tempY;
+    int tempC;
+
+    if (x < RANGE_NEG)
+        tempX = x + MODULUS;
+    else if (x > RANGE_POS)
+        tempX = x - MODULUS;
+    else
+        tempX = x;
+
+    if (y < RANGE_NEG)
+        tempY = y + MODULUS;
+    else if (y > RANGE_POS)
+        tempY = y - MODULUS;
+    else
+        tempY = y;
+
+    if (tempX >= 0) {
+        qP->x = int_ceil_div(tempX, f, tempC);
+        rP->x = f - 1 + tempX - qP->x*f;
+    } else {
+        qP->x = int_floor_div(tempX, f, tempC);
+        rP->x = f - 1 - tempX + qP->x*f;
     }
+
+    if (tempY >= 0) {
+        qP->y = int_ceil_div(tempY, f, tempC);
+        rP->y = f - 1 + tempY - qP->y*f;
+    } else {
+        qP->y = int_floor_div(tempY, f, tempC);
+        rP->y = f - 1 - tempY + qP->y*f;
+    }
+}
 
 
 #define DoQuant(bit, src, dest)                                         \
@@ -224,31 +252,23 @@ EncodeCDC(int32       const dc_term,
  * EXTERNAL PROCEDURE prototypes *
  *===============================*/
 
-void    ComputeBMotionLumBlock _ANSI_ARGS_((MpegFrame *prev, MpegFrame *next,
-                   int by, int bx, int mode, int fmy, int fmx,
-                   int bmy, int bmx, LumBlock motionBlock));
+void
+ComputeBMotionLumBlock(MpegFrame * const prev,
+                       MpegFrame * const next,
+                       int         const by,
+                       int         const bx,
+                       int         const mode,
+                       motion      const motion,
+                       LumBlock *  const motionBlockP);
 
 int
-BMotionSearch(LumBlockConstPtr const currentBlock,
+BMotionSearch(const LumBlock * const currentBlockP,
               MpegFrame *      const prev,
               MpegFrame *      const next,
               int              const by,
               int              const bx,
-              int *            const fmy,
-              int *            const fmx,
-              int *            const bmy,
-              int *            const bmx,
+              motion *         const motionP,
               int              const oldMode);
-
-void    ComputeDiffDCTs _ANSI_ARGS_((MpegFrame *current, MpegFrame *prev, int by, int bx,
-            int my, int mx, int *pattern));
-int ComputeDiffDCTBlock _ANSI_ARGS_((Block current, Block dest, Block motionBlock));
-void    ComputeMotionBlock _ANSI_ARGS_((uint8 **prev, int by, int bx, int my, int mx,
-               Block motionBlock));
-void    ComputeMotionLumBlock _ANSI_ARGS_((MpegFrame *prevFrame, int by,
-                       int bx, int my, int mx,
-                       LumBlock motionBlock));
-int32   ComputeBlockMAD _ANSI_ARGS_((Block current, Block prev));
 
 void GenIFrame (BitBucket * const bb,
                 MpegFrame * const mf);
@@ -289,77 +309,70 @@ ShowBFrameSummary(unsigned int const inputFrameBits,
 /* DIFFERENCE FUNCTIONS */
 
 int32
-LumBlockMAD(LumBlockConstPtr const currentBlock,
-            LumBlockConstPtr const motionBlock,
+LumBlockMAD(const LumBlock * const currentBlockP,
+            const LumBlock * const motionBlockP,
             int32            const bestSoFar);
 
 int32
-LumBlockMSE(LumBlockConstPtr const currentBlock,
-            LumBlockConstPtr const motionBlock,
+LumBlockMSE(const LumBlock * const currentBlockP,
+            const LumBlock * const motionBlockP,
             int32            const bestSoFar);
 
 int32
-LumMotionError(LumBlockConstPtr const currentBlock,
+LumMotionError(const LumBlock * const currentBlockP,
                MpegFrame *      const prev,
                int              const by,
                int              const bx,
-               int              const my,
-               int              const mx,
+               vector           const m,
                int32            const bestSoFar);
 
 int32
-LumAddMotionError(LumBlockConstPtr const currentBlock,
-                  LumBlockConstPtr const blockSoFar,
+LumAddMotionError(const LumBlock * const currentBlockP,
+                  const LumBlock * const blockSoFarP,
                   MpegFrame *      const prev,
                   int              const by,
                   int              const bx,
-                  int              const my,
-                  int              const mx,
+                  vector           const m,
                   int32            const bestSoFar);
 
 int32
-LumMotionErrorA(LumBlockConstPtr const current,
+LumMotionErrorA(const LumBlock * const currentBlockP,
                 MpegFrame *      const prevFrame,
                 int              const by,
                 int              const bx,
-                int              const my,
-                int              const mx,
+                vector           const m,
                 int32            const bestSoFar);
 
 int32
-LumMotionErrorB(LumBlockConstPtr const current,
+LumMotionErrorB(const LumBlock * const currentP,
                 MpegFrame *      const prevFrame,
                 int              const by,
                 int              const bx,
-                int              const my,
-                int              const mx,
+                vector           const m,
                 int32            const bestSoFar);
 
 int32
-LumMotionErrorC(LumBlockConstPtr const current,
+LumMotionErrorC(const LumBlock * const currentP,
                 MpegFrame *      const prevFrame,
                 int              const by,
                 int              const bx,
-                int              const my,
-                int              const mx,
+                vector           const m,
                 int32            const bestSoFar);
 
 int32
-LumMotionErrorD(LumBlockConstPtr const current,
+LumMotionErrorD(const LumBlock * const currentP,
                 MpegFrame *      const prevFrame,
                 int              const by,
                 int              const bx,
-                int              const my,
-                int              const mx,
+                vector           const m,
                 int32            const bestSoFar);
 
 int32
-LumMotionErrorSubSampled(LumBlockConstPtr const currentBlock,
+LumMotionErrorSubSampled(const LumBlock * const currentBlockP,
                          MpegFrame *      const prevFrame,
                          int              const by,
                          int              const bx,
-                         int              const my,
-                         int              const mx,
+                         vector           const m,
                          int              const startY,
                          int              const startX);
 

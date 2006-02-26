@@ -10,8 +10,10 @@
 ** implied warranty.
 */
 
-#include "ppm.h"
+#include "pm_c_util.h"
+#include "mallocvar.h"
 #include "shhopt.h"
+#include "ppm.h"
 
 struct cmdlineInfo {
     /* All the information the user supplied in the command line,
@@ -36,20 +38,22 @@ parseCommandLine(int argc, char ** argv,
   Note that some string information we return as *cmdlineP is in the storage 
   argv[] points to.
 -----------------------------------------------------------------------------*/
-    optEntry *option_def = malloc(100*sizeof(optEntry));
-        /* Instructions to OptParseOptions2 on how to parse our options.
+    optEntry * option_def;
+        /* Instructions to OptParseOptions3 on how to parse our options.
          */
     optStruct3 opt;
 
     unsigned int maxvalSpec;
     unsigned int option_def_index;
 
+    MALLOCARRAY(option_def, 100);
+
     option_def_index = 0;   /* incremented by OPTENTRY */
     OPTENT3(0,   "maxval",    OPT_UINT, &cmdlineP->maxval, &maxvalSpec,    0);
 
     opt.opt_table = option_def;
-    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
-    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+    opt.short_allowed = false;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = false;  /* We have no parms that are negative numbers */
 
     optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others. */
@@ -89,7 +93,7 @@ int
 main(int argc, char *argv[]) {
 
     struct cmdlineInfo cmdline;
-    pixel* pixrow;
+    pixel * pixrow;
     unsigned int row;
 
     ppm_init(&argc, argv);

@@ -47,6 +47,30 @@ rotateRows(tuple ** const row0P,
 
 
 
+static long
+horizGradient(tuple *      const tuplerow,
+              unsigned int const col,
+              unsigned int const plane) {
+
+    return (long)tuplerow[col+1][plane] - (long)tuplerow[col-1][plane];
+}
+
+
+
+static long
+horizAvg(tuple *      const tuplerow,
+         unsigned int const col,
+         unsigned int const plane) {
+
+    return
+        1 * (long)tuplerow[col-1][plane] +
+        2 * (long)tuplerow[col  ][plane] +
+        1 * (long)tuplerow[col+1][plane];
+
+}
+
+
+
 static void
 computeOneRow(struct pam * const inpamP,
               struct pam * const outpamP,
@@ -68,20 +92,18 @@ computeOneRow(struct pam * const inpamP,
         orow[0][plane] = 0;
 
         for (col = 1; col < inpamP->width - 1; ++col) {
-            double const sum1 = 
-                (long)(row0[col+1][plane])-(long)(row0[col-1][plane])
-                + 2*((long)(row1[col+1][plane])-
-                     (long)(row1[col-1][plane]))
-                + (long)(row2[col+1][plane])-(long)(row2[col-1][plane]);
-            double const sum2 = 
-                ((long)(row2[col-1][plane])+2*(long)(row2[col][plane])
-                 + (long)(row2[col+1][plane]))
-                - ((long)(row0[col-1][plane])+2*(long)(row0[col][plane])+
-                   (long)(row0[col+1][plane]));
-            double const sum = sqrt( sum1 * sum1 + sum2 * sum2 );
+            double const grad1 = 
+                1 * horizGradient(row0, col, plane) +
+                2 * horizGradient(row1, col, plane) +
+                1 * horizGradient(row2, col, plane);
+
+            double const grad2 = 
+                horizAvg(row2, col, plane) - horizAvg(row0, col, plane);
+
+            double const gradient = sqrt(SQR(grad1) + SQR(grad2));
 
             /* apply arbitrary scaling factor and maxval clipping */
-            orow[col][plane] = MIN(outpamP->maxval, (long)(sum / 1.8));
+            orow[col][plane] = MIN(outpamP->maxval, (long)(gradient / 1.8));
 
             /* Right column is black */
             orow[inpamP->width - 1][plane] = 0;
@@ -110,6 +132,8 @@ writeMiddleRows(struct pam * const inpamP,
     pnm_scaletuplerow(inpamP, row0, irow, outpamP->maxval);
     pnm_readpamrow(inpamP, irow);
     pnm_scaletuplerow(inpamP, row1, irow, outpamP->maxval);
+
+    pm_message("row1[0][0]=%lu", row1[0][0]);
 
     for (row = 1; row < inpamP->height - 1; ++row) {
         /* Read in the next row and write out the current row.  */
@@ -175,5 +199,5 @@ main(int argc, char *argv[]) {
 
     pm_close(stdout);
 
-    exit(0);
+    return 0;
 }

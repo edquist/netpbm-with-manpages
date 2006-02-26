@@ -16,8 +16,8 @@ include $(BUILDDIR)/Makefile.config
 
 PORTBINARIES = pamgauss pamgradient pamseq pamstereogram \
 	       pbmpage pbmmake pbmtext pbmtextps pbmupc \
-	       pgmcrater pgmkernel pgmnoise pgmramp \
-	       ppmcie ppmcolors ppmforge ppmmake ppmpat ppmrough ppmwheel
+	       pgmcrater pgmkernel pgmmake pgmnoise pgmramp \
+	       ppmcie ppmcolors ppmforge ppmmake ppmpat ppmrough ppmwheel \
 
 # We don't include programs that have special library dependencies in the
 # merge scheme, because we don't want those dependencies to prevent us
@@ -36,9 +36,5 @@ MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2)
 
 .PHONY: all
 all: $(BINARIES)
-
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h \
-        pnm.h pam.h shhopt.h \
-	nstring.h mallocvar.h pbmfont.h ppmdraw.h pm_c_util.h
 
 include $(SRCDIR)/Makefile.common

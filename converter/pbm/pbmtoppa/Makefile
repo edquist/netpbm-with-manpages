@@ -16,8 +16,6 @@ MERGEBINARIES = $(BINARIES)
 OBJECTS = pbmtoppa.o ppa.o pbm.o cutswath.o
 MERGE_OBJECTS = pbmtoppa.o2 ppa.o pbm.o cutswath.o
 
-HEADERLINKS = pm_config.h pm.h pbm.h
-
 include $(SRCDIR)/Makefile.common
 
 pbmtoppa: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)

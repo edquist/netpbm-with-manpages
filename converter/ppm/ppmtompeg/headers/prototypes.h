@@ -69,18 +69,6 @@ void    MotionSearchPreComputation _ANSI_ARGS_((MpegFrame *frame));
 void    ComputeHalfPixelData _ANSI_ARGS_((MpegFrame *frame));
 void mp_validate_size _ANSI_ARGS_((int *x, int *y));
 
-/* block.c */
-void    BlockToData _ANSI_ARGS_((uint8 **data, Block block, int by, int bx));
-void    AddMotionBlock _ANSI_ARGS_((Block block, uint8 **prev, int by, int bx,
-               int my, int mx));
-void    AddBMotionBlock _ANSI_ARGS_((Block block, uint8 **prev, uint8 **next,
-                     int by, int bx, int mode,
-                     int fmy, int fmx, int bmy, int bmx));
-
-void    BlockifyFrame _ANSI_ARGS_((MpegFrame *frame));
-
-
-
 extern void SetFCode _ANSI_ARGS_((void));
 
 

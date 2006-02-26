@@ -56,6 +56,7 @@
 #include "mtypes.h"
 #include "frames.h"
 #include "prototypes.h"
+#include "block.h"
 #include "mpeg.h"
 #include "param.h"
 #include "mheaders.h"

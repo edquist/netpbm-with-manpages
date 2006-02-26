@@ -42,9 +42,8 @@ MERGE_OBJECTS = $(BINARIES:%=%.o2)
 .PHONY: all
 all: $(BINARIES) $(SUBDIRS:%=%/all)
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h bmp.h tga.h \
-	shhopt.h ppmcmap.h \
-	pbmfont.h bitio.h ppmfloyd.h ppmdraw.h nstring.h mallocvar.h \
-	pm_c_util.h
-
 include $(SRCDIR)/Makefile.common
+
+ppmtobmp.o ppmtobmp.o2: bmp.h
+
+tgatoppm.o tgatoppm.o2: tga.h

@@ -18,8 +18,6 @@ MERGE_OBJECTS =
 
 all: $(UTILOBJECTS)
 
-HEADERLINKS = pm_config.h
-
 include $(SRCDIR)/Makefile.common
 
 $(UTILOBJECTS):%.o:%.c

@@ -1,7 +1,7 @@
 /* pbmtopsg3
 
-   Reads a series of portable bitmaps and writes a postscript file
-   containing these bitmaps as individual pages with Fax-G3 
+   Reads a series of PBM images and writes a Postscript program
+   containing these images as individual pages with Fax-G3 
    (CCITT-Fiter) compression. (Useful for combining scanned pages into
    a comfortably printable document.)
 
@@ -265,7 +265,9 @@ writelength ( unsigned int *outbits, int *outbitsidx, int *col,
 
 
 static void
-doPage(FILE * const ifp, int const page, double const dpi) {
+doPage(FILE *       const ifP,
+       unsigned int const pageNum,
+       double       const dpi) {
 
     int cols, rows, format;
     bit * bitrow;
@@ -273,69 +275,75 @@ doPage(FILE * const ifp, int const page, double const dpi) {
     unsigned int outbits ;
     int outbitsidx, col ;
 
-    pbm_readpbminit(ifp, &cols, &rows, &format);
+    pbm_readpbminit(ifP, &cols, &rows, &format);
         
     bitrow = pbm_allocrow(cols);
         
-    pm_message("[%u]\n", page);
+    pm_message("[%u]\n", pageNum);
 
-    printf ("%%%%Page: %u %u\n", page, page);
+    printf ("%%%%Page: %u %u\n", pageNum, pageNum);
     printf ("%u %u 1 [ %f 0 0 %f 0 %u ]\n"
-            "currentfile /ASCII85Decode filter\n"
-            "<< /Columns %u /Rows %u >> /CCITTFaxDecode filter\n"
-            "image\n",
+            "{ currentfile /ASCII85Decode filter\n"
+            "  << /Columns %u /Rows %u /EndOfBlock false >> "
+                "/CCITTFaxDecode filter\n"
+            "  image } exec\n",
             cols, rows, dpi/72.0, -dpi/72.0, rows, 
             cols, rows) ;
         
     outbitsidx = col = 0 ;
-    for (row = 0 ; row < rows ; row++ ) {
+    for (row = 0 ; row < rows; ++row) {
         int lastbit, cnt ;
         unsigned int j;
 
-        pbm_readpbmrow(ifp, bitrow, cols, format);
+        pbm_readpbmrow(ifP, bitrow, cols, format);
             
         lastbit = cnt = 0 ;
-        for (j = 0 ; j < cols ; j++, cnt++ ) {
-            if (bitrow[j] != lastbit ) {
-                writelength (&outbits, &outbitsidx, 
-                             &col, lastbit, cnt ) ;
+        for (j = 0; j < cols; ++j) {
+            if (bitrow[j] != lastbit) {
+                writelength(&outbits, &outbitsidx, &col, lastbit, cnt) ;
                 lastbit = 1 ^ lastbit ;
                 cnt = 0 ;
             }
+            ++cnt;
         }
-        writelength ( &outbits, &outbitsidx, &col, lastbit, cnt ) ;
+        writelength(&outbits, &outbitsidx, &col, lastbit, cnt);
     }
         
-    flushbits (&outbits, &outbitsidx, &col) ;
-    printf ("~>\nshowpage\n") ;
+    flushbits(&outbits, &outbitsidx, &col) ;
+    printf("~>\nshowpage\n") ;
 
     pbm_freerow(bitrow);
 }
 
 
+
 static void 
-doPages(FILE * const ifP,
-        int *  const pagesP,
-        double const dpi) {
+doPages(FILE *         const ifP,
+        unsigned int * const pagesP,
+        double         const dpi) {
 
     bool eof;
-    unsigned int page;
+    unsigned int pagesDone;
 
-    *pagesP = 0;  /* initial value */
-    
-    eof= FALSE;
-    for (page = 1; !eof; page++) {
-        doPage(ifP, page, dpi);
+    eof = FALSE;
+    pagesDone = 0;
+
+    while (!eof) {
+        doPage(ifP, pagesDone + 1, dpi);
+        ++pagesDone;
         pbm_nextimage(ifP, &eof);
     }
-    *pagesP = page-1;
+    *pagesP = pagesDone;
 }
 
 
-int main (int argc, char *argv[]) {
 
-    FILE *ifp;
-    int pages;
+int
+main(int    argc,
+     char * argv[]) {
+
+    FILE *ifP;
+    unsigned int pages;
     
     struct cmdline_info cmdline;
 
@@ -343,23 +351,24 @@ int main (int argc, char *argv[]) {
 
     parseCommandLine(argc, argv, &cmdline);
 
-    ifp = pm_openr( cmdline.inputFilespec );
+    ifP = pm_openr(cmdline.inputFilespec);
 
-    printf ( "%%!PS-Adobe-3.0\n" ) ;
-    if ( cmdline.title != NULL )
-        printf ( "%%%%Title: %s\n", cmdline.title ) ;
-    printf ( "%%%%Creator: pbmtopsg3, Copyright (C) 2001 Kristof Koehler\n"
-         "%%%%Pages: (atend)\n"
-         "%%%%EndComments\n" ) ;
+    printf ("%%!PS-Adobe-3.0\n");
+    if (cmdline.title)
+        printf("%%%%Title: %s\n", cmdline.title) ;
+    printf ("%%%%Creator: pbmtopsg3, Copyright (C) 2001 Kristof Koehler\n"
+            "%%%%Pages: (atend)\n"
+            "%%%%EndComments\n") ;
     
-    doPages(ifp, &pages, cmdline.dpi);
+    doPages(ifP, &pages, cmdline.dpi);
 
-    printf ( "%%%%Trailer\n"
-         "%%%%Pages: %u\n"
-         "%%%%EOF\n", pages ) ;
+    printf ("%%%%Trailer\n"
+            "%%%%Pages: %u\n"
+            "%%%%EOF\n",
+            pages);
 
-    pm_close(ifp);
+    pm_close(ifP);
     pm_close(stdout);
     
-    return 0 ;
+    return 0;
 }

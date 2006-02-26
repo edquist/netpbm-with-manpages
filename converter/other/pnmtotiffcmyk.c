@@ -55,6 +55,8 @@ Software copyrights will soon need family trees... :-)
 
 */
 
+#define _XOPEN_SOURCE
+
 #include <string.h>
 #include <math.h>
 /* float.h used to be included only if __osf__ was defined.  On some
@@ -64,6 +66,7 @@ Software copyrights will soon need family trees... :-)
 #include <float.h>
 #include <limits.h>
 #include <fcntl.h>
+/* See warning about tiffio.h in pamtotiff.c */
 #include <tiffio.h>
 
 #include "pm_c_util.h"

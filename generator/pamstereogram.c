@@ -3,6 +3,7 @@
  * Create a single image stereogram from a height map.
  * by Scott Pakin <scott+pbm@pakin.org>
  * Adapted to Netbpm conventions by Bryan Henderson.
+ * Revised by Scott Pakin.
  *
  * The core of this program is a simple adaptation of the code in
  * "Displaying 3D Images: Algorithms for Single Image Random Dot
@@ -12,7 +13,7 @@
  *
  * ----------------------------------------------------------------------
  *
- * Copyright (c) 2004 Scott Pakin <scott+pbm@pakin.org>
+ * Copyright (C) 2006 Scott Pakin <scott+pbm@pakin.org>
  *
  * All rights reserved.
  *
@@ -39,7 +40,7 @@
  * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
- * ---------------------------------------------------------------------- 
+ * ----------------------------------------------------------------------
  */
 
 #include <stdio.h>
@@ -53,16 +54,9 @@
 #include "mallocvar.h"
 
 /* Define a few helper macros. */
-#define round2int(X) ((int)((X)+0.5))
-#define EYESEP (round2int(eyesep*dpi))
-
-typedef sample *(*COORD2COLOR)(int, int);
-    /* A type to use for functions that map a 2-D coordinate to a color. */
-
+#define round2int(X) ((int)((X)+0.5))      /* Nonnegative numbers only */
 
 enum outputType {OUTPUT_BW, OUTPUT_GRAYSCALE, OUTPUT_COLOR};
-
-static bool verbose;
 
 /* ---------------------------------------------------------------------- */
 
@@ -70,31 +64,33 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    const char *inputFilespec;  /* '-' if stdin */
-    unsigned int verbose;
-    unsigned int crosseyed;
-    unsigned int makemask;
-    unsigned int dpi;
-    float eyesep;
-    unsigned int depth;
-    pixval maxval;     /* 0 = unspecified.  Meaningless if patfile non-null */
-    int guidesize;     /* 0 = unspecified */
-    unsigned int magnifypat; /* Meaningless if patfile null */
-    unsigned int xshift;     /* Meaningless if patfile null */
-    unsigned int yshift;     /* Meaningless if patfile null */
-    const char *patfile;     /* NULL = none */
-    enum outputType outputType;  /* Meaningless if patfile non-null */
+    const char * inputFilespec;  /* '-' if stdin */
+    unsigned int verbose;        /* -verbose option */
+    unsigned int crosseyed;      /* -crosseyed option */
+    unsigned int makemask;       /* -makemask option */
+    unsigned int dpi;            /* -dpi option */
+    float eyesep;                /* -eyesep option */
+    float depth;                 /* -depth option */
+    unsigned int maxvalSpec;     /* -maxval option count */
+    unsigned int maxval;         /* -maxval option value x*/
+    int guidesize;               /* -guidesize option */
+    unsigned int magnifypat;     /* -magnifypat option */
+    unsigned int xshift;         /* -xshift option */
+    unsigned int yshift;         /* -yshift option */
+    const char * patFilespec;    /* -patfile option.  Null if none */
+    unsigned int randomseed;     /* -randomseed option */
+    enum outputType outputType;  /* Type of output file */
 };
 
 
 
 static void
-parseCommandLine(int                 argc, 
+parseCommandLine(int                 argc,
                  char **             argv,
                  struct cmdlineInfo *cmdlineP ) {
 /*----------------------------------------------------------------------------
    Parse program command line described in Unix standard form by argc
-   and argv.  Return the information in the options as *cmdlineP.  
+   and argv.  Return the information in the options as *cmdlineP.
 
    If command line is internally inconsistent (invalid options, etc.),
    issue error message to stderr and abort program.
@@ -110,19 +106,19 @@ parseCommandLine(int                 argc,
     unsigned int option_def_index;
 
     unsigned int patfileSpec, dpiSpec, eyesepSpec, depthSpec,
-        maxvalSpec, guidesizeSpec, magnifypatSpec, xshiftSpec, yshiftSpec;
+        guidesizeSpec, magnifypatSpec, xshiftSpec, yshiftSpec, randomseedSpec;
 
     unsigned int blackandwhite, grayscale, color;
 
-    
+
     MALLOCARRAY_NOFAIL(option_def, 100);
 
     option_def_index = 0;   /* incremented by OPTENT3 */
-    OPTENT3(0, "verbose",         OPT_FLAG,   NULL,                  
-            &cmdlineP->verbose,       0);
-    OPTENT3(0, "crosseyed",       OPT_FLAG,   NULL,                  
+    OPTENT3(0, "verbose",         OPT_FLAG,   NULL,
+            (unsigned int *)&cmdlineP->verbose,       0);
+    OPTENT3(0, "crosseyed",       OPT_FLAG,   NULL,
             &cmdlineP->crosseyed,     0);
-    OPTENT3(0, "makemask",        OPT_FLAG,   NULL,                  
+    OPTENT3(0, "makemask",        OPT_FLAG,   NULL,
             &cmdlineP->makemask,      0);
     OPTENT3(0, "blackandwhite",   OPT_FLAG,   NULL,
             &blackandwhite,           0);
@@ -134,10 +130,10 @@ parseCommandLine(int                 argc,
             &dpiSpec,                 0);
     OPTENT3(0, "eyesep",          OPT_FLOAT,  &cmdlineP->eyesep,
             &eyesepSpec,              0);
-    OPTENT3(0, "depth",           OPT_UINT,   &cmdlineP->depth,
+    OPTENT3(0, "depth",           OPT_FLOAT,  &cmdlineP->depth,
             &depthSpec,               0);
     OPTENT3(0, "maxval",          OPT_UINT,   &cmdlineP->maxval,
-            &maxvalSpec,              0);
+            &cmdlineP->maxvalSpec,    0);
     OPTENT3(0, "guidesize",       OPT_INT,    &cmdlineP->guidesize,
             &guidesizeSpec,           0);
     OPTENT3(0, "magnifypat",      OPT_UINT,   &cmdlineP->magnifypat,
@@ -146,8 +142,10 @@ parseCommandLine(int                 argc,
             &xshiftSpec,              0);
     OPTENT3(0, "yshift",          OPT_UINT,   &cmdlineP->yshift,
             &yshiftSpec,              0);
-    OPTENT3(0, "patfile",         OPT_STRING, &cmdlineP->patfile,
+    OPTENT3(0, "patfile",         OPT_STRING, &cmdlineP->patFilespec,
             &patfileSpec,             0);
+    OPTENT3(0, "randomseed",      OPT_UINT,   &cmdlineP->randomseed,
+            &randomseedSpec,          0);
 
     opt.opt_table = option_def;
     opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
@@ -173,25 +171,30 @@ parseCommandLine(int                 argc,
         }
     }
     if (!patfileSpec)
-        cmdlineP->patfile = NULL;
+        cmdlineP->patFilespec = NULL;
 
     if (!dpiSpec)
         cmdlineP->dpi = 96;
-    else if (cmdlineP->dpi < 1) 
-        pm_error ("The argument to -dpi must be a positive integer");
-       
+    else if (cmdlineP->dpi < 1)
+        pm_error("The argument to -dpi must be a positive integer");
+
     if (!eyesepSpec)
         cmdlineP->eyesep = 2.5;
     else if (cmdlineP->eyesep <= 0.0)
-        pm_error ("The argument to -eyesep must be a positive number");
+        pm_error("The argument to -eyesep must be a positive number");
 
     if (!depthSpec)
         cmdlineP->depth = (1.0/3.0);
     else if (cmdlineP->depth < 0.0 || cmdlineP->depth > 1.0)
-        pm_error ("The argument to -depth must be a number from 0.0 to 1.0");
+        pm_error("The argument to -depth must be a number from 0.0 to 1.0");
 
-    if (!maxvalSpec)
-        cmdlineP->maxval = 0;
+    if (cmdlineP->maxvalSpec) {
+        if (cmdlineP->maxval < 1)
+            pm_error("-maxval must be at least 1");
+        else if (cmdlineP->maxval > PNM_OVERALLMAXVAL)
+            pm_error("-maxval must be at most %u.  You specified %u",
+                     PNM_OVERALLMAXVAL, cmdlineP->maxval);
+    }
 
     if (!guidesizeSpec)
         cmdlineP->guidesize = 0;
@@ -199,7 +202,7 @@ parseCommandLine(int                 argc,
     if (!magnifypatSpec)
         cmdlineP->magnifypat = 1;
     else if (cmdlineP->magnifypat < 1)
-        pm_error ("The argument to -magnifypat must be a positive integer");
+        pm_error("The argument to -magnifypat must be a positive integer");
 
     if (!xshiftSpec)
         cmdlineP->xshift = 0;
@@ -207,21 +210,24 @@ parseCommandLine(int                 argc,
     if (!yshiftSpec)
         cmdlineP->yshift = 0;
 
-    if (xshiftSpec && !cmdlineP->makemask)
-        pm_error("-xshift is valid only with -makemask");
-    if (yshiftSpec && !cmdlineP->makemask)
-        pm_error("-yshift is valid only with -makemask");
+    if (!randomseedSpec)
+        cmdlineP->randomseed = time(NULL);
 
-    if (cmdlineP->makemask && cmdlineP->patfile)
+    if (xshiftSpec && !cmdlineP->patFilespec)
+        pm_error("-xshift is valid only with -patfile");
+    if (yshiftSpec && !cmdlineP->patFilespec)
+        pm_error("-yshift is valid only with -patfile");
+
+    if (cmdlineP->makemask && cmdlineP->patFilespec)
         pm_error("You may not specify both -makemask and -patfile");
 
-    if (cmdlineP->patfile && blackandwhite)
+    if (cmdlineP->patFilespec && blackandwhite)
         pm_error("-blackandwhite is not valid with -patfile");
-    if (cmdlineP->patfile && grayscale)
+    if (cmdlineP->patFilespec && grayscale)
         pm_error("-grayscale is not valid with -patfile");
-    if (cmdlineP->patfile && color)
+    if (cmdlineP->patFilespec && color)
         pm_error("-color is not valid with -patfile");
-    if (cmdlineP->patfile && maxvalSpec)
+    if (cmdlineP->patFilespec && cmdlineP->maxvalSpec)
         pm_error("-maxval is not valid with -patfile");
 
 
@@ -237,149 +243,282 @@ parseCommandLine(int                 argc,
 
 
 static int
-separation(double       const s,
-           unsigned int const mu,
-           double       const eyesep,
-           unsigned int const dpi,
-           sample       const maxval
-           ) {
-    
-    return round2int((1.0-mu*(s))*EYESEP/(2.0-mu*(s)));
+separation(double             const dist,
+           double             const eyesep,
+           unsigned int       const dpi,
+           double             const dof /* depth of field */
+    ) {
+/*----------------------------------------------------------------------------
+  Return a separation in pixels which corresponds to a 3-D distance
+  between the viewer's eyes and a point on an object.
+-----------------------------------------------------------------------------*/
+    int const pixelEyesep = round2int(eyesep * dpi);
+
+    return round2int((1.0 - dof * dist) * pixelEyesep / (2.0 - dof * dist));
 }
-
-
-
-static struct {
-    /* The state of the randomColor generator.  This is private to
-       randomColor() and initRandomColor().
-    */
-    struct pam pam;
-    unsigned int magnifypat;
-    tuple * currentRow;
-    unsigned int prevy;
-} randomState;
 
 
 
 static void
-initRandomColor(const struct pam * const pamP,
-                unsigned int       const magnifypat) {
+reportImageParameters(const char * const fileDesc,
+                      const struct pam * const pamP) {
 
-    randomState.currentRow = pnm_allocpamrow(pamP);
-    randomState.pam = *pamP;
-    randomState.magnifypat = magnifypat;
-    randomState.prevy = -magnifypat;
-
-    srand(time(NULL));
+    pm_message("%s: tuple type '%s', %d wide x %d high x %d deep, maxval %lu",
+               fileDesc, pamP->tuple_type, pamP->width, pamP->height,
+               pamP->depth, pamP->maxval);
 }
 
 
 
-/* Return a random RGB value. */
+/*----------------------------------------------------------------------------
+   Background generators
+-----------------------------------------------------------------------------*/
+
+struct outGenerator;
+
+typedef tuple coord2Color(struct outGenerator *, int, int);
+    /* A type to use for functions that map a 2-D coordinate to a color. */
+typedef void outGenStateTerm(struct outGenerator *);
+
+
+typedef struct outGenerator {
+    struct pam pam;
+    coord2Color * getTuple;
+        /* Map from a height-map (x,y) coordinate to a tuple */
+    outGenStateTerm * terminateState;
+    void * stateP;
+} outGenerator;
+
+
+
+struct randomState {
+    /* The state of a randomColor generator. */
+    unsigned int magnifypat;
+    tuple *      currentRow;
+    unsigned int prevy;
+};
+
+
+static coord2Color randomColor;
+
 static tuple
-randomColor(int const x, 
-            int const y) {
+randomColor(outGenerator * const outGenP,
+            int            const x,
+            int            const y) {
+/*----------------------------------------------------------------------------
+   Return a random RGB value.
+-----------------------------------------------------------------------------*/
+    struct randomState * const stateP = outGenP->stateP;
 
     /* Every time we start a new row, we select a new sequence of random
-       colors. 
+       colors.
     */
-    if (y/randomState.magnifypat != randomState.prevy/randomState.magnifypat) {
-        unsigned int col;
+    if (y/stateP->magnifypat != stateP->prevy/stateP->magnifypat) {
+        unsigned int const modulus = outGenP->pam.maxval + 1;
+        int col;
 
-        for (col = 0; col < randomState.pam.width; ++col) {
-            tuple const thisTuple =
-                randomState.currentRow[col];
+        for (col = 0; col < outGenP->pam.width; ++col) {
+            tuple const thisTuple = stateP->currentRow[col];
 
             unsigned int plane;
 
-            for (plane = 0; plane < randomState.pam.depth; ++plane) {
-                unsigned int const modulus = randomState.pam.maxval + 1;
-
-                thisTuple[plane] = rand() % modulus;
-                thisTuple[plane] = rand() % modulus;
-                thisTuple[plane] = rand() % modulus;
+            for (plane = 0; plane < outGenP->pam.depth; ++plane) {
+                unsigned int const randval = rand();
+                thisTuple[plane] = randval % modulus;
             }
         }
     }
-    
+
     /* Return the appropriate column from the pregenerated color row. */
-    randomState.prevy = y;
-    return randomState.currentRow[x/randomState.magnifypat];
+    stateP->prevy = y;
+    return stateP->currentRow[x/stateP->magnifypat];
 }
 
 
 
-static struct {
-    /* This is the state of the patternPixel generator.  It is
-       private to functions of the patternPixel generator.
-    */
-    struct pam   pam;
-    tuple **     tuples;
+static outGenStateTerm termRandomColor;
+
+static void
+termRandomColor(outGenerator * const outGenP) {
+
+    struct randomState * const stateP = outGenP->stateP;
+
+    pnm_freepamrow(stateP->currentRow);
+}
+
+
+
+static void
+initRandomColor(outGenerator *     const outGenP,
+                const struct pam * const inPamP,
+                struct cmdlineInfo const cmdline) {
+
+    struct randomState * stateP;
+
+    outGenP->pam.format      = PAM_FORMAT;
+    outGenP->pam.plainformat = 0;
+
+    switch (cmdline.outputType) {
+    case OUTPUT_BW:
+        strcpy(outGenP->pam.tuple_type, PAM_PBM_TUPLETYPE);
+        outGenP->pam.maxval = 1;
+        outGenP->pam.depth = 1;
+        break;
+    case OUTPUT_GRAYSCALE:
+        strcpy(outGenP->pam.tuple_type, PAM_PGM_TUPLETYPE);
+        outGenP->pam.maxval =
+            cmdline.maxvalSpec ? cmdline.maxval : inPamP->maxval;
+        outGenP->pam.depth = 1;
+        break;
+    case OUTPUT_COLOR:
+        strcpy(outGenP->pam.tuple_type, PAM_PPM_TUPLETYPE);
+        outGenP->pam.maxval =
+            cmdline.maxvalSpec ? cmdline.maxval : inPamP->maxval;
+        outGenP->pam.depth = 3;
+        break;
+    }
+
+    MALLOCVAR_NOFAIL(stateP);
+
+    stateP->currentRow = pnm_allocpamrow(&outGenP->pam);
+    stateP->magnifypat = cmdline.magnifypat;
+    stateP->prevy      = (unsigned int)(-cmdline.magnifypat);
+
+    outGenP->stateP         = stateP;
+    outGenP->getTuple       = &randomColor;
+    outGenP->terminateState = &termRandomColor;
+}
+
+
+
+struct patternPixelState {
+    /* This is the state of a patternPixel generator.*/
+    struct pam   patPam;     /* Descriptor of pattern image */
+    tuple **     patTuples;  /* Entire image read from the pattern file */
     unsigned int xshift;
     unsigned int yshift;
     unsigned int magnifypat;
-} patternPixelState;
+};
 
 
 
-static void
-initPatternPixel(const struct pam * const pamP,
-                 tuple **           const tuples,
-                 unsigned int       const xshift,
-                 unsigned int       const yshift,
-                 unsigned int       const magnifypat) {
+static coord2Color patternPixel;
 
-    patternPixelState.pam = *pamP;
-    patternPixelState.tuples = tuples;
-    patternPixelState.xshift = xshift;
-    patternPixelState.yshift = yshift;
-    patternPixelState.magnifypat = magnifypat;
-}
+static tuple
+patternPixel(outGenerator * const outGenP,
+             int            const x,
+             int            const y) {
+/*----------------------------------------------------------------------------
+  Return a pixel from the pattern file.
+-----------------------------------------------------------------------------*/
+    struct patternPixelState * const stateP = outGenP->stateP;
+    struct pam * const patPamP = &stateP->patPam;
 
-
-
-/* Return a pixel from the pattern file. */
-static sample *
-patternPixel(int const x, 
-             int const y) {
-
-#define pp patternPixelState
     int patx, paty;
 
-    paty = ((y - pp.yshift) / pp.magnifypat) % pp.pam.height;
+    paty = ((y - stateP->yshift) / stateP->magnifypat) % patPamP->height;
 
     if (paty < 0)
-        paty += pp.pam.height;
+        paty += patPamP->height;
 
-    patx = ((x - pp.xshift) / pp.magnifypat) % pp.pam.width;
-    
+    patx = ((x - stateP->xshift) / stateP->magnifypat) % patPamP->width;
+
     if (patx < 0)
-        patx += pp.pam.width;
+        patx += patPamP->width;
 
-    return pp.tuples[paty][patx];
-#undef pp
+    return stateP->patTuples[paty][patx];
+}
+
+
+
+static outGenStateTerm termPatternPixel;
+
+static void
+termPatternPixel(outGenerator * const outGenP) {
+
+    struct patternPixelState * const stateP = outGenP->stateP;
+
+    pnm_freepamarray(stateP->patTuples, &stateP->patPam);
 }
 
 
 
 static void
-setupColorFunc(struct cmdlineInfo const cmdline,
-               const struct pam * const outPamP,
-               tuple **           const patTuples,
-               COORD2COLOR *      const colorFuncP) {
+initPatternPixel(outGenerator *     const outGenP,
+                 struct cmdlineInfo const cmdline) {
 
-    if (cmdline.patfile) {
-        initPatternPixel(outPamP, patTuples, 
-                         cmdline.xshift, cmdline.yshift,
-                         cmdline.magnifypat);
-        *colorFuncP = patternPixel;
-    } else {
-        initRandomColor(outPamP, cmdline.magnifypat);
-        *colorFuncP = randomColor;
-    }
+    struct patternPixelState * stateP;
+    FILE * patternFileP;
+
+    MALLOCVAR_NOFAIL(stateP);
+        
+    patternFileP = pm_openr(cmdline.patFilespec);
+
+    stateP->patTuples =
+        pnm_readpam(patternFileP,
+                    &stateP->patPam, PAM_STRUCT_SIZE(tuple_type));
+
+    pm_close(patternFileP);
+
+    stateP->xshift     = cmdline.xshift;
+    stateP->yshift     = cmdline.yshift;
+    stateP->magnifypat = cmdline.magnifypat;
+
+    outGenP->stateP          = stateP;
+    outGenP->getTuple        = &patternPixel;
+    outGenP->terminateState  = &termPatternPixel;
+    outGenP->pam.format      = stateP->patPam.format;
+    outGenP->pam.plainformat = stateP->patPam.plainformat;
+    outGenP->pam.depth       = stateP->patPam.depth;
+    outGenP->pam.maxval      = stateP->patPam.maxval;
+
+    if (cmdline.verbose)
+        reportImageParameters("Pattern file", &stateP->patPam);
 }
 
 
+
+static void
+createoutputGenerator(struct cmdlineInfo const cmdline,
+                      const struct pam * const inPamP,
+                      outGenerator **    const outputGeneratorPP) {
+
+    outGenerator * outGenP;
+    
+    MALLOCVAR_NOFAIL(outGenP);
+
+    outGenP->pam.size   = sizeof(struct pam);
+    outGenP->pam.len    = PAM_STRUCT_SIZE(tuple_type);
+    outGenP->pam.bytes_per_sample = pnm_bytespersample(outGenP->pam.maxval);
+    outGenP->pam.file   = stdout;
+    outGenP->pam.height = inPamP->height + 3 * abs(cmdline.guidesize);
+        /* Allow room for guides. */
+    outGenP->pam.width  = inPamP->width;
+
+    if (cmdline.patFilespec) {
+        /* Background pixels should come from the pattern file. */
+
+        initPatternPixel(outGenP, cmdline);
+    } else {
+        /* Background pixels should be generated randomly */
+
+        initRandomColor(outGenP, inPamP, cmdline);
+    }
+
+    *outputGeneratorPP = outGenP;
+}
+
+
+
+static void
+destroyoutputGenerator(outGenerator * const outputGeneratorP) {
+
+    outputGeneratorP->terminateState(outputGeneratorP);
+    free(outputGeneratorP);
+}
+
+
+/* End of background generators */
 
 /* ---------------------------------------------------------------------- */
 
@@ -388,7 +527,7 @@ static void
 makeWhiteRow(const struct pam * const pamP,
              tuple *            const tuplerow) {
 
-    unsigned int col;
+    int col;
 
     for (col = 0; col < pamP->width; ++col) {
         unsigned int plane;
@@ -412,47 +551,47 @@ writeRowCopies(const struct pam *  const outPamP,
 
 
 /* Draw a pair of guide boxes. */
-static void 
-drawguides(int                const guidesize, 
+static void
+drawguides(int                const guidesize,
            const struct pam * const outPamP,
-           unsigned int       const depth,
            double             const eyesep,
-           unsigned int       const dpi) {
-    
-    int const far = separation(0, depth, eyesep, dpi, outPamP->maxval); 
+           unsigned int       const dpi,
+           double             const depthOfField) {
+
+    int const far = separation(0, eyesep, dpi, depthOfField);
         /* Space between the two guide boxes. */
     int const width = outPamP->width;    /* Width of the output image */
-    
+
     tuple *outrow;             /* One row of output data */
     tuple blackTuple;
     int col;
 
     pnm_createBlackTuple(outPamP, &blackTuple);
-    
+
     outrow = pnm_allocpamrow(outPamP);
-             
+
     /* Leave some blank rows before the guides. */
     makeWhiteRow(outPamP, outrow);
     writeRowCopies(outPamP, outrow, guidesize);
 
     /* Draw the guides. */
-    if ((width - far + guidesize)/2 < 0 || 
+    if ((width - far + guidesize)/2 < 0 ||
         (width + far - guidesize)/2 >= width)
         pm_message("warning: the guide boxes are completely out of bounds "
                    "at %d DPI", dpi);
-    else if ((width - far - guidesize)/2 < 0 || 
+    else if ((width - far - guidesize)/2 < 0 ||
              (width + far + guidesize)/2 >= width)
-        pm_message ("warning: the guide boxes are partially out of bounds "
-                    "at %d DPI", dpi);
+        pm_message("warning: the guide boxes are partially out of bounds "
+                   "at %d DPI", dpi);
 
-    for (col = (width - far - guidesize)/2; 
-         col < (width - far + guidesize)/2; 
+    for (col = (width - far - guidesize)/2;
+         col < (width - far + guidesize)/2;
          ++col)
         if (col >= 0 && col < width)
             pnm_assigntuple(outPamP, outrow[col], blackTuple);
 
-    for (col = (width + far - guidesize)/2; 
-         col < (width + far + guidesize)/2; 
+    for (col = (width + far - guidesize)/2;
+         col < (width + far + guidesize)/2;
          ++col)
         if (col >= 0 && col < width)
             pnm_assigntuple(outPamP, outrow[col], blackTuple);
@@ -464,86 +603,69 @@ drawguides(int                const guidesize,
     writeRowCopies(outPamP, outrow, guidesize);
 
     pnm_freerow(outrow);
-    pnm_freepamtuple(blackTuple);
 }
 
 
 
+/* Do the bulk of the work.  See the paper cited above for code
+ * comments.  All I (Scott) did was transcribe the code and make
+ * minimal changes for Netpbm.  And some style changes by Bryan to
+ * match Netpbm style.
+ */
 static void
-reportInputAndPattern(const struct pam * const heightPamP,
-                      bool               const usingPattern,
-                      const struct pam * const patPamP) {
+makeStereoRow(const struct pam * const inPamP,
+              tuple *            const inRow,
+              int *              const same,
+              double             const depthOfField,
+              double             const eyesep,
+              unsigned int       const dpi) {
 
-    pm_message ("Input (height) file: %d wide x %d high x %d deep, maxval %lu",
-                heightPamP->width, heightPamP->height, heightPamP->depth,
-                heightPamP->maxval);
+#define Z(X) (1.0-inRow[X][0]/(double)inPamP->maxval)
 
-    if (heightPamP->depth > 1)
-        pm_message("Ignoring all but first plane of input");
-
-    if (usingPattern) {
-        pm_message("Pattern file: tuple type '%s', "
-                   "%d wide x %d high x %d deep, maxval %lu",
-                   patPamP->tuple_type, patPamP->width, patPamP->height,
-                   patPamP->depth, patPamP->maxval);
-    }
-}
-
-
-
-static void
-makeStereoRow(tuple *      const inrow,
-              unsigned int const width,
-              int *        const samebuf,
-              unsigned int const mu,
-              double       const eyesep,
-              unsigned int const dpi,
-              sample       const maxval) {
-
-#define Z(X) (1.0-inrow[X][0]/(double)maxval)
-
-    int * const same = samebuf;
-        /* Pointer to a pixel to the right forced to have the same color */
+    int const width       = inPamP->width;
+    int const pixelEyesep = round2int(eyesep * dpi);
+        /* Separation in pixels between the viewer's eyes */
 
     int col;
-    
+
     for (col = 0; col < width; ++col)
         same[col] = col;
-    
+
     for (col = 0; col < width; ++col) {
-        int const s = separation(Z(col), mu, eyesep, dpi, maxval);
+        int const s = separation(Z(col), eyesep, dpi, depthOfField);
         int left, right;
 
         left  = col - s/2;  /* initial value */
         right = left + s;   /* initial value */
-        
+
         if (0 <= left && right < width) {
             int visible;
             int t;
             double zt;
-            
+
             t = 1;  /* initial value */
-            
+
             do {
-                zt = Z(col) + 2.0*(2.0 - mu*Z(col))*t/(mu*EYESEP);
+                double const dof = depthOfField;
+                zt = Z(col) + 2.0*(2.0 - dof*Z(col))*t/(dof*pixelEyesep);
                 visible = Z(col-t) < zt && Z(col+t) < zt;
-                t++;
+                ++t;
             } while (visible && zt < 1);
             if (visible) {
                 int l;
-                
+
                 l = same[left];
-                while (l != left && l != right)
+                while (l != left && l != right) {
                     if (l < right) {
                         left = l;
                         l = same[left];
-                    }
-                    else {
+                    } else {
                         same[left] = right;
                         left = right;
                         l = same[left];
                         right = l;
                     }
+                }
                 same[left] = right;
             }
         }
@@ -553,181 +675,162 @@ makeStereoRow(tuple *      const inrow,
 
 
 static void
-setupOutput(struct pam *       const outPamP,
-            const struct pam * const heightPamP,
-            sample             const requestedMaxval,
-            bool               const outputIsMask,
-            enum outputType    const outputType,
-            unsigned int       const guidesize,
-            FILE *             const outfile) {
-
-    outPamP->size        = sizeof(*outPamP);
-    outPamP->len         = PAM_STRUCT_SIZE(tuple_type);
-    outPamP->file        = outfile;
-    outPamP->plainformat = 0;
-    outPamP->height      = heightPamP->height + 3*abs(guidesize);  
-    /* Allow room for guides. */
-    outPamP->width       = heightPamP->width;
-    outPamP->format      = PAM_FORMAT;
-  
-    if (outputIsMask) {
-        outPamP->depth = 1;
-        outPamP->maxval = 1;
-        sprintf (outPamP->tuple_type, "BLACKANDWHITE");
-    } else {
-        switch (outputType) {
-        case OUTPUT_BW:
-            outPamP->depth = 1;
-            outPamP->maxval = 1;
-            sprintf (outPamP->tuple_type, "BLACKANDWHITE");
-            break;
-
-        case OUTPUT_GRAYSCALE:
-            outPamP->depth = 1;
-            outPamP->maxval = 
-                requestedMaxval ? requestedMaxval : heightPamP->maxval;
-            sprintf (outPamP->tuple_type, "GRAYSCALE");
-            break;
-
-        case OUTPUT_COLOR:
-            outPamP->depth = 3;
-            outPamP->maxval = 
-                requestedMaxval ? requestedMaxval : heightPamP->maxval;
-            sprintf (outPamP->tuple_type, "RGB");
-            break;
-        }
-    }
-
-    pnm_writepaminit(outPamP);
-}
-
-
-
-static void
 makeMaskRow(const struct pam * const outPamP,
-            const tuple *      const outrow,
-            const int *        const same) {
-
+            const int *        const same,
+            const tuple *      const outRow) {
     int col;
+
     for (col = outPamP->width-1; col >= 0; --col) {
+        bool const duplicate = (same[col] != col);
         unsigned int plane;
-        
+
         for (plane = 0; plane < outPamP->depth; ++plane)
-            outrow[col][plane] = 
-                same[col] == col ? 0 : outPamP->maxval;
+            outRow[col][plane] = duplicate ? outPamP->maxval : 0;
     }
 }
 
 
 
 static void
-makeImageRow(const struct pam * const outPamP,
-             const tuple *      const outrow,
-             int                const row,
-             COORD2COLOR              gettuple,
-             const int *        const same) {
+makeImageRow(outGenerator * const outGenP,
+             int            const row,
+             const int *    const same,
+             const tuple *  const outRow) {
+/*----------------------------------------------------------------------------
+  same[N] is one of two things:
 
+  same[N] == N means to generate a value for Column N independent of
+  other columns in the row.
+
+  same[N] > N means Column N should be identical to Column same[N].
+  
+  same[N] < N is not allowed.
+-----------------------------------------------------------------------------*/
     int col;
-    for (col = outPamP->width-1; col >= 0; --col) {
-        tuple const newtuple = 
-            same[col] == col ? gettuple(col, row) : outrow[same[col]];
+    for (col = outGenP->pam.width-1; col >= 0; --col) {
+        bool const duplicate = (same[col] != col);
         
+        tuple newtuple;
         unsigned int plane;
-        
-        for (plane = 0; plane < outPamP->depth; ++plane)
-            outrow[col][plane] = newtuple[plane];
+
+        if (duplicate) {
+            assert(same[col] > col);
+            assert(same[col] < outGenP->pam.width);
+
+            newtuple = outRow[same[col]];
+        } else 
+            newtuple = outGenP->getTuple(outGenP, col, row);
+
+        for (plane = 0; plane < outGenP->pam.depth; ++plane)
+            outRow[col][plane] = newtuple[plane];
     }
 }
 
 
 
 static void
-invertHeightRow(const struct pam * const pamP,
+invertHeightRow(const struct pam * const heightPamP,
                 tuple *            const tupleRow) {
 
-    unsigned int col;
+    int col;
 
-    for (col = 0; col < pamP->width; ++col)
-        tupleRow[col][0] = pamP->maxval - tupleRow[col][0];
+    for (col = 0; col < heightPamP->width; ++col)
+        tupleRow[col][0] = heightPamP->maxval - tupleRow[col][0];
 }
 
 
 
-/* Do the bulk of the work.  See the paper cited above for comments
- * and explanation.  All I did was modify the code to use the PBM
- * libraries. */
-static void 
-produceStereogram(struct cmdlineInfo const cmdline,
-                  struct pam *       const heightPamP,
-                  const struct pam * const patPamP,
-                  tuple **           const patTuples,
-                  FILE *             const outfile) {
+static void
+makeImageRows(const struct pam * const inPamP,
+              outGenerator *     const outputGeneratorP,
+              double             const depthOfField,
+              double             const eyesep,
+              unsigned int       const dpi,
+              bool               const crossEyed,
+              bool               const makeMask) {
 
-    tuple *inrow;    /* One row of input data */
-    tuple *outrow;   /* One row of output data */
-    struct pam outPam;    /* PAM information for the output file */
-    int *same;       /* Working storage for makeStereoRow() */
-    COORD2COLOR colorFunc; 
-        /* Function to map an (x,y) cooordinate to a color */
-    unsigned int row;
+    tuple * inRow;     /* One row of pixels read from the height-map file */
+    tuple * outRow;    /* One row of pixels to write to the height-map file */
+    int * same;
+        /* Array: same[N] is the column number of a pixel to the right forced
+           to have the same color as the one in column N
+        */
+    int row;           /* Current row in the input and output files */
 
-    inrow = pnm_allocpamrow (heightPamP);
-    MALLOCARRAY_NOFAIL(same, heightPamP->width);
-
-    /* Describe the input and pattern files. */
-    if (verbose)
-        reportInputAndPattern(heightPamP, !!patTuples, patPamP);
-
-    setupOutput(&outPam, heightPamP, cmdline.maxval,
-                cmdline.makemask, cmdline.outputType,
-                cmdline.guidesize, stdout);
-
-    setupColorFunc(cmdline, &outPam, patTuples, &colorFunc);
-
-    outrow = pnm_allocpamrow(&outPam);
-
-    if (verbose)
-        pm_message("Unique depth levels possible: %d", 
-                   separation(0, cmdline.depth, cmdline.eyesep, 
-                              cmdline.dpi, outPam.maxval) - 
-                   separation(1, cmdline.depth, cmdline.eyesep, 
-                              cmdline.dpi, outPam.maxval) + 1);
-
-    /* Draw guide boxes at the top, if desired. */
-    if (cmdline.guidesize < 0)
-        drawguides(-cmdline.guidesize, &outPam, 
-                   cmdline.depth, cmdline.eyesep, cmdline.dpi);
+    inRow = pnm_allocpamrow(inPamP);
+    outRow = pnm_allocpamrow(&outputGeneratorP->pam);
+    MALLOCARRAY(same, inPamP->width);
+    if (same == NULL)
+        pm_error("Unable to allocate space for \"same\" array.");
 
     /* See the paper cited above for code comments.  All I (Scott) did was
      * transcribe the code and make minimal changes for Netpbm.  And some
      * style changes by Bryan to match Netpbm style.
      */
-    for (row = 0; row < heightPamP->height; ++row) {
-        pnm_readpamrow(heightPamP, inrow);
+    for (row = 0; row < inPamP->height; ++row) {
+        pnm_readpamrow(inPamP, inRow);
+        if (crossEyed)
+            /* Invert heights for cross-eyed (as opposed to wall-eyed)
+               people.
+            */
+            invertHeightRow(inPamP, inRow);
 
-        if (cmdline.crosseyed)
-            invertHeightRow(heightPamP, inrow);
+        /* Determine color constraints. */
+        makeStereoRow(inPamP, inRow, same, depthOfField, eyesep, dpi);
 
-        makeStereoRow(inrow, heightPamP->width, same, 
-                      cmdline.depth, cmdline.eyesep, cmdline.dpi,
-                      outPam.maxval);
-
-        if (cmdline.makemask)
-            makeMaskRow(&outPam, outrow, same);
+        if (makeMask)
+            makeMaskRow(&outputGeneratorP->pam, same, outRow);
         else
-            makeImageRow(&outPam, outrow, row, colorFunc, same);
+            makeImageRow(outputGeneratorP, row, same, outRow);
 
-        pnm_writepamrow(&outPam, outrow);
+        /* Write the resulting row. */
+        pnm_writepamrow(&outputGeneratorP->pam, outRow);
     }
+    free(same);
+    pnm_freepamrow(outRow);
+    pnm_freepamrow(inRow);
+}
+
+
+
+static void
+produceStereogram(FILE *             const ifP,
+                  struct cmdlineInfo const cmdline) {
+
+    struct pam inPam;    /* PAM information for the height-map file */
+    outGenerator * outputGeneratorP;
+        /* Handle of an object that generates background pixels */
+    
+    pnm_readpaminit(ifP, &inPam, PAM_STRUCT_SIZE(tuple_type));
+
+    createoutputGenerator(cmdline, &inPam, &outputGeneratorP);
+
+    if (cmdline.verbose) {
+        reportImageParameters("Input (height map) file", &inPam);
+        if (inPam.depth > 1)
+            pm_message("Ignoring all but the first plane of input.");
+        reportImageParameters("Output (stereogram) file",
+                              &outputGeneratorP->pam);
+    }
+
+    pnm_writepaminit(&outputGeneratorP->pam);
+
+    /* Draw guide boxes at the top, if desired. */
+    if (cmdline.guidesize < 0)
+        drawguides(-cmdline.guidesize, &outputGeneratorP->pam,
+                   cmdline.eyesep,
+                   cmdline.dpi, cmdline.depth);
+
+    makeImageRows(&inPam, outputGeneratorP,
+                  cmdline.depth, cmdline.eyesep, cmdline.dpi,
+                  cmdline.crosseyed, cmdline.makemask);
 
     /* Draw guide boxes at the bottom, if desired. */
     if (cmdline.guidesize > 0)
-        drawguides(cmdline.guidesize, &outPam,
-                   cmdline.depth, cmdline.eyesep, cmdline.dpi);
+        drawguides(cmdline.guidesize, &outputGeneratorP->pam,
+                   cmdline.eyesep, cmdline.dpi, cmdline.depth);
 
-    free(same);
-    pnm_freepamrow(outrow);
-    pnm_freepamrow(inrow);
+    destroyoutputGenerator(outputGeneratorP);
 }
 
 
@@ -737,55 +840,46 @@ reportParameters(struct cmdlineInfo const cmdline) {
 
     unsigned int const pixelEyesep = round2int(cmdline.eyesep * cmdline.dpi);
 
-    pm_message("Eye separation: %f inch * %d DPI = %u pixels",
+    pm_message("Eye separation: %.4g inch * %d DPI = %u pixels",
                cmdline.eyesep, cmdline.dpi, pixelEyesep);
 
-    pm_message("Pattern magnification: %d", cmdline.magnifypat);
-    pm_message("\"Optimal\" pattern width: %u / (%d * 2) = %u pixels",
-               pixelEyesep, cmdline.magnifypat, 
-               pixelEyesep/(cmdline.magnifypat*2));
-    if (cmdline.patfile)
-        pm_message("Pattern shift: (%d, %d)", 
-                   cmdline.xshift, cmdline.yshift);
+    if (cmdline.magnifypat > 1)
+        pm_message("Background magnification: %uX * %uX",
+                   cmdline.magnifypat, cmdline.magnifypat);
+    pm_message("\"Optimal\" pattern width: %u / (%u * 2) = %u pixels",
+               pixelEyesep, cmdline.magnifypat,
+               pixelEyesep/(cmdline.magnifypat * 2));
+    pm_message("Unique 3-D depth levels possible: %u",
+               separation(0, cmdline.eyesep, cmdline.dpi, cmdline.depth) -
+               separation(1, cmdline.eyesep, cmdline.dpi, cmdline.depth) + 1);
+    if (cmdline.patFilespec && (cmdline.xshift || cmdline.yshift))
+        pm_message("Pattern shift: (%u, %u)", cmdline.xshift, cmdline.yshift);
 }
 
 
 
-int main (int argc, char *argv[]) {
+int
+main(int argc, char *argv[]) {
 
-    struct cmdlineInfo cmdline;
-    FILE * infile;
-    struct pam heightPam;
-    struct pam patPam;      /* Description of pattern image */
-    tuple **patTuples;      /* Pattern image raster */
-
+    struct cmdlineInfo cmdline;      /* Parsed command line */
+    FILE * ifP;
+    
     /* Parse the command line. */
     pnm_init(&argc, argv);
 
     parseCommandLine(argc, argv, &cmdline);
-
-    verbose = cmdline.verbose;
-    infile = pm_openr(cmdline.inputFilespec);
-    if (cmdline.patfile) {
-        FILE * patfile;
-        patfile = pm_openr(cmdline.patfile);
-        patTuples = pnm_readpam(patfile, &patPam, PAM_STRUCT_SIZE(tuple_type));
-        pm_close(patfile);
-    } else
-        patTuples = NULL;
-
-    if (verbose)
+    
+    if (cmdline.verbose)
         reportParameters(cmdline);
+    
+    srand(cmdline.randomseed);
 
-    pnm_readpaminit(infile, &heightPam, PAM_STRUCT_SIZE(tuple_type));
+    ifP = pm_openr(cmdline.inputFilespec);
+        
+    /* Produce a stereogram. */
+    produceStereogram(ifP, cmdline);
 
-    produceStereogram(cmdline, &heightPam, &patPam, patTuples, stdout);
-
-    if (patTuples)
-        pnm_freepamarray(patTuples, &patPam);
-
-    pm_close(infile);
-
+    pm_close(ifP);
+    
     return 0;
 }
-

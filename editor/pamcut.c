@@ -388,6 +388,16 @@ struct rowCutter {
 
 
 
+/* In a typical multi-image stream, all the images have the same
+   dimensions, so this program creates and destroys identical row
+   cutters for each image in the stream.  If that turns out to take a
+   significant amount of resource to do, we should create a cache:
+   keep the last row cutter made, tagged by the parameters used to
+   create it.  If the parameters are the same for the next image, we
+   just use that cached row cutter; otherwise, we discard it and
+   create a new one then.
+*/
+
 static void
 createRowCutter(struct pam *        const inpamP,
                 struct pam *        const outpamP,
@@ -469,23 +479,17 @@ destroyRowCutter(struct rowCutter * const rowCutterP) {
 
 
 
-int
-main(int argc, char *argv[]) {
+static void
+cutOneImage(FILE *             const ifP,
+            struct cmdlineInfo const cmdline,
+            FILE *             const ofP) {
 
-    FILE* ifP;
     int row;
     int leftcol, rightcol, toprow, bottomrow;
-    struct cmdlineInfo cmdline;
     struct pam inpam;   /* Input PAM image */
     struct pam outpam;  /* Output PAM image */
     struct rowCutter * rowCutterP;
 
-    pnm_init(&argc, argv);
-
-    parseCommandLine(argc, argv, &cmdline);
-
-    ifP = pm_openr(cmdline.inputFilespec);
-    
     pnm_readpaminit(ifP, &inpam, PAM_STRUCT_SIZE(tuple_type));
     
     computeCutBounds(inpam.width, inpam.height, 
@@ -506,7 +510,7 @@ main(int argc, char *argv[]) {
     }
 
     outpam = inpam;    /* Initial value -- most fields should be same */
-    outpam.file   = stdout;
+    outpam.file   = ofP;
     outpam.width  = rightcol-leftcol+1;
     outpam.height = bottomrow-toprow+1;
 
@@ -537,9 +541,33 @@ main(int argc, char *argv[]) {
     /* Write out bottom padding */
     if ((bottomrow - (inpam.height-1)) > 0)
         writeBlackRows(&outpam, bottomrow - (inpam.height-1));
+}
 
-    pm_close(inpam.file);
-    pm_close(outpam.file);
+
+
+int
+main(int argc, char *argv[]) {
+
+    FILE * const ofP = stdout;
+
+    struct cmdlineInfo cmdline;
+    FILE* ifP;
+    bool eof;
+
+    pnm_init(&argc, argv);
+
+    parseCommandLine(argc, argv, &cmdline);
+
+    ifP = pm_openr(cmdline.inputFilespec);
+
+    eof = FALSE;
+    while (!eof) {
+        cutOneImage(ifP, cmdline, ofP);
+        pnm_nextimage(ifP, &eof);
+    }
+
+    pm_close(ifP);
+    pm_close(ofP);
     
     return 0;
 }

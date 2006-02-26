@@ -68,8 +68,8 @@ LINKER_CAN_DO_EXPLICIT_LIBRARY=N
 
 # We have a report (2005.09.17) that on IRIX 5.3 with the native IDO
 # cc, inttypes.h and sys/types.h conflict (and Netpbm programs include
-# sys/types for other things), so for that environment, say <sys/types.h>
-# here rather than <inttypes.h>.
+# sys/types for other things), so for that environment, <inttypes.h>
+# won't work, but "inttypes_netpbm.h" might.
 
 INTTYPES_H = <inttypes.h>
 # Linux libc5:
@@ -188,6 +188,15 @@ EXE =
 # LDFLAGS is often set as an environment variable;  A setting here overrides
 # it.  So either make sure you want to override it, or do a "LDFLAGS +=" here.
 
+# LDFLAGS is usually not the right place for a -L option, because we put
+# LDFLAGS _before_ our own -L options, so it would cancel out our
+# specific selection of libraries.  For example, if you say
+# LDFLAGS=/usr/local/lib and an old copy of the libnetpbm is in
+# /usr/local/lib, then you'd be linking against that old copy instead of
+# the copy you just built, which is located by a -L option later on the
+# link command.  LIBS is the right variable for adding -L options.  LIBS
+# goes after any of our make files' own -L options.
+
 # Eunice users may want to use -noshare so that the executables can
 # run standalone:
 #LDFLAGS += -noshare
@@ -205,13 +214,6 @@ EXE =
 #LDFLAGS += -Wl,+b,/usr/pubsw/lib
 #IRIX:
 #LDFLAGS += -n32
-#FreeBSD, OpenBSD:
-# (04.03.15 This may be a mistake.  LDFLAGS may already be set to this as
-#  an environment variable.  We used to override the environment variable
-#  here with LDFLAGS =, which would mean we had to override with the same 
-#  value it already had.  I suspect it will work fine with no LDFLAGS
-#  setting at all; need to confirm this on real FreeBSD and OpenBSD systems)
-#LDFLAGS += -L/usr/local/lib
 
 # Linker options for created Netpbm shared libraries.
 

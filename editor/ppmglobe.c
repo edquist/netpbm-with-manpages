@@ -9,7 +9,7 @@
  */
 
 
-
+#define _XOPEN_SOURCE  /* get M_PI in math.h */
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -19,13 +19,6 @@
 #include "colorname.h"
 #include "shhopt.h"
 #include "mallocvar.h"
-
-#ifdef M_PI
-#define PI M_PI
-#else
-#define PI 3.1415926535897932384626433832795028841971693993751
-#endif
-
 
 
 struct cmdlineInfo {
@@ -77,7 +70,7 @@ parseCommandLine(int argc, char ** argv,
     if (argc - 1 < 1) 
         pm_error("You must specify at least one argument:  the strip count");
     else {
-        int const stripcount = atoi(argv[2]);
+        int const stripcount = atoi(argv[1]);
         if (stripcount <= 0)
             pm_error("The strip count must be positive.  You specified %d",
                      stripcount);
@@ -109,6 +102,10 @@ main(int argc, char *argv[]) {
     unsigned int dstCols, dstRows;
     pixval srcMaxval, dstMaxval;
     unsigned int stripWidth;
+        /* Width in pixels of each strip.  In the output image, this means
+           the rectangular strip in which the lens-shaped foreground strip
+           is placed..
+        */
     unsigned int row;
     pixel backgroundColor;
 
@@ -124,7 +121,12 @@ main(int argc, char *argv[]) {
 
     stripWidth = srcCols / cmdline.stripcount;
 
-    dstCols   = srcCols;
+    if (stripWidth < 1)
+        pm_error("You asked for %u strips, but the image is only "
+                 "%u pixels wide, so that is impossible.",
+                 cmdline.stripcount, srcCols);
+
+    dstCols   = stripWidth * cmdline.stripcount;
     dstRows   = srcRows;
     dstMaxval = srcMaxval;
 
@@ -136,24 +138,30 @@ main(int argc, char *argv[]) {
                                  &backgroundColor);
 
     dstPixels = ppm_allocarray(dstCols, dstRows);
-
-    for (row = 0 ; row < dstRows; ++row) {
-        double const factor = sin( PI * row / dstRows );
-        int const stripBorder = (int)( (stripWidth*(1.0-factor)/2.0) + 0.5);
-            /* Distance from edge of strip in the original picture to
-               edge of strip in the scaled picture in the current line 
+    
+    for (row = 0; row < dstRows; ++row) {
+        double const factor = sin(M_PI * row / dstRows);
+            /* Amount by which we squeeze the foreground image of each
+               strip in this row.
             */
+        int const stripBorder = (int)((stripWidth*(1.0-factor)/2.0) + 0.5);
+            /* Distance from the edge (either one) of a strip to the
+               foreground image within that strip -- i.e. number of pixels
+               of background color, which User will cut out with scissors
+               after he prints the image.
+            */
+        unsigned int dstCol;
 
-        unsigned int col;
-
-        for (col = 0; col < dstCols; ++col) {
-            if (col % stripWidth < stripBorder
-                || col % stripWidth > stripWidth - stripBorder)
-                dstPixels[row][col] = backgroundColor;
+        for (dstCol = 0; dstCol < dstCols; ++dstCol) {
+            if (dstCol % stripWidth < stripBorder
+                || dstCol % stripWidth >= stripWidth - stripBorder)
+                dstPixels[row][dstCol] = backgroundColor;
             else {
-                int const origCol = (int)((col / stripWidth) * stripWidth) + 
-                    (int)( (int)(col % stripWidth - stripBorder) / factor);
-                dstPixels[row][col] = srcPixels[row][origCol];
+                unsigned int const leftEdge =
+                    (dstCol / stripWidth) * stripWidth;
+                unsigned int const srcCol = leftEdge +
+                    (int)((dstCol % stripWidth - stripBorder) / factor + 0.5);
+                dstPixels[row][dstCol] = srcPixels[row][srcCol];
             }
         }
     }

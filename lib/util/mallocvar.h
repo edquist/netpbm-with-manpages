@@ -74,6 +74,7 @@ reallocProduct(void **      const blockP,
 
 #define REALLOCARRAY(arrayName, nElements) { \
     void * array; \
+    array = arrayName; \
     reallocProduct(&array, nElements, sizeof(arrayName[0])); \
     arrayName = array; \
 } while (0)

@@ -110,7 +110,14 @@
    as dividing by (77+150+29), but some compilers may generate faster code
    for >>8 than for /(77+150+29).
 */
-#define ppm_fastlumin(p) ((times77[PPM_GETR(p)] + \
-                           times150[PPM_GETG(p)] + \
-                           times29[PPM_GETB(p)]) \
-                          >>8)
+static __inline__ pixval
+ppm_fastlumin(pixel const p) {
+
+    return
+        (times77[PPM_GETR(p)] +
+         times150[PPM_GETG(p)] +
+         times29[PPM_GETB(p)] +
+         128)  /* round off */
+             >> 8;
+}
+

@@ -26,8 +26,121 @@
 #include <sys/wait.h>
 
 #include "pm_c_util.h"
-#include "pnm.h"
+#include "mallocvar.h"
+#include "shhopt.h"
 #include "nstring.h"
+#include "pnm.h"
+
+
+struct cmdlineInfo {
+    /* All the information the user supplied in the command line,
+       in a form easy for the program to use.
+    */
+    const char *inputFilespec;  /* Filespec of input file */
+    unsigned int width;
+    unsigned int height;
+    const char * dump;
+};
+
+
+
+static void
+parseCommandLine (int argc, char ** argv,
+                  struct cmdlineInfo *cmdlineP) {
+/*----------------------------------------------------------------------------
+   parse program command line described in Unix standard form by argc
+   and argv.  Return the information in the options as *cmdlineP.  
+
+   If command line is internally inconsistent (invalid options, etc.),
+   issue error message to stderr and abort program.
+
+   Note that the strings we return are stored in the storage that
+   was passed to us as the argv array.  We also trash *argv.
+-----------------------------------------------------------------------------*/
+    optEntry * option_def;
+        /* Instructions to optParseOptions3 on how to parse our options.
+         */
+    optStruct3 opt;
+
+    unsigned int option_def_index;
+
+    unsigned int widthSpec, heightSpec, dumpSpec, sizeSpec;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
+    
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0,   "dump",          OPT_STRING,   
+            &cmdlineP->dump,            &dumpSpec, 0);
+    OPTENT3(0,   "width",         OPT_UINT,
+            &cmdlineP->width,           &widthSpec, 0);
+    OPTENT3(0,   "height",        OPT_UINT,
+            &cmdlineP->height,          &heightSpec, 0);
+    OPTENT3(0,   "size",          OPT_FLAG,
+            NULL,                       &sizeSpec, 0);
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+
+    optParseOptions3( &argc, argv, opt, sizeof(opt), 0 );
+        /* Uses and sets argc, argv, and some of *cmdline_p and others. */
+
+    if (!widthSpec)
+        cmdlineP->width = 3;
+
+    if (!heightSpec)
+        cmdlineP->height = 3;
+
+    if (!dumpSpec)
+        cmdlineP->dump = NULL;
+
+    if (sizeSpec) {
+        /* -size is strictly for backward compatibility.  This program
+           used to use a different command line processor and had
+           irregular syntax in which the -size option had two values,
+           e.g. "-size <width> <height>" And the options had to go
+           before the arguments.  So an old pnmsmooth command looks to us
+           like a command with the -size flag option and the first two
+           arguments being the width and height.
+        */
+
+        if (widthSpec || heightSpec)
+            pm_error("-size is obsolete.  Use -width and -height instead");
+
+        if (argc-1 > 3)
+            pm_error("Too many arguments.  With -size, there are at most "
+                     "3 arguments.");
+        else if (argc-1 < 2)
+            pm_error("Not enough arguments.  With -size, the first two "
+                     "arguments are width and height");
+        else {
+            cmdlineP->width  = atoi(argv[1]);
+            cmdlineP->height = atoi(argv[2]);
+            
+            if (argc-1 < 3)
+                cmdlineP->inputFilespec = "-";
+            else
+                cmdlineP->inputFilespec = argv[3];
+        }
+    } else {
+        if (argc-1 > 1)
+            pm_error("Program takes at most one argument: the input file "
+                     "specification.  "
+                     "You specified %d arguments.", argc-1);
+        if (argc-1 < 1)
+            cmdlineP->inputFilespec = "-";
+        else
+            cmdlineP->inputFilespec = argv[1];
+    }
+    if (cmdlineP->width % 2 != 1)
+        pm_error("The convolution matrix must have an odd number of columns.  "
+                 "You specified %u", cmdlineP->width);
+
+    if (cmdlineP->height % 2 != 1)
+        pm_error("The convolution matrix must have an odd number of rows.  "
+                 "You specified %u", cmdlineP->height);
+}
+
 
 
 static void
@@ -58,8 +171,39 @@ writeConvolutionImage(FILE *       const cofp,
             PNM_ASSIGN1(outputrow[col], g);
         pnm_writepnmrow(cofp, outputrow, cols, convmaxval, format, 0);
     }
-    pm_close(cofp);
     pnm_freerow(outputrow);
+}
+
+
+
+static void
+runPnmconvol(const char * const inputFilespec,
+             const char * const convolutionImageFilespec) {
+
+    /* fork a Pnmconvol process */
+    pid_t rc;
+
+    rc = fork();
+    if (rc < 0)
+        pm_error("fork() failed.  errno=%d (%s)", errno, strerror(errno));
+    else if (rc == 0) {
+        /* child process executes following code */
+
+        execlp("pnmconvol",
+               "pnmconvol", convolutionImageFilespec, inputFilespec,
+               NULL);
+
+        pm_error("error executing pnmconvol command.  errno=%d (%s)",
+                 errno, strerror(errno));
+    } else {
+        /* This is the parent */
+        pid_t const childPid = rc;
+
+        int status;
+
+        /* wait for child to finish */
+        while (wait(&status) != childPid);
+    }
 }
 
 
@@ -67,121 +211,31 @@ writeConvolutionImage(FILE *       const cofp,
 int
 main(int argc, char ** argv) {
 
-    FILE *cofp;
+    struct cmdlineInfo cmdline;
+    FILE * convFileP;
     const char * tempfileName;
-    char *pnmfn;
-    int argn;
-    int format;
-    int cols, rows;
-    int status;
-    bool DUMPFLAG = FALSE;
-    const char * const usage = 
-        "[-size width height] [-dump dumpfile] [pnmfile]";
 
-    pnm_init( &argc, argv );
+    pnm_init(&argc, argv);
 
-    /* set up defaults */
-    cols = 3;
-    rows = 3;
-    format = PGM_FORMAT;
-    pnmfn = (char *) 0;     /* initialize to NULL just in case */
+    parseCommandLine(argc, argv, &cmdline);
 
-    argn = 1;
-    while ( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' )
-    {
-        if ( pm_keymatch( argv[argn], "-size", 2 ) )
-        {
-            ++argn;
-            if ( argn+1 >= argc )
-            {
-                pm_message( "incorrect number of arguments for -size option" );
-                pm_usage( usage );
-            }
-            else if ( argv[argn][0] == '-' || argv[argn+1][0] == '-' )
-            {
-                pm_message( "invalid arguments to -size option: %s %s", 
-                            argv[argn], argv[argn+1] );
-                pm_usage( usage );
-            }
-            if ( (cols = atoi(argv[argn])) == 0 )
-                pm_error( "invalid width size specification: %s", argv[argn] );
-            ++argn;
-            if ( (rows = atoi(argv[argn])) == 0 )
-                pm_error( "invalid height size specification: %s",argv[argn] );
-            if ( cols % 2 != 1 || rows % 2 != 1 )
-                pm_error( "the convolution matrix must have an odd number of rows and columns" );
-        }
-        else if ( pm_keymatch( argv[argn], "-dump", 2 ) )
-        {
-            ++argn;
-            if ( argn >= argc )
-            {
-                pm_message( "missing argument to -dump option" );
-                pm_usage( usage );
-            }
-            else if ( argv[argn][0] == '-' )
-            {
-                pm_message( "invalid argument to -dump option: %s", 
-                            argv[argn] );
-                pm_usage( usage );
-            }
-            cofp = pm_openw( argv[argn] );
-            DUMPFLAG = TRUE;
-        }
-        else
-            pm_usage( usage );
-        ++argn;
-    }
-
-    /* Only get file name if given on command line to pass through to 
-    ** pnmconvol.  If filename is coming from stdin, pnmconvol will read it.
-    */
-    if ( argn < argc )
-    {
-        pnmfn = argv[argn];
-        ++argn;
-    }
-
-    if ( argn != argc )
-        pm_usage( usage );
-
-
-    if (!DUMPFLAG)
-        pm_make_tmpfile(&cofp, &tempfileName);
+    if (cmdline.dump)
+        convFileP = pm_openw(cmdline.dump);
+    else
+        pm_make_tmpfile(&convFileP, &tempfileName);
         
-    writeConvolutionImage(cofp, cols, rows, format);
+    writeConvolutionImage(convFileP, cmdline.width, cmdline.height,
+                          PGM_FORMAT);
 
-    if (!DUMPFLAG) {
-        /* fork a Pnmconvol process */
-        pid_t rc;
+    pm_close(convFileP);
 
-        rc = fork();
-        if (rc < 0)
-            pm_error("fork() failed.  errno=%d (%s)", errno, strerror(errno));
-        else if (rc == 0) {
-            /* child process executes following code */
+    if (cmdline.dump) {
+        /* We're done.  Convolution image is in user's file */
+    } else {
+        runPnmconvol(cmdline.inputFilespec, tempfileName);
 
-            /* If pnmfile name is not given on command line, then pnmfn will be
-            ** (char *) 0 and the arglist will terminate there.
-            */
-            execlp("pnmconvol", "pnmconvol", tempfileName, pnmfn, NULL);
-            pm_error("error executing pnmconvol command");
-        } else {
-            /* This is the parent */
-            pid_t const childPid = rc;
-
-            /* wait for child to finish */
-            while (wait(&status) != childPid);
-        }
+        unlink(tempfileName);
+        strfree(tempfileName);
     }
-    unlink(tempfileName);
-    strfree(tempfileName);
-
     return 0;
 }
-
-
-
-
-
-

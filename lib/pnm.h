@@ -42,11 +42,38 @@ pnm_allocrow(unsigned int const cols);
   ((xel**) pm_allocarray( cols, rows, sizeof(xel) ))
 #define pnm_freearray( xels, rows ) pm_freearray( (char**) xels, rows )
 
-xel** pnm_readpnm ARGS(( FILE* file, int* colsP, int* rowsP, xelval* maxvalP, int* formatP ));
-void pnm_readpnminit ARGS(( FILE* file, int* colsP, int* rowsP, xelval* maxvalP, int* formatP ));
-void pnm_readpnmrow ARGS(( FILE* file, xel* xelrow, int cols, xelval maxval, int format ));
 
-void pnm_writepnm ARGS(( FILE* file, xel** xels, int cols, int rows, xelval maxval, int format, int forceplain ));
+void
+pnm_readpnminit(FILE *   const fileP,
+                int *    const colsP,
+                int *    const rowsP,
+                xelval * const maxvalP,
+                int *    const formatP);
+
+void
+pnm_readpnmrow(FILE * const fileP,
+               xel *  const xelrow,
+               int    const cols,
+               xelval const maxval,
+               int    const format);
+
+xel **
+pnm_readpnm(FILE *   const fileP,
+            int *    const colsP,
+            int *    const rowsP,
+            xelval * const maxvalP,
+            int *    const formatP);
+
+void
+pnm_check(FILE *               const fileP,
+          enum pm_check_type   const check_type, 
+          int                  const format,
+          int                  const cols,
+          int                  const rows,
+          int                  const maxval,
+          enum pm_check_code * const retvalP);
+
+
 void
 pnm_writepnminit(FILE * const fileP, 
                  int    const cols, 
@@ -64,10 +91,13 @@ pnm_writepnmrow(FILE * const fileP,
                 int    const forceplain);
 
 void
-pnm_check(FILE * file, const enum pm_check_type check_type, 
-          const int format, const int cols, const int rows, const int maxval,
-          enum pm_check_code * const retval_p);
-
+pnm_writepnm(FILE * const fileP,
+             xel ** const xels,
+             int    const cols,
+             int    const rows,
+             xelval const maxval,
+             int    const format,
+             int    const forceplain);
 
 xel 
 pnm_backgroundxel (xel** xels, int cols, int rows, xelval maxval, int format);

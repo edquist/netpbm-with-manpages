@@ -443,7 +443,7 @@ nucore:
   if (!filters) filters = 0x94949494;
   if ((is_canon = !strcmp(make,"Canon")))
     load_raw = memcmp (head+6,"HEAPCCDR",8) ?
-    lossless_jpeg_load_raw : canon_compressed_load_raw;
+        lossless_jpeg_load_raw : canon_compressed_load_raw;
   if (!strcmp(make,"NIKON"))
     load_raw = nikon_is_compressed() ?
     nikon_compressed_load_raw : nikon_load_raw;

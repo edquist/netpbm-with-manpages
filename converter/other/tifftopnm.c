@@ -61,6 +61,7 @@
 #endif
 #include <tiffioP.h>
 #endif
+/* See warning about tiffio.h in pamtotiff.c */
 #include <tiffio.h>
 
 /* The following are in current tiff.h, but so that we can compile against

@@ -18,9 +18,9 @@ endif
 # This package is so big, it's useful even when some parts won't 
 # build.
 
-PORTBINARIES = pamarith pambayer pamchannel \
+PORTBINARIES = pamarith pambayer pamchannel pamdepth \
 	pamendian pamlookup pampick pamsplit \
-	pamstack pamsummcol pnmdepth \
+	pamstack pamsummcol \
 	ppmdcfont ppmddumpfont ppmdmkfont 
 
 MATHBINARIES = pnmcolormap 
@@ -45,11 +45,6 @@ MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2)
 .PHONY: all
 all: $(BINARIES)
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h \
-        pnm.h pam.h pammap.h \
-	colorname.h shhopt.h nstring.h mallocvar.h pm_system.h \
-	ppmdfont.h pm_c_util.h
-
 include $(SRCDIR)/Makefile.common
 
 ppmsvgalib: %: %.o $(NETPBMLIB) $(LIBOPT)
@@ -69,5 +64,9 @@ install.bin.local: $(PKGDIR)/bin
 	cd $(PKGDIR)/bin ; \
 	  rm -f pnmsplit ; \
 	  $(SYMLINK) pamsplit$(EXE) pnmsplit
+# In February 2006, pamdepth replaced pnmdepth
+	cd $(PKGDIR)/bin ; \
+	  rm -f pnmsdepth ; \
+	  $(SYMLINK) pnmsdepth$(EXE) pnmdepth
 
 FORCE:

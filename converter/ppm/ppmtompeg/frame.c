@@ -38,9 +38,7 @@
  */
 
 
-/*==============*
- * HEADER FILES *
- *==============*/
+#include "mallocvar.h"
 
 #include "all.h"
 #include "mtypes.h"
@@ -60,217 +58,8 @@
  * GLOBAL VARIABLES *
  *==================*/
 
-MpegFrame      *frameMemory[B_FRAME_RUN+2];
+static MpegFrame * frameMemory[B_FRAME_RUN+2];
 static unsigned int numOfFrames;
-
-
-/*===============================*
- * INTERNAL PROCEDURE prototypes *
- *===============================*/
-
-static MpegFrame *GetUnusedFrame _ANSI_ARGS_((void));
-static void ResetFrame _ANSI_ARGS_((int fnumber, int type, MpegFrame *frame));
-static void Resize_Width _ANSI_ARGS_((MpegFrame *omfrw,MpegFrame *mfrw, int in_x,
-       int in_y, int out_x));
-static void Resize_Height _ANSI_ARGS_((MpegFrame *omfrh,MpegFrame *mfrh,
-       int in_x,
-       int in_y,  int out_y));
-static void Resize_Array_Width _ANSI_ARGS_((uint8 **inarray,int in_x,
-       int in_y,uint8 **outarray, int out_x));
-static void Resize_Array_Height _ANSI_ARGS_((uint8 **inarray,int in_x,
-       int in_y,uint8 **outarray, int out_y));
-
-
-/*=====================*
- * EXPORTED PROCEDURES *
- *=====================*/
-
-/*===============================================================
- *
- * Frame_Resize                  by James Boucher
- *                Boston University Multimedia Communications Lab
- *  
- *     This function takes the mf input frame, read in READFrame(),
- * and resizes all the input component arrays to the output
- * dimensions specified in the parameter file as OUT_SIZE.
- * The new frame is returned with the omf pointer.  As well,
- * the values of Fsize_x and Fsize_y are adjusted.
- ***************************************************************/
-void
-Frame_Resize(MpegFrame * const omf,
-             MpegFrame * const mf,
-             int         const insize_x,
-             int         const insize_y,
-             int         const outsize_x,
-             int         const outsize_y) {
-
-    MpegFrame *frameA;  /* intermediate frame */
-
-    frameA = (MpegFrame *)malloc(sizeof(MpegFrame));
-    
-    if ((insize_x != outsize_x)&&(insize_y != outsize_y)) {
-        Resize_Width(frameA, mf, insize_x, insize_y, outsize_x);
-        Resize_Height(omf, frameA, outsize_x, insize_y, outsize_y);
-    } else 
-        if ((insize_x ==outsize_x)&&(insize_y != outsize_y)) {
-            Resize_Height(omf, mf, insize_x, insize_y, outsize_y);
-        } else
-            if ((insize_x !=outsize_x)&&(insize_y == outsize_y)) {
-                Resize_Width(omf, mf, insize_x, insize_y, outsize_x);
-            } else
-                exit(1);
-
-    /* Free memory */
-    free(frameA);
-
-    free(mf);
-}
-
-
-
-/*========================================================
-* Resize_Width
-*======================================================*/
-static void  
-Resize_Width(MpegFrame * const omfrw,
-             MpegFrame * const mfrw,
-             int         const in_x,
-             int         const in_y,
-             int         const out_x) {
-
-    int y;
-
-    omfrw->orig_y = NULL;
-    Fsize_x = out_x;
-
-    /* Allocate new frame memory */
-    omfrw->orig_y = (uint8 **) malloc(sizeof(uint8 *) * Fsize_y);
-    ERRCHK(omfrw->orig_y, "malloc");
-    for (y = 0; y < Fsize_y; ++y) {
-        omfrw->orig_y[y] = (uint8 *) malloc(sizeof(uint8) * out_x);
-        ERRCHK(omfrw->orig_y[y], "malloc");
-    }
-
-    omfrw->orig_cr = (uint8 **) malloc(sizeof(int8 *) * Fsize_y / 2);
-    ERRCHK(omfrw->orig_cr, "malloc");
-    for (y = 0; y < Fsize_y / 2; ++y) {
-        omfrw->orig_cr[y] = (uint8 *) malloc(sizeof(int8) * out_x / 2);
-        ERRCHK(omfrw->orig_cr[y], "malloc");
-    }
-
-    omfrw->orig_cb = (uint8 **) malloc(sizeof(int8 *) * Fsize_y / 2);
-    ERRCHK(omfrw->orig_cb, "malloc");
-    for (y = 0; y < Fsize_y / 2; ++y) {
-        omfrw->orig_cb[y] = (uint8 *) malloc(sizeof(int8) * out_x / 2);
-        ERRCHK(omfrw->orig_cb[y], "malloc");
-    }
-
-    if (referenceFrame == ORIGINAL_FRAME) {
-        omfrw->ref_y = omfrw->orig_y;
-        omfrw->ref_cr = omfrw->orig_cr;
-        omfrw->ref_cb = omfrw->orig_cb;
-    }
-
-    /* resize each component array separately */
-    Resize_Array_Width(mfrw->orig_y, in_x, in_y, omfrw->orig_y, out_x);
-    Resize_Array_Width(mfrw->orig_cr, (in_x/2), (in_y/2), omfrw->orig_cr,
-                       (out_x/2));
-    Resize_Array_Width(mfrw->orig_cb, (in_x/2), (in_y/2), omfrw->orig_cb,
-                       (out_x/2));
-
-    /* Free old frame memory */
-    if (mfrw->orig_y) {
-        unsigned int i;
-        for (i = 0; i < in_y; ++i) {
-            free(mfrw->orig_y[i]);
-        }
-        free(mfrw->orig_y);
-        
-        for (i = 0; i < in_y / 2; ++i) {
-            free(mfrw->orig_cr[i]);
-        }
-        free(mfrw->orig_cr);
-        
-        for (i = 0; i < in_y / 2; ++i) {
-            free(mfrw->orig_cb[i]);
-        }
-        free(mfrw->orig_cb);
-    }
-}
-
-
-
-/*=======================================================
-* Resize_Height
-*
-*   Resize Frame height up or down
-*=======================================================*/
-static  void
-Resize_Height(MpegFrame * const omfrh,
-              MpegFrame * const mfrh,
-              int         const in_x,
-              int         const in_y,
-              int         const out_y) {
-    
-    unsigned int y; 
-    
-    Fsize_y = out_y;
-
-    /* Allocate new frame memory */
-    omfrh->orig_y = (uint8 **) malloc(sizeof(uint8 *) * out_y);
-    ERRCHK(omfrh->orig_y, "malloc");
-    for (y = 0; y < out_y; ++y) {
-        omfrh->orig_y[y] = (uint8 *) malloc(sizeof(uint8) * Fsize_x);
-        ERRCHK(omfrh->orig_y[y], "malloc");
-    }
-
-    omfrh->orig_cr = (uint8 **) malloc(sizeof(int8 *) * out_y / 2);
-    ERRCHK(omfrh->orig_cr, "malloc");
-    for (y = 0; y < out_y / 2; ++y) {
-        omfrh->orig_cr[y] = (uint8 *) malloc(sizeof(int8) * Fsize_x / 2);
-        ERRCHK(omfrh->orig_cr[y], "malloc");
-    }
-
-    omfrh->orig_cb = (uint8 **) malloc(sizeof(int8 *) * out_y / 2);
-    ERRCHK(omfrh->orig_cb, "malloc");
-    for (y = 0; y < out_y / 2; ++y) {
-        omfrh->orig_cb[y] = (uint8 *) malloc(sizeof(int8) * Fsize_x / 2);
-        ERRCHK(omfrh->orig_cb[y], "malloc");
-    }
-
-    if (referenceFrame == ORIGINAL_FRAME) {
-        omfrh->ref_y = omfrh->orig_y;
-        omfrh->ref_cr = omfrh->orig_cr;
-        omfrh->ref_cb = omfrh->orig_cb;
-    }
-
-    /* resize component arrays separately */
-    Resize_Array_Height(mfrh->orig_y, in_x, in_y, omfrh->orig_y, out_y);
-    Resize_Array_Height(mfrh->orig_cr, (in_x/2), (in_y/2), omfrh->orig_cr,
-                        (out_y/2));
-    Resize_Array_Height(mfrh->orig_cb, (in_x/2), (in_y/2), omfrh->orig_cb,
-                        (out_y/2));
-
-    /* Free old frame memory */
-    if (mfrh->orig_y) {
-        unsigned int i;
-        for (i = 0; i < in_y; ++i) {
-            free(mfrh->orig_y[i]);
-        }
-        free(mfrh->orig_y);
-        
-    for (i = 0; i < in_y / 2; ++i) {
-        free(mfrh->orig_cr[i]);
-    }
-    free(mfrh->orig_cr);
-    
-    for (i = 0; i < in_y / 2; ++i) {
-        free(mfrh->orig_cb[i]);
-    }
-    free(mfrh->orig_cb);
-    }
-}
-
 
 
 /*====================================================
@@ -418,6 +207,151 @@ Resize_Array_Height(uint8 ** const inarray,
 
 
 
+/*========================================================
+* Resize_Width
+*======================================================*/
+static void  
+Resize_Width(MpegFrame * const omfrw,
+             MpegFrame * const mfrw,
+             int         const in_x,
+             int         const in_y,
+             int         const out_x) {
+
+    int y;
+
+    omfrw->orig_y = NULL;
+    Fsize_x = out_x;
+
+    /* Allocate new frame memory */
+    MALLOCARRAY(omfrw->orig_y, Fsize_y);
+    ERRCHK(omfrw->orig_y, "malloc");
+    for (y = 0; y < Fsize_y; ++y) {
+        MALLOCARRAY(omfrw->orig_y[y], out_x);
+        ERRCHK(omfrw->orig_y[y], "malloc");
+    }
+
+    MALLOCARRAY(omfrw->orig_cr, Fsize_y / 2);
+    ERRCHK(omfrw->orig_cr, "malloc");
+    for (y = 0; y < Fsize_y / 2; ++y) {
+        MALLOCARRAY(omfrw->orig_cr[y], out_x / 2);
+        ERRCHK(omfrw->orig_cr[y], "malloc");
+    }
+
+    MALLOCARRAY(omfrw->orig_cb, Fsize_y / 2);
+    ERRCHK(omfrw->orig_cb, "malloc");
+    for (y = 0; y < Fsize_y / 2; ++y) {
+        MALLOCARRAY(omfrw->orig_cb[y], out_x / 2);
+        ERRCHK(omfrw->orig_cb[y], "malloc");
+    }
+
+    if (referenceFrame == ORIGINAL_FRAME) {
+        omfrw->ref_y = omfrw->orig_y;
+        omfrw->ref_cr = omfrw->orig_cr;
+        omfrw->ref_cb = omfrw->orig_cb;
+    }
+
+    /* resize each component array separately */
+    Resize_Array_Width(mfrw->orig_y, in_x, in_y, omfrw->orig_y, out_x);
+    Resize_Array_Width(mfrw->orig_cr, (in_x/2), (in_y/2), omfrw->orig_cr,
+                       (out_x/2));
+    Resize_Array_Width(mfrw->orig_cb, (in_x/2), (in_y/2), omfrw->orig_cb,
+                       (out_x/2));
+
+    /* Free old frame memory */
+    if (mfrw->orig_y) {
+        unsigned int i;
+        for (i = 0; i < in_y; ++i) {
+            free(mfrw->orig_y[i]);
+        }
+        free(mfrw->orig_y);
+        
+        for (i = 0; i < in_y / 2; ++i) {
+            free(mfrw->orig_cr[i]);
+        }
+        free(mfrw->orig_cr);
+        
+        for (i = 0; i < in_y / 2; ++i) {
+            free(mfrw->orig_cb[i]);
+        }
+        free(mfrw->orig_cb);
+    }
+}
+
+
+
+/*=======================================================
+* Resize_Height
+*
+*   Resize Frame height up or down
+*=======================================================*/
+static  void
+Resize_Height(MpegFrame * const omfrh,
+              MpegFrame * const mfrh,
+              int         const in_x,
+              int         const in_y,
+              int         const out_y) {
+    
+    unsigned int y; 
+    
+    Fsize_y = out_y;
+
+    /* Allocate new frame memory */
+    MALLOCARRAY(omfrh->orig_y, out_y);
+    ERRCHK(omfrh->orig_y, "malloc");
+    for (y = 0; y < out_y; ++y) {
+        MALLOCARRAY(omfrh->orig_y[y], Fsize_x);
+        ERRCHK(omfrh->orig_y[y], "malloc");
+    }
+
+    MALLOCARRAY(omfrh->orig_cr, out_y / 2);
+    ERRCHK(omfrh->orig_cr, "malloc");
+    for (y = 0; y < out_y / 2; ++y) {
+        MALLOCARRAY(omfrh->orig_cr[y], Fsize_x / 2);
+        ERRCHK(omfrh->orig_cr[y], "malloc");
+    }
+
+    MALLOCARRAY(omfrh->orig_cb, out_y / 2);
+    ERRCHK(omfrh->orig_cb, "malloc");
+    for (y = 0; y < out_y / 2; ++y) {
+        MALLOCARRAY(omfrh->orig_cb[y], Fsize_x / 2);
+        ERRCHK(omfrh->orig_cb[y], "malloc");
+    }
+
+    if (referenceFrame == ORIGINAL_FRAME) {
+        omfrh->ref_y = omfrh->orig_y;
+        omfrh->ref_cr = omfrh->orig_cr;
+        omfrh->ref_cb = omfrh->orig_cb;
+    }
+
+    /* resize component arrays separately */
+    Resize_Array_Height(mfrh->orig_y, in_x, in_y, omfrh->orig_y, out_y);
+    Resize_Array_Height(mfrh->orig_cr, (in_x/2), (in_y/2), omfrh->orig_cr,
+                        (out_y/2));
+    Resize_Array_Height(mfrh->orig_cb, (in_x/2), (in_y/2), omfrh->orig_cb,
+                        (out_y/2));
+
+    /* Free old frame memory */
+    if (mfrh->orig_y) {
+        unsigned int i;
+        for (i = 0; i < in_y; ++i) {
+            free(mfrh->orig_y[i]);
+        }
+        free(mfrh->orig_y);
+        
+    for (i = 0; i < in_y / 2; ++i) {
+        free(mfrh->orig_cr[i]);
+    }
+    free(mfrh->orig_cr);
+    
+    for (i = 0; i < in_y / 2; ++i) {
+        free(mfrh->orig_cb[i]);
+    }
+    free(mfrh->orig_cb);
+    }
+}
+
+
+
 /*===========================================================================*
  *
  * Frame_Init
@@ -434,13 +368,13 @@ Resize_Array_Height(uint8 ** const inarray,
  *
  *===========================================================================*/
 void
-Frame_Init(unsigned int numOfFramesRequested) {
+Frame_Init(unsigned int const numOfFramesRequested) {
     int idx;
 
     numOfFrames = numOfFramesRequested;
 
     for (idx = 0; idx < numOfFrames; ++idx) {
-        frameMemory[idx] = (MpegFrame *) malloc(sizeof(MpegFrame));
+        MALLOCVAR(frameMemory[idx]);
         frameMemory[idx]->inUse = FALSE;
         frameMemory[idx]->orig_y = NULL;    
         frameMemory[idx]->y_blocks = NULL; 
@@ -472,11 +406,11 @@ FreeFrame(MpegFrame * const frameP) {
                 free(frameP->orig_y[i]);
             free(frameP->orig_y);
 
-            for (i = 0; i < (Fsize_y >> 1); ++i)
+            for (i = 0; i < (Fsize_y / 2); ++i)
                 free(frameP->orig_cr[i]);
             free(frameP->orig_cr);
 
-            for (i = 0; i < (Fsize_y >> 1); ++i)
+            for (i = 0; i < (Fsize_y / 2); ++i)
                 free(frameP->orig_cb[i]);
             free(frameP->orig_cb);
         }
@@ -486,11 +420,11 @@ FreeFrame(MpegFrame * const frameP) {
                 free(frameP->decoded_y[i]);
             free(frameP->decoded_y);
 
-            for (i = 0; i < (Fsize_y >> 1); ++i)
+            for (i = 0; i < (Fsize_y / 2); ++i)
                 free(frameP->decoded_cr[i]);
             free(frameP->decoded_cr);
 
-            for (i = 0; i < (Fsize_y >> 1); ++i)
+            for (i = 0; i < (Fsize_y / 2); ++i)
                 free(frameP->decoded_cb[i]);
             free(frameP->decoded_cb);
         }
@@ -541,7 +475,7 @@ FreeFrame(MpegFrame * const frameP) {
  *
  *===========================================================================*/
 void
-Frame_Exit() {
+Frame_Exit(void) {
 
     int idx;
 
@@ -563,240 +497,10 @@ Frame_Exit() {
  *
  *===========================================================================*/
 void
-Frame_Free(MpegFrame * const frame) {
-    frame->inUse = FALSE;
+Frame_Free(MpegFrame * const frameP) {
+    frameP->inUse = FALSE;
 }
 
-
-
-/*===========================================================================*
- *
- * Frame_New
- *
- *  finds a frame that isn't currently being used and resets it
- *
- * RETURNS: the frame
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-MpegFrame *
-Frame_New(int const id,
-          int const type) {
-    MpegFrame *frame;
-
-    frame = GetUnusedFrame();
-    ResetFrame(id, type, frame);
-
-    return frame;
-}
-
-
-
-/*===========================================================================*
- *
- * Frame_AllocBlocks
- *
- *  allocate memory for blocks for the given frame, if required
- *
- * RETURNS: nothing
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-void
-Frame_AllocBlocks(MpegFrame * const frame) {
-
-    if (frame->y_blocks != NULL) {
-        /* already allocated */
-    } else {
-        int const dctx = Fsize_x / DCTSIZE;
-        int const dcty = Fsize_y / DCTSIZE;
-
-        unsigned int i;
-
-        frame->y_blocks = (Block **) malloc(sizeof(Block *) * dcty);
-        ERRCHK(frame->y_blocks, "malloc");
-        for (i = 0; i < dcty; ++i) {
-            frame->y_blocks[i] = (Block *) malloc(sizeof(Block) * dctx);
-            ERRCHK(frame->y_blocks[i], "malloc");
-        }
-    
-        frame->cr_blocks = (Block **) malloc(sizeof(Block *) * (dcty >> 1));
-        frame->cb_blocks = (Block **) malloc(sizeof(Block *) * (dcty >> 1));
-        ERRCHK(frame->cr_blocks, "malloc");
-        ERRCHK(frame->cb_blocks, "malloc");
-        for (i = 0; i < (dcty >> 1); ++i) {
-            frame->cr_blocks[i] = (Block *)
-                malloc(sizeof(Block) * (dctx >> 1));
-            frame->cb_blocks[i] = (Block *)
-                malloc(sizeof(Block) * (dctx >> 1));
-            ERRCHK(frame->cr_blocks[i], "malloc");
-            ERRCHK(frame->cb_blocks[i], "malloc");
-        }
-    }
-}
-
-
-
-/*===========================================================================*
- *
- * Frame_AllocYCC
- *
- *  allocate memory for YCC info for the given frame, if required
- *
- * RETURNS: nothing
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-void
-Frame_AllocYCC(MpegFrame * const frame) {
-
-    if (frame->orig_y != NULL) {
-        /* already allocated */
-    } else {
-        unsigned int y;
-    
-        DBG_PRINT(("ycc_calc:\n"));
-        /*
-         * first, allocate tons of memory
-         */
-        frame->orig_y = (uint8 **) malloc(sizeof(uint8 *) * Fsize_y);
-        ERRCHK(frame->orig_y, "malloc");
-        for (y = 0; y < Fsize_y; ++y) {
-            frame->orig_y[y] = (uint8 *) malloc(sizeof(uint8) * Fsize_x);
-            ERRCHK(frame->orig_y[y], "malloc");
-        }
-
-        frame->orig_cr = (uint8 **) malloc(sizeof(int8 *) * (Fsize_y >> 1));
-        ERRCHK(frame->orig_cr, "malloc");
-        for (y = 0; y < (Fsize_y >> 1); ++y) {
-            frame->orig_cr[y] = (uint8 *)
-                malloc(sizeof(int8) * (Fsize_x >> 1));
-            ERRCHK(frame->orig_cr[y], "malloc");
-        }
-
-        frame->orig_cb = (uint8 **) malloc(sizeof(int8 *) * (Fsize_y >> 1));
-        ERRCHK(frame->orig_cb, "malloc");
-        for (y = 0; y < (Fsize_y >> 1); ++y) {
-            frame->orig_cb[y] = (uint8 *)
-                malloc(sizeof(int8) * (Fsize_x >> 1));
-            ERRCHK(frame->orig_cb[y], "malloc");
-        }
-
-        if ( referenceFrame == ORIGINAL_FRAME ) {
-            frame->ref_y  = frame->orig_y;
-            frame->ref_cr = frame->orig_cr;
-            frame->ref_cb = frame->orig_cb;
-        }
-    }
-}
-
-
-
-/*===========================================================================*
- *
- * Frame_AllocHalf
- *
- *  allocate memory for half-pixel values for the given frame, if required
- *
- * RETURNS: nothing
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-void
-Frame_AllocHalf(MpegFrame * const frame) {
-
-    if (frame->halfX != NULL) {
-    } else {
-        unsigned int y;
-
-        frame->halfX = (uint8 **) malloc(Fsize_y*sizeof(uint8 *));
-        ERRCHK(frame->halfX, "malloc");
-        frame->halfY = (uint8 **) malloc((Fsize_y-1)*sizeof(uint8 *));
-        ERRCHK(frame->halfY, "malloc");
-        frame->halfBoth = (uint8 **) malloc((Fsize_y-1)*sizeof(uint8 *));
-        ERRCHK(frame->halfBoth, "malloc");
-        for (y = 0; y < Fsize_y; ++y) {
-            frame->halfX[y] = (uint8 *) malloc((Fsize_x-1)*sizeof(uint8));
-            ERRCHK(frame->halfX[y], "malloc");
-        }
-        for (y = 0; y < Fsize_y-1; ++y) {
-            frame->halfY[y] = (uint8 *) malloc(Fsize_x*sizeof(uint8));
-            ERRCHK(frame->halfY[y], "malloc");
-        }
-        for (y = 0; y < Fsize_y-1; ++y) {
-            frame->halfBoth[y] = (uint8 *) malloc((Fsize_x-1)*sizeof(uint8));
-            ERRCHK(frame->halfBoth[y], "malloc");
-        }
-    }
-}
-
-
-
-/*===========================================================================*
- *
- * Frame_AllocDecoded
- *
- *  allocate memory for decoded frame for the given frame, if required
- *  if makeReference == TRUE, then makes it reference frame
- * 
- * RETURNS: nothing
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-void
-Frame_AllocDecoded(MpegFrame * const frame,
-                   boolean     const makeReference) {
-
-    if (frame->decoded_y != NULL) {
-        /* already allocated */
-    } else {
-        unsigned int y;
-
-        /* allocate memory for decoded image */
-        /* can probably reuse original image memory, but may decide to use
-           it for some reason, so do it this way at least for now -- more
-           flexible
-        */
-        frame->decoded_y = (uint8 **) malloc(sizeof(uint8 *) * Fsize_y);
-        ERRCHK(frame->decoded_y, "malloc");
-        for (y = 0; y < Fsize_y; ++y) {
-            frame->decoded_y[y] = (uint8 *) malloc(sizeof(uint8) * Fsize_x);
-            ERRCHK(frame->decoded_y[y], "malloc");
-        }
-
-        frame->decoded_cr = (uint8 **) malloc(sizeof(int8 *) * (Fsize_y >> 1));
-        ERRCHK(frame->decoded_cr, "malloc");
-        for (y = 0; y < (Fsize_y >> 1); ++y) {
-            frame->decoded_cr[y] = (uint8 *)
-                malloc(sizeof(uint8) * (Fsize_x >> 1));
-            ERRCHK(frame->decoded_cr[y], "malloc");
-        }
-
-        frame->decoded_cb = (uint8 **) malloc(sizeof(int8 *) * (Fsize_y >> 1));
-        ERRCHK(frame->decoded_cb, "malloc");
-        for (y = 0; y < (Fsize_y >> 1); ++y) {
-            frame->decoded_cb[y] = (uint8 *)
-                malloc(sizeof(uint8) * (Fsize_x >> 1));
-            ERRCHK(frame->decoded_cb[y], "malloc");
-        }
-
-        if ( makeReference ) {
-            frame->ref_y  = frame->decoded_y;
-            frame->ref_cr = frame->decoded_cr;
-            frame->ref_cb = frame->decoded_cb;
-        }
-    }
-}
-
-
-/*=====================*
- * INTERNAL PROCEDURES *
- *=====================*/
 
 
 /*===========================================================================*
@@ -871,3 +575,262 @@ ResetFrame(int         const id,
 
 
 
+/*===========================================================================*
+ *
+ * Frame_New
+ *
+ *  finds a frame that isn't currently being used and resets it
+ *
+ * RETURNS: the frame
+ *
+ * SIDE EFFECTS:    none
+ *
+ *===========================================================================*/
+MpegFrame *
+Frame_New(int const id,
+          int const type) {
+
+    MpegFrame *frame;
+
+    frame = GetUnusedFrame();
+    ResetFrame(id, type, frame);
+
+    return frame;
+}
+
+
+
+/*===========================================================================*
+ *
+ * Frame_AllocBlocks
+ *
+ *  allocate memory for blocks for the given frame, if required
+ *
+ * RETURNS: nothing
+ *
+ * SIDE EFFECTS:    none
+ *
+ *===========================================================================*/
+void
+Frame_AllocBlocks(MpegFrame * const frameP) {
+
+    if (frameP->y_blocks != NULL) {
+        /* already allocated */
+    } else {
+        int const dctx = Fsize_x / DCTSIZE;
+        int const dcty = Fsize_y / DCTSIZE;
+
+        unsigned int i;
+
+        MALLOCARRAY(frameP->y_blocks, dcty);
+        ERRCHK(frameP->y_blocks, "malloc");
+        for (i = 0; i < dcty; ++i) {
+            MALLOCARRAY(frameP->y_blocks[i], dctx);
+            ERRCHK(frameP->y_blocks[i], "malloc");
+        }
+    
+        MALLOCARRAY(frameP->cr_blocks, dcty / 2);
+        ERRCHK(frameP->cr_blocks, "malloc");
+        MALLOCARRAY(frameP->cb_blocks, dcty / 2);
+        ERRCHK(frameP->cb_blocks, "malloc");
+        for (i = 0; i < (dcty / 2); ++i) {
+            MALLOCARRAY(frameP->cr_blocks[i], dctx / 2);
+            ERRCHK(frameP->cr_blocks[i], "malloc");
+            MALLOCARRAY(frameP->cb_blocks[i], dctx / 2);
+            ERRCHK(frameP->cb_blocks[i], "malloc");
+        }
+    }
+}
+
+
+
+/*===========================================================================*
+ *
+ * Frame_AllocYCC
+ *
+ *  allocate memory for YCC info for the given frame, if required
+ *
+ * RETURNS: nothing
+ *
+ * SIDE EFFECTS:    none
+ *
+ *===========================================================================*/
+void
+Frame_AllocYCC(MpegFrame * const frameP) {
+
+    if (frameP->orig_y != NULL) {
+        /* already allocated */
+    } else {
+        unsigned int y;
+    
+        DBG_PRINT(("ycc_calc:\n"));
+        /*
+         * first, allocate tons of memory
+         */
+        MALLOCARRAY(frameP->orig_y, Fsize_y);
+        ERRCHK(frameP->orig_y, "malloc");
+        for (y = 0; y < Fsize_y; ++y) {
+            MALLOCARRAY(frameP->orig_y[y], Fsize_x);
+            ERRCHK(frameP->orig_y[y], "malloc");
+        }
+
+        MALLOCARRAY(frameP->orig_cr, Fsize_y / 2);
+        ERRCHK(frameP->orig_cr, "malloc");
+        for (y = 0; y < (Fsize_y / 2); ++y) {
+            MALLOCARRAY(frameP->orig_cr[y], Fsize_x / 2);
+            ERRCHK(frameP->orig_cr[y], "malloc");
+        }
+
+        MALLOCARRAY(frameP->orig_cb, Fsize_y / 2);
+        ERRCHK(frameP->orig_cb, "malloc");
+        for (y = 0; y < (Fsize_y / 2); ++y) {
+            MALLOCARRAY(frameP->orig_cb[y], Fsize_x / 2);
+            ERRCHK(frameP->orig_cb[y], "malloc");
+        }
+
+        if (referenceFrame == ORIGINAL_FRAME) {
+            frameP->ref_y  = frameP->orig_y;
+            frameP->ref_cr = frameP->orig_cr;
+            frameP->ref_cb = frameP->orig_cb;
+        }
+    }
+}
+
+
+
+/*===========================================================================*
+ *
+ * Frame_AllocHalf
+ *
+ *  allocate memory for half-pixel values for the given frame, if required
+ *
+ * RETURNS: nothing
+ *
+ * SIDE EFFECTS:    none
+ *
+ *===========================================================================*/
+void
+Frame_AllocHalf(MpegFrame * const frameP) {
+
+    if (frameP->halfX != NULL) {
+    } else {
+        unsigned int y;
+
+        MALLOCARRAY(frameP->halfX, Fsize_y);
+        ERRCHK(frameP->halfX, "malloc");
+        for (y = 0; y < Fsize_y; ++y) {
+            MALLOCARRAY(frameP->halfX[y], Fsize_x - 1);
+            ERRCHK(frameP->halfX[y], "malloc");
+        }
+        MALLOCARRAY(frameP->halfY, Fsize_y - 1);
+        ERRCHK(frameP->halfY, "malloc");
+        for (y = 0; y < Fsize_y - 1; ++y) {
+            MALLOCARRAY(frameP->halfY[y], Fsize_x);
+            ERRCHK(frameP->halfY[y], "malloc");
+        }
+        MALLOCARRAY(frameP->halfBoth, Fsize_y - 1);
+        ERRCHK(frameP->halfBoth, "malloc");
+        for (y = 0; y < Fsize_y - 1; ++y) {
+            MALLOCARRAY(frameP->halfBoth[y], Fsize_x - 1);
+            ERRCHK(frameP->halfBoth[y], "malloc");
+        }
+    }
+}
+
+
+
+/*===========================================================================*
+ *
+ * Frame_AllocDecoded
+ *
+ *  allocate memory for decoded frame for the given frame, if required
+ *  if makeReference == TRUE, then makes it reference frame
+ * 
+ * RETURNS: nothing
+ *
+ * SIDE EFFECTS:    none
+ *
+ *===========================================================================*/
+void
+Frame_AllocDecoded(MpegFrame * const frameP,
+                   boolean     const makeReference) {
+
+    if (frameP->decoded_y != NULL) {
+        /* already allocated */
+    } else {
+        unsigned int y;
+
+        /* allocate memory for decoded image */
+        /* can probably reuse original image memory, but may decide to use
+           it for some reason, so do it this way at least for now -- more
+           flexible
+        */
+        MALLOCARRAY(frameP->decoded_y, Fsize_y);
+        ERRCHK(frameP->decoded_y, "malloc");
+        for (y = 0; y < Fsize_y; ++y) {
+            MALLOCARRAY(frameP->decoded_y[y], Fsize_x);
+            ERRCHK(frameP->decoded_y[y], "malloc");
+        }
+        
+        MALLOCARRAY(frameP->decoded_cr, Fsize_y / 2);
+        ERRCHK(frameP->decoded_cr, "malloc");
+        for (y = 0; y < (Fsize_y / 2); ++y) {
+            MALLOCARRAY(frameP->decoded_cr[y], Fsize_x / 2);
+            ERRCHK(frameP->decoded_cr[y], "malloc");
+        }
+        
+        MALLOCARRAY(frameP->decoded_cb, Fsize_y / 2);
+        ERRCHK(frameP->decoded_cb, "malloc");
+        for (y = 0; y < (Fsize_y / 2); ++y) {
+            MALLOCARRAY(frameP->decoded_cb[y], Fsize_x / 2);
+            ERRCHK(frameP->decoded_cb[y], "malloc");
+        }
+
+        if (makeReference) {
+            frameP->ref_y  = frameP->decoded_y;
+            frameP->ref_cr = frameP->decoded_cr;
+            frameP->ref_cb = frameP->decoded_cb;
+        }
+    }
+}
+
+
+
+/*===============================================================
+ *
+ * Frame_Resize                  by James Boucher
+ *                Boston University Multimedia Communications Lab
+ *  
+ *     This function takes the mf input frame, read in READFrame(),
+ * and resizes all the input component arrays to the output
+ * dimensions specified in the parameter file as OUT_SIZE.
+ * The new frame is returned with the omf pointer.  As well,
+ * the values of Fsize_x and Fsize_y are adjusted.
+ ***************************************************************/
+void
+Frame_Resize(MpegFrame * const omf,
+             MpegFrame * const mf,
+             int         const insize_x,
+             int         const insize_y,
+             int         const outsize_x,
+             int         const outsize_y) {
+
+    MpegFrame * frameAP;  /* intermediate frame */
+
+    MALLOCVAR_NOFAIL(frameAP);
+    
+    if (insize_x != outsize_x && insize_y != outsize_y) {
+        Resize_Width(frameAP, mf, insize_x, insize_y, outsize_x);
+        Resize_Height(omf, frameAP, outsize_x, insize_y, outsize_y);
+    } else 
+        if (insize_x ==outsize_x && insize_y != outsize_y) {
+            Resize_Height(omf, mf, insize_x, insize_y, outsize_y);
+        } else
+            if (insize_x !=outsize_x && insize_y == outsize_y) {
+                Resize_Width(omf, mf, insize_x, insize_y, outsize_x);
+            } else
+                exit(1);
+
+    free(frameAP);
+    free(mf);
+}

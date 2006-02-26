@@ -96,10 +96,40 @@ typedef struct mpegFrame {
 } MpegFrame;
 
 
-extern MpegFrame *Frame_New _ANSI_ARGS_((int id, int type));
+void
+Frame_Init(unsigned int const numOfFramesRequested);
 
 void
-Frame_Init(unsigned int numOfFramesRequested);
+Frame_Exit(void);
+
+void
+Frame_Free(MpegFrame * const frameP);
+
+MpegFrame *
+Frame_New(int const id,
+          int const type);
+
+void
+Frame_AllocBlocks(MpegFrame * const frameP);
+
+void
+Frame_AllocYCC(MpegFrame * const frameP);
+
+void
+Frame_AllocHalf(MpegFrame * const frameP);
+
+void
+Frame_AllocDecoded(MpegFrame * const frameP,
+                   boolean     const makeReference);
+
+void
+Frame_Resize(MpegFrame * const omf,
+             MpegFrame * const mf,
+             int         const insize_x,
+             int         const insize_y,
+             int         const outsize_x,
+             int         const outsize_y);
+
 
 extern void	  Frame_Free _ANSI_ARGS_((MpegFrame *frame));
 extern void	  Frame_Exit _ANSI_ARGS_((void));

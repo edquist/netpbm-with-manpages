@@ -109,7 +109,7 @@ sub openSeekableAsStdin($) {
     # new file handle named STDIN on some arbitrary file descriptor.
     
     if ($infile eq "-") {
-        my $seekWorked = seek(STDIN, 0, $SEEK_SET);
+        my $seekWorked = sysseek(STDIN, 0, $SEEK_SET);
         if ($seekWorked) {
             # STDIN is already as we need it.
         } else {
@@ -126,7 +126,7 @@ sub openSeekableAsStdin($) {
             while (<STDIN>) {
                 print($inFh $_);
             }
-            seek($inFh, 0, $SEEK_SET) 
+            sysseek($inFh, 0, $SEEK_SET) 
                 or die("Seek of temporary input file failed!  " .
                        "Errno = $ERRNO");
             *INFH = *$inFh;  # Because open() rejects '<&$inFh' 
@@ -241,7 +241,11 @@ my $mapfileSpec = makeColormap($cmdlineR->{ncolors},
                                $cmdlineR->{spreadluminosity},
                                $cmdlineR->{quiet});
 
-seek(STDIN, 0, $SEEK_SET) 
+# Note that we use sysseek() instead of seek(), because we're positioning
+# the file to be read by our non-Perl child process, rather than for reading
+# through the Perl I/O layer.
+
+sysseek(STDIN, 0, $SEEK_SET) 
     or die("seek back to zero on input file failed.");
 
 

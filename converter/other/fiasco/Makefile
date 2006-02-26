@@ -30,8 +30,6 @@ OBJECTS = $(BINARIES:%=%.o) $(COMMON_OBJECTS)
 
 MERGE_OBJECTS = $(BINARIES:%=%.o2) $(COMMON_OBJECTS)  $(FIASCOLIBS)
 
-HEADERLINKS = pm_config.h pm.h pbm.h pgm.h ppm.h ppmcmap.h pnm.h nstring.h
-
 SUBDIRS = codec input output lib
 
 include $(SRCDIR)/Makefile.common

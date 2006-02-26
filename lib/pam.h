@@ -192,8 +192,10 @@ typedef float * pnm_transformMap;
    one can simply use pnm_init() and pnm_nextimage() from pnm.h.
 */
 
-char
-stripeq(const char * const comparand, const char * const comparator);
+/* We used to export stripeq.  It was a mistake -- it not only lacks
+   relevance to Netpbm, but it was named poorly for an export (needs
+   a prefix).
+*/
 
 unsigned int
 pnm_bytespersample(sample const maxval);

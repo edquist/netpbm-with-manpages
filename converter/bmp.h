@@ -78,58 +78,61 @@
 
 */
 
-#ifndef _BMP_H_
-#define _BMP_H_
+#ifndef BMP_H_INCLUDED
+#define BMP_H_INCLUDED
 
-#include	"ppm.h"  /* For pm_error() */
+#include "pm.h"  /* For pm_error() */
 
 enum bmpClass {C_WIN=1, C_OS2=2};
 
-static char     er_internal[] = "%s: internal error!";
+static char const er_internal[] = "%s: internal error!";
 
 /* Values of the "compression" field of the BMP info header */
 #define COMP_RGB       0
 #define COMP_RLE8      1
 #define COMP_RLE4      2
 #define COMP_BITFIELDS 3
+#define COMP_JPEG      4
+#define COMP_PNG       5
 
-static unsigned int
+static __inline__ unsigned int
 BMPlenfileheader(enum bmpClass const class) {
 
     unsigned int retval;
 
-	switch (class) {
-	case C_WIN: retval = 14; break;
-	case C_OS2: retval = 14; break;
+    switch (class) {
+    case C_WIN: retval = 14; break;
+    case C_OS2: retval = 14; break;
     }
     return retval;
 }
 
 
 
-static unsigned int
+static __inline__ unsigned int
 BMPleninfoheader(enum bmpClass const class) {
 
     unsigned int retval;
 
-	switch (class) {
-	case C_WIN: retval = 40; break;
-	case C_OS2: retval = 12; break;
+    switch (class) {
+    case C_WIN: retval = 40; break;
+    case C_OS2: retval = 12; break;
     }
     return retval;
 }
 
 
 
-static unsigned int
-BMPlencolormap(enum bmpClass const class, unsigned int const bitcount, 
-               int const cmapsize) {
+static __inline__ unsigned int
+BMPlencolormap(enum bmpClass const class,
+               unsigned int  const bitcount, 
+               int           const cmapsize) {
 
-	unsigned int lenrgb;
+    unsigned int lenrgb;
     unsigned int lencolormap;
 
-	if (bitcount < 1)
-		pm_error(er_internal, "BMPlencolormap");
+    if (bitcount < 1)
+        pm_error(er_internal, "BMPlencolormap");
     else if (bitcount > 8) 
         lencolormap = 0;
     else {
@@ -146,67 +149,108 @@ BMPlencolormap(enum bmpClass const class, unsigned int const bitcount,
     return lencolormap;
 }
 
-/*
- * length, in bytes, of a line of the image
- * 
- * Each row is padded on the right as needed to make it a
- * multiple of 4 bytes int.  This appears to be true of both
- * OS/2 and Windows BMP files.
- */
-static unsigned int
-BMPlenline(enum bmpClass const class, unsigned int const bitcount, 
-           unsigned int const x) {
 
-	unsigned int bitsperline;
+
+static __inline__ unsigned int
+BMPlenline(enum bmpClass const class,
+           unsigned int  const bitcount, 
+           unsigned int  const x) {
+/*----------------------------------------------------------------------------
+  length, in bytes, of a line of the image
+
+  Each row is padded on the right as needed to make it a multiple of 4
+  bytes int.  This appears to be true of both OS/2 and Windows BMP
+  files.
+-----------------------------------------------------------------------------*/
+    unsigned int bitsperline;
     unsigned int retval;
 
-	bitsperline = x * bitcount;
+    bitsperline = x * bitcount;  /* tentative */
 
-	/*
-	 * if bitsperline is not a multiple of 32, then round
-	 * bitsperline up to the next multiple of 32.
-	 */
-	if ((bitsperline % 32) != 0)
-		bitsperline += (32 - (bitsperline % 32));
+    /*
+     * if bitsperline is not a multiple of 32, then round
+     * bitsperline up to the next multiple of 32.
+     */
+    if ((bitsperline % 32) != 0)
+        bitsperline += (32 - (bitsperline % 32));
 
-	if ((bitsperline % 32) != 0) {
-		pm_error(er_internal, "BMPlenline");
-		retval = 0;
-	} else 
+    if ((bitsperline % 32) != 0) {
+        pm_error(er_internal, "BMPlenline");
+        retval = 0;
+    } else 
         /* number of bytes per line == bitsperline/8 */
         retval = bitsperline >> 3;
 
     return retval;
 }
 
-/* return the number of bytes used to store the image bits */
-static unsigned int
-BMPlenbits(enum bmpClass const class, unsigned int const bitcount, 
-           unsigned int const x, unsigned int const y) {
 
-	return y * BMPlenline(class, bitcount, x);
+
+static __inline__ unsigned int
+BMPlenbits(enum bmpClass const class,
+           unsigned int  const bitcount, 
+           unsigned int  const x,
+           unsigned int  const y) {
+/*----------------------------------------------------------------------------
+  Return the number of bytes used to store the image bits
+  for an uncompressed image.
+-----------------------------------------------------------------------------*/
+    return y * BMPlenline(class, bitcount, x);
 }
 
 
 
-/* return the offset to the BMP image bits */
-static unsigned int
-BMPoffbits(enum bmpClass const class, unsigned int const bitcount, 
-           unsigned int const cmapsize) {
-
-	return BMPlenfileheader(class)
-		+ BMPleninfoheader(class)
-		+ BMPlencolormap(class, bitcount, cmapsize);
+static __inline__ unsigned int
+BMPoffbits(enum bmpClass const class,
+           unsigned int  const bitcount, 
+           unsigned int  const cmapsize) {
+/*----------------------------------------------------------------------------
+  return the offset to the BMP image bits.
+-----------------------------------------------------------------------------*/
+    return BMPlenfileheader(class)
+        + BMPleninfoheader(class)
+        + BMPlencolormap(class, bitcount, cmapsize);
 }
 
 
-/* return the size of the BMP file in bytes */
-static unsigned int
-BMPlenfile(enum bmpClass const class, unsigned int const bitcount, 
-           int const cmapsize, unsigned int const x, unsigned int const y) {
+static __inline__ unsigned int
+BMPlenfileGen(enum bmpClass     const class,
+              unsigned int      const bitcount, 
+              int               const cmapsize,
+              unsigned int      const x,
+              unsigned int      const y,
+              unsigned int      const imageSize,
+              unsigned long int const compression) {
+/*----------------------------------------------------------------------------
+  Return the size of the BMP file in bytes.
+-----------------------------------------------------------------------------*/
+    unsigned int retval;
 
-	return BMPoffbits(class, bitcount, cmapsize)
-		+ BMPlenbits(class, bitcount, x, y);
+    switch (compression) {
+    case COMP_RGB:
+    case COMP_BITFIELDS:
+        retval =
+            BMPoffbits(class, bitcount, cmapsize) +
+            BMPlenbits(class, bitcount, x, y);
+        break;
+    default:
+        retval = BMPoffbits(class, bitcount, cmapsize) + imageSize;
+    }
+    return retval;
 }
 
-#endif /* _BMP_H_ */
+
+
+static __inline__ unsigned int
+BMPlenfile(enum bmpClass const class,
+           unsigned int  const bitcount, 
+           int           const cmapsize,
+           unsigned int  const x,
+           unsigned int  const y) {
+/*----------------------------------------------------------------------------
+  return the size of the BMP file in bytes; no compression
+-----------------------------------------------------------------------------*/
+    return BMPlenfileGen(class, bitcount, cmapsize, x, y, 0, COMP_RGB);
+}
+
+#endif

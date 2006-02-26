@@ -15,8 +15,6 @@ LIBOBJECTS = Runput.o cmd_name.o \
 
 MERGE_OBJECTS =
 
-HEADERLINKS = pm_config.h pm.h nstring.h mallocvar.h
-
 all: librle.a
 
 librle.a: $(LIBOBJECTS)
@@ -25,8 +23,8 @@ librle.a: $(LIBOBJECTS)
 	$(RANLIB) $@
 
 # Rule for objects.
-$(LIBOBJECTS): %.o: %.c $(HEADERLINKS)
-	$(CC) -c $(CFLAGS) -I. -o $@ $< $(CFLAGS_PERSONAL) $(CADD)
+$(LIBOBJECTS): %.o: %.c importinc
+	$(CC) -c $(CFLAGS) -I importinc -o $@ $< $(CFLAGS_PERSONAL) $(CADD)
 
 BINARIES =
 SCRIPTS =

@@ -104,9 +104,9 @@ parseCommandLine(int argc, char ** argv,
 
 
 static void
-validate_channels(int          const n_channel, 
-                  unsigned int const channels[], 
-                  int          const depth) {
+validateChannels(int          const n_channel, 
+                 unsigned int const channels[], 
+                 int          const depth) {
 
     int i;
 
@@ -115,7 +115,58 @@ validate_channels(int          const n_channel,
             pm_error("You specified channel number %d.  The highest numbered\n"
                      "channel in the input image is %d.",
                      channels[i], depth-1);
+}
 
+
+
+static void
+doOneImage(FILE *       const ifP,
+           FILE *       const ofP,
+           unsigned int const nChannel,
+           unsigned int const channelToExtract[],
+           const char * const tupletype) {
+
+    struct pam inpam;   /* Input PAM image */
+    struct pam outpam;  /* Output PAM image */
+
+    pnm_readpaminit(ifP, &inpam, PAM_STRUCT_SIZE(tuple_type));
+
+    validateChannels(nChannel, channelToExtract, inpam.depth);
+
+    outpam = inpam;     /* Initial value */
+    outpam.file   = ofP;
+    outpam.depth  = nChannel;
+    outpam.format = PAM_FORMAT;
+    strcpy(outpam.tuple_type, tupletype);
+    
+    pnm_writepaminit(&outpam);
+
+    {
+        tuple * inrow;
+        tuple * outrow;
+        
+        inrow  = pnm_allocpamrow(&inpam);      
+        outrow = pnm_allocpamrow(&outpam);
+        { 
+            unsigned int row;
+            
+            for (row = 0; row < inpam.height; ++row) {
+                unsigned int col;
+
+                pnm_readpamrow(&inpam, inrow);
+
+                for (col = 0; col < inpam.width; ++col) {
+                    unsigned int plane;
+                    for (plane = 0; plane < nChannel; ++plane) 
+                        outrow[col][plane] = 
+                            inrow[col][channelToExtract[plane]];
+                }
+                pnm_writepamrow(&outpam, outrow);
+            }
+        }
+        pnm_freepamrow(outrow);
+        pnm_freepamrow(inrow);        
+    }
 }
 
 
@@ -124,9 +175,8 @@ int
 main(int argc, char *argv[]) {
 
     struct cmdlineInfo cmdline;
-    FILE* ifP;
-    struct pam inpam;   /* Input PAM image */
-    struct pam outpam;  /* Output PAM image */
+    FILE * ifP;
+    bool eof;
 
     pnm_init(&argc, argv);
 
@@ -134,43 +184,16 @@ main(int argc, char *argv[]) {
     
     ifP = pm_openr(cmdline.inputFileName);
 
-    pnm_readpaminit(ifP, &inpam, PAM_STRUCT_SIZE(tuple_type));
+    eof = FALSE;
+    while (!eof) {
+        doOneImage(ifP, stdout, cmdline.n_channel, cmdline.channel_to_extract,
+                   cmdline.tupletype);
 
-    validate_channels(cmdline.n_channel, cmdline.channel_to_extract, 
-                      inpam.depth);
-
-    outpam = inpam;     /* Initial value */
-    outpam.file = stdout;
-    outpam.depth = cmdline.n_channel;
-    outpam.format = PAM_FORMAT;
-    strcpy(outpam.tuple_type, cmdline.tupletype);
-    
-    pnm_writepaminit(&outpam);
-
-    {
-        tuple *inrow;
-        tuple *outrow;
-        
-        inrow = pnm_allocpamrow(&inpam);      
-        outrow = pnm_allocpamrow(&outpam);
-        { 
-            int row;
-            
-            for (row = 0; row < inpam.height; row++) {
-                int col;
-                pnm_readpamrow(&inpam, inrow);
-                for (col = 0; col < inpam.width; col ++) {
-                    int sample;
-                    for (sample = 0; sample < cmdline.n_channel; sample++) 
-                        outrow[col][sample] = 
-                            inrow[col][cmdline.channel_to_extract[sample]];
-                }
-                pnm_writepamrow(&outpam, outrow);
-            }
-        }
-        pnm_freepamrow(outrow);
-        pnm_freepamrow(inrow);        
+        pnm_nextimage(ifP, &eof);
     }
+
+    pm_close(ifP);
+
     return 0;
 }
 

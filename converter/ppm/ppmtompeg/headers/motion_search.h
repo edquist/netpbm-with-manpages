@@ -42,9 +42,9 @@ if ( stepSize == 2 ) { \
     rightMX++;      \
     }
     
-#define VALID_MOTION(y,x)   \
-(((y) >= leftMY) && ((y) < rightMY) &&   \
- ((x) >= leftMX) && ((x) < rightMX) )
+#define VALID_MOTION(m)   \
+(((m).y >= leftMY) && ((m).y < rightMY) &&   \
+ ((m).x >= leftMX) && ((m).x < rightMX) )
 
 
 /*===============================*
@@ -61,49 +61,44 @@ const char *
 PSearchName(void);
 
 int
-PLogarithmicSearch(LumBlockConstPtr const currentBlock,
-                   MpegFrame *     const prev,
-                   int             const by,
-                   int             const bx,
-                   int *           const motionYP,
-                   int *           const motionXP, 
-                   int             const searchRange);
+PLogarithmicSearch(const LumBlock * const currentBlockP,
+                   MpegFrame *      const prev,
+                   int              const by,
+                   int              const bx,
+                   vector *         const motionP,
+                   int              const searchRange);
 
 int
-PSubSampleSearch(LumBlockConstPtr const currentBlock,
+PSubSampleSearch(const LumBlock * const currentBlockP,
                  MpegFrame *      const prev,
                  int              const by,
                  int              const bx,
-                 int *            const motionYP,
-                 int *            const motionXP, 
+                 vector *         const motionP,
                  int              const searchRange);
 
 int
-PLocalSearch(LumBlockConstPtr const currentBlock,
+PLocalSearch(const LumBlock * const currentBlockP,
              MpegFrame *      const prev,
              int              const by,
              int              const bx,
-             int *            const motionYP,
-             int *            const motionXP,
+             vector *         const motionP,
              int              const bestSoFar,
              int              const searchRange);
 
 int
-PTwoLevelSearch(LumBlockConstPtr const currentBlock,
+PTwoLevelSearch(const LumBlock * const currentBlockP,
                 MpegFrame *      const prev,
                 int              const by,
                 int              const bx,
-                int *            const motionYP,
-                int *            const motionXP,
+                vector *         const motionP,
                 int              const bestSoFar,
                 int              const searchRange);
 void
-PMotionSearch(LumBlockConstPtr const currentBlock, 
+PMotionSearch(const LumBlock * const currentBlockP,
               MpegFrame *      const prev, 
               int              const by,
               int              const bx, 
-              int *            const motionYP,
-              int *            const motionXP);
+              vector *         const motionP);
 
 /*==================*
  * GLOBAL VARIABLES *

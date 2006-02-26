@@ -995,10 +995,9 @@ GenMBType(bbPtr, pict_code_type, mb_quant, motion_forw, motion_back,
  *
  *===========================================================================*/
 static void
-GenMotionCode(bbPtr, vector)
-    BitBucket *bbPtr;
-    int32 vector;
-{
+GenMotionCode(BitBucket * const bbPtr,
+              int32       const vector) {
+
     uint32 code, num;
 
     if ((vector < -16) || (vector > 16)) {

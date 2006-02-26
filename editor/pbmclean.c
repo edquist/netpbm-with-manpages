@@ -123,14 +123,17 @@ parseCommandLine(int argc, char ** argv,
 
 
 static void 
-nextrow(FILE * const ifd, int const row, int const cols, int const rows,
-        int const format) {
+nextrow(FILE * const ifd,
+        int    const row,
+        int    const cols,
+        int    const rows,
+        int    const format) {
 /*----------------------------------------------------------------------------
    Advance one row in the input.
 
    'row' is the row number that will be the current row.
 -----------------------------------------------------------------------------*/
-    bit *shuffle;
+    bit * shuffle;
 
     /* First, get the "next" row in inrow[2] if this is the very first
        call to nextrow().
@@ -148,7 +151,7 @@ nextrow(FILE * const ifd, int const row, int const cols, int const rows,
     inrow[1] = inrow[2];
     inrow[2] = shuffle ;
     if (row+1 < rows) {
-        /* Read the "next" row in from the file.  Allocate buffer if neeeded */
+        /* Read the "next" row in from the file.  Allocate buffer if needed */
         if (inrow[2] == NULL)
             inrow[2] = pbm_allocrow(cols);
         pbm_readpbmrow(ifd, inrow[2], cols, format);
@@ -202,17 +205,17 @@ main(int argc, char *argv[]) {
     ifp = pm_openr(cmdline.inputFilespec);
 
     inrow[0] = inrow[1] = inrow[2] = NULL;
-    pbm_readpbminit(ifp, &cols, &rows, &format) ;
+    pbm_readpbminit(ifp, &cols, &rows, &format);
 
-    outrow = pbm_allocrow(cols) ;
+    outrow = pbm_allocrow(cols);
 
     pbm_writepbminit(stdout, cols, rows, 0) ;
 
     nFlipped = 0;  /* No pixels flipped yet */
     for (row = 0; row < rows; ++row) {
-        int col;
+        unsigned int col;
         nextrow(ifp, row, cols, rows, format);
-        for (col = 0; col < cols; col++) {
+        for (col = 0; col < cols; ++col) {
             bit const thispoint = inrow[THISROW][col];
             if ((cmdline.flipWhite && thispoint == PBM_WHITE) ||
                 (cmdline.flipBlack && thispoint == PBM_BLACK)) {
@@ -232,5 +235,5 @@ main(int argc, char *argv[]) {
     if (cmdline.verbose)
         pm_message("%d pixels flipped", nFlipped);
 
-    exit(0);
+    return 0;
 }

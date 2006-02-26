@@ -1,22 +1,22 @@
 /*===========================================================================*
- * pframe.c								     
- *									     
- *	Procedures concerned with generation of P-frames		     
- *									     
- * EXPORTED PROCEDURES:							     
- *	GenPFrame							     
- *	ResetPFrameStats						     
- *	ShowPFrameSummary						     
- *	EstimateSecondsPerPFrame					     
- *	ComputeHalfPixelData						     
- *	SetPQScale							     
- *	GetPQScale							     
+ * pframe.c                                  
+ *                                       
+ *  Procedures concerned with generation of P-frames             
+ *                                       
+ * EXPORTED PROCEDURES:                              
+ *  GenPFrame                                
+ *  ResetPFrameStats                             
+ *  ShowPFrameSummary                            
+ *  EstimateSecondsPerPFrame                         
+ *  ComputeHalfPixelData                             
+ *  SetPQScale                               
+ *  GetPQScale                               
  *                                                                           
  * NOTE:  when motion vectors are passed as arguments, they are passed as    
  *        twice their value.  In other words, a motion vector of (3,4) will  
  *        be passed as (6,8).  This allows half-pixel motion vectors to be   
  *        passed as integers.  This is true throughout the program.          
- *									     
+ *                                       
  *===========================================================================*/
 
 /*==============*
@@ -26,12 +26,14 @@
 #include <assert.h>
 #include <sys/param.h>
 #include "pm.h"
+#include "pm_c_util.h"
 #include "all.h"
 #include "mtypes.h"
 #include "bitio.h"
 #include "frames.h"
 #include "motion_search.h"
 #include "prototypes.h"
+#include "block.h"
 #include "param.h"
 #include "mheaders.h"
 #include "fsize.h"
@@ -46,7 +48,7 @@
  * STATIC VARIABLES *
  *==================*/
 
-static int32	zeroDiff;
+static int32    zeroDiff;
 static int      numPIBlocks = 0;
 static int      numPPBlocks = 0;
 static int      numPSkipped = 0;
@@ -56,8 +58,8 @@ static int      numFrames = 0;
 static int      numFrameBits = 0;
 static int32    totalTime = 0;
 static int      qscaleP;
-static float	totalSNR = 0.0;
-static float	totalPSNR = 0.0;
+static float    totalSNR = 0.0;
+static float    totalPSNR = 0.0;
 extern Block    **dct, **dctr, **dctb;
 extern dct_data_type   **dct_data;
 
@@ -65,180 +67,159 @@ extern dct_data_type   **dct_data;
  * INTERNAL PROCEDURES *
  *=====================*/
 
+static vector
+halfVector(vector const vector) {
+    struct vector half;
+
+    half.y = vector.y/2;
+    half.x = vector.x/2;
+
+    return half;
+}
+
 /*===========================================================================*
  *
- *			      USER-MODIFIABLE
+ *  decide if (0,0) motion is better than the given motion vector
  *
- * ZeroMotionBetter
- *
- *	decide if (0,0) motion is better than the given motion vector
- *
- * RETURNS:	TRUE if (0,0) is better, FALSE if (my,mx) is better
+ * RETURNS: TRUE if (0,0) is better, FALSE if (my,mx) is better
  *
  * SIDE EFFECTS:    none
  *
- * PRECONDITIONS:	The relevant block in 'current' is valid (it has not
- *			been dct'd).  'zeroDiff' has already been computed
- *			as the LumMotionError() with (0,0) motion
+ * PRECONDITIONS:   The relevant block in 'current' is valid (it has not
+ *          been dct'd).  'zeroDiff' has already been computed
+ *          as the LumMotionError() with (0,0) motion
  *
- * NOTES:	This procedure follows the algorithm described on
- *		page D-48 of the MPEG-1 specification
+ * NOTES:   This procedure follows the algorithm described on
+ *      page D-48 of the MPEG-1 specification
  *
  *===========================================================================*/
 static boolean
-ZeroMotionBetter(LumBlockConstPtr const currentBlock,
+ZeroMotionBetter(const LumBlock * const currentBlockP,
                  MpegFrame *      const prev,
                  int              const by,
                  int              const bx,
-                 int              const my,
-                 int              const mx) {
+                 vector           const m) {
 
-    int	bestDiff;
+    int bestDiff;
     int CompareMode;
 
     /* Junk needed to adapt for TUNEing */ 
     CompareMode = SearchCompareMode;
     SearchCompareMode = DEFAULT_SEARCH;
-    bestDiff = LumMotionError(currentBlock, prev, by, bx, my, mx, 0x7fffffff);
+    bestDiff = LumMotionError(currentBlockP, prev, by, bx, m, 0x7fffffff);
     SearchCompareMode = CompareMode;
 
     if ( zeroDiff < 256*3 ) {
-	if ( 2*bestDiff >= zeroDiff ) {
-	    return TRUE;
-	}
-    } else {
-	if ( 11*bestDiff >= 10*zeroDiff ) {
-	    return TRUE;
-	}
+    if ( 2*bestDiff >= zeroDiff ) {
+        return TRUE;
     }
-
+    } else {
+    if ( 11*bestDiff >= 10*zeroDiff ) {
+        return TRUE;
+    }
+    }
     return FALSE;
 }
 
 
 /*===========================================================================*
  *
- *			      USER-MODIFIABLE
+ *                USER-MODIFIABLE
  *
  * DoIntraCode
  *
- *	decide if intra coding is necessary
+ *  decide if intra coding is necessary
  *
- * RETURNS:	TRUE if intra-block coding is better; FALSE if not
+ * RETURNS: TRUE if intra-block coding is better; FALSE if not
  *
  * SIDE EFFECTS:    none
  *
- * PRECONDITIONS:	The relevant block in 'current' is valid (it has not
- *			been dct'd).
+ * PRECONDITIONS:   The relevant block in 'current' is valid (it has not
+ *          been dct'd).
  *
- * NOTES:	This procedure follows the algorithm described on
- *		page D-49 of the MPEG-1 specification
+ * NOTES:   This procedure follows the algorithm described on
+ *      page D-49 of the MPEG-1 specification
  *
  *===========================================================================*/
 static boolean
-DoIntraCode(LumBlockConstPtr const currentBlock,
+DoIntraCode(const LumBlock * const currentBlockP,
             MpegFrame *      const prev,
             int              const by,
             int              const bx,
-            int              const motionY,
-            int              const motionX) {
+            vector           const motion) {
 
-    int	    x, y;
-    int32 sum = 0, vard = 0, varc = 0, dif;
+    unsigned int y;
+    int32 sum = 0, vard = 0, varc = 0;
     int32 currPixel, prevPixel;
-    LumBlock	motionBlock;
+    LumBlock motionBlock;
 
-    ComputeMotionLumBlock(prev, by, bx, motionY, motionX, motionBlock);
+    ComputeMotionLumBlock(prev, by, bx, motion, &motionBlock);
 
-    for ( y = 0; y < 16; y++ ) {
-	for ( x = 0; x < 16; x++ ) {
-	    currPixel = currentBlock[y][x];
-	    prevPixel = motionBlock[y][x];
-
-	    sum += currPixel;
-	    varc += currPixel*currPixel;
-
-	    dif = currPixel - prevPixel;
-	    vard += dif*dif;
-	}
+    for (y = 0; y < 16; ++y) {
+        unsigned int x;
+        for (x = 0; x < 16; ++x) {
+            currPixel = currentBlockP->l[y][x];
+            prevPixel = motionBlock.l[y][x];
+            
+            sum += currPixel;
+            varc += currPixel*currPixel;
+            
+            vard += SQR(currPixel - prevPixel);
+        }
     }
+    
+    vard /= 256;     /* divide by 256; assumes mean is close to zero */
+    varc = (varc/256) - (sum/256) * (sum/256);
 
-    vard >>= 8;		/* divide by 256; assumes mean is close to zero */
-    varc = (varc>>8) - (sum>>8)*(sum>>8);
-
-    if ( vard <= 64 ) {
-	return FALSE;
-    } else if ( vard < varc ) {
-	return FALSE;
-    } else {
-	return TRUE;
-    }
+    if (vard <= 64)
+        return FALSE;
+    else if (vard < varc)
+        return FALSE;
+    else
+        return TRUE;
 }
+
 
 
 /*===========================================================================*
  *
- *			      USER-MODIFIABLE
+ *                USER-MODIFIABLE
  *
  * ZeroMotionSufficient
  *
- *	decide if zero motion is sufficient without DCT correction
+ *  decide if zero motion is sufficient without DCT correction
  *
- * RETURNS:	TRUE no DCT required; FALSE otherwise
+ * RETURNS: TRUE no DCT required; FALSE otherwise
  *
  * SIDE EFFECTS:    none
  *
- * PRECONDITIONS:	The relevant block in 'current' is raw YCC data
+ * PRECONDITIONS:   The relevant block in 'current' is raw YCC data
  *
  *===========================================================================*/
 static boolean
-ZeroMotionSufficient(LumBlockConstPtr const currentBlock,
+ZeroMotionSufficient(const LumBlock * const currentBlockP,
                      MpegFrame *      const prev,
                      int              const by,
                      int              const bx) {
 
-    LumBlock	motionBlock;
-    register int    fy, fx;
-    register int    x, y;
+    LumBlock motionBlock;
+    int fy, fx;
+    unsigned int y;
 
-    fy = by*DCTSIZE;
-    fx = bx*DCTSIZE;
-    for ( y = 0; y < 16; y++ ) {
-        for ( x = 0; x < 16; x++ ) {
-            motionBlock[y][x] = prev->ref_y[fy+y][fx+x];
+    fy = by * DCTSIZE;
+    fx = bx * DCTSIZE;
+    for (y = 0; y < 16; ++y) {
+        unsigned int x;
+        for (x = 0; x < 16; ++x) {
+            motionBlock.l[y][x] = prev->ref_y[fy+y][fx+x];
         }
     }
 
-    zeroDiff = LumBlockMAD(currentBlock, (LumBlockConstPtr)motionBlock,
-                           0x7fffffff);
+    zeroDiff = LumBlockMAD(currentBlockP, &motionBlock, 0x7fffffff);
 
     return (zeroDiff <= 256);
 }
-			     
-
-#ifdef UNUSED_PROCEDURES
-static void
-ComputeAndPrintPframeMAD(currentBlock, prev, by, bx, my, mbx, numBlock)
-    LumBlock currentBlock;
-    MpegFrame *prev;
-    int by;
-    int bx;
-    int my;
-    int mx;
-    int numBlock;
-{
-    LumBlock	lumMotionBlock;
-    int32   mad;
-
-    ComputeMotionLumBlock(prev, by, bx, my, mx, lumMotionBlock);
-
-    mad = LumBlockMAD(currentBlock, lumMotionBlock, 0x7fffffff);
-
-    if (! realQuiet) {
-	fprintf(stdout, "%d %d\n", numBlock, mad);
-    }
-}
-#endif
+                 
 
 
 static void 
@@ -253,7 +234,7 @@ computeCurrentBlock(MpegFrame * const current,
     for ( iy = 0; iy < 16; iy++ ) {
         int ix;
         for ( ix = 0; ix < 16; ix++ ) {
-            (*currentBlockP)[iy][ix] = 
+            currentBlockP->l[iy][ix] = 
                 (int16)current->orig_y[fy+iy][fx+ix];
         }
     }
@@ -269,12 +250,11 @@ computeMotionVectors(bool             const specificsOn,
                      int              const mbAddress,
                      BlockMV **       const infoP,
                      int              const QScale, 
-                     LumBlockConstPtr const currentBlock,
+                     const LumBlock * const currentBlockP,
                      int              const y, 
                      int              const x,
                      bool *           const useMotionP, 
-                     int *            const motionYP, 
-                     int *            const motionXP) {
+                     vector *         const motionP) {
 
     bool useCached;
     BlockMV * info;
@@ -291,36 +271,32 @@ computeMotionVectors(bool             const specificsOn,
 
     if (useCached) {
         if (info->typ == TYP_SKIP) {
-            *motionXP = *motionYP = 0;
+            motionP->x = motionP->y = 0;
             *useMotionP = TRUE;
-        } else {		/* assume P, since we're a P frame.... */
-            *motionXP = info->fx;
-            *motionYP = info->fy;
+        } else {        /* assume P, since we're a P frame.... */
+            motionP->x = info->fx;
+            motionP->y = info->fy;
             *useMotionP = TRUE;
         }
     } else {
         /* see if we should use motion vectors, and if so, what those
          * vectors should be
          */
-        if (ZeroMotionSufficient(currentBlock, prev, y, x)) {
-            *motionXP = 0;
-            *motionYP = 0;
+        if (ZeroMotionSufficient(currentBlockP, prev, y, x)) {
+            motionP->x = 0;
+            motionP->y = 0;
             *useMotionP = TRUE;
         } else {
-            int motionY, motionX;
-            motionY = 0; motionX = 0;  /* initial values */
-            PMotionSearch(currentBlock, prev, y, x, &motionY, &motionX);
-            if (ZeroMotionBetter(currentBlock, prev, y, x, 
-                                 motionY, motionX)) {
-                *motionYP = 0;
-                *motionXP = 0;
-            } else {
-                *motionYP = motionY;
-                *motionXP = motionX;
-            }
+            vector motion;
+            motion.y = motion.x = 0;  /* initial values */
+            PMotionSearch(currentBlockP, prev, y, x, &motion);
+            if (ZeroMotionBetter(currentBlockP, prev, y, x, motion)) {
+                motionP->y = 0;
+                motionP->x = 0;
+            } else
+                *motionP = motion;
             if (IntraPBAllowed) 
-                *useMotionP = (! DoIntraCode(currentBlock, prev, y, x,
-                                             motionY, motionX));
+                *useMotionP = !DoIntraCode(currentBlockP, prev, y, x, motion);
             else
                 *useMotionP = TRUE;
         }
@@ -338,29 +314,36 @@ calculateForwardDcts(MpegFrame * const current,
     /* calculate forward dct's */
     if (collect_quant && (collect_quant_detailed & 1)) 
         fprintf(collect_quant_fp, "l\n");
+
     mp_fwd_dct_block2(current->y_blocks[y][x], dct[y][x]);
     mp_fwd_dct_block2(current->y_blocks[y][x+1], dct[y][x+1]);
     mp_fwd_dct_block2(current->y_blocks[y+1][x], dct[y+1][x]);
     mp_fwd_dct_block2(current->y_blocks[y+1][x+1], dct[y+1][x+1]);
+
     if (collect_quant && (collect_quant_detailed & 1)) 
         fprintf(collect_quant_fp, "c\n");
-    mp_fwd_dct_block2(current->cb_blocks[y>>1][x>>1], 
-                      dctb[y>>1][x>>1]);
-    mp_fwd_dct_block2(current->cr_blocks[y>>1][x>>1], 
-                      dctr[y>>1][x>>1]);
 
+    mp_fwd_dct_block2(current->cb_blocks[y/2][x/2], dctb[y/2][x/2]);
+
+    mp_fwd_dct_block2(current->cr_blocks[y/2][x/2], dctr[y/2][x/2]);
 }
 
 
 
 static void
-computeMotionAndDct(int const lastBlockY, int const lastBlockX,
-                    bool const specificsOn, bool const IntraPBAllowed,
-                    MpegFrame * const current, MpegFrame * const prev,
-                    BlockMV ** const infoP, int const QScale,
-                    int const searchRangeP, Block ** const dct,
-                    int * const numPBlocksP, int * const numIBlocksP,
-                    int ** const pmvHistogram) {
+computeMotionAndDct(int         const lastBlockY,
+                    int         const lastBlockX,
+                    bool        const specificsOn,
+                    bool        const IntraPBAllowed,
+                    MpegFrame * const current,
+                    MpegFrame * const prev,
+                    BlockMV **  const infoP,
+                    int         const QScale,
+                    int         const searchRangeP,
+                    Block **    const dct,
+                    int *       const numPBlocksP,
+                    int *       const numIBlocksP,
+                    int **      const pmvHistogram) {
 /*----------------------------------------------------------------------------
    Loop through the frame finding motion/not and DCTing
 -----------------------------------------------------------------------------*/
@@ -373,17 +356,15 @@ computeMotionAndDct(int const lastBlockY, int const lastBlockX,
         int x;
         for (x = 0; x < lastBlockX; x += 2) {
             LumBlock currentBlock;
-            int motionY, motionX;
+            vector motion;
             bool useMotion;
-            LumBlockConstPtr const currentBlockP =
-                (LumBlockConstPtr) currentBlock;
 
             computeCurrentBlock(current, y, x, &currentBlock);
 
             computeMotionVectors(specificsOn,  IntraPBAllowed,
                                  current, prev, mbAddress, infoP,
-                                 QScale, currentBlockP, y, x,
-                                 &useMotion, &motionY, &motionX);
+                                 QScale, &currentBlock, y, x,
+                                 &useMotion, &motion);
 
             dct_data[y][x].useMotion = useMotion;
 
@@ -393,29 +374,28 @@ computeMotionAndDct(int const lastBlockY, int const lastBlockX,
                 (*numPBlocksP)++;
 
                 pattern = 63;
-                ComputeDiffDCTs(current, prev, y, x, motionY, motionX,
-                                &pattern);
+                ComputeDiffDCTs(current, prev, y, x, motion, &pattern);
 
-                assert(motionX+searchRangeP+1 >= 0);
-                assert(motionY+searchRangeP+1 >= 0);
+                assert(motion.x + searchRangeP + 1 >= 0);
+                assert(motion.y + searchRangeP + 1 >= 0);
 
-                if ( computeMVHist ) {
-                    assert(motionX+searchRangeP+1 <= 2*searchRangeP+2);
-                    assert(motionY+searchRangeP+1 <= 2*searchRangeP+2);
-                    pmvHistogram[motionX+searchRangeP+1]
-                        [motionY+searchRangeP+1]++;
+                if (computeMVHist) {
+                    assert(motion.x + searchRangeP + 1 <= 2*searchRangeP + 2);
+                    assert(motion.y + searchRangeP + 1 <= 2*searchRangeP + 2);
+                    ++pmvHistogram[motion.x + searchRangeP + 1]
+                        [motion.y + searchRangeP + 1];
                 }
                 /* Save specs for next loops */
-                dct_data[y][x].pattern = pattern;
-                dct_data[y][x].fmotionX = motionX;
-                dct_data[y][x].fmotionY = motionY;
+                dct_data[y][x].pattern  = pattern;
+                dct_data[y][x].fmotionX = motion.x;
+                dct_data[y][x].fmotionY = motion.y;
             } else {
                 /* output I-block inside a P-frame */
-                (*numIBlocksP)++;
+                ++*numIBlocksP;
 
                 calculateForwardDcts(current, y, x, dct);
             }
-            mbAddress++;
+            ++mbAddress;
         }
     }
 }
@@ -430,10 +410,10 @@ computeMotionAndDct(int const lastBlockY, int const lastBlockX,
  *
  * GenPFrame
  *
- *	generate a P-frame from previous frame, adding the result to the
- *	given bit bucket
+ *  generate a P-frame from previous frame, adding the result to the
+ *  given bit bucket
  *
- * RETURNS:	frame appended to bb
+ * RETURNS: frame appended to bb
  *
  *===========================================================================*/
 void
@@ -443,28 +423,27 @@ GenPFrame(BitBucket * const bb,
 
     extern int **pmvHistogram;
     FlatBlock fba[6], fb[6];
-    Block	dec[6];
+    Block   dec[6];
     int32 y_dc_pred, cr_dc_pred, cb_dc_pred;
     int x, y;
-    int	motionX, motionY;
-    int	oldMotionX = 0, oldMotionY = 0;
-    int	offsetX, offsetY;
-    int	tempX, tempY;
-    int	motionXrem, motionXquot;
-    int	motionYrem, motionYquot;
-    int	pattern;
-    int	mbAddrInc = 1;
+    vector motion;
+    vector oldMotion;
+    int offsetX, offsetY;
+    vector motionRem;
+    vector motionQuot;
+    int pattern;
+    int mbAddrInc = 1;
     int numIBlocks = 0;
-    int	numPBlocks = 0;
-    int	numSkipped = 0;
-    int	numIBits = 0;
+    int numPBlocks = 0;
+    int numSkipped = 0;
+    int numIBits = 0;
     int numPBits = 0;
     int totalBits;
-    int	totalFrameBits;
+    int totalFrameBits;
     int32    startTime, endTime;
-    int	lastBlockX, lastBlockY;
-    int	lastX, lastY;
-    int	mbAddress;
+    int lastBlockX, lastBlockY;
+    int lastX, lastY;
+    int mbAddress;
     int slicePos;
     register int index;
     float   snr[3], psnr[3];
@@ -475,6 +454,8 @@ GenPFrame(BitBucket * const bb,
     boolean overflowChange = FALSE;
     int     overflowValue  = 0;
 
+
+    oldMotion.x = oldMotion.y = 0;
 
     if (collect_quant) {fprintf(collect_quant_fp, "# P\n");}
     if (dct==NULL) AllocDctBlocks();
@@ -557,12 +538,12 @@ GenPFrame(BitBucket * const bb,
                 Mhead_GenSliceHeader(bb, 1+(y>>1), QScale, NULL, 0);
 
                 /* reset everything */
-                oldMotionX = 0;		oldMotionY = 0;
+                oldMotion.x = oldMotion.y = 0;
                 y_dc_pred = cr_dc_pred = cb_dc_pred = 128;
 
                 mbAddrInc = 1+(x>>1);
             }
-	    
+        
             /*  Determine if new Qscale needed for Rate Control purposes  */
             if (bitstreamMode == FIXED_RATE) {
                 rc_blockStart =  bb->cumulativeBits;
@@ -575,7 +556,7 @@ GenPFrame(BitBucket * const bb,
                     QScale = newQScale;
                 }
             }
-	    
+        
             /* Check for Qscale change */
             if (specificsOn) {
                 newQScale = 
@@ -593,7 +574,7 @@ GenPFrame(BitBucket * const bb,
                 totalBits = bb->cumulativeBits;
 
                 /* reset because intra-coded */
-                oldMotionX = 0;		oldMotionY = 0;
+                oldMotion.x = oldMotion.y = 0;
 
                 if ( decodeRefFrames ) {
                     /* need to decode block we just encoded */
@@ -624,45 +605,44 @@ GenPFrame(BitBucket * const bb,
                 y_dc_pred = cr_dc_pred = cb_dc_pred = 128;
 
                 pattern = dct_data[y][x].pattern;
-                motionX = dct_data[y][x].fmotionX;
-                motionY = dct_data[y][x].fmotionY;
+                motion.x = dct_data[y][x].fmotionX;
+                motion.y = dct_data[y][x].fmotionY;
 
 #ifdef BLEAH
-                ComputeAndPrintPframeMAD(currentBlock, prev, y, x, motionY, 
-                                         motionX, mbAddress);
+                ComputeAndPrintPframeMAD(currentBlock, prev, y, x, motion, 
+                                         mbAddress);
 #endif
 
                 if ( pixelFullSearch ) { /* should be even */
-                    motionY /= 2;
-                    motionX /= 2;
+                    motion.y /= 2;
+                    motion.x /= 2;
                 }
 
                 /* transform the motion vector into the appropriate values */
-                offsetX = motionX - oldMotionX;
-                offsetY = motionY - oldMotionY;
-                /*	if ((offsetX+(8*x)) >= (Fsize_x-8)) log(10.0); */
-                ENCODE_MOTION_VECTOR(offsetX, offsetY, motionXquot,
-                                     motionYquot, motionXrem, motionYrem,
-                                     FORW_F);
+                offsetX = motion.x - oldMotion.x;
+                offsetY = motion.y - oldMotion.y;
+                /*  if ((offsetX+(8*x)) >= (Fsize_x-8)) log(10.0); */
+                encodeMotionVector(offsetX, offsetY, &motionQuot, &motionRem,
+                                   FORW_F, fCode);
 
 #ifdef BLEAH
-                if ( (motionX != 0) || (motionY != 0) ) {
+                if ( (motion.x != 0) || (motion.y != 0) ) {
                     fprintf(stdout, "FRAME (y, x)  %d, %d (block %d)\n", 
                             y, x, mbAddress);
-                    fprintf(stdout, "motionX = %d, motionY = %d\n", 
-                            motionX, motionY);
+                    fprintf(stdout, "motion.x = %d, motion.y = %d\n", 
+                            motion.x, motion.y);
                     fprintf(stdout, 
                             "    mxq, mxr = %d, %d    myq, myr = %d, %d\n",
-                            motionXquot, motionXrem, motionYquot, motionYrem);
+                            motionQuot.x, motionRem.x,
+                            motionQuot.y, motionRem.y);
                 }
 #endif
 
-                oldMotionX = motionX;
-                oldMotionY = motionY;
+                oldMotion = motion;
 
                 if ( pixelFullSearch ) { /* reset for use with PMotionSearch */
-                    motionY *= 2;
-                    motionX *= 2;
+                    motion.y *= 2;
+                    motion.x *= 2;
                 }
             calc_blocks:
                 /* create flat blocks and update pattern if necessary */
@@ -672,8 +652,8 @@ GenPFrame(BitBucket * const bb,
                 DoQuant(0x10, dct[y][x+1], fba[1]);
                 DoQuant(0x08, dct[y+1][x], fba[2]);
                 DoQuant(0x04, dct[y+1][x+1], fba[3]);
-                DoQuant(0x02, dctb[y>>1][x>>1], fba[4]);
-                DoQuant(0x01, dctr[y>>1][x>>1], fba[5]);
+                DoQuant(0x02, dctb[y/2][x/2], fba[4]);
+                DoQuant(0x01, dctr[y/2][x/2], fba[5]);
 
                 if ( decodeRefFrames) {
                     for ( index = 0; index < 6; index++ ) {
@@ -687,29 +667,25 @@ GenPFrame(BitBucket * const bb,
                     }
 
                     /* now add the motion block */
-                    AddMotionBlock(dec[0], prev->decoded_y, y, x, 
-                                   motionY, motionX);
-                    AddMotionBlock(dec[1], prev->decoded_y, y, x+1, 
-                                   motionY, motionX);
-                    AddMotionBlock(dec[2], prev->decoded_y, y+1, x, 
-                                   motionY, motionX);
-                    AddMotionBlock(dec[3], prev->decoded_y, y+1, x+1, 
-                                   motionY, motionX);
-                    AddMotionBlock(dec[4], prev->decoded_cb, y>>1, x>>1, 
-                                   motionY/2, motionX/2);
-                    AddMotionBlock(dec[5], prev->decoded_cr, y>>1, x>>1, 
-                                   motionY/2, motionX/2);
+                    AddMotionBlock(dec[0], prev->decoded_y, y, x, motion);
+                    AddMotionBlock(dec[1], prev->decoded_y, y, x+1, motion);
+                    AddMotionBlock(dec[2], prev->decoded_y, y+1, x, motion);
+                    AddMotionBlock(dec[3], prev->decoded_y, y+1, x+1, motion);
+                    AddMotionBlock(dec[4], prev->decoded_cb, y/2, x/2,
+                                   halfVector(motion));
+                    AddMotionBlock(dec[5], prev->decoded_cr, y/2, x/2, 
+                                   halfVector(motion));
 
                     /* now, unblockify */
                     BlockToData(current->decoded_y, dec[0], y, x);
                     BlockToData(current->decoded_y, dec[1], y, x+1);
                     BlockToData(current->decoded_y, dec[2], y+1, x);
                     BlockToData(current->decoded_y, dec[3], y+1, x+1);
-                    BlockToData(current->decoded_cb, dec[4], y>>1, x>>1);
-                    BlockToData(current->decoded_cr, dec[5], y>>1, x>>1);
+                    BlockToData(current->decoded_cb, dec[4], y/2, x/2);
+                    BlockToData(current->decoded_cr, dec[5], y/2, x/2);
                 } 
 
-                if ( (motionX == 0) && (motionY == 0) ) {
+                if ((motion.x == 0) && (motion.y == 0)) {
                     if ( pattern == 0 ) {
                         /* can only skip if:
                          *     1)  not the last block in frame
@@ -720,22 +696,22 @@ GenPFrame(BitBucket * const bb,
                         if ( ((y < lastY) || (x < lastX)) &&
                              (slicePos+1 != blocksPerSlice) &&
                              (slicePos != 0) ) {
-                            mbAddrInc++;	/* skipped macroblock */
+                            mbAddrInc++;    /* skipped macroblock */
                             numSkipped++;
                             numPBlocks--;
-                        } else {		/* first/last macroblock */
+                        } else {        /* first/last macroblock */
                             Mhead_GenMBHeader(bb, 2 /* pict_code_type */, 
                                               mbAddrInc /* addr_incr */,
                                               QScale /* q_scale */,
                                               fCode /* forw_f_code */, 
                                               1 /* back_f_code */,
-                                              motionXrem /* horiz_forw_r */, 
-                                              motionYrem /* vert_forw_r */,
+                                              motionRem.x /* horiz_forw_r */, 
+                                              motionRem.y /* vert_forw_r */,
                                               0 /* horiz_back_r */, 
                                               0 /* vert_back_r */,
                                               1 /* motion_forw */, 
-                                              motionXquot /* m_horiz_forw */,
-                                              motionYquot /* m_vert_forw */, 
+                                              motionQuot.x /* m_horiz_forw */,
+                                              motionQuot.y /* m_vert_forw */, 
                                               0 /* motion_back */,
                                               0 /* m_horiz_back */, 
                                               0 /* m_vert_back */,
@@ -766,21 +742,21 @@ GenPFrame(BitBucket * const bb,
                     }
                 } else {
                     /*      DBG_PRINT(("MB Header(%d,%d)\n", x, y));  */
-		  
+          
                     Mhead_GenMBHeader(bb, 2 /* pict_code_type */, 
                                       mbAddrInc /* addr_incr */,
                                       QScale /* q_scale */,
                                       fCode /* forw_f_code */, 
                                       1 /* back_f_code */,
-                                      motionXrem /* horiz_forw_r */, 
-                                      motionYrem /* vert_forw_r */,
-                                      0	/* horiz_back_r */, 
+                                      motionRem.x /* horiz_forw_r */, 
+                                      motionRem.y /* vert_forw_r */,
+                                      0 /* horiz_back_r */, 
                                       0 /* vert_back_r */,
-                                      1	/* motion_forw */, 
-                                      motionXquot /* m_horiz_forw */,
-                                      motionYquot /* m_vert_forw */, 
+                                      1 /* motion_forw */, 
+                                      motionQuot.x /* m_horiz_forw */,
+                                      motionQuot.y /* m_vert_forw */, 
                                       0 /* motion_back */,
-                                      0	/* m_horiz_back */, 
+                                      0 /* m_horiz_back */, 
                                       0 /* m_vert_back */,
                                       pattern /* mb_pattern */, 
                                       0 /* mb_intra */);
@@ -788,12 +764,13 @@ GenPFrame(BitBucket * const bb,
                 }
 
                 /* now output the difference */
-                for ( tempX = 0; tempX < 6; tempX++ ) {
-                    if ( GET_ITH_BIT(pattern, 5-tempX) ) {
-                        Mpost_RLEHuffPBlock(fba[tempX], bb);
+                {
+                    unsigned int x;
+                    for (x = 0; x < 6; ++x) {
+                        if (GET_ITH_BIT(pattern, 5-x))
+                            Mpost_RLEHuffPBlock(fba[x], bb);
                     }
                 }
-
                 numPBits += (bb->cumulativeBits-totalBits);
                 totalBits = bb->cumulativeBits;
             }
@@ -880,9 +857,9 @@ GenPFrame(BitBucket * const bb,
  *
  * ResetPFrameStats
  *
- *	reset the P-frame statistics
+ *  reset the P-frame statistics
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    none
  *
@@ -905,9 +882,9 @@ void
  *
  * SetPQScale
  *
- *	set the P-frame Q-scale
+ *  set the P-frame Q-scale
  *
- * RETURNS:	nothing
+ * RETURNS: nothing
  *
  * SIDE EFFECTS:    qscaleP
  *
@@ -924,9 +901,9 @@ int qP;
  *
  * GetPQScale
  *
- *	return the P-frame Q-scale
+ *  return the P-frame Q-scale
  *
- * RETURNS:	the P-frame Q-scale
+ * RETURNS: the P-frame Q-scale
  *
  * SIDE EFFECTS:    none
  *
@@ -999,9 +976,9 @@ ShowPFrameSummary(unsigned int const inputFrameBits,
  *
  * EstimateSecondsPerPFrame
  *
- *	compute an estimate of the number of seconds required per P-frame
+ *  compute an estimate of the number of seconds required per P-frame
  *
- * RETURNS:	the estimate, in seconds
+ * RETURNS: the estimate, in seconds
  *
  * SIDE EFFECTS:    none
  *
@@ -1021,10 +998,10 @@ float
  *
  * ComputeHalfPixelData
  *
- *	compute all half-pixel data required for half-pixel motion vector
- *	search (luminance only)
+ *  compute all half-pixel data required for half-pixel motion vector
+ *  search (luminance only)
  *
- * RETURNS:	frame->halfX, ->halfY, and ->halfBoth modified
+ * RETURNS: frame->halfX, ->halfY, and ->halfBoth modified
  *
  * SIDE EFFECTS:    none
  *
@@ -1039,7 +1016,7 @@ MpegFrame *frame;
    * (see MPEG-1, page D-31)
    */
 
-  if ( frame->halfX == NULL ) {	/* need to allocate memory */
+  if ( frame->halfX == NULL ) { /* need to allocate memory */
     Frame_AllocHalf(frame);
   }
 
@@ -1047,7 +1024,7 @@ MpegFrame *frame;
   for ( y = 0; y < Fsize_y; y++ ) {
     for ( x = 0; x < Fsize_x-1; x++ ) {
       frame->halfX[y][x] = (frame->ref_y[y][x]+
-			    frame->ref_y[y][x+1]+1)>>1;
+                frame->ref_y[y][x+1]+1)>>1;
     }
   }
 
@@ -1055,7 +1032,7 @@ MpegFrame *frame;
   for ( y = 0; y < Fsize_y-1; y++ ) {
     for ( x = 0; x < Fsize_x; x++ ) {
       frame->halfY[y][x] = (frame->ref_y[y][x]+
-			    frame->ref_y[y+1][x]+1)>>1;
+                frame->ref_y[y+1][x]+1)>>1;
     }
   }
 
@@ -1063,9 +1040,9 @@ MpegFrame *frame;
   for ( y = 0; y < Fsize_y-1; y++ ) {
     for ( x = 0; x < Fsize_x-1; x++ ) {
       frame->halfBoth[y][x] = (frame->ref_y[y][x]+
-			       frame->ref_y[y][x+1]+
-			       frame->ref_y[y+1][x]+
-			       frame->ref_y[y+1][x+1]+2)>>2;
+                   frame->ref_y[y][x+1]+
+                   frame->ref_y[y+1][x]+
+                   frame->ref_y[y+1][x+1]+2)>>2;
     }
   }
 
@@ -1093,85 +1070,3 @@ MpegFrame *frame;
  * ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATION TO
  * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
  */
-
-/*  
- *  $Header: /n/picasso/project/mpeg/mpeg_dist/mpeg_encode/RCS/pframe.c,v 1.22 1995/08/07 21:51:23 smoot Exp $
- *  $Log: pframe.c,v $
- *  Revision 1.22  1995/08/07 21:51:23  smoot
- *  fixed  LumMotionError call, simpler now with option type
- *
- *  Revision 1.21  1995/06/21 22:23:16  smoot
- *  fixed specifics file bug
- *  generalized timeing stuff
- *  binary writes
- *  TUNEing stuff
- *
- * Revision 1.20  1995/04/14  23:07:41  smoot
- * reorganized to ease rate control experimentation
- *
- * Revision 1.19  1995/02/24  23:49:27  smoot
- * added specifications file format 2
- *
- * Revision 1.18  1995/02/01  21:48:17  smoot
- * cleanup
- *
- * Revision 1.17  1995/01/23  06:30:01  darryl
- * fixed bug in "MMB Type "pattern" and Rate control
- *
- * Revision 1.15  1995/01/19  23:49:28  smoot
- * moved rev_dct, make pattern changable by ComputeDiffDCTs
- *
- * Revision 1.14  1995/01/19  23:09:07  eyhung
- * Changed copyrights
- *
- * Revision 1.13  1995/01/19  23:00:26  smoot
- * Fixed 1st/last MB in slice color bug in P-frames
- *
- * Revision 1.12  1995/01/17  22:10:27  smoot
- * Fixed B/P Qscale bug
- *
- * Revision 1.11  1995/01/16  08:14:41  eyhung
- * added realQuiet
- *
- * Revision 1.10  1994/12/07  00:40:36  smoot
- * Added seperate P and B search ranges
- *
- * Revision 1.9  1994/11/14  22:38:18  smoot
- * merged specifics and rate control
- *
- * Revision 1.8  1994/11/01  05:01:09  darryl
- *  with rate control changes added
- *
- * Revision 2.1  1994/10/31  00:05:39  darryl
- * version before, hopefully, final changes
- *
- * Revision 2.0  1994/10/24  02:38:26  darryl
- * will be adding the experiment code
- *
- * Revision 1.1  1994/09/27  00:15:44  darryl
- * Initial revision
- *
- * Revision 1.7  1994/03/15  00:27:11  keving
- * nothing
- *
- * Revision 1.6  1993/12/22  19:19:01  keving
- * nothing
- *
- * Revision 1.5  1993/07/22  22:23:43  keving
- * nothing
- *
- * Revision 1.4  1993/06/30  20:06:09  keving
- * nothing
- *
- * Revision 1.3  1993/06/03  21:08:08  keving
- * nothing
- *
- * Revision 1.2  1993/03/02  23:03:42  keving
- * nothing
- *
- * Revision 1.1  1993/02/19  19:14:12  keving
- * nothing
- *
- */
-
-
