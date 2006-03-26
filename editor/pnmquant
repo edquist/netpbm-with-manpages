@@ -94,6 +94,19 @@ sub parseCommandLine(@) {
 
 
 
+sub setAutoflush($) {
+    my ($fh) = @_;
+
+    # Better would by $fh->autoflush() (with use IO:Handle), but older Perl
+    # doesn't have it.
+
+    my $oldFh = select($fh);
+    $OUTPUT_AUTOFLUSH = $TRUE;
+    select ($oldFh);
+}
+
+
+
 sub openSeekableAsStdin($) {
     my ($infile) = @_;
 
@@ -122,6 +135,8 @@ sub openSeekableAsStdin($) {
             }
             unlink($inFilename) or
                 die("Unable to unlink temporary file.  Errno=$ERRNO");
+
+            setAutoflush($inFh);
 
             while (<STDIN>) {
                 print($inFh $_);

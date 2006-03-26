@@ -1,8 +1,5 @@
-/* pbm.h - header file for libpbm portable bitmap library
-*/
-
-#ifndef _PBM_H_
-#define _PBM_H_
+#ifndef PBM_H_INCLUDED
+#define PBM_H_INCLUDED
 
 #include "pm.h"
 
@@ -97,4 +94,4 @@ pbm_check(FILE * file, const enum pm_check_type check_type,
 }
 #endif
 
-#endif /*_PBM_H_*/
+#endif

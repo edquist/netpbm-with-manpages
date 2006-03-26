@@ -1,5 +1,5 @@
 /*----------------------------------------------------------------------------
-                                  libpam.c
+                                  libpamwrite.c
 ------------------------------------------------------------------------------
    These are the library functions, which belong in the libnetpbm library,
    that deal with writing the PAM (Portable Arbitrary Format) image format

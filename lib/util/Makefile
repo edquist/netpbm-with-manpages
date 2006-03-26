@@ -12,7 +12,7 @@ INCLUDES = -I $(BUILDDIR)
 
 # nstring is required for asprintf(), etc.  Also some systems don't have
 # snprintf(), e.g. Solaris 2.5.1.  2002.03.29.
-UTILOBJECTS = shhopt.o nstring.o
+UTILOBJECTS = shhopt.o nstring.o filename.o
 
 MERGE_OBJECTS =
 

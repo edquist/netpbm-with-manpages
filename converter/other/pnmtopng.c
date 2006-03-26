@@ -247,8 +247,8 @@ parseModtimeOpt(const char * const modtimeOpt,
 
 
 static void
-parseCommandLine (int argc, char ** argv,
-                  struct cmdlineInfo * const cmdlineP) {
+parseCommandLine(int argc, char ** argv,
+                 struct cmdlineInfo * const cmdlineP) {
 /*----------------------------------------------------------------------------
    parse program command line described in Unix standard form by argc
    and argv.  Return the information in the options as *cmdlineP.  

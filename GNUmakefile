@@ -89,6 +89,7 @@ nonmerge: $(PRODUCT_SUBDIRS:%=%/all)
 
 OMIT_CONFIG_RULE = 1
 OMIT_VERSION_H_RULE = 1
+OMIT_INTTYPES_RULE = 1
 include $(SRCDIR)/Makefile.common
 
 $(BUILDDIR)/Makefile.config: $(SRCDIR)/Makefile.config.in
@@ -107,7 +108,7 @@ $(TYPEGEN): $(BUILDDIR)/buildtools
 
 DELETEIT = (rm -f $@ || false)
 
-inttypes_netpbm.h: $(TYPEGEN)
+$(BUILDDIR)/inttypes_netpbm.h: $(TYPEGEN)
 	$(TYPEGEN) >$@ || $(DELETEIT)
 
 # We run a couple of programs on the build machine in computing the

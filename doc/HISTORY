@@ -95,6 +95,26 @@ linear and gamma-adjusted.
 CHANGE HISTORY 
 --------------
 
+05.03.26 BJH  Release 10.33
+
+              Add pamtosvg.
+
+              g3topbm: Add -width, -paper_size.
+
+              libnetpbm / most newer programs: Fix bug that produces
+              plain format output when it should be raw because
+              pnm_readpaminit() does not set 'plainformat' and most
+              programs just copy the input pam to the output pam.
+
+              pamflip: fix bug with left/right flip of PBM that has 
+              width an even multiple of 8 plus something less than 8.
+
+              pnmquant: turn on autoflush when creating seekable file.
+
+              install: fix symbolic link pnmdepth -> pamdepth.
+              
+              build: fix some importinc dependencies.
+
 05.02.25 BJH  Release 10.32
 
               Add rlatopam.  Thanks Simon Walton <simonw@matteworld.com>.
@@ -109,6 +129,8 @@ CHANGE HISTORY
               values were formerly specified as parameters).
 
               pnmgamma: Rename -cieramp to -bt709ramp.
+
+              pnmnorm: add -maxexpand option.
 
               ppmdraw: work on multi-image streams.              
 
@@ -274,7 +296,7 @@ CHANGE HISTORY
               pnmremap: fix arithmetic overflow bug with maxval > 255 that
               caused random pixels.
 
-              remove global "cmdline" variables from all program (4 had them).
+              remove global "cmdline" variables from all programs (4 had them).
 
               pnmtops: remove extra %%%%Page from 10.27.
 

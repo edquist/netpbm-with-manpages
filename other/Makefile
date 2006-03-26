@@ -66,7 +66,7 @@ install.bin.local: $(PKGDIR)/bin
 	  $(SYMLINK) pamsplit$(EXE) pnmsplit
 # In February 2006, pamdepth replaced pnmdepth
 	cd $(PKGDIR)/bin ; \
-	  rm -f pnmsdepth ; \
-	  $(SYMLINK) pnmsdepth$(EXE) pnmdepth
+	  rm -f pnmdepth ; \
+	  $(SYMLINK) pamdepth$(EXE) pnmdepth
 
 FORCE:
