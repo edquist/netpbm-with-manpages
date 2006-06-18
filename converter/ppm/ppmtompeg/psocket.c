@@ -81,7 +81,7 @@ typedef unsigned int socklenx_t;
 
 
 
-static void GNU_PRINTF_ATTR
+static void PM_GNU_PRINTF_ATTR(1,2)
 errorExit(const char format[], ...) {
 
     const char * const hostname = GetHostName();

@@ -112,7 +112,7 @@ parseCommandLine(int argc, char ** const argv,
             cmdlineP->expectedLineSize = 2432;
         else
             pm_error("Unrecognized value for -paper_size '%s'.  "
-                     "We recognize only A3, A4, A5, A6, and B3.",
+                     "We recognize only A3, A4, A5, A6, and B4.",
                      paperSize);
     } else
         cmdlineP->expectedLineSize = 0;

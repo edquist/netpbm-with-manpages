@@ -42,11 +42,11 @@ foreach (@ARGV) {
         } elsif (/^-x.*$/ || /^-tr.*$/) {
             $xformOpt .= "transpose,";
         } elsif (/^-r9.*$/ || /^-rotate9.*$/ || /^-cc.*$/) {
-            $xformOpt .= "transpose,topbottom";
+            $xformOpt .= "transpose,topbottom,";
         } elsif (/^-r1.*$/ || /^-rotate1.*$/) {
-            $xformOpt .= "leftright,topbottom";
+            $xformOpt .= "leftright,topbottom,";
         } elsif (/^-r2.*$/ || /^-rotate2.*$/ || /^-cw$/) {
-            $xformOpt .= "transpose,leftright";
+            $xformOpt .= "transpose,leftright,";
         } else {
             # It's not a transformation option; could be a Netpbm common
             # option.

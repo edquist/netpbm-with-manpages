@@ -61,28 +61,113 @@
 extern int  yuvWidth, yuvHeight;
 
 
-/*===============================*
- * INTERNAL PROCEDURE prototypes *
- *===============================*/
+/*===========================================================================*
+ *
+ * AppendFile
+ *
+ *  appends the output file with the contents of the given input file
+ *
+ * RETURNS: nothing
+ *
+ * SIDE EFFECTS:    none
+ *
+ *===========================================================================*/
+static void
+AppendFile(FILE * const ofP,
+           FILE * const ifP) {
 
-static void AppendFile _ANSI_ARGS_((FILE *outputFile, FILE *inputFile));
+    uint8 data[9999];
+    unsigned int readItems;
+
+    readItems = 9999;
+    while (readItems == 9999) {
+        readItems = fread(data, sizeof(uint8), 9999, ifP);
+        if (readItems > 0)
+            fwrite(data, sizeof(uint8), readItems, ofP);
+    }
+    fclose(ifP);
+}
 
 
-/*=====================*
- * EXPORTED PROCEDURES *
- *=====================*/
+
+static void
+appendSpecifiedGopFiles(struct inputSource * const inputSourceP,
+                        const char *         const currentGopPath,
+                        FILE *               const ofP) {
+
+    unsigned int fileSeq;
+
+    for (fileSeq = 0; fileSeq < inputSourceP->numInputFiles; ++fileSeq) {
+        const char * inputFileName;
+        const char * fileName;
+        unsigned int nAttempts;
+        FILE * ifP;
+
+        GetNthInputFileName(inputSourceP, fileSeq, &inputFileName);
+        asprintfN(&fileName, "%s/%s", currentGOPPath, inputFileName);
+
+        for (nAttempts = 0, ifP = NULL;
+             nAttempts < READ_ATTEMPTS && !ifP;
+             ++nAttempts) {
+
+            FILE * ifP;
+            ifP = fopen(fileName, "rb");
+            if (ifP == NULL) {
+                pm_message("ERROR:  Couldn't read file '%s'.  retry %u", 
+                           fileName, nAttempts);
+                sleep(1);
+            }
+        }
+        if (ifP) {
+            if (!realQuiet)
+                pm_message("Appending file %u '%s'", fileSeq, fileName);
+            AppendFile(ofP, ifP);
+        } else
+            pm_error("Unable to read file '%s' after %u attempts.",
+                     fileName, READ_ATTEMPTS);
+        strfree(fileName);
+        strfree(inputFileName);
+    }
+} 
+
+
+
+static void
+appendDefaultGopFiles(const char * const outputFileName,
+                      FILE *       const ofP) {
+
+    unsigned int fileSeq;
+    bool endOfFiles;
+    
+    for (fileSeq = 0, endOfFiles = FALSE; !endOfFiles; ++fileSeq) {
+        const char * fileName;
+        FILE * ifP;
+
+        asprintfN(&fileName, "%s.gop.%u", outputFileName, fileSeq);
+        
+        ifP = fopen(fileName, "rb");
+        if (ifP == NULL)
+            endOfFiles = TRUE;
+        else {
+            if (!realQuiet)
+                pm_message("appending file:  %s", fileName);
+            
+            AppendFile(ofP, ifP);
+        }
+        strfree(fileName);
+    }
+}
+
+
 
 void
 GOPsToMPEG(struct inputSource * const inputSourceP,
            const char *         const outputFileName, 
-           FILE *               const outputFilePtr) {
+           FILE *               const ofP) {
 /*----------------------------------------------------------------------------
    Combine individual GOPs (one per file) into a single MPEG sequence file.
 -----------------------------------------------------------------------------*/
-    int ind;
-    BitBucket *bb;
-    FILE *inputFile;
-    int q;
+    BitBucket * bb;
 
     {
         /* Why is this reset called? */
@@ -93,7 +178,7 @@ GOPsToMPEG(struct inputSource * const inputSourceP,
             Fsize_Note(0, x, y);
     }
     
-    bb = Bitio_New(outputFilePtr);
+    bb = Bitio_New(ofP);
 
     Mhead_GenSequenceHeader(bb, Fsize_x, Fsize_y, /* pratio */ aspectRatio,
                             /* pict_rate */ frameRate, /* bit_rate */ -1,
@@ -106,56 +191,22 @@ GOPsToMPEG(struct inputSource * const inputSourceP,
     /* it's byte-padded, so we can dump it now */
     Bitio_Flush(bb);
 
-    if (inputSourceP->numInputFiles > 0) {
-        for (ind = 0; ind < inputSourceP->numInputFiles; ++ind) {
-            const char * inputFileName;
-            const char * fileName;
-
-            GetNthInputFileName(inputSourceP, ind, &inputFileName);
-            asprintfN(&fileName, "%s/%s", currentGOPPath, inputFileName);
-            
-            for (q = 0;   q < READ_ATTEMPTS;  ++q ) {
-                if ( (inputFile = fopen(fileName, "rb")) != NULL ) break;
-                pm_message("ERROR:  Couldn't read (GOPStoMPEG):  %s retry %d", 
-                           fileName, q);
-                fflush(stderr);
-                sleep(1);
-            }
-            if (q == READ_ATTEMPTS)
-                pm_error("Giving up (%d attepmts).", READ_ATTEMPTS);
-            
-            if (!realQuiet)
-                fprintf(stdout, "appending file:  %s\n", fileName);
-            
-            AppendFile(outputFilePtr, inputFile);
-            strfree(fileName);
-            strfree(inputFileName);
-        }
-    } else {
-        ind = 0;
-        while (TRUE) {
-            const char * fileName;
-            asprintfN(&fileName, "%s.gop.%d", outputFileName, ind);
-            
-            if ((inputFile = fopen(fileName, "rb")) == NULL)
-                if (!realQuiet)
-                    fprintf(stdout, "appending file:  %s\n", fileName);
-            
-            AppendFile(outputFilePtr, inputFile);
-            
-            ++ind;
-            strfree(fileName);
-        }
+    if (inputSourceP->stdinUsed)
+        AppendFile(ofP, stdin);
+    else {
+        if (inputSourceP->numInputFiles > 0)
+            appendSpecifiedGopFiles(inputSourceP, currentGOPPath, ofP);
+        else
+            appendDefaultGopFiles(outputFileName, ofP);
     }
-
-    bb = Bitio_New(outputFilePtr);
+    bb = Bitio_New(ofP);
 
     /* SEQUENCE END CODE */
     Mhead_GenSequenceEnder(bb);
 
     Bitio_Flush(bb);
 
-    fclose(outputFilePtr);
+    fclose(ofP);
 }
 
 
@@ -302,40 +353,5 @@ FramesToMPEG(FILE *               const outputFile,
     fclose(outputFile);
 }
 
-
-
-/*=====================*
- * INTERNAL PROCEDURES *
- *=====================*/
-
-/*===========================================================================*
- *
- * AppendFile
- *
- *  appends the output file with the contents of the given input file
- *
- * RETURNS: nothing
- *
- * SIDE EFFECTS:    none
- *
- *===========================================================================*/
-static void
-AppendFile(outputFile, inputFile)
-    FILE *outputFile;
-    FILE *inputFile;
-{
-    uint8   data[9999];
-    int     readItems;
-
-    readItems = 9999;
-    while ( readItems == 9999 ) {
-    readItems = fread(data, sizeof(uint8), 9999, inputFile);
-    if ( readItems > 0 ) {
-        fwrite(data, sizeof(uint8), readItems, outputFile);
-    }
-    }
-
-    fclose(inputFile);
-}
 
 

@@ -414,8 +414,7 @@ executeScript(struct script * const scriptP,
             ppmd_read_font(ifP, &fontP);
             ppmd_set_font(fontP);
             pm_close(ifP);
-        }
-            break;
+        } break;
         case VERB_LINE:
             ppmd_line(pixels, cols, rows, maxval,
                       commandP->u.lineArg.x0, commandP->u.lineArg.y0,
@@ -435,8 +434,7 @@ executeScript(struct script * const scriptP,
                       PPMD_NULLDRAWPROC,
                       &drawState.color);
             drawState.currentPos = endPos;
-        }
-            break;
+        } break;
         case VERB_SPLINE3:
             ppmd_spline3(pixels, cols, rows, maxval,
                          commandP->u.spline3Arg.x0,

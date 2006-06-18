@@ -7,8 +7,12 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
+SUBDIRS = pamx
+
 ifneq ($(LINUXSVGALIB),NONE)
-  INCLUDES += -I$(LINUXSVGAHDR_DIR)
+  ifneq ($(LINUXSVGAHDR_DIR),)
+    INCLUDES += -I$(LINUXSVGAHDR_DIR)
+  endif
 endif
 
 # We tend to separate out the build targets so that we don't have
@@ -20,12 +24,10 @@ endif
 
 PORTBINARIES = pamarith pambayer pamchannel pamdepth \
 	pamendian pamlookup pampick pamsplit \
-	pamstack pamsummcol \
+	pamstack pamsummcol pnmcolormap \
 	ppmdcfont ppmddumpfont ppmdmkfont 
 
-MATHBINARIES = pnmcolormap 
-
-BINARIES = $(PORTBINARIES) $(MATHBINARIES)
+BINARIES = $(PORTBINARIES)
 
 ifneq ($(LINUXSVGALIB),NONE)
   BINARIES += ppmsvgalib
@@ -43,7 +45,7 @@ MERGEBINARIES = $(BINARIES)
 MERGE_OBJECTS = $(MERGEBINARIES:%=%.o2)
 
 .PHONY: all
-all: $(BINARIES)
+all: $(BINARIES) $(SUBDIRS:%=%/all)
 
 include $(SRCDIR)/Makefile.common
 

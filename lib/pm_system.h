@@ -1,5 +1,5 @@
-#ifndef PM_SYSTEM_H
-#define PM_SYSTEM_H
+#ifndef PM_SYSTEM_H_INCLUDED
+#define PM_SYSTEM_H_INCLUDED
 
 #ifdef __cplusplus
 extern "C" {
@@ -34,7 +34,7 @@ pm_feed_from_memory(int    const pipeToFeedFd,
 
 void
 pm_accept_to_memory(int    const pipetosuckFd,
-                    void * const accepterParm );
+                    void * const accepterParm);
 
 #ifdef __cplusplus
 }

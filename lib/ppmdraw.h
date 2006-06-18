@@ -16,14 +16,53 @@ extern "C" {
 #endif
 
 
-void
-ppmd_point_drawproc(pixel**     const pixels, 
-                    int         const cols, 
-                    int         const rows, 
-                    pixval      const maxval, 
-                    int         const x, 
-                    int         const y, 
-                    const void* const clientdata);
+typedef enum {
+    PPMD_PATHLEG_LINE
+} ppmd_pathlegtype;
+
+typedef struct {
+    unsigned int x;
+    unsigned int y;
+} ppmd_point;
+
+struct ppmd_linelegparms {
+    ppmd_point end;
+};
+
+typedef struct {
+/*----------------------------------------------------------------------------
+   A leg of a ppmd_path.
+-----------------------------------------------------------------------------*/
+    ppmd_pathlegtype type;
+    union {
+        struct ppmd_linelegparms linelegparms;
+    } u;
+} ppmd_pathleg;
+
+typedef struct {
+/*----------------------------------------------------------------------------
+   A closed path
+-----------------------------------------------------------------------------*/
+    unsigned int version;
+        /* Must be zero.  For future expansion. */
+    ppmd_point   begPoint;  
+    unsigned int legCount;
+        /* Number of legs in the path; i.e. size of 'legs' array */
+    size_t       legSize;
+        /* Size of storage occupied by one ppmd_pathleg.  I.e.
+           sizeof(ppmd_pathleg).  Used for
+           binary backward compatibility between callers and libppmd
+           as the definition of ppmd_pathleg changes.
+        */
+    ppmd_pathleg * legs;
+} ppmd_path;
+
+
+
+typedef void ppmd_drawproc(pixel **, int, int, pixval, int, int, const void *);
+
+ppmd_drawproc ppmd_point_drawproc;
+
 /*
 ** So, you call a drawing routine, e.g. ppmd_line(), and pass it a drawproc;
 ** it calls the drawproc for each point it wants to draw.  Why so complicated?
@@ -72,99 +111,131 @@ ppmd_setlineclip(int const clip);
 */
 
 void
-ppmd_line(pixel**      const pixels, 
-          int          const cols, 
-          int          const rows, 
-          pixval       const maxval, 
-          int          const x0, 
-          int          const y0, 
-          int          const x1, 
-          int          const y1, 
-          void (*drawprocP)(pixel**, int, int, pixval, int, int, const void*),
-          const void * const clientdata);
+ppmd_line(pixel**       const pixels, 
+          int           const cols, 
+          int           const rows, 
+          pixval        const maxval, 
+          int           const x0, 
+          int           const y0, 
+          int           const x1, 
+          int           const y1, 
+          ppmd_drawproc       drawproc,
+          const void *  const clientdata);
 /* Draws a line from (x0, y0) to (x1, y1).
 */
 
 void
-ppmd_spline3(pixel ** const pixels, 
-             int      const cols, 
-             int      const rows, 
-             pixval   const maxval, 
-             int      const x0, 
-             int      const y0, 
-             int      const x1, 
-             int      const y1, 
-             int      const x2, 
-             int      const y2, 
-             void (*drawprocP)(pixel**, int, int, pixval, 
-                               int, int, const void*), 
-             const void * const clientdata );
-/* Draws a three-point spline from (x0, y0) to (x2, y2), with (x1, y1) as
-** the control point.  All drawing is done via ppmd_line(), so the routines
-** that control it control ppmd_spline3() as well.
-*/
+ppmd_spline3(pixel **      const pixels, 
+             int           const cols, 
+             int           const rows, 
+             pixval        const maxval, 
+             int           const x0, 
+             int           const y0, 
+             int           const x1, 
+             int           const y1, 
+             int           const x2, 
+             int           const y2, 
+             ppmd_drawproc       drawproc,
+             const void *  const clientdata);
+    /* Draws a three-point spline from (x0, y0) to (x2, y2), with (x1,
+       y1) as the control point.  All drawing is done via ppmd_line(),
+       so the routines that control it control ppmd_spline3() as well. 
+    */
 
 void
-ppmd_polyspline(pixel ** const pixels, 
-                int      const cols, 
-                int      const rows, 
-                pixval   const maxval, 
-                int      const x0, 
-                int      const y0, 
-                int      const nc, 
-                int *    const xc, 
-                int *    const yc, 
-                int      const x1, 
-                int      const y1, 
-                void (*drawprocP)(pixel**, int, int, pixval, 
-                                  int, int, const void*), 
-                const void * const clientdata );
-/* Draws a bunch of splines end to end.  (x0, y0) and (x1, y1) are the initial
-** and final points, and the xc and yc are the intermediate control points.
-** nc is the number of these control points.
-*/
+ppmd_polyspline(pixel **     const pixels, 
+                int          const cols, 
+                int          const rows, 
+                pixval       const maxval, 
+                int          const x0, 
+                int          const y0, 
+                int          const nc, 
+                int *        const xc, 
+                int *        const yc, 
+                int          const x1, 
+                int          const y1, 
+                ppmd_drawproc      drawProc,
+                const void * const clientdata);
+    /* Draws a bunch of splines end to end.  (x0, y0) and (x1, y1) are
+       the initial and final points, and the xc and yc are the
+       intermediate control points.  nc is the number of these control
+       points.
+    */
 
 void
-ppmd_circle(pixel **  const pixels, 
-            int       const cols, 
-            int       const rows, 
-            pixval    const maxval, 
-            int       const cx, 
-            int       const cy, 
-            int       const radius, 
-            void (*drawprocP)(pixel**, int, int, pixval, 
-                              int, int, const void*), 
+ppmd_spline4(pixel **      const pixels, 
+             int           const cols, 
+             int           const rows, 
+             pixval        const maxval, 
+             int           const x0, 
+             int           const y0, 
+             int           const x1, 
+             int           const y1, 
+             int           const x2, 
+             int           const y2, 
+             int           const x3, 
+             int           const y3, 
+             ppmd_drawproc       drawproc,
+             const void *  const clientdata);
+    /* Draws a four-point spline from (x0, y0) to (x3, y3), with (x1,
+       y1) and (x2, y2) as the control points.  All drawing is done
+       via ppmd_line(), so the routines that control it control this
+       as well.
+    */
+
+void
+ppmd_circle(pixel **     const pixels, 
+            int          const cols, 
+            int          const rows, 
+            pixval       const maxval, 
+            int          const cx, 
+            int          const cy, 
+            int          const radius, 
+            ppmd_drawproc      drawProc,
             const void * const clientdata);
-/* Draws a circle centered at (cx, cy) with the specified radius.
-*/
+    /* Draws a circle centered at (cx, cy) with the specified radius. */
 
 
-/* Simple filling routines.  Ok, so there's only one. */
+/* Simple filling routines.  */
 
 void
-ppmd_filledrectangle(pixel ** const pixels, 
-                     int      const cols, 
-                     int      const rows, 
-                     pixval   const maxval, 
-                     int      const x, 
-                     int      const y, 
-                     int      const width, 
-                     int      const height, 
-                     void (*drawprocP)(pixel**, int, int, pixval, 
-                                       int, int, const void*),
-                     const void * const clientdata );
-/* Fills in the rectangle [x, y, width, height].
-*/
+ppmd_filledrectangle(pixel **      const pixels, 
+                     int           const cols, 
+                     int           const rows, 
+                     pixval        const maxval, 
+                     int           const x, 
+                     int           const y, 
+                     int           const width, 
+                     int           const height, 
+                     ppmd_drawproc       drawproc,
+                     const void *  const clientdata );
+    /* Fills in the rectangle [x, y, width, height]. */
+
+
+void
+ppmd_fill_path(pixel **      const pixels, 
+               int           const cols, 
+               int           const rows, 
+               pixval        const maxval,
+               ppmd_path *   const pathP,
+               pixel         const color);
+    /* Fills in a closed path.  Not much different from ppmd_fill(),
+       but with a different interface.
+    */
 
 
 /* Arbitrary filling routines.  With these you can fill any outline that
 ** you can draw with the outline routines.
 */
 
-char *
-ppmd_fill_init (void);
-/* Returns a blank fillhandle.
-*/
+struct fillobj;
+
+struct fillobj *
+ppmd_fill_create(void);
+    /* Returns a blank fillhandle. */
+
+void
+ppmd_fill_destroy(struct fillobj * fillObjP);
 
 void
 ppmd_fill_drawproc(pixel ** const pixels, 
@@ -174,19 +245,18 @@ ppmd_fill_drawproc(pixel ** const pixels,
                    int      const x, 
                    int      const y, 
                    const void * const clientdata);
-/* Use this drawproc to trace the outline you want filled.  Be sure to use
-** the fillhandle as the clientdata.
-*/
-
+    /* Use this drawproc to trace the outline you want filled.  Use
+       the fillhandle as the clientdata.
+    */
 void
-ppmd_fill(pixel **  const pixels, 
-          int       const cols, 
-          int       const rows, 
-          pixval    const maxval, 
-          char *    const fillhandle, 
-          void (*drawprocP)(pixel**, int, int, pixval, 
-                            int, int, const void*), 
-          const void * const clientdata);
+ppmd_fill(pixel **         const pixels, 
+          int              const cols, 
+          int              const rows, 
+          pixval           const maxval, 
+          struct fillobj * const fh,
+          ppmd_drawproc          drawProc,
+          const void *     const clientdata);
+
 /* Once you've traced the outline, give the fillhandle to this routine to
 ** do the actual drawing.  As usual, it takes a drawproc and clientdata;
 ** you could define drawprocs to do stipple fills and such.

@@ -31,8 +31,9 @@
  *  - moved check of 16-color-palette into pcx_16col_to_ppm(),
  *    now checks if it contains only a single color
  */
-#include "ppm.h"
+#include "mallocvar.h"
 #include "shhopt.h"
+#include "ppm.h"
 
 #define PCX_MAGIC       0x0a            /* PCX magic number             */
 #define PCX_HDR_SIZE    128             /* size of PCX header           */
@@ -434,51 +435,62 @@ pcx_planes_to_pixels(pixels, bitplanes, bytesperline, planes, bitsperpixel)
 
 
 static void
-pcx_16col_to_ppm(ifp, cols, rows, BytesPerLine, BitsPerPixel, Planes, cmap)
-    FILE *ifp;
-    int cols, rows;
-    int BytesPerLine, BitsPerPixel, Planes;
-    pixel *cmap;    /* colormap from header */
-{
-    int row, col, rawcols, colors;
-    unsigned char *pcxrow, *rawrow;
-    pixel *ppmrow;
-    short palette_ok = 0;
+pcx_16col_to_ppm(FILE *       const ifP,
+                 unsigned int const headerCols,
+                 unsigned int const rows,
+                 unsigned int const BytesPerLine,
+                 unsigned int const BitsPerPixel,
+                 unsigned int const Planes,
+                 pixel *      const cmap) {
 
-#ifdef DEBUG
-    pm_message("16 color -> ppm");
-#endif
+    unsigned int cols;
+    int row, col, rawcols, colors;
+    unsigned char * pcxrow;
+    unsigned char * rawrow;
+    pixel * ppmrow;
+    bool paletteOk;
+
+    paletteOk = FALSE;
 
     /* check if palette is ok  */
     colors = (1 << BitsPerPixel) * (1 << Planes);
-    for( col = 0; col < colors-1; col++ ) {
-        if( !PPM_EQUAL(cmap[col], cmap[col+1]) ) {
-            palette_ok = 1;
+    for (col = 0; col < colors - 1; ++col) {
+        if (!PPM_EQUAL(cmap[col], cmap[col+1])) {
+            paletteOk = TRUE;
             break;
         }
     }
-    if( !palette_ok ) {
+    if (!paletteOk) {
+        unsigned int col;
         pm_message("warning - useless header palette, "
                    "using builtin standard palette");
-        for( col = 0; col < colors; col++ )
+        for (col = 0; col < colors; ++col)
             PPM_ASSIGN(cmap[col], StdRed[col], StdGreen[col], StdBlue[col]);
     }
 
     /*  BytesPerLine should be >= BitsPerPixel * cols / 8  */
     rawcols = BytesPerLine * 8 / BitsPerPixel;
-    if( cols > rawcols ) {
+    if (headerCols > rawcols) {
         pm_message("warning - BytesPerLine = %d, "
                    "truncating image to %d pixels",
                    BytesPerLine, rawcols);
         cols = rawcols;
-    }
-    pcxrow = (unsigned char *)
-        pm_allocrow(Planes * BytesPerLine, sizeof(unsigned char));
-    rawrow = (unsigned char *)pm_allocrow(rawcols, sizeof(unsigned char));
+    } else
+        cols = headerCols;
+
+    MALLOCARRAY(pcxrow, Planes * BytesPerLine);
+    if (pcxrow == NULL)
+        pm_error("Out of memory");
+    MALLOCARRAY(rawrow, rawcols);
+    if (rawrow == NULL)
+        pm_error("Out of memory");
+
     ppmrow = ppm_allocrow(cols);
 
-    for( row = 0; row < rows; row++ ) {
-        GetPCXRow(ifp, pcxrow, Planes * BytesPerLine);
+    for (row = 0; row < rows; ++row) {
+        unsigned int col;
+
+        GetPCXRow(ifP, pcxrow, Planes * BytesPerLine);
 
         if (Planes == 1)
             pcx_unpack_pixels(rawrow, pcxrow, BytesPerLine, 
@@ -487,58 +499,48 @@ pcx_16col_to_ppm(ifp, cols, rows, BytesPerLine, BitsPerPixel, Planes, cmap)
             pcx_planes_to_pixels(rawrow, pcxrow, BytesPerLine, 
                                  Planes, BitsPerPixel);
 
-        for( col = 0; col < cols; col++ )
+        for (col = 0; col < cols; ++col)
             ppmrow[col] = cmap[rawrow[col]];
         ppm_writeppmrow(stdout, ppmrow, cols, PCX_MAXVAL, 0);
     }
-
-#ifdef DEBUG
-    pm_message("done!");
-#endif
     ppm_freerow(ppmrow);
-    pm_freerow((char*)rawrow);
-    pm_freerow((void*)pcxrow);
+    free(rawrow);
+    free(pcxrow);
 }
 
 
 
 static void
-pcx_256col_to_ppm(ifp, cols, rows, BytesPerLine)
-    FILE *ifp;
-    int cols, rows;
-    int BytesPerLine;
-{
+pcx_256col_to_ppm(FILE *       const ifP,
+                  unsigned int const headerCols,
+                  unsigned int const rows,
+                  unsigned int const BytesPerLine) {
+
+    unsigned int cols;
     pixel colormap[256];
-    pixel *ppmrow;
-    unsigned char **image;
+    pixel * ppmrow;
+    unsigned char ** image;
     unsigned char colormapSignature;
-    int row, col;
+    unsigned int row;
 
-#ifdef DEBUG
-    pm_message("256 color -> ppm, reading index array...");
-#endif
-
-    if( cols > BytesPerLine ) {
-        pm_message("warning - BytesPerLine = %d, "
-                   "truncating image to %d pixels",
+    if (headerCols > BytesPerLine) {
+        pm_message("warning - BytesPerLine = %u, "
+                   "truncating image to %u pixels",
                    BytesPerLine,  BytesPerLine);
         cols = BytesPerLine;
-    }
+    } else
+        cols = headerCols;
 
     image = (unsigned char **)pm_allocarray(BytesPerLine, rows, 
                                             sizeof(unsigned char));
-    for( row = 0; row < rows; row++ )
-        GetPCXRow(ifp, image[row], BytesPerLine);
-
-#ifdef DEBUG
-    pm_message("ok, now reading colormap...");
-#endif
+    for (row = 0; row < rows; ++row)
+        GetPCXRow(ifP, image[row], BytesPerLine);
 
     /*
      * 256 color images have their color map at the end of the file
      * preceeded by a magic byte
      */
-    colormapSignature = GetByte(ifp);
+    colormapSignature = GetByte(ifP);
     if (colormapSignature != PCX_256_COLORS)
         pm_error("bad color map signature.  In a 1-plane PCX image "
                  "such as this, we expect a magic number of %u in the byte "
@@ -547,28 +549,22 @@ pcx_256col_to_ppm(ifp, cols, rows, BytesPerLine)
                  PCX_256_COLORS, colormapSignature);
     else {
         unsigned int colorIndex;
-
-        for(colorIndex = 0; colorIndex < 256; ++colorIndex) {
-            int r, g, b;
-            r = GetByte(ifp);
-            g = GetByte(ifp);
-            b = GetByte(ifp);
+        
+        for (colorIndex = 0; colorIndex < 256; ++colorIndex) {
+            pixval const r = GetByte(ifP);
+            pixval const g = GetByte(ifP);
+            pixval const b = GetByte(ifP);
             PPM_ASSIGN(colormap[colorIndex], r, g, b);
         }
     }
-#ifdef DEBUG
-    pm_message("ok, converting...");
-#endif
 
     ppmrow = ppm_allocrow(cols);
-    for( row = 0; row < rows; row++ ) {
-        for( col = 0; col < cols; col++ )
+    for (row = 0; row < rows; ++row) {
+        unsigned int col;
+        for (col = 0; col < cols; ++col)
             ppmrow[col] = colormap[image[row][col]];
         ppm_writeppmrow(stdout, ppmrow, cols, PCX_MAXVAL, 0);
     }
-#ifdef DEBUG
-    pm_message("done!");
-#endif
 
     ppm_freerow(ppmrow);
     pm_freearray((void *)image, rows);
@@ -577,83 +573,79 @@ pcx_256col_to_ppm(ifp, cols, rows, BytesPerLine)
 
 
 static void
-pcx_truecol_to_ppm(ifp, cols, rows, BytesPerLine, Planes)
-    FILE *ifp;
-    int cols, rows;
-    int BytesPerLine, Planes;
-{
+pcx_truecol_to_ppm(FILE *       const ifP,
+                   unsigned int const headerCols,
+                   unsigned int const rows,
+                   unsigned int const BytesPerLine,
+                   unsigned int const Planes) {
+
+    unsigned int cols;
     unsigned char *redrow, *greenrow, *bluerow, *intensityrow;
-    pixel *ppmrow;
-    int row, col;
-    int r, g, b, i;
-
-#ifdef DEBUG
-    pm_message("%dbit truecolor -> ppm", Planes * 8);
-#endif
-
-    if( cols > BytesPerLine ) {
-        pm_message("warning - BytesPerLine = %d, "
-                   "truncating image to %d pixels",
+    pixel * ppmrow;
+    unsigned int row;
+    
+    if (headerCols > BytesPerLine) {
+        pm_message("warning - BytesPerLine = %u, "
+                   "truncating image to %u pixels",
                    BytesPerLine,  BytesPerLine);
         cols = BytesPerLine;
-    }
+    } else
+        cols = headerCols;
 
-    redrow   = (unsigned char *)
-        pm_allocrow(BytesPerLine, sizeof(unsigned char*));
-    greenrow = (unsigned char *)
-        pm_allocrow(BytesPerLine, sizeof(unsigned char*));
-    bluerow  = (unsigned char *)
-        pm_allocrow(BytesPerLine, sizeof(unsigned char*));
-    if( Planes == 4 )
-        intensityrow = (unsigned char *)
-            pm_allocrow(BytesPerLine, sizeof(unsigned char*));
-    else
-        intensityrow = (unsigned char *)NULL;
+    MALLOCARRAY(redrow, BytesPerLine);
+    MALLOCARRAY(greenrow, BytesPerLine);
+    MALLOCARRAY(bluerow, BytesPerLine);
+
+    if (redrow == NULL || greenrow == NULL || bluerow == NULL)
+        pm_error("out of memory");
+
+    if (Planes == 4) {
+        MALLOCARRAY(intensityrow, BytesPerLine);
+        if (intensityrow == NULL)
+            pm_error("out of memory");
+    } else
+        intensityrow = NULL;
 
     ppmrow = ppm_allocrow(cols);
-    for( row = 0; row < rows; row++ ) {
-        GetPCXRow(ifp, redrow, BytesPerLine);
-        GetPCXRow(ifp, greenrow, BytesPerLine);
-        GetPCXRow(ifp, bluerow, BytesPerLine);
+    for (row = 0; row < rows; ++row) {
+        unsigned int col;
+        GetPCXRow(ifP, redrow, BytesPerLine);
+        GetPCXRow(ifP, greenrow, BytesPerLine);
+        GetPCXRow(ifP, bluerow, BytesPerLine);
         if( intensityrow )
-            GetPCXRow(ifp, intensityrow, BytesPerLine);
-        for( col = 0; col < cols; col++ ) {
-            r = redrow[col];
-            g = greenrow[col];
-            b = bluerow[col];
-            if( intensityrow ) {
-                i = intensityrow[col];
-                r = r * i / 256;
-                g = g * i / 256;
-                b = b * i / 256;
-            }
-            PPM_ASSIGN(ppmrow[col], r, g, b);
+            GetPCXRow(ifP, intensityrow, BytesPerLine);
+        for (col = 0; col < cols; ++col) {
+            unsigned int const r = redrow[col];
+            unsigned int const g = greenrow[col];
+            unsigned int const b = bluerow[col];
+            unsigned int const i = intensityrow ? intensityrow[col] : 256;
+
+            PPM_ASSIGN(ppmrow[col],
+                       r * i / 256, g * i / 256, b * i / 256);
         }
         ppm_writeppmrow(stdout, ppmrow, cols, PCX_MAXVAL, 0);
     }
-#ifdef DEBUG
-    pm_message("done!");
-#endif
 
     ppm_freerow(ppmrow);
-    if( intensityrow )
-        pm_freerow((void*)intensityrow);
-    pm_freerow((void*)bluerow);
-    pm_freerow((void*)greenrow);
-    pm_freerow((void*)redrow);
+    if (intensityrow)
+        free(intensityrow);
+    free(bluerow);
+    free(greenrow);
+    free(redrow);
 }
+
 
 
 int
 main(int argc, char *argv[]) {
 
-    FILE *ifP;
+    FILE * ifP;
     struct cmdlineInfo cmdline;
     struct pcxHeader pcxHeader;
-    int Width, Height;
-    pixel *cmap16;
+    unsigned int Width, Height;
+    pixel * cmap16;
 
-    ppm_init( &argc, argv );
+    ppm_init(&argc, argv);
 
     generateStdPalette();
 

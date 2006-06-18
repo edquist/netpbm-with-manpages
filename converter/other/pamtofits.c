@@ -20,11 +20,111 @@
 ** in the FITS header, but do not cause the data to be rescaled.
 */
 
+#include <assert.h>
+#include <string.h>
+#include <stdio.h>
+
+#include "mallocvar.h"
+#include "shhopt.h"
+#include "nstring.h"
 #include "pam.h"
 
+struct cmdlineInfo {
+    const char * inputFileName;
+    unsigned int maxSpec;
+    double max;
+    double min;
+};
+
+
+
+static void 
+parseCommandLine(int argc, 
+                 char ** argv, 
+                 struct cmdlineInfo  * const cmdlineP) {
+/* --------------------------------------------------------------------------
+   Parse program command line described in Unix standard form by argc
+   and argv.  Return the information in the options as *cmdlineP.  
+
+   If command line is internally inconsistent (invalid options, etc.),
+   issue error message to stderr and abort program.
+
+   Note that the strings we return are stored in the storage that
+   was passed to us as the argv array.  We also trash *argv.
+--------------------------------------------------------------------------*/
+    optEntry *option_def;
+    /* Instructions to optParseOptions3 on how to parse our options. */
+    optStruct3 opt;
+
+    unsigned int minSpec;
+    unsigned int option_def_index;
+
+    MALLOCARRAY_NOFAIL(option_def, 100);
+
+    option_def_index = 0;   /* incremented by OPTENT3 */
+    OPTENT3(0, "min",     OPT_FLOAT,
+            &cmdlineP->min,  &minSpec,                              0);
+    OPTENT3(0, "max",     OPT_FLOAT,
+            &cmdlineP->max,  &cmdlineP->maxSpec,                    0);
+
+    opt.opt_table = option_def;
+    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
+    opt.allowNegNum = FALSE;   /* We have no parms that are negative numbers */
+
+    /* Set some defaults the lazy way (using multiple setting of variables) */
+
+    optParseOptions3( &argc, argv, opt, sizeof(opt), 0 );
+    /* Uses and sets argc, argv, and some of *cmdlineP and others. */
+
+    if (!minSpec)
+        cmdlineP->min = 0.0;
+
+    if (cmdlineP->maxSpec) {
+        if (cmdlineP->max <= cmdlineP->min)
+            pm_error("-max must be greater than min (%f).  You specified %f",
+                     cmdlineP->min, cmdlineP->max);
+    }
+
+    if (argc-1 < 1)
+        cmdlineP->inputFileName = "-";
+    else {
+        cmdlineP->inputFileName = argv[1];
+        
+        if (argc-1 > 1)
+            pm_error("Too many arguments (%u).  The only non-option argument "
+                     "is the input file name.", argc-1);
+    }
+}
+
+
+
+
 static void
-writeCard(const char * const s) {
-    fwrite(s, sizeof(s[0]), 80, stdout);
+writeHeaderCard(const char * const s) {
+/*----------------------------------------------------------------------------
+   Write the string 's', padded with spaces to 80 characters.
+-----------------------------------------------------------------------------*/
+    const char * card;
+
+    asprintfN(&card, "%-80.80s", s);
+
+    fwrite(card, sizeof(card[0]), 80, stdout);
+
+    strfree(card);
+}
+
+
+
+static void
+padToMultipleOf36Cards(unsigned int const nCardsAlreadyWritten) {
+
+    /* pad with blanks cards to multiple of 36 cards */
+
+    unsigned int const npadCard = 36 - (nCardsAlreadyWritten % 36);
+    unsigned int i;
+    
+    for (i = 0; i < npadCard; ++i)
+        writeHeaderCard("");
 }
 
 
@@ -39,46 +139,60 @@ writeFitsHeader(int    const bitpix,
                 double const datamax,
                 double const datamin) {
 
-    char card[80+1];
+    char buffer[80+1];
     unsigned int cardsWritten;
                 
     cardsWritten = 0;  /* initial value */
-    sprintf(card, "%-20.20s%10.10s%-50.50s", "SIMPLE  =", "T", "");
-    writeCard(card); ++cardsWritten;
-    sprintf(card, "%-20.20s%10d%-50.50s", "BITPIX  =", bitpix, "");
-    writeCard(card); ++cardsWritten;
-    sprintf(card, "%-20.20s%10d%-50.50s",
-            "NAXIS   =", (planes == 3) ? 3 : 2, "");
-    writeCard(card); ++cardsWritten;
-    sprintf(card, "%-20.20s%10d%-50.50s", "NAXIS1  =", cols, "");
-    writeCard(card); ++cardsWritten;
-    sprintf(card, "%-20.20s%10d%-50.50s", "NAXIS2  =", rows, "");
-    writeCard(card); ++cardsWritten;
-    if (planes == 3) {
-        sprintf(card, "%-20.20s%10d%-50.50s", "NAXIS3  =", 3, "");
-        writeCard(card); ++cardsWritten;
-    }
-    sprintf(card, "%-18.18s%E%-51.51s", "BSCALE  =", bscale, "");
-    writeCard(card); ++cardsWritten;
-    sprintf(card, "%-18.18s%E%-51.51s", "BZERO   =", fitsBzero, "");
-    writeCard(card); ++cardsWritten;
-    sprintf(card, "%-18.18s%E%-51.51s", "DATAMAX =", datamax, "");
-    writeCard(card); ++cardsWritten;
-    sprintf(card, "%-18.18s%E%-51.51s", "DATAMIN =", datamin, "");
-    writeCard(card); ++cardsWritten;
-    sprintf(card, "%-80.80s", "HISTORY Created by pnmtofits.");
-    writeCard(card); ++cardsWritten;
-    sprintf(card, "%-80.80s", "END");
-    writeCard(card); ++cardsWritten;
 
-    {
-        /* pad with blanks to multiple of 36 cards */
-        unsigned int const npad = 80 * (36 - (cardsWritten % 36));
-        unsigned int i;
-        
-        for (i = 0; i < npad; ++i)
-            putchar(' ');
+    sprintf(buffer, "%-20.20s%10.10s", "SIMPLE  =", "T");
+    writeHeaderCard(buffer);
+    ++cardsWritten;
+
+    sprintf(buffer, "%-20.20s%10d", "BITPIX  =", bitpix);
+    writeHeaderCard(buffer);
+    ++cardsWritten;
+
+    sprintf(buffer, "%-20.20s%10d", "NAXIS   =", (planes == 3) ? 3 : 2);
+    writeHeaderCard(buffer);
+    ++cardsWritten;
+
+    sprintf(buffer, "%-20.20s%10d", "NAXIS1  =", cols);
+    writeHeaderCard(buffer);
+    ++cardsWritten;
+
+    sprintf(buffer, "%-20.20s%10d", "NAXIS2  =", rows);
+    writeHeaderCard(buffer);
+    ++cardsWritten;
+
+    if (planes == 3) {
+        sprintf(buffer, "%-20.20s%10d", "NAXIS3  =", 3);
+        writeHeaderCard(buffer);
+        ++cardsWritten;
     }
+
+    sprintf(buffer, "%-18.18s%12.5E", "BSCALE  =", bscale);
+    writeHeaderCard(buffer);
+    ++cardsWritten;
+    
+    sprintf(buffer, "%-18.18s%12.5E", "BZERO   =", fitsBzero);
+    writeHeaderCard(buffer);
+    ++cardsWritten;
+
+    sprintf(buffer, "%-18.18s%12.5E", "DATAMAX =", datamax);
+    writeHeaderCard(buffer);
+    ++cardsWritten;
+
+    sprintf(buffer, "%-18.18s%12.5E", "DATAMIN =", datamin);
+    writeHeaderCard(buffer);
+    ++cardsWritten;
+
+    writeHeaderCard("HISTORY Created by pnmtofits.");
+    ++cardsWritten;
+
+    writeHeaderCard("END");
+    ++cardsWritten;
+
+    padToMultipleOf36Cards(cardsWritten);
 }
 
 
@@ -124,70 +238,42 @@ writeRaster(struct pam * const pamP,
 int
 main(int argc, char * argv[]) {
 
+    struct cmdlineInfo cmdline;
     FILE * ifP;
     tuple ** tuples;
     struct pam pam;
-    int bitpix, forcemin, forcemax;
-    double datamin, datamax, bscale, fitsBzero, frmax, frmin;
+    unsigned int bitpix;
+    double datamin, datamax, bscale, fitsBzero;
     int pnmSampleOffsetFromFits;
         /* This is what you add to a FITS sample (raster) value in order
            to get the PNM sample value which it represents.  Note that in
            the default case, that PNM sample value is also the FITS "physical"
            value, but user options can change that.
         */
-    int argn;
-    const char* const usage = "[-max f] [-min f] [pnmfile]";
     
     pnm_init(&argc, argv);
 
-    forcemin = 0;
-    forcemax = 0;
-    argn = 1;
+    parseCommandLine(argc, argv, &cmdline);
 
-    while (argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0') {
-        if ( pm_keymatch( argv[argn], "-max", 3 ) )
-        {
-            ++argn;
-            forcemax = 1;
-            if ( argn == argc || sscanf( argv[argn], "%lf", &frmax ) != 1 )
-                pm_usage( usage );
-        }
-        else if ( pm_keymatch( argv[argn], "-min", 3 ) )
-        {
-            ++argn;
-            forcemin = 1;
-            if ( argn == argc || sscanf( argv[argn], "%lf", &frmin ) != 1 )
-                pm_usage( usage );
-        }
-        else
-            pm_usage( usage );
-        ++argn;
-    }
-
-    if ( argn != argc )
-    {
-        ifP = pm_openr( argv[argn] );
-        ++argn;
-    }
-    else
-        ifP = stdin;
-
-    if ( argn != argc )
-        pm_usage( usage );
+    ifP = pm_openr(cmdline.inputFileName);
 
     tuples = pnm_readpam(ifP, &pam, PAM_STRUCT_SIZE(tuple_type));
 
-    if (forcemin)
-        datamin = frmin;
-    else
-        datamin = 0.0;
+    datamin = cmdline.min;
 
-    if (forcemax)
-        datamax = frmax;
-    else
-        datamax = (double)pam.maxval;
+    if (cmdline.maxSpec)
+        datamax = cmdline.max;
+    else {
+        if (pam.maxval <= cmdline.min)
+            pm_error("You must specify -max greater than -min (%f).  "
+                     "max defaults to the maxval, which is %u",
+                     cmdline.min, (unsigned)pam.maxval);
+        datamax = pam.maxval;
+    }
 
-    bscale = (datamax - datamin) / (double) pam.maxval;
+    assert(datamax > datamin);
+
+    bscale = (datamax - datamin) / pam.maxval;
     
     if (pam.maxval > 255) {
         bitpix = 16;
@@ -197,8 +283,7 @@ main(int argc, char * argv[]) {
         */
         fitsBzero = 1 << 15;
         pnmSampleOffsetFromFits = 1 << 15;
-    }
-    else {
+    } else {
         bitpix = 8;
         fitsBzero = datamin;
         /* Both 8 bit FITS samples and PNM samples are unsigned 8 bits, so

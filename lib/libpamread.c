@@ -190,10 +190,15 @@ readRawNonPbmRow(const struct pam * const pamP,
     
     bytesRead = fread(inbuf, 1, rowImageSize, pamP->file);
 
-    if (bytesRead != rowImageSize)
-        pm_error("Error reading a row from input file.  "
-                 "fread() fails with errno=%d (%s)", errno, strerror(errno));
-    
+    if (bytesRead != rowImageSize) {
+        if (feof(pamP->file))
+            pm_error("End of file encountered when trying to read a row from "
+                     "input file.");
+        else 
+            pm_error("Error reading a row from input file.  "
+                     "fread() fails with errno=%d (%s)",
+                     errno, strerror(errno));
+    }
     if (tuplerow) {
         switch (pamP->bytes_per_sample) {
         case 1: parse1BpsRow(pamP, tuplerow, inbuf); break;

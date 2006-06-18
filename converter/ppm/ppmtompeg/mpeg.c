@@ -444,6 +444,7 @@ getBFrame(int                  const frameNum,
     if (!inputSourceP->stdinUsed) {
         time_t tempTimeStart, tempTimeEnd;
         MpegFrame * bFrameP;
+        bool endOfStream;
 
         bFrameP = Frame_New(frameNum, 'b');
 
@@ -451,7 +452,9 @@ getBFrame(int                  const frameNum,
 
         ReadNthFrame(inputSourceP, frameNum, remoteIO, childProcess,
                      separateConversion, slaveConversion, inputConversion,
-                     bFrameP);
+                     bFrameP, &endOfStream);
+
+        assert(!endOfStream);  /* Because it's not a stream */
 
         time(&tempTimeEnd);
         *IOtimeP += (tempTimeEnd-tempTimeStart);
@@ -549,7 +552,6 @@ processBFrames(MpegFrame *          const pastRefFrameP,
 static void
 processRefFrame(MpegFrame *    const frameP, 
                 BitBucket *    const bb_arg,
-                int            const lastFrame,
                 int            const realStart,
                 int            const realEnd,
                 MpegFrame *    const pastRefFrameP,
@@ -647,15 +649,20 @@ readAndSaveFrame(struct inputSource * const inputSourceP,
                  const char *         const inputConversion,
                  MpegFrame *          const pastRefFrameP,
                  unsigned int *       const framesReadP,
-                 int *                const ioTimeP) {
+                 int *                const ioTimeP,
+                 bool *               const endOfStreamP) {
 /*----------------------------------------------------------------------------
    Read the next frame from Standard Input and add it to the linked list
    at *pastRefFrameP.  Assume it is Frame Number 'frameNumber' and is of
    type 'frameType'.
+
+   Increment *framesReadP.
    
    Add the time it took to read it, in seconds, to *iotimeP.
------------------------------------------------------------------------------*/
 
+   Iff we can't read because we hit end of file, return
+   *endOfStreamP == TRUE and *framesReadP and *iotimeP untouched.
+-----------------------------------------------------------------------------*/
     /* This really should be part of ReadNthFrame.  The frame should be chained
        to the input object, not the past reference frame.
     */
@@ -667,22 +674,27 @@ readAndSaveFrame(struct inputSource * const inputSourceP,
     time(&ioTimeStart);
 
     frameP = Frame_New(frameNumber, frameType);
-    ReadFrame(frameP, inputSourceP, frameNumber, inputConversion);
-    
-    ++(*framesReadP);
-    
-    time(&ioTimeEnd);
-    *ioTimeP += (ioTimeEnd - ioTimeStart);
+    ReadFrame(frameP, inputSourceP, frameNumber, inputConversion,
+              endOfStreamP);
 
-    /* Add the B frame to the end of the queue of B-frames 
-       for later encoding.
-    */
-    assert(pastRefFrameP != NULL);
+    if (*endOfStreamP)
+        Frame_Free(frameP);
+    else {
+        ++(*framesReadP);
     
-    p = pastRefFrameP;
-    while (p->next != NULL)
-        p = p->next;
-    p->next = frameP;
+        time(&ioTimeEnd);
+        *ioTimeP += (ioTimeEnd - ioTimeStart);
+
+        /* Add the B frame to the end of the queue of B-frames 
+           for later encoding.
+        */
+        assert(pastRefFrameP != NULL);
+        
+        p = pastRefFrameP;
+        while (p->next != NULL)
+            p = p->next;
+        p->next = frameP;
+    }
 }
 
 
@@ -786,6 +798,12 @@ getPreviousFrame(unsigned int         const frameStart,
                  unsigned int *       const framesReadP,
                  int *                const ioTimeP) {
 
+    /* This needs to be modularized.  It shouldn't issue messages about
+       encoding GOPs and B frames, since it knows nothing about those.
+       It should work for Standard Input too, through a generic Standard
+       Input reader that buffers stuff for backward reading.
+    */
+
     MpegFrame * frameP;
     time_t ioTimeStart, ioTimeEnd;
 
@@ -810,11 +828,13 @@ getPreviousFrame(unsigned int         const frameStart,
             GetRemoteDecodedRefFrame(frameP, frameStart - 1);
         else
             ReadDecodedRefFrame(frameP, frameStart - 1);
-    } else
+    } else {
+        bool endOfStream;
         ReadNthFrame(inputSourceP, frameStart - 1, remoteIO, childProcess,
                      separateConversion, slaveConversion, inputConversion,
-                     frameP);
-            
+                     frameP, &endOfStream);
+        assert(!endOfStream);  /* Because Stdin causes failure above */
+    }            
     ++(*framesReadP);
     
     time(&ioTimeEnd);
@@ -886,9 +906,20 @@ getFrame(MpegFrame **         const framePP,
          const char *         const inputConversion,
          unsigned int *       const framesReadP,
          int *                const ioTimeP) {
+/*----------------------------------------------------------------------------
+   Get frame with number 'frameNumber' as *frameP.
 
+   Increment *framesReadP.
+
+   Add to *ioTimeP the time in seconds we spent reading it.
+
+   Iff we fail to get the frame because the stream ends, return
+   *frameP == NULL, don't increment *framesReadP, and leave
+   *ioTimeP unchanged.
+-----------------------------------------------------------------------------*/
     time_t ioTimeStart, ioTimeEnd;
     MpegFrame * frameP;
+    bool endOfStream;
     
     time(&ioTimeStart);
 
@@ -902,17 +933,27 @@ getFrame(MpegFrame **         const framePP,
             GetRemoteDecodedRefFrame(frameP, frameNumber);
         else
             ReadDecodedRefFrame(frameP, frameNumber);
+
+        /* I don't know what this block of code does, so I don't know
+           what endOfStream should be.  Here's a guess:
+        */
+        endOfStream = FALSE;
     } else
         ReadNthFrame(inputSourceP, frameNumber, remoteIO, childProcess,
                      separateConversion, slaveConversion, inputConversion,
-                     frameP);
+                     frameP, &endOfStream);
+    
+    if (endOfStream) {
+        Frame_Free(frameP);
+        *framePP = NULL;
+    } else {
+        ++(*framesReadP);
             
-    ++(*framesReadP);
-            
-    time(&ioTimeEnd);
-    *ioTimeP += (ioTimeEnd - ioTimeStart);
+        time(&ioTimeEnd);
+        *ioTimeP += (ioTimeEnd - ioTimeStart);
 
-    *framePP = frameP;
+        *framePP = frameP;
+    }
 }
 
 
@@ -934,6 +975,85 @@ handleBitRate(unsigned int const realEnd,
 
 
 
+static void
+doAFrame(unsigned int         const frameNumber,
+         struct inputSource * const inputSourceP,
+         enum frameContext    const context, 
+         unsigned int         const frameStart, 
+         unsigned int         const frameEnd, 
+         unsigned int         const realStart,
+         unsigned int         const realEnd,
+         bool                 const childProcess,
+         const char *         const outputFileName,
+         MpegFrame *          const pastRefFrameP,
+         MpegFrame **         const newPastRefFramePP,
+         unsigned int *       const framesReadP,
+         unsigned int *       const framesOutputP,
+         bool *               const firstFrameDoneP,
+         BitBucket *          const bbP,
+         unsigned int *       const inputFrameBitsP,
+         bool *               const endOfStreamP) {
+/*----------------------------------------------------------------------------
+   *endOfStreamP returned means we were unable to do a frame because
+   the input stream has ended.  In that case, none of the other outputs
+   are valid.
+-----------------------------------------------------------------------------*/
+    char const frameType = FType_Type(frameNumber);
+    
+    *endOfStreamP = FALSE;  /* initial assumption */
+
+    if (frameType == 'b') {
+        /* We'll process this non-reference frame later.  If reading
+           from stdin, we read it now and save it.  Otherwise, we can
+           just read it later.
+        */
+        *newPastRefFramePP = pastRefFrameP;
+        if (inputSourceP->stdinUsed) 
+            readAndSaveFrame(inputSourceP,
+                             frameNumber, frameType, inputConversion,
+                             pastRefFrameP, framesReadP, &IOtime,
+                             endOfStreamP);
+    } else {
+        MpegFrame * frameP;
+        
+        getFrame(&frameP, inputSourceP, frameNumber, frameType,
+                 realStart, realEnd, referenceFrame, childProcess,
+                 remoteIO,
+                 separateConversion, slaveConversion, inputConversion,
+                 framesReadP, &IOtime);
+        
+        if (frameP) {
+            *endOfStreamP = FALSE;
+
+            if (!*firstFrameDoneP) {
+                doFirstFrameStuff(context, userDataFileName,
+                                  bbP, Fsize_x, Fsize_y, aspectRatio,
+                                  frameRate, qtable, niqtable, 
+                                  inputFrameBitsP);
+            
+                *firstFrameDoneP = TRUE;
+            }
+            processRefFrame(frameP, bbP, frameStart, frameEnd,
+                            pastRefFrameP, childProcess, outputFileName, 
+                            framesReadP, framesOutputP);
+                
+            if (pastRefFrameP) {
+                processBFrames(pastRefFrameP, frameP, realStart, realEnd,
+                               inputSourceP, remoteIO, childProcess, 
+                               &IOtime, bbP, outputFileName,
+                               framesReadP, framesOutputP, &currentGOP);
+            }
+            if (pastRefFrameP != NULL)
+                Frame_Free(pastRefFrameP);
+        
+            *newPastRefFramePP = frameP;
+        } else
+            *endOfStreamP = TRUE;
+    }
+}
+
+
+
 void
 GenMPEGStream(struct inputSource * const inputSourceP,
               enum frameContext    const context, 
@@ -942,7 +1062,7 @@ GenMPEGStream(struct inputSource * const inputSourceP,
               int32                const qtable[], 
               int32                const niqtable[], 
               bool                 const childProcess,
-              FILE *               const ofp, 
+              FILE *               const ofP, 
               const char *         const outputFileName,
               bool                 const wantVbvUnderflowWarning,
               bool                 const wantVbvOverflowWarning,
@@ -960,11 +1080,16 @@ GenMPEGStream(struct inputSource * const inputSourceP,
       CONTEXT_WHOLESTREAM: A whole stream consisting of the indicated
                            frames -- a sequence of whole GOPS, with stream
                            header/trailer stuff as well.
+
+   'frameStart' and 'frameEnd' are the numbers of the first and last
+   frames we are to encode, except that if the input source is a stream,
+   we stop where the stream ends if that is before 'frameEnd'.
+
 -----------------------------------------------------------------------------*/
-    BitBucket *bb;
+    BitBucket * bbP;
     unsigned int frameNumber;
-    char frameType;
-    boolean firstFrameDone;
+    bool endOfStream;
+    bool firstFrameDone;
     int numBits;
     unsigned int firstFrame, lastFrame;
     /* Frame numbers of the first and last frames we look at.  This
@@ -983,8 +1108,8 @@ GenMPEGStream(struct inputSource * const inputSourceP,
                  "(%u frames)", frameEnd, inputSourceP->numInputFiles);
 
     if (context == CONTEXT_WHOLESTREAM &&
-        (!inputSourceP->stdinUsed) && 
-        (FType_Type(inputSourceP->numInputFiles-1) == 'b'))
+        !inputSourceP->stdinUsed && 
+        FType_Type(inputSourceP->numInputFiles-1) == 'b')
         pm_message("WARNING:  "
                    "One or more B-frames at end will not be encoded.  "
                    "See FORCE_ENCODE_LAST_FRAME parameter file statement.");
@@ -1026,9 +1151,9 @@ GenMPEGStream(struct inputSource * const inputSourceP,
         OpenBitRateFile();  /* May modify showBitRatePerFrame */
 
     if (context == CONTEXT_WHOLESTREAM)
-        bb = Bitio_New(ofp);
+        bbP = Bitio_New(ofP);
     else
-        bb = NULL;
+        bbP = NULL;
 
     initTCTime(firstFrame);
 
@@ -1038,61 +1163,16 @@ GenMPEGStream(struct inputSource * const inputSourceP,
     initializeRateControl(wantVbvUnderflowWarning, wantVbvOverflowWarning);
 
     firstFrameDone = FALSE;
-    for (frameNumber = firstFrame; frameNumber <= lastFrame; ++frameNumber) {
+    for (frameNumber = firstFrame, endOfStream = FALSE;
+         frameNumber <= lastFrame && !endOfStream;
+         ++frameNumber) {
 
-        /* break out of the near-infinite loop if input from stdin is done */
-        
-        if (inputSourceP->stdinUsed) {
-            int eofcheck_;
-            eofcheck_ = fgetc(stdin);
-            if (eofcheck_ == EOF) 
-                break;
-            else 
-                ungetc(eofcheck_, stdin);
-        } 
-        frameType = FType_Type(frameNumber);
-    
-        if (frameType == 'b') {
-            /* We'll process this non-reference frame later.  If
-               reading from stdin, we read it now and save it.
-               Otherwise, we can just read it later.  
-            */
-            if (inputSourceP->stdinUsed) 
-                readAndSaveFrame(inputSourceP,
-                                 frameNumber, frameType, inputConversion,
-                                 pastRefFrameP, &framesRead, &IOtime);
-        } else {
-            MpegFrame * frameP;
-
-            getFrame(&frameP, inputSourceP, frameNumber, frameType,
-                     realStart, realEnd, referenceFrame, childProcess,
-                     remoteIO,
-                     separateConversion, slaveConversion, inputConversion,
-                     &framesRead, &IOtime);
-
-            if (!firstFrameDone) {
-                doFirstFrameStuff(context, userDataFileName,
-                                  bb, Fsize_x, Fsize_y, aspectRatio,
-                                  frameRate, qtable, niqtable, 
-                                  inputFrameBitsP);
-                
-                firstFrameDone = TRUE;
-            }
-            processRefFrame(frameP, bb, lastFrame, frameStart, frameEnd,
-                            pastRefFrameP, childProcess, outputFileName, 
-                            &framesRead, &framesOutput);
-
-            if (pastRefFrameP) {
-                processBFrames(pastRefFrameP, frameP, realStart, realEnd,
-                               inputSourceP, remoteIO, childProcess, 
-                               &IOtime, bb, outputFileName,
-                               &framesRead, &framesOutput, &currentGOP);
-            }
-            if (pastRefFrameP != NULL)
-                Frame_Free(pastRefFrameP);
-
-            pastRefFrameP = frameP;
-        }
+        doAFrame(frameNumber, inputSourceP, context, 
+                 frameStart, frameEnd, realStart, realEnd,
+                 childProcess, outputFileName,
+                 pastRefFrameP, &pastRefFrameP,
+                 &framesRead, &framesOutput, &firstFrameDone, bbP,
+                 inputFrameBitsP, &endOfStream);
     }
     
     if (pastRefFrameP != NULL)
@@ -1100,10 +1180,10 @@ GenMPEGStream(struct inputSource * const inputSourceP,
     
     /* SEQUENCE END CODE */
     if (context == CONTEXT_WHOLESTREAM)
-        Mhead_GenSequenceEnder(bb);
+        Mhead_GenSequenceEnder(bbP);
     
     if (context == CONTEXT_WHOLESTREAM)
-        numBits = bb->cumulativeBits;
+        numBits = bbP->cumulativeBits;
     else {
         /* What should the correct value be?  Most likely 1.  "numBits" is
            used below, so we need to make sure it's properly initialized 
@@ -1113,9 +1193,9 @@ GenMPEGStream(struct inputSource * const inputSourceP,
     }
 
     if (context != CONTEXT_JUSTFRAMES) {
-        Bitio_Flush(bb);
-        bb = NULL;
-        fclose(ofp);
+        Bitio_Flush(bbP);
+        bbP = NULL;
+        fclose(ofP);
     }
     handleBitRate(realEnd, numBits, childProcess, showBitRatePerFrame);
 

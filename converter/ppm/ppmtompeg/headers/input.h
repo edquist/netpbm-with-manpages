@@ -13,16 +13,25 @@ struct inputSource {
    Typically, the source data is a bunch of raw frames in PPM format.
    But sometimes, it is a bunch of already encoded frames or GOPs.
 -----------------------------------------------------------------------------*/
-    bool                     stdinUsed;
-    struct InputFileEntry ** inputFileEntries;
-    unsigned int             numInputFileEntries;
-    unsigned int             ifArraySize;
+    bool stdinUsed;
     int numInputFiles;
-        /* This is the number of input files available.  If we're
-           reading from a pipe, it's infinity.  (At the moment, we
-           approximate "reading from a pipe" as "reading from Standard
-           Input).  
+        /* This is the maximum number of input files available.  If
+           we're reading from explicitly named files, it is exactly
+           the number available.  If we're reading from a stream, it's
+           infinity.  (At the moment, "reading from a stream" is
+           equivalent to "reading from Standard Input").
         */
+
+    /* Members below here defined only if 'stdinUsed' is false */
+
+    struct InputFileEntry ** inputFileEntries;
+        /* Each element of this array describes a set of input files.
+           Valid elements are consecutive starting at index 0.
+        */
+    unsigned int             numInputFileEntries;
+        /* Number of valid entries in array inputFileEntries[] */
+    unsigned int             ifArraySize;
+        /* Number of allocated entries in the array inputFileEntries[] */
 };
 
 
@@ -34,13 +43,13 @@ GetNthInputFileName(struct inputSource * const inputSourceP,
 void
 ReadNthFrame(struct inputSource * const inputSourceP,
              unsigned int         const frameNumber,
-             bool                 const remoteIO,
-             bool                 const childProcess,
-             bool                 const separateConversion,
+             boolean              const remoteIO,
+             boolean              const childProcess,
+             boolean              const separateConversion,
              const char *         const slaveConversion,
              const char *         const inputConversion,
-             MpegFrame *          const frameP);
-
+             MpegFrame *          const frameP,
+             bool *               const endOfStreamP);
 
 void
 JM2JPEG(struct inputSource * const inputSourceP);

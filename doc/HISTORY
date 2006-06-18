@@ -95,7 +95,68 @@ linear and gamma-adjusted.
 CHANGE HISTORY 
 --------------
 
-05.03.26 BJH  Release 10.33
+06.06.18 BJH  Release 10.34
+
+              Add pamthreshold.  Thanks Erik Auerswald
+              <auerswal@unix-ag.uni-kl.de>.
+
+              Add pamx.
+
+              Add pamtoxvmini.
+              
+              pammasksharpen: Add -threshold.
+
+              pnmtopng: make "N colors found" message verbose-only.
+
+              pnmtopng: make "no room in palette" message non-verbose.
+
+              picttoppm: Tolerate various PICT file corruptions.
+
+              picttoppm: Don't issue warning message when file named
+              'fontdir' doesn't exist.
+
+              libnetpbm: Add ppmd_fill_path().
+
+              ppmtobmp: Fix for PBM input.
+
+              bmptopnm: Don't crash on BMP with no color map.
+
+              bmptopnm: Fix wrong file name in error messages.
+
+              ppmtogif: fix bug: always produces garbage output.
+
+              ppmtompeg: fix input from Standard Input.
+
+              pnmflip: fix bug: -rotate90, -rotate180, and -rotate270
+              (and synonyms) don't work when followed by other rotation
+              options.
+
+              ppmtoilbm: Fig bug: generates more planes than necessary.
+
+              pamtofits: fix buffer overflow in asembling header.
+
+              picttoppm: fix bug - interprets some images wrong because of
+              bogus "rowBytes" value.
+
+              Redo asprintfN(), etc. so as not to use va_list in a way
+              that doesn't work on some machines.
+
+              cameratopam: remove definition of memmem() so it doesn't collide
+              with same in some C libraries.  Add memmemN() and MEMEQ to
+              libnetpbm.
+
+              Fix build of filename.o.
+
+              Build: Use local version of mkstemp() based on mktemp() when
+              mkstemp() isn't available.  No automatic determination that
+              mkstemp() isn't available yet.
+
+              Build: Include dummy pm_system() on a system that doesn't
+              have regular Unix process management.
+
+              Add -Wundef to Gcc compile options.
+
+06.03.26 BJH  Release 10.33
 
               Add pamtosvg.
 
@@ -115,7 +176,7 @@ CHANGE HISTORY
               
               build: fix some importinc dependencies.
 
-05.02.25 BJH  Release 10.32
+06.02.25 BJH  Release 10.32
 
               Add rlatopam.  Thanks Simon Walton <simonw@matteworld.com>.
 
@@ -382,10 +443,6 @@ CHANGE HISTORY
               paletted PNG when nothing should be transparent.
 
               pnmtops: bug: selects wrong Postscript level.
-
-              bmptopnm: Don't crash on BMP with no color map.
-
-              bmptopnm: Fix wrong file name in error messages.
 
               ppmtowinicon: use REALLOCARRAY instead of arithmetic-overflowing
               realloc().

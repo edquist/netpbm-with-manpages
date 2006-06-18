@@ -77,7 +77,7 @@ typedef struct XimImage {
 } XimImage;
 
 /* Future external ascii variable length header - under review. */
-#if (VERSION == 4)
+#if (IMAGE_VERSION == 4)
 typedef struct XimAsciiHeader {
     char file_version[4];   /* header version */
     char header_size[8];    /* Size of file header (fixed part only) */
@@ -103,7 +103,7 @@ typedef struct XimAsciiHeader {
     /* char* comment;           Null separated comments  */
     /* unsigned char c_map[];   RGB Colortable, (ncolors * 3 bytes) */
 }  XimAsciiHeader;
-#endif /*VERSION 4*/
+#endif /*IMAGE_VERSION 4*/
 
 #ifndef rnd
 #define rnd(x)  ((int)((float)(x) + 0.5)) /* round a float to an int */

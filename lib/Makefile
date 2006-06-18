@@ -19,16 +19,22 @@ else
 EXTRA_STATICLIB =
 endif
 
+ifeq ($(DONT_HAVE_PROCESS_MGMT),Y)
+  LIBSYSTEM = libsystem_dummy.o
+else
+  LIBSYSTEM = libsystem.o
+endif
+
 LIBOBJECTS = libpm.o fileio.o bitio.o colorname.o \
 	libpbm1.o libpbm2.o libpbm3.o libpbmfont.o \
 	libpgm1.o libpgm2.o \
-	libppm1.o libppm2.o libppmcmap.o libppmcolor.o \
-	libppmd.o ppmdfont.o standardppmdfont.o \
+	libppm1.o libppm2.o libppmcmap.o libppmcolor.o libppmfuzzy.o \
+	libppmd.o ppmdfont.o standardppmdfont.o path.o \
 	libppmfloyd.o \
 	libpnm1.o libpnm2.o libpnm3.o \
 	libpam.o libpamread.o libpamwrite.o \
 	libpamn.o libpammap.o libpamcolor.o \
-	libsystem.o
+	$(LIBSYSTEM) \
 
 ifneq (${VMS}x,x)
 LIBOBJECTS += libpbmvms.o
@@ -184,7 +190,7 @@ standardppmdfont.c:standard.ppmdfont
 compile.h:
 	$(SRCDIR)/buildtools/stamp-date >$@ || rm $@
 
-util/shhopt.o util/nstring.o: FORCE
+$(LIBOBJECTS_X): FORCE
 	@if [ ! -d $(dir $@) ] ; then mkdir $(dir $@) ; fi
 	$(MAKE) -C $(dir $@) -f $(SRCDIR)/$(SUBDIR)/$(dir $@)Makefile \
 		SRCDIR=$(SRCDIR) BUILDDIR=$(BUILDDIR) $(notdir $@) 

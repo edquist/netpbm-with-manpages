@@ -5,6 +5,8 @@
 #include <string.h>
 #include <ctype.h>
 
+#include "pm.h"  /* For PM_GNU_PRINTF_ATTR, __inline__ */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -26,12 +28,27 @@ extern "C" {
 
 #define STREQ(A, B) \
     (strcmp((A), (B)) == 0)
+#define STRNEQ(A, B, C) \
+    (strncmp((A), (B), (C)) == 0)
 #define STRCASEEQ(A, B) \
     (strcasecmp((A), (B)) == 0)
+#define STRNCASEEQ(A, B, C) \
+    (strncasecmp((A), (B), (C)) == 0)
 #define STRSEQ(A, B) \
 	(strncmp((A), (B), sizeof(A)) == 0)
+
+#define MEMEQ(A, B, C) \
+    (memcmp((A), (B), (C)) == 0)
 #define MEMSZERO(A) \
     bzero((A), sizeof(A))
+
+
+static __inline__ int
+streq(const char * const comparand,
+      const char * const comparator) {
+
+    return strcmp(comparand, comparator) == 0;
+}
 
 
 
@@ -57,7 +74,6 @@ extern "C" {
 
 #define ISALNUM(C) (isalnum((unsigned char)(C)))
 #define ISALPHA(C) (isalpha((unsigned char)(C)))
-#define ISBLANK(C) (isblank((unsigned char)(C)))
 #define ISCNTRL(C) (iscntrl((unsigned char)(C)))
 #define ISDIGIT(C) (isdigit((unsigned char)(C)))
 #define ISGRAPH(C) (isgraph((unsigned char)(C)))
@@ -80,9 +96,19 @@ extern "C" {
    The GNU C library has all of them.  All but the oldest standard C libraries
    have snprintf().
 
-   There is one difference between the asprintf() family and that found in 
-   other libraries:  The return value is a const char * instead of a char *.
-   The const is more correct.  
+   There are slight differences between the asprintf() family and that
+   found in other libraries:
+
+     - There is no return value.
+
+     - The returned string is a const char * instead of a char *.  The
+       const is more correct.
+
+     - If the function can't get the memory, it returns 'strsol',
+       which is a string that is in static memory that contains text
+       indicating an out of memory failure has occurred, intead of
+       NULL.  This makes it much easier for programs to ignore this
+       possibility.
 
    strfree() is strictly a Netpbm invention, to allow proper type checking
    when freeing storage allocated by the Netpbm asprintfN().
@@ -94,26 +120,19 @@ int
 snprintfN(char *       const dest,
           size_t       const str_m,
           const char * const fmt,
-          ...)
-#ifdef __GNUC__
-  __attribute__ ((format (printf, 3, 4)))
-#endif
-;
-int vsnprintfN(char *, size_t, const char *, va_list);
-int asprintfN(const char **ptr, const char *fmt, /*args*/ ...)
-#ifdef __GNUC__
-  __attribute__ ((format (printf, 2, 3)))
-#endif
-;
-int vasprintfN(const char **ptr, const char *fmt, va_list ap);
-int asnprintfN(const char **ptr, size_t str_m, const char *fmt, ...)
-#ifdef __GNUC__
-  __attribute__ ((format (printf, 3, 4)))
-#endif
-;
+          ...) PM_GNU_PRINTF_ATTR(3,4);
 
-int 
-vasnprintfN(const char **ptr, size_t str_m, const char *fmt, va_list ap);
+void
+vsnprintfN(char *       const str,
+           size_t       const str_m,
+           const char * const fmt,
+           va_list            ap,
+           size_t *     const sizeP);
+
+void
+asprintfN(const char ** const resultP,
+          const char *  const fmt,
+          ...) PM_GNU_PRINTF_ATTR(2,3);
 
 void 
 strfree(const char * const string);
@@ -124,6 +143,12 @@ strsepN(char ** const stringP, const char * const delim);
 int
 stripeq(const char * const comparand,
         const char * const comparator);
+
+const char *
+memmemN(const char * const haystack,
+        size_t       const haystacklen,
+        const char * const needle,
+        size_t       const needlelen);
 
 #ifdef __cplusplus
 }

@@ -97,7 +97,7 @@ sub parseCommandLine(@) {
 sub setAutoflush($) {
     my ($fh) = @_;
 
-    # Better would by $fh->autoflush() (with use IO:Handle), but older Perl
+    # Better would be $fh->autoflush() (with use IO:Handle), but older Perl
     # doesn't have it.
 
     my $oldFh = select($fh);

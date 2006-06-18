@@ -30,12 +30,15 @@ static void
 drawtext(const char * const text) {
 
     if (!transparent && strlen(text) > 0) {
-        char *handle = ppmd_fill_init();
+        struct fillobj * handle;
+
         int left, top, right, bottom;
         int lx, ly;
         int p1x, p1y, p2x, p2y, p3x, p3y, p4x, p4y;
         double sina, cosa;
 
+        handle = ppmd_fill_create();
+        
         ppmd_text_box(size, 0, text, &left, &top, &right, &bottom);
 
         /* Displacement vector */ 
@@ -80,6 +83,8 @@ drawtext(const char * const text) {
 
         ppmd_fill(pixels, cols, rows, maxval,
                   handle, PPMD_NULLDRAWPROC, (char *) &backcolor);
+
+        ppmd_fill_destroy(handle);
     }
     ppmd_text(pixels, cols, rows, maxval,
               x, y, size, angle, text,

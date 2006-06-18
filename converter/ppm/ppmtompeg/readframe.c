@@ -139,160 +139,84 @@ openFile(struct inputSource * const inputSourceP,
          const char *         const conversion, 
          FILE **              const ifPP) {
 
-    const char * fileName;
-    const char * fullFileName;
-
-    GetNthInputFileName(inputSourceP, frameNumber, &fileName);
-
-    asprintfN(&fullFileName, "%s/%s", currentPath, fileName);
-
-    CurrFile = fullFileName;
-
-    if (fileType == ANY_FILE_TYPE) {
-        char    command[1024];
-        const char *convertPtr;
-        char *commandPtr;
-        const char * charPtr;
-
-        if (inputSourceP->stdinUsed)
+    if (inputSourceP->stdinUsed) {
+        if (fileType == ANY_FILE_TYPE)
             pm_error(
-                    "ERROR : You cannot use a converter on frames when "
-                    "you supply them as Standard Input.  Either specify "
-                    "INPUT_CONVERTER * in the parameter file or supply the "
-                    "frames in files by specifying a directory with "
-                    "INPUT_DIRECTORY in the parameter file.");
-
-        /* replace every occurrence of '*' with fullFileName */
-        convertPtr = conversion;
-        commandPtr = command;
-        while ( *convertPtr != '\0' ) {
-            while ( (*convertPtr != '\0') && (*convertPtr != '*') ) {
-                *commandPtr = *convertPtr;
-                commandPtr++;
-                convertPtr++;
-            }
-
-            if ( *convertPtr == '*' ) {
-                /* copy fullFileName */
-                charPtr = fullFileName;
-                while ( *charPtr != '\0' ) {
-                    *commandPtr = *charPtr;
-                    commandPtr++;
-                    charPtr++;
-                }
-
-                convertPtr++;   /* go past '*' */
-            }
-        }
-        *commandPtr = '\0';
-
-        *ifPP = popen(command, "r");
-        if (*ifPP == NULL) {
-            fprintf(stderr, 
-                    "ERROR:  Couldn't execute input conversion command:\n");
-            fprintf(stderr, "\t%s\n", command);
-            fprintf(stderr, "errno = %d\n", errno);
-            if (ioServer)
-                fprintf(stderr, "IO SERVER:  EXITING!!!\n");
-            else
-                fprintf(stderr, "SLAVE EXITING!!!\n");
-            exit(1);
-        }
-    } else if (inputSourceP->stdinUsed)
+                "ERROR : You cannot use a converter on frames when "
+                "you supply them as Standard Input.  Either specify "
+                "INPUT_CONVERTER * in the parameter file or supply the "
+                "frames in files by specifying a directory with "
+                "INPUT_DIRECTORY in the parameter file.");
+        
         *ifPP = stdin;
-    else {
-        *ifPP = fopen(fullFileName, "rb");
-        if (*ifPP == NULL)
-            pm_error("Couldn't open input file '%s'", fullFileName);
-
-        if (baseFormat == JMOVIE_FILE_TYPE)
-            unlink(fullFileName);
+    } else {
+        const char * fileName;
+        const char * fullFileName;
+        
+        GetNthInputFileName(inputSourceP, frameNumber, &fileName);
+        
+        asprintfN(&fullFileName, "%s/%s", currentPath, fileName);
+        
+        CurrFile = fullFileName;
+        
+        if (fileType == ANY_FILE_TYPE) {
+            char command[1024];
+            const char * convertPtr;
+            char * commandPtr;
+            const char * charPtr;
+            
+            /* replace every occurrence of '*' with fullFileName */
+            convertPtr = conversion;
+            commandPtr = command;
+            while (*convertPtr != '\0') {
+                while ((*convertPtr != '\0') && (*convertPtr != '*')) {
+                    *commandPtr = *convertPtr;
+                    ++commandPtr;
+                    ++convertPtr;
+                }
+                
+                if (*convertPtr == '*') {
+                    /* copy fullFileName */
+                    charPtr = fullFileName;
+                    while (*charPtr != '\0') {
+                        *commandPtr = *charPtr;
+                        ++commandPtr;
+                        ++charPtr;
+                    }
+                    ++convertPtr;   /* go past '*' */
+                }
+            }
+            *commandPtr = '\0';
+            
+            *ifPP = popen(command, "r");
+            if (*ifPP == NULL) {
+                pm_message(
+                    "ERROR:  Couldn't execute input conversion command "
+                    "'%s'.  errno=%d (%s)",
+                    command, errno, strerror(errno));
+                if (ioServer)
+                    pm_error("IO SERVER:  EXITING!!!");
+                else
+                    pm_error("SLAVE EXITING!!!");
+            }
+        } else {
+            *ifPP = fopen(fullFileName, "rb");
+            if (*ifPP == NULL)
+                pm_error("Couldn't open input file '%s'", fullFileName);
+            
+            if (baseFormat == JMOVIE_FILE_TYPE)
+                unlink(fullFileName);
+        }
+        strfree(fullFileName);
+        strfree(fileName);
     }
-    strfree(fullFileName);
-    strfree(fileName);
 }
 
 
 
-void
-ReadFrameFile(MpegFrame *  const frameP,
-              FILE *       const ifP,
-              const char * const conversion) {
-/*----------------------------------------------------------------------------
-   Read a frame from the file 'ifP'.
------------------------------------------------------------------------------*/
-    MpegFrame   tempFrame;
-    MpegFrame * framePtr;
-
-    if (resizeFrame) {
-        tempFrame.inUse = FALSE;
-        tempFrame.orig_y = NULL;
-        tempFrame.y_blocks = NULL;
-        tempFrame.decoded_y = NULL;
-        tempFrame.halfX = NULL;
-        framePtr = &tempFrame;
-    } else
-        framePtr = frameP;
-
-    switch(baseFormat) {
-    case YUV_FILE_TYPE:
-
-        /* Encoder YUV */
-        if ((strncmp (yuvConversion, "EYUV", 4) == 0) ||
-            (strncmp (yuvConversion, "UCB", 3) == 0)) 
-
-            ReadEYUV(framePtr, ifP, realWidth, realHeight);
-
-        else
-            /* Abekas-type (interlaced) YUV */
-            ReadAYUV(framePtr, ifP, realWidth, realHeight);
-
-        break;
-    case Y_FILE_TYPE:
-        ReadY(framePtr, ifP, realWidth, realHeight);
-        break;
-    case PNM_FILE_TYPE:
-        ReadPNM(framePtr, ifP);
-        break;
-    case SUB4_FILE_TYPE:
-        ReadSub4(framePtr, ifP, yuvWidth, yuvHeight);
-        break;
-    case JPEG_FILE_TYPE:
-    case JMOVIE_FILE_TYPE:
-        ReadJPEG(framePtr, ifP);
-        break;
-    default:
-        break;
-    }
-
-    if (resizeFrame)
-        Frame_Resize(frameP, &tempFrame, Fsize_x, Fsize_y, 
-                     outputWidth, outputHeight);
-    
-    if (GammaCorrection)
-        DoGamma(frameP, Fsize_x, Fsize_y);
-
-    if (kill_dim)
-        DoKillDim(frameP, Fsize_x, Fsize_y);
-
-    MotionSearchPreComputation(frameP);
-}
-
-
-
-void
-ReadFrame(MpegFrame *          const frameP, 
-          struct inputSource * const inputSourceP,
-          unsigned int         const frameNumber,
-          const char *         const conversion) {
-/*----------------------------------------------------------------------------
-   Read the given frame, performing conversion as necessary.
------------------------------------------------------------------------------*/
-    FILE * ifP;
-
-    openFile(inputSourceP, frameNumber, conversion, &ifP);
-
-    ReadFrameFile(frameP, ifP, conversion);
+static void
+closeFile(struct inputSource * const inputSourceP,
+          FILE *               const ifP) {
 
     if (!inputSourceP->stdinUsed) {
         if (fileType == ANY_FILE_TYPE) {
@@ -304,6 +228,136 @@ ReadFrame(MpegFrame *          const frameP,
         } else
             fclose(ifP);
     }
+}
+
+
+
+static bool
+fileIsAtEnd(FILE * const ifP) {
+
+    int c;
+    bool eof;
+
+    c = getc(ifP);
+    if (c == EOF) {
+        if (feof(ifP)) 
+            eof = TRUE;
+        else
+            pm_error("File error on getc() to position to image");
+    } else {
+        int rc;
+
+        eof = FALSE;
+
+        rc = ungetc(c, ifP);
+        if (rc == EOF) 
+            pm_error("File error doing ungetc() to position to image.");
+    }
+    return eof;
+}
+
+
+
+void
+ReadFrameFile(MpegFrame *  const frameP,
+              FILE *       const ifP,
+              const char * const conversion,
+              bool *       const eofP) {
+/*----------------------------------------------------------------------------
+   Read a frame from the file 'ifP'.
+
+   Return *eofP == TRUE iff we encounter EOF before we can get the
+   frame.
+-----------------------------------------------------------------------------*/
+    MpegFrame   tempFrame;
+    MpegFrame * framePtr;
+
+    /* To make this code fit Netpbm properly, we should remove handling
+       of all types except PNM and use pm_nextimage() to handle sensing
+       of end of stream.
+    */
+
+    if (fileIsAtEnd(ifP))
+        *eofP = TRUE;
+    else {
+        *eofP = FALSE;
+
+        if (resizeFrame) {
+            tempFrame.inUse = FALSE;
+            tempFrame.orig_y = NULL;
+            tempFrame.y_blocks = NULL;
+            tempFrame.decoded_y = NULL;
+            tempFrame.halfX = NULL;
+            framePtr = &tempFrame;
+        } else
+            framePtr = frameP;
+
+        switch(baseFormat) {
+        case YUV_FILE_TYPE:
+
+            /* Encoder YUV */
+            if ((strncmp (yuvConversion, "EYUV", 4) == 0) ||
+                (strncmp (yuvConversion, "UCB", 3) == 0)) 
+
+                ReadEYUV(framePtr, ifP, realWidth, realHeight);
+
+            else
+                /* Abekas-type (interlaced) YUV */
+                ReadAYUV(framePtr, ifP, realWidth, realHeight);
+
+            break;
+        case Y_FILE_TYPE:
+            ReadY(framePtr, ifP, realWidth, realHeight);
+            break;
+        case PNM_FILE_TYPE:
+            ReadPNM(framePtr, ifP);
+            break;
+        case SUB4_FILE_TYPE:
+            ReadSub4(framePtr, ifP, yuvWidth, yuvHeight);
+            break;
+        case JPEG_FILE_TYPE:
+        case JMOVIE_FILE_TYPE:
+            ReadJPEG(framePtr, ifP);
+            break;
+        default:
+            break;
+        }
+
+        if (resizeFrame)
+            Frame_Resize(frameP, &tempFrame, Fsize_x, Fsize_y, 
+                         outputWidth, outputHeight);
+    
+        if (GammaCorrection)
+            DoGamma(frameP, Fsize_x, Fsize_y);
+
+        if (kill_dim)
+            DoKillDim(frameP, Fsize_x, Fsize_y);
+
+        MotionSearchPreComputation(frameP);
+    }
+}
+
+
+
+void
+ReadFrame(MpegFrame *          const frameP, 
+          struct inputSource * const inputSourceP,
+          unsigned int         const frameNumber,
+          const char *         const conversion,
+          bool *               const endOfStreamP) {
+/*----------------------------------------------------------------------------
+   Read the given frame, performing conversion as necessary.
+-----------------------------------------------------------------------------*/
+    FILE * ifP;
+
+    openFile(inputSourceP, frameNumber, conversion, &ifP);
+
+    ReadFrameFile(frameP, ifP, conversion, endOfStreamP);
+
+    if (*endOfStreamP && !inputSourceP->stdinUsed)
+        pm_error("Premature EOF on file containing Frame %u", frameNumber);
+
+    closeFile(inputSourceP, ifP);
 }
 
 

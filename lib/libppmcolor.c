@@ -706,3 +706,5 @@ ppm_hsv_from_color(pixel  const color,
 
     return retval;
 }
+
+

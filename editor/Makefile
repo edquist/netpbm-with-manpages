@@ -19,7 +19,7 @@ PORTBINARIES = pamaddnoise pamcomp pamcut \
 	       pamenlarge \
 	       pamflip pamfunc pammasksharpen pammixinterlace \
 	       pamoil pamperspective pampop9 \
-	       pamscale pamstretch \
+	       pamscale pamstretch pamthreshold \
 	       pbmclean pbmlife pbmmask pbmpscale pbmreduce \
 	       pgmabel pgmbentley pgmenhance pgmmedian pgmmorphconv \
 	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut \

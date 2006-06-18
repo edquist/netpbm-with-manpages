@@ -263,3 +263,5 @@ typedef long int pm_filepos;
 /* Use POSIX value P_tmpdir from libc */
 #define TMPDIR P_tmpdir
 #endif
+
+#define HAVE_MKSTEMP 1

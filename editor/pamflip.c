@@ -143,13 +143,13 @@ parseXformOpt(const char *     const xformOpt,
         const char * token;
         token = strsepN(&cursor, ",");
         if (token) {
-            if (strcmp(token, "leftright") == 0)
+            if (streq(token, "leftright"))
                 xformList[xformCount++] = LEFTRIGHT;
-            else if (strcmp(token, "topbottom") == 0)
+            else if (streq(token, "topbottom"))
                 xformList[xformCount++] = TOPBOTTOM;
-            else if (strcmp(token, "transpose") == 0)
+            else if (streq(token, "transpose"))
                 xformList[xformCount++] = TRANSPOSE;
-            else if (strcmp(token, "") == 0)
+            else if (streq(token, ""))
             { /* ignore it */}
             else
                 pm_error("Invalid transform type in -xform option: '%s'",

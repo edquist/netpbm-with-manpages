@@ -20,22 +20,12 @@
  * is placed in file COPYING.
  */
 
-#ifndef OE_H_INCLUDED
-#define OE_H_INCLUDED
+#ifndef BMPESOE_H_INCLUDED
+#define BMPESOE_H_INCLUDED
 
 #include <stdio.h>
 
-#if HAVE_CONFIG_H
-#include "config.h"
-#else
-#define HAVE_ZLIB	1
-#endif
-
-#if	HAVE_ZLIB
 #include <zlib.h>
-#else
-#error	"The zlib library is needed. Install this library first."
-#endif
 
 typedef struct {
   int mode;
@@ -86,5 +76,4 @@ void oe_bit_flush(Output_Encoder *o);
 #define OE_RL    4
 
 #endif
-/* #ifndef OE_H_INCLUDED */
 

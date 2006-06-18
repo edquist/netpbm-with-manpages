@@ -10,6 +10,7 @@ struct cmdlineInfo {
     const char * maskFilespec;  
     unsigned int verbose;
     float        sharpness;
+    float        threshold;
 };
 
 
@@ -28,13 +29,15 @@ parseCommandLine(int argc, char ** const argv,
 
     unsigned int option_def_index;
 
-    unsigned int sharpSpec;
+    unsigned int sharpSpec, thresholdSpec;
     
     MALLOCARRAY_NOFAIL(option_def, 100);
 
     option_def_index = 0;   /* incremented by OPTENTRY */
     OPTENT3(0, "sharpness",       OPT_FLOAT,  &cmdlineP->sharpness,
             &sharpSpec,           0);
+    OPTENT3(0, "threshold",       OPT_FLOAT,  &cmdlineP->threshold,
+            &thresholdSpec,       0);
     OPTENT3(0, "verbose",         OPT_FLAG,   NULL,
             &cmdlineP->verbose,   0);
 
@@ -51,6 +54,17 @@ parseCommandLine(int argc, char ** const argv,
                      "You specified %f", cmdlineP->sharpness);
     } else
         cmdlineP->sharpness = 1.0;
+
+    if (thresholdSpec) {
+        if (cmdlineP->threshold < 0)
+            pm_error("-threshold less than zero doesn't make sense.  "
+                     "You specified %f", cmdlineP->threshold);
+        if (cmdlineP->threshold > 1.0)
+            pm_error("-threshold greater than unity doesn't make sense.  "
+                     "You specified %f", cmdlineP->threshold);
+        
+    } else
+        cmdlineP->threshold = 0.0;
 
     if (argc-1 < 1)
         pm_error("You must specify at least one argument:  The name "
@@ -71,6 +85,29 @@ parseCommandLine(int argc, char ** const argv,
 
 
 
+static sample
+sharpened(sample const inputSample,
+          sample const maskSample,
+          float  const sharpness,
+          sample const threshold,
+          sample const maxval) {
+
+    int const edgeness = inputSample - maskSample;
+
+    sample retval;
+
+    if (abs(edgeness) > threshold) {
+        float const rawResult = inputSample + edgeness * sharpness;
+        
+        retval = MIN(maxval, (unsigned)MAX(0, (int)(rawResult+0.5)));
+    } else
+        retval = inputSample;
+
+    return retval;
+}
+
+
+
 int
 main(int argc, char *argv[]) {
 
@@ -84,6 +121,10 @@ main(int argc, char *argv[]) {
     tuple * maskTuplerow;
     tuple * outputTuplerow;
     unsigned int row;
+    sample threshold;
+        /* Magnitude of difference between image and unsharp mask below
+           which they will be considered identical.
+        */
     
     pnm_init(&argc, argv);
 
@@ -109,6 +150,8 @@ main(int argc, char *argv[]) {
                  "but the mask image has maxval %u",
                  (unsigned)inpam.maxval, (unsigned)maskpam.maxval);
 
+    threshold = (float)cmdline.threshold / inpam.maxval;
+
     outpam = inpam;
     outpam.file = stdout;
 
@@ -127,13 +170,12 @@ main(int argc, char *argv[]) {
             unsigned int plane;
             
             for (plane = 0; plane < outpam.depth; ++plane) {
-                int const edgeness = 
-                    inputTuplerow[col][plane] - maskTuplerow[col][plane];
-                float const rawResult = 
-                    inputTuplerow[col][plane] + edgeness * cmdline.sharpness;
-                
                 outputTuplerow[col][plane] =
-                    MIN(outpam.maxval, (unsigned)MAX(0, (int)(rawResult+0.5)));
+                    sharpened(inputTuplerow[col][plane],
+                              maskTuplerow[col][plane],
+                              cmdline.sharpness,
+                              threshold,
+                              outpam.maxval);
             }
         }
         pnm_writepamrow(&outpam, outputTuplerow);

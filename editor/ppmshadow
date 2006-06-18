@@ -195,7 +195,7 @@ if ($translucent) {
     #   Convolve the positive mask with the kernel to create shadow
  
     my $blurredblackshadfile = "$ourtmp/blurredblackshad.pgm";
-    system("pnmdepth -quiet 255 $bgmaskfile | " .
+    system("pamdepth -quiet 255 $bgmaskfile | " .
            "pnmconvol $convkernelfile >$blurredblackshadfile");
     unlink($convkernelfile) unless $keeptemp;
 

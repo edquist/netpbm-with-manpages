@@ -38,7 +38,7 @@ pnm_allocrow(unsigned int const cols) {
 
     MALLOCARRAY(xelrow, cols);
 
-    if (xelrow == 0)
+    if (xelrow == NULL)
         pm_error("Unable to allocate space for a %u-column xel row", cols);
 
     return xelrow;

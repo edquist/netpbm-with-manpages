@@ -249,6 +249,16 @@ endif
 ifneq ($(LINUXSVGALIB),NONE)
   MERGELIBS += $(LINUXSVGALIB)
 endif
+ifneq ($(X11LIB),NONE)
+  MERGELIBS += $(X11LIB)
+endif
+
+ifeq ($(shell xml2-config --version),)
+  XML2LD=
+else
+  XML2LD=$(shell xml2-config --libs)
+endif
+
 
 # If URTLIB is BUNDLED_URTLIB, then we're responsible for building it, which
 # means it needs to be a dependency:
@@ -291,7 +301,7 @@ netpbm:%:%.o $(OBJECT_DEP) $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
 	$(LD) -o $@ $< $(OBJECT_LIST) \
           $(LDFLAGS) `$(LIBOPT) $(NETPBMLIB) $(MERGELIBS)` \
-	  $(MATHLIB) $(NETWORKLD) $(LADD)
+	  $(XML2LD) $(MATHLIB) $(NETWORKLD) $(LADD)
 
 netpbm.o: mergetrylist
 

@@ -231,531 +231,6 @@ report_too_many_colors(int         const ifmode,
 }
 
 
-int
-main(argc, argv)
-    int argc;
-    char *argv[];
-{
-    FILE *ifp;
-    int argn, rows, cols, format, nPlanes;
-    int ifmode, forcemode, maxplanes, fixplanes, mode;
-    int hamplanes;
-    int deepbits;   /* bits per color component in deep ILBM */
-    DirectColor dcol;
-#define MAXCOLORS       (1<<maxplanes)
-    pixval maxval;
-    pixel *colormap = NULL;
-    int colors = 0;
-    pixval cmapmaxval;      /* maxval of colors in cmap */
-    char *mapfile, *transpname;
-
-    ppm_init(&argc, argv);
-
-    ifmode = DEF_IFMODE; forcemode = MODE_NONE;
-    maxplanes = DEF_MAXPLANES; fixplanes = 0;
-    hamplanes = DEF_HAMPLANES;
-    deepbits = DEF_DEEPPLANES;
-    dcol.r = dcol.g = dcol.b = DEF_DCOLPLANES;
-    mapfile = transpname = NULL;
-
-    argn = 1;
-    while( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' ) {
-        if( pm_keymatch(argv[argn], "-ilbm", 5) ) {
-            if( forcemode == MODE_RGB8 || forcemode == MODE_RGBN )
-                forcemode = MODE_NONE;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-rgb8", 5) )
-            forcemode = MODE_RGB8;
-        else
-        if( pm_keymatch(argv[argn], "-rgbn", 5) )
-            forcemode = MODE_RGBN;
-        else
-        if( pm_keymatch(argv[argn], "-maxplanes", 4) || 
-            pm_keymatch(argv[argn], "-mp", 3) ) {
-            if( ++argn >= argc )
-                pm_error("-maxplanes requires a value");
-            maxplanes = get_int_val(argv[argn], argv[argn-1], 1, MAXPLANES);
-            fixplanes = 0;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-fixplanes", 4) || 
-            pm_keymatch(argv[argn], "-fp", 3) ) {
-            if( ++argn >= argc )
-                pm_error("-fixplanes requires a value");
-            fixplanes = get_int_val(argv[argn], argv[argn-1], 1, MAXPLANES);
-            maxplanes = fixplanes;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-mapfile", 4) ) {
-            if( ++argn >= argc )
-                pm_error("-mapfile requires a value");
-            mapfile = argv[argn];
-        }
-        else
-        if( pm_keymatch(argv[argn], "-mmethod", 3) ) {
-            if( ++argn >= argc )
-                pm_error("-mmethod requires a value");
-            maskmethod = get_mask_type(argv[argn]);
-            switch( maskmethod ) {
-                case mskNone:
-                case mskHasMask:
-                case mskHasTransparentColor:
-                    break;
-                default:
-                    pm_error("This program does not know how to handle "
-                             "masking method '%s'", 
-                             mskNAME[maskmethod]);
-            }
-        }
-        else
-        if( pm_keymatch(argv[argn], "-maskfile", 4) ) {
-            if( ++argn >= argc )
-                pm_error("-maskfile requires a value");
-            maskfile = pm_openr(argv[argn]);
-            if( maskmethod == mskNone )
-                maskmethod = mskHasMask;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-transparent", 3) ) {
-            if( ++argn >= argc )
-                pm_error("-transparent requires a value");
-            transpname = argv[argn];
-            if( maskmethod == mskNone )
-                maskmethod = mskHasTransparentColor;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-sortcmap", 5) )
-            sortcmap = 1;
-        else
-        if( pm_keymatch(argv[argn], "-cmaponly", 3) ) {
-            forcemode = MODE_CMAP;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-lace", 2) ) {
-            slicesize = 2;
-            viewportmodes |= vmLACE;
-            gen_camg = 1;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-nolace", 4) ) {
-            slicesize = 1;
-            viewportmodes &= ~vmLACE;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-hires", 3) ) {
-            viewportmodes |= vmHIRES;
-            gen_camg = 1;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-nohires", 5) )
-            viewportmodes &= ~vmHIRES;
-        else
-        if( pm_keymatch(argv[argn], "-camg", 5) ) {
-            char *tail;
-            long value = 0L;
-
-            if( ++argn >= argc )
-                pm_error("-camg requires a value");
-            value = strtol(argv[argn], &tail, 16);
-            /* TODO: should do some error checking here */
-            viewportmodes |= value;
-            gen_camg = 1;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-ecs", 2) ) {
-            maxplanes = ECS_MAXPLANES;
-            hamplanes = ECS_HAMPLANES;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-aga", 3) ) {
-            maxplanes = AGA_MAXPLANES;
-            hamplanes = AGA_HAMPLANES;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-hamplanes", 5) ) {
-            if( ++argn >= argc )
-                pm_error("-hamplanes requires a value");
-            hamplanes = get_int_val(argv[argn], argv[argn-1], 3, HAMMAXPLANES);
-        }
-        else
-        if( pm_keymatch(argv[argn], "-hambits", 5) ) {
-            if( ++argn >= argc )
-                pm_usage("-hambits requires a value");
-            hamplanes = 
-                get_int_val(argv[argn], argv[argn-1], 3, HAMMAXPLANES-2) +2;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-ham6", 5) ) {
-            hamplanes = ECS_HAMPLANES;
-            forcemode = MODE_HAM;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-ham8", 5) ) {
-            hamplanes = AGA_HAMPLANES;
-            forcemode = MODE_HAM;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-hammap", 5) ) {
-            if( ++argn >= argc )
-                pm_error("-hammap requires a value");
-            hammapmode = get_hammap_mode(argv[argn]);
-        }
-        else
-        if( pm_keymatch(argv[argn], "-hamif", 5) )
-            ifmode = MODE_HAM;
-        else
-        if( pm_keymatch(argv[argn], "-nohamif", 7) ) {
-            if( ifmode == MODE_HAM )
-                ifmode = MODE_NONE;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-hamforce", 4) )
-            forcemode = MODE_HAM;
-        else
-        if( pm_keymatch(argv[argn], "-nohamforce", 6) ) {
-            if( forcemode == MODE_HAM )
-                forcemode = MODE_NONE;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-24if", 4) ) {
-            ifmode = MODE_DEEP;
-            deepbits = 8;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-no24if", 6) ) {
-            if( ifmode == MODE_DEEP )
-                ifmode = MODE_NONE;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-24force", 3) ) {
-            forcemode = MODE_DEEP;
-            deepbits = 8;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-no24force", 5) ) {
-            if( forcemode == MODE_DEEP )
-                forcemode = MODE_NONE;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-deepplanes", 6) ) {
-            if( ++argn >= argc )
-                pm_error("-deepplanes requires a value");
-            deepbits = get_int_val(argv[argn], argv[argn-1], 3, 3*MAXPLANES);
-            if( deepbits % 3 != 0 )
-                pm_error("option \"%s\" argument value must be divisible by 3",
-                         argv[argn-1]);
-            deepbits /= 3;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-deepbits", 6) ) {
-            if( ++argn >= argc )
-                pm_error("-deepbits requires a value");
-            deepbits = get_int_val(argv[argn], argv[argn-1], 1, MAXPLANES);
-        }
-        else
-        if( pm_keymatch(argv[argn], "-deepif", 6) )
-            ifmode = MODE_DEEP;
-        else
-        if( pm_keymatch(argv[argn], "-nodeepif", 8) ) {
-            if( ifmode == MODE_DEEP )
-                ifmode = MODE_NONE;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-deepforce", 5) )
-            forcemode = MODE_DEEP;
-        else
-        if( pm_keymatch(argv[argn], "-nodeepforce", 7) ) {
-            if( forcemode == MODE_DEEP )
-                forcemode = MODE_NONE;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-dcif", 4) )
-            ifmode = MODE_DCOL;
-        else
-        if( pm_keymatch(argv[argn], "-nodcif", 6) ) {
-            if( ifmode == MODE_DCOL )
-                ifmode = MODE_NONE;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-dcforce", 4) )
-            forcemode = MODE_DCOL;
-        else
-        if( pm_keymatch(argv[argn], "-nodcforce", 6) ) {
-            if( forcemode == MODE_DCOL )
-                forcemode = MODE_NONE;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-dcbits", 4) || 
-            pm_keymatch(argv[argn], "-dcplanes", 4) ) {
-            if( argc - argn < 4 )
-                pm_error("-dcbits requires 4 arguments");
-            dcol.r = get_int_val(argv[argn+1], argv[argn], 1, MAXPLANES);
-            dcol.g = get_int_val(argv[argn+2], argv[argn], 1, MAXPLANES);
-            dcol.b = get_int_val(argv[argn+3], argv[argn], 1, MAXPLANES);
-            argn += 3;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-normal", 4) ) {
-            ifmode = forcemode = MODE_NONE;
-            compmethod = DEF_COMPRESSION;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-compress", 4) ) {
-            compr_force = 1;
-            if( compmethod == cmpNone )
-#if DEF_COMPRESSION == cmpNone
-                    compmethod = cmpByteRun1;
-#else
-                    compmethod = DEF_COMPRESSION;
-#endif
-        }
-        else
-        if( pm_keymatch(argv[argn], "-nocompress", 4) ) {
-            compr_force = 0;
-            compmethod = cmpNone;
-        }
-        else
-        if( pm_keymatch(argv[argn], "-cmethod", 4) ) {
-            if( ++argn >= argc )
-                pm_error("-cmethod requires a value");
-            compmethod = get_compr_method(argv[argn]);
-        }
-        else
-        if( pm_keymatch(argv[argn], "-floyd", 3) || 
-            pm_keymatch(argv[argn], "-fs", 3) )
-            floyd = 1;
-        else
-        if( pm_keymatch(argv[argn], "-nofloyd", 5) || 
-            pm_keymatch(argv[argn], "-nofs", 5) )
-            floyd = 0;
-        else
-        if( pm_keymatch(argv[argn], "-annotation", 3) ) {
-            if( ++argn >= argc )
-                pm_error("-annotation requires a value");
-            anno_chunk = argv[argn];
-        }
-        else
-        if( pm_keymatch(argv[argn], "-author", 3) ) {
-            if( ++argn >= argc )
-                pm_error("-author requires a value");
-            auth_chunk = argv[argn];
-        }
-        else
-        if( pm_keymatch(argv[argn], "-copyright", 4) ) {
-            if( ++argn >= argc )
-                pm_error("-copyright requires a value");
-            copyr_chunk = argv[argn];
-        }
-        else
-        if( pm_keymatch(argv[argn], "-name", 3) ) {
-            if( ++argn >= argc )
-                pm_error("-name requires a value");
-            name_chunk = argv[argn];
-        }
-        else
-        if( pm_keymatch(argv[argn], "-text", 3) ) {
-            if( ++argn >= argc )
-                pm_error("-text requires a value");
-            text_chunk = argv[argn];
-        }
-        else
-            pm_error("invalid option: %s", argv[argn]);
-        ++argn;
-    }
-
-    if( argn < argc ) {
-        ifp = pm_openr(argv[argn]);
-        ++argn;
-    }
-    else
-        ifp = stdin;
-
-    if( argn != argc )
-        pm_error("Program takes no arguments.");
-
-#if 0
-    if( forcemode != MODE_NONE && mapfile != NULL )
-        pm_message("warning - mapfile only used for normal ILBMs");
-#endif
-
-    mode = forcemode;
-    switch( forcemode ) {
-        case MODE_HAM:
-            if( hammapmode == HAMMODE_RGB4 || hammapmode == HAMMODE_RGB5 )
-                init_read(ifp, &cols, &rows, &maxval, &format, 1);
-            else
-                init_read(ifp, &cols, &rows, &maxval, &format, 0);
-            break;
-        case MODE_DCOL:
-        case MODE_DEEP:
-            mapfile = NULL;
-            init_read(ifp, &cols, &rows, &maxval, &format, 0);
-            break;
-        case MODE_RGB8:
-            mapfile = NULL;
-            init_read(ifp, &cols, &rows, &maxval, &format, 0);
-            break;
-        case MODE_RGBN:
-            mapfile = NULL;
-            init_read(ifp, &cols, &rows, &maxval, &format, 0);
-            break;
-        case MODE_CMAP:
-            /* Figure out the colormap. */
-            pm_message("computing colormap...");
-            colormap = ppm_mapfiletocolorrow(ifp, MAXCOLORS, &colors, 
-                                             &cmapmaxval);
-            if( colormap == NULL )
-                pm_error("too many colors - try doing a 'pnmquant %d'", 
-                         MAXCOLORS);
-            pm_message("%d colors found", colors);
-            break;
-        default:
-            if( mapfile )
-                init_read(ifp, &cols, &rows, &maxval, &format, 0);
-            else {
-                init_read(ifp, &cols, &rows, &maxval, &format, 1);  
-                    /* read file into memory */
-                pm_message("computing colormap...");
-                colormap = 
-                    ppm_computecolorrow(pixels, cols, rows, MAXCOLORS, 
-                                        &colors);
-                if( colormap ) {
-                    cmapmaxval = maxval;
-                    pm_message("%d colors found", colors);
-                    nPlanes = pm_maxvaltobits(colors);
-                    if( fixplanes > nPlanes )
-                        nPlanes = fixplanes;
-                }
-                else {  /* too many colors */
-                    mode = ifmode;
-                    report_too_many_colors( ifmode, maxplanes, hamplanes,
-                                            dcol, deepbits );
-                }
-            }
-    }
-
-    if( mapfile ) {
-        FILE *mapfp;
-
-        pm_message("reading colormap file...");
-        mapfp = pm_openr(mapfile);
-        colormap = ppm_mapfiletocolorrow(mapfp, MAXCOLORS, &colors, 
-                                         &cmapmaxval);
-        pm_close(mapfp);
-        if( colormap == NULL )
-            pm_error("too many colors in mapfile for %d planes", maxplanes);
-        if( colors == 0 )
-            pm_error("empty colormap??");
-        pm_message("%d colors found in colormap", colors);
-    }
-
-
-#if 0
-            /* if the maxvals of the ppmfile and the mapfile are the same,
-             * then the scaling to MAXCOLVAL (if necessary) will be done by
-                 * the write_cmap() function.
-                 * Otherwise scale them both to MAXCOLVAL.
-                 */
-                if( maxval != mapmaxval ) {
-                    if( mapmaxval != MAXCOLVAL ) {
-                        int *table;
-                        int col;
-                        pm_message("colormap maxval is not %d - "
-                                   "rescaling colormap...", MAXCOLVAL);
-                        table = make_val_table(mapmaxval, MAXCOLVAL);
-                        for( col = 0; col < colors; ++col )
-                                NEWDEPTH(colormap[col], table);
-                        mapmaxval = MAXCOLVAL;
-                        free(table);
-                    }
-
-                    if( maxval != mapmaxval ) {
-                        int col, row;
-                        int *table;
-                        pixel *pP;
-
-                        pm_message("rescaling colors of picture...");
-                        table = make_val_table(maxval, mapmaxval);
-                        for( row = 0; row < rows; ++row )
-                            for( col = 0, pP = pixels[row]; 
-                                 col < cols; 
-                                 ++col, ++pP )
-                                NEWDEPTH(*pP, table);   
-                          /* was PPM_DEPTH( *pP, *pP, maxval, mapmaxval ); */
-                        maxval = mapmaxval;
-                        free(table);
-                    }
-                }
-#endif
-
-    if( maskmethod != mskNone ) {
-        if( transpname ) {
-            MALLOCVAR_NOFAIL(transpColor);
-            *transpColor = ppm_parsecolor(transpname, maxval);
-        }
-        if( maskfile ) {
-            int maskrows;
-            pbm_readpbminit(maskfile, &maskcols, &maskrows, &maskformat);
-            if( maskcols < cols || maskrows < rows )
-                pm_error("maskfile too small - try scaling it");
-            if( maskcols > cols || maskrows > rows )
-                pm_message("warning - maskfile larger than image");
-        }
-        else
-            maskcols = rows;
-        maskrow = pbm_allocrow(maskcols);
-    }
-
-    if( mode != MODE_CMAP ) {
-        register int i;
-        MALLOCARRAY_NOFAIL(coded_rowbuf, RowBytes(cols));
-        for( i = 0; i < RowBytes(cols); i++ )
-            coded_rowbuf[i] = 0;
-        if( DO_COMPRESS )
-            MALLOCARRAY_NOFAIL(compr_rowbuf, WORSTCOMPR(RowBytes(cols)));
-    }
-
-    switch( mode ) {
-        case MODE_HAM:
-#if 0
-            if( !(PPM_FORMAT_TYPE(format) == PPM_TYPE) ) {
-                floyd = 0;
-                hammapmode = MODE_GRAY;
-            }
-#endif
-            viewportmodes |= vmHAM;
-            ppm_to_ham(ifp, cols, rows, maxval, 
-                       colormap, colors, cmapmaxval, hamplanes);
-            break;
-        case MODE_DEEP:
-            ppm_to_deep(ifp, cols, rows, maxval, deepbits);
-            break;
-        case MODE_DCOL:
-            ppm_to_dcol(ifp, cols, rows, maxval, &dcol);
-            break;
-        case MODE_RGB8:
-            ppm_to_rgb8(ifp, cols, rows, maxval);
-            break;
-        case MODE_RGBN:
-            ppm_to_rgbn(ifp, cols, rows, maxval);
-            break;
-        case MODE_CMAP:
-            ppm_to_cmap(colormap, colors, cmapmaxval);
-            break;
-        default:
-            if( mapfile == NULL )
-                floyd = 0;          /* would only slow down conversion */
-            ppm_to_std(ifp, cols, rows, maxval, colormap, colors, 
-                       cmapmaxval, MAXCOLORS, nPlanes);
-            break;
-    }
-    pm_close(ifp);
-    exit(0);
-    /*NOTREACHED*/
-}
-
-
 static int
 get_int_val(string, option, bot, top)
     char *string, *option;
@@ -869,7 +344,7 @@ ppm_to_cmap(colorrow, colors, maxval)
 /************ HAM ************/
 
 static long 
-do_ham_body     ARGS((FILE *ifp, FILE *ofp, int cols, int rows, pixval maxval,
+do_ham_body     ARGS((FILE *ifP, FILE *ofp, int cols, int rows, pixval maxval,
                 pixval hammaxval, int nPlanes, pixel *cmap, int colors));
 
 
@@ -1128,15 +603,6 @@ ppm_to_ham(fp, cols, rows, maxval, colormap, colors, cmapmaxval, hamplanes)
         else
             pm_message("BODY compression (%s): %ld%%", 
                        cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
-#if 0
-        if( bodysize > oldsize && !compr_force ) {
-            pm_message("%s compression would increase body size by %d%%", 
-                       cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
-            pm_message("writing uncompressed image");
-            compmethod = cmpNone;
-            bodysize = oldsize;
-        }
-#endif
     }
 
 
@@ -1170,12 +636,12 @@ ppm_to_ham(fp, cols, rows, maxval, colormap, colors, cmapmaxval, hamplanes)
 
 static long
 #ifdef __STDC__
-do_ham_body(FILE *ifp, FILE *ofp, int cols, int rows,
+do_ham_body(FILE *ifP, FILE *ofp, int cols, int rows,
             pixval maxval, pixval hammaxval, int nPlanes,
             pixel *colormap, int colors)
 #else
-do_ham_body(ifp, ofp, cols, rows, maxval, hammaxval, nPlanes, colormap, colors)
-    FILE *ifp, *ofp;
+do_ham_body(ifP, ofp, cols, rows, maxval, hammaxval, nPlanes, colormap, colors)
+    FILE *ifP, *ofp;
     int cols, rows;
     pixval maxval;      /* maxval of image color components */
     pixval hammaxval;   /* maxval of HAM color changes */
@@ -1216,7 +682,7 @@ do_ham_body(ifp, ofp, cols, rows, maxval, hammaxval, nPlanes, colormap, colors)
         pixel *prow;
 
         noprev = 1;
-        prow = next_pixrow(ifp, row);
+        prow = next_pixrow(ifP, row);
         for( col = ppm_fs_startrow(fi, prow); 
              col < cols; 
              col = ppm_fs_next(fi, col) ) {
@@ -1349,7 +815,7 @@ do_ham_body(ifp, ofp, cols, rows, maxval, hammaxval, nPlanes, colormap, colors)
 
 /************ deep (24-bit) ************/
 
-static long do_deep_body      ARGS((FILE *ifp, FILE *ofp, 
+static long do_deep_body      ARGS((FILE *ifP, FILE *ofp, 
                                     int cols, int rows, 
                                     pixval maxval, int bitspercolor));
 
@@ -1379,15 +845,6 @@ ppm_to_deep(fp, cols, rows, maxval, bitspercolor)
         else
             pm_message("BODY compression (%s): %ld%%", 
                        cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
-#if 0
-        if( bodysize > oldsize && !compr_force ) {
-            pm_message("%s compression would increase body size by %d%%", 
-                       cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
-            pm_message("writing uncompressed image");
-            compmethod = cmpNone;
-            bodysize = oldsize;
-        }
-#endif
     }
 
 
@@ -1420,11 +877,11 @@ ppm_to_deep(fp, cols, rows, maxval, bitspercolor)
 
 static long
 #if __STDC__
-do_deep_body(FILE *ifp, FILE *ofp, int cols, int rows, pixval maxval, 
+do_deep_body(FILE *ifP, FILE *ofp, int cols, int rows, pixval maxval, 
              int bitspercolor)
 #else
-do_deep_body(ifp, ofp, cols, rows, maxval, bitspercolor)
-    FILE *ifp, *ofp;
+do_deep_body(ifP, ofp, cols, rows, maxval, bitspercolor)
+    FILE *ifP, *ofp;
     int cols, rows;
     pixval maxval;
     int bitspercolor;
@@ -1449,7 +906,7 @@ do_deep_body(ifp, ofp, cols, rows, maxval, bitspercolor)
     }
 
     for( row = 0; row < rows; row++ ) {
-        pP = next_pixrow(ifp, row);
+        pP = next_pixrow(ifP, row);
         if( table ) {
             for( col = 0; col < cols; col++, pP++ ) {
                 redbuf[col]     = table[PPM_GETR(*pP)];
@@ -1486,7 +943,7 @@ do_deep_body(ifp, ofp, cols, rows, maxval, bitspercolor)
 
 /************ direct color ************/
 
-static long do_dcol_body      ARGS((FILE *ifp, FILE *ofp, int cols, int rows, 
+static long do_dcol_body      ARGS((FILE *ifP, FILE *ofp, int cols, int rows, 
                                     pixval maxval, DirectColor *dcol));
 
 static void
@@ -1517,15 +974,6 @@ ppm_to_dcol(fp, cols, rows, maxval, dcol)
         else
             pm_message("BODY compression (%s): %ld%%", cmpNAME[compmethod], 
                        100*(oldsize-bodysize)/oldsize);
-#if 0
-        if( bodysize > oldsize && !compr_force ) {
-            pm_message("%s compression would increase body size by %d%%", 
-                       cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
-            pm_message("writing uncompressed image");
-            compmethod = cmpNone;
-            bodysize = oldsize;
-        }
-#endif
     }
 
 
@@ -1567,11 +1015,11 @@ ppm_to_dcol(fp, cols, rows, maxval, dcol)
 
 static long
 #if __STDC__
-do_dcol_body(FILE *ifp, FILE *ofp, int cols, int rows, pixval maxval, 
+do_dcol_body(FILE *ifP, FILE *ofp, int cols, int rows, pixval maxval, 
              DirectColor *dcol)
 #else
-do_dcol_body(ifp, ofp, cols, rows, maxval, dcol)
-    FILE *ifp, *ofp;
+do_dcol_body(ifP, ofp, cols, rows, maxval, dcol)
+    FILE *ifP, *ofp;
     int cols, rows;
     pixval maxval;
     DirectColor *dcol;
@@ -1592,7 +1040,7 @@ do_dcol_body(ifp, ofp, cols, rows, maxval, dcol)
     bluetable  = make_val_table(maxval, pm_bitstomaxval(dcol->b));
 
     for( row = 0; row < rows; row++ ) {
-        pP = next_pixrow(ifp, row);
+        pP = next_pixrow(ifP, row);
         for( col = 0; col < cols; col++, pP++ ) {
             redbuf[col]   = redtable[PPM_GETR(*pP)];
             greenbuf[col] = greentable[PPM_GETG(*pP)];
@@ -1621,7 +1069,7 @@ do_dcol_body(ifp, ofp, cols, rows, maxval, dcol)
 
 /************ normal colormapped ************/
 
-static long do_std_body     ARGS((FILE *ifp, FILE *ofp, int cols, int rows, 
+static long do_std_body     ARGS((FILE *ifP, FILE *ofp, int cols, int rows, 
                                   pixval maxval, pixel *colormap, 
                                   int colors, int nPlanes));
 
@@ -1679,15 +1127,6 @@ ppm_to_std(fp, cols, rows, maxval, colormap, colors, cmapmaxval,
         else
             pm_message("BODY compression (%s): %ld%%", 
                        cmpNAME[compmethod], 100*(oldsize-bodysize)/oldsize);
-#if 0
-        if( bodysize > oldsize && !compr_force ) {
-            pm_message("%s compression would increase body size by %d%%", 
-                       cmpNAME[compmethod], 100*(bodysize-oldsize)/oldsize);
-            pm_message("writing uncompressed image");
-            compmethod = cmpNone;
-            bodysize = oldsize;
-        }
-#endif
     }
 
     cmapsize = colors * 3;
@@ -1723,11 +1162,11 @@ ppm_to_std(fp, cols, rows, maxval, colormap, colors, cmapmaxval,
 
 static long
 #if __STDC__
-do_std_body(FILE *ifp, FILE *ofp, int cols, int rows, pixval maxval,
+do_std_body(FILE *ifP, FILE *ofp, int cols, int rows, pixval maxval,
             pixel *colormap, int colors, int nPlanes)
 #else
-do_std_body(ifp, ofp, cols, rows, maxval, colormap, colors, nPlanes)
-    FILE *ifp, *ofp;
+do_std_body(ifP, ofp, cols, rows, maxval, colormap, colors, nPlanes)
+    FILE *ifP, *ofp;
     int cols, rows;
     pixval maxval;
     pixel *colormap;
@@ -1750,7 +1189,7 @@ do_std_body(ifp, ofp, cols, rows, maxval, colormap, colors, nPlanes)
 
     for( row = 0; row < rows; row++ ) {
         pixel *prow;
-        prow = next_pixrow(ifp, row);
+        prow = next_pixrow(ifP, row);
 
         for( col = ppm_fs_startrow(fi, prow); 
              col < cols; 
@@ -1799,8 +1238,8 @@ do_std_body(ifp, ofp, cols, rows, maxval, colormap, colors, nPlanes)
 /************ RGB8 ************/
 
 static void
-ppm_to_rgb8(ifp, cols, rows, maxval)
-    FILE *ifp;
+ppm_to_rgb8(ifP, cols, rows, maxval)
+    FILE *ifP;
     int cols, rows;
     int maxval;
 {
@@ -1822,7 +1261,7 @@ ppm_to_rgb8(ifp, cols, rows, maxval)
     oldsize = cols * rows * 4;
     bodysize = 0;
     for( row = 0; row < rows; row++ ) {
-        pP = next_pixrow(ifp, row);
+        pP = next_pixrow(ifP, row);
         compr_len = 0;
         for( col1 = 0; col1 < cols; col1 = col2 ) {
             col2 = col1 + 1;
@@ -1887,8 +1326,8 @@ ppm_to_rgb8(ifp, cols, rows, maxval)
 /************ RGBN ************/
 
 static void
-ppm_to_rgbn(ifp, cols, rows, maxval)
-    FILE *ifp;
+ppm_to_rgbn(ifP, cols, rows, maxval)
+    FILE *ifP;
     int cols, rows;
     int maxval;
 {
@@ -1910,7 +1349,7 @@ ppm_to_rgbn(ifp, cols, rows, maxval)
     oldsize = cols * rows * 2;
     bodysize = 0;
     for( row = 0; row < rows; row++ ) {
-        pP = next_pixrow(ifp, row);
+        pP = next_pixrow(ifP, row);
         compr_len = 0;
         for( col1 = 0; col1 < cols; col1 = col2 ) {
             col2 = col1 + 1;
@@ -2429,12 +1868,6 @@ next_pixrow(fp, row)
     if( pixels )
         pixrow = pixels[row];
     else {
-#ifdef DEBUG
-        static int rowcnt;
-        if( row != rowcnt )
-            pm_error("big mistake");
-        rowcnt++;
-#endif
         ppm_readppmrow(fp, pixrow, gCols, gMaxval, gFormat);
     }
     if( maskrow ) {
@@ -2456,3 +1889,474 @@ next_pixrow(fp, row)
 }
 
 
+
+int
+main(int argc, char ** argv) {
+
+    FILE * ifP;
+    int argn, rows, cols, format, nPlanes;
+    int ifmode, forcemode, maxplanes, fixplanes, mode;
+    int hamplanes;
+    int deepbits;   /* bits per color component in deep ILBM */
+    DirectColor dcol;
+#define MAXCOLORS       (1<<maxplanes)
+    pixval maxval;
+    pixel * colormap;
+    int colors = 0;
+    pixval cmapmaxval;      /* maxval of colors in cmap */
+    const char * mapfile;
+    const char * transpname;
+
+    ppm_init(&argc, argv);
+
+    colormap = NULL;  /* initial value */
+    ifmode = DEF_IFMODE; forcemode = MODE_NONE;
+    maxplanes = DEF_MAXPLANES; fixplanes = 0;
+    hamplanes = DEF_HAMPLANES;
+    deepbits = DEF_DEEPPLANES;
+    dcol.r = dcol.g = dcol.b = DEF_DCOLPLANES;
+    mapfile = transpname = NULL;
+
+    argn = 1;
+    while( argn < argc && argv[argn][0] == '-' && argv[argn][1] != '\0' ) {
+        if( pm_keymatch(argv[argn], "-ilbm", 5) ) {
+            if( forcemode == MODE_RGB8 || forcemode == MODE_RGBN )
+                forcemode = MODE_NONE;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-rgb8", 5) )
+            forcemode = MODE_RGB8;
+        else
+        if( pm_keymatch(argv[argn], "-rgbn", 5) )
+            forcemode = MODE_RGBN;
+        else
+        if( pm_keymatch(argv[argn], "-maxplanes", 4) || 
+            pm_keymatch(argv[argn], "-mp", 3) ) {
+            if( ++argn >= argc )
+                pm_error("-maxplanes requires a value");
+            maxplanes = get_int_val(argv[argn], argv[argn-1], 1, MAXPLANES);
+            fixplanes = 0;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-fixplanes", 4) || 
+            pm_keymatch(argv[argn], "-fp", 3) ) {
+            if( ++argn >= argc )
+                pm_error("-fixplanes requires a value");
+            fixplanes = get_int_val(argv[argn], argv[argn-1], 1, MAXPLANES);
+            maxplanes = fixplanes;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-mapfile", 4) ) {
+            if( ++argn >= argc )
+                pm_error("-mapfile requires a value");
+            mapfile = argv[argn];
+        }
+        else
+        if( pm_keymatch(argv[argn], "-mmethod", 3) ) {
+            if( ++argn >= argc )
+                pm_error("-mmethod requires a value");
+            maskmethod = get_mask_type(argv[argn]);
+            switch( maskmethod ) {
+                case mskNone:
+                case mskHasMask:
+                case mskHasTransparentColor:
+                    break;
+                default:
+                    pm_error("This program does not know how to handle "
+                             "masking method '%s'", 
+                             mskNAME[maskmethod]);
+            }
+        }
+        else
+        if( pm_keymatch(argv[argn], "-maskfile", 4) ) {
+            if( ++argn >= argc )
+                pm_error("-maskfile requires a value");
+            maskfile = pm_openr(argv[argn]);
+            if( maskmethod == mskNone )
+                maskmethod = mskHasMask;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-transparent", 3) ) {
+            if( ++argn >= argc )
+                pm_error("-transparent requires a value");
+            transpname = argv[argn];
+            if( maskmethod == mskNone )
+                maskmethod = mskHasTransparentColor;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-sortcmap", 5) )
+            sortcmap = 1;
+        else
+        if( pm_keymatch(argv[argn], "-cmaponly", 3) ) {
+            forcemode = MODE_CMAP;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-lace", 2) ) {
+            slicesize = 2;
+            viewportmodes |= vmLACE;
+            gen_camg = 1;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-nolace", 4) ) {
+            slicesize = 1;
+            viewportmodes &= ~vmLACE;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-hires", 3) ) {
+            viewportmodes |= vmHIRES;
+            gen_camg = 1;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-nohires", 5) )
+            viewportmodes &= ~vmHIRES;
+        else
+        if( pm_keymatch(argv[argn], "-camg", 5) ) {
+            char *tail;
+            long value = 0L;
+
+            if( ++argn >= argc )
+                pm_error("-camg requires a value");
+            value = strtol(argv[argn], &tail, 16);
+            /* TODO: should do some error checking here */
+            viewportmodes |= value;
+            gen_camg = 1;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-ecs", 2) ) {
+            maxplanes = ECS_MAXPLANES;
+            hamplanes = ECS_HAMPLANES;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-aga", 3) ) {
+            maxplanes = AGA_MAXPLANES;
+            hamplanes = AGA_HAMPLANES;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-hamplanes", 5) ) {
+            if( ++argn >= argc )
+                pm_error("-hamplanes requires a value");
+            hamplanes = get_int_val(argv[argn], argv[argn-1], 3, HAMMAXPLANES);
+        }
+        else
+        if( pm_keymatch(argv[argn], "-hambits", 5) ) {
+            if( ++argn >= argc )
+                pm_usage("-hambits requires a value");
+            hamplanes = 
+                get_int_val(argv[argn], argv[argn-1], 3, HAMMAXPLANES-2) +2;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-ham6", 5) ) {
+            hamplanes = ECS_HAMPLANES;
+            forcemode = MODE_HAM;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-ham8", 5) ) {
+            hamplanes = AGA_HAMPLANES;
+            forcemode = MODE_HAM;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-hammap", 5) ) {
+            if( ++argn >= argc )
+                pm_error("-hammap requires a value");
+            hammapmode = get_hammap_mode(argv[argn]);
+        }
+        else
+        if( pm_keymatch(argv[argn], "-hamif", 5) )
+            ifmode = MODE_HAM;
+        else
+        if( pm_keymatch(argv[argn], "-nohamif", 7) ) {
+            if( ifmode == MODE_HAM )
+                ifmode = MODE_NONE;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-hamforce", 4) )
+            forcemode = MODE_HAM;
+        else
+        if( pm_keymatch(argv[argn], "-nohamforce", 6) ) {
+            if( forcemode == MODE_HAM )
+                forcemode = MODE_NONE;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-24if", 4) ) {
+            ifmode = MODE_DEEP;
+            deepbits = 8;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-no24if", 6) ) {
+            if( ifmode == MODE_DEEP )
+                ifmode = MODE_NONE;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-24force", 3) ) {
+            forcemode = MODE_DEEP;
+            deepbits = 8;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-no24force", 5) ) {
+            if( forcemode == MODE_DEEP )
+                forcemode = MODE_NONE;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-deepplanes", 6) ) {
+            if( ++argn >= argc )
+                pm_error("-deepplanes requires a value");
+            deepbits = get_int_val(argv[argn], argv[argn-1], 3, 3*MAXPLANES);
+            if( deepbits % 3 != 0 )
+                pm_error("option \"%s\" argument value must be divisible by 3",
+                         argv[argn-1]);
+            deepbits /= 3;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-deepbits", 6) ) {
+            if( ++argn >= argc )
+                pm_error("-deepbits requires a value");
+            deepbits = get_int_val(argv[argn], argv[argn-1], 1, MAXPLANES);
+        }
+        else
+        if( pm_keymatch(argv[argn], "-deepif", 6) )
+            ifmode = MODE_DEEP;
+        else
+        if( pm_keymatch(argv[argn], "-nodeepif", 8) ) {
+            if( ifmode == MODE_DEEP )
+                ifmode = MODE_NONE;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-deepforce", 5) )
+            forcemode = MODE_DEEP;
+        else
+        if( pm_keymatch(argv[argn], "-nodeepforce", 7) ) {
+            if( forcemode == MODE_DEEP )
+                forcemode = MODE_NONE;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-dcif", 4) )
+            ifmode = MODE_DCOL;
+        else
+        if( pm_keymatch(argv[argn], "-nodcif", 6) ) {
+            if( ifmode == MODE_DCOL )
+                ifmode = MODE_NONE;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-dcforce", 4) )
+            forcemode = MODE_DCOL;
+        else
+        if( pm_keymatch(argv[argn], "-nodcforce", 6) ) {
+            if( forcemode == MODE_DCOL )
+                forcemode = MODE_NONE;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-dcbits", 4) || 
+            pm_keymatch(argv[argn], "-dcplanes", 4) ) {
+            if( argc - argn < 4 )
+                pm_error("-dcbits requires 4 arguments");
+            dcol.r = get_int_val(argv[argn+1], argv[argn], 1, MAXPLANES);
+            dcol.g = get_int_val(argv[argn+2], argv[argn], 1, MAXPLANES);
+            dcol.b = get_int_val(argv[argn+3], argv[argn], 1, MAXPLANES);
+            argn += 3;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-normal", 4) ) {
+            ifmode = forcemode = MODE_NONE;
+            compmethod = DEF_COMPRESSION;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-compress", 4) ) {
+            compr_force = 1;
+            if( compmethod == cmpNone )
+#if DEF_COMPRESSION == cmpNone
+                    compmethod = cmpByteRun1;
+#else
+                    compmethod = DEF_COMPRESSION;
+#endif
+        }
+        else
+        if( pm_keymatch(argv[argn], "-nocompress", 4) ) {
+            compr_force = 0;
+            compmethod = cmpNone;
+        }
+        else
+        if( pm_keymatch(argv[argn], "-cmethod", 4) ) {
+            if( ++argn >= argc )
+                pm_error("-cmethod requires a value");
+            compmethod = get_compr_method(argv[argn]);
+        }
+        else
+        if( pm_keymatch(argv[argn], "-floyd", 3) || 
+            pm_keymatch(argv[argn], "-fs", 3) )
+            floyd = 1;
+        else
+        if( pm_keymatch(argv[argn], "-nofloyd", 5) || 
+            pm_keymatch(argv[argn], "-nofs", 5) )
+            floyd = 0;
+        else
+        if( pm_keymatch(argv[argn], "-annotation", 3) ) {
+            if( ++argn >= argc )
+                pm_error("-annotation requires a value");
+            anno_chunk = argv[argn];
+        }
+        else
+        if( pm_keymatch(argv[argn], "-author", 3) ) {
+            if( ++argn >= argc )
+                pm_error("-author requires a value");
+            auth_chunk = argv[argn];
+        }
+        else
+        if( pm_keymatch(argv[argn], "-copyright", 4) ) {
+            if( ++argn >= argc )
+                pm_error("-copyright requires a value");
+            copyr_chunk = argv[argn];
+        }
+        else
+        if( pm_keymatch(argv[argn], "-name", 3) ) {
+            if( ++argn >= argc )
+                pm_error("-name requires a value");
+            name_chunk = argv[argn];
+        }
+        else
+        if( pm_keymatch(argv[argn], "-text", 3) ) {
+            if( ++argn >= argc )
+                pm_error("-text requires a value");
+            text_chunk = argv[argn];
+        }
+        else
+            pm_error("invalid option: %s", argv[argn]);
+        ++argn;
+    }
+
+    if( argn < argc ) {
+        ifP = pm_openr(argv[argn]);
+        ++argn;
+    }
+    else
+        ifP = stdin;
+
+    if( argn != argc )
+        pm_error("Program takes no arguments.");
+
+    mode = forcemode;
+    switch(forcemode) {
+        case MODE_HAM:
+            if (hammapmode == HAMMODE_RGB4 || hammapmode == HAMMODE_RGB5)
+                init_read(ifP, &cols, &rows, &maxval, &format, 1);
+            else
+                init_read(ifP, &cols, &rows, &maxval, &format, 0);
+            break;
+        case MODE_DCOL:
+        case MODE_DEEP:
+            mapfile = NULL;
+            init_read(ifP, &cols, &rows, &maxval, &format, 0);
+            break;
+        case MODE_RGB8:
+            mapfile = NULL;
+            init_read(ifP, &cols, &rows, &maxval, &format, 0);
+            break;
+        case MODE_RGBN:
+            mapfile = NULL;
+            init_read(ifP, &cols, &rows, &maxval, &format, 0);
+            break;
+        case MODE_CMAP:
+            /* Figure out the colormap. */
+            pm_message("computing colormap...");
+            colormap = ppm_mapfiletocolorrow(ifP, MAXCOLORS, &colors, 
+                                             &cmapmaxval);
+            if (colormap == NULL)
+                pm_error("too many colors - try doing a 'pnmquant %d'", 
+                         MAXCOLORS);
+            pm_message("%d colors found", colors);
+            break;
+        default:
+            if (mapfile)
+                init_read(ifP, &cols, &rows, &maxval, &format, 0);
+            else {
+                init_read(ifP, &cols, &rows, &maxval, &format, 1);  
+                    /* read file into memory */
+                pm_message("computing colormap...");
+                colormap = 
+                    ppm_computecolorrow(pixels, cols, rows, MAXCOLORS, 
+                                        &colors);
+                if (colormap) {
+                    cmapmaxval = maxval;
+                    pm_message("%d colors found", colors);
+                    nPlanes = pm_maxvaltobits(colors-1);
+                    if (fixplanes > nPlanes)
+                        nPlanes = fixplanes;
+                } else {  /* too many colors */
+                    mode = ifmode;
+                    report_too_many_colors(ifmode, maxplanes, hamplanes,
+                                           dcol, deepbits );
+                }
+            }
+    }
+
+    if (mapfile) {
+        FILE * mapfp;
+
+        pm_message("reading colormap file...");
+        mapfp = pm_openr(mapfile);
+        colormap = ppm_mapfiletocolorrow(mapfp, MAXCOLORS, &colors, 
+                                         &cmapmaxval);
+        pm_close(mapfp);
+        if (colormap == NULL)
+            pm_error("too many colors in mapfile for %d planes", maxplanes);
+        if (colors == 0)
+            pm_error("empty colormap??");
+        pm_message("%d colors found in colormap", colors);
+    }
+
+    if (maskmethod != mskNone) {
+        if (transpname) {
+            MALLOCVAR_NOFAIL(transpColor);
+            *transpColor = ppm_parsecolor(transpname, maxval);
+        }
+        if (maskfile) {
+            int maskrows;
+            pbm_readpbminit(maskfile, &maskcols, &maskrows, &maskformat);
+            if (maskcols < cols || maskrows < rows)
+                pm_error("maskfile too small - try scaling it");
+            if (maskcols > cols || maskrows > rows)
+                pm_message("warning - maskfile larger than image");
+        } else
+            maskcols = rows;
+        maskrow = pbm_allocrow(maskcols);
+    }
+
+    if (mode != MODE_CMAP) {
+        unsigned int i;
+        MALLOCARRAY_NOFAIL(coded_rowbuf, RowBytes(cols));
+        for (i = 0; i < RowBytes(cols); ++i)
+            coded_rowbuf[i] = 0;
+        if (DO_COMPRESS)
+            MALLOCARRAY_NOFAIL(compr_rowbuf, WORSTCOMPR(RowBytes(cols)));
+    }
+    
+    switch (mode) {
+        case MODE_HAM:
+            viewportmodes |= vmHAM;
+            ppm_to_ham(ifP, cols, rows, maxval, 
+                       colormap, colors, cmapmaxval, hamplanes);
+            break;
+        case MODE_DEEP:
+            ppm_to_deep(ifP, cols, rows, maxval, deepbits);
+            break;
+        case MODE_DCOL:
+            ppm_to_dcol(ifP, cols, rows, maxval, &dcol);
+            break;
+        case MODE_RGB8:
+            ppm_to_rgb8(ifP, cols, rows, maxval);
+            break;
+        case MODE_RGBN:
+            ppm_to_rgbn(ifP, cols, rows, maxval);
+            break;
+        case MODE_CMAP:
+            ppm_to_cmap(colormap, colors, cmapmaxval);
+            break;
+        default:
+            if (mapfile == NULL)
+                floyd = 0;          /* would only slow down conversion */
+            ppm_to_std(ifP, cols, rows, maxval, colormap, colors, 
+                       cmapmaxval, MAXCOLORS, nPlanes);
+            break;
+    }
+    pm_close(ifP);
+    return 0;
+}

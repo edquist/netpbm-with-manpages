@@ -35,7 +35,7 @@ if (@ARGV < 5) {
         "man section, format, octal permissions");
 }
 
-my ($filename, $directoryURL, $mandir, $section, $format, $permissions) = 
+my ($filename, $directoryUrl, $mandir, $section, $format, $permissions) = 
     @ARGV;
 
 if ($format ne "nroff" && $format ne "cat") {
@@ -56,8 +56,11 @@ if ($format eq "nroff") {
     # NAME and DESCRIPTION section headings help some automated processors,
     # such as Doclifter.  From ESR 2004.11.14.
 
+    # avoid a double slash in the URL
+    (my $cleanedUpDirectoryUrl = $directoryUrl) =~ s{^(.*?)/*$}{$1};
+
     print(MANPAGE ".SH NAME\n");
-    print(MANPAGE "$filename \\- see $directoryURL/$filename.html\n");
+    print(MANPAGE "$filename \\- see $cleanedUpDirectoryUrl/$filename.html\n");
     print(MANPAGE ".SH DESCRIPTION\n");
 } else {
     print(MANPAGE "        NETPBM POINTER MAN PAGES       \n\n");
@@ -65,7 +68,7 @@ if ($format eq "nroff") {
 print(MANPAGE "$filename is part of the Netpbm package.\n");
 print(MANPAGE "Netpbm documentation is kept in HTML format.\n");
 print(MANPAGE "\n");
-print(MANPAGE "Please refer to <$directoryURL/$filename.html>.\n\n");
+print(MANPAGE "Please refer to <$directoryUrl/$filename.html>.\n\n");
 print(MANPAGE "If that doesn't work, also try " .
       "<http://netpbm.sourceforge.net> and\n");
 print(MANPAGE "emailing Bryan Henderson, bryanh\@giraffe-data.com.\n");

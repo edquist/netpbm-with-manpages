@@ -7,6 +7,14 @@ VPATH=.:$(SRCDIR)/$(SUBDIR)
 
 include $(BUILDDIR)/Makefile.config
 
+ifeq ($(shell xml2-config --version),)
+  XML2_LIBS=NONE
+  XML2_CFLAGS=NONE
+else
+  XML2_LIBS=$(shell xml2-config --libs)
+  XML2_CFLAGS=$(shell xml2-config --cflags)
+endif
+
 SUBDIRS = jbig pnmtopalm jpeg2000 cameratopam pamtosvg
 ifneq ($(BUILD_FIASCO), N)
   SUBDIRS += fiasco
@@ -36,6 +44,11 @@ ifneq ($(URTLIB),NONE)
     INCLUDES += -I$(URTHDR_DIR)
   endif
 endif
+ifneq ($(XML2_LIBS),NONE)
+  ifneq ($(XML2_CFLAGS),NONE)
+    INCLUDES += $(XML2_CFLAGS)
+  endif
+endif
 
 ifeq ($(TIFFLIB),NONE)
   TIFF_PREREQ_MISSING = Y
@@ -61,6 +74,7 @@ PORTBINARIES =  bmptopnm fitstopnm \
 		gemtopnm giftopnm hdifftopam infotopam \
 		pamtodjvurle pamtofits \
 		pamtohdiff pamtohtmltbl pamtopfm pamtopnm pamtouil \
+		pamtoxvmini \
 		pbmtopgm pfmtopam \
 	        pgmtopbm pgmtoppm ppmtopgm pnmtoddif \
 		pnmtopclxl \
@@ -81,11 +95,15 @@ ifneq ($(TIFF_PREREQ_MISSING),Y)
   BINARIES += tifftopnm pamtotiff pnmtotiffcmyk
 endif
 ifneq ($(URTLIB),NONE)
-  BINARIES +=  rletopnm pnmtorle
+  BINARIES += rletopnm pnmtorle
 endif
 ifneq ($(ZLIB),NONE)
-  BINARIES +=  pnmtops
+  BINARIES += pnmtops
 endif
+
+ifneq ($(XML2LIBS),NONE)
+  BINARIES += svgtopam
+endif 
 
 MERGEBINARIES = $(BINARIES)
 
@@ -142,6 +160,11 @@ jpegtopnm: %: %.o jpegdatasource.o exif.o $(NETPBMLIB) $(LIBOPT)
 pnmtojpeg: %: %.o $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $@.o \
 	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR) $(JPEGLIB)` \
+	  $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD)
+
+svgtopam: %: %.o $(NETPBMLIB) $(LIBOPT)
+	$(LD) $(LDFLAGS) -o $@ $@.o \
+	  `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR)` $(XML2_LIBS) \
 	  $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD)
 
 # If URTLIB is BUNDLED_URTLIB, then we're responsible for building it, which

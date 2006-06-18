@@ -1,4 +1,4 @@
-/* libppm5.c - ppm utility library part 5
+/* 
 **
 ** This library module contains the ppmdraw routines.
 **
@@ -15,11 +15,18 @@
 ** Copyright (C) 1994 by John Walker, kelvin@fourmilab.ch
 */
 
+#include <assert.h>
+#include <stdlib.h>
+
 #include "pm_c_util.h"
 #include "mallocvar.h"
 #include "ppm.h"
 #include "ppmdfont.h"
 #include "ppmdraw.h"
+
+typedef int qsort_compare(const void *, const void *);
+    /* A compare function to pass to stdlib.h's qsort() */
+
 
 #define DDA_SCALE 8192
 
@@ -28,6 +35,35 @@ struct penpos {
     int y;
 };
 
+
+
+
+static void
+drawPoint(ppmd_drawproc       drawproc,
+          const void *  const clientdata,
+          pixel **      const pixels, 
+          int           const cols, 
+          int           const rows, 
+          pixval        const maxval, 
+          int           const x, 
+          int           const y) {
+/*----------------------------------------------------------------------------
+   Draw a single point, assuming that it is within the bounds of the
+   image.
+-----------------------------------------------------------------------------*/
+    if (drawproc == PPMD_NULLDRAWPROC) {
+        const pixel * const pixelP = clientdata;
+        
+        assert(x >= 0); assert(x < cols);
+        assert(y >= 0); assert(y < rows);
+
+        pixels[y][x] = *pixelP;
+    } else
+        drawproc(pixels, cols, rows, maxval, x, y, clientdata);
+}
+
+
+
 void
 ppmd_point_drawproc(pixel**     const pixels, 
                     int         const cols, 
@@ -35,58 +71,56 @@ ppmd_point_drawproc(pixel**     const pixels,
                     pixval      const maxval, 
                     int         const x, 
                     int         const y, 
-                    const void* const clientdata )
-{
-    if ( x >= 0 && x < cols && y >= 0 && y < rows )
-        pixels[y][x] = *( (pixel*) clientdata );
+                    const void* const clientdata) {
+
+    if (x >= 0 && x < cols && y >= 0 && y < rows)
+        pixels[y][x] = *((pixel*)clientdata);
 }
 
 
 /* Simple fill routine. */
 
 void
-ppmd_filledrectangle(pixel** const pixels, 
-                     int const cols, 
-                     int const rows, 
-                     pixval const maxval, 
-                     int const x, 
-                     int const y, 
-                     int const width, 
-                     int const height, 
-                     void (*drawprocP)(pixel**, int, int, pixval, 
-                                       int, int, const void*), 
-                     const void* const clientdata )
-{
-    register int cx, cy, cwidth, cheight, col, row;
+ppmd_filledrectangle(pixel **      const pixels, 
+                     int           const cols, 
+                     int           const rows, 
+                     pixval        const maxval, 
+                     int           const x, 
+                     int           const y, 
+                     int           const width, 
+                     int           const height, 
+                     ppmd_drawproc      drawProc,
+                     const void *  const clientdata) {
+
+    int cx, cy, cwidth, cheight, row;
 
     /* Clip. */
     cx = x;
     cy = y;
     cwidth = width;
     cheight = height;
-    if ( cx < 0 )
-    {
+
+    if (cx < 0) {
         cx = 0;
         cwidth += x;
     }
-    if ( cy < 0 )
-    {
+    if (cy < 0) {
         cy = 0;
         cheight += y;
     }
-    if ( cx + cwidth > cols )
+    if (cx + cwidth > cols)
         cwidth = cols - cx;
-    if ( cy + cheight > rows )
+
+    if (cy + cheight > rows)
         cheight = rows - cy;
 
     /* Draw. */
-    for ( row = cy; row < cy + cheight; ++row )
-        for ( col = cx; col < cx + cwidth; ++col )
-            if ( drawprocP == PPMD_NULLDRAWPROC )
-                pixels[row][col] = *( (pixel*) clientdata );
-            else
-                (*drawprocP)(
-                    pixels, cols, rows, maxval, col, row, clientdata );
+    for (row = cy; row < cy + cheight; ++row) {
+        unsigned int col;
+        for (col = cx; col < cx + cwidth; ++col)
+            drawPoint(drawProc, clientdata,
+                      pixels, cols, rows, maxval, col, row);
+    }
 }
 
 
@@ -104,202 +138,276 @@ ppmd_setlinetype(int const type) {
     return old;
 }
 
-static int lineclip = 1;
+
+
+static bool lineclip = TRUE;
+
+
 
 int
-ppmd_setlineclip(int const clip) {
+ppmd_setlineclip(int const newSetting) {
 
-    int old;
+    bool previousSetting;
 
-    old = lineclip;
-    lineclip = clip;
-    return old;
+    previousSetting = lineclip;
+
+    lineclip = newSetting;
+
+    return previousSetting;
 }
 
-void
-ppmd_line(pixel**      const pixels, 
-          int          const cols, 
-          int          const rows, 
-          pixval       const maxval, 
-          int          const x0, 
-          int          const y0, 
-          int          const x1, 
-          int          const y1, 
-          void (*drawprocP)(pixel**, int, int, pixval, int, int, const void*),
-          const void * const clientdata)
-{
-    register int cx0, cy0, cx1, cy1;
 
-    /* Special case zero-length lines. */
-    if ( x0 == x1 && y0 == y1 )
-    {
-        if ( ( ! lineclip ) ||
-             ( x0 >= 0 && x0 < cols && y0 >= 0 && y0 < rows ) ) {
-            if ( drawprocP == PPMD_NULLDRAWPROC )
-                ppmd_point_drawproc(pixels, cols, rows, maxval, x0, y0, 
-                                    clientdata );
-            else
-                (*drawprocP)( pixels, cols, rows, maxval, x0, y0, clientdata );
-        }
-        return;
-    }
 
-    /* Clip. */
+static void
+clipLine(int    const x0,
+         int    const y0,
+         int    const x1,
+         int    const y1,
+         int    const cols,
+         int    const rows,
+         int *  const cx0P,
+         int *  const cy0P,
+         int *  const cx1P,
+         int *  const cy1P,
+         bool * const noLineP) {
+/*----------------------------------------------------------------------------
+   Clip the line that goes from (x0, y0) to (x1, y1) so that none of it
+   is outside the boundaries of the raster with width 'cols' and height
+   'rows'
+
+   The clipped line goes from (*cx0P, *cy0P) to (*cx1P, *cy1P).
+
+   But if the entire line is outside the boundaries (i.e. we clip the
+   entire line), return *noLineP true and the other values undefined.
+-----------------------------------------------------------------------------*/
+    int cx0, cy0, cx1, cy1;
+    bool noLine;
+
     cx0 = x0;
     cy0 = y0;
     cx1 = x1;
     cy1 = y1;
-    if ( lineclip )
-    {
-        if ( cx0 < 0 )
-        {
-            if ( cx1 < 0 ) return;
-            cy0 = cy0 + ( cy1 - cy0 ) * ( -cx0 ) / ( cx1 - cx0 );
+    noLine = FALSE;
+
+    /* Clip End 0 of the line horizontally */
+    if (cx0 < 0) {
+        if (cx1 < 0)
+            noLine = TRUE;
+        else {
+            cy0 = cy0 + (cy1 - cy0) * (-cx0) / (cx1 - cx0);
             cx0 = 0;
         }
-        else if ( cx0 >= cols )
-        {
-            if ( cx1 >= cols ) return;
-            cy0 = cy0 + ( cy1 - cy0 ) * ( cols - 1 - cx0 ) / ( cx1 - cx0 );
+    } else if (cx0 >= cols) {
+        if (cx1 >= cols)
+            noLine = TRUE;
+        else {
+            cy0 = cy0 + (cy1 - cy0) * (cols - 1 - cx0) / (cx1 - cx0);
             cx0 = cols - 1;
         }
-        if ( cy0 < 0 )
-        {
-            if ( cy1 < 0 ) return;
-            cx0 = cx0 + ( cx1 - cx0 ) * ( -cy0 ) / ( cy1 - cy0 );
+    }
+
+    /* Clip End 0 of the line vertically */
+    if (cy0 < 0) {
+        if (cy1 < 0)
+            noLine = TRUE;
+        else {
+            cx0 = cx0 + (cx1 - cx0) * (-cy0) / (cy1 - cy0);
             cy0 = 0;
         }
-        else if ( cy0 >= rows )
-        {
-            if ( cy1 >= rows ) return;
-            cx0 = cx0 + ( cx1 - cx0 ) * ( rows - 1 - cy0 ) / ( cy1 - cy0 );
+    } else if (cy0 >= rows) {
+        if (cy1 >= rows)
+            noLine = TRUE;
+        else {
+            cx0 = cx0 + (cx1 - cx0) * (rows - 1 - cy0) / (cy1 - cy0);
             cy0 = rows - 1;
         }
-        if ( cx1 < 0 )
-        {
-            cy1 = cy1 + ( cy0 - cy1 ) * ( -cx1 ) / ( cx0 - cx1 );
-            cx1 = 0;
-        }
-        else if ( cx1 >= cols )
-        {
-            cy1 = cy1 + ( cy0 - cy1 ) * ( cols - 1 - cx1 ) / ( cx0 - cx1 );
-            cx1 = cols - 1;
-        }
-        if ( cy1 < 0 )
-        {
-            cx1 = cx1 + ( cx0 - cx1 ) * ( -cy1 ) / ( cy0 - cy1 );
-            cy1 = 0;
-        }
-        else if ( cy1 >= rows )
-        {
-            cx1 = cx1 + ( cx0 - cx1 ) * ( rows - 1 - cy1 ) / ( cy0 - cy1 );
-            cy1 = rows - 1;
-        }
-
-        /* Check again for zero-length lines. */
-        if ( cx0 == cx1 && cy0 == cy1 )
-        {
-            if ( drawprocP == PPMD_NULLDRAWPROC )
-                ppmd_point_drawproc(
-                    pixels, cols, rows, maxval, cx0, cy0, clientdata );
-            else
-                (*drawprocP)(
-                    pixels, cols, rows, maxval, cx0, cy0, clientdata );
-            return;
-        }
     }
 
-    /* Draw, using a simple DDA. */
-    if ( abs( cx1 - cx0 ) > abs( cy1 - cy0 ) )
-    { /* Loop over X domain. */
-        register long dy, srow;
-        register int dx, col, row, prevrow;
-
-        if ( cx1 > cx0 )
-            dx = 1;
-        else
-            dx = -1;
-        dy = ( cy1 - cy0 ) * DDA_SCALE / abs( cx1 - cx0 );
-        prevrow = row = cy0;
-        srow = row * DDA_SCALE + DDA_SCALE / 2;
-        col = cx0;
-        for ( ; ; )
-        {
-            if ( linetype == PPMD_LINETYPE_NODIAGS && row != prevrow )
-            {
-                if ( drawprocP == PPMD_NULLDRAWPROC )
-                    pixels[prevrow][col] = *( (pixel*) clientdata );
-                else
-                    (*drawprocP)(
-                        pixels, cols, rows, maxval, col, prevrow, clientdata );
-                prevrow = row;
-            }
-            if ( drawprocP == PPMD_NULLDRAWPROC )
-                pixels[row][col] = *( (pixel*) clientdata );
-            else
-                (*drawprocP)(
-                    pixels, cols, rows, maxval, col, row, clientdata );
-            if ( col == cx1 )
-                break;
-            srow += dy;
-            row = srow / DDA_SCALE;
-            col += dx;
-        }
+    /* Clip End 1 of the line horizontally */
+    if (cx1 < 0) {
+        cy1 = cy1 + (cy0 - cy1) * (-cx1) / (cx0 - cx1);
+        cx1 = 0;
+    } else if (cx1 >= cols) {
+        cy1 = cy1 + (cy0 - cy1) * (cols - 1 - cx1) / (cx0 - cx1);
+        cx1 = cols - 1;
     }
+
+    /* Clip End 1 of the line vertically */
+    if (cy1 < 0) {
+        cx1 = cx1 + (cx0 - cx1) * (-cy1) / (cy0 - cy1);
+        cy1 = 0;
+    } else if (cy1 >= rows) {
+        cx1 = cx1 + (cx0 - cx1) * (rows - 1 - cy1) / (cy0 - cy1);
+        cy1 = rows - 1;
+    }
+
+    *cx0P = cx0;
+    *cy0P = cy0;
+    *cx1P = cx1;
+    *cy1P = cy1;
+    *noLineP = noLine;
+}
+
+
+
+static void
+drawShallowLine(ppmd_drawproc       drawProc,
+                const void *  const clientdata,
+                pixel **      const pixels, 
+                int           const cols, 
+                int           const rows, 
+                pixval        const maxval, 
+                int           const x0, 
+                int           const y0,
+                int           const x1,
+                int           const y1) {
+/*----------------------------------------------------------------------------
+   Draw a line that is more horizontal than vertical.
+
+   Don't clip.
+
+   Assume the line has distinct start and end points (i.e. it's at least
+   two points).
+-----------------------------------------------------------------------------*/
+
+    /* Loop over X domain. */
+    long dy, srow;
+    int dx, col, row, prevrow;
+
+    if (x1 > x0)
+        dx = 1;
     else
-    { /* Loop over Y domain. */
-        register long dx, scol;
-        register int dy, col, row, prevcol;
-
-        if ( cy1 > cy0 )
-            dy = 1;
-        else
-            dy = -1;
-        dx = ( cx1 - cx0 ) * DDA_SCALE / abs( cy1 - cy0 );
-        row = cy0;
-        prevcol = col = cx0;
-        scol = col * DDA_SCALE + DDA_SCALE / 2;
-        for ( ; ; )
-        {
-            if ( linetype == PPMD_LINETYPE_NODIAGS && col != prevcol )
-            {
-                if ( drawprocP == PPMD_NULLDRAWPROC )
-                    pixels[row][prevcol] = *( (pixel*) clientdata );
-                else
-                    (*drawprocP)(
-                        pixels, cols, rows, maxval, prevcol, row, clientdata );
-                prevcol = col;
-            }
-            if ( drawprocP == PPMD_NULLDRAWPROC )
-                pixels[row][col] = *( (pixel*) clientdata );
-            else
-                (*drawprocP)(
-                    pixels, cols, rows, maxval, col, row, clientdata );
-            if ( row == cy1 )
-                break;
-            row += dy;
-            scol += dx;
-            col = scol / DDA_SCALE;
+        dx = -1;
+    dy = (y1 - y0) * DDA_SCALE / abs(x1 - x0);
+    prevrow = row = y0;
+    srow = row * DDA_SCALE + DDA_SCALE / 2;
+    col = x0;
+    for ( ; ; ) {
+        if (linetype == PPMD_LINETYPE_NODIAGS && row != prevrow) {
+            drawPoint(drawProc, clientdata,
+                      pixels, cols, rows, maxval, col, prevrow);
+            prevrow = row;
         }
+        drawPoint(drawProc, clientdata, pixels, cols, rows, maxval, col, row);
+        if (col == x1)
+            break;
+        srow += dy;
+        row = srow / DDA_SCALE;
+        col += dx;
     }
 }
 
+
+
+static void
+drawSteepLine(ppmd_drawproc       drawProc,
+              const void *  const clientdata,
+              pixel **      const pixels, 
+              int           const cols, 
+              int           const rows, 
+              pixval        const maxval, 
+              int           const x0, 
+              int           const y0,
+              int           const x1,
+              int           const y1) {
+/*----------------------------------------------------------------------------
+   Draw a line that is more vertical than horizontal.
+
+   Don't clip.
+
+   Assume the line has distinct start and end points (i.e. it's at least
+   two points).
+-----------------------------------------------------------------------------*/
+    /* Loop over Y domain. */
+
+    long dx, scol;
+    int dy, col, row, prevcol;
+
+    if (y1 > y0)
+        dy = 1;
+    else
+        dy = -1;
+    dx = (x1 - x0) * DDA_SCALE / abs(y1 - y0);
+    row = y0;
+    prevcol = col = x0;
+    scol = col * DDA_SCALE + DDA_SCALE / 2;
+    for ( ; ; ) {
+        if (linetype == PPMD_LINETYPE_NODIAGS && col != prevcol) {
+            drawPoint(drawProc, clientdata,
+                      pixels, cols, rows, maxval, prevcol, row);
+            prevcol = col;
+        }
+        drawPoint(drawProc, clientdata, pixels, cols, rows, maxval, col, row);
+        if (row == y1)
+            break;
+        row += dy;
+        scol += dx;
+        col = scol / DDA_SCALE;
+    }
+}
+
+
+
+void
+ppmd_line(pixel **      const pixels, 
+          int           const cols, 
+          int           const rows, 
+          pixval        const maxval, 
+          int           const x0, 
+          int           const y0, 
+          int           const x1, 
+          int           const y1, 
+          ppmd_drawproc       drawProc,
+          const void *  const clientdata) {
+
+    int cx0, cy0, cx1, cy1;
+    bool noLine;  /* There's no line left after clipping */
+
+    if (lineclip) {
+        clipLine(x0, y0, x1, y1, cols, rows, &cx0, &cy0, &cx1, &cy1, &noLine);
+    } else {
+        cx0 = x0;
+        cy0 = y0;
+        cx1 = x1;
+        cy1 = y1;
+        noLine = FALSE;
+    }
+
+    if (noLine) {
+        /* Nothing to draw */
+    } else if (cx0 == cx1 && cy0 == cy1) {
+        /* This line is just a point.  Because there aren't two
+           distinct endpoints, we have a special case.
+        */
+        drawPoint(drawProc, clientdata, pixels, cols, rows, maxval, cx0, cy0);
+    } else {
+        /* Draw, using a simple DDA. */
+        if (abs(cx1 - cx0) > abs(cy1 - cy0))
+            drawShallowLine(drawProc, clientdata, pixels, cols, rows, maxval,
+                            cx0, cy0, cx1, cy1);
+        else
+            drawSteepLine(drawProc, clientdata, pixels, cols, rows, maxval,
+                          cx0, cy0, cx1, cy1);
+    }
+}
+
+
+
 #define SPLINE_THRESH 3
 void
-ppmd_spline3(pixel** const pixels, 
-             int     const cols, 
-             int const rows, 
-             pixval const maxval, 
-             int const x0, 
-             int const y0, 
-             int const x1, 
-             int const y1, 
-             int const x2, 
-             int const y2, 
-             void (*drawprocP)(pixel**, int, int, pixval, 
-                               int, int, const void*), 
-             const void* const clientdata )
-{
+ppmd_spline3(pixel **      const pixels, 
+             int           const cols, 
+             int           const rows, 
+             pixval        const maxval, 
+             int           const x0, 
+             int           const y0, 
+             int           const x1, 
+             int           const y1, 
+             int           const x2, 
+             int           const y2, 
+             ppmd_drawproc       drawProc,
+             const void *  const clientdata) {
+
     register int xa, ya, xb, yb, xc, yc, xp, yp;
 
     xa = ( x0 + x1 ) / 2;
@@ -313,40 +421,41 @@ ppmd_spline3(pixel** const pixels,
     yp = ( y0 + yb ) / 2;
     if ( abs( xa - xp ) + abs( ya - yp ) > SPLINE_THRESH )
         ppmd_spline3(
-            pixels, cols, rows, maxval, x0, y0, xa, ya, xb, yb, drawprocP,
+            pixels, cols, rows, maxval, x0, y0, xa, ya, xb, yb, drawProc,
             clientdata );
     else
         ppmd_line(
-            pixels, cols, rows, maxval, x0, y0, xb, yb, drawprocP, clientdata);
+            pixels, cols, rows, maxval, x0, y0, xb, yb, drawProc, clientdata);
 
     xp = ( x2 + xb ) / 2;
     yp = ( y2 + yb ) / 2;
     if ( abs( xc - xp ) + abs( yc - yp ) > SPLINE_THRESH )
         ppmd_spline3(
-            pixels, cols, rows, maxval, xb, yb, xc, yc, x2, y2, drawprocP,
+            pixels, cols, rows, maxval, xb, yb, xc, yc, x2, y2, drawProc,
             clientdata );
     else
         ppmd_line(
             pixels, cols, rows, maxval, xb, yb, x2, y2,
-            drawprocP, clientdata );
+            drawProc, clientdata );
 }
 
+
+
 void
-ppmd_polyspline(pixel** const pixels, 
-                int const cols, 
-                int const rows, 
-                pixval const maxval, 
-                int const x0, 
-                int const y0, 
-                int const nc, 
-                int* const xc, 
-                int* const yc, 
-                int const x1, 
-                int const y1, 
-                void (*drawprocP)(pixel**, int, int, pixval, 
-                                  int, int, const void*), 
-                const void* const clientdata )
-{
+ppmd_polyspline(pixel **      const pixels, 
+                int           const cols, 
+                int           const rows, 
+                pixval        const maxval, 
+                int           const x0, 
+                int           const y0, 
+                int           const nc, 
+                int *         const xc, 
+                int *         const yc, 
+                int           const x1, 
+                int           const y1, 
+                ppmd_drawproc       drawProc,
+                const void *  const clientdata) {
+
     register int i, x, y, xn, yn;
 
     x = x0;
@@ -356,61 +465,79 @@ ppmd_polyspline(pixel** const pixels,
         xn = ( xc[i] + xc[i + 1] ) / 2;
         yn = ( yc[i] + yc[i + 1] ) / 2;
         ppmd_spline3(
-            pixels, cols, rows, maxval, x, y, xc[i], yc[i], xn, yn, drawprocP,
+            pixels, cols, rows, maxval, x, y, xc[i], yc[i], xn, yn, drawProc,
             clientdata );
         x = xn;
         y = yn;
     }
     ppmd_spline3(
         pixels, cols, rows, maxval, x, y, xc[nc - 1], yc[nc - 1], x1, y1,
-        drawprocP, clientdata );
+        drawProc, clientdata );
 }
 
+
+
 void
-ppmd_circle(pixel** const pixels, 
-            int const cols, 
-            int const rows, 
-            pixval const maxval, 
-            int const cx, 
-            int const cy, 
-            int const radius, 
-            void (*drawprocP)(pixel**, int, int, pixval, 
-                              int, int, const void*), 
-            const void* const clientdata)
-{
-    register int x0, y0, x, y, prevx, prevy, nopointsyet;
-    register long sx, sy, e;
+ppmd_spline4(pixel **      const pixels, 
+             int           const cols, 
+             int           const rows, 
+             pixval        const maxval, 
+             int           const x0, 
+             int           const y0, 
+             int           const x1, 
+             int           const y1, 
+             int           const x2, 
+             int           const y2, 
+             int           const x3, 
+             int           const y3, 
+             ppmd_drawproc       drawproc,
+             const void *  const clientdata) {
+
+    pm_error("ppmd_spline4() has not been written yet!");
+
+}
+
+
+
+void
+ppmd_circle(pixel **      const pixels, 
+            int           const cols, 
+            int           const rows, 
+            pixval        const maxval, 
+            int           const cx, 
+            int           const cy, 
+            int           const radius, 
+            ppmd_drawproc       drawProc,
+            const void *  const clientdata) {
+
+    int x0, y0, x, y, prevx, prevy, nopointsyet;
+    long sx, sy, e;
 
     x0 = x = radius;
     y0 = y = 0;
     sx = x * DDA_SCALE + DDA_SCALE / 2;
     sy = y * DDA_SCALE + DDA_SCALE / 2;
     e = DDA_SCALE / radius;
-    if ( drawprocP == PPMD_NULLDRAWPROC )
-        pixels[y + cy][x + cx] = *( (pixel*) clientdata );
-    else
-        (*drawprocP)( pixels, cols, rows, maxval, x + cx, y + cy, clientdata );
+    drawPoint(drawProc, clientdata,
+              pixels, cols, rows, maxval, x + cx, y + cy);
     nopointsyet = 1;
-    do
-    {
+
+    do {
         prevx = x;
         prevy = y;
         sx += e * sy / DDA_SCALE;
         sy -= e * sx / DDA_SCALE;
         x = sx / DDA_SCALE;
         y = sy / DDA_SCALE;
-        if ( x != prevx || y != prevy )
-        {
+        if (x != prevx || y != prevy) {
             nopointsyet = 0;
-            if ( drawprocP == PPMD_NULLDRAWPROC )
-                pixels[y + cy][x + cx] = *( (pixel*) clientdata );
-            else
-                (*drawprocP)(
-                    pixels, cols, rows, maxval, x + cx, y + cy, clientdata );
+            drawPoint(drawProc, clientdata,
+                      pixels, cols, rows, maxval, x + cx, y + cy);
         }
     }
-    while ( nopointsyet || x != x0 || y != y0 );
+    while (nopointsyet || x != x0 || y != y0);
 }
+
 
 
 /* Arbitrary fill stuff. */
@@ -421,60 +548,69 @@ typedef struct
     short y;
     short edge;
 } coord;
-typedef struct
-{
+
+typedef struct fillobj {
     int n;
     int size;
     int curedge;
     int segstart;
     int ydir;
     int startydir;
-    coord* coords;
+    coord * coords;
 } fillobj;
 
 #define SOME 1000
 
 static int oldclip;
 
-char*
-ppmd_fill_init( ) {
-    fillobj* fh;
+struct fillobj *
+ppmd_fill_create(void) {
 
-    MALLOCVAR(fh);
-    if (fh == NULL)
+    fillobj * fillObjP;
+
+    MALLOCVAR(fillObjP);
+    if (fillObjP == NULL)
         pm_error("out of memory allocating a fillhandle");
-    fh->n = 0;
-    fh->size = SOME;
-    MALLOCARRAY(fh->coords, fh->size);
-    if (fh->coords == NULL)
+    fillObjP->n = 0;
+    fillObjP->size = SOME;
+    MALLOCARRAY(fillObjP->coords, fillObjP->size);
+    if (fillObjP->coords == NULL)
         pm_error("out of memory allocating a fillhandle");
-    fh->curedge = 0;
+    fillObjP->curedge = 0;
     
     /* Turn off line clipping. */
+    /* UGGH! We must eliminate this global variable */
     oldclip = ppmd_setlineclip(0);
     
-    return (char*) fh;
+    return fillObjP;
 }
 
 
 
 void
-ppmd_fill_drawproc(pixel** const pixels, 
-                   int const cols, 
-                   int const rows, 
-                   pixval const maxval, 
-                   int const x, 
-                   int const y, 
-                   const void* const clientdata)
-{
-    register fillobj* fh;
-    register coord* cp;
-    register coord* ocp;
+ppmd_fill_destroy(struct fillobj * fillObjP) {
+
+    free(fillObjP->coords);
+    free(fillObjP);
+}
+
+
+void
+ppmd_fill_drawproc(pixel**      const pixels, 
+                   int          const cols, 
+                   int          const rows, 
+                   pixval       const maxval, 
+                   int          const x, 
+                   int          const y, 
+                   const void * const clientdata) {
+
+    fillobj * fh;
+    coord * cp;
+    coord * ocp;
 
     fh = (fillobj*) clientdata;
 
-    if ( fh->n > 0 )
-    {
+    if (fh->n > 0) {
         /* If these are the same coords we saved last time, don't bother. */
         ocp = &(fh->coords[fh->n - 1]);
         if ( x == ocp->x && y == ocp->y )
@@ -482,35 +618,32 @@ ppmd_fill_drawproc(pixel** const pixels,
     }
 
     /* Ok, these are new; check if there's room for two more coords. */
-    if ( fh->n + 1 >= fh->size )
-    {
+    if (fh->n + 1 >= fh->size) {
         fh->size += SOME;
-        fh->coords = (coord*) realloc(
-            (char*) fh->coords, fh->size * sizeof(coord) );
-        if ( fh->coords == 0 )
+        REALLOCARRAY(fh->coords, fh->size);
+        if (fh->coords == NULL)
             pm_error( "out of memory enlarging a fillhandle" );
     }
 
     /* Check for extremum and set the edge number. */
-    if ( fh->n == 0 )
-    { /* Start first segment. */
+    if (fh->n == 0) {
+        /* Start first segment. */
         fh->segstart = fh->n;
         fh->ydir = 0;
         fh->startydir = 0;
-    }
-    else
-    {
-        register int dx, dy;
+    } else {
+        int dx, dy;
 
         dx = x - ocp->x;
         dy = y - ocp->y;
-        if ( dx < -1 || dx > 1 || dy < -1 || dy > 1 )
-        { /* Segment break.  Close off old one. */
-            if ( fh->startydir != 0 && fh->ydir != 0 )
-                if ( fh->startydir == fh->ydir )
-                { /* Oops, first edge and last edge are the same.
-                  ** Renumber the first edge in the old segment. */
-                    register coord* fcp;
+        if (dx < -1 || dx > 1 || dy < -1 || dy > 1) {
+            /* Segment break.  Close off old one. */
+            if (fh->startydir != 0 && fh->ydir != 0)
+                if (fh->startydir == fh->ydir) {
+                    /* Oops, first edge and last edge are the same.
+                       Renumber the first edge in the old segment.
+                    */
+                    coord * fcp;
                     int oldedge;
 
                     fcp = &(fh->coords[fh->segstart]);
@@ -519,77 +652,89 @@ ppmd_fill_drawproc(pixel** const pixels,
                         fcp->edge = ocp->edge;
                 }
             /* And start new segment. */
-            ++(fh->curedge);
+            ++fh->curedge;
             fh->segstart = fh->n;
             fh->ydir = 0;
             fh->startydir = 0;
-        }
-        else
-        { /* Segment continues. */
-            if ( dy != 0 )
-            {
-                if ( fh->ydir != 0 && fh->ydir != dy )
-                { /* Direction changed.  Insert a fake coord, old
-                  ** position but new edge number. */
-                    ++(fh->curedge);
-                    cp = &(fh->coords[fh->n]);
+        } else {
+            /* Segment continues. */
+            if (dy != 0) {
+                if (fh->ydir != 0 && fh->ydir != dy) {
+                    /* Direction changed.  Insert a fake coord, old
+                       position but new edge number.
+                    */
+                    ++fh->curedge;
+                    cp = &fh->coords[fh->n];
                     cp->x = ocp->x;
                     cp->y = ocp->y;
                     cp->edge = fh->curedge;
-                    ++(fh->n);
+                    ++fh->n;
                 }
                 fh->ydir = dy;
-                if ( fh->startydir == 0 )
+                if (fh->startydir == 0)
                     fh->startydir = dy;
             }
         }
     }
 
     /* Save this coord. */
-    cp = &(fh->coords[fh->n]);
+    cp = &fh->coords[fh->n];
     cp->x = x;
     cp->y = y;
     cp->edge = fh->curedge;
-    ++(fh->n);
+    ++fh->n;
 }
 
-static int yx_compare ARGS((const void* c1, const void* c2));
+
+
+
+static qsort_compare yx_compare;
+
 static int
-yx_compare( const void *c1, const void *c2 )
-{
-    if ( ((coord*)c1)->y > ((coord*)c2)->y )
-        return 1;
-    if ( ((coord*)c1)->y < ((coord*)c2)->y )
-        return -1;
-    if ( ((coord*)c1)->x > ((coord*)c2)->x )
-        return 1;
-    if ( ((coord*)c1)->x < ((coord*)c2)->x )
-        return -1;
-    return 0;
+yx_compare(const void * const c1Arg,
+           const void * const c2Arg) {
+
+    const coord * const c1P = c1Arg;
+    const coord * const c2P = c2Arg;
+
+    int retval;
+    
+    if (c1P->y > c2P->y)
+        retval = 1;
+    else if (c1P->y < c2P->y)
+        retval = -1;
+    else if (c1P->x > c2P->x)
+        retval = 1;
+    else if (c1P->x < c2P->x)
+        retval = -1;
+    else
+        retval = 0;
+
+    return retval;
 }
+
+
 
 void
-ppmd_fill(pixel** const pixels, 
-          int const cols, 
-          int const rows, 
-          pixval const maxval, 
-          char* const fillhandle, 
-          void (*drawprocP)(pixel**, int, int, pixval, 
-                            int, int, const void*), 
-          const void* const clientdata)
-{
-    register fillobj* fh;
-    int pedge, eq;
-    register int i, leftside, edge, lx, rx, py;
-    register coord* cp;
+ppmd_fill(pixel **         const pixels, 
+          int              const cols, 
+          int              const rows, 
+          pixval           const maxval, 
+          struct fillobj * const fh,
+          ppmd_drawproc          drawProc,
+          const void *     const clientdata) {
 
-    fh = (fillobj*) fillhandle;
+    int pedge;
+    int i, edge, lx, rx, py;
+    coord * cp;
+    bool eq;
+    bool leftside;
 
     /* Close off final segment. */
-    if ( fh->n > 0 && fh->startydir != 0 && fh->ydir != 0 )
-        if ( fh->startydir == fh->ydir )
-        { /* Oops, first edge and last edge are the same. */
-            register coord* fcp;
+    if (fh->n > 0 && fh->startydir != 0 && fh->ydir != 0) {
+        if (fh->startydir == fh->ydir) {
+            /* Oops, first edge and last edge are the same. */
+            coord * fcp;
             int lastedge, oldedge;
 
             lastedge = fh->coords[fh->n - 1].edge;
@@ -598,102 +743,85 @@ ppmd_fill(pixel** const pixels,
             for ( ; fcp->edge == oldedge; ++fcp )
                 fcp->edge = lastedge;
         }
-
+    }
     /* Restore clipping now. */
-    (void) ppmd_setlineclip( oldclip );
+    ppmd_setlineclip(oldclip);
 
     /* Sort the coords by Y, secondarily by X. */
-    qsort( (char*) fh->coords, fh->n, sizeof(coord), yx_compare );
+    qsort((char*) fh->coords, fh->n, sizeof(coord), yx_compare);
 
     /* Find equal coords with different edge numbers, and swap if necessary. */
     edge = -1;
-    for ( i = 0; i < fh->n; ++i )
-    {
-        cp = &(fh->coords[i]);
-        if ( i > 1 && eq && cp->edge != edge && cp->edge == pedge )
-        { /* Swap .-1 and .-2. */
+    for (i = 0; i < fh->n; ++i) {
+        cp = &fh->coords[i];
+        if (i > 1 && eq && cp->edge != edge && cp->edge == pedge) {
+            /* Swap .-1 and .-2. */
             coord t;
 
             t = fh->coords[i-1];
             fh->coords[i-1] = fh->coords[i-2];
             fh->coords[i-2] = t;
         }
-        if ( i > 0 )
-        {
-            if ( cp->x == lx && cp->y == py )
-            {
-                eq = 1;
-                if ( cp->edge != edge && cp->edge == pedge )
-                { /* Swap . and .-1. */
+        if (i > 0) {
+            if (cp->x == lx && cp->y == py) {
+                eq = TRUE;
+                if (cp->edge != edge && cp->edge == pedge) {
+                    /* Swap . and .-1. */
                     coord t;
 
                     t = *cp;
                     *cp = fh->coords[i-1];
                     fh->coords[i-1] = t;
                 }
-            }
-            else
-                eq = 0;
+            } else
+                eq = FALSE;
         }
-        lx = cp->x;
-        py = cp->y;
+        lx    = cp->x;
+        py    = cp->y;
         pedge = edge;
-        edge = cp->edge;
+        edge  = cp->edge;
     }
 
     /* Ok, now run through the coords filling spans. */
-    for ( i = 0; i < fh->n; ++i )
-    {
-        cp = &(fh->coords[i]);
-        if ( i == 0 )
-        {
-            lx = rx = cp->x;
-            py = cp->y;
-            edge = cp->edge;
-            leftside = 1;
-        }
-        else
-        {
-            if ( cp->y != py )
-            { /* Row changed.  Emit old span and start a new one. */
+    for (i = 0; i < fh->n; ++i) {
+        cp = &fh->coords[i];
+        if (i == 0) {
+            lx       = rx = cp->x;
+            py       = cp->y;
+            edge     = cp->edge;
+            leftside = TRUE;
+        } else {
+            if (cp->y != py) {
+                /* Row changed.  Emit old span and start a new one. */
                 ppmd_filledrectangle(
                     pixels, cols, rows, maxval, lx, py, rx - lx + 1, 1,
-                    drawprocP, clientdata);
-                lx = rx = cp->x;
-                py = cp->y;
-                edge = cp->edge;
-                leftside = 1;
-            }
-            else
-            {
-                if ( cp->edge == edge )
-                { /* Continuation of side. */
+                    drawProc, clientdata);
+                lx       = rx = cp->x;
+                py       = cp->y;
+                edge     = cp->edge;
+                leftside = TRUE;
+            } else {
+                if (cp->edge == edge) {
+                    /* Continuation of side. */
                     rx = cp->x;
-                }
-                else
-                { /* Edge changed.  Is it a span? */
-                    if ( leftside )
-                    {
-                        rx = cp->x;
-                        leftside = 0;
-                    }
-                    else
-                    { /* Got a span to fill. */
+                } else {
+                    /* Edge changed.  Is it a span? */
+                    if (leftside) {
+                        rx       = cp->x;
+                        leftside = FALSE;
+                    } else {
+                        /* Got a span to fill. */
                         ppmd_filledrectangle(
                             pixels, cols, rows, maxval, lx, py, rx - lx + 1,
-                            1, drawprocP, clientdata);
-                        lx = rx = cp->x;
-                        leftside = 1;
+                            1, drawProc, clientdata);
+                        lx       = rx = cp->x;
+                        leftside = TRUE;
                     }
                     edge = cp->edge;
                 }
             }
         }
     }
-
-    /* All done.  Free up the fillhandle and leave. */
-    free( fh->coords );
-    free( fh );
 }
 
 
@@ -782,7 +910,7 @@ drawGlyph(const struct ppmd_glyph * const glyphP,
           int                       const ypos,
           long                      const rotcos,
           long                      const rotsin,
-          void (*drawprocP)(pixel**, int, int, pixval, int, int, const void*), 
+          ppmd_drawproc                   drawProc,
           const void *              const clientdata
           ) {
 /*----------------------------------------------------------------------------
@@ -839,9 +967,9 @@ drawGlyph(const struct ppmd_glyph * const glyphP,
             ty1 = ypos + (mx1 * rotsin + my1 * rotcos) / 65536;
             tx2 = xpos + (mx2 * rotcos - my2 * rotsin) / 65536;
             ty2 = ypos + (mx2 * rotsin + my2 * rotcos) / 65536;
-
+            
             ppmd_line(pixels, cols, rows, maxval, tx1, ty1, tx2, ty2,
-                      drawprocP, clientdata);
+                      drawProc, clientdata);
 
             penPos.x = nx;
             penPos.y = ny;
@@ -862,23 +990,23 @@ drawGlyph(const struct ppmd_glyph * const glyphP,
 /* PPMD_TEXT  --  Draw the zero-terminated  string  s,  with  its  baseline
           starting  at  point  (x, y), inclined by angle degrees to
           the X axis, with letters height pixels  high  (descenders
-          will  extend below the baseline).  The supplied drawprocP
+          will  extend below the baseline).  The supplied drawproc
           and cliendata are passed to ppmd_line which performs  the
           actual drawing. */
 
 void
-ppmd_text(pixel**      const pixels, 
-          int          const cols, 
-          int          const rows, 
-          pixval       const maxval, 
-          int          const xpos, 
-          int          const ypos, 
-          int          const height, 
-          int          const angle, 
-          const char * const sArg, 
-          void (*drawprocP)(pixel**, int, int, pixval, int, int, const void*), 
-          const void*  const clientdata)
-{
+ppmd_text(pixel**       const pixels, 
+          int           const cols, 
+          int           const rows, 
+          pixval        const maxval, 
+          int           const xpos, 
+          int           const ypos, 
+          int           const height, 
+          int           const angle, 
+          const char *  const sArg, 
+          ppmd_drawproc       drawProc,
+          const void *  const clientdata) {
+
     const struct ppmd_font * const fontP = ppmd_get_font();
     long rotsin, rotcos;
     int x, y;
@@ -900,7 +1028,7 @@ ppmd_text(pixel**      const pixels,
 
             drawGlyph(glyphP, &x, y, pixels, cols, rows, maxval,
                       height, xpos, ypos, rotcos, rotsin,
-                      drawprocP, clientdata);
+                      drawProc, clientdata);
         } else if (ch == '\n') {
             /* Move to the left edge of the next line down */
             y += Scalef + Descend;

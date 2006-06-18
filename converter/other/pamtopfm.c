@@ -70,9 +70,9 @@ parseCommandLine(int argc,
     /* Uses and sets argc, argv, and some of *cmdline_p and others. */
 
     if (endianSpec) {
-        if (STREQ(endianOpt, "big"))
+        if (streq(endianOpt, "big"))
             cmdlineP->endian = ENDIAN_BIG;
-        else if (STREQ(endianOpt, "little"))
+        else if (streq(endianOpt, "little"))
             cmdlineP->endian = ENDIAN_LITTLE;
         else
             pm_error("Invalid value '%s' for -endian.  "

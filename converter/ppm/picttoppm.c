@@ -20,7 +20,6 @@
  *
  * 2004-03-27: Several bugs fixed by Steve Summit, scs@eskimo.com.
  *
- * $Id$
  */
 
 #define _XOPEN_SOURCE
@@ -37,13 +36,12 @@
 #include "mallocvar.h"
 #include "nstring.h"
 
-static bool const dump = FALSE;
 
 /*
  * Typical byte, 2 byte and 4 byte integers.
  */
 typedef unsigned char byte;
-typedef char signed_byte; /* XXX */
+typedef char signed_byte;
 typedef unsigned short word;
 typedef unsigned long longword;
 
@@ -541,6 +539,10 @@ static struct fontinfo** fontlist_ins = &fontlist;
 
 static int 
 load_fontdir(const char * const dirfile) {
+/*----------------------------------------------------------------------------
+   Load the font directory from file named 'dirfile'.  Add its contents
+   to the global list of fonts 'fontlist'.
+-----------------------------------------------------------------------------*/
     FILE* fp;
     int n, nfont;
     char* arg[5], line[1024];
@@ -646,7 +648,8 @@ rectscale(struct Rect * const r,
 
 static struct blit_info* 
 add_blit_list(void) {
-    struct blit_info* bi;
+
+    struct blit_info * bi;
     
     MALLOCVAR(bi);
     if (bi == NULL)
@@ -654,7 +657,7 @@ add_blit_list(void) {
     
     bi->next = 0;
     *last_bl = bi;
-    last_bl = &(bi->next);
+    last_bl = &bi->next;
     
     return bi;
 }
@@ -1075,6 +1078,115 @@ doDiffSize(struct Rect       const clipsrc,
 
 
 
+static void
+blitIdempotent(unsigned int          const pixSize,
+               unsigned int          const xsize,
+               unsigned int          const ysize,
+               const unsigned char * const src,
+               unsigned int          const srcwid,
+               struct RGBColor *     const colorMap, 
+               word *                const reddst,
+               word *                const grndst,
+               word *                const bludst,
+               unsigned int          const dstadd) {
+/*----------------------------------------------------------------------------
+   'srcwid' is the number of bytes of src[] that represent each row.
+
+   This consists of pixel data and padding.  The padding is on the right
+   of each plane (in 32 bit, there are 3 planes in each row; in the other
+   formats, only 1).
+
+   'dstadd' is the number of words of padding to leave in XXXdst[]
+   after each plane.
+-----------------------------------------------------------------------------*/
+    /* optimized srcCopy blit ('cause it was implemented first) */
+
+    switch (pixSize) {
+    case 8: {
+        unsigned int const srcadd = srcwid - xsize * 1;
+        unsigned int srcCursor, dstCursor;
+        unsigned int i;
+
+        dstCursor = 0; srcCursor = 0;
+        
+        for (i = 0; i < ysize; ++i) {
+            unsigned int j;
+            for (j = 0; j < xsize; ++j) {
+                struct RGBColor * const ct = colorMap + src[srcCursor++];
+                reddst[dstCursor] = ct->red;
+                grndst[dstCursor] = ct->green;
+                bludst[dstCursor] = ct->blue;
+                ++dstCursor;
+            }
+            srcCursor += srcadd;
+            dstCursor += dstadd;
+        }
+    } break;
+    case 16: {
+        unsigned int const srcadd = srcwid - xsize * 2;
+        unsigned int srcCursor, dstCursor;
+        unsigned int i;
+
+        dstCursor = 0; srcCursor = 0;
+        
+        for (i = 0; i < ysize; ++i) {
+            unsigned int j;
+            for (j = 0; j < xsize; ++j) {
+                /* The two bytes (16 bits) at srcCursor are layed out thus:
+                   Bit   0       irrelevant
+                   Bits  1 -  5  red
+                   Bits  6 - 10  green
+                   Bits 11 - 15  blue
+                */
+                reddst[dstCursor] = (src[srcCursor+0] & 0x7c) << 9;
+                grndst[dstCursor] =
+                    (src[srcCursor+0] & 0x03) << 14 |
+                    (src[srcCursor+1] & 0xe0) << 6;
+                bludst[dstCursor] = (src[srcCursor+1] & 0x1f) << 11;
+                ++dstCursor;
+                srcCursor += 2;
+            }
+            srcCursor += srcadd;
+            dstCursor += dstadd;
+        }
+    } break;
+    case 32: {
+        unsigned int const srcadd = (srcwid / 3) - xsize;
+        unsigned int srcCursor, dstCursor;
+        unsigned int i;
+
+        dstCursor = 0; srcCursor = 0;
+        
+        for (i = 0; i < ysize; ++i) {
+            unsigned int j;
+            for (j = 0; j < xsize; ++j)
+                reddst[dstCursor++] = src[srcCursor++] << 8;
+
+            dstCursor += dstadd;
+            srcCursor += srcadd;
+
+            for (j = 0; j < xsize; ++j)
+                grndst[dstCursor++] = src[srcCursor++] << 8;
+
+            dstCursor += dstadd;
+            srcCursor += srcadd;
+
+            for (j = 0; j < xsize; ++j)
+                bludst[dstCursor++] = src[srcCursor++] << 8;
+
+            dstCursor += dstadd;
+            srcCursor += srcadd;
+        }
+    } break;
+    default:
+        pm_error("INTERNAL ERROR: invalid bits per pixel (%u) in "
+                 "blitIdempotent()", pixSize);
+    }
+}
+
+
+
+
 static int
 blit(struct Rect *      const srcRect, 
      struct Rect *      const srcBounds, 
@@ -1086,21 +1198,22 @@ blit(struct Rect *      const srcRect,
      int                const dstwid, 
      struct RGBColor *  const color_map, 
      int                const mode) {
-/* I can't tell what the result value of this function is supposed to mean,
-   but I found several return statements that did not set it to anything,
-   and several calls that examine it.  I'm guessing that "1" is the 
-   appropriate thing to return in those cases, so I made it so.
-   -Bryan 00.03.02
-*/
+
+    /* I can't tell what the result value of this function is supposed to mean,
+       but I found several return statements that did not set it to anything,
+       and several calls that examine it.  I'm guessing that "1" is the 
+       appropriate thing to return in those cases, so I made it so.
+       -Bryan 00.03.02
+    */
 
     struct Rect clipsrc;
     struct Rect clipdst;
-    register byte* src;
-    register word* reddst;
-    register word* greendst;
-    register word* bluedst;
-    register int i;
-    register int j;
+    unsigned char * src;
+    word * reddst;
+    word * greendst;
+    word * bluedst;
+    int i;
+    int j;
     int dstoff;
     int xsize;
     int ysize;
@@ -1108,7 +1221,6 @@ blit(struct Rect *      const srcRect,
     int dstadd;
     struct RGBColor* ct;
     int pkpixsize;
-    struct blit_info* bi;
     struct RGBColor src_c, dst_c;
     transfer_func trf;
 
@@ -1124,29 +1236,32 @@ blit(struct Rect *      const srcRect,
     rectinter(dstBounds, dstRect, &clipdst);
 
     if (fullres) {
+        struct blit_info * bi;
         bi = add_blit_list();
-        bi->srcRect = clipsrc;
+        bi->srcRect   = clipsrc;
         bi->srcBounds = *srcBounds;
-        bi->srcwid = srcwid;
-        bi->srcplane = srcplane;
-        bi->pixSize = pixSize;
-        bi->dstRect = clipdst;
+        bi->srcwid    = srcwid;
+        bi->srcplane  = srcplane;
+        bi->pixSize   = pixSize;
+        bi->dstRect   = clipdst;
         bi->color_map = color_map;
-        bi->mode = mode;
-        return(0);
+        bi->mode      = mode;
+
+        return 0;
     }
 
     if (verbose) {
         dump_rect("copying from:", &clipsrc);
         dump_rect("to:          ", &clipdst);
-        pm_message("a %d x %d area to a %d x %d area",
+        pm_message("a %u x %u area to a %u x %u area",
             rectwidth(&clipsrc), rectheight(&clipsrc),
             rectwidth(&clipdst), rectheight(&clipdst));
     }
 
-    pkpixsize = 1;
     if (pixSize == 16)
         pkpixsize = 2;
+    else
+        pkpixsize = 1;
 
     src = srcplane + (clipsrc.top - srcBounds->top) * srcwid +
         (clipsrc.left - srcBounds->left) * pkpixsize;
@@ -1163,7 +1278,7 @@ blit(struct Rect *      const srcRect,
 
     /* get rid of Text mask mode bit, if (erroneously) set */
     if ((mode & ~64) == 0)
-        trf = 0;    /* optimized srcCopy */
+        trf = NULL;    /* optimized srcCopy */
     else
         trf = transfer(mode & ~64);
 
@@ -1174,60 +1289,9 @@ blit(struct Rect *      const srcRect,
         return 1;
     }
 
-    if (trf == 0) {
-        /* optimized srcCopy blit ('cause it was implemented first) */
-        switch (pixSize) {
-        case 8:
-            for (i = 0; i < ysize; ++i) {
-                for (j = 0; j < xsize; ++j) {
-                    ct = color_map + *src++;
-                    *reddst++ = ct->red;
-                    *greendst++ = ct->green;
-                    *bluedst++ = ct->blue;
-                }
-                src += srcadd;
-                reddst += dstadd;
-                greendst += dstadd;
-                bluedst += dstadd;
-            }
-            break;
-        case 16:
-            for (i = 0; i < ysize; ++i) {
-                for (j = 0; j < xsize; ++j) {
-                    *reddst++ = (*src & 0x7c) << 9;
-                    *greendst = (*src++ & 3) << 14;
-                    *greendst++ |= (*src & 0xe0) << 6;
-                    *bluedst++ = (*src++ & 0x1f) << 11;
-                }
-                src += srcadd;
-                reddst += dstadd;
-                greendst += dstadd;
-                bluedst += dstadd;
-            }
-            break;
-        case 32:
-            srcadd = (srcwid / 3) - xsize;
-            for (i = 0; i < ysize; ++i) {
-                for (j = 0; j < xsize; ++j)
-                    *reddst++ = *src++ << 8;
-
-                reddst += dstadd;
-                src += srcadd;
-
-                for (j = 0; j < xsize; ++j)
-                    *greendst++ = *src++ << 8;
-
-                greendst += dstadd;
-                src += srcadd;
-
-                for (j = 0; j < xsize; ++j)
-                    *bluedst++ = *src++ << 8;
-
-                bluedst += dstadd;
-                src += srcadd;
-            }
-        }
-    }
+    if (trf == 0)
+        blitIdempotent(pixSize, xsize, ysize, src, srcwid, color_map,
+                       reddst, greendst, bluedst, dstadd);
     else {
 #define grab_destination()      \
         dst_c.red = *reddst;        \
@@ -1326,14 +1390,10 @@ alloc_planes(void) {
 
 
 
-static void
-compact_plane(word * const plane, 
-              int    const planelen) {
+static unsigned char
+compact(word const input) {
 
-    unsigned int i;
-
-    for (i = 0; i < planelen; ++i)
-        plane[i] = (plane[i] >> 8) & 255;
+    return (input >> 8) & 0xff;
 }
 
 
@@ -1450,31 +1510,41 @@ do_blits(void) {
 
 
 static void
-output_ppm(word red[], word grn[], word blu[]) {
-    int width;
-    int height;
-    pixel* pixelrow;
-    int row;
+output_ppm(word const red[],
+           word const grn[],
+           word const blu[]) {
+
+    unsigned int width;
+    unsigned int height;
+    pixel * pixelrow;
+    unsigned int row;
+    unsigned int srcCursor;
 
     if (fullres)
         do_blits();
 
     stage = "writing PPM";
 
-    width = picFrame.right - picFrame.left;
-    height = picFrame.bottom - picFrame.top;
-    compact_plane(red, width * height);
-    compact_plane(grn, width * height);
-    compact_plane(blu, width * height);
+    assert(picFrame.right  > picFrame.left);
+    assert(picFrame.bottom > picFrame.top);
 
-    ppm_writeppminit(stdout, width, height, PPM_MAXMAXVAL, 0 );
+    width  = picFrame.right  - picFrame.left;
+    height = picFrame.bottom - picFrame.top;
+
+    ppm_writeppminit(stdout, width, height, PPM_MAXMAXVAL, 0);
     pixelrow = ppm_allocrow(width);
+    srcCursor = 0;
     for (row = 0; row < height; ++row) {
         unsigned int col;
-        for (col = 0; col < width; ++col) 
-            PPM_ASSIGN(pixelrow[col], *red++, *grn++, *blu++);
-
-        ppm_writeppmrow(stdout, pixelrow, width, PPM_MAXMAXVAL, 0 );
+        for (col = 0; col < width; ++col) {
+            PPM_ASSIGN(pixelrow[col],
+                       compact(red[srcCursor]),
+                       compact(grn[srcCursor]),
+                       compact(blu[srcCursor])
+                );
+            ++srcCursor;
+        }
+        ppm_writeppmrow(stdout, pixelrow, width, PPM_MAXMAXVAL, 0);
     }
     pm_close(stdout);
 }
@@ -1530,13 +1600,9 @@ OpColor(int const version) {
 
 
 static void
-read_pixmap(struct pixMap * const p, 
-            word *          const rowBytes) {
+read_pixmap(struct pixMap * const p) {
 
     stage = "getting pixMap header";
-
-    if (rowBytes != NULL)
-        *rowBytes = read_word();
 
     read_rect(&p->Bounds);
     p->version = read_word();
@@ -1560,7 +1626,8 @@ read_pixmap(struct pixMap * const p,
     }
 
     if (p->pixelType != 0)
-        pm_error("sorry, I only do chunky format");
+        pm_error("sorry, I do only chunky format.  "
+                 "This image has pixel type %hu", p->pixelType);
     if (p->cmpCount != 1)
         pm_error("sorry, cmpCount != 1");
     if (p->pixelSize != p->cmpSize)
@@ -1622,214 +1689,505 @@ read_color_table(void) {
 
 
 static void
-read_n(int    const n, 
-       char * const buf) {
+readBytes(FILE *          const ifP,
+          unsigned int    const n, 
+          unsigned char * const buf) {
 
     align += n;
 
-    if (fread(buf, n, 1, ifp) != 1)
+    if (fread(buf, n, 1, ifP) != 1)
         pm_error("EOF / read error while %s", stage);
 }
 
 
 
-static byte*
-expand_buf(byte * const buf, 
-           int *  const len, 
-           int    const bits_per_pixel) {
+static void
+copyFullBytes(unsigned char * const packed,
+              unsigned char * const expanded,
+              unsigned int    const packedLen) {
 
-    static byte pixbuf[256 * 8];
-    register byte* src;
-    register byte* dst;
-    register int i;
+    unsigned int i;
 
-    src = buf;
-    dst = pixbuf;
-
-    switch (bits_per_pixel) {
-    case 8:
-    case 16:
-    case 32:
-        return buf;
-    case 4:
-        assert(*len * 2 <= sizeof(pixbuf));
-        for (i = 0; i < *len; i++) {
-            *dst++ = (*src >> 4) & 15;
-            *dst++ = *src++ & 15;
-        }
-        *len *= 2;
-        break;
-    case 2:
-        assert(*len * 4 <= sizeof(pixbuf));
-        for (i = 0; i < *len; i++) {
-            *dst++ = (*src >> 6) & 3;
-            *dst++ = (*src >> 4) & 3;
-            *dst++ = (*src >> 2) & 3;
-            *dst++ = *src++ & 3;
-        }
-        *len *= 4;
-        break;
-    case 1:
-        assert(*len * 8 <= sizeof(pixbuf));
-        for (i = 0; i < *len; i++) {
-            *dst++ = (*src >> 7) & 1;
-            *dst++ = (*src >> 6) & 1;
-            *dst++ = (*src >> 5) & 1;
-            *dst++ = (*src >> 4) & 1;
-            *dst++ = (*src >> 3) & 1;
-            *dst++ = (*src >> 2) & 1;
-            *dst++ = (*src >> 1) & 1;
-            *dst++ = *src++ & 1;
-        }
-        *len *= 8;
-        break;
-    default:
-        pm_error("bad bits per pixel in expand_buf");
-    }
-    return pixbuf;
+    for (i = 0; i < packedLen; ++i)
+        expanded[i] = packed[i];
 }
 
 
 
-static byte*
-unpackbits(struct Rect* const bounds, 
-           word         const rowBytesArg, 
-           int          const pixelSize) {
+static void
+expand4Bits(unsigned char * const packed,
+            unsigned char * const expanded,
+            unsigned int    const packedLen) {
 
-    byte* linebuf;
-    byte* pm;
-    byte* pm_ptr;
-    register int i,j,k,l;
-    word pixwidth;
-    int llsize = 1;
-    int linelen;
-    int uselen;
-    int len;
-    byte* bytepixels;
-    int buflen;
-    int pkpixsize;
-    int rowsize;
-    word rowBytes;
+    unsigned int i;
+    unsigned char * dst;
 
-    if (pixelSize <= 8)
-        rowBytes = rowBytesArg & 0x7fff;
-    else
-        rowBytes = rowBytesArg;
-    if (rowBytes == 0)
-        rowBytes = pixwidth;
-
-    stage = "unpacking packbits";
-
-    pixwidth = bounds->right - bounds->left;
-
-    pkpixsize = 1;
-    if (pixelSize == 16) {
-        pkpixsize = 2;
-        pixwidth *= 2;
-    } else if (pixelSize == 32)
-        pixwidth *= 3;
+    dst = &expanded[0];
     
-    if (verbose)
-        pm_message("rowBytes = %d, pixelSize = %d", rowBytes, pixelSize);
+    for (i = 0; i < packedLen; ++i) {
+        *dst++ = (packed[i] >> 4) & 0x0f;
+        *dst++ = (packed[i] >> 0) & 0x0f;
+    }
+}
 
-#ifdef OLD_WAY
-    if (rowBytes > 250 || pixelSize > 8)
-        llsize = 2;
-#endif
 
-#define TEMPORARY_JUST_MADE_THIS_UP
-#ifdef TEMPORARY_JUST_MADE_THIS_UP
-    if (rowBytes > 200)
-        llsize = 2;
-#endif
 
-    rowsize = pixwidth;
-    if (rowBytes < 8)
-        rowsize = 8 * rowBytes; /* worst case expansion factor */
+static void
+expand2Bits(unsigned char * const packed,
+            unsigned char * const expanded,
+            unsigned int    const packedLen) {
+        
+    unsigned int i;
+    unsigned char * dst;
 
-    if (verbose)
-        pm_message("pixwidth: %d", pixwidth);
+    dst = &expanded[0];
+    
+    for (i = 0; i < packedLen; ++i) {
+        *dst++ = (packed[i] >> 6) & 0x03;
+        *dst++ = (packed[i] >> 4) & 0x03;
+        *dst++ = (packed[i] >> 2) & 0x03;
+        *dst++ = (packed[i] >> 0) & 0x03;
+    }
+}
 
-    /* we're sloppy and allocate some extra space because we can overshoot
-     * by as many as 8 bytes when we unpack the raster lines.  Really, I
-     * should be checking to see if we go over the scan line (it is
-     * possible) and complain of a corrupt file.  That fix is more complex
-     * (and probably costly in CPU cycles) and will have to come later.
-     */
-    MALLOCARRAY(pm, rowsize * (bounds->bottom - bounds->top) + 8); 
-    if (pm == NULL)
-        pm_error("no mem for packbits rectangle");
 
-    /* Sometimes we get rows with length > rowBytes.  I'll allocate some
-     * extra for slop and only die if the size is _way_ out of wack.
-     */
+
+static void
+expand1Bit(unsigned char * const packed,
+           unsigned char * const expanded,
+           unsigned int    const packedLen) {
+
+    unsigned int i;
+    unsigned char * dst;
+
+    dst = &expanded[0];
+    
+    for (i = 0; i < packedLen; ++i) {
+        *dst++ = (packed[i] >> 7) & 0x01;
+        *dst++ = (packed[i] >> 6) & 0x01;
+        *dst++ = (packed[i] >> 5) & 0x01;
+        *dst++ = (packed[i] >> 4) & 0x01;
+        *dst++ = (packed[i] >> 3) & 0x01;
+        *dst++ = (packed[i] >> 2) & 0x01;
+        *dst++ = (packed[i] >> 1) & 0x01;
+        *dst++ = (packed[i] >> 0) & 0x01;
+    }
+}
+
+
+
+static void
+expandBuf(unsigned char *  const packed, 
+          unsigned int     const packedLen,
+          int              const bitsPerPixel,
+          unsigned char ** const expandedP,
+          unsigned int *   const expandedLenP) {
+/*----------------------------------------------------------------------------
+   Expand the bit string 'packed', which is 'packedLen' bytes long
+   into an array of bytes, with one byte per pixel.  Each 'bitsPerPixel'
+   of 'packed' is a pixel.
+
+   So e.g. if it's 4 bytes per pixel and 'packed' is 0xabcdef01, we
+   return 0x0a0b0c0d0e0f0001 as *expandedP.
+
+   As a special case, if there are multiple bytes per pixel, we just
+   return the exact same bit string.
+
+   *expandedP is static storage.
+
+   'packedLen' must not be greater than 256.
+-----------------------------------------------------------------------------*/
+    static unsigned char expanded[256 * 8];
+    unsigned char * src;
+    unsigned char * dst;
+
+    assert(packedLen <= 256);
+
+    src = &packed[0];
+    dst = &expanded[0];
+
+    switch (bitsPerPixel) {
+    case 8:
+    case 16:
+    case 32:
+        assert(packedLen <= sizeof(expanded));
+        copyFullBytes(packed, expanded, packedLen);
+        *expandedLenP = packedLen;
+        break;
+    case 4:
+        assert(packedLen * 2 <= sizeof(expanded));
+        expand4Bits(packed, expanded, packedLen);
+        *expandedLenP = packedLen * 2;
+        break;
+    case 2:
+        assert(packedLen * 4 <= sizeof(expanded));
+        expand2Bits(packed, expanded, packedLen);
+        *expandedLenP = packedLen * 4;
+        break;
+    case 1:
+        assert(packedLen * 8 <= sizeof(expanded));
+        expand1Bit(packed, expanded, packedLen);
+        *expandedLenP = packedLen * 8;
+        break;
+    default:
+        pm_error("INTERNAL ERROR: bitsPerPixel = %u in expandBuf",
+                 bitsPerPixel);
+    }
+    *expandedP = expanded;
+}
+
+
+
+static void
+unpackUnpackedBits(FILE *           const ifP,
+                   unsigned char ** const rasterP,
+                   unsigned int     const rectHeight,
+                   unsigned int     const pixwidth,
+                   unsigned int     const rowBytes,
+                   unsigned int     const bitsPerPixel) {
+
+    unsigned int const rowsize = 8 * rowBytes;  /* worst case expansion */
+    unsigned int const rasterSize = rowsize * rectHeight;
+
+    unsigned int rowOfRect;
+    unsigned char * raster;
+    unsigned char * linebuf;
+
+    MALLOCARRAY(raster, rasterSize);
+    if (raster == NULL)
+        pm_error("unable to allocate memory for %u x %u packbits rectangle",
+                 rowsize, rectHeight);
+    
     MALLOCARRAY(linebuf, rowBytes + 100);
     if (linebuf == NULL)
         pm_error("can't allocate memory for line buffer");
 
-    if (rowBytes < 8) {
-        /* ah-ha!  The bits aren't actually packed.  This will be easy */
-        for (i = 0; i < bounds->bottom - bounds->top; i++) {
-            pm_ptr = pm + i * pixwidth;
-            read_n(buflen = rowBytes, (char*) linebuf);
-            bytepixels = expand_buf(linebuf, &buflen, pixelSize);
-            for (j = 0; j < buflen; j++)
-                *pm_ptr++ = *bytepixels++;
-        }
+    for (rowOfRect = 0; rowOfRect < rectHeight; ++rowOfRect) { 
+        unsigned char * bytePixels;
+        unsigned int expandedByteCount;
+        unsigned char * curPixP;
+        unsigned int i;
+
+        curPixP = raster + rowOfRect * pixwidth;
+
+        readBytes(ifP, rowBytes, linebuf);
+
+        expandBuf(linebuf, rowBytes, bitsPerPixel,
+                  &bytePixels, &expandedByteCount);
+
+        for (i = 0; i < expandedByteCount; ++i)
+            *curPixP++ = bytePixels[i];
+        assert(curPixP <= raster + rasterSize);
     }
-    else {
-        for (i = 0; i < bounds->bottom - bounds->top; i++) {
-            pm_ptr = pm + i * pixwidth;
-            if (llsize == 2)
-                linelen = read_word();
-            else
-                linelen = read_byte();
-
-            if (verbose > 1)
-                pm_message("linelen: %d", linelen);
-
-            uselen = linelen;
-            if (linelen > rowBytes) {
-                pm_message("linelen > rowbytes! (%d > %d) at line %d",
-                    linelen, rowBytes, i);
-                uselen = rowBytes;
-            }
-
-            read_n(uselen, (char*) linebuf);
-            if(uselen < linelen)
-                skip(linelen - uselen);
-
-            for (j = 0; j < uselen; ) {
-                if (linebuf[j] & 0x80) {
-                    len = ((linebuf[j] ^ 255) & 255) + 2;
-                    buflen = pkpixsize;
-                    bytepixels = expand_buf(linebuf + j+1, &buflen, pixelSize);
-                    for (k = 0; k < len; k++) {
-                        for (l = 0; l < buflen; l++)
-                            *pm_ptr++ = *bytepixels++;
-                        bytepixels -= buflen;
-                    }
-                    j += 1 + pkpixsize;
-                }
-                else {
-                    len = (linebuf[j] & 255) + 1;
-                    buflen = len * pkpixsize;
-                    bytepixels = expand_buf(linebuf + j+1, &buflen, pixelSize);
-                    for (k = 0; k < buflen; k++)
-                        *pm_ptr++ = *bytepixels++;
-                    j += len * pkpixsize + 1;
-                }
-            }
-
-            if (verbose > 1)
-                pm_message("row %d: got %d", 
-                           i, (int)(pm_ptr - (pm + i * pixwidth)));
-        }
-    }
-
     free(linebuf);
+    *rasterP = raster;
+}
 
-    return pm;
+
+
+static void
+expandRun(unsigned char * const block,
+          unsigned int    const blockLimit,
+          unsigned int    const bitsPerPixel,
+          unsigned char * const expanded,
+          unsigned int    const expandedSize,
+          unsigned int *  const blockLengthP,
+          unsigned int *  const expandedByteCountP) {
+/*----------------------------------------------------------------------------
+   Expand a run (the data says, "repeat the next pixel N times").
+
+   Return the expanded run as expanded[], which has room for 'expandedSize'
+   elements.  Return as *expandedByteCountP the number of elements actually
+   returned.
+-----------------------------------------------------------------------------*/
+    unsigned int const pkpixsize = bitsPerPixel == 16 ? 2 : 1;
+
+    if (1 + pkpixsize > blockLimit)
+        pm_error("PICT run block runs off the end of its line.  "
+                 "Invalid PICT file.");
+    else {
+        unsigned int const runLength = (block[0] ^ 0xff) + 2;
+        
+        unsigned int i;
+        unsigned char * bytePixels;  /* Points to static storage */
+        unsigned int expandedByteCount;
+        unsigned int outputCursor;
+        
+        assert(block[0] & 0x80);  /* It's a run */
+
+        if (verbose > 1)
+            pm_message("Block: run of %u pixels or plane samples", runLength);
+        
+        expandBuf(&block[1], pkpixsize, bitsPerPixel,
+                  &bytePixels, &expandedByteCount);
+        
+        if (expandedByteCount > expandedSize)
+            pm_error("Invalid PICT image.  It contains a row with more pixels "
+                     "than the width of the image");
+        
+        outputCursor = 0;
+        for (i = 0; i < runLength; ++i) {
+            unsigned int j;
+            for (j = 0; j < expandedByteCount; ++j)
+                expanded[outputCursor++] = bytePixels[j];
+        }
+        *blockLengthP = 1 + pkpixsize;
+        *expandedByteCountP = expandedByteCount * runLength;
+    }
+}
+
+
+
+static void
+copyPixelGroup(unsigned char * const block,
+               unsigned int    const blockLimit,
+               unsigned int    const bitsPerPixel,
+               unsigned char * const dest,
+               unsigned int    const destSize,
+               unsigned int *  const blockLengthP,
+               unsigned int *  const rasterBytesGeneratedP) {
+/*----------------------------------------------------------------------------
+   Copy a group of pixels (the data says, "take the following N pixels").
+-----------------------------------------------------------------------------*/
+    unsigned int const pkpixsize = bitsPerPixel == 16 ? 2 : 1;
+    unsigned int const groupLen = block[0] + 1;
+    unsigned int const blockLength = 1 + groupLen * pkpixsize;
+
+    if (blockLength > blockLimit)
+        pm_error("PICT non-run block (length %u) "
+                 "runs off the end of its line.  "
+                 "Invalid PICT file.", blockLength);
+    else {
+        unsigned int i;
+        unsigned char * bytePixels;  /* Points to static storage */
+        unsigned int bytePixelLen;
+        
+        assert(blockLimit >= 1);  /* block[0] exists */
+        assert((block[0] & 0x80) == 0);  /* It's not a run */
+        
+        if (verbose > 1)
+            pm_message("Block: %u individual pixels or plane samples",
+                       groupLen);
+        
+        expandBuf(&block[1], groupLen * pkpixsize, bitsPerPixel,
+                  &bytePixels, &bytePixelLen);
+        
+        if (bytePixelLen > destSize)
+            pm_error("Invalid PICT image.  It contains a row with more pixels "
+                     "than the width of the image");
+        
+        for (i = 0; i < bytePixelLen; ++i)
+            dest[i] = bytePixels[i];
+        
+        *blockLengthP = blockLength;
+        *rasterBytesGeneratedP = bytePixelLen;
+    }
+}
+
+
+
+static void
+interpretOneRasterBlock(unsigned char * const block,
+                        unsigned int    const blockLimit,
+                        unsigned int    const bitsPerPixel,
+                        unsigned char * const raster,
+                        unsigned int    const rasterSize,
+                        unsigned int *  const blockLengthP,
+                        unsigned int *  const rasterBytesGeneratedP) {
+/*----------------------------------------------------------------------------
+   Return the pixels described by the PICT block block[], assuming
+   the PICT format is 'bitsPerPixel' bits per pixel.
+
+   Return them as raster[], which has 'rasterSize' elements of space.
+   Return as *rasterBytesGeneratedP the number of elements actually
+   returned.
+
+   block[] self-describes its length, and we return that as
+   *blockLengthP.  But there are at most 'blockLimit' bytes there, so
+   if block[] claims to be longer than that, some of the block is
+   missing (i.e. corrupt PICT).
+-----------------------------------------------------------------------------*/
+    if (block[0] & 0x80)
+        expandRun(block, blockLimit, bitsPerPixel, raster, rasterSize,
+                  blockLengthP, rasterBytesGeneratedP);
+    else
+        copyPixelGroup(block, blockLimit, bitsPerPixel, raster, rasterSize,
+                       blockLengthP, rasterBytesGeneratedP);
+
+    assert(*rasterBytesGeneratedP <= rasterSize);
+}
+
+
+
+static unsigned int const maxPixelBytesPerBlock = 1024;
+
+
+
+static void
+unpackPackedBits(FILE *           const ifP,
+                 unsigned char ** const rasterP,
+                 unsigned int     const rectHeight,
+                 unsigned int     const pixwidth,
+                 unsigned int     const rowBytes,
+                 unsigned int     const bitsPerPixel) {
+/*----------------------------------------------------------------------------
+   Return the raster of a rectangle of the raster on file *ifP as *rasterP.
+
+   *boundsP describes the rectangle.
+
+   'pixwidth' is the width of the rectangle in bytes (one byte per pixel,
+   except when the pixel is 2 or 3 bytes, it's that many bytes per pixel).
+
+   The format of the raster we return is quite complicated, partly because
+   the PICT format is.
+
+   For 1, 4, or 8 bits per pixel, the raster is simple:  one byte per
+   pixel, with pixels going left to right, top to bottom.
+
+   For 16 bits per pixel, the raster is as above, except that there are
+   two bytes per pixel.
+   
+   For 32 bits per pixel, it's much different: Each row is 3 planes in
+   the order red, green, blue.  In each plane, 1 byte per pixel left
+   to right.  I have no idea why this is called "32 bit," since there
+   are 24 bits per pixel.
+
+   But I saw an alleged 32 bit PICT that actually had 4 bytes per pixel,
+   and it looked like they were arranged just like the 16 bits per pixel,
+   except with 32 instead of 16 bits per pixel.  This program choked on
+   that.
+-----------------------------------------------------------------------------*/
+    unsigned int const llsize = rowBytes > 200 ? 2 : 1;
+    unsigned int const rasterSize = pixwidth * rectHeight + 8;
+    unsigned int rowOfRect;
+    unsigned char * raster;
+    unsigned char * linebuf;
+    unsigned int linebufSize;
+
+    MALLOCARRAY(raster, rasterSize);
+    if (raster == NULL)
+        pm_error("unable to get memory for %u x %u pixel packbits rectangle",
+                 pixwidth, rectHeight);
+
+    linebufSize = rowBytes;
+    MALLOCARRAY(linebuf, linebufSize);
+    if (linebuf == NULL)
+        pm_error("can't allocate memory for line buffer");
+
+    for (rowOfRect = 0; rowOfRect < rectHeight; ++rowOfRect) {
+        unsigned char * const rowRaster = &raster[rowOfRect * pixwidth];
+        unsigned int linelen;
+        unsigned int lineCursor;
+        unsigned int rasterCursor;
+
+        assert(rowOfRect * pixwidth + pixwidth <= rasterSize);
+            /* There's room for this row in the raster */
+
+        if (llsize == 2)
+            linelen = read_word();
+        else
+            linelen = read_byte();
+
+        if (verbose > 1)
+            pm_message("linelen: %u", linelen);
+
+        if (linelen > linebufSize) {
+            linebufSize = linelen;
+            REALLOCARRAY(linebuf, linebufSize);
+            if (linebuf == NULL)
+                pm_error("can't allocate memory for line buffer");
+        }
+        readBytes(ifP, linelen, linebuf);
+
+        for (lineCursor = 0, rasterCursor = 0; lineCursor < linelen; ) {
+            unsigned int blockLength, rasterBytesGenerated;
+
+            assert(lineCursor <= linelen);
+            
+            interpretOneRasterBlock(
+                &linebuf[lineCursor], linelen - lineCursor,
+                bitsPerPixel,
+                &rowRaster[rasterCursor], pixwidth - rasterCursor,
+                &blockLength, &rasterBytesGenerated);
+
+            lineCursor += blockLength;
+            rasterCursor += rasterBytesGenerated;
+        }
+        if (verbose > 1)
+            pm_message("row %u: got %u", rowOfRect, rasterCursor);
+    }
+    free(linebuf);
+    *rasterP = raster; 
+}
+
+
+
+static void
+unpackbits(FILE *           const ifP,
+           struct Rect *    const boundsP,
+           word             const rowBytesArg, 
+           int              const bitsPerPixel,
+           unsigned char ** const rasterP) {
+
+    unsigned int const rectHeight = boundsP->bottom - boundsP->top;
+
+    byte * raster;
+    word pixwidth;
+        /* Width of the rectangle in unpacked pixel bytes */
+    unsigned int rowBytes;
+
+    stage = "unpacking packbits";
+
+    switch (bitsPerPixel) {
+    case 32:
+        pixwidth = (boundsP->right - boundsP->left) * 3;
+        break;
+    case 16:
+        pixwidth = (boundsP->right - boundsP->left) * 2;
+        break;
+    case 8:
+    case 4:
+    case 2:
+    case 1:
+        pixwidth = (boundsP->right - boundsP->left) * 1;
+        break;
+    default:
+        pm_error("INTERNAL ERROR: impossible bitsPerPixel value in "
+                 "unpackbits(): %u", bitsPerPixel);
+    }    
+
+    rowBytes = rowBytesArg ? rowBytesArg : pixwidth;
+
+    if (verbose)
+        pm_message("rowBytes = %u, bitsPerPixel = %d", rowBytes, bitsPerPixel);
+        
+    if (verbose)
+        pm_message("pixwidth: %d", pixwidth);
+
+    if (rowBytes < 8)
+        /* ah-ha!  The bits aren't actually packed.  This will be easy */
+        unpackUnpackedBits(ifP, &raster, rectHeight, pixwidth, rowBytes,
+                           bitsPerPixel);
+    else
+        unpackPackedBits(ifP, &raster, rectHeight, pixwidth, rowBytes,
+                         bitsPerPixel);
+    
+    *rasterP = raster;
+}
+
+
+
+static void
+interpretRowBytesWord(word           const rowBytesWord,
+                      bool *         const pixMapP,
+                      unsigned int * const rowBytesP) {
+
+    *pixMapP   = !!(rowBytesWord & 0x8000);
+    *rowBytesP = rowBytesWord & 0x7fff;
+
+    if (verbose)
+        pm_message("PCT says %s, %u bytes per row",
+                   *pixMapP ? "pixmap" : "bitmap", *rowBytesP);
 }
 
 
@@ -1841,10 +2199,6 @@ static void
 read_pattern(void) {
 
     word PatType;
-    word rowBytes;
-    struct pixMap p;
-    byte* pm;
-    struct RGBColor* ct;
 
     stage = "Reading a pattern";
 
@@ -1855,14 +2209,23 @@ read_pattern(void) {
         skip(8); /* old pattern data */
         skip(5); /* RGB for pattern */
         break;
-    case 1:
+    case 1: {
+        word rowBytesWord;
+        bool pixMap;
+        unsigned int rowBytes;
+        struct pixMap p;
+        unsigned char * pm;
+        struct RGBColor * ct;
+
         skip(8); /* old pattern data */
-        read_pixmap(&p, &rowBytes);
+        rowBytesWord = read_word();
+        interpretRowBytesWord(rowBytesWord, &pixMap, &rowBytes);
+        read_pixmap(&p);
         ct = read_color_table();
-        pm = unpackbits(&p.Bounds, rowBytes, p.pixelSize);
+        unpackbits(ifp, &p.Bounds, rowBytes, p.pixelSize, &pm);
         free(pm);
         free(ct);
-        break;
+    } break;
     default:
         pm_error("unknown pattern type in read_pattern");
     }
@@ -1889,19 +2252,23 @@ FillPixPat(int const version) {
 
 static void
 read_8x8_pattern(struct Pattern * const pat) {
-    byte buf[8], *exp;
-    int len, i;
+    unsigned char buf[8];
+    unsigned char * exp;
+    unsigned int len;
+    unsigned int expandedLen;
+    unsigned int i;
 
-    read_n(len = 8, (char*)buf);
+    len = 8;  /* initial value */
+    readBytes(ifp, len, buf);
     if (verbose) {
         pm_message("pattern: %02x%02x%02x%02x",
-            buf[0], buf[1], buf[2], buf[3]);
+                   buf[0], buf[1], buf[2], buf[3]);
         pm_message("pattern: %02x%02x%02x%02x",
             buf[4], buf[5], buf[6], buf[7]);
     }
-    exp = expand_buf(buf, &len, 1);
-    for (i = 0; i < 64; i++)
-        pat->pix[i] = *exp++;
+    expandBuf(buf, len, 1, &exp, &expandedLen);
+    for (i = 0; i < 64; ++i)
+        pat->pix[i] = exp[i];
 }
 
 
@@ -2698,70 +3065,62 @@ DHDVText(int const version) {
  */
 
 static void
-directBits(int const version, 
-           bool const skipRegion) {
+directBits(unsigned int const pictVersion, 
+           bool         const skipRegion) {
 
-    if (dump) {
-        FILE *fp = fopen("data", "wb");
-        int ch;
-        if (fp == NULL) exit(1);
-        while ((ch = fgetc(ifp)) != EOF) fputc(ch, fp);
-        exit(0);
-    } else {
-        struct pixMap   p;
-        struct Rect     srcRect;
-        struct Rect     dstRect;
-        byte*           pm;
-        int             pixwidth;
-        word            mode;
+    struct pixMap   p;
+    struct Rect     srcRect;
+    struct Rect     dstRect;
+    unsigned char * raster;
+    int             pixwidth;
+    word            mode;
+    unsigned int    rectWidth;
 
-        /* skip fake len, and fake EOF */
-        skip(4);    /* Ptr baseAddr == 0x000000ff */
-        read_word();    /* version */
-        read_rect(&p.Bounds);
-        pixwidth = p.Bounds.right - p.Bounds.left;
-        p.packType = read_word();
-        p.packSize = read_long();
-        p.hRes = read_long();
-        p.vRes = read_long();
-        p.pixelType = read_word();
-        p.pixelSize = read_word();
-        p.pixelSize = read_word();    /* XXX twice??? */
-        p.cmpCount = read_word();
-        p.cmpSize = read_word();
-        p.planeBytes = read_long();
-        p.pmTable = read_long();
-        p.pmReserved = read_long();
+    /* skip fake len, and fake EOF */
+    skip(4);    /* Ptr baseAddr == 0x000000ff */
+    read_word();    /* version */
+    read_rect(&p.Bounds);
+    rectWidth = p.Bounds.right - p.Bounds.left;
+    p.packType = read_word();
+    p.packSize = read_long();
+    p.hRes = read_long();
+    p.vRes = read_long();
+    p.pixelType = read_word();
+    p.pixelSize = read_word();
+    p.pixelSize = read_word();    /* XXX twice??? */
+    p.cmpCount = read_word();
+    p.cmpSize = read_word();
+    p.planeBytes = read_long();
+    p.pmTable = read_long();
+    p.pmReserved = read_long();
 
-        if (p.pixelSize == 16)
-            pixwidth *= 2;
-        else if (p.pixelSize == 32)
-            pixwidth *= 3;
-
-        read_rect(&srcRect);
-        if (verbose)
-            dump_rect("source rectangle:", &srcRect);
-
-        read_rect(&dstRect);
-        if (verbose)
-            dump_rect("destination rectangle:", &dstRect);
-
-        mode = read_word();
-        if (verbose)
-            pm_message("transfer mode = %s", const_name(transfer_name, mode));
-
-        if (skipRegion) 
-            skip_poly_or_region(version);
-
-        pm = unpackbits(&p.Bounds, 0, p.pixelSize);
-
-        blit(&srcRect, &(p.Bounds), pixwidth, pm, p.pixelSize,
-                 &dstRect, &picFrame, rowlen,
-                 (struct RGBColor*)0,
-                 mode);
-
-        free(pm);
+    switch (p.pixelSize) {
+    case 32: pixwidth = rectWidth * 3; break;
+    case 16: pixwidth = rectWidth * 2; break;
+    default: pixwidth = rectWidth * 1; break;
     }
+
+    read_rect(&srcRect);
+    if (verbose)
+        dump_rect("source rectangle:", &srcRect);
+
+    read_rect(&dstRect);
+    if (verbose)
+        dump_rect("destination rectangle:", &dstRect);
+
+    mode = read_word();
+    if (verbose)
+        pm_message("transfer mode = %s", const_name(transfer_name, mode));
+
+    if (skipRegion) 
+        skip_poly_or_region(pictVersion);
+
+    unpackbits(ifp, &p.Bounds, 0, p.pixelSize, &raster);
+
+    blit(&srcRect, &(p.Bounds), pixwidth, raster, p.pixelSize,
+         &dstRect, &picFrame, rowlen, NULL, mode);
+
+    free(raster);
 }
 
 
@@ -2797,7 +3156,7 @@ do_pixmap(int  const version,
     struct Rect srcRect;
     struct Rect dstRect;
 
-    read_pixmap(&p, NULL);
+    read_pixmap(&p);
 
     pixwidth = p.Bounds.right - p.Bounds.left;
 
@@ -2827,12 +3186,10 @@ do_pixmap(int  const version,
 
     stage = "unpacking rectangle";
 
-    pm = unpackbits(&p.Bounds, rowBytes, p.pixelSize);
+    unpackbits(ifp, &p.Bounds, rowBytes, p.pixelSize, &pm);
 
-    blit(&srcRect, &(p.Bounds), pixwidth, pm, 8,
-         &dstRect, &picFrame, rowlen,
-         color_table,
-         mode);
+    blit(&srcRect, &p.Bounds, pixwidth, pm, 8,
+         &dstRect, &picFrame, rowlen, color_table, mode);
 
     free(color_table);
     free(pm);
@@ -2844,6 +3201,7 @@ static void
 do_bitmap(int const version, 
           int const rowBytes, 
           int const is_region) {
+
     struct Rect Bounds;
     struct Rect srcRect;
     struct Rect dstRect;
@@ -2864,12 +3222,10 @@ do_bitmap(int const version,
 
     stage = "unpacking rectangle";
 
-    pm = unpackbits(&Bounds, rowBytes, 1);
+    unpackbits(ifp, &Bounds, rowBytes, 1, &pm);
 
     blit(&srcRect, &Bounds, Bounds.right - Bounds.left, pm, 8,
-         &dstRect, &picFrame, rowlen,
-         color_table,
-         mode);
+         &dstRect, &picFrame, rowlen, color_table, mode);
 
     free(pm);
 }
@@ -2878,15 +3234,17 @@ do_bitmap(int const version,
 
 static void
 BitsRect(int const version) {
-    word rowBytes;
 
-    stage = "Reading rowBytes for bitsrect";
-    rowBytes = read_word();
+    word rowBytesWord;
+    bool pixMap;
+    unsigned int rowBytes;
 
-    if (verbose)
-        pm_message("rowbytes = 0x%x (%d)", rowBytes, rowBytes & 0x7fff);
+    stage = "Reading rowBytes word for bitsrect";
+    rowBytesWord = read_word();
 
-    if (rowBytes & 0x8000)
+    interpretRowBytesWord(rowBytesWord, &pixMap, &rowBytes);
+
+    if (pixMap)
         do_pixmap(version, rowBytes, 0);
     else
         do_bitmap(version, rowBytes, 0);
@@ -2896,12 +3254,17 @@ BitsRect(int const version) {
 
 static void
 BitsRegion(int const version) {
-    word rowBytes;
+
+    word rowBytesWord;
+    bool pixMap;
+    unsigned int rowBytes;
 
     stage = "Reading rowBytes for bitsregion";
-    rowBytes = read_word();
+    rowBytesWord = read_word();
 
-    if (rowBytes & 0x8000)
+    interpretRowBytesWord(rowBytesWord, &pixMap, &rowBytes);
+
+    if (pixMap)
         do_pixmap(version, rowBytes, 1);
     else
         do_bitmap(version, rowBytes, 1);
@@ -3092,7 +3455,7 @@ interpret_pict(void) {
     word picSize;
     word opcode;
     word len;
-    int version;
+    unsigned int version;
     int i;
 
     for (i = 0; i < 64; i++)
@@ -3127,21 +3490,24 @@ interpret_pict(void) {
     if (ch != 0x11)
         pm_error("No version number");
 
-    switch (read_byte()) {
+    version = read_byte();
+
+    switch (version) {
     case 1:
-        version = 1;
         break;
-    case 2:
-        if (read_byte() != 0xff)
-            pm_error("can only do version 2, subcode 0xff");
-        version = 2;
-        break;
+    case 2: {
+        unsigned char const subcode = read_byte();
+        if (subcode != 0xff)
+            pm_error("The only Version 2 PICT images this program "
+                     "undertands are subcode 0xff.  This image has "
+                     "subcode 0x%02x", subcode);
+    } break;
     default:
-        pm_error("Unknown version");
+        pm_error("Unrecognized PICT version %u", version);
     }
 
     if (verbose)
-        pm_message("PICT version %d", version);
+        pm_message("PICT version %u", version);
 
     while((opcode = get_op(version)) != 0xff) {
         if (opcode < 0xa2) {
@@ -3150,7 +3516,7 @@ interpret_pict(void) {
                 if (STREQ(stage, "reserved"))
                     pm_message("reserved opcode=0x%x", opcode);
                 else
-                    pm_message("%s", stage = optable[opcode].name);
+                    pm_message("Opcode: %s", optable[opcode].name);
             }
 
             if (optable[opcode].impl != NULL)
@@ -3163,52 +3529,43 @@ interpret_pict(void) {
                 skip(len);
                 break;
             default:
-                pm_error("can't do length of %d",
-                    optable[opcode].len);
+                pm_error("can't do length %u", optable[opcode].len);
             }
-        }
-        else if (opcode == 0xc00) {
+        } else if (opcode == 0xc00) {
             if (verbose)
                 pm_message("HeaderOp");
             stage = "HeaderOp";
             skip(24);
-        }
-        else if (opcode >= 0xa2 && opcode <= 0xaf) {
+        } else if (opcode >= 0xa2 && opcode <= 0xaf) {
             stage = "skipping reserved";
             if (verbose)
                 pm_message("%s 0x%x", stage, opcode);
             skip(read_word());
-        }
-        else if (opcode >= 0xb0 && opcode <= 0xcf) {
+        } else if (opcode >= 0xb0 && opcode <= 0xcf) {
             /* just a reserved opcode, no data */
             if (verbose)
                 pm_message("reserved 0x%x", opcode);
-        }
-        else if (opcode >= 0xd0 && opcode <= 0xfe) {
+        } else if (opcode >= 0xd0 && opcode <= 0xfe) {
             stage = "skipping reserved";
             if (verbose)
                 pm_message("%s 0x%x", stage, opcode);
             skip(read_long());
-        }
-        else if (opcode >= 0x100 && opcode <= 0x7fff) {
+        } else if (opcode >= 0x100 && opcode <= 0x7fff) {
             stage = "skipping reserved";
             if (verbose)
                 pm_message("%s 0x%x", stage, opcode);
             skip((opcode >> 7) & 255);
-        }
-        else if (opcode >= 0x8000 && opcode <= 0x80ff) {
+        } else if (opcode >= 0x8000 && opcode <= 0x80ff) {
             /* just a reserved opcode */
             if (verbose)
                 pm_message("reserved 0x%x", opcode);
-        }
-        else if (opcode >= 8100) {
+        } else if (opcode >= 0x8100) {
             stage = "skipping reserved";
             if (verbose)
                 pm_message("%s 0x%x", stage, opcode);
             skip(read_long());
-        }
-        else
-            pm_error("can't handle opcode of %x", opcode);
+        } else
+            pm_error("This program does not understand opcode 0x%04x", opcode);
     }
     output_ppm(red, green, blue);
 }
@@ -3251,8 +3608,7 @@ main(int argc, char * argv[]) {
         ++argn;
     }
 
-    if (load_fontdir("fontdir") < 0)
-        pm_message("warning: can't load font directory 'fontdir'\n");
+    load_fontdir("fontdir");
 
     if (argn < argc) {
         ifp = pm_openr(argv[argn]);
@@ -3269,5 +3625,6 @@ main(int argc, char * argv[]) {
     }
 
     interpret_pict();
-    exit(0);
+
+    return 0;
 }

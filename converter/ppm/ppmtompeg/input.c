@@ -64,6 +64,7 @@ GetNthInputFileName(struct inputSource * const inputSourceP,
     int	    numPadding;
     struct InputFileEntry * mapNEntryP;
 
+    assert(!inputSourceP->stdinUsed);
     assert(n < inputSourceP->numInputFiles);
 
     if (n >= lastN) {
@@ -74,9 +75,12 @@ GetNthInputFileName(struct inputSource * const inputSourceP,
         index = 0;
     }
 
+    assert(index < inputSourceP->numInputFileEntries);
+
     while (soFar + inputSourceP->inputFileEntries[index]->numFiles <= n) {
         soFar +=  inputSourceP->inputFileEntries[index]->numFiles;
         ++index;
+        assert(index < inputSourceP->numInputFileEntries);
     }
 
     mapN = index;
@@ -128,7 +132,8 @@ ReadNthFrame(struct inputSource * const inputSourceP,
              boolean              const separateConversion,
              const char *         const slaveConversion,
              const char *         const inputConversion,
-             MpegFrame *          const frameP) {
+             MpegFrame *          const frameP,
+             bool *               const endOfStreamP) {
 
     if (remoteIO)
         /* Get the frame from the remote I/O server */
@@ -136,10 +141,14 @@ ReadNthFrame(struct inputSource * const inputSourceP,
     else {
         /* Get the frame out of the file in which it lives */
 
+        const char * conversion;
+
         if (childProcess && separateConversion)
-            ReadFrame(frameP, inputSourceP, frameNumber, slaveConversion);
+            conversion = slaveConversion;
         else
-            ReadFrame(frameP, inputSourceP, frameNumber, inputConversion);
+            conversion = inputConversion;
+
+        ReadFrame(frameP, inputSourceP, frameNumber, conversion, endOfStreamP);
     }
 }
 
@@ -443,9 +452,10 @@ AddInputFiles(struct inputSource * const inputSourceP,
 void
 SetStdinInput(struct inputSource * const inputSourceP) {
 
+    assert(inputSourceP->numInputFileEntries == 0);
+
     inputSourceP->stdinUsed = TRUE;
     inputSourceP->numInputFiles = INT_MAX;
-    inputSourceP->numInputFileEntries = 1;
 }
 
 

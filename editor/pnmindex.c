@@ -16,6 +16,7 @@
 
 #define _BSD_SOURCE   /* Make sure strdup is in string.h */
 
+#include <assert.h>
 #include <unistd.h>
 #include <stdarg.h>
 #include <errno.h>
@@ -45,37 +46,54 @@ struct cmdlineInfo {
 static bool verbose;
 
 
-#ifdef __GNUC__
-#define GNU_PRINTF_ATTR __attribute__ ((format (printf, 1,2)))
-#else
-#define GNU_PRINTF_ATTR
-#endif
 
-static void GNU_PRINTF_ATTR
-systemf(const char * const format, ...) {
-    va_list args;
-    const char * shellCommand;
+static void PM_GNU_PRINTF_ATTR(1,2)
+systemf(const char * const fmt,
+        ...) {
 
-    va_start(args, format);
+    va_list varargs;
+    
+    size_t dryRunLen;
+    
+    va_start(varargs, fmt);
+    
+    vsnprintfN(NULL, 0, fmt, varargs, &dryRunLen);
 
-    vasprintfN(&shellCommand, format, args);
+    va_end(varargs);
 
-    if (shellCommand == NULL)
-        pm_error("Out of storage");
+    if (dryRunLen + 1 < dryRunLen)
+        /* arithmetic overflow */
+        pm_error("Command way too long");
     else {
-        int rc;
+        size_t const allocSize = dryRunLen + 1;
+        char * shellCommand;
+        shellCommand = malloc(allocSize);
+        if (shellCommand == NULL)
+            pm_error("Can't get storage for %u-character command",
+                     allocSize);
+        else {
+            va_list varargs;
+            size_t realLen;
+            int rc;
 
-        if (verbose)
-            pm_message("shell cmd: %s", shellCommand);
-        rc = system(shellCommand);
-        if (rc != 0)
-            pm_error("shell command '%s' failed.  rc %d",
-                     shellCommand, rc);
+            va_start(varargs, fmt);
 
-        strfree(shellCommand);
+            vsnprintfN(shellCommand, allocSize, fmt, varargs, &realLen);
+                
+            assert(realLen == dryRunLen);
+            va_end(varargs);
+
+            if (verbose)
+                pm_message("shell cmd: %s", shellCommand);
+
+            rc = system(shellCommand);
+            if (rc != 0)
+                pm_error("shell command '%s' failed.  rc %d",
+                         shellCommand, rc);
+            
+            strfree(shellCommand);
+        }
     }
-
-    va_end(args);
 }
         
 

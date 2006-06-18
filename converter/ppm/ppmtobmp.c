@@ -526,7 +526,7 @@ BMPEncodePBM(FILE *           const ifP,
 
     makeBilevelColorMap(&bilevelColorMap);
 
-    nbyte += BMPwritecolormap(ifP, class, 2, &bilevelColorMap);
+    nbyte += BMPwritecolormap(ifP, class, 1, &bilevelColorMap);
 
     if (nbyte != (BMPlenfileheader(class)
                   + BMPleninfoheader(class)
@@ -668,108 +668,128 @@ choose_colortype_bpp(struct cmdline_info const cmdline,
 
 
 
+static void
+doPbm(FILE *       const ifP,
+      unsigned int const cols,
+      unsigned int const rows,
+      int          const format,
+      int          const class,
+      FILE *       const ofP) {
+    
+    /*  In the PBM case the raster is read directly from the input by 
+        pbm_readpbmrow_packed.  The raster format is almost identical,
+        except that BMP specifies rows to be zero-filled to 32 bit borders 
+        and that in BMP the bottom row comes first in order.
+    */
+
+    int const CHARBITS = (sizeof(unsigned char)*8); 
+    int const colChars = pbm_packed_bytes(cols);
+    int const adjustedCols = (cols+31) /32 * 32;
+    int const packedBytes  =  adjustedCols /8;
+
+    unsigned char ** bitrow;    
+    unsigned int row;
+
+    bitrow = pbm_allocarray_packed(adjustedCols, rows);
+
+    for (row = 0; row < rows; ++row) {
+        unsigned char * const thisRow = bitrow[rows - row - 1];
+
+        /* Clear end of each row */
+        thisRow[packedBytes-1] = 0x00;
+        thisRow[packedBytes-2] = 0x00;
+        thisRow[packedBytes-3] = 0x00;
+        thisRow[packedBytes-4] = 0x00;
+        
+        pbm_readpbmrow_packed(ifP, thisRow, cols, format);
+
+        {
+            unsigned int i;
+            for (i = 0; i < colChars; ++i) 
+                thisRow[i] = ~thisRow[i]; /* flip all pixels */
+        }
+        /* This may seem unnecessary, because the color palette 
+           (RGB[] in BMPEncodePBM) can be inverted for the same effect.
+           However we take this precaution, for there is indication that
+           some BMP viewers may get confused with that.
+        */
+
+        if (cols % 8 >0) {
+            /* adjust final partial byte */
+            thisRow[colChars-1] >>= CHARBITS - cols % CHARBITS;
+            thisRow[colChars-1] <<= CHARBITS - cols % CHARBITS;
+        }
+    }
+
+    BMPEncodePBM(ofP, class, cols, rows, bitrow);
+}            
+
+
+
+static void
+doPgmPpm(FILE * const ifP,
+         unsigned int const cols,
+         unsigned int const rows,
+         pixval       const maxval,
+         int          const ppmFormat,
+         int          const class,
+         FILE *       const ofP) {
+
+    /* PGM and PPM.  The input image is read into a PPM array, scanned
+       for color analysis and converted to a BMP raster.
+       Logic works for PBM.
+    */
+    int minimumBpp;
+    unsigned int bitsPerPixel;
+    enum colortype colortype;
+    unsigned int row;
+    
+    pixel ** pixels;
+    colorMap colorMap;
+    
+    pixels = ppm_allocarray(cols, rows);
+    
+    for (row = 0; row < rows; ++row)
+        ppm_readppmrow(ifP, pixels[row], cols, maxval, ppmFormat);
+    
+    analyze_colors((const pixel**)pixels, cols, rows, maxval, 
+                   &minimumBpp, &colorMap);
+    
+    choose_colortype_bpp(cmdline, colorMap.count, minimumBpp, &colortype, 
+                         &bitsPerPixel);
+    
+    BMPEncode(stdout, class, colortype, bitsPerPixel,
+              cols, rows, (const pixel**)pixels, maxval, &colorMap);
+    
+    freeColorMap(&colorMap);
+}
+
+
+
 int
 main(int argc, char **argv) {
 
-    FILE *ifp;
-
+    FILE * ifP;
     int rows;
     int cols;
-    int row;
     pixval maxval;
     int ppmFormat;
-
-
-
 
     ppm_init(&argc, argv);
 
     parse_command_line(argc, argv, &cmdline);
 
-    ifp = pm_openr(cmdline.input_filename);
+    ifP = pm_openr(cmdline.input_filename);
     
-    /*     pixels = ppm_readppm(ifp, &cols, &rows, &maxval) ; */
+    ppm_readppminit(ifP, &cols, &rows, &maxval, &ppmFormat);
     
-    ppm_readppminit(ifp, &cols, &rows, &maxval, &ppmFormat);
-    
-    if(ppmFormat == PBM_FORMAT || ppmFormat == RPBM_FORMAT) {
-        /*  In the PBM case the raster is read directly from the input by 
-            pbm_readpbmrow_packed.  The raster format is almost identical,
-            except that BMP specifies rows to be zero-filled to 32 bit borders 
-            and that in BMP the bottom row comes first in order.
-        */
+    if (PPM_FORMAT_TYPE(ppmFormat) == PBM_TYPE)
+        doPbm(ifP, cols, rows, ppmFormat, cmdline.class, stdout);
+    else
+        doPgmPpm(ifP, cols, rows, maxval, ppmFormat, cmdline.class, stdout);
 
-        unsigned char ** bitrow;    
-        int const CHARBITS = (sizeof(unsigned char)*8); 
-        int const colChars = pbm_packed_bytes(cols);
-        int const adjustedCols = (cols+31) /32 * 32;
-        int const packedBytes  =  adjustedCols /8;
+    pm_close(ifP);
+    pm_close(stdout);
 
-        int i,r;
-
-        bitrow = pbm_allocarray_packed(adjustedCols, rows);
-
-        for (r=0 ; r < rows; ++r){
-            row = rows -r -1;
-            /* Clear end of each row */
-            bitrow[row][packedBytes-1] = bitrow[row][packedBytes-2] =
-                bitrow[row][packedBytes-3] = bitrow[row][packedBytes-4] = 0x00;
-
-            pbm_readpbmrow_packed(ifp, bitrow[row], cols, ppmFormat);
-
-            for(i=0; i<colChars; ++i) 
-                bitrow[row][i] = ~ bitrow[row][i]; /* flip all pixels */
- 
-            /* This may seem unnecessary, because the color palette 
-               (RGB[] in BMPEncodePBM) can be inverted for the same effect.
-               However we take this precaution, for there is indication that
-               some BMP viewers may get confused with that.
-            */
-
-            if (cols %8 >0){ /* adjust final partial byte */
-                bitrow[row][colChars-1] >>= CHARBITS - cols % CHARBITS;
-                bitrow[row][colChars-1] <<= CHARBITS - cols % CHARBITS;
-            }
-        }
-        pm_close(ifp);
-
-        BMPEncodePBM(stdout, cmdline.class, cols, rows, bitrow);
-
-        pm_close(stdout);
-        return 0;
-    }            
-        
-    else {
-        /* PGM and PPM.  The input image is read into a PPM array, scanned
-           for color analysis and converted to a BMP raster.
-           Logic works for PBM.
-        */
-        int minimum_bpp;
-        unsigned int bits_per_pixel;
-        enum colortype colortype;
-       
-        pixel** pixels;
-        colorMap colorMap;
-       
-        pixels = ppm_allocarray(cols, rows);
-
-        for (row = 0; row < rows; ++row)
-            ppm_readppmrow(ifp, pixels[row], cols, maxval, ppmFormat);
-
-        pm_close(ifp);
-
-        analyze_colors((const pixel**)pixels, cols, rows, maxval, 
-                       &minimum_bpp, &colorMap);
-
-        choose_colortype_bpp(cmdline, colorMap.count, minimum_bpp, &colortype, 
-                             &bits_per_pixel);
-
-        BMPEncode(stdout, cmdline.class, colortype, bits_per_pixel,
-                  cols, rows, (const pixel**)pixels, maxval, &colorMap);
-
-        freeColorMap(&colorMap);
-        
-        pm_close(stdout);
-        return 0;
-    }
+    return 0;
 }

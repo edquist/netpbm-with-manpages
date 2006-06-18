@@ -143,8 +143,9 @@ LEX = flex
 # -ansi and -Werror should work too, but are not included
 # by default because there's no point in daring the build to fail.
 # -pedantic isn't a problem because it causes at worst a warning.
-#CFLAGS = -O3 -fast-math -pedantic -fno-common \
-#          -Wall -Wno-uninitialized -Wmissing-declarations
+#CFLAGS = -O3 -ffast-math -pedantic -fno-common \
+#          -Wall -Wno-uninitialized -Wmissing-declarations -Wimplicit \
+#          -Wwrite-string -Wmissing-prototypes -Wundef
 # The merged programs have a main_XXX subroutine instead of main(),
 # which would cause a warning with -Wmissing-declarations or 
 # -Wmissing-prototypes.
@@ -437,13 +438,22 @@ JASPERDEPLIBS =
 URTLIB = $(BUILDDIR)/urt/librle.a
 URTHDR_DIR = $(SRCDIR)/urt
 
+# The X11 library has facilities for talking to an X Window System
+# server.  It is required by Pamx.
+
+X11LIB = NONE
+X11HDR_DIR =
+
+#X11LIB = /usr/lib/libX11.so
+#X11HDR_DIR =
+
 # The Linux SVGA library (Svgalib) is a facility for displaying graphics
 # on the Linux console.  It is required by Ppmsvgalib.
 
 LINUXSVGALIB = NONE
 LINUXSVGAHDR_DIR = 
 
-#LINUXSVGALIB_DIR = 
+#LINUXSVGALIB = /usr/lib/libvga.so
 #LINUXSVGAHDR_DIR = /usr/include/vgalib
 
 # If you don't want any network functions, set OMIT_NETWORK to "y".
@@ -470,6 +480,11 @@ NETWORKLD =
 VMS = 
 #VMS:
 #VMS = yes
+
+# DONT_HAVE_PROCESS_MGMT is Y if this system doesn't have the usual
+# Unix process management stuff - fork, wait, etc.  N for a regular Unix
+# system.
+DONT_HAVE_PROCESS_MGMT = N
 
 # The following variables are used only by 'make install' (and the
 # variants of it).  Paths here don't, for example, get built into any

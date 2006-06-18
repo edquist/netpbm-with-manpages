@@ -77,45 +77,17 @@ as an example.
 
 
 
-INSTALLATION - CYGWIN
----------------------
+INSTALLATION - WINDOWS
+----------------------
 
-(See also the general installation instructions above).
+For notes on building Netpbm on Windows using Cygwin, see the file
+README.CYGWIN.  With Cygwin, you can build Netpbm programs that use
+Cygwin or Netpbm programs that use Mingw.
 
-Cygwin is a software package that sets up a Unix-like platform on a
-Windows (win32) system.  Here are some specific things you need in
-that environment to build and use Netpbm.  All these programs and
-libraries are parts of cygwin package.
+For notes on building Netpbm on Windows using Djgpp, see the file
+README.DJGPP.
 
-   Programs: 
-    1) gcc suite 
-    2) binutils
-    3) bash
-    4) dlltool
-    5) flex & byacc
-    6) patch
-    7) install
-    8) rm, ln, cp and other file utilities
-   Libraries:
-    1) libtiff (cygtiff3.dll)
-    2) libpng  (cygpng2.dll)
-    3) libjpeg6b (cygjpeg6b.dll)
-    4) libz (cygz.dll)
-
-Find Cygwin at http://sources.redhat.com/cygwin/ .
-
-One problem special to Windows is the common existence of directories
-with space in their names (e.g. Windows 2000's "Documents and
-Settings" directory.  (Such filenames are possible on non-Windows
-systems, but are highly unconventional).  Don't try to build Netpbm in
-such a directory or with files in such a directory.  It ought to work,
-but it just doesn't.  And the error messages are far from helpful,
-since those spaces completely change the nature of the commands that
-include them.
-
-One way to deal with this is to use the Cygwin "mount" facility to map
-the Windows path "c:/Documents and Settings/aaa/bbb/cccc/Distributions" to
-something short and friendly, such as /Distributions.
+See also the general installation instructions above.
 
 
 

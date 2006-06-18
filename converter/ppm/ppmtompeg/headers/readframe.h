@@ -48,13 +48,15 @@ struct inputSource;
 void
 ReadFrameFile(MpegFrame *  const frameP,
               FILE *       const ifP,
-              const char * const conversion);
+              const char * const conversion,
+              bool *       const eofP);
 
 void
 ReadFrame(MpegFrame *          const frameP, 
           struct inputSource * const inputSourceP,
           unsigned int         const frameNumber,
-          const char *         const conversion);
+          const char *         const conversion,
+          bool *               const endOfStreamP);
 
 FILE *
 ReadIOConvert(struct inputSource * const inputSourceP,
