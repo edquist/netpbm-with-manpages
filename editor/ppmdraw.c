@@ -35,9 +35,9 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    const char *inputFilename;  /* '-' if stdin */
-    const char *scriptfile;     /* NULL means none. '-' means stdin */
-    const char *script;         /* NULL means none */
+    const char * inputFilename;  /* '-' if stdin */
+    const char * scriptfile;     /* NULL means none. '-' means stdin */
+    const char * script;         /* NULL means none */
     unsigned int verbose;
 };
 
@@ -314,9 +314,16 @@ freeDrawCommand(const struct drawCommand * const commandP) {
 }
 
 
+
+struct commandListElt {
+    struct commandListElt * nextP;
+    const struct drawCommand * commandP;
+};
+
+
 struct script {
-    unsigned int               commandCount;
-    const struct drawCommand * command[100];
+    struct commandListElt * commandListHeadP;
+    struct commandListElt * commandListTailP;
 };
 
 
@@ -324,12 +331,12 @@ struct script {
 static void
 freeScript(struct script * const scriptP) {
 
-    unsigned int i;
+    struct commandListElt * p;
 
-    assert(scriptP->commandCount < sizeof(scriptP->command));
-
-    for (i = 0; i < scriptP->commandCount; ++i) 
-        freeDrawCommand(scriptP->command[i]);
+    for (p = scriptP->commandListHeadP; p; p = p->nextP) {
+        freeDrawCommand(p->commandP);
+        free(p);
+    }
 
     free(scriptP);
 }
@@ -378,18 +385,18 @@ executeScript(struct script * const scriptP,
               pixval          const maxval) {
 
     struct drawState drawState;
-    unsigned int i;
-
-    if (verbose)
-        pm_message("Executing %u commands", scriptP->commandCount);
+    unsigned int seq;
+        /* Sequence number of current command (0 = first, etc.) */
+    struct commandListElt * p;
+        /* Pointer to current element in command list */
 
     initDrawState(&drawState, maxval);
 
-    for (i = 0; i < scriptP->commandCount; ++i) {
-        const struct drawCommand * const commandP = scriptP->command[i];
+    for (p = scriptP->commandListHeadP, seq = 0; p; p = p->nextP, ++seq) {
+        const struct drawCommand * const commandP = p->commandP;
 
         if (verbose)
-            pm_message("Command %u: %u", i, commandP->verb);
+            pm_message("Command %u: %u", seq, commandP->verb);
 
         switch (commandP->verb) {
         case VERB_SETPOS:
@@ -657,18 +664,28 @@ disposeOfCommandTokens(struct tokenSet * const tokenSetP,
        and reset tokenSet to empty.
     */
     
-    unsigned int i;
-    const struct drawCommand * commandP;
+    struct commandListElt * commandListEltP;
     
-    parseDrawCommand(*tokenSetP, &commandP);
+    MALLOCVAR(commandListEltP);
+    if (commandListEltP == NULL)
+        pm_error("Out of memory allocating command list element frame");
 
-    if (scriptP->commandCount >= ARRAY_SIZE(scriptP->command))
-        pm_error("Too many commands");
+    parseDrawCommand(*tokenSetP, &commandListEltP->commandP);
 
-    scriptP->command[scriptP->commandCount++] = commandP;
-    for (i = 0; i < tokenSetP->count; ++i)
-        strfree(tokenSetP->token[i]);
-    tokenSetP->count = 0;
+    {
+        unsigned int i;
+        for (i = 0; i < tokenSetP->count; ++i)
+            strfree(tokenSetP->token[i]);
+        tokenSetP->count = 0;
+    }
+    /* Put the list element for this command at the tail of the list */
+    commandListEltP->nextP = NULL;
+    if (scriptP->commandListTailP)
+        scriptP->commandListTailP->nextP = commandListEltP;
+    else
+        scriptP->commandListHeadP = commandListEltP;
+
+    scriptP->commandListTailP = commandListEltP;
 }
 
 
@@ -716,14 +733,17 @@ parseScript(const char *     const scriptText,
         */
     struct tokenSet tokenSet;
 
-    MALLOCVAR(scriptP);
+    MALLOCVAR_NOFAIL(scriptP);
 
-    scriptP->commandCount = 0;
+    scriptP->commandListHeadP = NULL;
+    scriptP->commandListTailP = NULL;
 
-    /* A token begins with a non-whitespace character.  A token ends with
+    /* A token begins with a non-whitespace character.  A token ends before
        a whitespace character or semicolon or end of script, except that if
        the token starts with a double quote, whitespace and semicolon don't
        end it and another double quote does.
+
+       Semicolon (unquoted) is a token by itself.
     */
 
     tokenSet.count = 0;
@@ -750,12 +770,19 @@ parseScript(const char *     const scriptText,
         } else {
             if (!isspace(scriptChar)) {
                 /* A token starts here */
-                intoken = TRUE;
-                quotedToken = (scriptChar == '"');
-                if (quotedToken)
-                    tokenStart = cursor + 1;
-                else
-                    tokenStart = cursor;
+
+                if (scriptChar == ';')
+                    /* It ends here too -- semicolon is token by itself */
+                    processToken(scriptText, cursor+1, cursor, scriptP,
+                                 &tokenSet);
+                else {
+                    intoken = TRUE;
+                    quotedToken = (scriptChar == '"');
+                    if (quotedToken)
+                        tokenStart = cursor + 1;
+                    else
+                        tokenStart = cursor;
+                }
             }
             ++cursor;
         }            
@@ -840,7 +867,7 @@ main(int argc, char * argv[]) {
     ifP = pm_openr(cmdline.inputFilename);
 
     getScript(cmdline, &scriptP);
-    
+
     eof = FALSE;
     while (!eof) {
         doOneImage(ifP, scriptP);

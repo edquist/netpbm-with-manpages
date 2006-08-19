@@ -97,6 +97,17 @@ pm_setjmpbufsave(jmp_buf *  const jmpbufP,
 
 
 void
+pm_longjmp(void) {
+
+    if (pm_jmpbufP)
+        longjmp(*pm_jmpbufP, 1);
+    else
+        exit(1);
+}
+
+
+
+void
 pm_usage(const char usage[]) {
     pm_error("usage:  %s %s", pm_progname, usage);
 }
@@ -143,10 +154,7 @@ pm_error(const char format[], ...) {
     fputc('\n', stderr);
     va_end(args);
 
-    if (pm_jmpbufP)
-        longjmp(*pm_jmpbufP, 1);
-    else
-        exit(1);
+    pm_longjmp();
 }
 
 

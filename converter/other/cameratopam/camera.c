@@ -7,7 +7,6 @@
 #include <string.h>
 #include <assert.h>
 #include <sys/types.h>
-#include <netinet/in.h>  /* for htonl(), ntohs() */
 
 #ifdef HAVE_JPEG
 #include <jpeglib.h>
@@ -1000,7 +999,8 @@ kodak_yuv_load_raw()
 
 static void  sony_decrypt (unsigned *data, int len, int start, int key)
 {
-  static unsigned pad[128], p;
+  static uint32_t pad[128];
+  unsigned int p;
 
   if (start) {
     for (p=0; p < 4; p++)
@@ -1008,18 +1008,35 @@ static void  sony_decrypt (unsigned *data, int len, int start, int key)
     pad[3] = pad[3] << 1 | (pad[0]^pad[2]) >> 31;
     for (p=4; p < 127; p++)
       pad[p] = (pad[p-4]^pad[p-2]) << 1 | (pad[p-3]^pad[p-1]) >> 31;
-    for (p=0; p < 127; p++)
-      pad[p] = htonl(pad[p]);
+
+    /* Convert to big-endian */
+
+    for (p=0; p < 127; p++) {
+        union {
+            unsigned char bytes[4];
+            uint32_t word;
+        } u;
+
+        u.bytes[0] = pad[p] >> 24;
+        u.bytes[1] = pad[p] >> 16;
+        u.bytes[2] = pad[p] >>  8;
+        u.bytes[3] = pad[p] >>  0;
+        
+        pad[p] = u.word;
+    }
   }
   while (len--)
-    *data++ ^= pad[p++ & 127] = pad[(p+1) & 127] ^ pad[(p+65) & 127];
+    *data++ ^= pad[p++ & 0x7f] = pad[(p+1) & 0x7f] ^ pad[(p+65) & 0x7f];
 }
 
 void
 sony_load_raw()
 {
   unsigned char head[40];
-  unsigned short *pixel;
+  struct pixel {
+      unsigned char bytes[2];
+  };
+  struct pixel * pixelrow;
   unsigned i, key, row, col;
 
   fseek (ifp, 200896, SEEK_SET);
@@ -1032,17 +1049,19 @@ sony_load_raw()
   for (i=26; i-- > 22; )
     key = key << 8 | head[i];
   fseek (ifp, data_offset, SEEK_SET);
-  pixel = calloc (raw_width, sizeof *pixel);
-  merror (pixel, "sony_load_raw()");
+  MALLOCARRAY(pixelrow, raw_width);
+  merror (pixelrow, "sony_load_raw()");
   for (row=0; row < height; row++) {
-    fread (pixel, 2, raw_width, ifp);
-    sony_decrypt ((void *) pixel, raw_width/2, !row, key);
+    fread (pixelrow, 2, raw_width, ifp);
+    sony_decrypt ((void *) pixelrow, raw_width/2, !row, key);
     for (col=9; col < left_margin; col++)
-      black += ntohs(pixel[col]);
+      black += pixelrow[col].bytes[0] * 256 + pixelrow[col].bytes[1];
     for (col=0; col < width; col++)
-      BAYER(row,col) = ntohs(pixel[col+left_margin]);
+      BAYER(row,col) =
+          pixelrow[col+left_margin].bytes[0] * 256 +
+          pixelrow[col+left_margin].bytes[1];
   }
-  free (pixel);
+  free (pixelrow);
   if (left_margin > 9)
     black /= (left_margin-9) * height;
   maximum = 0x3ff0;

@@ -228,12 +228,9 @@ install-nonmerge: install.bin install.lib install.data \
 	install.manweb install.man
 
 .PHONY: merge
-merge: netpbm
+merge: lib/all netpbm
 
 MERGELIBS = 
-ifneq ($(PNGLIB),NONE)
-  MERGELIBS += $(PNGLIB)
-endif
 ifneq ($(ZLIB),NONE)
   MERGELIBS += $(ZLIB)
 endif
@@ -251,6 +248,12 @@ ifneq ($(LINUXSVGALIB),NONE)
 endif
 ifneq ($(X11LIB),NONE)
   MERGELIBS += $(X11LIB)
+endif
+
+ifeq ($(shell libpng-config --version),)
+  PNGLD = $(shell $(LIBOPT) $(LIBOPTR) $(PNGLIB) $(ZLIB))
+else
+  PNGLD = $(shell libpng-config --ldflags)
 endif
 
 ifeq ($(shell xml2-config --version),)
@@ -300,8 +303,8 @@ endif
 netpbm:%:%.o $(OBJECT_DEP) $(NETPBMLIB) $(URTLIBDEP) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
 	$(LD) -o $@ $< $(OBJECT_LIST) \
-          $(LDFLAGS) `$(LIBOPT) $(NETPBMLIB) $(MERGELIBS)` \
-	  $(XML2LD) $(MATHLIB) $(NETWORKLD) $(LADD)
+          $(LDFLAGS) $(shell $(LIBOPT) $(NETPBMLIB) $(MERGELIBS)) \
+	  $(PNGLD) $(XML2LD) $(MATHLIB) $(NETWORKLD) $(LADD)
 
 netpbm.o: mergetrylist
 
@@ -379,7 +382,7 @@ localclean:
 
 # Note that removing Makefile.config must be the last thing we do,
 # because no other makes will work after that is done.
-distclean: clean localdistclean
+distclean: localdistclean
 .PHONY: localdistclean
 localdistclean:
 	-rm -f `find -type l`

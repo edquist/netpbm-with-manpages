@@ -23,6 +23,6 @@ include $(SRCDIR)/$(SUBDIR)/Makefile.common
 # looks like dependencies were rebuilt and libjasper.a gets rebuilt every
 # time.
 libjasper.a: $(SUBDIRS:%=%/all) partlist 
-	ar rc $@ `cat partlist`
+	ar rc $@ $(shell cat partlist)
 	$(RANLIB) $@
 

@@ -39,5 +39,5 @@ include $(SRCDIR)/Makefile.common
 
 pamx: $(PAMX_OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o $@ $(PAMX_OBJECTS) \
-	  `$(LIBOPT) $(NETPBMLIB) $(X11LIB)` \
+	  $(shell $(LIBOPT) $(NETPBMLIB) $(X11LIB)) \
 	  $(LDLIBS) $(MATHLIB) $(RPATH) $(LADD)

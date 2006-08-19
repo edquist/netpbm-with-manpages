@@ -67,7 +67,7 @@
 # specific to Netpbm.
 
 NETPBM_MAJOR_RELEASE = 10
-NETPBM_MINOR_RELEASE = 34
+NETPBM_MINOR_RELEASE = 35
 NETPBM_POINT_RELEASE = 0
 
 INCLUDES2 := $(INCLUDES) -I$(SRCDIR)/$(SUBDIR) -I. -I importinc
@@ -116,7 +116,7 @@ IMPORTINC_LIB_HEADERS := \
 IMPORTINC_LIB_UTIL_HEADERS := \
   bitreverse.h mallocvar.h nstring.h filename.h pm_c_util.h shhopt.h \
   wordaccess.h wordaccess_64_le.h wordaccess_gcc3_be.h wordaccess_gcc3_le.h \
-  wordaccess_generic.h \
+  wordaccess_generic.h intcode.h \
 
 IMPORTINC_HEADERS := \
   $(IMPORTINC_ROOT_HEADERS) \
@@ -305,7 +305,7 @@ MATHLIB ?= -lm
 $(PORTBINARIES) $(MATHBINARIES): %: %.o $(NETPBMLIB) $(LIBOPT)
 # Note that LDFLAGS might contain -L options, so order is important.
 # LDFLAGS is commonly set as an environment variable.
-	$(LD) -o $@ $@.o $(MATHLIB) `$(LIBOPT) $(NETPBMLIB)` \
+	$(LD) -o $@ $@.o $(MATHLIB) $(shell $(LIBOPT) $(NETPBMLIB)) \
 	  $(LDFLAGS) $(LDLIBS) $(RPATH) $(LADD)
 
 
@@ -449,7 +449,10 @@ EXEPATTERN = *$(EXE)
 else
 EXEPATTERN = 
 endif
-clean: $(SUBDIRS:%=%/clean)
+clean: $(SUBDIRS:%=%/clean) thisdirclean-common
+
+.PHONY: thisdirclean-common
+thisdirclean-common:
 	-rm -f *.o *.o2 *.a *.so *.so.* *.dll *.dylib *.cat *~ *.i *.s \
 	  $(EXEPATTERN) *.def *.lnk \
 	  core *.core mergelist mergetrylist *.c1 empty.c \
@@ -457,8 +460,8 @@ clean: $(SUBDIRS:%=%/clean)
 	-rm -rf importinc
 
 .PHONY: distclean
-distclean: $(SUBDIRS:%=%/distclean)
-	cat /dev/null >Makefile.depend
+distclean: $(SUBDIRS:%=%/distclean) thisdirclean-common
+	rm -f Makefile.depend
 
 DEP_SOURCES = $(wildcard *.c *.cpp *.cc)
 
@@ -527,16 +530,16 @@ $(SUBDIRS:%=$(CURDIR)/%) $(DIRS2):
 	mkdir $@
 
 
+# The automatic dependency generation is a pain in the butt and
+# totally unnecessary for people just installing the distributed code,
+# so to avoid needless failures in the field and a complex build, the
+# rule to generate Makefile.depend automatically simply creates an
+# empty file.  A developer may do 'make dep' to create a
+# Makefile.depend full of real dependencies.
 
 Makefile.depend:
 	cat /dev/null >Makefile.depend
 
-# The automatic dependency generation is a pain in the butt and
-# totally unnecessary for people just installing the distributed code,
-# so to avoid needless failures in the field and a complex build, the
-# 'distclean' target simply makes Makefile.depend an empty file.  A
-# developer may do 'make dep' to create a Makefile.depend full of real
-# dependencies.
 include Makefile.depend
 
 FORCE:

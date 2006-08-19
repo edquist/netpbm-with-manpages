@@ -1276,14 +1276,15 @@ unlinkFile(void *       const inputHandle,
 void
 CombineServer(int          const numFrames, 
               const char * const masterHostName, 
-              int          const masterPortNum) {
+              int          const masterPortNum,
+              const char * const outputFileName) {
 /*----------------------------------------------------------------------------
    Execute a combine server.
 
    This handles combination of frames.
 -----------------------------------------------------------------------------*/
   int    combinePortNum;
-  FILE * ofp;
+  FILE * ofP;
   const char * error;
   struct combineControl combineControl;
   
@@ -1303,11 +1304,11 @@ CombineServer(int          const numFrames,
       for (i = 0; i < numFrames; ++i)
           frameDone[i] = FALSE;
   }
-  ofp = pm_openw(outputFileName);
+  ofP = pm_openw(outputFileName);
   
   combineControl.numFrames = numFrames;
 
-  FramesToMPEG(ofp, &combineControl, &waitForOutputFile, &unlinkFile);
+  FramesToMPEG(ofP, &combineControl, &waitForOutputFile, &unlinkFile);
 
   machineDebug("COMBINE SERVER: Shutting down");
   
@@ -1316,7 +1317,7 @@ CombineServer(int          const numFrames,
   
   close(outputServerSocket);
 
-  fclose(ofp);
+  fclose(ofP);
 }
 
 

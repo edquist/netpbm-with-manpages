@@ -45,6 +45,7 @@ typedef char signed_byte;
 typedef unsigned short word;
 typedef unsigned long longword;
 
+
 /*
  * Data structures for QuickDraw (and hence PICT) stuff.
  */
@@ -74,8 +75,8 @@ struct pixMap {
 
 struct RGBColor {
     word red;
-    word green;
-    word blue;
+    word grn;
+    word blu;
 };
 
 struct Point {
@@ -85,6 +86,12 @@ struct Point {
 
 struct Pattern {
     byte pix[64];
+};
+
+struct rgbPlanes {
+    word * red;
+    word * grn;
+    word * blu;
 };
 
 typedef void (*transfer_func) (struct RGBColor* src, struct RGBColor* dst);
@@ -142,11 +149,103 @@ struct opdef {
     const char* description;
 };
 
+struct raster {
+/*----------------------------------------------------------------------------
+   An image raster.  May be either truecolor or paletted.
+
+   This is an array of pixels in row-major order, with 'rowSize'
+   bytes per row, 'rowCount' high.
+
+   Within a row, pixels go left to right.  The rows go top to bottom.
+
+   Each pixel is either a palette index or an RGB triple, depending on
+   the format of the associated PICT.
+   
+   Each pixel is one byte if the associated PICT has 8 or fewer bits
+   per pixel.  If the associated PICT has 16 or 32 bits per pixel, an
+   element herein is 2 or 4 bytes, respectively.
+
+   For 16 bits per pixel, the two bytes for each pixel encode RGB values
+   as described in decode16().
+
+   For 32 bits per pixel, each row is divided into 4 planes.  Red,
+   green, blue, and something else, in that order.  The format of a
+   plane is one byte per pixel, left to right.
+-----------------------------------------------------------------------------*/
+    unsigned char * bytes;  /* malloc'ed */
+    unsigned int rowSize;
+    unsigned int rowCount;
+};
+
+
+static void
+allocateRaster(struct raster * const rasterP,
+               unsigned int    const width,
+               unsigned int    const height,
+               unsigned int    const bitsPerPixel) {
+
+    if (width > UINT_MAX/4)
+        pm_error("Width %u pixels too large for arithmetic", width);
+
+    rasterP->rowCount = height;
+
+    switch (bitsPerPixel) {
+    case 32:
+        /* TODO: I'm still trying to figure out this format.
+
+           My theory today:
+           The row data is in plane order (a row consists of red
+           plane, then, green, then blue, then some 4th plane).
+
+           The old hack code said 3 bytes per pixel here, and could get
+           away with it because it never got to decoding the 4th plane.
+
+           But the new clean code needs to tell it like it is and allocate
+           4 bytes per pixel.  If we say 3 bytes per pixel here, we get an
+           "invalid PICT" error because the image actually contains 4
+           bytes per pixel and as we decompress it, we run out of place
+           to put the data.
+
+           We have yet to see if we can properly interpret the data.
+        */
+
+        rasterP->rowSize = width * 4;
+        break;
+    case 16:
+        rasterP->rowSize = width * 2;
+        break;
+    case 8:
+    case 4:
+    case 2:
+    case 1:
+        rasterP->rowSize = width * 1;
+        break;
+    default:
+        pm_error("INTERNAL ERROR: impossible bitsPerPixel value in "
+                 "unpackbits(): %u", bitsPerPixel);
+    }    
+    if (UINT_MAX / rasterP->rowSize < rasterP->rowCount)
+        pm_error("Arithmetic overflow computing size of %u x %u pixel "
+                 "array.", rasterP->rowSize, rasterP->rowCount);
+
+    MALLOCARRAY(rasterP->bytes, rasterP->rowSize * rasterP->rowCount);
+    if (rasterP->bytes == NULL)
+        pm_error("unable to get memory for %u x %u pixel packbits rectangle",
+                 width, height);
+}
+
+
+static void
+freeRaster(struct raster const raster) {
+
+    free(raster.bytes);
+}
+
+
 struct blit_info {
     struct Rect        srcRect;
     struct Rect        srcBounds;
-    int                srcwid;
-    byte*              srcplane;
+    struct raster      srcplane;
     int                pixSize;
     struct Rect        dstRect;
     struct RGBColor *  color_map;
@@ -256,7 +355,7 @@ skip(int const byteCount) {
 
 struct const_name {
     int value;
-    const char* name;
+    const char * name;
 };
 
 struct const_name const transfer_name[] = {
@@ -319,15 +418,18 @@ struct const_name ps_flip_name[] = {
 
 
 static const char*
-const_name(const struct const_name * const table, int const ct) {
-    static char numbuf[32];
-    int i;
+const_name(const struct const_name * const table,
+           unsigned int              const ct) {
 
-    for (i = 0; table[i].name; i++)
+    static char numbuf[32];
+
+    unsigned int i;
+
+    for (i = 0; table[i].name; ++i)
         if (table[i].value == ct)
             return table[i].name;
     
-    sprintf(numbuf, "%d", ct);
+    sprintf(numbuf, "? (%u)", ct);
     return numbuf;
 }
 
@@ -592,9 +694,13 @@ read_rect(struct Rect * const r) {
 
 
 static void
-dump_rect(const char * const s, struct Rect * const r) {
-    pm_message("%s (%d,%d) (%d,%d)",
-        s, r->left, r->top, r->right, r->bottom);
+dumpRect(const char * const label,
+         struct Rect  const rectangle) {
+
+    pm_message("%s (%u,%u) (%u,%u)",
+               label,
+               rectangle.left,  rectangle.top,
+               rectangle.right, rectangle.bottom);
 }
 
 
@@ -623,13 +729,14 @@ rectsamesize(const struct Rect * const r1,
 
 
 static void
-rectinter(struct Rect * const r1, 
-          struct Rect * const r2, 
-          struct Rect * const r3) {
-    r3->left = MAX(r1->left, r2->left);
-    r3->top = MAX(r1->top, r2->top);
-    r3->right = MIN(r1->right, r2->right);
-    r3->bottom = MIN(r1->bottom, r2->bottom);
+rectinter(struct Rect   const r1, 
+          struct Rect   const r2, 
+          struct Rect * const intersectionP) {
+
+    intersectionP->left   = MAX(r1.left,   r2.left);
+    intersectionP->top    = MAX(r1.top,    r2.top);
+    intersectionP->right  = MIN(r1.right,  r2.right);
+    intersectionP->bottom = MIN(r1.bottom, r2.bottom);
 }
 
 
@@ -673,16 +780,34 @@ add_blit_list(void) {
  * It IS a problem since the foreground and background colors CAN be changed.
  */
 
-#define rgb_all_same(x, y) \
-    ((x)->red == (y) && (x)->green == (y) && (x)->blue == (y))
-#define rgb_is_white(x) rgb_all_same((x), 0xffff)
-#define rgb_is_black(x) rgb_all_same((x), 0)
+static bool
+rgbAllSame(const struct RGBColor * const colorP,
+           unsigned int            const value) {
+
+    return (colorP->red == value &&
+            colorP->grn == value &&
+            colorP->blu == value);
+}
+
+
+static bool
+rgbIsWhite(const struct RGBColor * const colorP) {
+
+    return rgbAllSame(colorP, 0xffff);
+}
+
+static bool
+rgbIsBlack(const struct RGBColor * const colorP) {
+
+    return rgbAllSame(colorP, 0);
+}
+
 
 static void 
 srcCopy(struct RGBColor * const src, 
         struct RGBColor * const dst) {
 
-    if (rgb_is_black(src))
+    if (rgbIsBlack(src))
         *dst = foreground;
     else
         *dst = background;
@@ -693,7 +818,7 @@ srcCopy(struct RGBColor * const src,
 static void 
 srcOr(struct RGBColor * const src, 
       struct RGBColor * const dst) {
-    if (rgb_is_black(src))
+    if (rgbIsBlack(src))
         *dst = foreground;
 }
 
@@ -702,9 +827,9 @@ srcOr(struct RGBColor * const src,
 static void 
 srcXor(struct RGBColor * const src, 
        struct RGBColor * const dst) {
-    dst->red   ^= ~src->red;
-    dst->green ^= ~src->green;
-    dst->blue  ^= ~src->blue;
+    dst->red ^= ~src->red;
+    dst->grn ^= ~src->grn;
+    dst->blu ^= ~src->blu;
 }
 
 
@@ -712,7 +837,7 @@ srcXor(struct RGBColor * const src,
 static void 
 srcBic(struct RGBColor * const src, 
        struct RGBColor * const dst) {
-    if (rgb_is_black(src))
+    if (rgbIsBlack(src))
         *dst = background;
 }
 
@@ -721,9 +846,9 @@ srcBic(struct RGBColor * const src,
 static void 
 notSrcCopy(struct RGBColor * const src, 
            struct RGBColor * const dst) {
-    if (rgb_is_white(src))
+    if (rgbIsWhite(src))
         *dst = foreground;
-    else if (rgb_is_black(src))
+    else if (rgbIsBlack(src))
         *dst = background;
 }
 
@@ -732,7 +857,7 @@ notSrcCopy(struct RGBColor * const src,
 static void 
 notSrcOr(struct RGBColor * const src, 
          struct RGBColor * const dst) {
-    if (rgb_is_white(src))
+    if (rgbIsWhite(src))
         *dst = foreground;
 }
 
@@ -741,7 +866,7 @@ notSrcOr(struct RGBColor * const src,
 static void 
 notSrcBic(struct RGBColor * const src, 
           struct RGBColor * const dst) {
-    if (rgb_is_white(src))
+    if (rgbIsWhite(src))
         *dst = background;
 }
 
@@ -751,8 +876,8 @@ static void
 notSrcXor(struct RGBColor * const src, 
           struct RGBColor * const dst) {
     dst->red ^= src->red;
-    dst->green ^= src->green;
-    dst->blue ^= src->blue;
+    dst->grn ^= src->grn;
+    dst->blu ^= src->blu;
 }
 
 
@@ -761,8 +886,8 @@ static void
 addOver(struct RGBColor * const src, 
         struct RGBColor * const dst) {
     dst->red += src->red;
-    dst->green += src->green;
-    dst->blue += src->blue;
+    dst->grn += src->grn;
+    dst->blu += src->blu;
 }
 
 
@@ -775,15 +900,15 @@ addPin(struct RGBColor * const src,
     else
         dst->red = dst->red + src->red;
 
-    if ((long)dst->green + (long)src->green > (long)op_color.green)
-        dst->green = op_color.green;
+    if ((long)dst->grn + (long)src->grn > (long)op_color.grn)
+        dst->grn = op_color.grn;
     else
-        dst->green = dst->green + src->green;
+        dst->grn = dst->grn + src->grn;
 
-    if ((long)dst->blue + (long)src->blue > (long)op_color.blue)
-        dst->blue = op_color.blue;
+    if ((long)dst->blu + (long)src->blu > (long)op_color.blu)
+        dst->blu = op_color.blu;
     else
-        dst->blue = dst->blue + src->blue;
+        dst->blu = dst->blu + src->blu;
 }
 
 
@@ -792,8 +917,8 @@ static void
 subOver(struct RGBColor * const src, 
         struct RGBColor * const dst) {
     dst->red -= src->red;
-    dst->green -= src->green;
-    dst->blue -= src->blue;
+    dst->grn -= src->grn;
+    dst->blu -= src->blu;
 }
 
 
@@ -809,15 +934,15 @@ subPin(struct RGBColor * const src,
     else
         dst->red = dst->red - src->red;
 
-    if ((long)dst->green - (long)src->green < (long)op_color.green)
-        dst->green = op_color.green;
+    if ((long)dst->grn - (long)src->grn < (long)op_color.grn)
+        dst->grn = op_color.grn;
     else
-        dst->green = dst->green - src->green;
+        dst->grn = dst->grn - src->grn;
 
-    if ((long)dst->blue - (long)src->blue < (long)op_color.blue)
-        dst->blue = op_color.blue;
+    if ((long)dst->blu - (long)src->blu < (long)op_color.blu)
+        dst->blu = op_color.blu;
     else
-        dst->blue = dst->blue - src->blue;
+        dst->blu = dst->blu - src->blu;
 }
 
 
@@ -826,8 +951,8 @@ static void
 adMax(struct RGBColor * const src, 
       struct RGBColor * const dst) {
     if (src->red > dst->red) dst->red = src->red;
-    if (src->green > dst->green) dst->green = src->green;
-    if (src->blue > dst->blue) dst->blue = src->blue;
+    if (src->grn > dst->grn) dst->grn = src->grn;
+    if (src->blu > dst->blu) dst->blu = src->blu;
 }
 
 
@@ -836,8 +961,8 @@ static void
 adMin(struct RGBColor * const src, 
       struct RGBColor * const dst) {
     if (src->red < dst->red) dst->red = src->red;
-    if (src->green < dst->green) dst->green = src->green;
-    if (src->blue < dst->blue) dst->blue = src->blue;
+    if (src->grn < dst->grn) dst->grn = src->grn;
+    if (src->blu < dst->blu) dst->blu = src->blu;
 }
 
 
@@ -850,8 +975,8 @@ blend(struct RGBColor * const src,
     ((long)dst->cmp * (long)(65536 - op_color.cmp) / 65536)
 
     dst->red = blend_component(red);
-    dst->green = blend_component(green);
-    dst->blue = blend_component(blue);
+    dst->grn = blend_component(grn);
+    dst->blu = blend_component(blu);
 }
 
 
@@ -859,9 +984,9 @@ blend(struct RGBColor * const src,
 static void 
 transparent(struct RGBColor * const src, 
             struct RGBColor * const dst) {
-    if (src->red != background.red || src->green != background.green ||
-        src->blue != background.blue)
-    {
+    if (src->red != background.red ||
+        src->grn != background.grn ||
+        src->blu != background.blu) {
         *dst = *src;
     }
 }
@@ -895,11 +1020,37 @@ transfer(int const mode) {
     }
 }
 
-#ifdef VMS
-unlink(p)
-     char *p;
-{delete(p);}
-#endif
+
+
+static pixval
+redepth(pixval const c,
+        pixval const oldMaxval) {
+    
+    return (c * PPM_MAXMAXVAL + oldMaxval / 2) / oldMaxval;
+}
+
+
+
+static struct RGBColor
+decode16(unsigned char * const sixteen) {
+/*----------------------------------------------------------------------------
+   Decode a 16 bit PICT encoding of RGB:
+
+      Bit   0:    nothing
+      Bits  1- 5: red
+      Bits  6-10: green
+      Bits 11-15: blue
+
+   'sixteen' is a two byte array.
+-----------------------------------------------------------------------------*/
+    struct RGBColor retval;
+
+    retval.red = (sixteen[0] & 0x7c) >> 2;
+    retval.grn = (sixteen[0] & 0x03) << 3 | (sixteen[1] & 0xe0) >> 5;
+    retval.blu = (sixteen[1] & 0x1f) >> 0;
+                
+    return retval;
+}
 
 
 
@@ -909,46 +1060,31 @@ doDiffSize(struct Rect       const clipsrc,
            int               const pixSize,
            int               const xsize,
            int               const ysize,
-           struct RGBColor * const ctArg,
-           int               const srcaddArg,
-           int               const dstadd,
-           int               const srcwid, 
            transfer_func     const trf,
            struct RGBColor * const color_map, 
-           byte *            const srcArg,
-           word *            const reddstArg,
-           word *            const greendstArg,
-           word *            const bluedstArg
+           unsigned char *   const src,
+           int               const srcwid, 
+           struct rgbPlanes  const dst,
+           unsigned int      const dstwid) {
 
-) {
+    unsigned int const dstadd = dstwid - xsize;
+
     FILE * pnmscalePipeP;
     const char * command;
-    byte * redsrc;
-    byte * greensrc;
-    byte * bluesrc;
-    int greenpix;
-    FILE *   scaled;
+    FILE * scaled;
     int cols, rows, format;
     pixval maxval;
     pixel * row;
     pixel * rowp;
     FILE * tempFileP;
     const char * tempFilename;
-    struct RGBColor * ct;
-    byte * src;
-    int srcadd;
     word * reddst;
-    word * greendst;
-    word * bluedst;
-    struct RGBColor src_c;
-    struct RGBColor dst_c;
+    word * grndst;
+    word * bludst;
 
-    ct = ctArg; /* initial value */
-    src = srcArg; /* initial value */
-    srcadd = srcaddArg;  /* intial value */
-    reddst = reddstArg;
-    greendst = greendstArg;
-    bluedst = bluedstArg;
+    reddst = dst.red;  /* initial value */
+    grndst = dst.grn;  /* initial value */
+    bludst = dst.blu;  /* initial value */
 
     pm_make_tmpfile(&tempFileP, &tempFilename);
 
@@ -969,83 +1105,78 @@ doDiffSize(struct Rect       const clipsrc,
     fprintf(pnmscalePipeP, "P6\n%d %d\n%d\n",
             rectwidth(&clipsrc), rectheight(&clipsrc), PPM_MAXMAXVAL);
 
-#define REDEPTH(c, oldmax)  ((c) * ((PPM_MAXMAXVAL) + 1) / (oldmax + 1))
-
     switch (pixSize) {
     case 8: {
-        unsigned int i;
-        for (i = 0; i < ysize; ++i) {
-            unsigned int j;
-            for (j = 0; j < xsize; ++j) {
-                ct = color_map + *src++;
-                fputc(REDEPTH(ct->red, 65535L), pnmscalePipeP);
-                fputc(REDEPTH(ct->green, 65535L), pnmscalePipeP);
-                fputc(REDEPTH(ct->blue, 65535L), pnmscalePipeP);
+        unsigned int rowNumber;
+        for (rowNumber = 0; rowNumber < ysize; ++rowNumber) {
+            unsigned char * const row = &src[rowNumber * srcwid];
+            unsigned int colNumber;
+            for (colNumber = 0; colNumber < xsize; ++colNumber) {
+                unsigned int const colorIndex = row[colNumber];
+                struct RGBColor * const ct = &color_map[colorIndex];
+                fputc(redepth(ct->red, 65535L), pnmscalePipeP);
+                fputc(redepth(ct->grn, 65535L), pnmscalePipeP);
+                fputc(redepth(ct->blu, 65535L), pnmscalePipeP);
             }
-            src += srcadd;
         }
     }
     break;
     case 16: {
-        unsigned int i;
-        for (i = 0; i < ysize; ++i) {
-            unsigned int j;
-            for (j = 0; j < xsize; ++j) {
-                fputc(REDEPTH((*src & 0x7c) >> 2, 32), pnmscalePipeP);
-                greenpix = (*src++ & 3) << 3;
-                greenpix |= (*src & 0xe0) >> 5;
-                fputc(REDEPTH(greenpix, 32), pnmscalePipeP);
-                fputc(REDEPTH((*src++ & 0x1f) << 11, 32), pnmscalePipeP);
+        unsigned int rowNumber;
+        for (rowNumber = 0; rowNumber < ysize; ++rowNumber) {
+            unsigned char * const row = &src[rowNumber * srcwid];
+            unsigned int colNumber;
+            for (colNumber = 0; colNumber < xsize; ++colNumber) {
+                struct RGBColor const color = decode16(&row[colNumber * 2]);
+                fputc(redepth(color.red, 32), pnmscalePipeP);
+                fputc(redepth(color.grn, 32), pnmscalePipeP);
+                fputc(redepth(color.blu, 32), pnmscalePipeP);
             }
-            src += srcadd;
         }
     }
     break;
     case 32: {
-        unsigned int i;
+        unsigned int const planeSize = srcwid / 4;
+        unsigned int rowNumber;
+        
+        for (rowNumber = 0; rowNumber < ysize; ++rowNumber) {
+            unsigned char * const row = &src[rowNumber * srcwid];
+            unsigned char * const redPlane = &row[planeSize * 0];
+            unsigned char * const grnPlane = &row[planeSize * 1];
+            unsigned char * const bluPlane = &row[planeSize * 2];
 
-        srcadd = srcwid - xsize;
-        redsrc = src;
-        greensrc = src + (srcwid / 3);
-        bluesrc = greensrc + (srcwid / 3);
-
-        for (i = 0; i < ysize; ++i) {
-            unsigned int j;
-            for (j = 0; j < xsize; ++j) {
-                fputc(REDEPTH(*redsrc++, 256), pnmscalePipeP);
-                fputc(REDEPTH(*greensrc++, 256), pnmscalePipeP);
-                fputc(REDEPTH(*bluesrc++, 256), pnmscalePipeP);
+            unsigned int colNumber;
+            for (colNumber = 0; colNumber < xsize; ++colNumber) {
+                fputc(redepth(redPlane[colNumber], 256), pnmscalePipeP);
+                fputc(redepth(grnPlane[colNumber], 256), pnmscalePipeP);
+                fputc(redepth(bluPlane[colNumber], 256), pnmscalePipeP);
             }
-            redsrc += srcadd;
-            greensrc += srcadd;
-            bluesrc += srcadd;
         }
     }
     break;
     }
 
-    if (pclose(pnmscalePipeP)) {
+    if (pclose(pnmscalePipeP))
         pm_error("pnmscale failed.  pclose() returned Errno %s (%d)",
                  strerror(errno), errno);
-    }
 
     ppm_readppminit(scaled = pm_openr(tempFilename), &cols, &rows,
                     &maxval, &format);
     row = ppm_allocrow(cols);
     /* couldn't hurt to assert cols, rows and maxval... */  
 
-    if (trf == 0) {
+    if (trf == NULL) {
         while (rows-- > 0) {
             unsigned int i;
             ppm_readppmrow(scaled, row, cols, maxval, format);
             for (i = 0, rowp = row; i < cols; ++i, ++rowp) {
                 *reddst++ = PPM_GETR(*rowp) * 65536L / (maxval + 1); 
-                *greendst++ = PPM_GETG(*rowp) * 65536L / (maxval + 1); 
-                *bluedst++ = PPM_GETB(*rowp) * 65536L / (maxval + 1); 
+                *grndst++ = PPM_GETG(*rowp) * 65536L / (maxval + 1); 
+                *bludst++ = PPM_GETB(*rowp) * 65536L / (maxval + 1); 
             }
             reddst += dstadd;
-            greendst += dstadd;
-            bluedst += dstadd;
+            grndst += dstadd;
+            bludst += dstadd;
         }
     }
     else {
@@ -1053,20 +1184,21 @@ doDiffSize(struct Rect       const clipsrc,
             unsigned int i;
             ppm_readppmrow(scaled, row, cols, maxval, format);
             for (i = 0, rowp = row; i < cols; i++, rowp++) {
+                struct RGBColor dst_c, src_c;
                 dst_c.red = *reddst;
-                dst_c.green = *greendst;
-                dst_c.blue = *bluedst;
+                dst_c.grn = *grndst;
+                dst_c.blu = *bludst;
                 src_c.red = PPM_GETR(*rowp) * 65536L / (maxval + 1); 
-                src_c.green = PPM_GETG(*rowp) * 65536L / (maxval + 1); 
-                src_c.blue = PPM_GETB(*rowp) * 65536L / (maxval + 1); 
+                src_c.grn = PPM_GETG(*rowp) * 65536L / (maxval + 1); 
+                src_c.blu = PPM_GETB(*rowp) * 65536L / (maxval + 1); 
                 (*trf)(&src_c, &dst_c);
                 *reddst++ = dst_c.red;
-                *greendst++ = dst_c.green;
-                *bluedst++ = dst_c.blue;
+                *grndst++ = dst_c.grn;
+                *bludst++ = dst_c.blu;
             }
             reddst += dstadd;
-            greendst += dstadd;
-            bluedst += dstadd;
+            grndst += dstadd;
+            bludst += dstadd;
         }
     }
 
@@ -1079,103 +1211,203 @@ doDiffSize(struct Rect       const clipsrc,
 
 
 static void
-blitIdempotent(unsigned int          const pixSize,
-               unsigned int          const xsize,
-               unsigned int          const ysize,
-               const unsigned char * const src,
-               unsigned int          const srcwid,
-               struct RGBColor *     const colorMap, 
-               word *                const reddst,
-               word *                const grndst,
-               word *                const bludst,
-               unsigned int          const dstadd) {
+getRgb(struct rgbPlanes  const planes,
+       unsigned int      const index,
+       struct RGBColor * const rgbP) {
+
+    rgbP->red = planes.red[index];
+    rgbP->grn = planes.grn[index];
+    rgbP->blu = planes.blu[index];
+}
+
+
+
+static void
+putRgb(struct RGBColor  const rgb,
+       unsigned int     const index,
+       struct rgbPlanes const planes) {
+
+    planes.red[index] = rgb.red;
+    planes.grn[index] = rgb.grn;
+    planes.blu[index] = rgb.blu;
+}
+
+
+
+static void
+doSameSize(transfer_func           trf,
+           int               const pixSize,
+           int               const xsize,
+           int               const ysize,
+           unsigned char *   const src,
+           unsigned int      const srcwid,
+           struct RGBColor * const color_map,
+           struct rgbPlanes  const dst,
+           unsigned int      const dstwid) {
 /*----------------------------------------------------------------------------
-   'srcwid' is the number of bytes of src[] that represent each row.
+   Generalized (but slow) blit.
 
-   This consists of pixel data and padding.  The padding is on the right
-   of each plane (in 32 bit, there are 3 planes in each row; in the other
-   formats, only 1).
+   Transfer pixels from 'src' to 'dst', applying the transfer function
+   'trf'.
 
-   'dstadd' is the number of words of padding to leave in XXXdst[]
-   after each plane.
+   'src' has the same format as the 'bytes' member of struct raster.
+   'srcwid' is the size in bytes of each row, like raster.rowSize.
+
+   We use only the first 'ysize' rows and only the first 'xsize'
+   pixels of each row.
+
+   We really should clean this up so that we can take pixels out of
+   the middle of a row and rows out of the middle of the raster.  As
+   it stands, Caller achieves the same result by passing as 'src'
+   a pointer into the middle of a raster -- the upper left corner of
+   the rectangle he wants.  But that is messy and nonobvious.
+
+   Each plane of 'dst' is one word per pixel and contains actual
+   colors, never a palette index.  It is an array in row-major order
+   with 'dstwid' words per row.
 -----------------------------------------------------------------------------*/
-    /* optimized srcCopy blit ('cause it was implemented first) */
-
     switch (pixSize) {
     case 8: {
-        unsigned int const srcadd = srcwid - xsize * 1;
-        unsigned int srcCursor, dstCursor;
-        unsigned int i;
+        unsigned int rowNumber;
 
-        dstCursor = 0; srcCursor = 0;
-        
-        for (i = 0; i < ysize; ++i) {
-            unsigned int j;
-            for (j = 0; j < xsize; ++j) {
-                struct RGBColor * const ct = colorMap + src[srcCursor++];
-                reddst[dstCursor] = ct->red;
-                grndst[dstCursor] = ct->green;
-                bludst[dstCursor] = ct->blue;
-                ++dstCursor;
+        for (rowNumber = 0; rowNumber < ysize; ++rowNumber) {
+            unsigned char * const srcrow = &src[rowNumber * srcwid];
+            unsigned int const dstRowCurs = rowNumber * dstwid;
+
+            unsigned int colNumber;
+            for (colNumber = 0; colNumber < xsize; ++colNumber) {
+                unsigned int const dstCursor = dstRowCurs + colNumber;
+                unsigned int const colorIndex = srcrow[colNumber];
+                struct RGBColor dstColor;
+                getRgb(dst, dstCursor, &dstColor);
+                (*trf)(&color_map[colorIndex], &dstColor);
+                putRgb(dstColor, dstCursor, dst);
             }
-            srcCursor += srcadd;
-            dstCursor += dstadd;
         }
     } break;
     case 16: {
-        unsigned int const srcadd = srcwid - xsize * 2;
-        unsigned int srcCursor, dstCursor;
-        unsigned int i;
+        unsigned int rowNumber;
 
-        dstCursor = 0; srcCursor = 0;
-        
-        for (i = 0; i < ysize; ++i) {
-            unsigned int j;
-            for (j = 0; j < xsize; ++j) {
-                /* The two bytes (16 bits) at srcCursor are layed out thus:
-                   Bit   0       irrelevant
-                   Bits  1 -  5  red
-                   Bits  6 - 10  green
-                   Bits 11 - 15  blue
-                */
-                reddst[dstCursor] = (src[srcCursor+0] & 0x7c) << 9;
-                grndst[dstCursor] =
-                    (src[srcCursor+0] & 0x03) << 14 |
-                    (src[srcCursor+1] & 0xe0) << 6;
-                bludst[dstCursor] = (src[srcCursor+1] & 0x1f) << 11;
-                ++dstCursor;
-                srcCursor += 2;
+        for (rowNumber = 0; rowNumber < ysize; ++rowNumber) {
+            unsigned char * const row = &src[rowNumber * srcwid];
+            unsigned int const dstRowCurs = rowNumber * dstwid;
+
+            unsigned int colNumber;
+            for (colNumber = 0; colNumber < xsize; ++colNumber) {
+                unsigned int const dstCursor = dstRowCurs + colNumber;
+                struct RGBColor const srcColor = decode16(&row[colNumber*2]);
+                struct RGBColor dstColor;
+                struct RGBColor scaledSrcColor;
+                scaledSrcColor.red = srcColor.red << 11;
+                scaledSrcColor.grn = srcColor.grn << 11;
+                scaledSrcColor.blu = srcColor.blu << 11;
+                getRgb(dst, dstCursor, &dstColor);
+                (*trf)(&scaledSrcColor, &dstColor);
+                putRgb(dstColor, dstCursor, dst);
             }
-            srcCursor += srcadd;
-            dstCursor += dstadd;
         }
     } break;
     case 32: {
-        unsigned int const srcadd = (srcwid / 3) - xsize;
-        unsigned int srcCursor, dstCursor;
-        unsigned int i;
+        unsigned int const planeSize = srcwid / 4;
+        unsigned int rowNumber;
 
-        dstCursor = 0; srcCursor = 0;
+        for (rowNumber = 0; rowNumber < ysize; ++rowNumber) {
+            unsigned char * const row = &src[rowNumber * srcwid];
+            unsigned char * const redPlane = &row[planeSize * 0];
+            unsigned char * const grnPlane = &row[planeSize * 1];
+            unsigned char * const bluPlane = &row[planeSize * 2];
+            unsigned int const dstRowCurs = rowNumber * dstwid;
+
+            unsigned int colNumber;
+
+            for (colNumber = 0; colNumber < xsize; ++colNumber) {
+                unsigned int const dstCursor = dstRowCurs + colNumber;
+                struct RGBColor srcColor, dstColor;
+                getRgb(dst, dstCursor, &dstColor);
+                srcColor.red = redPlane[colNumber] << 8;
+                srcColor.grn = grnPlane[colNumber] << 8;
+                srcColor.blu = bluPlane[colNumber] << 8;
+                (*trf)(&srcColor, &dstColor);
+                putRgb(dstColor, dstCursor, dst);
+            }
+        }
+    } break;
+    default:
+        pm_error("Impossible value of pixSize: %u", pixSize);
+    }
+}
+
+
+
+static void
+blitIdempotent(unsigned int          const pixSize,
+               unsigned int          const xsize,
+               unsigned int          const ysize,
+               unsigned char *       const src,
+               unsigned int          const srcwid,
+               struct RGBColor *     const colorMap, 
+               struct rgbPlanes      const dst,
+               unsigned int          const dstwid) {
+/*----------------------------------------------------------------------------
+  This is the same as doSameSize(), except optimized for the case that
+  the transfer function is idempotent (i.e. it's just a straight copy).
+  The original author's comments suggest that this optimization isn't
+  all that important -- that he just wrote this first and instead of
+  expanding it to handle arbitrary transfer functions, added functions
+  for that.
+-----------------------------------------------------------------------------*/
+    switch (pixSize) {
+    case 8: {
+        unsigned int rowNumber;
         
-        for (i = 0; i < ysize; ++i) {
-            unsigned int j;
-            for (j = 0; j < xsize; ++j)
-                reddst[dstCursor++] = src[srcCursor++] << 8;
+        for (rowNumber = 0; rowNumber < ysize; ++rowNumber) {
+            unsigned char * const srcrow = &src[rowNumber * srcwid];
+            unsigned int const dstRowCurs = rowNumber * dstwid;
+            unsigned int colNumber;
+            for (colNumber = 0; colNumber < xsize; ++colNumber) {
+                unsigned int const dstCursor = dstRowCurs + colNumber;
+                struct RGBColor * const ct = colorMap + srcrow[colNumber];
+                dst.red[dstCursor] = ct->red;
+                dst.grn[dstCursor] = ct->grn;
+                dst.blu[dstCursor] = ct->blu;
+            }
+        }
+    } break;
+    case 16: {
+        unsigned int rowNumber;
 
-            dstCursor += dstadd;
-            srcCursor += srcadd;
+        for (rowNumber = 0; rowNumber < ysize; ++rowNumber) {
+            unsigned char * const srcrow = &src[rowNumber * srcwid];
+            unsigned int const dstRowCurs = rowNumber * dstwid;
+            unsigned int colNumber;
+            for (colNumber = 0; colNumber < xsize; ++colNumber) {
+                unsigned int const dstCursor = dstRowCurs + colNumber;
+                struct RGBColor const srcColor =
+                    decode16(&srcrow[colNumber * 2]);
+                dst.red[dstCursor] = srcColor.red << 11;
+                dst.grn[dstCursor] = srcColor.grn << 11;
+                dst.blu[dstCursor] = srcColor.blu << 11;
+            }
+        }
+    } break;
+    case 32: {
+        unsigned int const planeSize = srcwid / 4;
+        unsigned int rowNumber;
 
-            for (j = 0; j < xsize; ++j)
-                grndst[dstCursor++] = src[srcCursor++] << 8;
+        for (rowNumber = 0; rowNumber < ysize; ++rowNumber) {
+            unsigned char * const srcrow = &src[rowNumber * srcwid];
+            unsigned char * const redPlane = &srcrow[planeSize * 0];
+            unsigned char * const grnPlane = &srcrow[planeSize * 1];
+            unsigned char * const bluPlane = &srcrow[planeSize * 2];
+            unsigned int const dstRowCurs = rowNumber * dstwid;
 
-            dstCursor += dstadd;
-            srcCursor += srcadd;
-
-            for (j = 0; j < xsize; ++j)
-                bludst[dstCursor++] = src[srcCursor++] << 8;
-
-            dstCursor += dstadd;
-            srcCursor += srcadd;
+            unsigned int colNumber;
+            for (colNumber = 0; colNumber < xsize; ++colNumber) {
+                unsigned int const dstCursor = dstRowCurs + colNumber;
+                dst.red[dstCursor] = redPlane[colNumber] << 8;
+                dst.grn[dstCursor] = grnPlane[colNumber] << 8;
+                dst.blu[dstCursor] = bluPlane[colNumber] << 8;
+            }
         }
     } break;
     default:
@@ -1186,18 +1418,85 @@ blitIdempotent(unsigned int          const pixSize,
 
 
 
+static void
+generalBlit(struct Rect       const srcRect, 
+            struct Rect       const srcBounds, 
+            struct raster     const srcplane,
+            int               const pixSize, 
+            struct Rect       const dstRect, 
+            struct Rect       const dstBounds, 
+            int               const dstwid, 
+            struct RGBColor * const color_map, 
+            int               const mode,
+            struct Rect       const clipsrc,
+            struct Rect       const clipdst) {
+    
+    unsigned char * src;
+    struct rgbPlanes dst;
+    int dstoff;
+    int xsize;
+    int ysize;
+    int srcadd;
+    transfer_func trf;
+
+    if (verbose) {
+        dumpRect("copying from:", clipsrc);
+        dumpRect("to:          ", clipdst);
+        pm_message("a %u x %u area to a %u x %u area",
+                   rectwidth(&clipsrc), rectheight(&clipsrc),
+                   rectwidth(&clipdst), rectheight(&clipdst));
+    }
+
+    {
+        unsigned int const pkpixsize = pixSize == 16 ? 2 : 1;
+        unsigned int const srcRowNumber = clipsrc.top - srcBounds.top;
+        unsigned int const srcRowOffset =
+            (clipsrc.left - srcBounds.left) * pkpixsize;
+        assert(srcRowNumber < srcplane.rowCount);
+        assert(srcRowOffset < srcplane.rowSize);
+        src = srcplane.bytes + srcRowNumber * srcplane.rowSize + srcRowOffset;
+        xsize = clipsrc.right - clipsrc.left;
+        ysize = clipsrc.bottom - clipsrc.top;
+        srcadd = srcplane.rowSize - xsize * pkpixsize;
+    }
+
+    dstoff = (clipdst.top - dstBounds.top) * dstwid +
+        (clipdst.left - dstBounds.left);
+    dst.red = red + dstoff;
+    dst.grn = green + dstoff;
+    dst.blu = blue + dstoff;
+
+    /* get rid of Text mask mode bit, if (erroneously) set */
+    if ((mode & ~64) == 0)
+        trf = NULL;    /* optimized srcCopy */
+    else
+        trf = transfer(mode & ~64);
+
+    if (!rectsamesize(&clipsrc, &clipdst))
+        doDiffSize(clipsrc, clipdst, pixSize, xsize, ysize,
+                   trf, color_map, src, srcplane.rowSize, dst, dstwid);
+    else {
+        if (trf == NULL)
+            blitIdempotent(pixSize, xsize, ysize, src, srcplane.rowSize,
+                           color_map, dst, dstwid);
+        else
+            doSameSize(trf, pixSize, xsize, ysize, src, srcplane.rowSize,
+                       color_map, dst, dstwid);
+    }
+}
+
+
 
 static int
-blit(struct Rect *      const srcRect, 
-     struct Rect *      const srcBounds, 
-     int                const srcwid, 
-     byte *             const srcplane, 
-     int                const pixSize, 
-     struct Rect *      const dstRect, 
-     struct Rect *      const dstBounds, 
-     int                const dstwid, 
-     struct RGBColor *  const color_map, 
-     int                const mode) {
+blit(struct Rect       const srcRect, 
+     struct Rect       const srcBounds, 
+     struct raster     const srcplane,
+     int               const pixSize, 
+     struct Rect       const dstRect, 
+     struct Rect       const dstBounds, 
+     int               const dstwid, 
+     struct RGBColor * const color_map, 
+     int               const mode) {
 
     /* I can't tell what the result value of this function is supposed to mean,
        but I found several return statements that did not set it to anything,
@@ -1206,155 +1505,43 @@ blit(struct Rect *      const srcRect,
        -Bryan 00.03.02
     */
 
-    struct Rect clipsrc;
-    struct Rect clipdst;
-    unsigned char * src;
-    word * reddst;
-    word * greendst;
-    word * bluedst;
-    int i;
-    int j;
-    int dstoff;
-    int xsize;
-    int ysize;
-    int srcadd;
-    int dstadd;
-    struct RGBColor* ct;
-    int pkpixsize;
-    struct RGBColor src_c, dst_c;
-    transfer_func trf;
+    int retval;
 
     if (ps_text)
-        return(1);
-
-    /* almost got it.  clip source rect with source bounds.
-     * clip dest rect with dest bounds.  if source and
-     * destination are not the same size, use pnmscale
-     * to get a nicely sized rectangle.
-     */
-    rectinter(srcBounds, srcRect, &clipsrc);
-    rectinter(dstBounds, dstRect, &clipdst);
-
-    if (fullres) {
-        struct blit_info * bi;
-        bi = add_blit_list();
-        bi->srcRect   = clipsrc;
-        bi->srcBounds = *srcBounds;
-        bi->srcwid    = srcwid;
-        bi->srcplane  = srcplane;
-        bi->pixSize   = pixSize;
-        bi->dstRect   = clipdst;
-        bi->color_map = color_map;
-        bi->mode      = mode;
-
-        return 0;
-    }
-
-    if (verbose) {
-        dump_rect("copying from:", &clipsrc);
-        dump_rect("to:          ", &clipdst);
-        pm_message("a %u x %u area to a %u x %u area",
-            rectwidth(&clipsrc), rectheight(&clipsrc),
-            rectwidth(&clipdst), rectheight(&clipdst));
-    }
-
-    if (pixSize == 16)
-        pkpixsize = 2;
-    else
-        pkpixsize = 1;
-
-    src = srcplane + (clipsrc.top - srcBounds->top) * srcwid +
-        (clipsrc.left - srcBounds->left) * pkpixsize;
-    xsize = clipsrc.right - clipsrc.left;
-    ysize = clipsrc.bottom - clipsrc.top;
-    srcadd = srcwid - xsize * pkpixsize;
-
-    dstoff = (clipdst.top - dstBounds->top) * dstwid +
-        (clipdst.left - dstBounds->left);
-    reddst = red + dstoff;
-    greendst = green + dstoff;
-    bluedst = blue + dstoff;
-    dstadd = dstwid - (clipdst.right - clipdst.left);
-
-    /* get rid of Text mask mode bit, if (erroneously) set */
-    if ((mode & ~64) == 0)
-        trf = NULL;    /* optimized srcCopy */
-    else
-        trf = transfer(mode & ~64);
-
-    if (!rectsamesize(&clipsrc, &clipdst)) {
-        doDiffSize(clipsrc, clipdst, pixSize, xsize, ysize, ct,
-                   srcadd, dstadd, srcwid, trf, color_map, src,
-                   reddst, greendst, bluedst);
-        return 1;
-    }
-
-    if (trf == 0)
-        blitIdempotent(pixSize, xsize, ysize, src, srcwid, color_map,
-                       reddst, greendst, bluedst, dstadd);
+        retval = 1;
     else {
-#define grab_destination()      \
-        dst_c.red = *reddst;        \
-        dst_c.green = *greendst;    \
-        dst_c.blue = *bluedst
+        /* Almost got it.  Clip source rect with source bounds.
+           clip dest rect with dest bounds.  If source and
+           destination are not the same size, use Pnmscale
+           to get a nicely sized rectangle.
+        */
+        struct Rect clipsrc;
+        struct Rect clipdst;
 
-#define put_destination()       \
-        *reddst++ = dst_c.red;  \
-        *greendst++ = dst_c.green;  \
-        *bluedst++ = dst_c.blue
+        rectinter(srcBounds, srcRect, &clipsrc);
+        rectinter(dstBounds, dstRect, &clipdst);
 
-        /* generalized (but slow) blit */
-        switch (pixSize) {
-        case 8:
-            for (i = 0; i < ysize; ++i) {
-                for (j = 0; j < xsize; ++j) {
-                    grab_destination();
-                    (*trf)(color_map + *src++, &dst_c);
-                    put_destination();
-                }
-                src += srcadd;
-                reddst += dstadd;
-                greendst += dstadd;
-                bluedst += dstadd;
-            }
-            break;
-        case 16:
-            for (i = 0; i < ysize; ++i) {
-                for (j = 0; j < xsize; ++j) {
-                    grab_destination();
-                    src_c.red = (*src & 0x7c) << 9;
-                    src_c.green = (*src++ & 3) << 14;
-                    src_c.green |= (*src & 0xe0) << 6;
-                    src_c.blue = (*src++ & 0x1f) << 11;
-                    (*trf)(&src_c, &dst_c);
-                    put_destination();
-                }
-                src += srcadd;
-                reddst += dstadd;
-                greendst += dstadd;
-                bluedst += dstadd;
-            }
-            break;
-        case 32:
-            srcadd = srcwid / 3;
-            for (i = 0; i < ysize; i++) {
-                for (j = 0; j < xsize; j++) {
-                    grab_destination();
-                    src_c.red = *src << 8;
-                    src_c.green = src[srcadd] << 8;
-                    src_c.blue = src[srcadd * 2] << 8;
-                    (*trf)(&src_c, &dst_c);
-                    put_destination();
-                    src++;
-                }
-                src += srcwid - xsize;
-                reddst += dstadd;
-                greendst += dstadd;
-                bluedst += dstadd;
-            }
+        if (fullres) {
+            struct blit_info * bi;
+            bi = add_blit_list();
+            bi->srcRect   = clipsrc;
+            bi->srcBounds = srcBounds;
+            bi->srcplane  = srcplane;
+            bi->pixSize   = pixSize;
+            bi->dstRect   = clipdst;
+            bi->color_map = color_map;
+            bi->mode      = mode;
+
+            retval = 0;
+        } else {
+            generalBlit(srcRect, srcBounds, srcplane, pixSize,
+                        dstRect, dstBounds, dstwid, color_map, mode,
+                        clipsrc, clipdst);
+
+            retval = 1;
         }
     }
-    return(1);
+    return retval;
 }
 
 
@@ -1366,26 +1553,44 @@ blit(struct Rect *      const srcRect,
  */
 
 static void 
-alloc_planes(void) {
+allocPlanes(struct rgbPlanes * const planesP) {
+
+    struct rgbPlanes planes;
+
     rowlen = picFrame.right - picFrame.left;
     collen = picFrame.bottom - picFrame.top;
 
-    clip_rect.top = picFrame.top;
-    clip_rect.left = picFrame.left;
-    clip_rect.bottom = picFrame.bottom;
-    clip_rect.top = picFrame.top;
+    clip_rect = picFrame;
 
     planelen = rowlen * collen;
-    MALLOCARRAY(red,   planelen);
-    MALLOCARRAY(green, planelen);
-    MALLOCARRAY(blue,  planelen);
-    if (red == NULL || green == NULL || blue == NULL)
+    MALLOCARRAY(planes.red,  planelen);
+    MALLOCARRAY(planes.grn, planelen);
+    MALLOCARRAY(planes.blu, planelen);
+    if (planes.red == NULL || planes.grn == NULL || planes.blu == NULL)
         pm_error("not enough memory to hold picture");
 
     /* initialize background to white */
-    memset(red, 255, planelen * sizeof(word));
-    memset(green, 255, planelen * sizeof(word));
-    memset(blue, 255, planelen * sizeof(word));
+    memset(planes.red, 255, planelen * sizeof(word));
+    memset(planes.grn, 255, planelen * sizeof(word));
+    memset(planes.blu, 255, planelen * sizeof(word));
+
+    /* Until we wean this program off of global variables, we have to
+       set these:
+    */
+
+    red   = planes.red;
+    green = planes.grn;
+    blue  = planes.blu;
+}
+
+
+
+static void
+freePlanes(struct rgbPlanes const planes) {
+
+    free(planes.red);
+    free(planes.grn);
+    free(planes.blu);
 }
 
 
@@ -1399,7 +1604,8 @@ compact(word const input) {
 
 
 static void
-do_blits(void) {
+do_blits(struct rgbPlanes * const planesP) {
+
     struct blit_info* bi;
     int srcwidth, dstwidth, srcheight, dstheight;
     double  scale, scalelow, scalehigh;
@@ -1496,12 +1702,12 @@ do_blits(void) {
         rectscale(&picFrame, xscale, yscale);
     }
 
-    alloc_planes();
+    allocPlanes(planesP);
 
     for (bi = blit_list; bi; bi = bi->next) {
-        blit(&bi->srcRect, &bi->srcBounds, bi->srcwid, bi->srcplane,
+        blit(bi->srcRect, bi->srcBounds, bi->srcplane,
              bi->pixSize,
-             &bi->dstRect, &picFrame, rowlen,
+             bi->dstRect, picFrame, rowlen,
              bi->color_map,
              bi->mode);
     }
@@ -1510,18 +1716,13 @@ do_blits(void) {
 
 
 static void
-output_ppm(word const red[],
-           word const grn[],
-           word const blu[]) {
+outputPpm(struct rgbPlanes const planes) {
 
     unsigned int width;
     unsigned int height;
     pixel * pixelrow;
     unsigned int row;
     unsigned int srcCursor;
-
-    if (fullres)
-        do_blits();
 
     stage = "writing PPM";
 
@@ -1538,9 +1739,9 @@ output_ppm(word const red[],
         unsigned int col;
         for (col = 0; col < width; ++col) {
             PPM_ASSIGN(pixelrow[col],
-                       compact(red[srcCursor]),
-                       compact(grn[srcCursor]),
-                       compact(blu[srcCursor])
+                       compact(planes.red[srcCursor]),
+                       compact(planes.grn[srcCursor]),
+                       compact(planes.blu[srcCursor])
                 );
             ++srcCursor;
         }
@@ -1582,7 +1783,7 @@ Clip(int const version) {
         read_rect(&clip_rect);
         /* XXX should clip this by picFrame */
         if (verbose)
-            dump_rect("clipping to", &clip_rect);
+            dumpRect("clipping to", clip_rect);
     }
     else
         skip(len - 2);
@@ -1593,8 +1794,8 @@ Clip(int const version) {
 static void
 OpColor(int const version) {
     op_color.red = read_word();
-    op_color.green = read_word();
-    op_color.blue = read_word();
+    op_color.grn = read_word();
+    op_color.blu = read_word();
 }
 
 
@@ -1665,7 +1866,7 @@ read_color_table(void) {
 
     for (i = 0; i <= ctSize; i++) {
         val = read_word();
-        /* The indicies in a device color table are bogus and usually == 0.
+        /* The indices in a device color table are bogus and usually == 0.
          * so I assume we allocate up the list of colors in order.
          */
         if (ctFlags & 0x8000)
@@ -1673,14 +1874,14 @@ read_color_table(void) {
         if (val > ctSize)
             pm_error("pixel value greater than color table size");
         color_table[val].red = read_word();
-        color_table[val].green = read_word();
-        color_table[val].blue = read_word();
+        color_table[val].grn = read_word();
+        color_table[val].blu = read_word();
 
         if (verbose > 1)
             pm_message("%d: [%d,%d,%d]", val,
                 color_table[val].red,
-                color_table[val].green,
-                color_table[val].blue);
+                color_table[val].grn,
+                color_table[val].blu);
     }
 
     return color_table;
@@ -1777,7 +1978,7 @@ expand1Bit(unsigned char * const packed,
 
 
 static void
-expandBuf(unsigned char *  const packed, 
+unpackBuf(unsigned char *  const packed, 
           unsigned int     const packedLen,
           int              const bitsPerPixel,
           unsigned char ** const expandedP,
@@ -1787,7 +1988,7 @@ expandBuf(unsigned char *  const packed,
    into an array of bytes, with one byte per pixel.  Each 'bitsPerPixel'
    of 'packed' is a pixel.
 
-   So e.g. if it's 4 bytes per pixel and 'packed' is 0xabcdef01, we
+   So e.g. if it's 4 bits per pixel and 'packed' is 0xabcdef01, we
    return 0x0a0b0c0d0e0f0001 as *expandedP.
 
    As a special case, if there are multiple bytes per pixel, we just
@@ -1830,7 +2031,7 @@ expandBuf(unsigned char *  const packed,
         *expandedLenP = packedLen * 8;
         break;
     default:
-        pm_error("INTERNAL ERROR: bitsPerPixel = %u in expandBuf",
+        pm_error("INTERNAL ERROR: bitsPerPixel = %u in unpackBuf",
                  bitsPerPixel);
     }
     *expandedP = expanded;
@@ -1839,48 +2040,45 @@ expandBuf(unsigned char *  const packed,
 
 
 static void
-unpackUnpackedBits(FILE *           const ifP,
-                   unsigned char ** const rasterP,
-                   unsigned int     const rectHeight,
-                   unsigned int     const pixwidth,
-                   unsigned int     const rowBytes,
-                   unsigned int     const bitsPerPixel) {
+unpackUncompressedBits(FILE *          const ifP,
+                       struct raster   const raster,
+                       unsigned int    const rowBytes,
+                       unsigned int    const bitsPerPixel) {
+/*----------------------------------------------------------------------------
+   Read the raster from the file into 'raster'.  The data in the file is not
+   compressed (but may still be packed multiple pixels per byte).
 
-    unsigned int const rowsize = 8 * rowBytes;  /* worst case expansion */
-    unsigned int const rasterSize = rowsize * rectHeight;
-
+   In PICT terminology, it appears that compression is called
+   "packing" and I don't know what packing is called.  But we don't
+   use that confusing terminology in this program, except when talking
+   to the user.
+-----------------------------------------------------------------------------*/
     unsigned int rowOfRect;
-    unsigned char * raster;
     unsigned char * linebuf;
 
-    MALLOCARRAY(raster, rasterSize);
-    if (raster == NULL)
-        pm_error("unable to allocate memory for %u x %u packbits rectangle",
-                 rowsize, rectHeight);
-    
     MALLOCARRAY(linebuf, rowBytes + 100);
     if (linebuf == NULL)
         pm_error("can't allocate memory for line buffer");
 
-    for (rowOfRect = 0; rowOfRect < rectHeight; ++rowOfRect) { 
+    for (rowOfRect = 0; rowOfRect < raster.rowCount; ++rowOfRect) { 
         unsigned char * bytePixels;
         unsigned int expandedByteCount;
-        unsigned char * curPixP;
+        unsigned char * rasterRow;
         unsigned int i;
 
-        curPixP = raster + rowOfRect * pixwidth;
+        rasterRow = raster.bytes + rowOfRect * raster.rowSize;
 
         readBytes(ifP, rowBytes, linebuf);
 
-        expandBuf(linebuf, rowBytes, bitsPerPixel,
+        unpackBuf(linebuf, rowBytes, bitsPerPixel,
                   &bytePixels, &expandedByteCount);
 
+        assert(expandedByteCount <= raster.rowSize);
+
         for (i = 0; i < expandedByteCount; ++i)
-            *curPixP++ = bytePixels[i];
-        assert(curPixP <= raster + rasterSize);
+            rasterRow[i] = bytePixels[i];
     }
     free(linebuf);
-    *rasterP = raster;
 }
 
 
@@ -1918,7 +2116,7 @@ expandRun(unsigned char * const block,
         if (verbose > 1)
             pm_message("Block: run of %u pixels or plane samples", runLength);
         
-        expandBuf(&block[1], pkpixsize, bitsPerPixel,
+        unpackBuf(&block[1], pkpixsize, bitsPerPixel,
                   &bytePixels, &expandedByteCount);
         
         if (expandedByteCount > expandedSize)
@@ -1969,7 +2167,7 @@ copyPixelGroup(unsigned char * const block,
             pm_message("Block: %u individual pixels or plane samples",
                        groupLen);
         
-        expandBuf(&block[1], groupLen * pkpixsize, bitsPerPixel,
+        unpackBuf(&block[1], groupLen * pkpixsize, bitsPerPixel,
                   &bytePixels, &bytePixelLen);
         
         if (bytePixelLen > destSize)
@@ -2024,64 +2222,39 @@ static unsigned int const maxPixelBytesPerBlock = 1024;
 
 
 static void
-unpackPackedBits(FILE *           const ifP,
-                 unsigned char ** const rasterP,
-                 unsigned int     const rectHeight,
-                 unsigned int     const pixwidth,
-                 unsigned int     const rowBytes,
-                 unsigned int     const bitsPerPixel) {
+unpackCompressedBits(FILE *          const ifP,
+                     struct raster   const raster,
+                     unsigned int    const rowBytes,
+                     unsigned int    const bitsPerPixel) {
 /*----------------------------------------------------------------------------
-   Return the raster of a rectangle of the raster on file *ifP as *rasterP.
+   Read the raster of on file *ifP and place it in 'raster'.
+
+   The data in the file is compressed with run length encoding and
+   possibly packed multiple pixels per byte as well.
+
+   In PICT terminology, it appears that compression is called
+   "packing" and I don't know what packing is called.  But we don't
+   use that confusing terminology in this program, except when talking
+   to the user.
 
    *boundsP describes the rectangle.
-
-   'pixwidth' is the width of the rectangle in bytes (one byte per pixel,
-   except when the pixel is 2 or 3 bytes, it's that many bytes per pixel).
-
-   The format of the raster we return is quite complicated, partly because
-   the PICT format is.
-
-   For 1, 4, or 8 bits per pixel, the raster is simple:  one byte per
-   pixel, with pixels going left to right, top to bottom.
-
-   For 16 bits per pixel, the raster is as above, except that there are
-   two bytes per pixel.
-   
-   For 32 bits per pixel, it's much different: Each row is 3 planes in
-   the order red, green, blue.  In each plane, 1 byte per pixel left
-   to right.  I have no idea why this is called "32 bit," since there
-   are 24 bits per pixel.
-
-   But I saw an alleged 32 bit PICT that actually had 4 bytes per pixel,
-   and it looked like they were arranged just like the 16 bits per pixel,
-   except with 32 instead of 16 bits per pixel.  This program choked on
-   that.
 -----------------------------------------------------------------------------*/
     unsigned int const llsize = rowBytes > 200 ? 2 : 1;
-    unsigned int const rasterSize = pixwidth * rectHeight + 8;
     unsigned int rowOfRect;
-    unsigned char * raster;
     unsigned char * linebuf;
     unsigned int linebufSize;
-
-    MALLOCARRAY(raster, rasterSize);
-    if (raster == NULL)
-        pm_error("unable to get memory for %u x %u pixel packbits rectangle",
-                 pixwidth, rectHeight);
 
     linebufSize = rowBytes;
     MALLOCARRAY(linebuf, linebufSize);
     if (linebuf == NULL)
         pm_error("can't allocate memory for line buffer");
 
-    for (rowOfRect = 0; rowOfRect < rectHeight; ++rowOfRect) {
-        unsigned char * const rowRaster = &raster[rowOfRect * pixwidth];
+    for (rowOfRect = 0; rowOfRect < raster.rowCount; ++rowOfRect) {
+        unsigned char * const rowRaster =
+            &raster.bytes[rowOfRect * raster.rowSize];
         unsigned int linelen;
         unsigned int lineCursor;
         unsigned int rasterCursor;
-
-        assert(rowOfRect * pixwidth + pixwidth <= rasterSize);
-            /* There's room for this row in the raster */
 
         if (llsize == 2)
             linelen = read_word();
@@ -2107,17 +2280,17 @@ unpackPackedBits(FILE *           const ifP,
             interpretOneRasterBlock(
                 &linebuf[lineCursor], linelen - lineCursor,
                 bitsPerPixel,
-                &rowRaster[rasterCursor], pixwidth - rasterCursor,
+                &rowRaster[rasterCursor], raster.rowSize - rasterCursor,
                 &blockLength, &rasterBytesGenerated);
 
             lineCursor += blockLength;
             rasterCursor += rasterBytesGenerated;
+            assert(rasterCursor <= raster.rowSize);
         }
         if (verbose > 1)
             pm_message("row %u: got %u", rowOfRect, rasterCursor);
     }
     free(linebuf);
-    *rasterP = raster; 
 }
 
 
@@ -2127,51 +2300,33 @@ unpackbits(FILE *           const ifP,
            struct Rect *    const boundsP,
            word             const rowBytesArg, 
            int              const bitsPerPixel,
-           unsigned char ** const rasterP) {
+           struct raster *  const rasterP) {
 
     unsigned int const rectHeight = boundsP->bottom - boundsP->top;
-
-    byte * raster;
-    word pixwidth;
-        /* Width of the rectangle in unpacked pixel bytes */
+    unsigned int const rectWidth  = boundsP->right  - boundsP->left;
+    
+    struct raster raster;
     unsigned int rowBytes;
 
     stage = "unpacking packbits";
 
-    switch (bitsPerPixel) {
-    case 32:
-        pixwidth = (boundsP->right - boundsP->left) * 3;
-        break;
-    case 16:
-        pixwidth = (boundsP->right - boundsP->left) * 2;
-        break;
-    case 8:
-    case 4:
-    case 2:
-    case 1:
-        pixwidth = (boundsP->right - boundsP->left) * 1;
-        break;
-    default:
-        pm_error("INTERNAL ERROR: impossible bitsPerPixel value in "
-                 "unpackbits(): %u", bitsPerPixel);
-    }    
-
-    rowBytes = rowBytesArg ? rowBytesArg : pixwidth;
-
     if (verbose)
-        pm_message("rowBytes = %u, bitsPerPixel = %d", rowBytes, bitsPerPixel);
+        pm_message("rowBytes = %u, bitsPerPixel = %d",
+                   rowBytesArg, bitsPerPixel);
         
+    allocateRaster(&raster, rectWidth, rectHeight, bitsPerPixel);
+
+    rowBytes = rowBytesArg ? rowBytesArg : raster.rowSize;
+
     if (verbose)
-        pm_message("pixwidth: %d", pixwidth);
+        pm_message("raster.rowSize: %u bytes; file row = %u bytes",
+                   raster.rowSize, rowBytes);
 
     if (rowBytes < 8)
-        /* ah-ha!  The bits aren't actually packed.  This will be easy */
-        unpackUnpackedBits(ifP, &raster, rectHeight, pixwidth, rowBytes,
-                           bitsPerPixel);
+        unpackUncompressedBits(ifP, raster, rowBytes, bitsPerPixel);
     else
-        unpackPackedBits(ifP, &raster, rectHeight, pixwidth, rowBytes,
-                         bitsPerPixel);
-    
+        unpackCompressedBits(ifP, raster, rowBytes, bitsPerPixel);
+
     *rasterP = raster;
 }
 
@@ -2192,7 +2347,7 @@ interpretRowBytesWord(word           const rowBytesWord,
 
 
 
-/* this just skips over a version 2 pattern.  Probabaly will return
+/* this just skips over a version 2 pattern.  Probably will return
  * a pattern in the fabled complete version.
  */
 static void
@@ -2214,7 +2369,7 @@ read_pattern(void) {
         bool pixMap;
         unsigned int rowBytes;
         struct pixMap p;
-        unsigned char * pm;
+        struct raster raster;
         struct RGBColor * ct;
 
         skip(8); /* old pattern data */
@@ -2222,8 +2377,8 @@ read_pattern(void) {
         interpretRowBytesWord(rowBytesWord, &pixMap, &rowBytes);
         read_pixmap(&p);
         ct = read_color_table();
-        unpackbits(ifp, &p.Bounds, rowBytes, p.pixelSize, &pm);
-        free(pm);
+        unpackbits(ifp, &p.Bounds, rowBytes, p.pixelSize, &raster);
+        freeRaster(raster);
         free(ct);
     } break;
     default:
@@ -2266,7 +2421,7 @@ read_8x8_pattern(struct Pattern * const pat) {
         pm_message("pattern: %02x%02x%02x%02x",
             buf[4], buf[5], buf[6], buf[7]);
     }
-    expandBuf(buf, len, 1, &exp, &expandedLen);
+    unpackBuf(buf, len, 1, &exp, &expandedLen);
     for (i = 0; i < 64; ++i)
         pat->pix[i] = exp[i];
 }
@@ -2323,8 +2478,8 @@ PnMode(int const version) {
 static void 
 read_rgb(struct RGBColor * const rgb) {
     rgb->red = read_word();
-    rgb->green = read_word();
-    rgb->blue = read_word();
+    rgb->grn = read_word();
+    rgb->blu = read_word();
 }
 
 
@@ -2334,7 +2489,7 @@ RGBFgCol(int const v) {
     read_rgb(&foreground);
     if (verbose)
         pm_message("foreground now [%d,%d,%d]", 
-            foreground.red, foreground.green, foreground.blue);
+            foreground.red, foreground.grn, foreground.blu);
 }
 
 
@@ -2344,7 +2499,7 @@ RGBBkCol(int const v) {
     read_rgb(&background);
     if (verbose)
         pm_message("background now [%d,%d,%d]", 
-            background.red, background.green, background.blue);
+            background.red, background.grn, background.blu);
 }
 
 
@@ -2368,12 +2523,12 @@ draw_pixel(int                const x,
 
     i = PIXEL_INDEX(x, y);
     dst.red = red[i];
-    dst.green = green[i];
-    dst.blue = blue[i];
+    dst.grn = green[i];
+    dst.blu = blue[i];
     (*trf)(clr, &dst);
     red[i] = dst.red;
-    green[i] = dst.green;
-    blue[i] = dst.blue;
+    green[i] = dst.grn;
+    blue[i] = dst.blu;
 }
 
 
@@ -2391,15 +2546,15 @@ draw_pen_rect(struct Rect * const r) {
     for (y = r->top; y < r->bottom; y++) {
         for (x = r->left; x < r->right; x++) {
             dst.red = red[i];
-            dst.green = green[i];
-            dst.blue = blue[i];
+            dst.grn = green[i];
+            dst.blu = blue[i];
             if (pen_pat.pix[(x & 7) + (y & 7) * 8])
                 (*pen_trf)(&black, &dst);
             else
                 (*pen_trf)(&white, &dst);
             red[i] = dst.red;
-            green[i] = dst.green;
-            blue[i] = dst.blue;
+            green[i] = dst.grn;
+            blue[i] = dst.blu;
 
             i++;
         }
@@ -2419,7 +2574,7 @@ draw_pen(int const x,
     penrect.top = y;
     penrect.bottom = y + pen_height;
 
-    rectinter(&penrect, &clip_rect, &penrect);
+    rectinter(penrect, clip_rect, &penrect);
 
     draw_pen_rect(&penrect);
 }
@@ -2547,16 +2702,16 @@ ShortLineFrom(int const v) {
 }
 
 static void 
-do_paintRect(struct Rect * const prect) {
+do_paintRect(struct Rect const prect) {
     struct Rect rect;
   
     if (fullres)
         return;
 
     if (verbose)
-        dump_rect("painting", prect);
+        dumpRect("painting", prect);
 
-    rectinter(&clip_rect, prect, &rect);
+    rectinter(clip_rect, prect, &rect);
 
     draw_pen_rect(&rect);
 }
@@ -2566,39 +2721,39 @@ do_paintRect(struct Rect * const prect) {
 static void 
 paintRect(int const v) {
     read_rect(&cur_rect);
-    do_paintRect(&cur_rect);
+    do_paintRect(cur_rect);
 }
 
 
 
 static void 
 paintSameRect(int const v) {
-    do_paintRect(&cur_rect);
+    do_paintRect(cur_rect);
 }
 
 
 
 static void 
-do_frameRect(struct Rect * const rect) {
+do_frameRect(struct Rect const rect) {
     int x, y;
 
     if (fullres)
         return;
   
     if (verbose)
-        dump_rect("framing", rect);
+        dumpRect("framing", rect);
 
     if (pen_width == 0 || pen_height == 0)
         return;
 
-    for (x = rect->left; x <= rect->right - pen_width; x += pen_width) {
-        draw_pen(x, rect->top);
-        draw_pen(x, rect->bottom - pen_height);
+    for (x = rect.left; x <= rect.right - pen_width; x += pen_width) {
+        draw_pen(x, rect.top);
+        draw_pen(x, rect.bottom - pen_height);
     }
 
-    for (y = rect->top; y <= rect->bottom - pen_height ; y += pen_height) {
-        draw_pen(rect->left, y);
-        draw_pen(rect->right - pen_width, y);
+    for (y = rect.top; y <= rect.bottom - pen_height ; y += pen_height) {
+        draw_pen(rect.left, y);
+        draw_pen(rect.right - pen_width, y);
     }
 }
 
@@ -2607,14 +2762,14 @@ do_frameRect(struct Rect * const rect) {
 static void 
 frameRect(int const v) {
     read_rect(&cur_rect);
-    do_frameRect(&cur_rect);
+    do_frameRect(cur_rect);
 }
 
 
 
 static void 
 frameSameRect(int const v) {
-    do_frameRect(&cur_rect);
+    do_frameRect(cur_rect);
 }
 
 
@@ -2960,8 +3115,8 @@ do_ps_text(word const tx,
                     o = PIXEL_INDEX(rx, ry);
                     if (glyph->bmap[h * glyph->width + w]) {
                         red[o] = foreground.red;
-                        green[o] = foreground.green;
-                        blue[o] = foreground.blue;
+                        green[o] = foreground.grn;
+                        blue[o] = foreground.blu;
                     }
                 }
             }
@@ -3071,8 +3226,7 @@ directBits(unsigned int const pictVersion,
     struct pixMap   p;
     struct Rect     srcRect;
     struct Rect     dstRect;
-    unsigned char * raster;
-    int             pixwidth;
+    struct raster   raster;
     word            mode;
     unsigned int    rectWidth;
 
@@ -3094,19 +3248,13 @@ directBits(unsigned int const pictVersion,
     p.pmTable = read_long();
     p.pmReserved = read_long();
 
-    switch (p.pixelSize) {
-    case 32: pixwidth = rectWidth * 3; break;
-    case 16: pixwidth = rectWidth * 2; break;
-    default: pixwidth = rectWidth * 1; break;
-    }
-
     read_rect(&srcRect);
     if (verbose)
-        dump_rect("source rectangle:", &srcRect);
+        dumpRect("source rectangle:", srcRect);
 
     read_rect(&dstRect);
     if (verbose)
-        dump_rect("destination rectangle:", &dstRect);
+        dumpRect("destination rectangle:", dstRect);
 
     mode = read_word();
     if (verbose)
@@ -3117,10 +3265,10 @@ directBits(unsigned int const pictVersion,
 
     unpackbits(ifp, &p.Bounds, 0, p.pixelSize, &raster);
 
-    blit(&srcRect, &(p.Bounds), pixwidth, raster, p.pixelSize,
-         &dstRect, &picFrame, rowlen, NULL, mode);
+    blit(srcRect, p.Bounds, raster, p.pixelSize,
+         dstRect, picFrame, rowlen, NULL, mode);
 
-    free(raster);
+    freeRaster(raster);
 }
 
 
@@ -3148,33 +3296,34 @@ static void
 do_pixmap(int  const version, 
           word const rowBytes, 
           int  const is_region) {
+/*----------------------------------------------------------------------------
+   Do a paletted image.
+-----------------------------------------------------------------------------*/
     word mode;
     struct pixMap p;
-    word pixwidth;
-    byte* pm;
-    struct RGBColor* color_table;
+    struct raster raster;
+    struct RGBColor * color_table;
     struct Rect srcRect;
     struct Rect dstRect;
 
     read_pixmap(&p);
 
-    pixwidth = p.Bounds.right - p.Bounds.left;
-
     if (verbose)
-        pm_message("%d x %d rectangle", pixwidth,
-            p.Bounds.bottom - p.Bounds.top);
+        pm_message("%u x %u paletted image",
+                   p.Bounds.right - p.Bounds.left,
+                   p.Bounds.bottom - p.Bounds.top);
 
     color_table = read_color_table();
 
     read_rect(&srcRect);
 
     if (verbose)
-        dump_rect("source rectangle:", &srcRect);
+        dumpRect("source rectangle:", srcRect);
 
     read_rect(&dstRect);
 
     if (verbose)
-        dump_rect("destination rectangle:", &dstRect);
+        dumpRect("destination rectangle:", dstRect);
 
     mode = read_word();
 
@@ -3186,13 +3335,13 @@ do_pixmap(int  const version,
 
     stage = "unpacking rectangle";
 
-    unpackbits(ifp, &p.Bounds, rowBytes, p.pixelSize, &pm);
+    unpackbits(ifp, &p.Bounds, rowBytes, p.pixelSize, &raster);
 
-    blit(&srcRect, &p.Bounds, pixwidth, pm, 8,
-         &dstRect, &picFrame, rowlen, color_table, mode);
+    blit(srcRect, p.Bounds, raster, 8,
+         dstRect, picFrame, rowlen, color_table, mode);
 
     free(color_table);
-    free(pm);
+    freeRaster(raster);
 }
 
 
@@ -3201,12 +3350,14 @@ static void
 do_bitmap(int const version, 
           int const rowBytes, 
           int const is_region) {
-
+/*----------------------------------------------------------------------------
+   Do a bitmap.  That's one bit per pixel, 0 is white, 1 is black.
+-----------------------------------------------------------------------------*/
     struct Rect Bounds;
     struct Rect srcRect;
     struct Rect dstRect;
     word mode;
-    byte* pm;
+    struct raster raster;
     static struct RGBColor color_table[] = { 
         {65535L, 65535L, 65535L}, {0, 0, 0} };
 
@@ -3222,12 +3373,12 @@ do_bitmap(int const version,
 
     stage = "unpacking rectangle";
 
-    unpackbits(ifp, &Bounds, rowBytes, 1, &pm);
+    unpackbits(ifp, &Bounds, rowBytes, 1, &raster);
 
-    blit(&srcRect, &Bounds, Bounds.right - Bounds.left, pm, 8,
-         &dstRect, &picFrame, rowlen, color_table, mode);
+    blit(srcRect, Bounds, raster, 8,
+         dstRect, picFrame, rowlen, color_table, mode);
 
-    free(pm);
+    freeRaster(raster);
 }
 
 
@@ -3457,6 +3608,7 @@ interpret_pict(void) {
     word len;
     unsigned int version;
     int i;
+    struct rgbPlanes planes;
 
     for (i = 0; i < 64; i++)
         pen_pat.pix[i] = bkpat.pix[i] = fillpat.pix[i] = 1;
@@ -3476,14 +3628,14 @@ interpret_pict(void) {
     read_rect(&picFrame);
 
     if (verbose) {
-        dump_rect("Picture frame:", &picFrame);
+        dumpRect("Picture frame:", picFrame);
         pm_message("Picture size is %d x %d",
             picFrame.right - picFrame.left,
             picFrame.bottom - picFrame.top);
     }
 
     if (!fullres)
-        alloc_planes();
+        allocPlanes(&planes);
 
     while ((ch = read_byte()) == 0)
         ;
@@ -3567,7 +3719,13 @@ interpret_pict(void) {
         } else
             pm_error("This program does not understand opcode 0x%04x", opcode);
     }
-    output_ppm(red, green, blue);
+    
+    if (fullres)
+        do_blits(&planes);
+
+    outputPpm(planes);
+
+    freePlanes(planes);
 }
 
 

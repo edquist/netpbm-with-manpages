@@ -20,6 +20,14 @@ my $cpCommand;
 #
 #*****************************************************************************
 
+sub autoFlushStdout() {
+    my $oldFh = select(STDOUT); 
+    $OUTPUT_AUTOFLUSH = $TRUE;
+    select($oldFh);
+}
+
+
+
 sub prompt($$) {
 
     my ($prompt, $default) = @_;
@@ -869,7 +877,7 @@ installConfig($$$$$$$) {
 #
 #*****************************************************************************
 
-
+autoFlushStdout();
 
 print("Welcome to the Netpbm install dialogue.  We will now proceed \n");
 print("to interactively install Netpbm on this system.\n");

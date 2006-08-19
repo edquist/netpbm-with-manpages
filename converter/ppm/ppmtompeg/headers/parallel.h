@@ -63,7 +63,8 @@ IoServer(struct inputSource * const inputSourceP,
 void
 CombineServer(int          const numInputFiles, 
               const char * const masterHostName, 
-              int          const masterPortNum);
+              int          const masterPortNum,
+              const char*  const outputFileName);
 
 void
 DecodeServer(int          const numInputFiles, 

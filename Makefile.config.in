@@ -75,7 +75,8 @@ INTTYPES_H = <inttypes.h>
 # Linux libc5:
 #INTTYPES_H = <types.h>
 # Solaris:
-#INTTYPES_H = <sys/inttypes.h>
+# Solaris has <sys/inttypes.h>, but it doesn't define int_fast2_t, etc.
+#INTTYPES_H = "inttypes_netpbm.h"
 # Others:
 #INTTYPES_H = <sys/stdint.h>
 #INTTYPES_H = <sys/types.h>
@@ -131,11 +132,18 @@ AR = ar
 RANLIB = ranlib
 # IRIX, SCO don't have Ranlib:
 #RANLIB = true
+
+# LEX is the beginning of a shell command that runs a Lex-like
+# pattern matcher generator.  Null string means there isn't any such
+# command.  That means the build will skip parts that need one.
+
 LEX = flex
 # Solaris:
 # LEX = flex -e
-# Or just skip parts that need Lex:
+# Windows Mingw:
 # LEX =
+# 
+# LEX = lex
 
 # C compiler options 
 
@@ -316,7 +324,7 @@ RPATHOPTNAME = -rpath
 # The following variables tell where your various libraries on which
 # Netpbm depends live.  The LIBxxx variable is a full file
 # specification of the link library (not necessarily the library used
-# at run time).  e.g. "/usr/local/lib/graphics/libpng.so".  It usually
+# at run time).  e.g. "/usr/local/lib/graphics/libjpeg.so".  It usually
 # doesn't matter if the library prefix and suffix are right -- you can
 # use "lib" and ".so" or ".a" regardless of what your system actually
 # uses because these just turn into "-L" and "-l" linker options
@@ -324,7 +332,7 @@ RPATHOPTNAME = -rpath
 # If you don't have the library in question, use a value of NONE for
 # LIBxxx and the build will simply skip the programs that require that
 # library.  If the library is in your linker's (or the Netpbm build's)
-# default search path, leave off the directory part, e.g. "libpng.so".
+# default search path, leave off the directory part, e.g. "libjpeg.so".
 
 # The xxxHDR_DIR variable is the directory in which the interface
 # headers for the library live (e.g. /usr/include).  If they are in your
@@ -396,8 +404,15 @@ JPEGHDR_DIR =
 
 # The PNG library, by convention starting around April 2002, gets installed
 # with names that include a version number, such as libpng10.a and header
-# files in /usr/include/libpng10.
-# option.
+# files in /usr/include/libpng10.  But there is conventionally an unnumbered
+# alias (e.g. libpng.a, /usr/include/libpng) for the preferred version.
+#
+# Recent versions of the library (since some time in the 2002-2006 period)
+# have an associated 'libpng-config' that tells how to link it.  The make
+# files will use that program if it exists (must be in the PATH).  In that
+# case, PNGLIB and PNGHDR_DIR are irrelevant, but PNGVER is still meaningful,
+# because the make file runs 'libpng$(PNGVER)-config'.
+
 PNGLIB = NONE
 PNGHDR_DIR =
 PNGVER = 
@@ -414,6 +429,8 @@ PNGVER =
 # anything that needs the PNG library (see above).  If you selected
 # NONE for the PNG library, it doesn't matter what you specify here --
 # it won't get used.
+#
+# If you have 'libpng-config' (see above), these are irrelevant.
 
 ZLIB = NONE
 ZHDR_DIR = 

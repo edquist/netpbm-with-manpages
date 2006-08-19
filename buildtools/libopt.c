@@ -535,8 +535,6 @@ main(int argc, char **argv) {
         retval = 10;
     } else {
         fputs(outputLine, stdout);
-        if (!quiet)
-            fprintf(stderr, "libopt results: '%s'\n", outputLine);
         retval = 0;
     }
     return retval;

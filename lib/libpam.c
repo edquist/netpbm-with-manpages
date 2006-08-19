@@ -10,7 +10,8 @@
 */
 #define _FILE_OFFSET_BITS 64
 #define _LARGE_FILES  
-#define _XOPEN_SOURCE
+#define _BSD_SOURCE 1      /* Make sure strdup() is in string.h */
+#define _XOPEN_SOURCE 500  /* Make sure strdup() is in string.h */
 
 #include <string.h>
 #include <limits.h>
@@ -53,6 +54,20 @@ allocationDepth(const struct pam * const pamP) {
     return retval;
 }
 
+
+
+static const char **
+pamCommentP(const struct pam * const pamP) {
+
+    const char ** retval;
+
+    if (pamP->len >= PAM_STRUCT_SIZE(comment_p))
+        retval = pamP->comment_p;
+    else
+        retval = NULL;
+
+    return retval;
+}
 
 
 static void
@@ -545,14 +560,48 @@ process_header_line(char                const buffer[],
 
 
 static void
+appendComment(char **      const commentsP,
+              const char * const commentHeader) {
+
+    const char * const commentLine = &commentHeader[1];
+
+    size_t commentLen = strlen(*commentsP) + strlen(commentLine) + 1;
+
+    assert(commentHeader[0] == '#');
+
+    REALLOCARRAY(*commentsP, commentLen);
+
+    if (*commentsP == NULL)
+        pm_error("Couldn't get storage for %u characters of comments from "
+                 "the PAM header", commentLen);
+
+    strcat(*commentsP, commentLine);
+}
+
+
+
+static void
+disposeOfComments(const struct pam * const pamP,
+                  const char *       const comments) {
+
+    const char ** const retP = pamCommentP(pamP);
+
+    if (retP)
+        *retP = comments;
+    else
+        strfree(comments);
+}
+
+
+
+static void
 readpaminitrest(struct pam * const pamP) {
 /*----------------------------------------------------------------------------
    Read the rest of the PAM header (after the first line -- the magic
    number line).  Fill in all the information in *pamP.
 -----------------------------------------------------------------------------*/
-    char buffer[256];
-    char *rc;
     struct headerSeen headerSeen;
+    char * comments;
 
     headerSeen.width  = FALSE;
     headerSeen.height = FALSE;
@@ -561,6 +610,8 @@ readpaminitrest(struct pam * const pamP) {
     headerSeen.endhdr = FALSE;
 
     pamP->tuple_type[0] = '\0';
+
+    comments = strdup("");
 
     { 
         int c;
@@ -571,19 +622,25 @@ readpaminitrest(struct pam * const pamP) {
     }    
 
     while (!headerSeen.endhdr) {
+        char buffer[256];
+        char * rc;
         rc = fgets(buffer, sizeof(buffer), pamP->file);
         if (rc == NULL)
             pm_error("EOF or error reading file while trying to read the "
                      "PAM header");
         else {
-            if (buffer[0] == '#');
-                /* Ignore it; it's a comment */
+            buffer[256-1-1] = '\n';  /* In case fgets() truncated */
+            if (buffer[0] == '#')
+                appendComment(&comments, buffer);
             else if (stripeq(buffer, ""));
                 /* Ignore it; it's a blank line */
             else 
                 process_header_line(buffer, pamP, &headerSeen);
         }
     }
+
+    disposeOfComments(pamP, comments);
+
     if (!headerSeen.height)
         pm_error("No HEIGHT header line in PAM header");
     if (!headerSeen.width)
@@ -703,14 +760,18 @@ pnm_readpaminit(FILE *       const file,
         pamP->maxval = (sample) maxval;
         pamP->depth = 3;
         strcpy(pamP->tuple_type, PAM_PPM_TUPLETYPE);
+        if (pamCommentP(pamP))
+            *pamP->comment_p = strdup("");
     } break;
 
     case PGM_TYPE: {
         gray maxval;
-        pgm_readpgminitrest(pamP->file, &pamP->width, &pamP->height, &maxval );
+        pgm_readpgminitrest(pamP->file, &pamP->width, &pamP->height, &maxval);
         pamP->maxval = (sample) maxval;
         pamP->depth = 1;
         strcpy(pamP->tuple_type, PAM_PGM_TUPLETYPE);
+        if (pamCommentP(pamP))
+            *pamP->comment_p = strdup("");
     } break;
 
     case PBM_TYPE:
@@ -718,6 +779,8 @@ pnm_readpaminit(FILE *       const file,
         pamP->maxval = (sample) 1;
         pamP->depth = 1;
         strcpy(pamP->tuple_type, PAM_PBM_TUPLETYPE);
+        if (pamCommentP(pamP))
+            *pamP->comment_p = strdup("");
         break;
         
     default:
@@ -730,6 +793,38 @@ pnm_readpaminit(FILE *       const file,
 
     validateComputableSize(pamP);
 }
+
+
+
+static void
+writeComments(const struct pam * const pamP) {
+/*----------------------------------------------------------------------------
+   Write comments for a PAM header, insofar as *pamP specifies comments.
+-----------------------------------------------------------------------------*/
+    const char ** const commentP = pamCommentP(pamP);
+
+    if (commentP) {
+        const char * const comment = *commentP;
+
+        const char * p;
+        bool startOfLine;
+
+        for (p = &comment[0], startOfLine = TRUE; *p; ++p) {
+            if (startOfLine)
+                fputc('#', pamP->file);
+                
+            fputc(*p, pamP->file);
+
+            if (*p == '\n')
+                startOfLine = TRUE;
+            else
+                startOfLine = FALSE;
+        }
+        if (!startOfLine)
+            fputc('\n', pamP->file);
+    }
+}
+
 
 
 /* About the 'plainformat' member on image input operations:
@@ -792,6 +887,7 @@ pnm_writepaminit(struct pam * const pamP) {
             pm_error("There is no plain version of PAM.  -plain option "
                      "is not allowed");
         fprintf(pamP->file, "P7\n");
+        writeComments(pamP);
         fprintf(pamP->file, "WIDTH %u\n",   (unsigned)pamP->width);
         fprintf(pamP->file, "HEIGHT %u\n",  (unsigned)pamP->height);
         fprintf(pamP->file, "DEPTH %u\n",   pamP->depth);

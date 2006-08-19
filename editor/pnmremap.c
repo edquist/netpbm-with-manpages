@@ -25,9 +25,10 @@
 #include <math.h>
 #include <assert.h>
 
-#include "shhopt.h"
+#include "pm_c_util.h"
 #include "mallocvar.h"
 #include "nstring.h"
+#include "shhopt.h"
 #include "pam.h"
 #include "pammap.h"
 
@@ -52,20 +53,14 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
        in a form easy for the program to use.
     */
-    const char *inputFilespec;  /* Filespec of input file */
-    char *mapFilespec;    /* Filespec of colormap file; NULL if none */
+    const char * inputFilespec;  /* Filespec of input file */
+    const char * mapFilespec;    /* Filespec of colormap file */
     unsigned int floyd;   /* Boolean: -floyd/-fs option */
     enum missingMethod missingMethod;
     char * missingcolor;      
         /* -missingcolor value.  Null if not specified */
     unsigned int verbose;
 };
-
-
-
-static int __inline__ sqr(const int x) {
-    return x*x;
-}
 
 
 
@@ -448,9 +443,9 @@ createColormapFinder(struct pam *             const pamP,
         unsigned int const maxHandleableSqrDiff = 
             (unsigned int)UINT_MAX / pamP->depth;
         
-        if (sqr(pamP->maxval) > maxHandleableSqrDiff)
+        if (SQR(pamP->maxval) > maxHandleableSqrDiff)
             colormapFinderP->distanceDivider = (unsigned int)
-                (sqr(pamP->maxval) / maxHandleableSqrDiff + 0.1 + 1.0);
+                (SQR(pamP->maxval) / maxHandleableSqrDiff + 0.1 + 1.0);
                 /* The 0.1 is a fudge factor to keep us out of rounding 
                    trouble.  The 1.0 effects a round-up.
                 */
@@ -520,7 +515,7 @@ searchColormapClose(struct pam *            const pamP,
 
         for (plane=0; plane < pamP->depth; ++plane) {
             newdist += 
-                sqr(tuple[plane] - colorFinderP->colormap[i]->tuple[plane]) 
+                SQR(tuple[plane] - colorFinderP->colormap[i]->tuple[plane]) 
                 / colorFinderP->distanceDivider;
         }
         if (newdist < dist) {

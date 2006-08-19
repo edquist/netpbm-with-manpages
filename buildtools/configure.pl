@@ -48,6 +48,14 @@ my $testCc;
 #
 #*****************************************************************************
 
+sub autoFlushStdout() {
+    my $oldFh = select(STDOUT);
+    $OUTPUT_AUTOFLUSH = $TRUE;
+    select($oldFh);
+}
+
+
+
 sub prompt($$) {
 
     my ($prompt, $default) = @_;
@@ -138,19 +146,19 @@ sub chooseTestCompiler($$) {
     my $cc;
 
     if (!defined($compiler)) {
-        if ($ENV{"CC"}) {
-            $cc = $ENV{"CC"};
+        if ($ENV{'CC'}) {
+            $cc = $ENV{'CC'};
         } else {
-            if (commandExists("cc")) {
-                $cc = "cc";
+            if (commandExists('cc')) {
+                $cc = 'cc';
             } elsif (commandExists("gcc")) {
-                $cc = "gcc";
+                $cc = 'gcc';
             }
         }
-    } elsif ($compiler eq "cc") {
+    } elsif ($compiler eq 'cc') {
         $cc = "cc";
-    } elsif ($compiler eq "gcc") {
-        $cc = "gcc";
+    } elsif ($compiler eq 'gcc') {
+        $cc = 'gcc';
     } else {
         die("Internal error: invalid value \"$compiler\" for \$compiler");
     }
@@ -474,7 +482,7 @@ sub getCompiler($$) {
             exit 12;
         }
 
-        if ($$compilerR eq "gcc" && !commandExists("gcc")) {
+        if ($$compilerR eq 'gcc' && !commandExists('gcc')) {
             print("WARNING: You selected the GNU compiler, " .
                   "but do not appear to have a program " .
                   "named 'gcc' in your PATH.  This may " .
@@ -695,6 +703,12 @@ sub inttypesDefault() {
         # sys/types sometimes defines uint32_t, but sometimes doesn't.
         # So we make those last resorts.
 
+        # int_fastXXX_t are the least likely of all the types to be
+        # defined, so we look for that.
+
+        # Solaris 8, for example, has a <sys/inttypes.h> that defines
+        # int32_t and uint32_t, but nothing the defines int_fast32_t.
+
         my @candidateList = ("<inttypes.h>", "<sys/inttypes.h>",
                              "<types.h>", "<sys/types.h>");
         
@@ -702,7 +716,7 @@ sub inttypesDefault() {
             my $candidate = $candidateList[$i];
             my @cSourceCode = (
                                "#include $candidate\n",
-                               "uint32_t testvar;\n"
+                               "int_fast32_t testvar;\n"
                                );
             
             testCompile($cflags, \@cSourceCode, \my $success);
@@ -714,7 +728,7 @@ sub inttypesDefault() {
         if ($works) {
             $retval = $works;
         } else {
-            testCompile($cflags, ["uint32_t testvar;"], \my $success);
+            testCompile($cflags, ["int_fast32_t testvar;"], \my $success);
             if ($success) {
                 $retval = "NONE";
             } else {
@@ -895,34 +909,40 @@ sub getPngLibrary($@) {
 
     my ($platform, @suggestedHdrDir) = @_;
 
-    my $pnglib;
-    {
-        my $default = "libpng" . libSuffix($platform);
+    my ($pnglib, $pnghdr_dir);
 
-        print("What is your PNG (graphics format) library?\n");
-        
-        my $response = prompt("library filename or 'none'", $default);
-        
-        if ($response ne "none") {
-            $pnglib = $response;
+    if (commandExists('libpng-config')) {
+        # We don't need to ask where Libpng is; there's a 'libpng-config'
+        # That tells exactly how to access it, and the make files will use
+        # that.
+    } else {
+        {
+            my $default = "libpng" . libSuffix($platform);
+
+            print("What is your PNG (graphics format) library?\n");
+            
+            my $response = prompt("library filename or 'none'", $default);
+            
+            if ($response ne "none") {
+                $pnglib = $response;
+            }
         }
-    }
-    my $pnghdr_dir;
-    if (defined($pnglib)) {
-        my $default;
+        if (defined($pnglib)) {
+            my $default;
 
-        if (-d("/usr/include/png")) {
-            $default = "/usr/include/libpng";
-        } else {
-            $default = "default";
-        }
-        
-        print("Where are the interface headers for it?\n");
-        
-        my $response = prompt("PNG header directory", $default);
+            if (-d("/usr/include/png")) {
+                $default = "/usr/include/libpng";
+            } else {
+                $default = "default";
+            }
+            
+            print("Where are the interface headers for it?\n");
+            
+            my $response = prompt("PNG header directory", $default);
 
-        if ($response ne "default") {
-            $pnghdr_dir = $response;
+            if ($response ne "default") {
+                $pnghdr_dir = $response;
+            }
         }
     }
     return($pnglib, $pnghdr_dir);
@@ -934,7 +954,8 @@ sub getZLibrary($@) {
 
     my ($platform, @suggestedHdrDir) = @_;
 
-    my $zlib;
+    my ($zlib, $zhdr_dir);
+
     {
         my $default = "libz" . libSuffix($platform);
 
@@ -946,7 +967,6 @@ sub getZLibrary($@) {
             $zlib = $response;
         }
     }
-    my $zhdr_dir;
     if (defined($zlib)) {
         my $default;
 
@@ -1401,7 +1421,7 @@ sub testCompilePngH($$) {
     my ($cflags, $successR) = @_;
 #-----------------------------------------------------------------------------
 #  Do a test compile to see if we can see png.h, assuming we can see
-#  png.h, which png.h #includes.
+#  zlib.h, which png.h #includes.
 #-----------------------------------------------------------------------------
     my @cSourceCode = (
                        "#include <png.h>\n",
@@ -1444,6 +1464,34 @@ sub testPngHdr($$$) {
 
 
 
+sub testLibpngConfig($) {
+    my ($needLocal) = @_;
+#-----------------------------------------------------------------------------
+#  Issue a warning if the instructions 'libpng-config' give for compiling
+#  with Libpng don't work.
+#-----------------------------------------------------------------------------
+    my $generalCflags = testCflags($needLocal);
+
+    my $pngCflags = qx{libpng-config --cflags};
+    chomp($pngCflags);
+
+    testCompilePngH("$generalCflags $pngCflags", \my $success);
+
+    if (!$success) {
+        print("\n");
+        print("Unable to compile a test PNG program using the compiler " .
+              "flags that libpng-config says to use: '$pngCflags'.\n");
+        print("This indicates that you have Libpng installed incorrectly.\n");
+        print("libpng-config gets installed as part of the Libpng package.\n");
+    } else {
+        
+
+
+    }
+}
+
+
+
 sub testConfiguration($$$$$$$) {
 
     my ($needLocal, $jpeglib, $jpeghdr_dir,
@@ -1454,6 +1502,8 @@ sub testConfiguration($$$$$$$) {
     }
     if (defined($pnglib) && defined($zlib)) {
         testPngHdr($needLocal, $pnghdr_dir, $zhdr_dir);
+    } elsif (commandExists('libpng-config')) {
+        testLibpngConfig($needLocal);
     }
 
     # TODO: We ought to validate other libraries too.  But it's not
@@ -1471,7 +1521,7 @@ sub testConfiguration($$$$$$$) {
 #
 #*****************************************************************************
 
-
+autoFlushStdout();
 
 my $configInPathArg;
 if (@ARGV > 0) {
@@ -1948,22 +1998,29 @@ if (!$flex_result) {
     # make rules for Thinkjettopbm for information on our experiences
     # with Lexes besides Flex.
 
-    print("\n");
-    print("Using 'lex' as the pattern matcher generator, since we cannot\n");
-    print("find 'flex' on your system.\n");
-    print("\n");
-    push(@Makefile_config, "LEX = lex\n"); 
+    my $systemRc = system('lex </dev/null &>/dev/null');
 
-    # We could also set LEX to null, and then the one part that requires
-    # it -- thinkjettopbm -- would simply not get built.
+    if ($systemRc >> 8 == 127) {
+        print("\n");
+        print("You do not appear to have the 'flex' or 'lex' pattern \n");
+        print("matcher generator on your system, so we will not build \n");
+        print("programs that need it (Thinkjettopbm)\n");
+        
+        print("\n");
+        print("Press ENTER to continue.\n");
+        my $key = <STDIN>;
+        print("\n");
 
-#    print("\n");
-#    print("There is no 'flex' command in your environment, so we will not\n");
-#    print("Build the part that requires it: thinkjettopbm.\n");
+        push(@Makefile_config, "LEX=\n");
+    } else {
+        print("\n");
+        print("Using 'lex' as the pattern matcher generator, " .
+              "since we cannot\n");
+        print("find 'flex' on your system.\n");
+        print("\n");
 
-#    print("\n");
-#    print("Press ENTER to continue.\n");
-#    my $key = <STDIN>;
+        push(@Makefile_config, "LEX = lex\n"); 
+    }
 }
 
 if (defined($tiffhdr_dir)) {

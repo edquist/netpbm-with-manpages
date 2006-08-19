@@ -68,10 +68,10 @@ int Fsize_y = 0;
  *
  *===========================================================================*/
 void
-Fsize_Reset()
-{
+Fsize_Reset(void) {
     Fsize_x = Fsize_y = 0;
 }
+
 
 
 /*===========================================================================*
@@ -86,12 +86,11 @@ Fsize_Reset()
  *
  *===========================================================================*/
 void
-Fsize_Validate(x, y)
-    int *x;
-    int *y;
-{
-    *x &= ~(DCTSIZE * 2 - 1);
-    *y &= ~(DCTSIZE * 2 - 1);
+Fsize_Validate(int * const xP,
+               int * const yP) {
+
+    *xP &= ~(DCTSIZE * 2 - 1);  /* Zero the low-order bits */
+    *yP &= ~(DCTSIZE * 2 - 1);  /* Zero the low-order bits */
 }
 
 
@@ -107,18 +106,18 @@ Fsize_Validate(x, y)
  *
  *===========================================================================*/
 void
-Fsize_Note(id, width, height)
-    int id;
-    int width;
-    int height;
-{
+Fsize_Note(int          const id,
+           unsigned int const width,
+           unsigned int const height) {
+
     Fsize_x = width;
     Fsize_y = height;
     Fsize_Validate(&Fsize_x, &Fsize_y);
 
-    if ((Fsize_x==0) || (Fsize_y==0)) {
-      fprintf(stderr,"Frame %d:  size is zero!\n",id);
-/*      exit(1); */
+    if ((Fsize_x == 0) || (Fsize_y == 0)) {
+        fprintf(stderr,"Frame %d:  size is less than the minimum: %d x %d!\n",
+                id, DCTSIZE*2, DCTSIZE*2);
+        exit(1);
     }
 
 #ifdef BLEAH

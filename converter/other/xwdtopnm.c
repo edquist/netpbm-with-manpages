@@ -938,6 +938,7 @@ getpix(pixelReader * const rdrP) {
                 /* E.g. if nbitsToTake is 4, this is 0x0000000F */
 
             unsigned long bitsToTake;
+                /* The actual bits we take, in the 'nBitsToTake' low bits */
 
             assert(nBitsToTake <= 32);
             

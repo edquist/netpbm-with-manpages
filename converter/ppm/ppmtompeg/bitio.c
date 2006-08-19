@@ -44,6 +44,7 @@
 #include <errno.h>
 
 #include "pm.h"
+#include "intcode.h"
 
 #include "all.h"
 #include "byteorder.h"
@@ -87,7 +88,6 @@ extern time_t IOtime;
 static void
 Dump(BitBucket * const bbPtr) {
     struct bitBucket *ptr, *tempPtr;
-    uint32 buffer[WORDS_PER_BUCKET];
     int i, nitems;
     int     bitsWritten = 0;
     time_t  tempTimeStart, tempTimeEnd;
@@ -96,22 +96,23 @@ Dump(BitBucket * const bbPtr) {
 
     for (ptr = bbPtr->firstPtr; ptr && (bitsWritten < MAX_BITS);
          ptr = ptr->nextPtr) {
+
+        bigend32 buffer[WORDS_PER_BUCKET];
+
         if (ptr->bitsleftcur == 32 && ptr->currword == 0) {
             continue;       /* empty */
         }
 
-        for (i = 0; i <= ptr->currword; i++) {
-            buffer[i] = htonl(ptr->bits[i]);
-        }
+        for (i = 0; i <= ptr->currword; ++i)
+            buffer[i] = pm_bigendFromUint32(ptr->bits[i]);
 
-        nitems = fwrite((uint8 *)buffer, sizeof(uint32), (ptr->currword + 1), 
+        nitems = fwrite(buffer, sizeof(buffer[0]), ptr->currword + 1, 
                         bbPtr->filePtr);
-        if (nitems != (ptr->currword+1)) {
+        if (nitems != ptr->currword+1) {
             fprintf(stderr, 
-                    "Whoa!  Trouble writing %d words (wrote %d words)!  "
+                    "Whoa!  Trouble writing %u words (wrote %u words)!  "
                     "Game over, dude!\n",
-                    (int)((ptr->currword+1)), nitems);
-            assert(0);
+                    ptr->currword+1, nitems);
             exit(1);
         }
 
@@ -335,7 +336,6 @@ void
 Bitio_Flush(BitBucket * const bbPtr) {
 
     struct bitBucket *ptr, *tempPtr;
-    uint32 buffer[WORDS_PER_BUCKET];
     uint32  lastWord;
     int i, nitems;
     int     bitsWritten = 0;
@@ -355,16 +355,19 @@ Bitio_Flush(BitBucket * const bbPtr) {
         }
 
         if ( bitsLeft >= 32 ) {
+            bigend32 buffer[WORDS_PER_BUCKET];
+
             if ( ((ptr->currword + 1) * 32) > bitsLeft ) {
                 numWords = ptr->currword;
                 flushHere = TRUE;
             } else
                 numWords = ptr->currword+1;
 
-            for (i = 0; i < numWords; i++)
-                buffer[i] = htonl(ptr->bits[i]);
+            for (i = 0; i < numWords; ++i)
+                buffer[i] = pm_bigendFromUint32(ptr->bits[i]);
 
-            nitems = fwrite(buffer, sizeof(uint32), numWords, bbPtr->filePtr);
+            nitems = fwrite(buffer, sizeof(buffer[0]), numWords,
+                            bbPtr->filePtr);
             if (nitems != numWords) {
                 if (ferror(bbPtr->filePtr))
                     pm_error("Error writing %u words to flush a bit bucket.  "
@@ -440,7 +443,6 @@ Bitio_WriteToSocket(BitBucket * const bbPtr,
                     int         const socket) {
 
     struct bitBucket *ptr, *tempPtr;
-    uint32 buffer[WORDS_PER_BUCKET];
     uint32  lastWord;
     int i, nitems;
     int     bitsWritten = 0;
@@ -457,6 +459,8 @@ Bitio_WriteToSocket(BitBucket * const bbPtr,
         }
 
         if ( bitsLeft >= 32 ) {
+            bigend32 buffer[WORDS_PER_BUCKET];
+
             if ( ((ptr->currword + 1) * 32) > bitsLeft ) {
                 numWords = ptr->currword;
                 flushHere = TRUE;
@@ -464,15 +468,15 @@ Bitio_WriteToSocket(BitBucket * const bbPtr,
                 numWords = ptr->currword+1;
             }
 
-            for (i = 0; i < numWords; i++) {
-                buffer[i] = htonl(ptr->bits[i]);
-            }
+            for (i = 0; i < numWords; ++i)
+                buffer[i] = pm_bigendFromUint32(ptr->bits[i]);
 
-            nitems = write(socket, buffer, numWords * sizeof(uint32));
+            nitems = write(socket, buffer, numWords * sizeof(buffer[0]));
             if (nitems != numWords*sizeof(uint32)) {
-                fprintf(stderr, "Whoa!  Trouble writing %d bytes (wrote %d bytes)!  "
+                fprintf(stderr, "Whoa!  Trouble writing %u bytes "
+                        "(wrote %u bytes)!  "
                         "Game over, dude!\n",
-                        (int)(numWords*sizeof(uint32)), nitems);
+                        (unsigned)(numWords*sizeof(buffer[0])), nitems);
                 exit(1);
             }
 

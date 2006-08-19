@@ -1,5 +1,5 @@
-/* In the original Jasper library, this contains definitions of the int_fast
-   and uint_fast types and bool.
+/* In the original Jasper library, this contains definitions of the int_fast32,
+   etc. types and bool.
 
    In Netpbm, we do that with pm_config.h, and the original Jasper
    method doesn't work.

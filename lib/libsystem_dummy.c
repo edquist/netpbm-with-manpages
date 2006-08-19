@@ -9,6 +9,8 @@
   the facility is not available.
 =============================================================================*/
 
+#include <assert.h>
+
 #include "pm.h"
 #include "pm_system.h"
 

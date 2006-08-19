@@ -215,21 +215,49 @@ static void
 parseModtimeOpt(const char * const modtimeOpt,
                 time_t *     const modtimeP) {
 
-    /* It would be nice to validate this better, e.g. don't accept
-       month 42 or hour -4.
-    */
-
     struct tm brokenTime;
     int year;
     int month;
+    int count;
 
-    sscanf(modtimeOpt, "%d-%d-%d %d:%d:%d",
-           &year,
-           &month,
-           &brokenTime.tm_mday,
-           &brokenTime.tm_hour,
-           &brokenTime.tm_min,
-           &brokenTime.tm_sec);
+    count = sscanf(modtimeOpt, "%d-%d-%d %d:%d:%d",
+                   &year,
+                   &month,
+                   &brokenTime.tm_mday,
+                   &brokenTime.tm_hour,
+                   &brokenTime.tm_min,
+                   &brokenTime.tm_sec);
+
+    if (count != 6)
+        pm_error("Invalid value for -modtime '%s'.   It should have "
+                 "the form [yy]yy-mm-dd hh:mm:ss.", modtimeOpt);
+    
+    if (year < 0)
+        pm_error("Year is negative in -modtime value '%s'", modtimeOpt);
+    if (year > 9999)
+        pm_error("Year is more than 4 digits in -modtime value '%s'",
+                 modtimeOpt);
+    if (month < 0)
+        pm_error("Month is negative in -modtime value '%s'", modtimeOpt);
+    if (month > 12)
+        pm_error("Month is >12 in -modtime value '%s'", modtimeOpt);
+    if (brokenTime.tm_mday < 0)
+        pm_error("Day of month is negative in -modtime value '%s'",
+                 modtimeOpt);
+    if (brokenTime.tm_mday > 31)
+        pm_error("Day of month is >31 in -modtime value '%s'", modtimeOpt);
+    if (brokenTime.tm_hour < 0)
+        pm_error("Hour is negative in -modtime value '%s'", modtimeOpt);
+    if (brokenTime.tm_hour > 23)
+        pm_error("Hour is >23 in -modtime value '%s'", modtimeOpt);
+    if (brokenTime.tm_min < 0)
+        pm_error("Minute is negative in -modtime value '%s'", modtimeOpt);
+    if (brokenTime.tm_min > 59)
+        pm_error("Minute is >59 in -modtime value '%s'", modtimeOpt);
+    if (brokenTime.tm_sec < 0)
+        pm_error("Second is negative in -modtime value '%s'", modtimeOpt);
+    if (brokenTime.tm_sec > 59)
+        pm_error("Second is >59 in -modtime value '%s'", modtimeOpt);
 
     brokenTime.tm_mon = month - 1;
     if (year >= 1900)
@@ -635,7 +663,7 @@ static colorhist_vector getChv_chv;
 
 static void
 getChv(FILE *             const ifP, 
-       pm_filepos         const imagepos,
+       pm_filepos         const rasterPos,
        int                const cols, 
        int                const rows, 
        xelval             const maxval,
@@ -644,9 +672,9 @@ getChv(FILE *             const ifP,
        colorhist_vector * const chvP,
        unsigned int *     const colorsP) {
 /*----------------------------------------------------------------------------
-   Return a list of all the colors in a libpnm image and the number of
+   Return a list of all the colors in a libnetpbm image and the number of
    times they occur.  The image is in the seekable file 'ifP', whose
-   raster starts at position 'imagepos' of the file.  The image's properties
+   raster starts at position 'rasterPos' of the file.  The image's properties
    are 'cols', 'rows', 'maxval', and 'format'.
 
    Return the number of colors as *colorsP.  Return the details of the 
@@ -667,7 +695,7 @@ getChv(FILE *             const ifP,
         if (verbose) 
             pm_message ("Finding colors in input image...");
 
-        pm_seek2(ifP, &imagepos, sizeof(imagepos));
+        pm_seek2(ifP, &rasterPos, sizeof(rasterPos));
         getChv_chv = ppm_computecolorhist2(ifP, cols, rows, maxval, format, 
                                            maxColors, &colorCount);
         
@@ -701,7 +729,7 @@ static void freeChv(void) {
 static bool
 pgmBitsAreRepeated(unsigned int const repeatedSize,
                    FILE *       const ifP,
-                   pm_filepos   const imagepos, 
+                   pm_filepos   const rasterPos, 
                    int          const cols,
                    int          const rows,
                    xelval       const maxval,
@@ -713,7 +741,7 @@ pgmBitsAreRepeated(unsigned int const repeatedSize,
    'repeatedSize' bits.
 
    The file has arbitrary position, but the raster is at file position
-   'imagepos'.
+   'rasterPos'.
 
    E.g. for repeatedSize = 2, a sample value of 0xaa would qualify.
    So would 0x0a.
@@ -729,7 +757,7 @@ pgmBitsAreRepeated(unsigned int const repeatedSize,
 
     xelrow = pnm_allocrow(cols);
     
-    pm_seek2(ifP, &imagepos, sizeof(imagepos));
+    pm_seek2(ifP, &rasterPos, sizeof(rasterPos));
 
     mayscale = TRUE;  /* initial assumption */
 
@@ -754,14 +782,14 @@ pgmBitsAreRepeated(unsigned int const repeatedSize,
 
 static void
 meaningful_bits_pgm(FILE *         const ifP, 
-                    pm_filepos     const imagepos, 
+                    pm_filepos     const rasterPos, 
                     int            const cols,
                     int            const rows,
                     xelval         const maxval,
                     int            const format,
                     unsigned int * const retvalP) {
 /*----------------------------------------------------------------------------
-   In the PGM raster with maxval 'maxval' at file offset 'imagepos'
+   In the PGM raster with maxval 'maxval' at file offset 'rasterPos'
    in file 'ifp', the samples may be composed of groups of 1, 2, 4, or 8
    bits repeated.  This would be the case if the image were converted
    at some point from a 2 bits-per-pixel image to an 8-bits-per-pixel
@@ -780,22 +808,22 @@ meaningful_bits_pgm(FILE *         const ifP,
     if (maxval == 0xffff || maxval == 0xff || maxval == 0xf || maxval == 0x3) {
         if (maxMeaningfulBits == 16) {
             if (pgmBitsAreRepeated(8,
-                                   ifP, imagepos, cols, rows, maxval, format))
+                                   ifP, rasterPos, cols, rows, maxval, format))
                 maxMeaningfulBits = 8;
         }
         if (maxMeaningfulBits == 8) {
             if (pgmBitsAreRepeated(4,
-                                   ifP, imagepos, cols, rows, maxval, format))
+                                   ifP, rasterPos, cols, rows, maxval, format))
                 maxMeaningfulBits = 4;
         }
         if (maxMeaningfulBits == 4) {
             if (pgmBitsAreRepeated(2,
-                                   ifP, imagepos, cols, rows, maxval, format))
+                                   ifP, rasterPos, cols, rows, maxval, format))
                 maxMeaningfulBits = 2;
         }
         if (maxMeaningfulBits == 2) {
             if (pgmBitsAreRepeated(1,
-                                   ifP, imagepos, cols, rows, maxval, format))
+                                   ifP, rasterPos, cols, rows, maxval, format))
                 maxMeaningfulBits = 1;
         }
     }
@@ -806,14 +834,14 @@ meaningful_bits_pgm(FILE *         const ifP,
 
 static void
 meaningful_bits_ppm(FILE *         const ifp, 
-                    pm_filepos     const imagepos, 
+                    pm_filepos     const rasterPos, 
                     int            const cols,
                     int            const rows,
                     xelval         const maxval,
                     int            const format,
                     unsigned int * const retvalP) {
 /*----------------------------------------------------------------------------
-   In the PPM raster with maxval 'maxval' at file offset 'imagepos'
+   In the PPM raster with maxval 'maxval' at file offset 'rasterPos'
    in file 'ifp', the samples may be composed of groups of 8
    bits repeated twice.  This would be the case if the image were converted
    at some point from a 8 bits-per-pixel image to an 16-bits-per-pixel
@@ -836,7 +864,7 @@ meaningful_bits_ppm(FILE *         const ifp,
 
     if (maxval == 65535) {
         mayscale = TRUE;   /* initial assumption */
-        pm_seek2(ifp, &imagepos, sizeof(imagepos));
+        pm_seek2(ifp, &rasterPos, sizeof(rasterPos));
         for (row = 0; row < rows && mayscale; ++row) {
             unsigned int col;
             pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
@@ -860,7 +888,7 @@ meaningful_bits_ppm(FILE *         const ifp,
 
 static void
 tryTransparentColor(FILE *     const ifp, 
-                    pm_filepos const imagepos, 
+                    pm_filepos const rasterPos, 
                     int        const cols, 
                     int        const rows, 
                     xelval     const maxval,
@@ -879,7 +907,7 @@ tryTransparentColor(FILE *     const ifp,
 
     xelrow = pnm_allocrow(cols);
 
-    pm_seek2(ifp, &imagepos, sizeof(imagepos));
+    pm_seek2(ifp, &rasterPos, sizeof(rasterPos));
 
     singleColorIsTrans = TRUE;  /* initial assumption */
         
@@ -925,7 +953,7 @@ tryTransparentColor(FILE *     const ifp,
 
 static void
 analyzeAlpha(FILE *     const ifp, 
-             pm_filepos const imagepos, 
+             pm_filepos const rasterPos, 
              int        const cols, 
              int        const rows, 
              xelval     const maxval,
@@ -964,7 +992,7 @@ analyzeAlpha(FILE *     const ifp,
            image that the alpha mask says should be transparent.
         */
         foundTransparentPixel = FALSE;  /* initial assumption */
-        pm_seek2(ifp, &imagepos, sizeof(imagepos));
+        pm_seek2(ifp, &rasterPos, sizeof(rasterPos));
         for (row = 0 ; row < rows && !foundTransparentPixel ; ++row) {
             int col;
             pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
@@ -981,7 +1009,7 @@ analyzeAlpha(FILE *     const ifp,
 
     if (foundTransparentPixel) {
         *allOpaqueP = FALSE;
-        tryTransparentColor(ifp, imagepos, cols, rows, maxval, format,
+        tryTransparentColor(ifp, rasterPos, cols, rows, maxval, format,
                             alphaMask, alphaMaxval, transcolor,
                             singleColorIsTransP);
         *alphaTranscolorP = transcolor;
@@ -995,7 +1023,7 @@ analyzeAlpha(FILE *     const ifp,
 
 static void
 findRedundantBits(FILE *         const ifp, 
-                  int            const imagepos, 
+                  int            const rasterPos, 
                   int            const cols,
                   int            const rows,
                   xelval         const maxval,
@@ -1013,10 +1041,10 @@ findRedundantBits(FILE *         const ifp,
    original information.
 -----------------------------------------------------------------------------*/
   if (!alpha && PNM_FORMAT_TYPE(format) == PGM_TYPE && !force) 
-      meaningful_bits_pgm(ifp, imagepos, cols, rows, maxval, format,
+      meaningful_bits_pgm(ifp, rasterPos, cols, rows, maxval, format,
                           meaningfulBitsP);
   else if (PNM_FORMAT_TYPE(format) == PPM_TYPE && !force)
-      meaningful_bits_ppm(ifp, imagepos, cols, rows, maxval, format,
+      meaningful_bits_ppm(ifp, rasterPos, cols, rows, maxval, format,
                           meaningfulBitsP);
   else 
       *meaningfulBitsP = pm_maxvaltobits(maxval);
@@ -1140,7 +1168,7 @@ computeUnsortedAlphaPalette(FILE *           const ifP,
                             int              const rows,
                             xelval           const maxval,
                             int              const format,
-                            pm_filepos       const imagepos,
+                            pm_filepos       const rasterPos,
                             gray **          const alpha_mask,
                             unsigned int     const maxPaletteEntries,
                             colorhist_vector const chv,
@@ -1149,7 +1177,7 @@ computeUnsortedAlphaPalette(FILE *           const ifP,
                             unsigned int           alphas_first_index[],
                             unsigned int           alphas_of_color_cnt[]) {
 /*----------------------------------------------------------------------------
-   Read the image at position 'imagepos' in file *ifP, which is a PNM
+   Read the image at position 'rasterPos' in file *ifP, which is a PNM
    described by 'cols', 'rows', 'maxval', and 'format'.
 
    Using the alpha mask 'alpha_mask' and color map 'chv' (of size 'colors')
@@ -1187,7 +1215,7 @@ computeUnsortedAlphaPalette(FILE *           const ifP,
         alphas_of_color_cnt[color_index] = 0;
     }
  
-    pm_seek2(ifP, &imagepos, sizeof(imagepos));
+    pm_seek2(ifP, &rasterPos, sizeof(rasterPos));
 
     xelrow = pnm_allocrow(cols);
 
@@ -1281,7 +1309,7 @@ compute_alpha_palette(FILE *         const ifP,
                       int            const rows,
                       xelval         const maxval,
                       int            const format,
-                      pm_filepos     const imagepos,
+                      pm_filepos     const rasterPos,
                       gray **        const alpha_mask,
                       pixel                palette_pnm[],
                       gray                 trans_pnm[],
@@ -1290,7 +1318,7 @@ compute_alpha_palette(FILE *         const ifP,
                       bool *         const tooBigP) {
 /*----------------------------------------------------------------------------
    Return the palette of color/alpha pairs for the image indicated by
-   'ifP', 'cols', 'rows', 'maxval', 'format', and 'imagepos'.
+   'ifP', 'cols', 'rows', 'maxval', 'format', and 'rasterPos'.
    alpha_mask[] is the Netpbm-style alpha mask for the image.
 
    Return the palette as the arrays palette_pnm[] and trans_pnm[].
@@ -1316,10 +1344,10 @@ compute_alpha_palette(FILE *         const ifP,
     unsigned int alphas_first_index[MAXPALETTEENTRIES];
     unsigned int alphas_of_color_cnt[MAXPALETTEENTRIES];
  
-    getChv(ifP, imagepos, cols, rows, maxval, format, MAXCOLORS, 
+    getChv(ifP, rasterPos, cols, rows, maxval, format, MAXCOLORS, 
            &chv, &colors);
 
-    computeUnsortedAlphaPalette(ifP, cols, rows, maxval, format, imagepos,
+    computeUnsortedAlphaPalette(ifP, cols, rows, maxval, format, rasterPos,
                                 alpha_mask, MAXPALETTEENTRIES, chv, colors,
                                 alphas_of_color,
                                 alphas_first_index,
@@ -1561,7 +1589,7 @@ tryAlphaPalette(FILE *         const ifP,
                 int            const rows,
                 xelval         const maxval,
                 int            const format,
-                pm_filepos     const imagepos,
+                pm_filepos     const rasterPos,
                 gray **        const alpha_mask,
                 FILE *         const pfP,
                 pixel *        const palette_pnm,
@@ -1583,7 +1611,7 @@ tryAlphaPalette(FILE *         const ifP,
                  "the palette with -palette.");
 
     compute_alpha_palette(ifP, cols, rows, maxval, format, 
-                          imagepos,  alpha_mask, palette_pnm, trans_pnm, 
+                          rasterPos,  alpha_mask, palette_pnm, trans_pnm, 
                           paletteSizeP, transSizeP, &tooBig);
     if (tooBig) {
         asprintfN(impossibleReasonP,
@@ -1678,7 +1706,7 @@ paletteIndexBits(unsigned int const nColors) {
 
 static void
 computeColorMap(FILE *         const ifP,
-                pm_filepos     const imagepos,
+                pm_filepos     const rasterPos,
                 int            const cols,
                 int            const rows,
                 xelval         const maxval,
@@ -1745,7 +1773,7 @@ computeColorMap(FILE *         const ifP,
             colorhist_vector chv;
             unsigned int colors;
             
-            getChv(ifP, imagepos, cols, rows, maxval, format, MAXCOLORS, 
+            getChv(ifP, rasterPos, cols, rows, maxval, format, MAXCOLORS, 
                    &chv, &colors);
 
             if (chv == NULL) {
@@ -1764,7 +1792,7 @@ computeColorMap(FILE *         const ifP,
                     unsigned int transSize;
                     if (alpha)
                         tryAlphaPalette(ifP, cols, rows, maxval, format,
-                                        imagepos, alpha_mask, pfP,
+                                        rasterPos, alpha_mask, pfP,
                                         palette_pnm, &paletteSize, 
                                         trans_pnm, &transSize,
                                         noColormapReasonP);
@@ -2015,7 +2043,7 @@ static void
 writeRaster(png_struct *         const png_ptr,
             png_info *           const info_ptr,
             FILE *               const ifP,
-            pm_filepos           const imagepos,
+            pm_filepos           const rasterPos,
             unsigned int         const cols,
             unsigned int         const rows,
             xelval               const maxval,
@@ -2029,7 +2057,7 @@ writeRaster(png_struct *         const png_ptr,
             ) {
 /*----------------------------------------------------------------------------
    Write the PNG raster via compressor *png_ptr, reading the PNM raster
-   from file *ifP, position 'imagepos'.
+   from file *ifP, position 'rasterPos'.
 
    The PNG raster consists of IDAT chunks.
 
@@ -2048,7 +2076,7 @@ writeRaster(png_struct *         const png_ptr,
 
     for (pass = 0; pass < png_set_interlace_handling(png_ptr); ++pass) {
         unsigned int row;
-        pm_seek2(ifP, &imagepos, sizeof(imagepos));
+        pm_seek2(ifP, &rasterPos, sizeof(rasterPos));
         for (row = 0; row < rows; ++row) {
             pnm_readpnmrow(ifP, xelrow, cols, maxval, format);
             pnm_promoteformatrow(xelrow, cols, maxval, format, maxval,
@@ -2262,7 +2290,7 @@ convertpnm(struct cmdlineInfo const cmdline,
       /* The total number of bits per pixel in the (uncompressed) png
          raster, including all channels 
       */
-  pm_filepos imagepos;  
+  pm_filepos rasterPos;  
       /* file position in input image file of start of image (i.e. after
          the header)
       */
@@ -2300,7 +2328,7 @@ convertpnm(struct cmdlineInfo const cmdline,
   }
 
   pnm_readpnminit (ifp, &cols, &rows, &maxval, &format);
-  pm_tell2(ifp, &imagepos, sizeof(imagepos));
+  pm_tell2(ifp, &rasterPos, sizeof(rasterPos));
   pnm_type = PNM_FORMAT_TYPE (format);
 
   xelrow = pnm_allocrow(cols);
@@ -2350,7 +2378,7 @@ convertpnm(struct cmdlineInfo const cmdline,
       pm_closer (ifp);
       pm_error ("dimensions for image and alpha mask do not agree");
     }
-    analyzeAlpha(ifp, imagepos, cols, rows, maxval, format, 
+    analyzeAlpha(ifp, rasterPos, cols, rows, maxval, format, 
                  alpha_mask, alpha_maxval, &all_opaque,
                  &alpha_can_be_transparency_index, &alpha_transcolor);
 
@@ -2387,7 +2415,7 @@ convertpnm(struct cmdlineInfo const cmdline,
       bool isgray;
 
       isgray = TRUE;  /* initial assumption */
-      pm_seek2(ifp, &imagepos, sizeof(imagepos));
+      pm_seek2(ifp, &rasterPos, sizeof(rasterPos));
       for (row = 0; row < rows && isgray; ++row) {
           unsigned int col;
           pnm_readpnmrow(ifp, xelrow, cols, maxval, format);
@@ -2410,10 +2438,10 @@ convertpnm(struct cmdlineInfo const cmdline,
                "(use -downscale to override");
   }
 
-  findRedundantBits(ifp, imagepos, cols, rows, maxval, format, alpha,
+  findRedundantBits(ifp, rasterPos, cols, rows, maxval, format, alpha,
                     cmdline.force, &pnm_meaningful_bits);
   
-  computeColorMap(ifp, imagepos, cols, rows, maxval, format,
+  computeColorMap(ifp, rasterPos, cols, rows, maxval, format,
                   cmdline.force, pfp,
                   alpha, transparent >= 0, transcolor, transexact, 
                   !!cmdline.background, backcolor,
@@ -2502,7 +2530,7 @@ convertpnm(struct cmdlineInfo const cmdline,
         unsigned int colors;
         colorhash_table cht;
         
-        getChv(ifp, imagepos, cols, rows, maxval, format, MAXCOLORS, 
+        getChv(ifp, rasterPos, cols, rows, maxval, format, MAXCOLORS, 
                &chv, &colors);
 
         cht = ppm_colorhisttocolorhash (chv, colors);
@@ -2596,7 +2624,7 @@ convertpnm(struct cmdlineInfo const cmdline,
   /* let libpng take care of, e.g., bit-depth conversions */
   png_set_packing (png_ptr);
 
-  writeRaster(png_ptr, info_ptr, ifp, imagepos, cols, rows, maxval, format,
+  writeRaster(png_ptr, info_ptr, ifp, rasterPos, cols, rows, maxval, format,
               png_maxval, depth, alpha, alpha_mask, cht, caht);
 
   png_write_end (png_ptr, info_ptr);

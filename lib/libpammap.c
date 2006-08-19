@@ -345,7 +345,7 @@ computetuplefreqhash(struct pam *   const pamP,
            allocated) if input is not from a file.
         */
     tuple color;  
-        /* The color being current being added, scaled to the new maxval */
+        /* The color currently being added, scaled to the new maxval */
     jmp_buf jmpbuf;
     jmp_buf * origJmpbufP;
     
@@ -366,7 +366,7 @@ computetuplefreqhash(struct pam *   const pamP,
             pnm_freepamrow(rowbuffer);
         if (tuplefreqhash)
             pnm_destroytuplehash(tuplefreqhash);
-        longjmp(*origJmpbufP, -1);
+        pm_longjmp();
     }
     return tuplefreqhash;
 }

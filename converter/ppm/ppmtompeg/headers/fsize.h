@@ -27,23 +27,23 @@
  */
 
 
-#ifndef FSIZE_INCLUDED
-#define FSIZE_INCLUDED
+#ifndef FSIZE_H_INCLUDED
+#define FSIZE_H_INCLUDED
 
-/*==================*
- * GLOBAL VARIABLES *
- *==================*/
 extern int Fsize_x;
 extern int Fsize_y;
 
 
-/*===============================*
- * EXTERNAL PROCEDURE prototypes *
- *===============================*/
+void
+Fsize_Reset(void);
 
-extern void Fsize_Reset _ANSI_ARGS_((void));
-extern void Fsize_Validate _ANSI_ARGS_((int *x, int *y));
-extern void Fsize_Note _ANSI_ARGS_((int id, int width, int height));
+void
+Fsize_Validate(int * const xP,
+               int * const yP);
 
+void
+Fsize_Note(int          const id,
+           unsigned int const width,
+           unsigned int const height);
 
-#endif /* FSIZE_INCLUDED */
+#endif

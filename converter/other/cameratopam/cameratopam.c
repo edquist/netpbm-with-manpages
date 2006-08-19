@@ -6,18 +6,8 @@
    information on copyright and licensing.
  */
 
+
 #define _BSD_SOURCE 1   /* Make sure string.h contains strcasecmp() */
-
-/* In Solaris 9, there is a bug in sys/resource.h, which gets included
-   via netinet/in.h: It defines struct rusage with members of type
-   timeval, but does not define type timeval when _XOPEN_SOURCE is
-   true, as it is here.  The fact that time.h doesn't define timeval
-   when _XOPEN_SOURCE is true is a second bug (_XOPEN_SOURCE is
-   supposed to add features, not subtract them).  We work around both
-   by including time.h without _XOPEN_SOURCE.
-*/
-#include <time.h>
-
 #define _XOPEN_SOURCE  /* Make sure unistd.h contains swab() */
 
 #include <ctype.h>
@@ -28,6 +18,7 @@
 #include <float.h>
 #include <limits.h>
 #include <math.h>
+#include <time.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,7 +34,6 @@
   static bool const have64BitArithmetic = true;
 #else
   #include <unistd.h>
-  #include <netinet/in.h>
 #endif
 
 #include "mallocvar.h"
@@ -793,7 +783,7 @@ static void CLASS write_pam_linear (FILE *ofp)
           unsigned int const pamCol = col - trim;
           unsigned int plane;
           for (plane = 0; plane < 3; ++plane)
-              tuplerow[pamCol][plane] = htons(image[row*width+col][plane]);
+              tuplerow[pamCol][plane] = image[row*width+col][plane];
       }
       pnm_writepamrow(&pam, tuplerow);
   }

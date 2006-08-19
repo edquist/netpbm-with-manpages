@@ -10,9 +10,10 @@
 ** implied warranty.
 */
 
-#include "pam.h"
-#include "shhopt.h"
 #include "mallocvar.h"
+#include "nstring.h"
+#include "shhopt.h"
+#include "pam.h"
 
 struct cmdlineInfo {
     /* All the information the user supplied in the command line,
@@ -22,6 +23,7 @@ struct cmdlineInfo {
     const char ** inputFilespec;  /* Filespecs of input files */
     unsigned int allimages;  /* -allimages or -count */
     unsigned int count;      /* -count */
+    unsigned int comments;   /* -comments */
 };
 
 
@@ -45,16 +47,14 @@ parseCommandLine(int argc, char ** argv,
     option_def_index = 0;   /* incremented by OPTENT3 */
     OPTENT3(0,   "allimages", OPT_FLAG,  NULL, &cmdlineP->allimages,   0);
     OPTENT3(0,   "count",     OPT_FLAG,  NULL, &cmdlineP->count,       0);
+    OPTENT3(0,   "comments",  OPT_FLAG,  NULL, &cmdlineP->comments,    0);
 
-    opt.opt_table = option_def;
-    opt.short_allowed = FALSE;  /* We have no short (old-fashioned) options */
-    opt.allowNegNum = FALSE;  /* We have no parms that are negative numbers */
+    opt.opt_table     = option_def;
+    opt.short_allowed = FALSE; /* We have no short (old-fashioned) options */
+    opt.allowNegNum   = FALSE; /* We have no parms that are negative numbers */
     
     optParseOptions3(&argc, argv, opt, sizeof(opt), 0);
         /* Uses and sets argc, argv, and some of *cmdlineP and others */
-
-    if (cmdlineP->count)
-        cmdlineP->allimages = 1;
 
     cmdlineP->inputFilespec = (const char **)&argv[1];
     cmdlineP->inputFileCount = argc - 1;
@@ -105,10 +105,83 @@ dumpHeader(struct pam const pam) {
 
 
 static void
+dumpComments(const char * const comments) {
+
+    const char * p;
+    bool startOfLine;
+    
+    printf("Comments:\n");
+
+    for (p = &comments[0], startOfLine = TRUE; *p; ++p) {
+        if (startOfLine)
+            printf("  #");
+        
+        fputc(*p, stdout);
+        
+        if (*p == '\n')
+            startOfLine = TRUE;
+        else
+            startOfLine = FALSE;
+    }
+    if (!startOfLine)
+        fputc('\n', stdout);
+}
+
+
+
+static void
+doOneImage(const char * const name,
+           unsigned int const imageDoneCount,
+           FILE *       const fileP,
+           bool         const allimages,
+           bool         const justCount,
+           bool         const wantComments,
+           bool *       const eofP) {
+                    
+    struct pam pam;
+    const char * comments;
+    enum pm_check_code checkRetval;
+
+    pam.comment_p = &comments;
+
+    pnm_readpaminit(fileP, &pam, PAM_STRUCT_SIZE(comment_p));
+        
+    if (!justCount) {
+        if (allimages)
+            printf("%s:\tImage %d:\t", name, imageDoneCount);
+        else 
+            printf("%s:\t", name);
+            
+        dumpHeader(pam);
+        if (wantComments)
+            dumpComments(comments);
+    }
+    strfree(comments);
+
+    pnm_checkpam(&pam, PM_CHECK_BASIC, &checkRetval);
+    if (allimages) {
+        tuple * tuplerow;
+        unsigned int row;
+        
+        tuplerow = pnm_allocpamrow(&pam);
+        
+        for (row = 0; row < pam.height; ++row) 
+            pnm_readpamrow(&pam, tuplerow);
+        
+        pnm_freepamrow(tuplerow);
+        
+        pnm_nextimage(fileP, eofP);
+    }
+}
+
+
+
+static void
 describeOneFile(const char * const name,
                 FILE *       const fileP,
                 bool         const allimages,
-                bool         const justCount) {
+                bool         const justCount,
+                bool         const wantComments) {
 /*----------------------------------------------------------------------------
    Describe one image stream (file).  Its name, for purposes of display,
    is 'name'.  The file is open as *fileP and positioned to the beginning.
@@ -119,8 +192,10 @@ describeOneFile(const char * const name,
 
    'justCount' means don't tell anything about the stream except how
    many images are in it.  Pretty useless without 'allimages'.
+
+   'wantComments' means to show the comments from the image header.
+   Meaningless with 'justCount'.
 -----------------------------------------------------------------------------*/
-    struct pam pam;
     unsigned int imageDoneCount;
         /* Number of images we've processed so far */
     bool eof;
@@ -129,32 +204,9 @@ describeOneFile(const char * const name,
     imageDoneCount = 0;
 
     while (!eof && (imageDoneCount < 1 || allimages)) {
-        enum pm_check_code checkRetval;
-
-        pnm_readpaminit(fileP, &pam, PAM_STRUCT_SIZE(tuple_type));
-        
-        if (!justCount) {
-            if (allimages)
-                printf("%s:\tImage %d:\t", name, imageDoneCount);
-            else 
-                printf("%s:\t", name);
-            
-            dumpHeader(pam);
-        }
-        pnm_checkpam(&pam, PM_CHECK_BASIC, &checkRetval);
-        if (allimages) {
-            tuple * tuplerow;
-            unsigned int row;
-
-            tuplerow = pnm_allocpamrow(&pam);
-
-            for (row = 0; row < pam.height; ++row) 
-                pnm_readpamrow(&pam, tuplerow);
-
-            pnm_freepamrow(tuplerow);
-
-            pnm_nextimage(fileP, &eof);
-        }
+        doOneImage(name, imageDoneCount, fileP,
+                   allimages, justCount, wantComments,
+                   &eof);
         ++imageDoneCount;
     }
     if (justCount)
@@ -173,15 +225,17 @@ main(int argc, char *argv[]) {
     parseCommandLine(argc, argv, &cmdline);
 
     if (cmdline.inputFileCount == 0)
-        describeOneFile("stdin", stdin, cmdline.allimages, cmdline.count);
+        describeOneFile("stdin", stdin, cmdline.allimages || cmdline.count,
+                        cmdline.count, cmdline.comments);
     else {
         unsigned int i;
         for (i = 0; i < cmdline.inputFileCount; ++i) {
-            FILE * ifp;
-            ifp = pm_openr(cmdline.inputFilespec[i]);
-            describeOneFile(cmdline.inputFilespec[i], ifp, 
-                            cmdline.allimages, cmdline.count);
-            pm_close(ifp);
+            FILE * ifP;
+            ifP = pm_openr(cmdline.inputFilespec[i]);
+            describeOneFile(cmdline.inputFilespec[i], ifP, 
+                            cmdline.allimages || cmdline.count,
+                            cmdline.count, cmdline.comments);
+            pm_close(ifP);
 	    }
 	}
     

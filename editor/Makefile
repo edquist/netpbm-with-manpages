@@ -21,7 +21,8 @@ PORTBINARIES = pamaddnoise pamcomp pamcut \
 	       pamoil pamperspective pampop9 \
 	       pamscale pamstretch pamthreshold \
 	       pbmclean pbmlife pbmmask pbmpscale pbmreduce \
-	       pgmabel pgmbentley pgmenhance pgmmedian pgmmorphconv \
+	       pgmabel pgmbentley pgmdeshadow pgmenhance \
+	       pgmmedian pgmmorphconv \
 	       pnmalias pnmcat pnmcomp pnmconvol pnmcrop pnmcut \
 	       pnmgamma \
 	       pnmhisteq pnmindex pnminvert pnmmontage \

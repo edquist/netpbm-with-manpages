@@ -50,5 +50,6 @@ all: $(BINARIES)
 include $(SRCDIR)/Makefile.common
 
 pamtosvg: $(PAMTOSVG_OBJECTS) $(NETPBMLIB) $(LIBOPT)
-	$(LD) $(LDFLAGS) -o $@ $(PAMTOSVG_OBJECTS) `$(LIBOPT) $(NETPBMLIB)` \
+	$(LD) $(LDFLAGS) -o $@ $(PAMTOSVG_OBJECTS) \
+	  $(shell $(LIBOPT) $(NETPBMLIB)) \
 	  $(MATHLIB) $(LDLIBS) $(RPATH) $(LADD)

@@ -200,7 +200,9 @@ ppm_readppmrow(FILE*  const fileP,
 
         rc = fread(rowBuffer, 1, bytesPerRow, fileP);
     
-        if (rc == 0)
+        if (feof(fileP))
+            pm_error("Unexpected EOF reading row of PPM image.");
+        else if (ferror(fileP))
             pm_error("Error reading row.  fread() errno=%d (%s)",
                      errno, strerror(errno));
         else if (rc != bytesPerRow)

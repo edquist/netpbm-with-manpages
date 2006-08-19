@@ -680,7 +680,8 @@ main(int argc, char **argv) {
         return 0;
     } else if (outputServer) {
         CombineServer(cmdline.outputFrames, 
-                      cmdline.masterHostname, cmdline.masterPortNumber);
+                      cmdline.masterHostname, cmdline.masterPortNumber,
+                      outputFileName);
     } else if (decodeServer) {
         DecodeServer(cmdline.outputFrames, outputFileName, 
                      cmdline.masterHostname, cmdline.masterPortNumber);

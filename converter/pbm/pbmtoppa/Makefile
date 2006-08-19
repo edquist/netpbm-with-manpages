@@ -20,6 +20,6 @@ include $(SRCDIR)/Makefile.common
 
 pbmtoppa: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) $(LDFLAGS) -o pbmtoppa $(OBJECTS) \
-	  -lm `$(LIBOPT) $(NETPBMLIB)` $(LDLIBS) \
+	  -lm $(shell $(LIBOPT) $(NETPBMLIB)) $(LDLIBS) \
 	  $(RPATH) $(LADD)
 

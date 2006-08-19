@@ -68,7 +68,7 @@
 #define RGB_DB3 "PBMplus_Dir:RGB.TXT"
 #else
 #define RGB_DB1 "/usr/lib/X11/rgb.txt"
-#define RGB_DB2 "/usr/openwin/lib/rgb.txt"
+#define RGB_DB2 "/usr/share/X11/rgb.txt"
 #define RGB_DB3 "/usr/X11R6/lib/X11/rgb.txt"
 #endif
 
@@ -264,4 +264,15 @@ typedef long int pm_filepos;
 #define TMPDIR P_tmpdir
 #endif
 
-#define HAVE_MKSTEMP 1
+/* Note that if you _don't_ have mkstemp(), you'd better have a safe
+   mktemp() or otherwise not be concerned about its unsafety.  On some
+   systems, use of mktemp() makes it possible for a hacker to cause a
+   Netpbm program to access a file of the hacker's choosing when the
+   Netpbm program means to access its own temporary file.
+*/
+#ifdef __MINGW32__
+  #define HAVE_MKSTEMP 0
+#else
+  #define HAVE_MKSTEMP 1
+#endif
+

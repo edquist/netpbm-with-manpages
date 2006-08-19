@@ -13,7 +13,6 @@
  **/
 
 
-#include <netinet/in.h>  /* For ntohs, htons */
 #include <string.h>
 #include <errno.h>
 
@@ -53,6 +52,32 @@ parseCommandLine(int           const argc,
 
 
 
+static bool littleEndian;
+
+
+static void
+determineEndianness(void) {
+
+    union {
+        unsigned char bytes[2];
+        unsigned short number;
+    } u;
+
+    u.number = 1;
+
+    littleEndian = (u.bytes[0] == 1);
+}
+
+
+
+static unsigned short
+byteswap(unsigned short const input) {
+
+    return (input << 8) | (input >> 8);
+}
+
+
+
 static void
 read_header(FILE *   const ifP,
             rlahdr * const hdrP) {
@@ -62,25 +87,38 @@ read_header(FILE *   const ifP,
     
     fseek (ifP, 0, SEEK_SET);
     
+    /* Here we have a hack.  The bytes in the file are almost in the
+       same format as the compiler stores 'hdr' in memory.  The only
+       difference is that the compiler may store the integer values
+       in the obscene little-endian format.  So we just read the whole
+       header into 'hdr' as if it were the right format, and then
+       correct the integer values by swapping their bytes.
+
+       The _right_ way to do this is to read the file one field at a time,
+       using pm_readbigshort() where appropriate.
+    */
+
     bytesRead = fread(&hdr, sizeof hdr, 1, ifP);
     if (bytesRead != 1)
         pm_error("Unexpected EOF on input file.");
 
-    hdr.window.left          = ntohs(hdr.window.left);
-    hdr.window.right         = ntohs(hdr.window.right);
-    hdr.window.bottom        = ntohs(hdr.window.bottom);
-    hdr.window.top           = ntohs(hdr.window.top);
-    hdr.active_window.left   = ntohs(hdr.active_window.left);
-    hdr.active_window.right  = ntohs(hdr.active_window.right);
-    hdr.active_window.bottom = ntohs(hdr.active_window.bottom);
-    hdr.active_window.top    = ntohs(hdr.active_window.top);
-    hdr.storage_type         = ntohs(hdr.storage_type);
-    hdr.num_chan             = ntohs(hdr.num_chan);
-    hdr.num_matte            = ntohs(hdr.num_matte);
-    hdr.revision             = ntohs(hdr.revision);
-    hdr.chan_bits            = ntohs(hdr.chan_bits);
-    hdr.matte_type           = ntohs(hdr.matte_type);
-    hdr.matte_bits           = ntohs(hdr.matte_bits);
+    if (littleEndian) {
+        hdr.window.left          = byteswap(hdr.window.left);
+        hdr.window.right         = byteswap(hdr.window.right);
+        hdr.window.bottom        = byteswap(hdr.window.bottom);
+        hdr.window.top           = byteswap(hdr.window.top);
+        hdr.active_window.left   = byteswap(hdr.active_window.left);
+        hdr.active_window.right  = byteswap(hdr.active_window.right);
+        hdr.active_window.bottom = byteswap(hdr.active_window.bottom);
+        hdr.active_window.top    = byteswap(hdr.active_window.top);
+        hdr.storage_type         = byteswap(hdr.storage_type);
+        hdr.num_chan             = byteswap(hdr.num_chan);
+        hdr.num_matte            = byteswap(hdr.num_matte);
+        hdr.revision             = byteswap(hdr.revision);
+        hdr.chan_bits            = byteswap(hdr.chan_bits);
+        hdr.matte_type           = byteswap(hdr.matte_type);
+        hdr.matte_bits           = byteswap(hdr.matte_bits);
+    }
 
     if (hdr.revision != 0xfffe && hdr.revision != 0xfffd)
         pm_error("Invalid file header.  \"revision\" field should contain "
@@ -97,8 +135,6 @@ decodeFP(unsigned char * const in,
          int             const width,
          int             const stride) {
 
-    bool const bigEndian = (htons (1) == 1);
-
     unsigned int x;
     unsigned char * inputCursor;
     unsigned char * outputCursor;
@@ -109,16 +145,16 @@ decodeFP(unsigned char * const in,
         union {char bytes [4]; float fv;} fi;
         unsigned short val;
 
-        if (bigEndian) {
-            fi.bytes [0] = *inputCursor++;
-            fi.bytes [1] = *inputCursor++;
-            fi.bytes [2] = *inputCursor++;
+        if (littleEndian) {
             fi.bytes [3] = *inputCursor++;
+            fi.bytes [2] = *inputCursor++;
+            fi.bytes [1] = *inputCursor++;
+            fi.bytes [0] = *inputCursor++;
         } else {
-            fi.bytes [3] = *inputCursor++;
-            fi.bytes [2] = *inputCursor++;
-            fi.bytes [1] = *inputCursor++;
             fi.bytes [0] = *inputCursor++;
+            fi.bytes [1] = *inputCursor++;
+            fi.bytes [2] = *inputCursor++;
+            fi.bytes [3] = *inputCursor++;
         }
 
         val = fi.fv > 1 ? 65535 : (fi.fv < 0 ? 0 :
@@ -350,6 +386,8 @@ main(int    argc,
     FILE * ifP;
 
     pnm_init(&argc, argv);
+
+    determineEndianness();
 
     parseCommandLine(argc, argv, &inputFileName);
 

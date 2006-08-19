@@ -388,16 +388,19 @@ struct cmdlineInfo {
     /* All the information the user supplied in the command line,
      * in a form easy for the program to use.
      */
-    const char *inputFileName;  /* Filespec of input file */
+    const char * inputFileName;  /* Filespec of input file */
     unsigned int nomix;
     basicFunction_t filterFunction; /* NULL if not using resample method */
     basicFunction_t windowFunction;
+        /* Meaningful only when filterFunction != NULL */
     double filterRadius;           
+        /* Meaningful only when filterFunction != NULL */
     enum scaleType scaleType;
     /* 'xsize' and 'ysize' are numbers of pixels.  Their meaning depends upon
        'scaleType'.  for SCALE_BOXFIT and SCALE_BOXFILL, they are the box 
        dimensions.  For SCALE_SEPARATE, they are the separate dimensions, or
-       zero to indicate unspecified.
+       zero to indicate unspecified.  For SCALE_PIXELMAX, they are
+       meaningless.
     */
     unsigned int xsize;
     unsigned int ysize;

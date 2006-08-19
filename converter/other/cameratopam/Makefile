@@ -27,10 +27,11 @@ BINARIES = cameratopam
 MERGEBINARIES = 
 SCRIPTS = 
 
+include $(SRCDIR)/Makefile.common
+
 cameratopam: $(OBJECTS) $(NETPBMLIB) $(LIBOPT)
 	$(LD) -o $@ $(LDFLAGS) \
-          $(OBJECTS) `$(LIBOPT) $(NETPBMLIB) $(LIBOPTR)` \
+          $(OBJECTS) $(shell $(LIBOPT) $(NETPBMLIB) $(LIBOPTR)) \
 	  $(MATHLIB) $(LDLIBS) \
 	  $(RPATH) $(LADD)
 
-include $(SRCDIR)/Makefile.common

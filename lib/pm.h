@@ -151,6 +151,9 @@ void
 pm_setjmpbufsave(jmp_buf *  const jmpbufP,
                  jmp_buf ** const oldJmpbufPP);
 
+void
+pm_longjmp(void);
+
 void PM_GNU_PRINTF_ATTR(1,2)
 pm_message (const char format[], ...);     
 

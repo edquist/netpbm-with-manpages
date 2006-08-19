@@ -1235,7 +1235,7 @@ readRaster(FILE *               const ifP,
 
 static void
 warnIfBadFileSize(struct bmpInfoHeader const BMPheader,
-                     unsigned int         const pos) {
+                  unsigned int         const pos) {
 
     unsigned int const expectedSize =
         BMPlenfileGen(BMPheader.class, BMPheader.cBitCount, 
