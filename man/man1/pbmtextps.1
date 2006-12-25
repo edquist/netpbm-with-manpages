@@ -3,12 +3,14 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pbmtextps User Manual" 0 "09 December 2007" "netpbm documentation"
+.TH "Pbmtextps User Manual" 0 "7 October 2003" "netpbm documentation"
 
+.UN ixAAB
+.UN lbAB
 .SH NAME
 pbmtextps - render text into a PBM image using a postscript interpreter
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpbmtextps\fP
@@ -16,10 +18,9 @@ pbmtextps - render text into a PBM image using a postscript interpreter
 [\fB-fontsize\fP \fIfontsize\fP]
 [\fB-resolution\fP \fIresolution\fP]
 [\fB-stroke\fP \fIstrokesize\fP]
-[\fB-verbose\fP]
 \fItext\fP
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -27,26 +28,14 @@ This program is part of
 \&.
 .PP
 \fBpbmtextps\fP takes a single line of text from the command line
-and renders it into a PBM image.  The image is of a single line of text;
-newline characters in the input have no effect.
+and renders it into a PBM image.
 .PP
 The image is cropped at the top and the right.  It is not cropped
 at the left or bottom so that the text begins at the same position
 relative to the origin.  You can use \fBpnmcrop\fP to crop it all the
 way.
-.PP
-See \fBpbmtext\fP for a more sophisticated generator of text, but
-using less common font formats.  \fBpbmtext\fP can generate multiple
-lines of text.
-.PP
-The \fB-plain\fP 
-.UR index.html#commonoptions
-common option
-.UE
-\& has no effect before Netpbm 10.42 (March 2008).  The output
-is always raw PBM.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
 
 
@@ -81,16 +70,10 @@ Default is 150 dpi.
 .TP
 \fB-stroke\fP
 Width of line to use for stroke font.  There is no default stroke width
-because the characters are solid by default.
-
-.TP
-\fB-verbose\fP
-This option makes \fBpbmtextps\fP display extra information on Standard Error
-about its processing.
+because the letters are solid by default.
 
 
-
-.UN usage
+.UN lbAF
 .SH USAGE
 
 You can generate antialiased text by using a larger resolution than the
@@ -105,7 +88,7 @@ usage.
 \fBpbmtextps\fP was added to Netpbm in Release 10.0 (June 2002).
 
 
-.UN seealso
+.UN lbAG
 .SH SEE ALSO
 .BR "pbmtext" (1)\c
 \&,
@@ -123,10 +106,10 @@ usage.
 \&,
 .BR "ppmlabel" (1)\c
 \&,
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \&
 
-.UN author
+.UN lbAH
 .SH AUTHOR
 
 Copyright (C) 2002 by James McCann

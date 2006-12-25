@@ -10,7 +10,7 @@ Table Of Contents
 .UE
 \&
 .SH NAME
-libnetpbm_image - overview of netpbm image-processing functions
+libnetpbm_image \e- overview of netpbm image-processing functions
 .SH DESCRIPTION
 .PP
 This reference manual covers functions in the \fBlibnetpbm\fP
@@ -21,28 +21,28 @@ For historical reasons as well as to avoid clutter, it does not cover
 the largely obsolete PBM, PGM, PPM, and PNM classes of
 \fBlibnetpbm\fP functions.  For those, see
 .BR "PBM
-Function Manual" (3)\c
+Function Manual" (1)\c
 \&,
-.BR "PGM Function Manual" (3)\c
+.BR "PGM Function Manual" (1)\c
 \&,
-.BR "PPM Function Manual" (3)\c
+.BR "PPM Function Manual" (1)\c
 \&, and
-.BR "PNM Function Manual" (3)\c
+.BR "PNM Function Manual" (1)\c
 \&.  Note that you do \fInot\fP
 need those functions to process PBM, PGM, PPM, and PNM images.  The
 functions in this manual are sufficient for that.
 .PP
-The PPM drawing functions are covered separately in
-.BR "PPM Drawing Function Manual" (3)\c
+The PPM Drawing function are covered separately in
+.BR "PPM Drawing Function Manual" (1)\c
 \&.
 .PP
 For introductory and general information using \fBlibnetpbm\fP, see
-.BR "Libnetpbm User's Guide" (3)\c
+.BR "Libnetpbm User's Guide" (1)\c
 \&.
 .PP
 \fBlibnetpbm\fP also contains functions that are not specifically
 oriented toward processing image data.  Read about those in the
-.BR "Libnetpbm Utility Manual" (3)\c
+.BR "Libnetpbm Utility Manual" (1)\c
 \&.
 .PP
 To use these services, #include \fBpam.h\fP.
@@ -77,37 +77,27 @@ image's maxval.
 .TP
 tuplen
 The same as \fBtuple\fP, except composed of normalized samples
-(\fBsamplen\fP) instead of regular samples (\fBsample\fP).
+(\fBsamplen\fP) intead of regular samples (\fBsample\fP).
 
 
-
-
-.UN pamstruct
-.SS struct pam
 .PP
 The main argument to most of the PAM functions is the address of
 a \fBpam\fP structure, which is defined as follows:
-
-.nf
-  \f(CW
-    \fBstruct pam {\fP
-        \fBint \fP\fIsize\fP
-        \fBint \fP\fIlen\fP
-        \fBFILE *\fP\fIfile   \fP
-        \fBint \fP\fIformat\fP
-        \fBint \fP\fIplainformat\fP
-        \fBint \fP\fIheight\fP
-        \fBint \fP\fIwidth\fP
-        \fBint \fP\fIdepth\fP
-        \fBsample \fP\fImaxval\fP
-        \fBint \fP\fIbytes_per_sample\fP
-        \fBchar \fP\fItuple_type\fP\fB[256]\fP
-        \fBint \fP\fIallocation_depth\fP
-        \fBchar **\fP\fIcomment_p\fP\fB;\fP
-    \fB}\fP
-    \fP
-
-.fi
+.PP
+.UN pamstruct
+\fBstruct pam {\fP
+\fBint \fP\fIsize\fP
+\fBint \fP\fIlen\fP
+\fBFILE *\fP\fIfile   \fP
+\fBint \fP\fIformat\fP
+\fBint \fP\fIplainformat\fP
+\fBint \fP\fIheight\fP
+\fBint \fP\fIwidth\fP
+\fBint \fP\fIdepth\fP
+\fBsample \fP\fImaxval\fP
+\fBint \fP\fIbytes_per_sample\fP
+\fBchar \fP\fItuple_type\fP\fB[256];\fP
+\fB}\fP
 .PP
 See 
 .UR libnetpbm_ug.html#pamstruct
@@ -145,26 +135,6 @@ PPM, and PAM and macros for the type codes are, respectively,
 PBM_TYPE, PGM_TYPE, PPM_TYPE, and PAM_TYPE.  Note that there are more
 format codes then there are format types because there are different
 format codes for the plain and raw subformats of each format.
-.PP
-Macros for the tuple types that are defined by Netpbm are as follows.
-See the \fItuple_type\fP member of 
-.UR libnetpbm_ug.html#pamstruct
-the \fBpam\fP structure
-.UE
-\&.
-
-.IP \(bu
-\fBPAM_PBM_TUPLETYPE\fP
-.IP \(bu
-\fBPAM_PGM_TUPLETYPE\fP
-.IP \(bu
-\fBPAM_PPM_TUPLETYPE\fP
-.IP \(bu
-\fBPAM_PBM_ALPHA_TUPLETYPE\fP
-.IP \(bu
-\fBPAM_PGM_ALPHA_TUPLETYPE\fP
-.IP \(bu
-\fBPAM_PPM_ALPHA_TUPLETYPE\fP
 
 
 
@@ -201,7 +171,7 @@ These interfaces are declared in \fBpam.h\fP.
 \fBstruct pam *\fP\fIpamP\fP\fB);\fP
 .PP
 \fBvoid pnm_freepamrown(\fP
-\fBtuplen *\fP\fItuplenrow\fP\fB);\fP
+\fBtuple *\fP\fItuplenrow\fP\fB);\fP
 
 
 
@@ -254,25 +224,19 @@ the \fB*\fP\fIpamP\fP structure.  It does not require any members of
 and sets all of those members.  It expects all members after
 \fBtuple_type\fP to be meaningful.
 .PP
-\fIsize\fP is the size of the \fB*\fP\fIpamP\fP structure as understood
-by the program processing the image.  \fBpnm_readpaminit()\fP does not
-attempt to use or set any members of the structure beyond that.  The point of
-this argument is that the definition of the structure may change over time,
-with additional fields being added to the end.  This argument allows
-\fBpnm_readpaminit\fP to distinguish between a new program that wants to
-exploit the additional features and an old program that cannot (or a new
-program that just doesn't want to deal with the added complexity).  At a
-minimum, this size must contain the members up through \fBtuple_type\fP.  You
-should use the \fBPAM_STRUCT_SIZE\fP macro to compute this argument.
+\fIsize\fP is the size of the \fB*\fP\fIpamP\fP structure as
+understood by the program processing the image.
+\fBpnm_readpaminit()\fP does not attempt to use or set any members of
+the structure beyond that.  The point of this argument is that the
+definition of the structure may change over time, with additional
+fields being added to the end.  This argument allows
+\fBpnm_readpaminit\fP to distinguish between a new program that wants
+to exploit the additional features and an old program that cannot (or
+a new program that just doesn't want to deal with the added
+complexity).  At a minimum, this size must contain the members up
+through \fBtuple_type\fP.  You should use the \fBPAM_STRUCT_SIZE\fP
+macro to compute this argument.
 E.g. \fBPAM_STRUCT_SIZE(tuple_type)\fP.
-
-\fBPAM_STRUCT_SIZE\fP was introduced in Netpbm 10.23 (July 2004).  In older
-Netpbm, you can just use sizeof(), but then your code is \fInot\fP forward
-compatible at the source code level with newer libnetpbm (because when you
-compile it with newer libnetpbm header files, you'll be saying your structure
-contains all the new members that have been invented, but your code doesn't
-actually initialize them).  So you might want to compute a proper size
-yourself.
 .PP
 The function expects to find the image file positioned to the start
 of the header and leaves it positioned to the start of the raster.
@@ -289,9 +253,12 @@ already have its column pointers set up so that it forms a C
 \fBpnm_readpam()\fP reads an entire image from a PAM or PNM image
 file and allocates the space in which to return the raster.  It
 expects to find the file positioned to the first byte of the image and
-leaves it positioned just after the image.
+leaves it positioned just after the image.  
 .PP
-\fB*\fP\fIpamP\fP is the same as for \fBpnm_readpaminit()\fP.
+ The function does not
+require \fB*\fP\fIpamP\fP to have any of its members set and sets
+them all.  \fIsize\fP is the storage size in bytes of the
+\fB*\fP\fIpamP\fP structure, normally \fBsizeof(struct pam)\fP.
 .PP
 The return value is a newly allocated array of the rows of the image,
 with the top row being Element 0 of the array.  Each row is represented
@@ -338,8 +305,8 @@ that won't fit in a C 'int').
 \fBvoid pnm_formatpamrow(\fP
 \fBstruct pam *\fP\fIpamP\fP\fB,\fP
 \fBconst tuple *\fP\fItuplerow\fP
-\fBunsigned char * const \fP\fIoutbuf\fP\fB,\fP
-\fBunsigned int * const \fP\fIrowSizeP\fP
+\fBunsigned char * const \fIoutbuf\fP,\fP
+\fBunsigned int * const \fIrowSizeP\fP\fP
 \fB);\fP
 
 .B Description
@@ -352,13 +319,10 @@ See above for a description of the \fIpamP\fP argument.
 The following members of the \fB*\fP\fIpamP\fP structure must be
 set upon invocation to tell the function how and what to write.
 \fBsize\fP, \fBlen\fP, \fBfile\fP, \fBformat\fP, \fBheight\fP,
-\fBwidth\fP, \fBdepth\fP, \fBmaxval\fP.  Furthermore, if
-\fBformat\fP is \fBPAM_FORMAT\fP, \fBtuple_type\fP must be set and
-if \fBformat\fP is \fInot\fP \fBPAM_FORMAT\fP, \fBplainformat\fP
-must be set.
+\fBwidth\fP, \fBdepth\fP, \fBmaxval\fP, \fBtuple_type\fP.
 .PP
-\fBpnm_writepaminit()\fP sets the \fBbytes_per_sample\fP member based on
-the information supplied.
+\fBpnm_writepaminit()\fP sets the \fBplainformat\fP and
+\fBbytes_per_sample\fP members based on the information supplied.
 .PP
 \fBpnm_writepamrow()\fP writes a row of the raster into a PAM or
 PNM image file.  It expects to find the file positioned where the row
@@ -371,13 +335,15 @@ leftmost tuple is Element 0 of this array.
 .PP
 \fBpnm_writepam()\fP writes an entire PAM or PNM image to a PAM or
 PNM image file.  It expects to find the file positioned to where the
-image should start and leaves it positioned just after the image.
+image should start and leaves it positioned just after the image.  
 .PP
-The members of the \fB*\fP\fIpamP\fP structure that must be set up
-invocation, and their meanings, is the same as for \fBpnm_writepaminit\fP.
+The following members of the \fB*\fP\fIpamP\fP structure must be set
+upon invocation to tell the function how and what to write:
+\fBsize\fP, \fBlen\fP, \fBfile\fP, \fBformat\fP, \fBheight\fP,
+\fBwidth\fP, \fBdepth\fP, \fBmaxval\fP, \fBtuple_type\fP.
 .PP
-\fBpnm_writepam()\fP sets the \fBbytes_per_sample\fP member based on the
-information supplied.
+\fBpnm_writepam()\fP sets the \fBplainformat\fP and
+\fBbytes_per_sample\fP members based on the information supplied.
 .PP
 \fItuplearray\fP is an array of rows such that you would pass to
 \fBpnm_writepamrow()\fP, with the top row being Element 0 of the
@@ -407,72 +373,119 @@ C library string functions.
 .B Synopsis
 .PP
 \fBvoid pnm_YCbCrtuple(\fP
-\fBtuple \fP\fItuple\fP\fB,\fP
+\fBtuple\fP\fItuple\fP\fB,\fP
 \fBdouble *\fP\fIYP\fP\fB,\fP
 \fBdouble *\fP\fICrP\fP\fB,\fP
 \fBdouble *\fP\fICbP\fP\fB);\fP
 .PP
-\fBvoid pnm_YCbCr_to_rgbtuple(\fP
-\fBconst struct pam * const \fP\fIpamP\fP\fB,\fP
-\fBtuple const \fP\fItuple\fP\fB,\fP
-\fBdouble const \fP\fIY\fP\fB,\fP
-\fBdouble const \fP\fICb\fP\fB,\fP
-\fBdouble const \fP\fICr\fP\fB,\fP
-\fBint * const \fP\fIoverflowP\fP\fB);\fP
+\fBvoid pnm_YCbCr_to_rgbtuple(
+const struct pam * const \fIpamP\fP,
+   tuple              const \fItuple\fP,
+   double             const \fIY\fP,
+   double             const \fICb\fP, 
+   double             const \fICr\fP,
+   int *              const \fIoverflowP\fP
+);
+\fP
 .PP
 \fBextern double pnm_lumin_factor[3];\fP
 .PP
-\fBvoid pnm_normalizetuple(\fP
-\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
-\fBtuple        const \fP\fItuple\fP\fB,\fP
-\fBtuplen       const \fP\fItuplen\fP\fB);\fP
+\fB
+void
+pnm_normalizetuple(
+  struct pam * const \fIpamP\fP,
+  tuple        const \fItuple\fP,
+  tuplen       const \fItuplen\fP);
+\fP
 .PP
-\fBvoid pnm_unnormalizetuple(\fP
-\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
-\fBtuplen       const \fP\fItuplen\fP\fB,\fP
-\fBtuple        const \fP\fItuple\fP\fB);\fP
+\fB
+void
+pnm_unnormalizetuple(
+  struct pam * const \fIpamP\fP,
+  tuplen       const \fItuplen\fP,
+  tuple        const \fItuple\fP);
+\fP
 .PP
-\fBvoid pnm_normalizeRow(\fP
-\fBstruct pam *       const \fP\fIpamP\fP\fB,\fP
-\fBconst tuple *      const \fP\fItuplerow\fP\fB,\fP
-\fBpnm_transformMap * const \fP\fItransform\fP\fB,\fP
-\fBtuplen *           const \fP\fItuplenrow\fP\fB);\fP
+\fB
+void
+pnm_normalizeRow(
+  struct pam *       const \fIpamP\fP,
+  const tuple *      const \fItuplerow\fP,
+  pnm_transformMap * const \fItransform\fP,
+  tuplen *           const \fItuplenrow\fP);
+\fP
 .PP
-\fBvoid pnm_unnormalizeRow(\fP
-\fBstruct pam *       const \fP\fIpamP\fP\fB,\fP
-\fBconst tuplen *     const \fP\fItuplenrow\fP\fB,\fP
-\fBpnm_transformMap * const \fP\fItransform\fP\fB,\fP
-\fBtuple *            const \fP\fItuplerow\fP\fB);\fP
+\fB
+void
+pnm_unnormalizeRow(
+  struct pam *       const \fIpamP\fP,
+  const tuplen *     const \fItuplenrow\fP,
+  pnm_transformMap * const \fItransform\fP,
+  tuple *            const \fItuplerow\fP);
+\fP
 .PP
-\fBvoid pnm_gammarown(\fP
-\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
-\fBtuplen *     const \fP\fIrow\fP\fB);\fP
+\fB
+void
+pnm_gammarown(
+  struct pam * const \fIpamP\fP,
+  tuplen *     const \fIrow\fP
+);
+\fP
 .PP
-\fBvoid pnm_ungammarown(\fP
-\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
-\fBtuplen *     const \fP\fIrow\fP\fB);\fP
+\fB
+void
+pnm_ungammarown(
+  struct pam * const \fIpamP\fP,
+  tuplen *     const \fIrow\fP
+);
+\fP
 .PP
-\fBvoid pnm_applyopacityrown(\fP
-\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
-\fBtuplen *     const \fP\fItuplenrow\fP\fB);\fP
+\fB
+void
+pnm_applyopacityrown(
+  struct pam * const \fIpamP\fP,
+  tuplen *     const \fItuplenrow\fP
+);
+\fP
 .PP
-\fBvoid pnm_unapplyopacityrown(\fP
-\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
-\fBtuplen *     const \fP\fItuplenrow\fP\fB);\fP
+\fB
+void
+pnm_unapplyopacityrown(
+  struct pam * const \fIpamP\fP,
+  tuplen *     const \fItuplenrow\fP
+);
+
+\fP
 .PP
-\fBpnm_transformMap * pnm_creategammatransform(\fP
-\fBconst struct pam * const \fP\fIpamP\fP\fB);\fP
+\fB
+pnm_transformMap *
+pnm_creategammatransform(
+  const struct pam * const \fIpamP\fP
+);
+\fP
 .PP
-\fBvoid pnm_freegammatransform(\fP
-\fBconst pnm_transformMap * const \fP\fItransform\fP\fB,\fP
-\fBconst struct pam *       const \fP\fIpamP\fP\fB);\fP
+\fB
+void
+pnm_freegammatransform(
+  const pnm_transformMap * const \fItransform\fP,
+  const struct pam *       const \fIpamP\fP
+);
+\fP
 .PP
-\fBpnm_transformMap * pnm_createungammatransform(\fP
-\fBconst struct pam * const \fP\fIpamP\fP\fB);\fP
+\fB
+pnm_transformMap *
+pnm_createungammatransform(
+  const struct pam * const \fIpamP\fP
+);
+\fP
 .PP
-\fBvoid pnm_freeungammatransform(\fP
-\fBconst pnm_transformMap * const \fP\fItransform\fP\fB,\fP
-\fBconst struct pam *       const \fP\fIpamP\fP\fB);\fP
+\fB
+void
+pnm_freeungammatransform(
+  const pnm_transformMap * const \fItransform\fP,
+  const struct pam *       const \fIpamP\fP
+);
+\fP
 
 
 .B Description
@@ -482,7 +495,7 @@ representation of the color represented by the input tuple, assuming
 that the tuple is an RGB color representation (which is the case if it
 was read from a PPM image).  The output components are based on the
 same scale (maxval) as the input tuple, but are floating point
-nonetheless to avoid losing information because of rounding.  Divide them
+nonetheless to avoid losing information due to rounding.  Divide them
 by the maxval to get normalized [0..1] values.
 .PP
 \fBpnm_YCbCr_to_rgbtuple()\fP does the reverse.  \fIpamP\fP
@@ -504,51 +517,48 @@ green, and [2] is for the blue.  They add up to 1.
 \fBpnm_gammarown()\fP and \fBpnm_ungammarown()\fP apply and unapply
 gamma correction to a row of an image using the same transformation as
 .UR libpm.html#gamma
-\fBpm_gamma709()\fP and \fBpm_ungamma709()\fP
+\fBpm_gamma()\fP and \fBpm_ungamma()\fP
 .UE
 \&.
 Note that these operate on a row of normalized tuples (\fBtuplen\fP,
 not \fBtuple\fP).
 .PP
-\fBpnm_applyopacityrown()\fP reduces the intensity of samples in accordance
+\fBpnm_applyopacity()\fP reduces the intensity of samples in accordance
 with the opacity plane of an image.  The opacity plane, if it exists, tells
 how much of the light from that pixel should show when the image is composed
-with another image.  You use \fBpnm_applyopacityrown()\fP in preparation for
+with another image.  You use \fBpnm_applyopacity()\fP in preparation for
 doing such a composition.  For example, if the opacity plane says that the
-left half of the image is 50% opaque and the right half 100% opaque,
-\fBpnm_applyopacityrown()\fP will reduce the intensity of each sample of each
-tuple (pixel) in the left half of the image by 50%, and leave the rest
+top half of the image is 50% opaque and the bottom half 100% opaque,
+\fBpnm_applyopacity()\fP will reduce the intensity of each sample of each
+tuple (pixel) in the upper half of the image by 50%, and leave the rest
 alone.
 .PP
 If the image does not have an opacity plane (i.e. its tuple type is
 not one that \fBlibnetpbm\fP recognizes as having an opacity plane),
-\fBpnm_applyopacityrown()\fP does nothing (which is the same as assuming
+\fBpnm_applyopacity()\fP does nothing (which is the same as assuming
 opacity 100%).  The tuple types that \fBlibnetpbm\fP recognizes as
 having opacity are \fBRGB_ALPHA\fP and \fBGRAYSCALE_ALPHA\fP.
 .PP
-\fBpnm_unapplyopacityrown()\fP does the reverse.  It assumes the
+\fBpnm_unapplyopacity()\fP does the reverse.  It assumes the
 intensities are already reduced according to the opacity plane, and
 raises back to normal.
 .PP
-\fBpnm_applyopacityrown()\fP works on (takes as input and produces as
+\fBpnm_applyopacity()\fP works on (takes as input and produces as
 output) \fInormalized\fP, \fIintensity-proportional\fP tuples.
 That means you will typically read the row from the image file with
 \fBpnm_readpamrown()\fP and then gamma-correct it with
-\fBpnm_ungammarown()\fP, and then do \fBpnm_applyopacityrown()\fP.  You
+\fBpnm_ungammarown()\fP, and then do \fBpnm_applyopacity()\fP.  You
 then manipulate the row further (perhaps add it with other rows you've
-processed similarly), then do \fBpnm_unapplyopacityrown()\fP, then
-\fBpnm_gammarown()\fP, then \fBpnm_writepamrown()\fP.
+processed similarly), then do \fBpnm_unapplyopacity()\fP, then
+\fBpnm_gammarown()\fP, then \fBpnm_writegammarown()\fP.
 .PP
-\fBpnm_applyopacityrown()\fP and \fBpnm_unapplyopacityrown()\fP
-were new in Netpbm 10.25 (October 2004).
-.PP
-\fBpnm_normalizetuple()\fP and \fBpnm_unnormalizetuple()\fP
+\fBpnm_normalizeTuple()\fP and \fBpnm_unnormalizeTuple()\fP
 convert between a \fBtuple\fP data type and a \fBtuplen\fP data
 type.  The former represents a sample value using the same unsigned
 integer that is in the PAM image, while the latter represents a
 sample value as a number scaled by the maxval to the range 0..1.
-I.e. \fBpnm_normalizetuple()\fP divides every sample value by the
-maxval and \fBpnm_unnormalizetuple()\fP multiples every sample by the
+I.e. \fBpnm_normalizeTuple()\fP divides every sample value by the
+maxval and \fBpnm_unnormalizeTuple()\fP multiples every sample by the
 maxval.
 .PP
 \fBpnm_normalizeRow()\fP and \fBpnm_unnormalizeRow()\fP do the same
@@ -597,7 +607,7 @@ To specify a transform, you must create a special
 argument.  Typically, your transform is a gamma transformation because
 you want to work in intensity-proportional sample values and the PAM
 image format uses gamma-adjusted ones.  In that case, just use
-\fBpnm_creategammatransform()\fP and
+\fBpnm_creategammtransform()\fP and
 \fBpnm_createungammatransform()\fP to create this object and don't
 worry about what's inside it.
 .PP

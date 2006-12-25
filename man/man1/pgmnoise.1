@@ -3,77 +3,37 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pgmnoise User Manual" 0 "27 June 2013" "netpbm documentation"
+.TH "Pgmnoise User Manual" 0 "16 November 1993" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
-pgmnoise - create a PGM image made up of white noise
+pgmnoise - create a graymap made up of white noise
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
-\fBpgmnoise\fP \fIwidth\fP \fIheight\fP
+\fBpgmnoise \fP
 
-[\fB-maxval=\fP\fIn\fP]
-[\fB-randomseed=\fP\fIinteger\fP]
-.PP
-Minimum unique abbreviations of option are acceptable.  You may use
-double hyphens instead of single hyphen to denote options.  You may use
-white space in place of the equals sign to separate an option name
-from its value.
+\fIwidth\fP \fIheight\fP
 
-
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBpgmnoise\fP creates a PGM image that is made up of pixels
-of random brightness.
-.PP
-You specify the dimensions of the image with the \fIwidth\fP
-and \fIheight\fP arguments.
-.PP
-The randomness in the image is limited before Netpbm 10.37 (December
-2006) -- if you run the program twice in the same second, you may get
-identical output.
+\fBpgmnoise\fP creates a portable graymap that is made up of
+random pixels with gray values in the range of 0 to PGM_MAXMAXVAL
+(depends on the compilation, either 255 or 65535). The graymap has a
+size of width * height pixels.
 
-
-.UN options
-.SH OPTIONS
-
-
-.TP
-\fB-maxval=\fP\fIn\fP
-The maxval of the generated image.
-.sp
-Default is 255.
-.sp
-This option was new in Netpbm 10.63 (June 2013).
-
-.TP
-\fB-randomseed=\fP\fIinteger\fP
-This is the seed for the random number generator that generates the
-pixels.
-.sp
-Use this to ensure you get the same image on separate invocations.
-.sp
-By default, \fBpgmnoise\fP uses a seed derived from the time of day
-and process ID, which gives you fairly uncorrelated results in multiple
-invocations.
-.sp
-This option was new in Netpbm 10.45 (December 2008).
-
-
-
-.UN seealso
+.UN lbAE
 .SH SEE ALSO
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&
-
-.UN author
+.UN lbAF
 .SH AUTHOR
 
 Copyright (C) 1993 by Frank Neumann

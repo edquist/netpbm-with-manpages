@@ -12,9 +12,20 @@ pgmtoppm - colorize a PGM (grayscale) image into a PPM (color) image
 .UN synopsis
 .SH SYNOPSIS
 
-\fBpgmtoppm\fP \fIcolorspec\fP [\fIpgmfile\fP]
-\fBpgmtoppm\fP \fIcolorspec1\fP\fB-\fP\fIcolorspec2\fP [\fIpgmfile\fP]
-\fBpgmtoppm\fP \fB-map=\fP\fImapfile\fP [\fIpgmfile\fP]
+\fBpgmtoppm\fP
+
+\fIcolorspec\fP
+
+[\fIpgmfile\fP]
+\fBpgmtoppm\fP
+
+\fIcolorspec1\fP\fB-\fP\fIcolorspec2\fP
+
+[\fIpgmfile\fP]
+\fBpgmtoppm\fP
+\fB-map=\fP\fImapfile\fP
+
+[\fIpgmfile\fP]
 .PP
 Minimum unique abbreviation of option is acceptable.  You may use double
 hyphens instead of single hyphen to denote options.  You may use white
@@ -61,7 +72,7 @@ file that explicitly associates a color with each possible gray level.
 .UN maxval
 .SH NOTE - MAXVAL
 .PP
-When you don't use \fB-map\fP, the "maxval," or depth,
+When you don't use \fB-map\fP, the 'maxval,' or depth,
 of the output image is the same as that of the input image.  The
 maxval affects the color resolution, which may cause quantization
 errors you don't anticipate in your output.  For example, you have a
@@ -93,9 +104,9 @@ programs, in fact treats it as a maxval of 255.
 \&,
 .BR "ppmtorgb3" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&,
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&
 
 .UN author

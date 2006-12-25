@@ -6,20 +6,13 @@
 .TH "Manweb Reference Documentation" 0 "" "netpbm documentation"
 
  
-.SH NAME
-manweb - browse netpbm (and other) documentation
-
-.UN synopsis
-.SH SYNOPSIS
-
 \fBmanweb\fP \fB-help\fP
 .PP
 \fBmanweb\fP
 [\fB-config=\fIconfigfile\fP\fP]
 [\fItopic\fP [ \fIsubtopic\fP ... ] ]
 
-.UN examples
-.SH EXAMPLES
+
 
 .nf
 manweb
@@ -33,17 +26,17 @@ manweb netpbm
 This gets the main documentation page for the Netpbm package, with hyperlinks
 to the rest of the documentation.
 .nf
-manweb netpbm pngtopam
+manweb netpbm pngtopnm
 
 .fi
-This goes directly to the documentation page for the Pngtopam program in
+This goes directly to the documentation page for the Pngtopnm program in
 the Netpbm package.
 .nf
-manweb pngtopam
+manweb pngtopnm
 
 .fi
-This also goes directly to the documentation page for the Pngtopam program in
-the Netpbm package, if that's what would run in response to a \fBpngtopam\fP
+This also goes directly to the documentation page for the Pngtopnm program in
+the Netpbm package, if that's what would run in response to a \fBpngtopnm\fP
 shell command (your \fBPATH\fP environment variable is involved).
 .nf
 manweb 3 fopen
@@ -56,10 +49,6 @@ manweb cp
 
 .fi
 This gets the GNU Info manual for the \fBcp\fP program, using \fBinfo\fP.
-
-
-.UN description
-.SH DESCRIPTION
 .PP
 \fBmanweb\fP displays reference documentation via quick shell
 commands.  It is a replacement for the well-known \fBman\fP.
@@ -117,7 +106,7 @@ other things, replace traditional Unix man pages.  However, HTML and the
 Worldwide Web were invented shortly afterward, so Info fizzled.  But there
 is still a lot of GNU software that is documented as Info topics.
 
-.SS How Manweb Finds Documentation
+.SH How Manweb Finds Documentation
 .PP
 \fBmanweb\fP passes a URL to a web browser.  This section tells
 how your \fBmanweb\fP invocation parameters turn into that URL.
@@ -217,7 +206,7 @@ file can specify a chain of web directories.  \fBmanweb\fP searches
 each one in turn, doing all the kinds of searches in each web directory
 before moving on to the next one.
 
-.SS The Configuration File
+.SH The Configuration File
 .PP
 The default location of the \fBmanweb\fP configuration file is
 \fB/etc/manweb.conf\fP.  But you can override this with the environment

@@ -3,12 +3,14 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtotiff User Manual" 0 "17 April 2014" "netpbm documentation"
+.TH "Pamtotiff User Manual" 0 "27 March 2005" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
+
 pamtotiff - convert a Netpbm image to a TIFF file
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpamtotiff\fP
@@ -51,7 +53,7 @@ You can use the minimum unique abbreviation of the options.  You
 can use two hyphens instead of one.  You can separate an option name
 from its value with white space instead of an equals sign.
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -63,53 +65,15 @@ as output.
 .PP
 Actually, it handles multi-image Netpbm streams, producing multi-image
 TIFF streams (i.e. a TIFF stream with multiple
-"directories").  But before Netpbm 10.27 (March 2005), it
+\&'directories').  But before Netpbm 10.27 (March 2005), it
 ignored all but the first Netpbm image in the input stream.
 
-.UN output
 .SS The Output File
 .PP
-By default, the output goes to Standard Output.  Alternatively, you can
-specify an output file with the \fB-output\fP option and \fBpamtotiff\fP
-will write its output directly to that file.
-.PP
-Because of the way the TIFF library (which \fBpamtotiff\fP uses) works,
-when the program writes to Standard Output, it generates the entire TIFF image
-in a temporary file and then copies it to Standard Output; you may see
-negative performance effects of this.
-.PP
-The \fB-output\fP method avoids the performance effects of the copy
-through the temporary file, but there are restrictions on the output file: it
-must be seekable and it must be readable.  The program fails if it is not.
-With Standard Output, neither of those restrictions applies.
-.PP
-With \fB-output\fP, if the file already exists and has data in it,
-\fBpamtotiff\fP appends the image to the existing TIFF file.  (A TIFF file
-may contain multiple images).
-.PP
-By default, \fBpamtotiff\fP creates the file named by \fB-output\fP if it
-does not already exist.  But if you also specify \fB-append\fP, the program
-fails if the file named by \fB-output\fP does not already exist.
-.PP
-Before Netpbm 10.67 (June 2014), there is no \fB-output\fP option and
-Standard Output must be seekable.  So pipes are out.
-.PP
-Before Netpbm 10.67 (June 2014), you could append to Standard Output.  See
-below.  The current program does not have the ability; you must
-use \fB-output\fP to append to an existing TIFF file.
-.PP
-The difference above means current \fBpamtotiff\fP is actually not
-backward compatible, which is a rare thing for Netpbm.  But it's a good thing
-because the previous function was very strange and probably hardly ever
-exploited.
-
-
-.UN oldoutput
-.B Old Versions
-.PP
-As alluded to above, \fBpamtotiff\fP does output very differently
-in releases before 10.67.  The following describes the old function,
-which is unusual both for Netpbm and for Unix programs in general.
+The output goes to Standard Output.  \fBpamtotiff\fP approaches
+this output file differently from Unix and Netpbm convention.  This is
+entirely due to \fBpamtotiff\fP's use of the TIFF library to do all
+TIFF output.
 
 
 .IP \(bu
@@ -153,28 +117,20 @@ In Bash, you would set up a read/write Standard Output to the file
 
 .fi
 
-.UN library
-.SS TIFF Capability
-.PP
-\fBpamtotiff\fP uses the Libtiff.org TIFF library (or whatever
-equivalent you provide) to generate the TIFF output.  Details of the
-format it produces are therefore controlled by that library.
-
-.UN options
+.UN lbAE
 .SH OPTIONS
 
-.UN compression
 .SS Compression
 .PP
 By default, \fBpamtotiff\fP creates a TIFF file with no
 compression.  This is your best bet most of the time.  If you want to
 try another compression scheme or tweak some of the other even more
-obscure output options, there are a number of options which to
+obscure output options, there are a number of options which which to
 play.
 .PP
 Before Netpbm 8.4 (April 2000), the default was to use LZW compression.
 But then new releases of the TIFF library started omitting the LZW
-compression capability because of concern about patents on LZW.  So
+compression capability due to concern about patents on LZW.  So
 since then, the default has been no compression.  The LZW patents have
 now expired and new TIFF libraries do LZW, but the \fBpamtotiff\fP
 behavior remains the same for compatibility with older TIFF libraries
@@ -183,15 +139,18 @@ and applications of \fBpamtotiff\fP.
 The \fB-none\fP, \fB-packbits\fP, \fB-lzw\fP, \fB-g3\fP,
 \fB-g4\fP, \fB-flate\fP, and \fB-adobeflate\fP options are used to
 override the default and set the compression scheme used in creating
-the output file.
-
-The \fB-predictor\fP option is meaningful only with LZW compression: a
-predictor value of 2 causes each scanline of the output image to undergo
-horizontal differencing before it is encoded; a value of 1 forces each
-scanline to be encoded without differencing.  By default, \fBpamtotiff\fP
-creates a TIFF file with msb-to-lsb fill order.  The \fB-msb2lsb\fP and
-\fB-lsb2msb\fP options are used to override the default and set the fill
-order used in creating the file.
+the output file.  The CCITT Group 3 and Group 4 compression algorithms
+can be used only with bilevel data.  The \fB-2d\fP and \fB-fill\fP
+options are meaningful only with Group 3 compression: \fB-2d\fP
+requests 2-dimensional encoding, while \fB-fill\fP requests that each
+encoded scanline be zero-filled to a byte boundary.  The
+\fB-predictor\fP option is meaningful only with LZW compression: a
+predictor value of 2 causes each scanline of the output image to
+undergo horizontal differencing before it is encoded; a value of 1
+forces each scanline to be encoded without differencing.  By default,
+\fBpamtotiff\fP creates a TIFF file with msb-to-lsb fill order.  The
+\fB-msb2lsb\fP and \fB-lsb2msb\fP options are used to override the
+default and set the fill order used in creating the file.
 .PP
 With some older TIFF libraries, \fB-lzw\fP doesn't work because
 the TIFF library doesn't do LZW compression.  This is because of
@@ -200,36 +159,11 @@ Actually, with very old TIFF libraries, \fB-lzw\fP works because no
 distributors of the TIFF library were sensitive yet to the patent
 issue.
 .PP
-\fB-flate\fP chooses "flate" compression, which is the
+\fB-flate\fP chooses 'flate' compression, which is the
 patent-free compression common in the Unix world implemented by the 
-"Z" library.  It is what the PNG format uses.
-
-.UN faxcompression
-.B Fax Compression
-.PP
-If you have bilevel data (e.g. PBM), you can generate a TIFF that uses the
-same compression scheme specified for use by fax machines.  See the
-.BR "Fax Format" (1)\c
-\& page for more information on these
-compression schemes.
-.PP
-These formats all relate to ITU Group 3 and Group 4 fax machine
-standards.
-.PP
-The \fB-g3\fP option chooses MH or MR compression: MR with the additional
-option \fB-2d\fP; MH without it.  \fB-g4\fP selects MMR.  The option names
-are a little unfortunate and historical, but are consistent with the TIFF
-specification.
-.PP
-MMR has a better compression ratio than the other two.
-.PP
-\fB-fill\fP specifies that for MH or MR compression, each encoded scanline
-shall be zero-filled to a byte boundary.
-.PP
-\fB-2d\fP and \fB-fill\fP are meaningful only with \fB-g3\fP.
+\&'Z' library.  It is what the PNG format uses.
 
 
-.UN fillorder
 .SS Fill Order
 .PP
 The \fB-msb2lsb\fP and \fBlsb2msb\fP options control the fill order.
@@ -250,7 +184,6 @@ effect other than to set the value of the FILLORDER tag in the Tiff
 image (which may be useful for those programs that misinterpret the
 tag with reference to 16 bit samples).
 
-.UN colorspace
 .SS Color Space
 .PP
 \fB-color\fP tells \fBpamtotiff\fP to produce a color, as
@@ -290,16 +223,16 @@ If \fBpamtotiff\fP produces a grayscale TIFF image, this option
 has no effect.
 .PP
 The \fB-minisblack\fP and \fB-miniswhite\fP options force the
-output image to have a "minimum is black" or "minimum
-is white" photometric, respectively.  If you don't specify
+output image to have a 'minimum is black' or 'minimum
+is white' photometric, respectively.  If you don't specify
 either, \fBpamtotiff\fP uses minimum is black except when using Group
 3 or Group 4 compression, in which case \fBpamtotiff\fP follows CCITT
-fax standards and uses "minimum is white." This usually
+fax standards and uses 'minimum is white.' This usually
 results in better compression and is generally preferred for bilevel
 coding.
 .PP
 Before February 2001, \fBpamtotiff\fP always produced
-"minimum is black," because of a bug.  In either case,
+\&'minimum is black,' due to a bug.  In either case,
 \fBpamtotiff\fP sets the photometric interpretation tag in the TIFF
 output according to which photometric is actually used.
 .PP
@@ -327,7 +260,6 @@ standards that allow any other values.
 This option was added in June 2002.  Before that, only 8 bit indices were
 possible.
 
-.UN extratags
 .SS Extra Tags
 .PP
 There are lots of tag types in the TIFF format that don't correspond to
@@ -353,7 +285,7 @@ Each tag specification is a name and a value separated by an equal
 sign.  The name is the name of the tag type, except in arbitrary
 upper/lower case.  One place to see the names of TIFF tag types is in
 the TIFF library's \fBtiff.h\fP file, where there is a macro defined
-for each consisting of "TIFF_" plus the name.  E.g. for
+for each consisting of 'TIFF_' plus the name.  E.g. for
 the SUBFILETYPE tag type, there is a macro TIFF_SUBFILETYPE.
 .PP
 The format of the value specification for a tag (stuff after the
@@ -373,7 +305,7 @@ String: a string
 Enumerated (For example, a 'subfiletype' tag takes an enumerated
 value.  Its possible values are REDUCEDIMAGE, PAGE, and MASK.): The
 name of the value.  You can see the possible value names in the TIFF
-library's \fBtiff.h\fP file, where there is a macro defined for each
+library's \fBtiff.h\fP foile, where there is a macro defined for each
 consisting of a qualifier plus the value name.  E.g. for the
 REDUCEDIMAGE value of a SUBFILETYPE tag, you see the macro
 FILETYPE_REDUCEDIMAGE.
@@ -394,44 +326,21 @@ an IMAGEWIDTH tag that gives the actual width of the image.
 .PP
 \fB-tag\fP was new in Netpbm 10.31 (December 2005).
 
-.UN outputoptions
-.SS Output
-.PP
-See 
-.UR output
-The Output File
-.UE
-\&.
-.PP
-\fB-output\fP names the output file.  Without this option
-\fBpamtotiff\fP writes to Standard Output.
-.PP
-The \fB-append\fP option tells \fBpamtotiff\fP only to append to the file
-named by \fBoutput\fP; not create it.  Without this option, the program
-creates the file it does not already exist.  But even then, if the file does
-already exist, the program appends the image to what is in the file already.
-(A TIFF file may contain multiple images).
-.PP
-\fB-append\fP has no effect if you don't also specify \fB-output\fP.
-.PP
-Before Netpbm 10.67 (June 2014), \fB-append\fP means something rather
-different: it means to append the image to the output TIFF file (which is
-always Standard Output in 10.67) instead of replacing its contents.
-.PP
-\fB-append\fP was new in Netpbm 10.27 (March 2005).
-
-
-
-.UN other
 .SS Other
 .PP
 You can use the \fB-rowsperstrip\fP option to set the number of
 rows (scanlines) in each strip of data in the output file.  By
 default, the output file has the number of rows per strip set to a
 value that will ensure each strip is no more than 8 kilobytes long.
+.PP
+The \fB-append\fP option tells \fBpamtotiff\fP to add images to
+the existing output file (a TIFF file may contain multiple images)
+instead of the default, which is to replace the output file.
+.PP
+\fB-append\fP was new in Netpbm 10.27 (March 2005).
 
 
-.UN notes
+.UN lbAF
 .SH NOTES
 .PP
 There are myriad variations of the TIFF format, and this program
@@ -470,7 +379,7 @@ or GRAYSCALE (and doesn't distinguish between those two).
 type RGB except with that number of planes instead of 3.
 \fBpamtotiff\fP doesn't really understand red, green, and blue, so it
 has no trouble with a 2-component or 5-component color space.  The
-TIFF format allows an arbitrary number of color components, so
+TIFF format allows an arbitrary number of color compoonents, so
 \fBpamtotiff\fP simply maps the PAM planes directly to TIFF color
 components.  I don't know if the meanings of 5 components in a TIFF image
 are standard at all, but the function is there if you want to use it.
@@ -581,7 +490,7 @@ exist and the resolution unit was always inches.
 PAM input.  It was extended and renamed in Netpbm 10.30 (October 2005).
 
 
-.UN seealso
+.UN lbAH
 .SH SEE ALSO
 .BR "tifftopnm" (1)\c
 \&,
@@ -591,10 +500,10 @@ PAM input.  It was extended and renamed in Netpbm 10.30 (October 2005).
 \&,
 .BR "pamtopnm" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&
 
-.UN author
+.UN lbAI
 .SH AUTHOR
 
 Derived by Jef Poskanzer from ras2tiff.c, which is

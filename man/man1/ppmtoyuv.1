@@ -5,16 +5,17 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmtoyuv User Manual" 0 "06 June 2005" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 ppmtoyuv - convert a PPM image to an Abekas YUV file
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBppmtoyuv\fP
 [\fIppmfile\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -46,16 +47,8 @@ different for even numbered lines and odd numbered lines.  On even
 numbered lines, there are twice as many bits for Y of each pixel as
 for U or V.  On odd numbered lines, there are the same number of bits
 for Y as on even numbered lines, but no bits at all for U and V.
-.PP
-Another YUV-based format is YUV4MPEG2, which is a movie format
-normally used with 
-.UR http://mjpeg.sourceforge.net
-\fBMJPEGTools\fP
-.UE
-\&.  Netpbm
-does not have converters for this format, but \fBMJPEGTools\fP does.
 
-.UN seealso
+.UN lbAE
 .SH SEE ALSO
 .BR "yuvtoppm" (1)\c
 \&,
@@ -63,19 +56,10 @@ does not have converters for this format, but \fBMJPEGTools\fP does.
 \&,
 .BR "ppmtoyuvsplit" (1)\c
 \&,
-.BR "ppm" (5)\c
-\&,
-.UR http://mjpeg.sourceforge.net
-pnmtoy4m
-.UE
-\&,
-.UR http://mjpeg.sourceforge.net
-y4mtopnm
-.UE
+.BR "ppm" (1)\c
 \&
 
-
-.UN author
+.UN lbAF
 .SH AUTHOR
 .PP
 Marc Boucher \fImarc@PostImage.COM\fP, based on

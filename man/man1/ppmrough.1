@@ -5,10 +5,10 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmrough User Manual" 0 "23 August 2002" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 ppmrough - create PPM image of two colors with a ragged border between them
-
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBppmrough\fP
@@ -25,21 +25,21 @@ ppmrough - create PPM image of two colors with a ragged border between them
 
 [\fB-height \fP\fIpixels\fP]
 
-[\fB-bg \fP\fIcolorspec\fP]
+[\fB-bg \fP\fIrgb:##/##/##\fP]
 
-[\fB-fg \fP\fIcolorspec\fP]
+[\fB-fg \fP\fIrgb:##/##/##\fP]
 
 [\fB-var \fP\fIpixels\fP]
 
-[\fB-randomseed \fP\fIseed\fP]
+[\fB-init \fP\fIseed\fP]
 
 [\fB-verbose\fP]
 .PP
 All options can be abbreviated to their shortest unique prefix.
 You may use two hyphens instead of one.  You may separate an option
 name and its value with white space instead of an equals sign.
-
-.UN description
+.PP
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -75,75 +75,66 @@ you don't specify any of the \fB-left\fP, \fB-right\fP, \fB-top\fP,
 and \fB-bottom\fP options, all pixels are set to foreground color.
 The defaults are white foreground and black background.
 .PP
-Use the \fB-var\fP option to control the "raggedness" of
+Use the \fB-var\fP option to control the 'raggedness' of
 the border.  The less its value is the smoother the border is.  You
 can initialize the pseudo-random generator with the \fB-init\fP
 option.
 .PP
 You could use \fBppmrough\fP with \fBppmtopgm\fP to create a PGM
-transparency mask and use it to roughen up the edges of another image.
+alpha mask and use it to roughen up the edges of another image.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
 
 
 .TP
-\fB-left=\fP\fIpixels\fP
+\fB-left \fP\fIpixels\fP
  Specifies the mean distance of the border from the left margin
 (default: no border).
 
 .TP
-\fB-right=\fP\fIpixels\fP
+\fB-right \fP\fIpixels\fP
 Specifies the mean distance of the border from the right margin
 (default: no border).
 
 .TP
-\fB-top=\fP\fIpixels\fP
+\fB-top \fP\fIpixels\fP
 Specifies the mean distance of the border from the top margin
 (default: no border).
 
 .TP
-\fB-bottom=\fP\fIpixels\fP
+\fB-bottom \fP\fIpixels\fP
 Specifies the mean distance of the border from the bottom margin
 (default: no border).
 
 .TP
-\fB-width=\fP\fIpixels\fP
+\fB-width \fP\fIpixels\fP
 Specifies the width of the image (default: 100).
 
 .TP
-\fB-height=\fP\fIpixels\fP
+\fB-height \fP\fIpixels\fP
 Specifies the height of the image (default: 100).
 
 .TP
-\fB-bg=\fP\fIcolorspec\fP
-Background color.  \fIcolorspec\fP is as described for the
-.UR libppm.html#colorname
-argument of the \fBppm_parsecolor()\fP library routine
-.UE
-\&.  Default is black.
+\fB-bg \fP\fIcolor\fP
+Background color.  Specify this the same way you specify a color with
+     \fBppmmake\fP.  Default is black.
 
 .TP
-\fB-fg=\fP\fIcolor\fP
-Foreground color.  \fIcolorspec\fP is as described for the
-.UR libppm.html#colorname
-argument of the \fBppm_parsecolor()\fP library routine
-.UE
-\&.  Default is white.
+\fB-fg \fP\fIcolor\fP
+Foreground color.  Specify this the same way you specify a color with
+     \fBppmmake\fP.  Default is white.
 
 .TP
-\fB-var=\fP\fIpixels\fP
+\fB-var \fP\fIpixels\fP
  Specifies the variance of the ragged border (default: 10). Must
 be a positive integer.  Set \fIpixels\fP to 1 to get a straight
 border.
 
 .TP
-\fB-randomseed=\fP\fIseed\fP
+\fB-init \fP\fIseed\fP
 Use this option to initialize the pseudo-random number generator
-(the Standard C library \fBsrand()\fP function) with \fIseed\fP.
-.sp
-Before Netpbm 10.61 (December 2012), this is called \fB-init\fP,
-and that still works.
+(the Standard C library \fBrand()\fP function) with \fIseed\fP.
 
 .TP
 \fB-verbose\fP
@@ -152,7 +143,7 @@ Standard Error.
 
 
 
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
 .BR "ppmmake" (1)\c
 \&,
@@ -160,7 +151,7 @@ Standard Error.
 \&,
 .BR "ppmtopgm" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&,
 
 .UN history
@@ -168,7 +159,7 @@ Standard Error.
 .PP
 This program was added to Netpbm in Release 10.9 (September 2002).
 
-.UN author
+.UN lbAG
 .SH AUTHOR
 
 Copyright (C) 2002 by Eckard Specht.

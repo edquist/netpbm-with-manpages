@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "PPM Format Specification" 5 "02 November 2013" "netpbm documentation"
+.TH "PPM Format Specification" 5 "03 October 2003" "netpbm documentation"
 
 .SH NAME
 
@@ -33,18 +33,15 @@ every respect except the precise semantics of the sample values.
 These files are useful because of the way PPM is used as an
 intermediary format.  They are informally called PPM files, but to be
 absolutely precise, you should indicate the variation from true PPM.
-For example, "PPM using the red, green, and blue colors that the
-scanner in question uses."
+For example, 'PPM using the red, green, and blue colors that the
+scanner in question uses.'
 .PP
 The name "PPM" is an acronym derived from "Portable Pixel Map."
 Images in this format (or a precursor of it) were once also called
 "portable pixmaps."
-
-.UN format
-.SH THE FORMAT
 .PP
 The format definition is as follows.  You can use the
-.BR "libnetpbm" (3)\c
+.BR "libnetpbm" (1)\c
 \& C subroutine library to read and
 interpret the format conveniently and accurately.
 .PP
@@ -55,8 +52,8 @@ Each PPM image consists of the following:
 
 
 .IP \(bu
-A "magic number" for identifying the file type.
-A ppm image's magic number is the two characters "P6".
+A 'magic number' for identifying the file type.
+A ppm image's magic number is the two characters 'P6'.
 .IP \(bu
 Whitespace (blanks, TABs, CRs, LFs).
 .IP \(bu
@@ -70,9 +67,8 @@ Whitespace.
 .IP \(bu
 The maximum color value (Maxval), again in ASCII decimal.  Must be less
 than 65536 and more than zero.
-
 .IP \(bu
-A single whitespace character (usually a newline).
+Newline or other single whitespace character.
 
 .IP \(bu
 A raster of Height rows, in order from top to bottom.  Each row
@@ -84,8 +80,9 @@ significant byte is first.
 .sp
 A row of an image is horizontal.  A column is vertical.  The pixels
 in the image are square and contiguous.
-.sp
-In the raster, the sample values are "nonlinear." They are
+     
+.IP \(bu
+In the raster, the sample values are 'nonlinear.' They are
 proportional to the intensity of the ITU-R Recommendation BT.709 red,
 green, and blue in the pixel, adjusted by the BT.709 gamma transfer
 function.  (That transfer function specifies a gamma number of 2.2 and
@@ -102,61 +99,57 @@ document once referred to the standard as CIE Rec. 709, but it isn't
 clear now that CIE ever sponsored such a standard.
 .sp
 Note that another popular color space is the newer sRGB.  A common
-variation on PPM is to substitute this color space for the one specified.
-.sp
+variation on PPM is to subsitute this color space for the one specified.
+
+.IP \(bu
 Note that a common variation on the PPM format is to have the sample
-values be "linear," i.e. as specified above except without
+values be 'linear,' i.e. as specified above except without
 the gamma adjustment.  \fBpnmgamma\fP takes such a PPM variant as
 input and produces a true PPM as output.
 
+.IP \(bu
+Characters from a '#' to the next end-of-line, before
+the maxval line, are comments and are ignored.
 
-.PP
-Strings starting with "#" may be comments, the same as
-with
-.BR "PBM" (5)\c
-\&.
+
 .PP
 Note that you can use \fBpamdepth\fP to convert between a the
 format with 1 byte per sample and the one with 2 bytes per sample.
 .PP
-All characters referred to herein are encoded in ASCII.
-"newline" refers to the character known in ASCII as Line
-Feed or LF.  A "white space" character is space, CR, LF,
-TAB, VT, or FF (I.e. what the ANSI standard C isspace() function
-calls white space).
-
-.UN plainppm
-.SS Plain PPM
-.PP
 There is actually another version of the PPM format that is fairly
-rare: "plain" PPM format.  The format above, which generally
-considered the normal one, is known as the "raw" PPM format.
+rare: 'plain' PPM format.  The format above, which generally
+considered the normal one, is known as the 'raw' PPM format.
 See
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \& for some commentary on how plain
 and raw formats relate to one another and how to use them.
 .PP
 The difference in the plain format is:
 
 
-.IP \(bu
+.TP
+-
 There is exactly one image in a file.
-.IP \(bu
+.TP
+-
 The magic number is P3 instead of P6.
-.IP \(bu
+.TP
+-
 Each sample in the raster is represented as an ASCII decimal number
 (of arbitrary size).
-.IP \(bu
+.TP
+-
 Each sample in the raster has white space before and after it.  There must
 be at least one character of white space between any two samples, but there
 is no maximum.  There is no particular separation of one pixel from another --
 just the required separation between the blue sample of one pixel from the
 red sample of the next pixel.
-.IP \(bu
+.TP
+-
 No line should be longer than 70 characters.
 
 .PP
-Here is an example of a small image in this format.
+Here is an example of a small pixmap in this format.
 .nf
 P3
 # feep.ppm
@@ -172,28 +165,7 @@ P3
 There is a newline character at the end of each of these lines.
 .PP
 Programs that read this format should be as lenient as possible,
-accepting anything that looks remotely like a PPM image.
-
-
-.UN internetmediatype
-.SH INTERNET MEDIA TYPE
-.PP
-No Internet Media Type (aka MIME type, content type) for PPM has been
-registered with IANA, but the value \f(CWimage/x-portable-pixmap\fP is
-conventional.
-.PP
-Note that the PNM Internet Media Type \f(CWimage/x-portable-anymap\fP
-also applies.
-
-
-.UN filename
-.SH FILE NAME
-.PP
-There are no requirements on the name of a PPM file, but the convention is
-to use the suffix ".ppm".  "pnm" is also conventional, for
-cases where distinguishing between the particular subformats of PNM is not
-convenient.
-
+accepting anything that looks remotely like a pixmap.
 
 .UN compatibility
 .SH COMPATIBILITY
@@ -208,13 +180,13 @@ data after the first image.
 
 .UN seealso
 .SH SEE ALSO
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&,
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&,
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&,
 .BR "programs that process PPM" (1)\c
 \&

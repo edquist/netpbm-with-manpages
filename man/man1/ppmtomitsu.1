@@ -3,13 +3,14 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmtomitsu User Manual" 0 "24 March 2009" "netpbm documentation"
+.TH "Ppmtomitsu User Manual" 0 "29 Jan 1992" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 ppmtomitsu - convert a PPM image to a Mitsubishi S340-10 file
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBppmtomitsu\fP
@@ -28,7 +29,7 @@ ppmtomitsu - convert a PPM image to a Mitsubishi S340-10 file
 
 [\fIppmfile\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -42,7 +43,7 @@ other Mitsubishi color sublimation printer.
 The Mitsubishi S340-10 Color Sublimation printer supports 24bit
 color.  Images of the available sizes take so long to transfer that
 there is a fast method, employing a lookuptable, that ppmtomitsu will
-use if there is a maximum of 256 colors in the image.  ppmtomitsu
+use if there is a maximum of 256 colors in the pixmap.  ppmtomitsu
 will try to position your image to the center of the paper, and will
 rotate your image for you if xsize is larger than ysize.  If your
 image is larger than the media allows, ppmtomitsu will quit with an
@@ -56,16 +57,6 @@ The S340-10 is the lowest common denominator printer; for higher
 resolution printers there's the dpi300 option. The other printers also
 support higher values for enlarge eg, but I don't think that's
 essential enough to warrant a change in the program.
-.PP
-For proper results, the input maxval must be 255.  Use \fBpamdepth\fP
-to ensure that it is.
-.PP
-Before Netpbm 10.40 (September 2007), all Netpbm PPM programs, including
-\fBppmtomitsu\fP, see a PBM image as having maxval 1, so \fBppmtomitsu\fP
-does not function properly with PBM input.  You can use \fBppmtoppm\fP
-together with \fBpamdepth\fP to turn your PBM input into maxval 255
-PPM input that \fBppmtomitsu\fP will use properly.
-
 
 .UN options
 .SH OPTIONS
@@ -73,7 +64,7 @@ PPM input that \fBppmtomitsu\fP will use properly.
 
 .TP
 \fB-sharpness\fP \fI1-4\fP
-"sharpness" designation.  Default is  to use the current sharpness.
+\&'sharpness' designation.  Default is  to use the current sharpness.
 
 .TP
 \fB-enlarge\fP \fI1-3\fP
@@ -98,13 +89,13 @@ compatibility mode.  (The S3600-30 has 300 dpi).
 
 .TP
 \fB-tiny\fP
-Memory-saving, but always slow. The printer will get the data
+Memory-safing, but always slow. The printer will get the data
 line-by-line in 24bit. It's probably a good idea to use this if your
 machine starts paging a lot without this option.
 
 
 
-.UN references
+.UN lbAE
 .SH REFERENCES
 
 Mitsubishi Sublimation Full Color Printer S340-10 Specifications of
@@ -116,10 +107,10 @@ Parallel Interface LSP-F0232F
 \&, 
 .BR "pamscale" (1)\c
 \&, 
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&
 
-.UN author
+.UN lbAH
 .SH AUTHOR
 
 Copyright (C) 1992, 93 by S.Petra Zeidler, MPIfR Bonn, Germany.  (\fIspz@specklec.mpifr-bonn.mpg.de\fP)

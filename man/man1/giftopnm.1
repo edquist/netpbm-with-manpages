@@ -3,9 +3,8 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Giftopnm User Manual" 0 "13 September 2012" "netpbm documentation"
+.TH "Giftopnm User Manual" 0 "6 August 2006" "netpbm documentation"
 
-.SH NAME
 giftopnm - convert a GIF file into a PNM image
 
 .UN synopsis
@@ -16,7 +15,6 @@ giftopnm - convert a GIF file into a PNM image
 [\fB-verbose\fP]
 [\fB-comments\fP]
 [\fB-image=\fP{\fIN\fP,\fBall\fP}]
-[\fB-repair\fP]
 [\fB-quitearly\fP]
 [\fIGIFfile\fP]
 .PP
@@ -49,28 +47,27 @@ Netpbm output image has the wrong aspect ratio.  In this case,
 \fBgiftopnm\fP issues an informational message telling you to run
 \fBpamscale\fP to correct the output.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
 
 
 .TP
 \fB--alphaout=\fP\fIalpha-filename\fP
-\fBgiftopnm \fP creates a PBM file containing the transparency
-information from the input image.  This transparency image is the same
-dimensions as the input image, and each pixel of the transparency image tells
-whether the corresponding pixel of the input image is transparent.  Black
-means transparent; white means opaque.  If you don't
-specify \fB--alphaout\fP, \fBgiftopnm\fP does not generate a transparency
-file, and if the input image has a transparency channel, \fBgiftopnm\fP simply
+\fBgiftopnm \fP creates a PGM (portable graymap) file containing
+the alpha channel values in the input image.  If the input image
+doesn't contain an alpha channel, the \fIalpha-filename\fP file
+contains all zero (transparent) alpha values.  If you don't specify
+\fB--alphaout\fP, \fBgiftopnm\fP does not generate an alpha file,
+and if the input image has an alpha channel, \fBgiftopnm\fP simply
 discards it.
 .sp
 If you specify \fB-\fP as the filename, \fBgiftopnm\fP writes the
-transparency output to Standard Output and discards the image.
+alpha output to Standard Output and discards the image.
 .sp
 See
 .BR "pamcomp" (1)\c
 \& for one way to use
-the transparency output file.  
+the alpha output file.  
 
 .TP
 \fB-verbose\fP
@@ -78,11 +75,7 @@ Produce verbose output about the GIF file input.
 
 .TP
 \fB-comments\fP
-With this option, \fBgiftopnm\fP issues messages showing the GIF comments
-(A GIF89 stream can contain comments in comment extensions).
-.sp
-By default, \fBgiftopnm\fP ignores comment extensions.
-
+Only output GIF89 comment fields.
 
 .TP
 \fB-image=\fP{\fIN\fP,\fBall\fP}
@@ -108,41 +101,8 @@ The \fBall\fP value was added in Netpbm 10.16 (June 2003).  Earlier
 \fBgiftopnm\fP can extract only one image.
 
 .TP
-\fB-repair\fP
-This option makes \fBgiftopnm\fP try to salvage what it can from an
-invalid GIF input.
-.sp
-In particular, when \fBgiftopnm\fP detects that the GIF input is
-invalid so that it is impossible to determine what the pixels are
-intended to be, it produces a single arbitrary color for all further
-pixels in the image.  \fBgiftopnm\fP processes the image from top to
-bottom, left to right, so this means the bottommost pixels will be
-this padding.
-.sp
-\fBgiftopnm\fP issues warning messages when it salvages an image
-in this way.
-.sp
-Without this option, \fBgiftopnm\fP fails when it detects invalid
-GIF input.  Any output it produces is arbitrary, and typically is not
-a valid PNM image.
-.sp
-It is fairly common for an image to be corrupted such that is
-started off as a valid GIF, but had the end of the file cut off.  An
-interrupted network transfer tends to do this.  In this case,
-\fBgiftopnm\fP's salvage operation will produce a valid PNM image of
-the proper dimensions, but with a single arbitrary color for the pixels
-that were left out of the file.
-.sp
-This option was new in Netpbm 10.38 (March 2007).  From 10.32 through
-10.37, \fBgiftopnm\fP always fails if it detects invalid GIF input.
-Before 10.32, it succeeds in the case of a truncated image, and replaces
-the missing pixels with arbitrary colors, not necessarily all the same
-(The pre-10.32 behavior wasn't actually intended by the design).
-
-
-.TP
 \fB-quitearly\fP
-This option makes \fBgiftopnm\fP stop reading its input file as soon
+This options makes \fBgiftopnm\fP stop reading its input file as soon
 as it has converted and output the images from the input that you requested.
 By default, \fBgiftopnm\fP reads until the end of the GIF stream, ignoring
 any data after the images you requested.
@@ -194,7 +154,7 @@ containing them.
 http://www.lcdf.org/gifsicle
 .UE
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&.
 
 .UN author

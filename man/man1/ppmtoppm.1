@@ -3,17 +3,18 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmtoppm User Manual" 0 "February 2007" "netpbm documentation"
+.TH "Ppmtoppm User Manual" 0 "September 2002" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 ppmtoppm - copy PPM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBppmtoppm\fP
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -22,10 +23,9 @@ This program is part of
 .PP
 \fBppmtoppm\fP simply copies a PPM image from Standard Input to
 Standard Output.  This may seem an unnecessary duplication of
-\fBcat\fP, but remember that a PPM program can read a PBM or PGM
-image, and the right kind of PAM, as if it were PPM.  So
-\fBppmtoppm\fP can read either a PBM, PGM, or PPM image and produce a
-PPM image as output.
+\fBcat\fP, but remember that a PPM program can read a PBM or PGM image as
+if it were PPM.  So \fBppmtoppm\fP can read either a PBM, PGM, or PPM
+image and produce a PPM image as output.
 .PP
 Even that is of limited usefulness because of the fact that almost
 any program to which you would feed the resulting PPM image could also
@@ -37,11 +37,11 @@ When you know you have a PGM image and want a PPM image,
 When you know you have a PBM image, use that and \fBpbmtopgm\fP.
 
 
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
 .BR "pgmtopgm" (1)\c
 \&,
-.BR "pamtopam" (1)\c
+.BR "pnmtopnm" (1)\c
 \&,
 .BR "pamtopnm" (1)\c
 \&,
@@ -49,11 +49,11 @@ When you know you have a PBM image, use that and \fBpbmtopgm\fP.
 \&,
 .BR "pbmtopgm" (1)\c
 \&,
-.BR "pbm" (5)\c
+.BR "ppm" (1)\c
 \&,
-.BR "pgm" (5)\c
+.BR "ppm" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&,
 
 .UN history

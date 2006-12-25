@@ -5,6 +5,7 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pfmtopam User Manual" 0 "10 April 2004" "netpbm documentation"
 
+.UN name
 .SH NAME
 pamtopfm - Convert PFM (Portable Float Map) image to Netpbm format
 
@@ -37,8 +38,8 @@ PFM.
 If you want one of the older, more portable Netpbm formats, run the
 output through \fBpamtopnm\fP.
 
-\fBpamtopfm\fP creates a PAM with tuple type "RGB" or
-"GRAYSCALE" depending on whether or not the PFM is in the color
+\fBpamtopfm\fP creates a PAM with tuple type 'RGB' or
+\&'GRAYSCALE' depending on whether or not the PFM is in the color
 subformat.
 .PP
 Use
@@ -68,7 +69,7 @@ This causes \fBpfmtopam\fP to display messages describing
 .SH SEE ALSO
 .BR "pamtopfm" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&,
 
 .UN history

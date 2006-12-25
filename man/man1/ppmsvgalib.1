@@ -21,14 +21,13 @@ may use two hyphens instead of one to designate an option.  You may
 use either white space or an equals sign between an option name and its
 value.
 
-
 .UN description
 .SH DESCRIPTION
 .PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
-.PP
+
 \fBppmsvgalib\fP displays a PPM image on a Linux virtual console
 using the Svgalib facility.  Svgalib is a popular means of displaying
 Graphics in Linux without the use of the X Window System.  (To display
@@ -42,8 +41,8 @@ Svgalib has its own device driver, so you need only proper
 permissions on a device special file to access the console.
 .PP
 \fBppmsvgalib\fP is not capable of using color mapped video modes.
-These are the old video modes that are usually called "8
-bit" color modes.
+These are the old video modes that are usually called '8
+bit' color modes.
 .PP
 \fBppmsvgalib\fP is a bare displayer.  It won't do any
 manipulation of the image and is not interactive in any way.  If you
@@ -51,7 +50,7 @@ want a regular interactive graphics viewer that uses Svgalib, try
 \fBzgv\fP (not part of Netpbm).
 .PP
 To exit \fBppmsvgalib\fP while it is displaying your image, send
-it a SIGINTR signal (normally, this means "hit control C").
+it a SIGINTR signal (normally, this means 'hit control C').
 .PP
 \fBppmsvgalib\fP draws a white border around the edges of the
 screen.  It does this to help you isolate problems between the image
@@ -70,11 +69,11 @@ fit.
 If you want to play with \fBppmsvgalib\fP, \fBppmcie\fP is a good
 way to generate a test image.
 .PP
-To be pedantic, we must observe that \fBppmsvgalib\fP displays a PPM image
-in the correct colors only if the display has a transfer function which is the
-exact inverse of the gamma function that is specified in the PPM
-specification.  Happily, most CRT displays and the modern displays that
-emulate them, are pretty close.
+To be pedantic, we must observe that \fBppmsvgalib\fP displays a
+PPM image in the correct colors only if the display has a transfer
+function which is the exact inverse of the gamma function that is
+specified in the PPM specification.  Happily, most CRT displays are
+pretty close.
 .PP
 Running the PPM image through \fBpnmgamma\fP can help cause
 \fBppmsvgalib\fP to display the correct colors.
@@ -99,10 +98,10 @@ columns by 768 rows with 8 bit red, green, and blue components for
 each pixel and no fancy options.  28 is the same, but with the popular
 higher resolution of 1280 x 1024.
 .sp
-But if you have an older video controller (with less than 4MB of memory),
-those modes aren't available, you might like mode 19, which is 640 x 480 and
-takes less than a megabyte of video memory.  This is a standard VGA video
-mode.
+But if you have an older video controller (with less than 4MB of
+memory), those modes aren't available and you might like mode 19,
+which is 640 x 480 and takes less than a megabyte of video memory.
+This is a standard VGA video mode.
 
 
 
@@ -116,7 +115,7 @@ mode.
 \&,
 .BR "ppmcie" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&,
 \fBzgv\fP,
 \fBSvgalib\fP,

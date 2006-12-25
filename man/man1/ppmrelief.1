@@ -3,54 +3,44 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmrelief User Manual" 0 "02 August 2014" "netpbm documentation"
+.TH "Ppmrelief User Manual" 0 "11 January 1991" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
-ppmrelief - compute a relief of a PPM image
+ppmrelief - run a Laplacian relief filter on a PPM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBppmrelief\fP
 
 [\fIppmfile\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBppmrelief\fP reads a PPM image as input, and writes a relief of
-that image as a PPM image as output.
+\fBppmrelief\fP reads a PPM image as input,
+does a Laplacian relief filter, and writes a PPM image as output.
 .PP
-The relief process is described in "Beyond Photography" by
-Holzmann, equation 3.19.  It's a sort of edge-detection and is essentially
-a convolution with this matrix:
+The Laplacian relief filter is described in 'Beyond
+Photography' by Holzmann, equation 3.19.  It's a sort of
+edge-detection.
 
-.nf
-\f(CW
-    |  1  0  0 |
-    |  0  0  0 |
-    |  0  0 -1 |
-\fP
-
-.fi
-
-.UN seealso
+.UN lbAE
 .SH SEE ALSO
-.BR "pamshadedrelief" (1)\c
-\&, 
 .BR "pgmbentley" (1)\c
 \&, 
 .BR "pgmoil" (1)\c
 \&, 
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&
 
-.UN author
+.UN lbAF
 .SH AUTHOR
 
 Copyright (C) 1990 by Wilson Bent (\fIwhb@hoh-2.att.com\fP)

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pgmmorphconv User Manual" 0 "29 March 2015" "netpbm documentation"
+.TH "Pgmmorphconv User Manual" 0 "29 October 2002" "netpbm documentation"
 
 .SH NAME
 
@@ -13,13 +13,7 @@ pgmmorphconv - perform morphological convolutions: dilation, erosion
 .SH SYNOPSIS
 
 \fBpgmmorphconv\fP
-[
- \fB-erode\fP |
- \fB-dilate\fP |
- \fB-open\fP |
- \fB-close\fP |
- \fB-gradient\fP
-]
+[ \fB-erode\fP | \fB-dilate\fP | \fB-open\fP | \fB-close\fP ]
 \fItemplatefile\fP
 [\fIpgmfile\fP]
 .PP
@@ -27,6 +21,7 @@ Minimum unique abbreviation of option is acceptable.  You may use
 double hyphens instead of single hyphen to denote options.  You may use
 white space in place of the equals sign to separate an option name
 from its value.
+
 
 .UN description
 .SH DESCRIPTION
@@ -77,11 +72,6 @@ The \fB-open\fP option causes
 operation.  The \fB-close\fP option causes a dilate first and then an
 erode.  If you specify none of these options, it is the same as
 \fB-dilate\fP.
-.PP
-With \fB-gradient\fP, \fBpgmmorphconv\fP produces an image which is the
-difference between the eroded image and the dilated image.  \fB-gradient\fP
-was new in Netpbm 10.70 (March 2015).
-
 
 .UN seealso
 .SH SEE ALSO
@@ -94,7 +84,7 @@ was new in Netpbm 10.70 (March 2015).
 .BR "pnmconvol" (1)\c
 \&
 .IP \(bu
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&
 
 .PP

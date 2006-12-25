@@ -3,27 +3,28 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Sbigtopgm User Manual" 0 "18 January 2015" "netpbm documentation"
+.TH "Sbigtopgm User Manual" 0 "23 January 98" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 sbigtopgm - convert an SBIG CCDOPS file to PGM
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBsbigtopgm\fP
 
 [\fIsbigfile\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBsbigtopgm\fP reads an image file in the native format used
+\fBsbigtopgm\fP reads an an image file in the native format used
 by the Santa Barbara Instrument Group (SBIG) astronomical CCD cameras,
 and produces a PGM image as output.  Additional information on SBIG
 cameras and documentation of the file format is available at the Web
@@ -32,20 +33,13 @@ site,
 http://www.sbig.com/
 .UE
 \&.
-.PP
-\fBsbigtopgm\fP recognizes some variation on the documented SBIG Type 3
-format.  It allows any capitalization in the header.  It ignores all
-whitespace in the header except newlines.  So a header line can end in
-newline, CRLF, or the bizarre LF-CR actually required by the spec.
 
-.UN seealso
+.UN lbAE
 .SH SEE ALSO
-.BR "pgmtosbig" (1)\c
-\&
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&
 
-.UN author
+.UN lbAF
 .SH AUTHOR
 
 John Walker (\fB

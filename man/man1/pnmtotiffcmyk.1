@@ -5,28 +5,48 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pnmtotiffcmyk User Manual" 0 "07 February 2004" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 pnmtotiffcmyk - convert a Netpbm image into a CMYK encoded TIFF file
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpnmtotiffcmyk \fP
-	[\fB-none\fP|\fB-packbits\fP|\fB-lzw\fP]
-	[\fB-predictor\fP \fIn\fP]
-	[\fB-msb2lsb\fP|\fB-lsb2msb\fP]
-	[\fB-rowsperstrip\fP \fIn\fP]
-	[\fB-lowdotrange\fP \fIn\fP]
-	[\fB-highdotrange\fP \fIn\fP]
-	[\fB-knormal\fP|\fB-konly\fP|\fB-kremove\fP]
-	[[\fB-default\fP]
-        [\fB-theta\fP \fIdeg\fP]
-        [\fB-gamma\fP \fIn\fP]
-        [\fB-gammap\fP \fIn\fP]
-        [\fB-negative\fP]
 
-.UN description
+[\fICompargs\fP][\fITiffargs\fP][\fIConvargs\fP][\fIpnmfile\fP]
+.PP
+\fICompargs\fP:
+.PP
+[\fB-none\fP|\fB-packbits\fP|\fB-lzw\fP
+
+[\fB-predictor\fP \fIn\fP]]
+.PP
+\fITiffargs\fP:
+.PP
+[\fB-msb2lsb\fP|\fB-lsb2msb\fP]
+
+[\fB-rowsperstrip\fP \fIn\fP]
+[\fB-lowdotrange\fP \fIn\fP]
+
+[\fB-highdotrange\fP \fIn\fP]
+[\fB-knormal\fP|\fB-konly\fP|\fB-kremove\fP]
+.PP
+\fIConvargs\fP:
+.PP
+[[\fB-default\fP][\fBDefargs\fP]|\fB-negative\fP]
+.PP
+\fIDefargs\fP:
+.PP
+[\fB-theta\fP \fIdeg\fP]
+
+[\fB-gamma\fP \fIn\fP]
+
+[\fB-gammap\fP \fI-1\fP | \fB-gammap\fP \fIn\fP]
+
+
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -37,7 +57,7 @@ This program is part of
 encoded TIFF file as output.  It optionally modifies the color
 balance and black level, and modifies removal of CMY from under K.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
 .PP
 The order of most options is not important, but options for particular
@@ -98,7 +118,7 @@ The default conversion from RGB to CMYK is as follows: The basic
 values of the 3 pigments are C = 1-R, M = 1-G, Y = 1-B.  From this,
 \fBpnmtotiffcmyk\fP chooses a black (K) level which is the minimum of
 those three.  It then replaces that much of the 3 pigments with the
-black.  I.e. it subtracts K from each of the basic C, M, and Y
+black.  I.e. it substracts K from each of the basic C, M, and Y
 values.
 .PP
 The options below modify this conversion.
@@ -143,16 +163,16 @@ areas are even darker.  Furthermore, when printed, dark areas contain
 a lot of ink which can make high contrast areas, like lettering,
 appear fuzzy.  It's hard to see what the utility of this is.
 
-.UN seealso
+.UN lbAG
 .SH SEE ALSO
 .BR "pnmtotiff" (1)\c
 \&, 
 .BR "tifftopnm" (1)\c
 \&, 
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
 
-.UN author
+.UN lbAH
 .SH AUTHOR
 
 Copyright (c) 1999 Andrew Cooke (Jara Software).  Released under the

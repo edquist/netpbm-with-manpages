@@ -3,24 +3,25 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamsharpness User Manual" 0 "07 February 2004" "netpbm documentation"
+.TH "Pamsharpness User Manual" 0 "07 Februrary 2004" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 pamsharpness - measure the sharpness of a PNM/PAM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 \fBpamsharpness\fP [\fIimagefile\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBpamsharpness\fP reads a Netpbm image (PNM or PAM) and prints a
-message to Standard Output giving a number that tells how sharp it is.
+\fBpamsharpness\fPreads a Netpbm image (PNM or PAM) and prints a
+number that tells how sharp it is.
 .PP
 Sharpness is a measure of how suddenly (in space) colors change in
 the image.  \fBpamsharpness\fP computes the sharpness of the image as
@@ -34,15 +35,15 @@ there are not 8 pixels surrounding a pixel, in its computation.
 equivalent PAM.  If it isn't, the results are not necessarily
 meaningful.
 
-.UN seealso
+.UN lbAE
 .SH SEE ALSO
 .BR "pamsharpmap" (1)\c
 \&,
 .BR "pammasksharpen" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
 
 .UN history

@@ -12,20 +12,22 @@ pammasksharpen - Sharpen an image via an unsharp mask
 .SH SYNOPSIS
 
 \fBpammasksharpen\fP
-[\fB-sharpness=\fP\fIrealnum\fP]
-[\fB-threshold=\fP\fIrealnum\fP]
-\fImaskfile\fP [\fIinputfile\fP]
+[\fB-sharpness=\fP\fIrealnum\fP
+[\fB-threshold=\fP\fIrealnum\fP
+\fImaskfile\fP
+[\fIinputfile\fP]
 .PP
 All options can be abbreviated to their shortest unique prefix.
 You may use two hyphens instead of one.  You may separate an option
 name and its value with white space instead of an equals sign.
+
 
 .UN examples
 .SH EXAMPLES
 
 .nf
    pamgauss 5 5 -sigma=.7 -tupletype=GRAYSCALE | pamtopnm >gauss.pgm
-   pnmconvol -nooffset gauss.pgm myimage.ppm >blurred.ppm
+   pnmconvol gauss.pgm myimage.ppm >blurred.ppm
    pammasksharpen blurred.ppm myimage.ppm >sharpened.ppm
 
 .fi
@@ -44,7 +46,7 @@ via an unsharp mask, which you supply as another Netpbm image.
 .PP
 An unsharp mask is generally a blurred version of the original
 image.  The sharpening computation is this: Calculate the
-"edgeness" of a sample in the input image as the signed
+\&'edgeness' of a sample in the input image as the signed
 difference between the sample value and the corresponding sample in
 the unsharp mask.  This tells how different the pixel is from its
 neighbors.  Add a multiple of the edgeness to the original sample to
@@ -59,7 +61,7 @@ as the input image.
 
 .SS The Unsharp Mask
 .PP
-You usually create the unsharp mask as a Gaussian blur of the
+You usually create the unsharp mask as a gaussian blur of the
 original image, which you can do using \fBpamgauss\fP and
 \fBpnmconvol\fP as in the example above.  The convolution kernel you
 use with \fBpnmconvol\fP is normally a square with side length an odd
@@ -68,7 +70,7 @@ number of pixels.
 When you create an unsharp mask like this, you will have to choose
 the side length of the convolution kernel.  That length implements the
 parameter of unsharp mask sharpening usually known as
-"radius."  In particular, a radius of R pixels corresponds to a 
+\&'radius.'  In particular, a radius of R pixels corresponds to a 
 convolution kernel 2R+1 pixels on a side.
 .PP
 Radius is a very important parameter; you can ruin an image with a
@@ -94,7 +96,7 @@ of edgeness that gets added to each sample as described above.
 \fIrealnum\fP is a nonnegative real decimal number.  Zero means
 no sharpening at all.
 .sp
-This parameter is known as "amount" in ImageMagick.
+This parameter is known as 'amount' in ImageMagick.
 .sp
 The default is 1.0.
 .sp
@@ -130,9 +132,9 @@ This option was new in Netpbm 10.34 (June 2006).
 \&,
 .BR "pamarith" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&
 
 

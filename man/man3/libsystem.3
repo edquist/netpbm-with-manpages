@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Netpbm subroutine library: pm_system() subroutine, etc." 3 "17 October 2006" "netpbm documentation"
+.TH "Netpbm subroutine library: pm_system() subroutine" 3 "17 October 2006" "netpbm documentation"
 
  
 .SH Name
@@ -12,7 +12,6 @@ pm_system - run a Netpbm program with program input and output
 .SH Synopsis
 
 .nf
-\f(CW
 #include <netpbm/pm_system.h>
 
 pm_system(void                  stdinFeeder(int, void *),
@@ -20,22 +19,6 @@ pm_system(void                  stdinFeeder(int, void *),
           void                  stdoutAccepter(int, void *),
           void *          const accepterParm,
           const char *    const shellCommand);
-
-pm_system_lp(const char *  const progName,
-             void                stdinFeeder(int, void *),
-             void *        const feederParm,
-             void                stdoutAccepter(int, void *),
-             void *        const accepterParm,
-             ...);
-
-pm_system_vp(const char *  const progName,
-             const char ** const argArray,
-             void                stdinFeeder(int, void *),
-             void *        const feederParm,
-             void                stdoutAccepter(int, void *),
-             void *        const accepterParm);
-
-\fP
 
 .fi
 
@@ -46,9 +29,7 @@ JFIF (JPEG) image on Standard Output.  In this case,
 \fBpm_system()\fP is doing no more than \fBsystem()\fP would do.
 
 .nf
-\f(CW
     pm_system(NULL, NULL, NULL, NULL, "pnmtojpeg");
-\fP
 
 .fi
 .PP
@@ -118,7 +99,7 @@ pnm_writepam(&outpam, outTuples);
 
 .SH DESCRIPTION
 .PP
-These library functions are part of
+This library function is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
@@ -172,7 +153,7 @@ Standard Input and Output.  Example:
 
 .nf
 \f(CW
-    ppmbrighten -v 100 | pamdepth 255 | pamscale .5
+ppmbrighten -v 100 | pamdepth 255 | pamscale .5
 \fP
 
 .fi
@@ -181,92 +162,23 @@ Standard Input and Output.  Example:
 for that process to terminate (and accepts its completion status)
 before returning.
 
-.SS pm_system_lp()
-.PP
-\fBpm_system_lp()\fP is like \fBpm_system()\fP except that instead
-of running a shell, which in turn typically runs another program, you
-run a program of your choice directly.
-.PP
-Argument \fIprogName\fP identifies the program to run, the same way
-as with \fBexeclp()\fP or a shell command: if it contains a slash
-(/), it is the full name of the file that contains the program.  If not,
-it is a name to be looked up in the system's program search path
-(determined by the PATH environment variable).
-.PP
-You identify the arguments to the program the same way as for
-\fBexeclp()\fP: with the variable arguments at the end of the
-\fBpm_system_lp()\fP argument list.  Each is a NUL-terminated string.
-The last argument \fImust\fP be NULL to tell \fBpm_system_lp()\fP
-where the arguments end.
-.PP
-Note that the first argument ("arg0") to a program is
-conventionally the first word of the command used to run the program, as if it
-were being run for a shell command.  In other words, typically the name of the
-program.
-.PP
-Example:
-
-.nf
-\f(CW
-    pm_system_lp("pnmtojpeg", NULL, NULL, NULL, NULL,
-                 "pnmtojpeg", "mypicture.jpg", "-quality=50", NULL);
-\fP
-
-.fi
-.PP
-\fBpm_system_lp()\fP is much safer than \fBpm_system()\fP when
-your program computes the arguments or gets them from a user.  If you
-build a shell command using such arguments, unless you're really
-careful, you may end up building a shell command that does something
-very different from what you intended, because the argument could
-contain characters that mean something to the shell such as
-"|".
-.PP
-\fBpm_system_lp()\fP can also be considerably faster that
-\fBpm_system()\fP, since it skips the whole running of the shell.
-
-
-.SS pm_system_vp()
-.PP
-\fBpm_system_vp()\fP is like \fBpm_system_lp()\fP except that
-instead of supplying the program arguments as variable arguments, you
-supply them as an array, as with \fBexecvp()\fP.  A NULL element in
-the array identifies the end of the arguments.
-.PP
-Example:
-
-.nf
-\f(CW
-    const char * argArray[3];
-
-    argArray[0] = "pnmtojpeg";
-    argArray[1] = "-quality=50";
-    argArray[2] = NULL;
-
-    pm_system_vp("pnmtojpeg", argArray, NULL, NULL, NULL, NULL);
-\fP
-
-.fi
-
 
 .SH Applications
 .PP
-The point of \fBpm_system()\fP and friends is to allow you to
-write a C program that uses other programs internally, as a shell
-script would.  This is particularly desirable with Netpbm, because
-Netpbm consists of a lot of programs that perform basic graphic
-manipulations and you'd like to be able to build a program that does a
-more sophisticated graphic manipulation by calling the more basic
-Netpbm programs.  These building block programs typically take input
-from Standard Input and write output to Standard Output.
+The point of \fBpm_system()\fP is to allow you write a C program that
+uses other programs internally, as a shell script would.  This is particularly
+desirable with Netpbm, because Netpbm consists of a lot of programs that
+perform basic graphic manipulations and you'd like to be able to build a
+program that does a more sophisticated graphic manipulation by calling the
+more basic Netpbm programs.  These building block programs typically take
+input from Standard Input and write output to Standard Output.
 .PP
-The obvious alternative is to use a higher level language -- Bourne
-Shell or Perl, for example.  But often you want your program to do
-manipulations of your graphical data that are easier and more
-efficient in C.  Or you want to use the Netpbm subroutine library in
-your program.  The Netpbm subroutine library is a C-linkage library;
-the subroutines in it are not usable from a Bourne Shell or Perl
-program.
+The obvious alternative is to use a higher level language -- Bourne Shell
+or Perl, for example.  But often you want your program to do manipulations
+of your graphical data that are easier and more efficient in C.  Or you want
+to use the Netpbm subroutine library in your program.  The Netpbm subroutine
+library is a C-linkage library; the subroutines in it are not usable from a
+Bourne Shell or Perl program.
 .PP
 A typical use of \fBpm_system()\fP is to place the contents of
 some graphical image file in memory, run a Netpbm program against it,
@@ -305,7 +217,7 @@ When you close the reading end of a pipe before getting the
 end-of-file indication and the writer subsequently tries to write to
 the pipe, that is an error condition for the writer.  In a typical
 default Unix environment, that error causes the writer to receive a
-SIGPIPE signal and that signal causes the writer process to terminate
+SIGPIP signal and that signal causes the writer process to terminate
 abnormally.  But if, alternatively, the writer has ordered that SIGPIPE
 be blocked, ignored, or handled, the signal does not cause the death of
 the writer.  Instead, the write operation simply completes with an error

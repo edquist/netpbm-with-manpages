@@ -3,42 +3,40 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmshift User Manual" 0 "20 November 2008" "netpbm documentation"
+.TH "Ppmshift User Manual" 0 "16 November 1993" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 ppmshift - shift lines of a PPM image left or right by a random amount
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBppmshift\fP
 \fIshift\fP
 [\fIppmfile\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBppmshift\fP reads a PPM image as input.  Shifts every row of image data
-to the left or right by a random amount, within a range of \fIshift\fP
-pixels.  The random distribution is uniform, centered at zero movement.
-.PP
-The randomness in the image is limited before Netpbm 10.37 (December
-2006) -- if you run the program twice in the same second, you may get
-identical output.
+\fBppmshift\fP reads a PPM image as input.  Shifts every row of
+image data to the left or right by a certain amount.  The \fIshift\fP
+parameter determines by how many pixels a row is to be shifted at
+most.
 .PP
 This is another one of those effects I intended to use for MPEG
 tests.  Unfortunately, this program will not help me here - it creates
 too random patterns to be used for animations.  Still, it might give
 interesting results on still images.
 
-.UN example
+.UN lbAE
 .SH EXAMPLE
-.PP
+
 Check this out: Save your favourite model's picture from something like
 alt.binaries.pictures.supermodels (ok, or from any other picture source),
 convert it to ppm, and process it e.g. like this, assuming the picture is 
@@ -59,13 +57,13 @@ convert it to ppm, and process it e.g. like this, assuming the picture is
 
 
 .fi
-.PP
+
 The resulting picture looks like the image being reflected on a water 
 surface with slight ripples.
 
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&,
 .BR "pamcut" (1)\c
 \&,
@@ -77,7 +75,7 @@ surface with slight ripples.
 \&
 
 
-.UN author
+.UN lbAG
 .SH AUTHOR
 
 Copyright (C) 1993 by Frank Neumann

@@ -3,13 +3,14 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtohtmltbl User Manual" 0 "13 October 2008" "netpbm documentation"
+.TH "Pamtohtmltbl User Manual" 0 "29 March 2003" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 pamtohtmltbl - convert pnm/pam visual image to an HTML table
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpamtohtmltbl\fP
@@ -22,7 +23,8 @@ double hyphens instead of single hyphen to denote options.  You may use
 white space in place of the equals sign to separate an option name
 from its value.
 
-.UN description
+
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -40,11 +42,6 @@ something equivalent with extra higher numbered channels, but
 .PP
 Note that the more normal way to include a visual image in an HTML
 document is with a <IMG> tag.
-.PP
-Not all web browsers render tables as \fBpamtohtmltbl\fP expects,
-and therefore show a grossly distorted image.  Internet Explorer 7 on
-Windows and Opera 9.02 on Windows have been seen to work; Firefox
-2.0.0.16 on the same Windows system has been seen not to.
 
 .UN options
 .SH OPTIONS
@@ -68,11 +65,11 @@ argument of the \fBppm_parsecolor()\fP library routine
 This option causes \fBpamtohtmltbl\fP to display messages about the
 conversion process.
      
-.UN seealso
+.UN lbAE
 .SH SEE ALSO
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&
 
 .UN history
@@ -81,7 +78,7 @@ conversion process.
 \fBpamtohtmltbl\fP was new in Netpbm 10.15 (April 2003).
 
 
-.UN authors
+.UN lbAF
 .SH AUTHORS
 .PP
 Alexander B. Ivanov (SSH) wrote a program he called

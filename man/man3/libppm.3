@@ -3,16 +3,21 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for old ppm functions" 3 "8 May 2009" "netpbm documentation"
+.TH "User manual for old ppm functions" 3 "22 July 2004" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 libppm - functions for PPM programs
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
-\fB#include <netpbm/ppm.h>\fP
+\fB#include 
+.UR file:/usr/include/ppm.h
+ppm.h
+.UE
+\&\fP
 .PP
 \fBvoid ppm_init(\fP\fBint *\fP \fIargcP\fP\fB,\fP
   \fBchar *\fP \fIargv\fP\fB[]\fP\fB);\fP
@@ -98,6 +103,8 @@ libppm - functions for PPM programs
 .PP
 \fB#define\fP \fBPPM_FORMAT_TYPE(\fP\fIformat\fP\fB)\fP \fB...\fP
 .PP
+\fBextern pixval ppm_pbmmaxval;\fP
+.PP
 \fBpixval PPM_GETR(pixel\fP \fIp\fP\fB)\fP
 .PP
 \fBpixval PPM_GETG(pixel\fP \fIp\fP\fB)\fP
@@ -135,18 +142,21 @@ libppm - functions for PPM programs
   \fB)\fP
 
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 These library functions are part of
 .BR "Netpbm" (1)\c
 \&.
 
-.UN types
+.UN lbAE
 .SS TYPES AND CONSTANTS
 
 Each \fBpixel\fP contains three \fBpixval\fPs, each of which should
 contain only the values between \fB0\fP and \fBPPM_MAXMAXVAL\fP.
+\fBppm_pbmmaxval\fP is the maxval used when a PPM program reads a PBM
+file.  Normally it is 1; however, for some programs, a larger value
+gives better results.
 
 
 .UN manipulating_pixels
@@ -181,20 +191,12 @@ significantly faster to do it with multiplication tables instead.
 Compute all the possible products once up front, then for each pixel,
 just look up the products in the tables.
 
-.UN initialization
+.UN lbAG
 .SS INITIALIZATION
 .PP
-\fBppm_init()\fP is obsolete (at least since Netpbm 9.25 (March 2002)).
-Use 
-.UR libpm.html#initialization
-\fBpm_proginit()\fP
-.UE
-\& instead.
-.PP
-\fBppm_init()\fP is identical to \fBpm_proginit\fP.
+\fBppm_init()\fP is identical to \fBpm_init\fP.
 
-
-.UN memorymanagement
+.UN lbAH
 .SS MEMORY MANAGEMENT
 
 \fBppm_allocarray()\fP allocates an array of pixels.
@@ -208,7 +210,7 @@ pixels.
 \fBppm_freerow()\fP frees a row of pixelss allocated with
 \fBppm_allocrow()\fP.
 
-.UN readingfiles
+.UN lbAI
 .SS READING FILES
 .PP
 If a function in this section is called on a PBM or PGM format
@@ -233,7 +235,7 @@ information from the header as \fIrows\fP, \fIcols\fP, and
 \fBppm_allocarray()\fP, and \fBppm_readppmrow()\fP.
 
 
-.UN writingfiles
+.UN lbAJ
 .SS WRITING FILES
 
 \fBppm_writeppminit()\fP writes the header for a PPM file and leaves
@@ -272,7 +274,6 @@ on PPM, PGM, and PBM files.
 .UN color
 .SS COLOR
 
-.UN luminance
 .B Luminance, Chrominance (YcbCr)
 
 .nf
@@ -460,7 +461,7 @@ All of the facilities in this section were new in Netpbm 10.34
 .UN colorname
 .SS COLOR NAMES
 
-.UN dictionary
+.UN rgb.txt
 .B System Color Dictionary
 .PP
 Netpbm uses the system's X11 color dictionary (usually in
@@ -562,10 +563,7 @@ color does not appear in it and \fIhexok\fP is false,
 \fBppm_colorname()\fP returns the name of the closest matching color
 in the color file.  Finally, if there is no system color dictionary
 available and \fIhexok\fP is false, \fBppm_colorname()\fP fails and
-.UR liberror.html#error
-throws an error
-.UE
-\&.
+exits the program with an error message.
 .PP
 The string returned is in static libppm library storage which is
 overwritten by every call to \fBppm_colorname()\fP.
@@ -649,10 +647,7 @@ one of many things that could be represented by it).
 .PP
 This creates a \fBcolorhash_table\fP using dynamically allocated
 storage.  There are no colors in it.  If there is not enough storage,
-.UR liberror.html#error
-throws an error
-.UE
-\&.
+it exits the program with an error message.
 .PP
 \fBvoid ppm_freecolorhash()\fP
 .PP
@@ -715,18 +710,15 @@ You can easily create a color map for an image by running
 the input.
 .PP
 If the same color appears twice in the input,
-\fBppm_colorhisttocolorhash()\fP 
-.UR liberror.html#error
-throws an error
-.UE
-\&.
+\fBppm_colorhisttocolorhash() \fP exit the program with an error
+message.
 .PP
 \fBncolors\fP is the number of colors in \fBchv\fP.
 .PP
 The return value is a new \fBcolorhash_table\fP which you must
 eventually free with \fBppm_freecolorhash()\fP.
 
-.UN histogram
+.UN lbAN
 .SS COLOR HISTOGRAMS
 .PP
 The Netpbm libraries give you functions to examine a Netpbm image
@@ -811,16 +803,16 @@ open file stream and it reads the image from the file.  The file must
 be positioned after the header, at the raster.  Upon return, the file
 is still open, but its position is undefined.
 
-.UN seealso
+.UN lbAO
 .SH SEE ALSO
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \&,
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&,
-.BR "libpbm" (3)\c
+.BR "libpbm" (1)\c
 \&
 
-.UN author
+.UN lbAP
 .SH AUTHOR
 
 Copyright (C) 1989, 1991 by Tony Hansen and Jef Poskanzer.

@@ -139,8 +139,8 @@ The options for advanced users are:
 \fB-b\fP \fIname\fP, \fB--basis-name=\fP\fIname\fP
 Preload compression basis \fIname\fP into FIASCO.  The basis
 \fIname\fP provides the initial compression dictionary.  Either use
-one of the files "small.fco", "medium.fco", or
-"large.fco" that come with \fBpnmtofiasco \fP or create a
+one of the files 'small.fco', 'medium.fco', or
+\&'large.fco' that come with \fBpnmtofiasco \fP or create a
 new ASCII basis file.
 
 .TP
@@ -265,7 +265,7 @@ in the FIASCO output file and is used in the decoder
 \fB-p\fP \fItype\fP, \fB--pattern=\fP\fItype\fP
 Defines the type of inter frame compression which should be
 applied to individual frames of a video stream.  \fItype\fP is a
-sequence of characters; default is "IPPPPPPPPP".  Element
+sequence of characters; default is 'IPPPPPPPPP'.  Element
 \fBN\fP defines the type of predicting which should be used for frame
 \fBN\fP; the frame type pattern is periodically extended.  Valid
 characters are:
@@ -291,7 +291,7 @@ backward or interpolated prediction).
 
 .TP
 \fB--cross-B-search\fP
-Instead of using exhaustive search the "Cross-B-Search"
+Instead of using exhaustive search the 'Cross-B-Search'
 algorithm is used to find the best interpolated prediction of
 B-frames.
 
@@ -307,22 +307,22 @@ predict the current frame.
 .UN examples
 .SH EXAMPLES
 .PP
-Compress the still image "foo.ppm" to the FIASCO file
-"foo.wfa" using the default options:
+Compress the still image 'foo.ppm' to the FIASCO file
+\&'foo.wfa' using the default options:
 
 .nf
         pnmtofiasco < foo.ppm >foo.wfa
 
 .fi
 .PP
-Compress the video frames "foo0*.ppm" to the FIASCO file
-"video.wfa" using half pixel precise motion compensation at
+Compress the video frames 'foo0*.ppm' to the FIASCO file
+\&'video.wfa' using half pixel precise motion compensation at
 a frame rate of 15 frames per second.  Intra frame 1 is used to
 predict P-frame 4, frames 1 and 4 are used to predict B-frames 2 and
 3, and so on.  Frame 10 is again an intra-frame.
 
 .nf
-        pnmtofiasco -2 -p "IBBPBBPBB" -fps 15 -o video.wfa foo0*.ppm
+        pnmtofiasco -2 -p 'IBBPBBPBB' -fps 15 -o video.wfa foo0*.ppm
 
 .fi
 
@@ -348,11 +348,11 @@ The personal initialization file.
 
 .TP
 \fBFIASCO_IMAGES\fP
-Search path for image files.  Default is "./".
+Search path for image files.  Default is './'.
 
 .TP
 \fBFIASCO_DATA\fP
-Search and save path for FIASCO files.  Default is "./".
+Search and save path for FIASCO files.  Default is './'.
 
 
 
@@ -360,13 +360,13 @@ Search and save path for FIASCO files.  Default is "./".
 .SH SEE ALSO
 .BR "fiascotopnm" (1)\c
 \&,
-.BR "pnmtojpeg" (1)\c
+.BR "ppmtojpeg" (1)\c
 \&,
 .BR "pnmtojbig" (1)\c
 \&,
 .BR "pamtogif" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
 .PP
 Ullrich Hafner, Juergen Albert, Stefan Frank, and Michael Unger.

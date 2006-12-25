@@ -29,7 +29,7 @@ pamaddnoise - add noise to a Netpbm image
 [\fInetpbmfile\fP]
 \fBpamaddnoise\fP \fB-type \fP \fBmultiplicative_gaussian\fP
 
-[\fB-mgsigma\fP \fIvalue\fP]
+[\fB-msigma\fP \fIvalue\fP]
 [\fB-seed\fP \fIint\fP]
 
 [\fInetpbmfile\fP]
@@ -64,7 +64,6 @@ This program is part of
 \fBpamaddnoise\fP treats a PPM image as 3 independent planes, not as
 a plane of colors in a color space.
 
-
 .UN options
 .SH OPTIONS
 
@@ -78,8 +77,8 @@ Used for poisson noise only.  The default value is 0.05.
 Used for laplacian noise only.  The default value is 10.0.
 
 .TP
-\fB-mgsigma\fP \fIvalue\fP
-Used for multiplicative gaussian noise only.  The default value is
+\fB-msigma\fP \fIvalue\fP
+Used for mutliplicative gaussian noise only.  The default value is
 0.5.
 
 .TP
@@ -112,7 +111,7 @@ type option.  The default noise type is \fBgaussian\fP.
 .IP \(bu
 \fBgaussian\fP
 .IP \(bu
-\fBmultiplicative_gaussian\fP
+\fBmulitiplicative_gaussian\fP
 .IP \(bu
 \fBimpulse\fP
 .IP \(bu
@@ -128,12 +127,12 @@ type option.  The default noise type is \fBgaussian\fP.
 
 
 .IP \(bu
-"Adaptive Image Restoration in Signal-Dependent Noise"
+\&'Adaptive Image Restoration in Signal-Dependent Noise'
 by R. Kasturi Institute for Electronic Science, Texas Tech University,
 1982
 
 .IP \(bu
-"Digital Image Processing Algorithms" by Ioannis Pitas,
+\&'Digital Image Processing Algorithms' by Ioannis Pitas,
 Prentice Hall, 1993 ISBN 0-13-145814-0
 
 
@@ -145,9 +144,9 @@ Prentice Hall, 1993 ISBN 0-13-145814-0
 \&,
 .BR "pgmmedian" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&,
 
 .UN history

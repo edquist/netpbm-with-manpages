@@ -3,15 +3,16 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for old pnm functions" 3 "8 September 2007" "netpbm documentation"
+.TH "User manual for old pnm functions" 3 "22 July 2004" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 libpnm - libnetpbm functions to read and write PNM image files
 
-.UN synopsis
+.UN lbAD
 .SH SYNOPSIS
 
-\fB#include <netpbm/pnm.h>\fP
+\fB#include <pnm.h>\fP
 .PP
 \fBvoid pnm_init(\fP
 \fBint *\fP\fIargcP\fP\fB,\fP
@@ -77,9 +78,6 @@ libpnm - libnetpbm functions to read and write PNM image files
 \fBint \fP\fIformat\fP\fB,\fP
 \fBint \fP\fIforceplain\fP\fB );\fP
 .PP
-\fBvoid pnm_nextimage(\fP\fBFILE *\fP \fIfile\fP\fB,\fP
-  \fBint * const\fP \fIeofP\fP\fB);\fP
-.PP
 \fBvoid pnm_check(\fP
 \fBFILE * \fP\fIfile\fP\fB,\fP
 \fBconst enum pm_check_type \fP\fIcheck_type\fP\fB,\fP
@@ -135,6 +133,8 @@ libpnm - libnetpbm functions to read and write PNM image files
 .PP
 \fBtypedef ... xel;\fP
 .PP
+\fBextern xelval pnm_pbmmaxval;\fP
+.PP
 \fB#define \fP
 \fBPNM_ASSIGN1(\fP\fIx\fP\fB,\fP\fIv\fP\fB)\fP
 \fB...\fP
@@ -151,7 +151,7 @@ libpnm - libnetpbm functions to read and write PNM image files
 \fBPNM_FORMAT_TYPE(\fP\fIformat\fP\fB)\fP
 \fB...\fP
 
-.UN description
+.UN lbAE
 .SH DESCRIPTION
 .PP
 These library functions are part of
@@ -159,18 +159,22 @@ These library functions are part of
 \&.
 
 
-.UN types
-.SS TYPES AND CONSTANTS
+.UN lbAI
+.SS PNM TYPES AND CONSTANTS
 .PP
 Each \fBxel\fP contains three \fBxelval\fPs, each of which should
 contain only the values between \fB0\fP and \fBPNM_MAXMAXVAL\fP,
-inclusive. 
+inclusive.  \fBpnm_pbmmaxval\fP is the maxval used when a PNM program
+reads a PBM file.  Normally it is 1; however, for some programs, a
+larger value gives better results.
 
-.UN xel
-.SS XEL MANIPULATIONS
+.UN lbAJ
+.SS PNM XEL MANIPULATIONS
+
+.UN lbAK
 .PP
 The \fBPNM_GET1\fP macro extracts a single value from an xel, when
-ou know it's from a PBM or PGM file.  When it's from a PPM file, use
+you know it's from a PBM or PGM file.  When it's from a PPM file, use
 \fBPPM_GETR()\fP, \fBPPM_GETG()\fP, and \fBPPM_GETB()\fP.
 .PP
 The \fBPNM_ASSIGN1\fP macro assigns a single value to an xel, when
@@ -185,25 +189,12 @@ formats: a plain one and a raw one.  So there are four format types,
 but seven formats.  \fBPNM_FORMAT_TYPE\fP does not work on the PAM
 format code.
 
-\fBpnm_whitexel()\fP and \fBpnm_blackxel()\fP return a white or
-black xel, respectively, for the given \fImaxval\fP and
-\fIformat\fP.
-.PP
-\fBpnm_invertxel()\fP inverts an xel.
-
-.UN initialization
+.UN lbAL
 .SS INITIALIZATION
 .PP
-\fBpnm_init()\fP is obsolete (at least since Netpbm 9.25 (March 2002)).
-Use 
-.UR libpm.html#initialization
-\fBpm_proginit()\fP
-.UE
-\& instead.
-.PP
-\fBpnm_init()\fP is identical to \fBpm_proginit\fP.
+\fBpnm_init\fP is identical to \fBpm_init()\fP.
 
-.UN memorymanagement
+.UN lbAM
 .SS MEMORY MANAGEMENT
 .PP
 \fBpnm_allocarray()\fP allocates space for an array of xels.
@@ -214,7 +205,7 @@ Use
 \fBpnm_freerow()\fP frees it.
 
 
-.UN reading
+.UN lbAN
 .SS READING PNM FILES
 .PP
 \fBpnm_readpnminit()\fP is similar to \fBpnm_readpaminit()\fP,
@@ -230,7 +221,7 @@ returns an array of rows such that \fBpnm_readpnmrow()\fP would
 return rather than such that \fBpnm_readpamrow()\fP would return.
 
 
-.UN writing
+.UN lbAO
 .SS WRITING FILES
 .PP
 \fBpnm_writepnminit()\fP is similar to \fBpnm_writepaminit()\fP
@@ -241,7 +232,7 @@ parameter list.
 the image in the plain (ASCII) version of the selected format.  False
 (zero) means to write it in the raw (binary) version of the selected
 format.  See
-.BR "PNM format specification" (5)\c
+.BR "PNM format specification" (1)\c
 \&.
 .PP
 \fBpnm_writepnmrow()\fP is similar to \fBpnm_writepamrow()\fP
@@ -255,8 +246,16 @@ takes an array of rows of xels instead of an array of rows of tuples.
 See the description of \fIforceplain\fP above.
 
 
-.UN promotion
-.SS FORMAT PROMOTION
+.UN lbAP
+.SS MISCELLANEOUS
+.PP
+ \fBpnm_check()\fP is similar to \fBpnm_checkpam()\fP except it
+works only on PNM images.
+.PP
+\fBpnm_check()\fP is identical to \fBppm_check()\fP.
+
+.UN lbAQ
+.SS PNM FORMAT PROMOTION
 
 \fBpnm_promoteformatrow()\fP promotes a row of xels from one maxval
 and format to a new set.  Use this when you are combining multiple
@@ -265,20 +264,15 @@ the maximum of the formats, and promote them all to that.
 .PP
 \fBpnm_promoteformat()\fP promotes an entire anymap.
 
-.UN miscellaneous
-.SS MISCELLANEOUS
+
+.UN lbAR
+.SS PNM XEL MANIPULATION
+
+\fBpnm_whitexel()\fP and \fBpnm_blackxel()\fP return a white or
+black xel, respectively, for the given \fImaxval\fP and
+\fIformat\fP.
 .PP
-\fBpnm_nextimage()\fP positions a PNM input file to the next image
-in it (so that a subsequent \fBpnm_readpnminit()\fP reads its
-header).
-.PP
-\fBpnm_nextimage()\fP is analogous to \fBpbm_nextimage()\fP, but
-works on PPM, PGM, and PBM files.
-.PP
- \fBpnm_check()\fP is similar to \fBpnm_checkpam()\fP except it
-works only on PNM images.
-.PP
-\fBpnm_check()\fP is identical to \fBppm_check()\fP.
+\fBpnm_invertxel()\fP inverts an xel.
 .PP
 \fBpnm_backgroundxelrow()\fP figures out an appropriate background
 xel based on the row of xels \fIxelrow\fP, which is \fIcols\fP xels
@@ -293,30 +287,30 @@ the image.
 of just one row.  This tends to do a slightly better job than
 \fBpnmbackgroundxelrow()\fP.
 
-.UN seealso
+.UN lbAS
 .SH SEE ALSO
-.BR "Libnetpbm" (3)\c
+.BR "Libnetpbm" (1)\c
 \&,
-.BR "Libnetpbm User's Guide" (3)\c
+.BR "Libnetpbm User's Guide" (1)\c
 \&,
 .BR "Libnetpbm Directory" (1)\c
 \&,
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \&,
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&,
-.BR "libpbm" (3)\c
+.BR "libpbm" (1)\c
 \&,
-.BR "libpgm" (3)\c
+.BR "libpgm" (1)\c
 \&,
-.BR "libppm" (3)\c
+.BR "libppm" (1)\c
 \&
 
-.UN author
+.UN lbAT
 .SH AUTHOR
 
 Copyright (C) 1989, 1991 by Tony Hansen and Jef Poskanzer.

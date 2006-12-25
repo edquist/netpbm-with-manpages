@@ -3,21 +3,20 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for Netpbm" 0 "31 January 2014" "netpbm documentation"
+.TH "User manual for Netpbm" 0 "24 August 2006" "netpbm documentation"
 
 .SH NAME
-netpbm - netpbm library overview
+netpbm \e- netpbm library overview
 
 .UN overview
 .SH Overview Of Netpbm
-.UN overview
 .PP
 \fBNetpbm\fP is a package of graphics programs and a programming
 library.  
 .PP
  There are over 220 separate programs in the package,
-most of which have "pbm", "pgm", "ppm",
-"pam", or "pnm" in their names.  For example,
+most of which have 'pbm', 'pgm', 'ppm',
+\&'pam', or 'pnm' in their names.  For example,
 .BR "pamscale" (1)\c
 \& and
 .BR "giftopnm" (1)\c
@@ -103,11 +102,6 @@ CPU Usage
 .UE
 \&
 .IP \(bu
-.UR #netpbmforgimp
-Netpbm For Gimp
-.UE
-\&
-.IP \(bu
 .UR #companion
 Companion Software
 .UE
@@ -128,11 +122,6 @@ Other Graphics Software
 .IP \(bu
 .UR #viewers
 Image Viewers
-.UE
-\&
-.IP \(bu
-.UR #capturers
-Image Capturers
 .UE
 \&
 .IP \(bu
@@ -229,17 +218,11 @@ the other Netpbm files it uses as well.
 
 .TP
 \fB-plain\fP
-If the program generates an image in PNM format, generate it in the
-"plain" (aka "ascii") version of the format, as opposed to the "raw" (aka
-"binary") version.
+If the program generates an image in Netpbm format, generate it in
+the "plain" (aka "ascii") version of the format, as opposed to the
+"raw" (aka "binary") version.
 .sp
-Note that the other Netpbm format, PAM, does not have plain and raw
-versions, so this option has no effect on a program that generates PAM output.
-.sp
-This option was introduced in Netpbm 10.10 (October 2002).  From Netpbm 10.32
-(February 2006) through Netpbm 10.62 (March 2013), the option is invalid with
-a program that generates PAM output (instead of ignoring the option, the
-program fails).
+This option was introduced in Netpbm 10.10 (October 2002).
      
 
 
@@ -272,7 +255,7 @@ have to pipeline many tools together.
 Here is an example of a shell command to convert all your of PNG files
 (named *.png) to JPEG files named *.jpg:
 .nf
-for i in *.png; do pngtopam $i | ppmtojpeg >`basename $i .png`.jpg; done
+for i in *.png; do pngtopnm $i | ppmtojpeg >`basename $i .png`.jpg; done
 
 .fi
 .PP
@@ -293,7 +276,7 @@ ls *.yuv
 The tools \fBfind\fP (with the \fB-exec\fP option) and 
 \fBxargs\fP are also useful for simple manipulation of groups of files.
 .PP
-Some shells' "process substitution" facility can help where a
+Some shells' 'process substitution' facility can help where a
 non-Netpbm program expects you to identify a disk file for input and
 you want it to use the result of a Netpbm manipulation.  Say
 the hypothetical program \fBprintcmyk\fP
@@ -303,7 +286,7 @@ PNG file
 
 Try:
 .nf
-printcmyk <({ pngtopam abc.png | pnmtotiffcmyk ; })
+printcmyk <({ pngtopnm abc.png | pnmtotiffcmyk ; })
 
 .fi
 .PP
@@ -316,19 +299,19 @@ Netpbm tool.
 .SH The Netpbm Formats
 .PP
 All of the programs work with a set of graphics formats called the 
-"netpbm" formats.  Specifically, these formats are
-.BR "pbm" (5)\c
+\&'netpbm' formats.  Specifically, these formats are
+.BR "pbm" (1)\c
 \&,
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&,
 and
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&.
 
 The first three of these are sometimes known generically as
-"pnm".
+\&'pnm'.
 
 Many of the Netpbm programs convert from a Netpbm format to another
 format or vice versa.  This is so you can use the Netpbm programs to
@@ -346,9 +329,9 @@ is more sophisticated.  A replacement for all three of the other formats,
 it can represent matrices of general data including but not limited to
 black and white, grayscale, and color images.
 .PP
-Programs designed to work with PBM images have "pbm" in their names.
+Programs designed to work with PBM images have 'pbm' in their names.
 Programs designed to work with PGM, PPM, and PAM images similarly have
-"pgm", "ppm", and "pam" in their names.
+\&'pgm', 'ppm', and 'pam' in their names.
 .PP
 All Netpbm programs designed to read PGM images see PBM images as if
 they were PGM too.  All Netpbm programs designed to read PPM images
@@ -358,9 +341,9 @@ see PGM and PBM images as if they were PPM.  See
 .UE
 \&.
 .PP
- Programs that have "pnm" in their names read PBM, PGM,
-and PPM but unlike "ppm" programs, they distinguish between
-those formats and their function depends on the format.  For example,
+ Programs that have 'pnm' in their names read PBM, PGM,
+and PPM but unlike 'ppm' programs, they distinguish between
+them and their function depends on the format.  For example,
 .BR "pnmtopng" (1)\c
 \& creates a black and white PNG
 output image if its input is PBM or PGM, but a color PNG output image
@@ -379,12 +362,6 @@ Implied Format Conversion
 .UE
 \&.
 .PP
-Finally, there are subformats of PAM that are equivalent to PBM,
-PGM, and PPM respectively, and Netpbm programs designed to read
-PBM, PGM, and/or PPM see those PAM images as if they were the former.
-For example, \fBppmhist\fP can analyze a PAM image of tuple type
-RGB (i.e. a color image) as if it were PPM.
-.PP
  If it seems wasteful to you to have three separate PNM formats, be
 aware that there is a historical reason for it.  In the beginning,
 there were only PBMs.  PGMs came later, and then PPMs.  Much later
@@ -392,14 +369,14 @@ came PAM, which realizes the possibility of having just one aggregate
 format.
 .PP
 The formats are described in the specifications of
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \&,
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&,
 and
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&.
 
 .UN impconv
@@ -429,25 +406,13 @@ image as if it were the equivalent PAM image with tuple type
 It can tell exactly which format the input was and may respond
 accordingly.  For example, a PAM program typically produces output in
 the same format as its input.
-.PP
-A program that uses the PGM library subroutines to read an image
-can read a PAM image as well a PGM image, if the PAM is a grayscale or
-black and white visual image.  That canonically means the PAM has a
-depth of 1 and a tuple type of GRAYSCALE or BLACKANDWHITE, but
-most Netpbm programs are fairly liberal and will take any PAM at all,
-ignoring all but the first plane.
-.PP
-There is a similar implied conversion for PPM library subroutines
-reading PAM.  There is nothing similar for PBM, so if you need for a
-PBM program to read a PAM image, run it through \fBpamtopnm\fP.
-
 
 .UN transparency
 .SS Netpbm and Transparency
 .PP
 In many graphics formats, there's a means of indicating that certain
 parts of the image are wholly or partially transparent, meaning that
-if it were displayed "over" another image, the other image
+if it were displayed 'over' another image, the other image
 would show through there.  Netpbm formats deliberately omit that
 capability, since their purpose is to be extremely simple.
 .PP
@@ -455,7 +420,7 @@ In Netpbm, you handle transparency via a transparency mask in a
 separate (slightly redefined) PGM image.  In this pseudo-PGM, what
 would normally be a pixel's intensity is instead an opaqueness value.
 See
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&.
 .BR "pamcomp" (1)\c
 \& is an example of a program that uses
@@ -476,7 +441,7 @@ For that reason, some new (and recently renovated) Netpbm programs
 recognize and generate a PAM image with tuple type RGB_ALPHA or
 GRAYSCALE_ALPHA, which contains a plane for the transparency
 information.  See
-.BR "the PAM specification" (5)\c
+.BR "the PAM specification" (1)\c
 \&.
 
 
@@ -486,7 +451,7 @@ information.  See
 .SH The Netpbm Library
 .PP
 The Netpbm programming library,
-.BR "libnetpbm" (3)\c
+.BR "libnetpbm" (1)\c
 \&, makes it easy to write programs
 that manipulate graphic images.  Its main function is to read and
 write files in the Netpbm formats, and because the Netpbm package
@@ -557,13 +522,13 @@ to totally describe the pixel.  Netpbm does this expansion to make
 implementing the programs easier -- it uses the same format regardless
 of the type of image.
 .PP
-Newer programs use the "pam" family of library functions
-internally, which use memory a little differently.  These functions are
-designed to handle generic tuples with a variable numbers of planes, so no
-fixed size per-tuple storage is possible.  A program of this type uses 4 bytes
-per sample (a tuple is composed of samples), plus a pointer (4-8 bytes) per
-tuple.  In a graphic image, a tuple is a pixel.  So an ordinary color image
-takes 16-20 bytes per pixel.
+Newer programs use the 'pam' family of library functions
+internally, which use memory a little differently.  These functions
+are designed to handle generic tuples with a variable numbers of
+planes, so no fixed size per-tuple storage is possible.  A program of
+this type uses 4 bytes per sample (a tuple is composed of samples),
+plus another 4 bytes per tuple.  In a graphic image, a tuple is a
+pixel.  So an ordinary color image takes 16 bytes per pixel.
 .PP
 When considering memory usage, it is important to remember that
 memory and disk storage are equivalent in two ways:
@@ -612,25 +577,6 @@ Netpbm programming library use.  The programs never depend on particular
 features existing (assuming they're compiled properly), but the speed
 and cost of running a program varies depending upon the CPU features.
 .PP
-Note that when you download a binary that someone else compiled, even
-though it appears to be compiled properly for your machine, it may be compiled
-improperly for that machine if it is old, because the person who compiled it
-may have chosen to exploit features of newer CPUs in the line.  For example,
-an x86 program may be compiled to use instructions that are present on an
-80486, but not on an 80386.  You would probably not know this until you run
-the program and it crashes.
-.PP
-But the default build options almost always build binaries that are as
-backward compatible with old CPUs as possible.  An exception is a build for a
-64 bit x86 CPU.  While the builder could build a program that runs on a 32 bit
-x86, it does not do so by default.  A default build builds a program will not
-run on an older 32-bit-only x86 CPU.
-.PP
-One common build option is to use MMX/SSE operands with x86 CPUs.
-Those are not available on older x86 CPUs.  The builder by default does not
-generate code that uses MMX/SSE when building for 32 bit x86 CPUs, but
-does when building for 64 bit x86. 
-.PP
 One area of particular importance is floating point arithmetic.
 The Netpbm image formats are based on integers, and Netpbm arithmetic
 is done with integers where possible.  But there is one significant
@@ -656,43 +602,13 @@ programs do that:
 image that approximates a grayscale image).
 .PP
 The Netpbm image formats use 16 bit integers.  The Netpbm code uses
-"unsigned int" size integers to work with them.
-
-
-.UN netpbmforgimp
-.SH Netpbm For Gimp
-.PP
-The Gimp is a visual image editor for Unix and X, so it does the kinds
-of things that Netpbm does, but interactively in a user-friendly way.
-The Gimp knows a variety of graphics file formats and image transformations,
-but you can extend it with plugins.
-.PP
-A particularly easy way to write a Gimp plugin is to write a Netpbm program
-(remember that a fundamental mission of Netpbm is make writing image
-manipulation programs easy) and then use \fB
-.UR http://netpbm2gimp.sourceforge.net/
-netpbm2gimp
-.UE
-\&\fP to compile
-that same source code into a Gimp plugin.
-.PP
-You can turn a program that converts from a certain graphics file format
-to Netpbm format into a Gimp \fIload\fP plugin.  Likewise, you
-can turn a program that converts \fIto\fP a certain graphics format
-\fIfrom\fP Netpbm format into a Gimp \fIstore\fP plugin.  Finally,
-a program that transforms images in Netpbm format can become a
-\fIprocess\fP plugin.
-.PP
-And the \fBnetpbm2gimp\fP project has already packaged for you a few
-hundred of the Netpbm programs as Gimp plugins.  With this package you can,
-for example, edit an image in any of the arcane graphics file formats that
-Netpbm understands but no other image editor in existence does.
+\&'unsigned int' size integers to work with them.
 
 
 .UN companion
 .SH Companion Software
 
-.UN phpnetpbm
+.UN php-netpbm
 .SS PHP-NetPBM
 .PP
 If you're using Netpbm to do graphics for a website, you can invoke
@@ -718,14 +634,13 @@ Netpbm contains primitive building blocks.  It certainly is not a
 complete graphics software library.
 
 .UN viewers
-.SS Image Viewers
+.SS Graphics Viewers
 .PP
-The first thing you will want to make use of any of these tools is a
-viewer.  (On GNU/Linux, you can use Netpbm's \fBpamx\fP or \fBppmsvgalib\fP
-in a pinch, but it is pretty limiting).  \fBzgv\fP is a good full service
-viewer to use on a GNU/Linux system with the SVGALIB graphics display driver
-library.  You can find \fBzgv\fP
-at \fB
+The first thing you will want to make use of any of these tools is
+a viewer.  (On GNU/Linux, you can use \fBppmsvgalib\fP in a pinch,
+but it is pretty limiting).  \fBzgv\fP is a good full service viewer
+to use on a GNU/Linux system with the SVGALIB graphics display driver
+library.  You can find \fBzgv\fP at \fB
 .UR ftp://ftp.ibiblio.org/pub/Linux/apps/graphics/viewers/svga
 ftp://ftp.ibiblio.org/pub/Linux/apps/graphics/viewers/svga
 .UE
@@ -739,16 +654,6 @@ an image and write an output file of the cropped image using
 See the \fB-s\fP option to \fBzgv\fP.
 .PP
 For the X inclined, there is also \fBxzgv\fP.
-.PP
-\fBxwud\fP (X Window Undump) is a classic application program in the X
-Window System that displays an image in an X window.  It takes the special X
-Window Dump format as input; you can use
-Netpbm's
-.BR "\fBpnmtoxwd\fP" (1)\c
-\& to create it.  You're
-probably better off just using Netpbm's
-.BR "\fBpamx\fP" (1)\c
-\&.
 .PP
 \fBxloadimage\fP and its extension \fBxli\fP are also common
 ways to display a graphic image in X.
@@ -773,25 +678,6 @@ ftp://metalab.unc.edu/pub/Linux/apps/graphics/viewers/X
 .UE
 \&\fP.
 
-.UN capturers
-.SS Image Capturers
-.PP
-\fBxwd\fP (X Window Dump), a classic application program in the X Window
-System, captures the contents of an X window, in its own special image format,
-called X Window Dump File.  You can use
-Netpbm's
-.BR "\fBxwdtopnm\fP" (1)\c
-\& to turn it into something
-more useful.
-.PP
-.UR http://www.rcdrummond.net/fbdump/
-\fBfbdump\fP
-.UE
-\&
-Capturers the current contents of a video display on the local computer
-and generates a PPM image of it.  It works with Linux framebuffer devices.
-
-
 .UN visual
 .SS Visual Graphics Software
 .PP
@@ -811,18 +697,13 @@ Macintosh, and VMS.
 Unix world.  It does not have much in the way of current support,
 or maintenance, though.
 .PP
-The Gimp is a visual image editor for Unix and X, in the same category as
-the more famous, less capable, and much more expensive Adobe Photoshop,
-etc. for Windows.  See \fB
+The Gimp is a visual image editor for Unix and X, in the same
+category as the more famous, less capable, and much more expensive
+Adobe Photoshop, etc. for Windows.  See \fB
 .UR http://www.gimp.org
 http://www.gimp.org
 .UE
-\&\fP.  And you can add most
-of Netpbm's function to The Gimp using 
-.UR http://netpbm2gimp.sourceforge.net/
-Netpbm2gimp
-.UE
-\&.
+\&\fP.
 .PP
 Electric Eyes, \fBkuickshow\fP, and \fBgthumb\fP are also visual
 editors for the X/Window system, and \fBKView\fP and \fBgwenview\fP
@@ -831,21 +712,17 @@ are specifically for KDE.
 .UN programmingtools
 .SS Programming Tools
 .PP
-If you're writing a program in C to draw and manipulate images, check out
+If you're writing a program in C to draw and manipulate images,
+check out 
 .UR http://www.boutell.com/gd
 gd
 .UE
-\&.  Netpbm contains a C library for
-drawing images (\fBlibnetpbm\fP's "ppmd" routines), but it is
-probably not as capable or documented as \fBgd\fP.  You can easily run any
-Netpbm program from a C program with the \fBpm_system\fP function from the
-Netpbm programming library, but that is less efficient than \fBgd\fP
+\&.  Netpbm contains a
+C library for drawing images, but it is probably not as capable or
+documented as \fBgd\fP.  You can easily run any Netpbm program from a
+C program with the \fBpm_system\fP function from the Netpbm
+programming library, but that is less efficient than \fBgd\fP
 functions that do the same thing.
-.PP
-.UR http://cairographics.org/
-Cairo
-.UE
-\& is similar.
 .PP
 \fBIlib\fP is a C subroutine library with functions for adding
 text to an image (as you might do at a higher level with
@@ -856,20 +733,12 @@ k5n.us
 .UE
 \&\fP.
 Netpbm also includes character drawing functions in the
-.BR "libnetpbm" (3)\c
+.BR "libnetpbm" (1)\c
 \& library, but they do not have as
 fancy font capabilities (see
-.BR "ppmdraw" (1)\c
+.BR "ppmlabel" (1)\c
 \&
 for an example of use of the Netpbm character drawing functions).
-.PP
-.UR http://www.pango.org/
-Pango
-.UE
-\& is another text rendering
-library, with an emphasis on internationalization.
-.PP
-Pango and Cairo complement each other and work well together.
 .PP
 \fBGD\fP is a library of graphics routines that is part of PHP.
 It has a subset of Netpbm's functions and has been found to resize
@@ -886,12 +755,6 @@ creates movie files.  It's like a much more advanced version of
 \&, without the Netpbm
 building block simplicity.
 .PP
-.UR http://mjpeg.sourceforge.net
-\fBMJPEGTools\fP
-.UE
-\& is software
-for dealing with the MJPEG movie format.
-.PP
 To create an animated GIF, or extract a frame from one, use
 \fBgifsicle\fP.  \fBgifsicle\fP converts between animated GIF and
 still GIF, and you can use \fBpamtogif\fP and \fBgiftopnm\fP to
@@ -901,7 +764,7 @@ http://www.lcdf.org/gifsicle
 .UE
 \&\fP.
 .PP
-To convert an image of text to text (optical character recognition
+To convert an image of text to text (optical character recongition
 - OCR), use \fBgocr\fP (think of it as an inverse of \fBpbmtext\fP).
 See \fB 
 .UR http://jocr.sourceforge.net/
@@ -917,9 +780,8 @@ http://schaik.com/pngsuite
 contains a PNG test suite -- a whole bunch of PNG images exploiting the
 various features of the PNG format.
 .PP
-Other versions of Netpbm's \fBpnmtopng\fP/\fBpngtopam\fP are at
-.BR "
-http://www.schaik.com/png/pnmtopng.html" (1)\c
+Another version of Netpbm's \fBpnmtopng\fP/\fBpngtopnm\fP is at
+.BR "http://www.schaik.com/png/pnmtopng.html" (1)\c
 \&.
 .PP
 The version in Netpbm was actually based on that package a long time
@@ -944,7 +806,7 @@ transform the image, then compress it back to JPEG format.  In that
 recompression, you lose a little image information because JPEG is a
 lossy compression.  Of course, only a few kinds of lossless
 transformation are possible.  \fBjpegtran\fP comes with the
-Independent JPEG Group's (
+Independent Jpeg Group's (
 .UR http://www.ijg.org
 http://www.ijg.org)
 .UE
@@ -984,7 +846,7 @@ available).  This can convert from TIFF -> IOCA and back again.
 \&
 ($40 Windows only).
 .PP
-\fBpnm2ppa\fP converts to HP's "Winprinter" format (for
+\fBpnm2ppa\fP converts to HP's 'Winprinter' format (for
 HP 710, 720, 820, 1000, etc).  It is a superset of Netpbm's
 \fBpbmtoppa \fP and handles, notably, color.  However, it is more of
 a printer driver than a Netpbm-style primitive graphics building
@@ -997,10 +859,8 @@ The Pnm2ppa /Sourceforge Project
 \fBDjVuLibre\fP is a package of software for using the DjVu
 format.  It includes viewers, browser plugins, decoders, simple
 encoders, and utilities.  The encoders and decoders can convert
-between DjVu and PNM.  See 
-.UR http://djvu.sourceforge.net/
- the DjVu website.
-.UE
+between DjVu and PNM.  See
+.BR " the DjVu website." (1)\c
 \&
 
 
@@ -1032,11 +892,11 @@ purposes the quintessential Postscript and PDF tools.
 .PP
 Adobe's free Acrobat Reader displays PDF and converts to
 Postscript.  The Acrobat Reader for unix has a program name of
-"acroread" and the -toPostScript option (also see the
+\&'acroread' and the -toPostScript option (also see the
 -level2 option) is useful.
 .PP
 Other software from Adobe, available for purchase, interprets and
-creates Postscript and PDF files.  "Distill"
+creates Postscript and PDF files.  'Distill'
 is a program that converts Postscript to PDF.
 .PP
 .UR http://www.foolabs.com/xpdf/
@@ -1102,20 +962,18 @@ ftp://ftp.astron.com/pub/file
 .UE
 \&\fP.
 .PP
-The 
-.UR http://www.cs.utah.edu/gdc/projects/urt
-Utah Raster Toolkit
-.UE
-\& from the 
+The Utah Raster Toolkit serves a lot of the same purpose as Netpbm,
+but without the emphasis on format conversions.  This package is based
+on the RLE format, which you can convert to and from the Netpbm
+formats.  The website of the 
 .UR http://www.cs.utah.edu/gdc
 Geometric Design And Computation group
 .UE
-\& in the Department of Computer Science at University of
-Utah serves a lot of the same purpose as Netpbm, but without the emphasis on
-format conversions.  This package is based on the RLE format, which you can
-convert to and from the Netpbm formats.
+\& in the Department of Computer Science at University of Utah
+used to (ca. 2002) have information on the Utah Raster Toolkit, but
+now it doesn't.
 .PP
-\fBIvtools\fP is a suite of free X Window System drawing editors for
+\fBIvtools\fP is a suite of free X Windows drawing editors for
 Postscript, Tex, and web graphics production, as well as an embeddable
 and extendable vector graphic shell.  It uses the Netpbm facilities.
 See \fB
@@ -1123,16 +981,6 @@ See \fB
 http://www.ivtools.org
 .UE
 \&\fP.
-.PP
-Chisato Yamauchi <cyamauch@ir.isas.jaxa.jp> has written a free
-c/Fortran graphic library: 
-.UR http://www.ir.isas.jaxa.jp/~cyamauch/eggx_procall/
-EGGX/ProCall
-.UE
-\&.
-He says he tried to write the ultimate easy-to-use graphic kit for X.  It is
-for drawing upon an X11 window, but for storage, it outputs PPM.  He suggests
-Netpbm to convert to other formats.
 .PP
 The program \fBmorph\fP morphs one image into another.  It uses
 Targa format images, but you can use \fBtgatoppm\fP and
@@ -1143,7 +991,6 @@ graphical (X/Tk) Xmorph to create the mesh files that you must feed to
 http://xmorph.sourceforge.net/
 .UE
 \&\fP.
-
 
 .UN otherfmt
 .SH Other Graphics Formats
@@ -1161,55 +1008,15 @@ also handles lots of formats Netpbm does not.
 
 
 .IP \(bu
-WebP was announced by Google in October 2010 as a more compressed
-replacement for JFIF (aka JPEG) on the web.
-
-.IP \(bu
-JPEG-LS is similar to JFIF (aka JPEG) except that it is capable of
-representing all the information in any raster image, so you could convert
-from, say, PNM, without losing any
-information.  
-.UR http://charls.codeplex.com
-CharLS
-.UE
-\& is a programming
-library for JPEG-LS.
-
-
-.IP \(bu
-Lossless JPEG is a similarly lossless variation of JPEG.  It predates
-every other lossless JPEG variation, but had only brief interest.  You can
-find code for encoding and decoding Lossless JPEG
-on 
-.UR https://github.com/thorfdbg/libjpeg
-GitHub
-.UE
-\&.
-
-.IP \(bu
-JPEG XR offers greater dynamic range, a wider range of colors, and more
-efficient compression than JFIF (aka JPEG).  Windows and Internet Explorer
-understand this format, starting with Windows 7 and Internet Explorer 9, along
-with many other programs.  This format was previously known as Windows Media
-Photo and HD Photo.
-
-.IP \(bu
-Direct Draw Surface (DDS)is the de facto standard wrapper format for S3
-texture compression, as used in all modern realtime graphics applications.
-Besides Windows-based tools, there is a \fBGimp\fP plugin for this format.
-
-.IP \(bu
 DjVu is a web-centric format and software platform for
 distributing documents and images.  Promoters say it is a good
-replacement for PDF, PS, TIFF, JFIF(JPEG), and GIF for distributing scanned
+replacement for PDF, PS, TIFF, JPEG, and GIF for distributing scanned
 documents, digital documents, or high-resolution pictures, because it
 downloads faster, displays and renders faster, looks nicer on a
 screen, and consumes less client resources than competing formats.
 .sp
-For more information, see 
-.UR http://djvu.sourceforge.net/
- the DjVu website.
-.UE
+For more information, see
+.BR " the DjVu website." (1)\c
 \&
 
 .IP \(bu
@@ -1221,7 +1028,7 @@ VRML (Virtual Reality Modelling Language)
 
 .IP \(bu
 CALS (originated by US Department Of Defense, favored by architects).
-It is described in this 1997 listing of graphics formats:
+It is described in this 1997 listing of graphicas formats:
 .UR http://www.faqs.org/faqs/graphics/fileformats-faq/part3/
  http://www.faqs.org/faqs/graphics/fileformats-faq/part3/
 .UE
@@ -1245,23 +1052,12 @@ The US Navy publishes
 .BR "specs" (1)\c
 \&
 for it.
-.sp
-The web page 
-.UR http://www.sollers.ca/projects/cals2tiff/
-http://www.sollers.ca
-.UE
-\&
-describes a program for converting from CALS to TIFF.
+
 
 .IP \(bu
 array formats dx, general, netcdf, CDF, hdf, cm
 .IP \(bu
 CGM+
-
-.IP \(bu
-HDR formats OpenEXR, SGI TIFF LogLuv, floating point TIFF,
-Radiance RGBE
-
 .IP \(bu
 Windows Meta File (.WMF).  Libwmf converts from WMF to things like
 Latex, PDF, PNG.  Some of these can be input to Netpbm.
@@ -1298,50 +1094,22 @@ See
 Xv Visual Schnauzer thumbnail image.  This is a rather antiquated
 format used by the Xv program.  In Netpbm circles, it is best known
 for the fact that it is very similar to Netpbm formats and uses the
-same signature ("P7") as PAM because it was developed as
+same signature ('P7') as PAM because it was developed as
 sort of a fork of the Netpbm format specifications.
 
 .IP \(bu
-YUV 4:2:0, aka YUV 420, and the similar YUV 4:4:4, YUV 4:2:2,
+YUV 4:2:0, aka YUV 420, and the simlar YUV 4:4:4, YUV 4:2:2,
 YUV 4:1:1, YUV 4:1:1s, and YUV 4:1:0.  Video systems often use this.
-
-.IP \(bu
-.UR http://en.wikipedia.org/wiki/MJPEG
-MJPEG
-.UE
-\& movie
-format.
      
-.IP \(bu
-YUV4MPEG2 is a movie format whose purpose is similar to that of
-the Netpbm formats for still images.  You use it for manipulating
-movies, but not for storing or transmitting them.  The only known use
-of the format is with 
-.UR http://mjpeg.sourceforge.net
-\fBMJPEGTools\fP
-.UE
-\&.  The programs
-\fBpnmtoy4m\fP and \fBy4mtopnm\fP (and predecessors \fBppmtoy4m\fP
-and \fBy4mtoppm\fP) in that package convert between a Netpbm stream
-and a YUV4MPEG2 stream.  As you might guess from the name, YUV4MPEG2
-uses a YUV representation of data, which is more convenient than the
-Netpbm formats' RGB representation for working with data that is
-ultimately MPEG2.
-
 
 
 .UN history
 .SH History
 .PP
-Netpbm has a long history, starting with Jef Poskanzer's Pbmplus
-package in 1988.  See the
-.BR "Netpbm web site" (1)\c
-\&
-for details.
-.PP
-The file \fBdoc/HISTORY\fP in the Netpbm source code contains a
-detailed change history release by release.
-
+Netpbm has a long history, starting with Jef Poskanzer's 
+Pbmplus package in 1988.  The file \fIHISTORY\fP
+in the Netpbm source code contains a historical overview as well as a
+detailed history release by release.
 
 .UN author
 .SH Author

@@ -41,6 +41,8 @@ ppmcie - draw a CIE color chart as a PPM image
 [\fB-nolabel\fP]
 [\fB-noaxes\fP]
 [\fB-full\fP]
+.PP
+You may abbreviate any option to its shortest unique prefix.
 
 .UN lbAD
 .SH DESCRIPTION
@@ -50,7 +52,7 @@ This program is part of
 \&.
 
 \fBppmcie\fP creates a PPM file containing a plot of the CIE
-"tongue" color chart -- to the extent possible in a PPM
+\&'tongue' color chart -- to the extent possible in a PPM
 image.  Alternatively, creates a pseudo-PPM image of the color tongue
 using RGB values from a color system of your choice.
 .PP
@@ -64,7 +66,7 @@ general idea of the color tongue is the same).
 Note that the PPM format specifies that the RGB values in the file are
 from the ITU-R Recommendation BT.709 color system, gamma-corrected.
 And positive.  See
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \& for details.  If
 you use one of the color system options on \fBppmcie\fP, what you get
 is not a true PPM image, but is very similar.  If you display such
@@ -124,8 +126,6 @@ reduce the number of colors in the image.
 
 .UN lbAE
 .SH OPTIONS
-.PP
-You may abbreviate any option to its shortest unique prefix.
 
 
 .TP
@@ -188,7 +188,7 @@ point of the color system and selects the custom system.
 
 .TP
 \fB-size\fP\fI edge\fP
-Create an image of \fIedge\fP by \fIedge\fP pixels.  The default is
+Create a pixmap of \fIedge\fP by \fIedge\fP pixels.  The default is
 512x512.
 
 .TP
@@ -333,7 +333,7 @@ strength blue BT.709 primary illuminants is D65 white.
 The tongue has a sharp straight edge at the bottom because that's
 the limit of human vision.  There are colors below that line, but they
 involve infrared and ultraviolet light, so you can't see them.  This
-line is called the "line of purples."
+line is called the 'line of purples.'
 
 
 
@@ -343,7 +343,7 @@ line is called the "line of purples."
 \&,
 .BR "pnmquant" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&
 
 .UN lbAG

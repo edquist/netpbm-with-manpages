@@ -21,7 +21,8 @@ picttoppm - convert a Macintosh PICT file to a PPM
 [\fB-noheader\fP]
 
 [\fB-quickdraw\fP]
-[\fB-fontdir\fP \fIfile\fP]
+
+[\fB-fontdir\fPfile\fB]\fP
 
 [\fIpictfile\fP]
 
@@ -35,16 +36,8 @@ This program is part of
 \fBpicttoppm\fP reads a PICT file (version 1 or 2) and outputs a PPM
 image.
 .PP
-PICT is an image format that was developed by Apple Computer in 1984 as the
-native format for Macintosh graphics.  A PICT image is encoded in QuickDraw
-commands.  The PICT format is a meta-format that can be used for both bitmap
-images and vector images.  PICT is also known as "Macintosh Picture"
-format, or the QuickDraw Picture format.
-.PP
-PICT files are primarily used to exchange graphics between various
-Macintosh applications.
-.PP
-In MacOS X, PDF replaces PICT as the main graphics format.
+This is useful as the first step in converting a scanned image to
+something that can be displayed on Unix.
 
 .UN options
 .SH OPTIONS
@@ -67,9 +60,9 @@ This option disables all PICT operations except images.
 
 .TP
 \fB-noheader\fP
-Do not assume the first 512 bytes of the file are a header.  All PICT
-files have such a header, but this is useful when you have PICT data that was
-not stored in the data fork of a PICT file.
+Do not skip the 512 byte header that is present on all PICT files.
+This is useful when you have PICT data that was not stored in
+the data fork of a PICT file.
 
 .TP
 \fB-quickdraw\fP
@@ -90,12 +83,12 @@ about.
 The PICT file format is a general drawing format.  \fBpicttoppm\fP
 does not recognize all the drawing commands, but it does fully
 implement all image commands and mostly implement line, rectangle,
-polygon and text drawing.  It is useful for converting scanned images
+polgon and text drawing.  It is useful for converting scanned images
 and some drawing conversion.
 .PP
-With \fB-fullres\fP, \fBpicttoppm\fP ignores text drawing commands.
-Beginning in Netpbm 10.45 (December 2008), it issues a warning message
-when it omits text for this reason.
+Memory is used very liberally with at least 6 bytes needed for
+every pixel.  Large bitmap PICT files will likely run your computer
+out of memory.
 
 .UN fonts
 .SH FONTS
@@ -110,7 +103,7 @@ directory files.
 in the current directory, if it exists.  You may specify an additional
 font directory file with the \fB-fontdir\fP option.
 .PP
-Obviously the font definitions are strongly related to the
+Obviously the font defintions are strongly related to the
 Macintosh.  You can find more font numbers and information about fonts
 in Macintosh documentation.
 
@@ -119,7 +112,7 @@ in Macintosh documentation.
 .PP
 Each line in the file is either a comment or font information.  A
 comment begins with \fB#\fP.  The font information consists of 4
-whitespace separated fields.  The first is the font number, the second
+whitespace spearated fields.  The first is the font number, the second
 is the font size in pixels, the third is the font style and the fourth
 is the name of a BDF file containing the font.  The BDF format is
 defined by the X Window System and is beyond the scope of this document.
@@ -216,7 +209,7 @@ Extended
 Inside Macintosh volumes 1 and 5,
 .BR "ppmtopict" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&
 
 

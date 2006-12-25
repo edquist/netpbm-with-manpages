@@ -5,11 +5,12 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Palmtopnm User Manual" 0 "26 January 2005" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 palmtopnm - convert a Palm Bitmap to a PNM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpalmtopnm\fP
@@ -28,7 +29,7 @@ palmtopnm - convert a Palm Bitmap to a PNM image
 
 [\fIpalmfile\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -62,7 +63,7 @@ RLE compression
 Packbits compression (new in Netpbm 10.27 (March 2005))
 
 
-.UN options
+.UN lbAE
 .SH OPTIONS
 
 
@@ -95,19 +96,24 @@ write a histogram of colors in the input file to Standard Error.
 
 
 
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
 .BR "pnmtopalm" (1)\c
 \&,
-.BR "pamtopdbimg" (1)\c
+.BR "pnm" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "PalmOS
+Reference" (1)\c
 \&,
+.UR http://www.palmos.com/dev/support/docs/palmos/PalmOSCompanion/UserInterface.html#1010236
+PalmOS Companion
+.UE
+\&.
 
 .UN limitations
 .SH LIMITATIONS
 .PP
-You cannot generate a transparency mask if the Palm Bitmap has a
+You cannot generate an alpha mask if the Palm Bitmap has a
 transparent color.  However, you can still do this with
 \fBppmcolormask\fP with a Netpbm pipe similar to:
 .PP
@@ -121,7 +127,7 @@ Before Netpbm 10.23 (July 2004), there was a \fB-forceplain\fP
 option.  But that had been redundant for a long time, since the Netpbm 
 common option \fB-plain\fP does the same thing.
 
-.UN authors
+.UN lbAH
 .SH AUTHORS
 
 This program was originally written as Tbmptopnm.c, by Ian Goldberg.

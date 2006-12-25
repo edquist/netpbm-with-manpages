@@ -36,7 +36,7 @@ This program is part of
 \&.
 .PP
 \fBpbmtonokia\fP reads a PBM image as input and produces a Nokia
-Smart Messaging (hexcode, .ngg, .nol, .npm) file as output.
+Smart Messaging (hexcode, .nok, .ngg) file as output.
 
 .UN options
 .SH OPTIONS
@@ -109,25 +109,23 @@ Default is no text message.
 .UN limitations
 .SH LIMITATIONS
 
-This program currently accepts all PBM images with up to 255 rows or up to 255
-columns.  (Valid Nokia Group Graphics or Operator Logos can be 72 columns by 14
-rows and 78 columns by 21 rows; valid Nokia Picture Messages are 72 columns by
-28 rows.)  This program generates black and white graphics, not animated.
+Currently limited to rows<=255 and columns<=255.  Generates only
+black and white graphics, not animated.
 
 .UN seealso
 .SH SEE ALSO
 
 
 .IP \(bu
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \&,
 
 .IP \(bu
-Nokia Smart Messaging Specification (
-.UR http://forum.nokia.com
-http://forum.nokia.com
+\fBNokia Smart Messaging Specification (
+.UR http://forum.nokia.com)
+http://forum.nokia.com)
 .UE
-\&)
+\&\fP
 
 .IP \(bu
 .BR "

@@ -17,7 +17,7 @@ pbmtoepson - convert a PBM image into Epson printer graphics
 [\fB-dpi=\fP\fIn\fP]
 [\fB-protocol=\fP{\fBescp9\fP|\fBescp\fP}]
 [\fB-adjacent\fP]
-[\fB-nonadjacent\fP]
+[\fB-noadjacent\fP]
 
 [\fIpbmfile\fP]
 
@@ -42,8 +42,11 @@ a more modern Epson ESC/P2 type printer, try \fBpbmtoescp2\fP.
 Before Netpbm 10.23 (July 2004), \fBpbmtoepson\fP could not produce
 ESC/P streams -- only ESC/P 9-wire.
 .PP
-The Epson printer protocols are described in Epson's protocol
-specification.
+The Epson printer protocols are described in
+.UR http://www.epson.co.uk/support/manuals/pdf/ESCP/Part_1.pdf
+ Epson's protocol specification
+.UE
+\&.
 .PP
 Note that there is no epsontopbm tool - this transformation is one way.
 
@@ -77,9 +80,9 @@ This option was new in Netpbm 10.23 (July 2004).
 .TP
 \fB-adjacent\fP
 .TP
-\fB-nonadjacent\fP
-These options determine whether the output uses "adjacent dot
-printing" or not, whatever that is.
+\fB-noadjacent\fP
+These options determine whether the output select 'adjacent dot
+printing' or not, whatever that is.
 .sp
 If you don't specify this, \fBpbmtoepson\fP selects adjacent dot
 printing unless that is incompatible with your other options.
@@ -93,7 +96,7 @@ This option was new in Netpbm 10.23 (July 2004).
 .SH SEE ALSO
 .BR "pbmtoescp2" (1)\c
 \&,
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \&,
 
 .UN lbAG

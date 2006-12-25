@@ -42,7 +42,7 @@ This program is part of
 \&.
 .PP
 \fBppmchange\fP reads a PPM image as input and changes all pixels of
-color \fIoldcolor\fP to color \fInewcolor\fP.
+colr \fIoldcolor\fP to color \fInewcolor\fP.
 
 You may specify up to 256 oldcolor/newcolor pairs on the command line.
 \fBppmchange\fP leaves all colors not mentioned unchanged, unless you
@@ -50,7 +50,7 @@ specify the \fB-remainder\fP option, in which case they are all
 changed to the single specified color.
 .PP
 You can specify that colors similar, but not identical, to the ones
-you specify get replaced by specifying a "closeness" factor.
+you specify get replaced by specifying a 'closeness' factor.
 .PP
 Specify the colors as described for the 
 .UR libppm.html#colorname
@@ -87,7 +87,7 @@ option.
 
 .TP
 \fB-closeness \fP\fIcloseness_percent\fP
-\fIcloseness\fP is an integer percentage indicating how close
+\fIcloseness\fP is an integer per centage indicating how close
 to the color you specified a pixel must be to get replaced.  By
 default, it is 0, which means the pixel must be the exact color you
 specified.
@@ -96,7 +96,7 @@ A pixel gets replaced if the distance in color between it and the
 color you specified is less than or equal to \fIcloseness\fP per cent
 of the maxval.
 .sp
-The "distance" in color is defined as the Cartesian sum of the
+The 'distance' in color is defined as the cartesian sum of the
 individual differences in red, green, and blue intensities between the
 two pixels, normalized so that the difference between black and white
 is 100%.
@@ -112,8 +112,6 @@ from green grass next to the barn.
 .sp
 Maybe \fBppmchange\fP will be enhanced some day to do chrominance
 analysis.
-.sp
-This option was new in Netpbm 9.8 (September 2000).
 
 .TP
 \fB-closeok\fP
@@ -157,7 +155,7 @@ to create a mask file for the red portions of the image.
 \&,
 .BR "ppmcolormask" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&
 
 .UN lbAG

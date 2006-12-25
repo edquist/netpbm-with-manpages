@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmremap User Manual" 0 "13 November 2014" "netpbm documentation"
+.TH "Pnmremap User Manual" 0 "01 January 2002" "netpbm documentation"
 
 .SH NAME
 
@@ -18,13 +18,11 @@ pnmremap - replace colors in a PNM image with colors from another set
 
 [\fB-floyd\fP|\fB-fs\fP|\fB-nfloyd\fP|\fB-nofs\fP]
 
-[\fB-norandom\fP]
-
 [\fB-firstisdefault\fP]
 
 [\fB-verbose\fP]
 
-[\fB-missingcolor=\fP\fIcolorspec\fP]
+[\fB-missingcolor=\fP\fIcolor\fP]
 
 [\fIpnmfile\fP]
 .PP
@@ -73,9 +71,9 @@ To reduce colors, you can generate the palette with
 .PP
 By default, \fBpnmremap\fP maps an input color that is not in the
 palette to the closest color that \fIis\fP in the palette.  Closest
-means with the smallest Cartesian distance in the red, green, blue
+means with the smallest cartesian distance in the red, green, blue
 brightness space (smallest sum of the squares of the differences in
-red, green, and blue ITU-R Recommendation BT.709 gamma-adjusted
+red, green, and blue ITU-R Recommedation BT.709 gamma-adjusted
 intensities).
 .PP
 You can instead specify a single default color for \fBpnmremap\fP
@@ -95,7 +93,7 @@ If you specify \fB-missing\fP, the color you so specify is in
 the palette in addition to whatever is in the palette image.
 .PP
 For historical reasons, Netpbm sometimes calls the palette a
-"colormap." But it doesn't really map anything.
+\&'colormap.' But it doesn't really map anything.
 \fBpnmremap\fP creates its own map, based on the palette, to map
 colors from the input image to output colors.
 
@@ -125,8 +123,7 @@ issue only if you're using some exotic PAM image.
 .PP
 Before Netpbm 10.27 (March 2005), \fBpnmremap\fP could not handle
 the case of a palette of greater depth than the input image.  (It would
-issue an error message and fail in that case).  You can use \fBppmtoppm\fP
-to increase the depth of the input image to work around this limitation.
+issue an error message and fail in that case).
 .PP
 In any case, the output image has the same tuple type and depth as
 the palette image.
@@ -155,7 +152,7 @@ pnmremap -map=palette.ppm testimg.ppm >reduced_testimg.ppm
 To limit colors to a certain set, a typical example is to create an
 image for posting on the World Wide Web, where different browsers know
 different colors.  But all browsers are supposed to know the 216
-"web safe" colors which are essentially all the colors you
+\&'web safe' colors which are essentially all the colors you
 can represent in a PPM image with a maxval of 5.  So you can do this:
 
 .nf
@@ -204,57 +201,25 @@ This option is mandatory.
 \fB-nofloyd\fP
 .TP
 \fB-nofs\fP
-These options determine whether \fBpnmremap\fP does Floyd-Steinberg
-dithering.  Without Floyd-Steinberg, \fBpnmremap\fP selects the output color
-of a pixel based on the color of only the corresponding input pixel.  With
-Floyd-Steinberg, \fBpnmremap\fP considers regions of pixels such that the
-average color of a region is the same in the output as in the input.  The
-dithering effect appears as a dot pattern up close, but from a distance, the
-dots blend so that you see more colors than are present in the color map.
-.sp
-As an example, if your color map contains only black and white, and
-the input image has 4 adjacent pixels of gray, \fBpnmremap\fP with
-Floyd-Steinberg would generate output pixels black, white, black, white,
-which from a distance looks gray.  But without Floyd-Steinberg,
-\fBpnmremap\fP would generate 4 white pixels, white being the single-pixel
-approximation of gray.
+These options determine whether Floyd-Steinberg dithering is done.
+Without Floyd-Steinberg, the selection of output color of a pixel is based
+on the color of only the corresponding input pixel.  With Floyd-Steinberg,
+multiple input pixels are considered so that the average color of an area
+tends to stay more the same than without Floyd-Steinberg.  For example, 
+if you map an image with a black, gray, gray, and white pixel
+adjacent, to a palette that contains only black and white, it might 
+result in an output of black, black, white, white.  Pixel-by-pixel
+mapping would instead map both the gray pixels to the same color.
 .sp
 Floyd-Steinberg gives vastly better results on images where
 unmodified quantization has banding or other artifacts, especially
 when going to a small number of colors such as the above IBM set.
 However, it does take substantially more CPU time.
 .sp
-\fB-fs\fP is a synonym for \fB-floyd\fP.  \fB-nofs\fP is a
+\fB-fs\fP is a synomym for \fB-floyd\fP.  \fB-nofs\fP is a
 synonym for \fB-nofloyd\fP.
 .sp
 The default is \fB-nofloyd\fP.
-.sp
-Before Netpbm 10.46 (March 2009), dithering doesn't work quite as you
-expect if the color map has a lower maxval than the input.  \fBpnmremap\fP
-reduces the color resolution to the color map's maxval before doing any
-dithering, so the dithering does not have the effect of making the image,
-at a distance, appear to have the original maxval.  In current Netpbm, it
-does.
-
-.TP
-\fB-norandom\fP
-This option affects a detail of the Floyd-Steinberg dithering process.
-It has no effect if you aren't doing Floyd-Steinberg dithering.
-.sp
-By default, \fBpnmremap\fP initializes the error propagation
-accumulator to random values to avoid the appearance of unwanted
-patterns.  This is an extension of the original Floyd-Steinberg
-algorithm.
-.sp
-A drawback of this is that the same \fBpnmremap\fP on the same
-input produces slightly different output every time, which makes
-comparison difficult.
-.sp
-With \fB-norandom\fP, \fBpnmremap\fP initializes the error
-accumulators to zero and the output is completely predictable.
-.sp
-\fB-norandom\fP was new in Netpbm 10.39 (June 2007).
-
 
 .TP
 \fB-firstisdefault\fP
@@ -272,18 +237,11 @@ If you specify \fB-firstisdefault\fP, the maxval of your input
 must match the maxval of your palette image.
 
 .TP
-\fB-missingcolor=\fP\fIcolorspec\fP
+\fB-missingcolor=\fP\fIcolor\fP
 This specifies the default color for \fBpnmremap\fP to map to a
 color in the input image that isn't in the palette.  \fIcolor\fP may
 or may not be in the palette image; it is part of the palette
 regardless.
-.sp
-\fIcolorspec\fP is as described for
-the 
-.UR libppm.html#colorname
-argument of the \fBppm_parsecolor()\fP library routine
-.UE
-\&.
 .sp
 If you specify \fB-missingcolor\fP, the maxval of your input must
 match the maxval of your palette image.
@@ -299,7 +257,7 @@ Display helpful messages about the mapping process.
 .SH SEE ALSO
 .BR "pnmcolormap" (1)\c
 \&,
-.BR "pamlookup" (1)\c
+.BR "pamseq" (1)\c
 \&,
 .BR "pnmquant" (1)\c
 \&,
@@ -311,22 +269,8 @@ Display helpful messages about the mapping process.
 \&,
 .BR "ppmquant" (1)\c
 \&,
-.BR "pamseq" (1)\c
-\&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&
-
-.UN history
-.SH HISTORY
-.PP
-\fBpnmremap\fP first appeared in Netpbm 9.23 (January 2002).
-Before that, its function was available only as part of the function
-of \fBpnmquant\fP (which was derived from the much older
-\fBppmquant\fP).  Color quantization really has two main subfunctions, so
-Netpbm 9.23 split it out into two separate programs:
-\fBpnmcolormap\fP and \fBpnmremap\fP and then Netpbm 9.24 replaced
-\fBpnmquant\fP with a program that simply calls \fBpnmcolormap\fP and
-\fBpnmremap\fP.
 
 .UN author
 .SH AUTHOR
