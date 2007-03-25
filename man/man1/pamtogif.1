@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtogif User Manual" 0 "25 November 2006" "netpbm documentation"
+.TH "Pamtogif User Manual" 0 "22 March 2007" "netpbm documentation"
 
 .SH NAME
 
@@ -26,6 +26,8 @@ pamtogif - convert a Netpbm image to a GIF image
 [\fB-comment=\fP\fItext\fP]
 
 [\fB-nolzw\fP]
+
+[\fB-aspect=\fP\fIfraction\fP]
 
 [\fB-verbose\fP]
 [\fInetpbmfile\fP]
@@ -103,9 +105,9 @@ the variability.
 \fB-mapfile=\fP\fImapfile\fP
 .sp
 Use the colors found in the file \fImapfile\fP to create the
-colormap in the GIF file, instead of the colors from \fIppmfile\fP.
+colormap in the GIF file, instead of the colors from \fInetpbmfile\fP.
 \fImapfile\fP can be any PPM file; all that matters is the colors in
-it.  If the colors in \fIppmfile\fP do not match those in
+it.  If the colors in \fInetpbmfile\fP do not match those in
 \fImapfile\fP, \fBpamtogif\fP matches them to a 'best
 match.' You can obtain a much better result by using \fBpnmremap\fP
 to change the colors in the input to those in the map file.
@@ -114,6 +116,12 @@ The \fImapfile\fP file is not a palette file, just an image whose
 colors you want to use.  The order of colors in the GIF palette have
 nothing to do with where they appear in the \fImapfile\fP image, and
 duplication of colors in the image is irrelevant.
+.sp
+The map file's depth must match the number of color components in
+the input (which is not necessarily the same as the input's depth --
+the input might have an alpha plane in addition).  If your map file
+does not, or it \fImight\fP not, run your input through
+\fBpnmremap\fP using the same map file so that it does.
 
 .TP
 \fB-transparent=\fP\fIcolor\fP
@@ -230,6 +238,30 @@ patent.  But the patent holder expressed far less interest in
 enforcing the patent on decoding than on encoding.
 
 .TP
+\fB-aspect=\fP\fIfraction\fP
+This is the aspect ratio of the pixels of the image.  Its only
+effect is to record that information in the GIF for use by whatever
+interprets the GIF.  Note that this feature of GIF is hardly ever used
+and most GIF decoders ignore this information and assume pixels are
+square.
+.sp
+Pixels in a Netpbm image do not have aspect ratios; there is always
+a one-one correspondence between GIF pixels and Netpbm pixels.
+.sp
+The aspect ratio is the quotient of width divided by height.  GIF
+allows aspect ratios from 0.25 (1:4) to 4 (4:1) in increments of 1/64.
+\fBpamtogif\fP implements a natural extension of GIF that allows an
+aspect ratio up to 4 14/64.  If you specify anything outside this range,
+\fBpamtogif\fP fails.  \fBpamtogif\fP rounds \fIfraction\fP to
+the nearest 1/64.
+.sp
+The default is square (1.0).
+.sp
+This option was new in Netpbm 10.38 (March 2007).  Before that, the
+pixels are always square.
+
+
+.TP
 \fB-verbose\fP
 This option causes \fBpamtogif\fP to display information about the
 conversion process and the image it produces.
@@ -240,7 +272,7 @@ conversion process and the image it produces.
 .SH SEE ALSO
 .BR "giftopnm" (1)\c
 \&,
-.BR "ppmquant" (1)\c
+.BR "pnmremap" (1)\c
 \&,
 .BR "pngtopnm" (1)\c
 \&,

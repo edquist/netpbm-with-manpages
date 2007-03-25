@@ -6,10 +6,11 @@
 .TH "User manual for Netpbm" 0 "24 August 2006" "netpbm documentation"
 
 .SH NAME
-netpbm \e- netpbm library overview
+netpbm - netpbm library overview
 
 .UN overview
 .SH Overview Of Netpbm
+.UN overview
 .PP
 \fBNetpbm\fP is a package of graphics programs and a programming
 library.  
@@ -608,7 +609,7 @@ The Netpbm image formats use 16 bit integers.  The Netpbm code uses
 .UN companion
 .SH Companion Software
 
-.UN php-netpbm
+.UN phpnetpbm
 .SS PHP-NetPBM
 .PP
 If you're using Netpbm to do graphics for a website, you can invoke
@@ -754,6 +755,12 @@ creates movie files.  It's like a much more advanced version of
 .BR "\fBppmtompeg\fP" (1)\c
 \&, without the Netpbm
 building block simplicity.
+.PP
+.UR mjpeg.sourceforge.net
+\fBMJPEGTools\fP
+.UE
+\& is software
+for dealing with the MJPEG movie format.
 .PP
 To create an animated GIF, or extract a frame from one, use
 \fBgifsicle\fP.  \fBgifsicle\fP converts between animated GIF and
@@ -1058,6 +1065,11 @@ for it.
 array formats dx, general, netcdf, CDF, hdf, cm
 .IP \(bu
 CGM+
+
+.IP \(bu
+HDR formats OpenEXR, SGI TIFF LogLuv, floating point TIFF,
+Radiance RGBE
+
 .IP \(bu
 Windows Meta File (.WMF).  Libwmf converts from WMF to things like
 Latex, PDF, PNG.  Some of these can be input to Netpbm.
@@ -1100,7 +1112,30 @@ sort of a fork of the Netpbm format specifications.
 .IP \(bu
 YUV 4:2:0, aka YUV 420, and the simlar YUV 4:4:4, YUV 4:2:2,
 YUV 4:1:1, YUV 4:1:1s, and YUV 4:1:0.  Video systems often use this.
+
+.IP \(bu
+.UR http://en.wikipedia.org/wiki/MJPEG
+MJPEG
+.UE
+\& movie
+format.
      
+.IP \(bu
+YUV4MPEG2 is a movie format whose purpose is similar to that of
+the Netpbm formats for still images.  You use it for manipulating
+movies, but not for storing or transmitting them.  The only known use
+of the format is with 
+.UR mjpeg.sourceforge.net
+\fBMJPEGTools\fP
+.UE
+\&.  The programs
+\fBpnmtoy4m\fP and \fBy4mtopnm\fP (and predecesors \fBppmtoy4m\fP
+and \fBy4mtoppm\fP) in that package convert between a Netpbm stream
+and a YUV4MPEG2 stream.  As you might guess from the name, YUV4MPEG2
+uses a YUV representation of data, which is more convenient than the
+Netpbm formats' RGB representation for working with data that is
+ultimately MPEG2.
+
 
 
 .UN history

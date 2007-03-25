@@ -5,19 +5,18 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmtopict User Manual" 0 "15 April 1990" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 ppmtopict - convert a PPM image to a Macintosh PICT file
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmtopict\fP
 
 [\fIppmfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -27,15 +26,15 @@ This program is part of
 \fBppmtopict\fP reads a PPM image as input and produces a
 Macintosh PICT file as output.
 .PP
-The generated file is only the data fork of a picture.  You will need
-a program such as \fImcvert\fP to generate a Macbinary or a BinHex
-file that contains the necessary information to identify the file as a
-PICT file to MacOS.
+The generated file is only the data fork of a picture.  You will
+need a program such as \fImcvert\fP to generate a Macbinary or a
+BinHex file that contains the necessary information to identify the
+file as a PICT file to MacOS.
 .PP
-Even though PICT supports 2 and 4 bits per pixel, \fBppmtopict\fP
+Even though PICT can have 2 and 4 bits per pixel, \fBppmtopict\fP
 always generates an 8 bits per pixel file.
 
-.UN lbAE
+.UN limitations
 .SH LIMITATIONS
 .PP
 The picture size field is correct only if the output is to a file
@@ -44,7 +43,7 @@ However the PICT documentation seems to suggest that this field is not
 critical anyway since it is only the lower 16 bits of the picture
 size.
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
 .BR "picttoppm" (1)\c
 \&, 
@@ -52,7 +51,7 @@ size.
 \&, 
 \fBmcvert\fP
 
-.UN lbAG
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1990 by Ken Yap <\fIken@cs.rocester.edu\fP>.

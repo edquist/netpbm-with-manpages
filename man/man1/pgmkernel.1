@@ -17,14 +17,7 @@ pgmkernel - generate a convolution kernel
 .UN lbAC
 .SH SYNOPSIS
 
-\fBpgmkernel\fP
-
-[\fB-weight\fP \fIw\fP]
-
-\fIwidth \fP
-
-[\fIheight \fP]
-
+\fBpgmkernel\fP [\fB-weight\fP \fIw\fP] \fIwidth \fP [\fIheight \fP]
 
 .UN lbAD
 .SH DESCRIPTION
@@ -39,7 +32,7 @@ is inversely proportional to its distance from the center of the kernel.
 .PP
 \fBpgmkernel\fP generates a PGM image of size \fIwidth\fP by
 \fIheight\fP (or \fIwidth\fP by \fIwidth\fP if you don't specify
-\fIheight\fP).
+\fIheight\fP.
 .PP
 \fBpgmkernel\fP computes the convolution function K as follows.
 

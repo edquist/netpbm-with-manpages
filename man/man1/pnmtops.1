@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtops User Manual" 0 "10 February 2006" "netpbm documentation"
+.TH "Pnmtops User Manual" 0 "21 January 2007" "netpbm documentation"
 
 .SH NAME
 
@@ -195,7 +195,7 @@ These identical options tell \fBpnmtops\fP to use run length
 compression in encoding the image in the Postscript program.  This may
 save time if the host-to-printer link is slow; but normally the
 printer's processing time dominates, so \fB-rle\fP has no effect (and
-in the absence of buffering, may make things slower.
+in the absence of buffering, may make things slower).
 .sp
 This may, however, make the Postscript program considerable smaller.
 .sp
@@ -221,8 +221,20 @@ You must specify \fB-psfilter\fP if you specify \fB-flate\fP.
 .sp
 This option was new in Netbpm 10.27 (March 2005).
 .sp
-Before Netpbm 10.32 (February 2005), you could not specify \fB-rle\fP
+Before Netpbm 10.32 (February 2006), you could not specify \fB-rle\fP
 and \fB-flate\fP together.
+.sp
+This sometimes produces what is probably an incorrect image -- one
+that is missing the lower rows.  This appears to be an implementation
+problem in the flate compressor, but we don't know what it is.  We
+also don't know on which images it has the problem.  (January 2007).
+We provide 
+.UR flatebug.png
+an example
+.UE
+\& of an image with which
+\fBpnmtops\fP appears to have the problem.  (Convert it to PGM with
+\fBpngtopnm\fP and feed that to \fBpnmtops\fP).
 
 .TP
 \fB-ascii85\fP

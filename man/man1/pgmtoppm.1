@@ -12,24 +12,9 @@ pgmtoppm - colorize a PGM (grayscale) image into a PPM (color) image
 .UN synopsis
 .SH SYNOPSIS
 
-\fBpgmtoppm\fP
-
-\fIcolorspec\fP
-
-[\fIpgmfile\fP]
-\fBpgmtoppm\fP
-
-\fIcolorspec1\fP\fB-\fP\fIcolorspec2\fP
-
-[\fIpgmfile\fP]
-\fBpgmtoppm\fP
-\fB-map=\fP\fImapfile\fP
-
-[\fIpgmfile\fP]
-.PP
-Minimum unique abbreviation of option is acceptable.  You may use double
-hyphens instead of single hyphen to denote options.  You may use white
-space in place of the equals sign to separate an option name from its value.
+\fBpgmtoppm\fP \fIcolorspec\fP [\fIpgmfile\fP]
+\fBpgmtoppm\fP \fIcolorspec1\fP\fB-\fP\fIcolorspec2\fP [\fIpgmfile\fP]
+\fBpgmtoppm\fP \fB-map=\fP\fImapfile\fP [\fIpgmfile\fP]
 
 .UN description
 .SH DESCRIPTION
@@ -37,6 +22,10 @@ space in place of the equals sign to separate an option name from its value.
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
+.PP
+Minimum unique abbreviation of option is acceptable.  You may use double
+hyphens instead of single hyphen to denote options.  You may use white
+space in place of the equals sign to separate an option name from its value.
 .PP
 \fBpgmtoppm\fP reads a PGM as input and produces a PPM file as
 output with a specific color assigned to each gray value in the input.

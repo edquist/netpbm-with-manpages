@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmntsc User Manual" 0 "April 19, 2000" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 ppmntsc - Make RGB colors legal for NTSC or PAL color systems.
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmntsc\fP
@@ -22,10 +21,8 @@ ppmntsc - Make RGB colors legal for NTSC or PAL color systems.
 [\fB--verbose\fP]
 [\fB--debug\fP]
 [\fIinfile\fP]
-.PP
-Minimum unique abbreviations of options are acceptable.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -34,7 +31,7 @@ This program is part of
 .PP
 This program makes colors legal in the NTSC (or PAL) color systems.
 Often, images generated on the computer are made for use in movies
-which ultimately end up on video tape.  However, the range of colors
+which ultimately end up on a television screen.  However, the range of colors
 (as specified by their RGB values) on a computer does not match the
 range of colors that can be represented using the NTSC (or PAL)
 systems.  If an image with 'illegal' colors is sent directly
@@ -59,6 +56,8 @@ PPM output.
 
 .UN lbAE
 .SH OPTIONS
+.PP
+Minimum unique abbreviations of options are acceptable.
 
 
 
@@ -92,7 +91,7 @@ black in place of pixels that are already legal.
 
 
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
 .BR "pamdepth" (1)\c
 \&,
@@ -103,7 +102,7 @@ black in place of pixels that are already legal.
 .BR "ppm" (1)\c
 \&
 
-.UN lbAG
+.UN author
 .SH AUTHOR
 
 Wes Barris, Minnesota Supercomputer Center, Inc., Bryan Henderson

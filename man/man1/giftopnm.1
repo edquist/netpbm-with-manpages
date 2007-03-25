@@ -3,7 +3,10 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Giftopnm User Manual" 0 "6 August 2006" "netpbm documentation"
+.TH "Giftopnm User Manual" 0 "29 January 2007" "netpbm documentation"
+
+.UN name
+.SH NAME
 
 giftopnm - convert a GIF file into a PNM image
 
@@ -15,6 +18,7 @@ giftopnm - convert a GIF file into a PNM image
 [\fB-verbose\fP]
 [\fB-comments\fP]
 [\fB-image=\fP{\fIN\fP,\fBall\fP}]
+[\fB-repair\fP]
 [\fB-quitearly\fP]
 [\fIGIFfile\fP]
 .PP
@@ -101,8 +105,41 @@ The \fBall\fP value was added in Netpbm 10.16 (June 2003).  Earlier
 \fBgiftopnm\fP can extract only one image.
 
 .TP
+\fB-repair\fP
+This option makes \fBgiftopnm\fP try to salvage what it can from an
+invalid GIF input.
+.sp
+In particular, when \fBgiftopnm\fP detects that the GIF input is
+invalid so that it is impossible to determine what the pixels are
+intended to be, it produces a single arbitrary color for all further
+pixels in the image.  \fBgiftopnm\fP processes the image from top to
+bottom, left to right, so this means the bottommost pixels will be
+this padding.
+.sp
+\fBgiftopnm\fP issues warning messages when it salvages an image
+in this way.
+.sp
+Without this option, \fBgiftopnm\fP fails when it detects invalid
+GIF input.  Any output it produces is arbitrary, and typically is not
+a valid PNM image.
+.sp
+It is fairly common for an image to be corrupted such that is
+started off as a valid GIF, but had the end of the file cut off.  An
+interrupted network transfer tends to do this.  In this case,
+\fBgiftopnm\fP's salvage operation will produce a valid PNM image of
+the proper dimensions, but with a single arbitrary color for the pixels
+that were left out of the file.
+.sp
+This option was new in Netpbm 10.38 (March 2007).  From 10.32 through
+10.37, \fBgiftopnm\fP always fails if it detects invalid GIF input.
+Before 10.32, it succeeds in the case of a truncated image, and replaces
+the missing pixels with arbitrary colors, not necessarily all the same
+(The pre-10.32 behavior wasn't actually intended by the design).
+
+
+.TP
 \fB-quitearly\fP
-This options makes \fBgiftopnm\fP stop reading its input file as soon
+This option makes \fBgiftopnm\fP stop reading its input file as soon
 as it has converted and output the images from the input that you requested.
 By default, \fBgiftopnm\fP reads until the end of the GIF stream, ignoring
 any data after the images you requested.

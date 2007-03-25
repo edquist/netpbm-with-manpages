@@ -21,8 +21,7 @@ picttoppm - convert a Macintosh PICT file to a PPM
 [\fB-noheader\fP]
 
 [\fB-quickdraw\fP]
-
-[\fB-fontdir\fPfile\fB]\fP
+[\fB-fontdir\fP \fIfile\fP]
 
 [\fIpictfile\fP]
 
@@ -36,8 +35,15 @@ This program is part of
 \fBpicttoppm\fP reads a PICT file (version 1 or 2) and outputs a PPM
 image.
 .PP
-This is useful as the first step in converting a scanned image to
-something that can be displayed on Unix.
+PICT is an image format that was developed by Apple Computer in
+1984 as the native format for Macintosh graphics.  A PICT image is
+encoded in QuickDraw commands.  The PICT format is a meta-format that
+can be used for both bitmap images and vector images.
+.PP
+PICT files are primarily used to exchange graphics between various
+Macintosh applications.
+.PP
+In MacOS X, PDF replaces PICT as the main graphics format.
 
 .UN options
 .SH OPTIONS

@@ -6,13 +6,20 @@
 .TH "Manweb Reference Documentation" 0 "" "netpbm documentation"
 
  
+.SH NAME
+manweb - browse netpbm (and other) documentation
+
+.UN synopsis
+.SH SYNOPSIS
+
 \fBmanweb\fP \fB-help\fP
 .PP
 \fBmanweb\fP
 [\fB-config=\fIconfigfile\fP\fP]
 [\fItopic\fP [ \fIsubtopic\fP ... ] ]
 
-
+.UN synopsis
+.SH EXAMPLES
 
 .nf
 manweb
@@ -49,6 +56,10 @@ manweb cp
 
 .fi
 This gets the GNU Info manual for the \fBcp\fP program, using \fBinfo\fP.
+
+
+.UN description
+.SH DESCRIPTION
 .PP
 \fBmanweb\fP displays reference documentation via quick shell
 commands.  It is a replacement for the well-known \fBman\fP.
@@ -106,7 +117,7 @@ other things, replace traditional Unix man pages.  However, HTML and the
 Worldwide Web were invented shortly afterward, so Info fizzled.  But there
 is still a lot of GNU software that is documented as Info topics.
 
-.SH How Manweb Finds Documentation
+.SS How Manweb Finds Documentation
 .PP
 \fBmanweb\fP passes a URL to a web browser.  This section tells
 how your \fBmanweb\fP invocation parameters turn into that URL.
@@ -206,7 +217,7 @@ file can specify a chain of web directories.  \fBmanweb\fP searches
 each one in turn, doing all the kinds of searches in each web directory
 before moving on to the next one.
 
-.SH The Configuration File
+.SS The Configuration File
 .PP
 The default location of the \fBmanweb\fP configuration file is
 \fB/etc/manweb.conf\fP.  But you can override this with the environment

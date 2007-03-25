@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pambackground User Manual" 0 "24 December 2006" "netpbm documentation"
+.TH "Pambackground User Manual" 0 "31 December 2006" "netpbm documentation"
 
 .SH NAME
 
@@ -14,13 +14,9 @@ pambackground - create a mask of the background area of an image
 
 \fBpambackground\fP
 
-[\fInetpbmfile\fP
+[\fInetpbmfile\fP]
 
 [\fB-verbose=\fP]
-.PP
-Minimum unique abbreviation of option is acceptable.  You may use double
-hyphens instead of single hyphen to denote options.  You may use white
-space in place of the equals sign to separate an option name from its value.
 
 
 .UN description
@@ -62,11 +58,11 @@ building, you could use \fBppmchange\fP to change all pixels within
 20% of 'SkyBlue' to SkyBlue, then run \fBpambackground\fP
 on it.
 .PP
-As currently implemented, \fBpambackground\fP does not really
+In Release 10.37, \fBpambackground\fP does not really
 do what is promised above.  It can't see places where the background
 appears in the middle of a row (think of the sky between two buildings).
-It will take a considerably more sophisticated algorithm to fix that;
-feel free to write the code and submit it for inclusion in Netpbm.
+From Release 10.38 forward, it snakes through whatever passages it has to
+to find all the background.
 .PP
 The PAM that \fBpambackground\fP creates has a single plane, with
 a maxval of 1.  The sample value 1 means background; 0 means
@@ -98,6 +94,11 @@ are see-through holes in the foreground image.
 
 .UN options
 .SH OPTIONS
+.PP
+Minimum unique abbreviations of options are acceptable.  You may
+use double hyphens instead of single hyphen to denote options.  You
+may use white space in place of the equals sign to separate an option
+name from its value.
 
 
 

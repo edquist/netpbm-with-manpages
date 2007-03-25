@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamditherbw User Manual" 0 "20 June 2004" "netpbm documentation"
+.TH "Pamditherbw User Manual" 0 "03 March 2007" "netpbm documentation"
 
 .SH NAME
 
@@ -14,7 +14,9 @@ pamditherbw - dither grayscale image to black and white
 
 \fBpamditherbw\fP
 
-[\fB-floyd\fP | \fB-fs\fP | \fB-threshold\fP
+[\fB-floyd\fP | \fB-fs\fP
+| \fB-atkinson\fP
+| \fB-threshold\fP
 | \fB-hilbert\fP
 | \fB-dither8\fP | \fB-d8\fP | \fB-cluster3\fP
 | \fB-c3\fP | \fB-cluster4\fP | \fB-c4\fP
@@ -71,18 +73,28 @@ The default quantization method is boustrophedonic Floyd-Steinberg
 error diffusion (\fB-floyd\fP or \fB-fs\fP).
 .PP
 Also available are simple thresholding (\fB-threshold\fP); Bayer's
-ordered dither (\fB-dither8\fP) with a 16x16 matrix; and three
-different sizes of 45-degree clustered-dot dither (\fB-cluster3\fP,
-\fB-cluster4\fP, \fB-cluster8\fP).
+ordered dither (\fB-dither8\fP) with a 16x16 matrix;
+.UR http://www.tinrocket.com/projects/programming/graphics/00158/
+ Atkinson
+.UE
+\&; and three different sizes of 45-degree clustered-dot
+dither (\fB-cluster3\fP, \fB-cluster4\fP, \fB-cluster8\fP).
 .PP
 A space filling curve halftoning method using the Hilbert curve is
 also available (\fB-hilbert\fP).
 .PP
-Floyd-Steinberg will almost always give the best looking results;
-however, looking good is not always what you want.  For instance,
-thresholding can be used in a pipeline with the \fBpnmconvol\fP tool,
-for tasks like edge and peak detection.  And clustered-dot dithering
-gives a newspaper-ish look, a useful special effect.
+Floyd-Steinberg or Atkinson will almost always give the best
+looking results; however, looking good is not always what you want.
+For instance, thresholding can be used in a pipeline with the
+\fBpnmconvol\fP tool, for tasks like edge and peak detection.  And
+clustered-dot dithering gives a newspaper-ish look, a useful special
+effect.
+.PP
+Floyd-Steinberg is by for the more traditional, but
+.UR http://www.tinrocket.com/projects/programming/graphics/00158/
+ some claim
+.UE
+\& Atkinson works better.
 .PP
 The \fB-value\fP option alters the thresholding value for
 Floyd-Steinberg and simple thresholding.  It should be a real number
@@ -152,6 +164,8 @@ it accepts PAM input in addition to PGM and PBM and produces PAM
 output.
 .PP
 \fBpamditherbw\fP obsoletes \fBpgmtopbm\fP.
+.PP
+\fB-atkinson\fP was new in Netpbm 10.38 (March 2007).
 
 .UN author
 .SH AUTHOR

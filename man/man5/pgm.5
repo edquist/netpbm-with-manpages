@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "PGM Format Specification" 5 "03 October 2003" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pgm - Netpbm grayscale image format
 
-.UN lbAC
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -174,7 +173,7 @@ There is a newline character at the end of each of these lines.
 Programs that read this format should be as lenient as possible,
 accepting anything that looks remotely like a PGM.
 
-.UN lbAD
+.UN compatibility
 .SH COMPATIBILITY
 .PP
 Before April 2000, a raw format PGM file could not have a maxval greater
@@ -184,8 +183,8 @@ programs may depend on this.
 Before July 2000, there could be at most one image in a PGM file.  As
 a result, most tools to process PGM files ignore (and don't read) any
 data after the first image.
-.PP
-.UN lbAE
+
+.UN seealso
 .SH SEE ALSO
 .BR "pnm" (1)\c
 \&,
@@ -200,7 +199,7 @@ data after the first image.
 .BR "programs that process PGM" (1)\c
 \&,
 
-.UN lbAF
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989, 1991 by Jef Poskanzer.
