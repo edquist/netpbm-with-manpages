@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmcat User Manual" 0 "12 March 1989" "netpbm documentation"
+.TH "Pnmcat User Manual" 0 "01 April 2007" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pnmcat - concatenate Netpbm images
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmcat\fP
@@ -23,11 +22,12 @@ pnmcat - concatenate Netpbm images
 
 \fIpnmfile\fP ...
 .PP
-Minimum unique abbreviation of option is acceptable.  You may use double
-hyphens instead of single hyphen to denote options.  You may use white
-space in place of the equals sign to separate an option name from its value.
+Minimum unique abbreviation of option is acceptable.  You may use
+double hyphens instead of single hyphen to denote options.  You may
+use white space in place of the equals sign to separate an option name
+from its value.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -38,13 +38,15 @@ This program is part of
 either left to right or top to bottom, and produces a single PNM image
 as output.
 .PP
+To assemble a regular grid of images, you can use \fBpamundice\fP.
+.PP
 To do the reverse, you might use \fBpamdice\fP to split an image
 up into smaller ones of equal size or \fBpamcut\fP to chop off part
 of an image or extract part of an image.
 .PP
 \fBpnmtile\fP concatenates a single input image to itself repeatedly.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 .PP
 If the PNM images are not all the same height (left-right) or width
@@ -59,8 +61,10 @@ use to fill in the extra space when doing this justification.  If
 neither is specified, \fBpnmcat\fP chooses whichever seems to be
 right for the images.
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
+.BR "pamundice" (1)\c
+\&,
 .BR "pamdice" (1)\c
 \&,
 .BR "pnmtile" (1)\c
@@ -70,7 +74,7 @@ right for the images.
 .BR "pnm" (1)\c
 \&
 
-.UN lbAG
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989 by Jef Poskanzer.

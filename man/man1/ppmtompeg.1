@@ -61,7 +61,7 @@ below.
 .PP
 To understand this program, you need to understand something about
 the complex MPEG-1 format.  One source of information about this
-standard format is the section Introduction to MPEG in the
+standard format is the section Introduction to MPEG in the 
 .UR http://www.faqs.org/faqs/compression-faq
 Compression FAQ
 .UE
@@ -71,7 +71,7 @@ Compression FAQ
 .SH OPTIONS
 .PP
 The \fB-gop\fP, \fB-combine_gops\fP, \fB-frames\fP, and
-\fB-combine_frames\fP options are all exclusive.
+\fB-combine_frames\fP options are all mutually exclusive.
 
 
 .TP
@@ -281,7 +281,7 @@ system file tree.
 To have \fBppmtompeg\fP read all the frames serially from Standard 
 Input, specify
 .nf
-  INPUT_DIR stdin
+    INPUT_DIR stdin
 
 .fi
 
@@ -311,13 +311,13 @@ line \fBfootball.*.ppm [001-130+4]\fP refers to the files
 football.001.ppm, football.005.ppm, football.009.ppm,
 football.013.ppm, etc.
 .sp
-Furthermore, a line may specify a shell command to execute to generate
-lines to be interpreted as described above, as if those lines were in the
-parameter file instead.  Use back ticks, like in the
+Furthermore, a line may specify a shell command to execute to
+generate lines to be interpreted as described above, as if those lines
+were in the parameter file instead.  Use back ticks, like in the
 Bourne Shell, like this:
 
 .nf
-  `cat myfilelist`
+    `cat myfilelist`
 
 .fi
 .sp
@@ -1016,8 +1016,8 @@ A standard sequence is IBBPBBPBBPBBPBB.
 Select the sequence with the \fBPATTERN\fP parameter file statement.
 .PP
 Since the last MPEG frame cannot be a B frame (see above), if the
-pattern you specify indicates B frames for the last movie frames,
-\fBppmtompeg\fP makes it an I frame instead.
+pattern you specify indicates a B frame for the last movie frame of
+the movie, \fBppmtompeg\fP makes it an I frame instead.
 .PP
 Before Netpbm 10.26 (January 2005), \fBppmtompeg\fP instead drops
 the trailing B frames by default, and you need the

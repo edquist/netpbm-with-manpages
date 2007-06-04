@@ -67,8 +67,9 @@ Whitespace.
 .IP \(bu
 The maximum color value (Maxval), again in ASCII decimal.  Must be less
 than 65536 and more than zero.
+
 .IP \(bu
-Newline or other single whitespace character.
+A single whitespace character (usually a newline).
 
 .IP \(bu
 A raster of Height rows, in order from top to bottom.  Each row
@@ -108,8 +109,10 @@ the gamma adjustment.  \fBpnmgamma\fP takes such a PPM variant as
 input and produces a true PPM as output.
 
 .IP \(bu
-Characters from a '#' to the next end-of-line, before
-the maxval line, are comments and are ignored.
+Strings starting with '#' may be comments, the same as
+with
+.BR "PBM" (1)\c
+\&.
 
 
 .PP
@@ -149,7 +152,7 @@ red sample of the next pixel.
 No line should be longer than 70 characters.
 
 .PP
-Here is an example of a small pixmap in this format.
+Here is an example of a small image in this format.
 .nf
 P3
 # feep.ppm
@@ -165,7 +168,7 @@ P3
 There is a newline character at the end of each of these lines.
 .PP
 Programs that read this format should be as lenient as possible,
-accepting anything that looks remotely like a pixmap.
+accepting anything that looks remotely like a PPM image.
 
 .UN compatibility
 .SH COMPATIBILITY

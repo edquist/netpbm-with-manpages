@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamthreshold User Manual" 0 "12 May 2006" "netpbm documentation"
+.TH "Pamthreshold User Manual" 0 "09 May 2007" "netpbm documentation"
 
 .SH NAME
 
@@ -79,10 +79,11 @@ option \fB-quiet\fP).
 \fB-simple\fP
 This selects simple or global thresholding,
 i.e. \fBpamthreshold\fP compares every pixel to the threshold you
-specify with \fB-threshold\fP.  This works well for black and white
-text pages scanned with a flatbed scanner and is faster than the
-default method that iteratively determines the thresholding value
-first.
+specify with \fB-threshold\fP.  Those with a value greater than or
+equal to the threshold become white; others become black.  This works
+well for black and white text pages scanned with a flatbed scanner and
+is faster than the default method that iteratively determines the
+thresholding value first.
 
 .TP
 \fB-local=\fP\fIwidth\fP\fBx\fP\fIheight\fP
@@ -110,6 +111,10 @@ is black and 1 is the maxval of the image.
 If you don't specify this option, \fBpamthreshold\fP uses a threshold
 of 0.5.  Without \fB-simple\fP or \fB-local\fP this option is
 meaningless.
+.sp
+The meaning of the threshold depends upon the kind of thresholding
+you do (as determined by other options).  Roughly, pixels brighter
+than the threshold become white in the output while others become black.
 
 .TP
 \fB-contrast=\fP\fIthreshold\fP

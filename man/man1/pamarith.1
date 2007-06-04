@@ -3,13 +3,12 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamarith User Manual" 0 "08 October 2005" "netpbm documentation"
+.TH "Pamarith User Manual" 0 "08 April 2007" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 pamarith - perform arithmetic on two Netpbm images
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpamarith\fP
@@ -24,7 +23,7 @@ All options can be abbreviated to their shortest unique prefix.
 You may use two hyphens instead of one.  You may separate an option
 name and its value with white space instead of an equals sign.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -103,6 +102,10 @@ the output sample value is 160.
 For these functions, \fBpamarith\fP makes the output image's
 maxval the maximum of the two input maxvals, except with
 \fB-compare\fP, where \fBpamarith\fP uses an output maxval of 2.
+(Before Netpbm 10.14 (February 2003), there was no exception for
+\fB-compare\fP; in 10.14, the exception was just that the maxval
+was \fIat least\fP 2, and sometime between 10.18 and 10.26 (January
+2005), it changed to being exactly 2).
 .PP
 If the result of a calculation falls outside the range [0, 1),
 \fBpamarith\fP clips it -- i.e.  considers it to be zero or 1-.
@@ -206,7 +209,7 @@ the width of the frame within which you are shifting.
 If you want to apply a unary function, e.g. "halve", to a single
 image, use \fBpamfunc\fP.
 
-.UN lbAE
+.UN seealso
 .SH SEE ALSO
 .BR "\fBpamfunc\fP" (1)\c
 \&,

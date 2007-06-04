@@ -18,6 +18,8 @@ pnmremap - replace colors in a PNM image with colors from another set
 
 [\fB-floyd\fP|\fB-fs\fP|\fB-nfloyd\fP|\fB-nofs\fP]
 
+[\fB-norand\fP]
+
 [\fB-firstisdefault\fP]
 
 [\fB-verbose\fP]
@@ -220,6 +222,27 @@ However, it does take substantially more CPU time.
 synonym for \fB-nofloyd\fP.
 .sp
 The default is \fB-nofloyd\fP.
+
+
+.TP
+\fB-norandom\fP
+This option affects a detail of the Floyd-Steinberg dithering process.
+It has no effect if you aren't doing Floyd-Steinberg dithering.
+.sp
+By default, \fBpnmremap\fP initializes the error propagation
+accumulator to random values to avoid the appearance of unwanted
+patterns.  This is an extension of the original Floyd-Steinberg
+algorithm.
+.sp
+A drawback of this is that the same \fBpnmremap\fP on the same
+input produces slightly different output every time, which makes
+comparison difficult.
+.sp
+With \fB-norandom\fP, \fBpnmremap\fP initializes the error
+accumulators to zero and the output is completely predictable.
+.sp
+\fB-norandom\fP was new in Netpbm 10.39 (June 2007).
+
 
 .TP
 \fB-firstisdefault\fP

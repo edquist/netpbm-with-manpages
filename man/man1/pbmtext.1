@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pbmtext User Manual" 0 "14 April 2005" "netpbm documentation"
+.TH "Pbmtext User Manual" 0 "26 April 2007" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pbmtext - render text into a PBM image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpbmtext\fP
@@ -27,7 +26,7 @@ hyphens instead of single hyphen to denote options.  You may use white
 space in place of the equals sign to separate an option name from its value.
 
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -53,12 +52,17 @@ all the margins are half of this.  You can use the \fB-nomargins\fP option
 to eliminate the margins.
 .PP
 \fBpbmtextps\fP does the same thing as \fBpbmtext\fP, but uses
-Ghostscript to generate the characters, which means it's a lot more
-sophisticated and you can use Postscript fonts.  But it also means you
-have to have Ghostscript installed and it isn't as fast.
+Ghostscript to generate the characters, which means you can use
+Postscript fonts.  But it also means you have to have Ghostscript
+installed and it isn't as fast.  Also, \fBpbmtextps\fP generates only
+one line of text, whereas \fBpbmtext\fP can create multiple lines.
+.PP
+\fBpbmtext\fP is meant for small quantities of simple text.  If you're
+working with a \fIdocument\fP, you would be better off using a document
+formatting program to 'print' to a Postscript file, then
+feeding that Postscript to \fBpstopnm\fP.
 
-
-.UN lbAE
+.UN options
 .SH OPTIONS
 
 
@@ -70,44 +74,26 @@ have to have Ghostscript installed and it isn't as fast.
 \fB-builtin\fP selects a font among those built into Netpbm.
 
 \fB-font\fP selects a font that you supply yourself either as an X
-Window System BDF (Bitmap Distribution Format) file or as a PBM file
-in a special form.
+Window System 
+.UR http://xfree86.org/current/bdf.pdf
+BDF (Bitmap Distribution Format)
+.UE
+\& file or as a PBM file in a special form.
 .sp
 The default is the built in font 'bdf.'
 .sp
 \&'bdf' is Times-Roman 15 pixels high.  (That's about 14
 point type printed at 75 dpi).
 .sp
-\&'fixed' is a built in fixed with font.
+\&'fixed' is a built in fixed width font.
 .sp
-To create a font as a PBM file (to use with the \fB-font\fP
-option), do this: In your window system of choice, display the
-following text in the desired (fixed-width) font:
+For information about other fonts, and how to make one of your own,
+see 
+.UR #fonts
+Fonts
+.UE
+\& below.
 
-.nf
-
-    M ',/^_[`jpqy| M
-
-    /  !'#$%&'()*+ /
-    < ,-./01234567 <
-    > 89:;<=>?@ABC >
-    @ DEFGHIJKLMNO @
-    _ PQRSTUVWXYZ[ _
-    { \e]^_`abcdefg {
-    } hijklmnopqrs }
-    ~ tuvwxyz{|}~  ~
-
-    M ',/^_[`jpqy| M
-
-
-.fi
-
-Do a screen grab or window dump of that text, using for instance
-\fBxwd\fP, \fBxgrabsc\fP, or \fBscreendump\fP.  Convert the result
-into a pbm file.  If necessary, use \fBpamcut\fP to remove everything
-except the text.  Finally, run it through \fBpnmcrop\fP.  to make
-sure the edges are right up against the text.  \fBpbmtext\fP
-can figure out the sizes and spacings from that.
 
 .TP
 \fB-space\fP \fIpixels\fP
@@ -165,7 +151,7 @@ truncates each line as needed to fit the specified width.
 
 
 
-.UN lbAF
+.UN usage
 .SH USAGE
 .PP
 Often, you want to place text over another image.  One way to do
@@ -188,7 +174,96 @@ black and white image for the alpha mask.
 If you want the text at an angle, use \fBpnmrotate\fP on the text
 image (and alpha mask) before overlaying.
 
-.UN lbAG
+.UN font
+.SH FONTS
+.PP
+There are three kinds of fonts you an use with \fBpbmtext\fP:
+
+
+.IP \(bu
+built in
+.IP \(bu
+BDF
+.IP \(bu
+PBM
+
+
+.SS BDF Font
+.PP
+BDF is an ancient font format that at one time was standard for the
+X Window System.  Now, you don't see it very often, but you can find
+some BDF fonts on the 
+.UR http://cvsweb.xfree86.org/cvsweb/xc/fonts/bdf/
+Xfree86
+.UE
+\&
+web site.
+.PP
+You can get the full package of the BDF fonts from XFree86 (see
+above) from the 
+.UR http://netpbm.sourceforge.net/bdffont.tgz
+Netpbm web site
+.UE
+\&.
+
+.SS PBM Font
+.PP
+To create a font as a PBM file (to use with the \fB-font\fP
+option), you just create a PBM image of the text matrix below.
+.PP
+The first step is to display text matrix below on the screen,
+e.g. in an X11 window.
+
+.nf
+
+    M ',/^_[`jpqy| M
+
+    /  !'#$%&'()*+ /
+    < ,-./01234567 <
+    > 89:;<=>?@ABC >
+    @ DEFGHIJKLMNO @
+    _ PQRSTUVWXYZ[ _
+    { \e]^_`abcdefg {
+    } hijklmnopqrs }
+    ~ tuvwxyz{|}~  ~
+
+    M ',/^_[`jpqy| M
+
+
+.fi
+.PP
+Make sure it's a fixed width font -- This should display as a
+perfect rectangle.
+.PP
+Also, try to use a simple display program.  Pbmtext divides this
+into a matrix of cells, all the same size, each containing one
+character, so it is important that whatever you use to display it
+display with uniform horizontal and vertical spacing.  Fancy word
+processing programs sometimes stretch characters in both directions to
+fit certain dimensions, and that won't work.  Sometimes a display
+program scales a font to show a character larger or smaller than its
+natural size.  That too won't often work because the rounding involved
+in such scaling causes non-uniform distances between characters.
+.PP
+If you display the text matrix improperly, the usual symptom is
+that when you try to use the font, \fBpbmtext\fP fails with an error
+message telling you that the number of lines in the font isn't
+divisible by 11, or it can't find the blank band around the inner
+rectangle.  Sometimes the symptom is that one of the characters
+displays with a piece of the character that is next to it in the
+matrix.  For example, 'l' might display with a little piece
+of the 'm' attached on its right.
+.PP
+Do a screen grab or window dump of that text, using for instance
+\fBxwd\fP, \fBxgrabsc\fP, or \fBscreendump\fP.  Convert the result
+into a pbm file.  If necessary, use \fBpamcut\fP to remove anything
+you grabbed in addition to the text pictured above (or be a wimp and
+use a graphical editor such as ImageMagick).  Finally, run it through
+\fBpnmcrop\fP.  to make sure the edges are right up against the text.
+\fBpbmtext\fP can figure out the sizes and spacings from that.
+
+
+.UN seealso
 .SH SEE ALSO
 .BR "pbmtextps" (1)\c
 \&,
@@ -209,7 +284,7 @@ image (and alpha mask) before overlaying.
 .BR "pbm" (1)\c
 \&
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1993 by Jef Poskanzer and George Phillips

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtojpeg User Manual" 0 "27 September 2006" "netpbm documentation"
+.TH "Pnmtojpeg User Manual" 0 "23 April 2007" "netpbm documentation"
 
 .SH NAME
 pnmtojpeg - convert PNM image to a JFIF ('JPEG') image
@@ -287,6 +287,15 @@ This method is covered by patents owned by IBM, AT&T, and Mitsubishi.
 The author of the FAQ recommends against using arithmetic coding (and
 therefore this option) because the space savings is not great enough to
 justify the legal hassles.
+.sp
+Most JPEG libraries, including any distributed by the Independent
+JPEG Group since about 1998 are not capable of arithmetic encoding.
+\fBpnmtojpeg\fP uses a JPEG library (either bound to it when the
+\fBpnmtojpeg\fP executable was built or accessed on your system at
+run time) to do the JPEG encoding.  If \fBpnmtojpeg\fP terminates
+with the message, 'Sorry, there are legal restrictions on
+arithmetic coding' or 'Sorry, arithmetic coding not
+supported,' this is the problem.
      
 .TP
 \fB-restart=\fP\fIn\fP

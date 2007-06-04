@@ -5,11 +5,10 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmforge User Manual" 0 "25 October 1991" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 ppmforge - fractal forgeries of clouds, planets, and starry skies
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmforge\fP
@@ -29,7 +28,7 @@ ppmforge - fractal forgeries of clouds, planets, and starry skies
 [{\fB-xsize\fP|\fB-width\fP} \fIwidth\fP]
 [{\fB-ysize\fP|\fB-height\fP} \fIheight\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -77,7 +76,7 @@ valleys; powers greater than one make fairy-castle spires (which
 require large mesh sizes and high resolution for best results).
 .PP
 After these calculations, we have a array of the specified size
-containing numbers that range from 0 to 1.  The pixmaps are generated
+containing numbers that range from 0 to 1.  \fBppmforge\fP generates
 as follows:
 
 
@@ -132,7 +131,7 @@ different star colors often look best when color compressed by
 reduce the number of colors in the picture to 256 or fewer.
 
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 .PP
 You can abbreviate any options to its shortest unique prefix.
@@ -140,7 +139,7 @@ You can abbreviate any options to its shortest unique prefix.
 
 .TP
 \fB-clouds\fP
-Generate clouds.  A pixmap of fractal clouds is generated.  Selecting clouds
+Generate clouds.  An image of fractal clouds is generated.  Selecting clouds
 sets the default for fractal dimension to 2.15 and power scale factor
 to 0.75.
 
@@ -290,7 +289,7 @@ entire frame if \fB-night\fP is specified.  The default
 Sets the width of the generated image to \fIwidth\fP pixels.  The
 default width is 256 pixels.  Images must be at least as wide as they
 are high; if a width less than the height is specified, it will be
-increased to equal the height.  If you must have a long skinny pixmap,
+increased to equal the height.  If you must have a long skinny image,
 make a square one with \fBppmforge\fP, then use \fBpamcut\fP to
 extract a portion of the shape and size you require.
 
@@ -302,18 +301,18 @@ width, the width will be increased to equal the height.
 
 
 
-.UN lbAF
+.UN limitations
 .SH LIMITATIONS
 .PP
-The algorithms require the output pixmap to be at least as wide as
+The algorithms require the output image to be at least as wide as
 it is high, and the width to be an even number of pixels.  These
 constraints are enforced by increasing the size of the requested
-pixmap if necessary.
+image if necessary.
 .PP
 You may have to reduce the FFT mesh size on machines with 16 bit
 integers and segmented pointer architectures.
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 .BR "pamcut" (1)\c
 \&,
@@ -340,7 +339,7 @@ New York: Springer Verlag, 1988.
 
 
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 
 .nf

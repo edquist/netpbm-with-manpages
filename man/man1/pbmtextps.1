@@ -3,14 +3,12 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pbmtextps User Manual" 0 "7 October 2003" "netpbm documentation"
+.TH "Pbmtextps User Manual" 0 "24 April 2007" "netpbm documentation"
 
-.UN ixAAB
-.UN lbAB
 .SH NAME
 pbmtextps - render text into a PBM image using a postscript interpreter
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpbmtextps\fP
@@ -20,7 +18,7 @@ pbmtextps - render text into a PBM image using a postscript interpreter
 [\fB-stroke\fP \fIstrokesize\fP]
 \fItext\fP
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -28,14 +26,20 @@ This program is part of
 \&.
 .PP
 \fBpbmtextps\fP takes a single line of text from the command line
-and renders it into a PBM image.
+and renders it into a PBM image.  The image is of a single line of text;
+newline characters in the input have no effect.
 .PP
 The image is cropped at the top and the right.  It is not cropped
 at the left or bottom so that the text begins at the same position
 relative to the origin.  You can use \fBpnmcrop\fP to crop it all the
 way.
+.PP
+See \fBpbmtext\fP for a more sophisticated generator of text, but
+using less common font formats.  \fBpbmtext\fP can generate multiple
+lines of text.
 
-.UN lbAE
+
+.UN options
 .SH OPTIONS
 
 
@@ -70,10 +74,10 @@ Default is 150 dpi.
 .TP
 \fB-stroke\fP
 Width of line to use for stroke font.  There is no default stroke width
-because the letters are solid by default.
+because the characters are solid by default.
 
 
-.UN lbAF
+.UN usage
 .SH USAGE
 
 You can generate antialiased text by using a larger resolution than the
@@ -88,7 +92,7 @@ usage.
 \fBpbmtextps\fP was added to Netpbm in Release 10.0 (June 2002).
 
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 .BR "pbmtext" (1)\c
 \&,
@@ -109,7 +113,7 @@ usage.
 .BR "pbm" (1)\c
 \&
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 
 Copyright (C) 2002 by James McCann

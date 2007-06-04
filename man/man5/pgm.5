@@ -71,7 +71,7 @@ The maximum gray value (Maxval), again in ASCII decimal.  Must be less
 than 65536, and more than zero.
 
 .IP \(bu
-Newline or other single whitespace character.
+A single whitespace character (usually a newline).
 
 .IP \(bu
 A raster of Height rows, in order from top to bottom.  Each row
@@ -111,9 +111,10 @@ compute the intensity of a composite pixel of an 'under' and
 in the transparency mask.
 
 .IP \(bu
-Characters from a '#' to
-the next end-of-line, before the maxval line, are comments and are
-ignored.
+Strings starting with '#' may be comments, the same as
+with
+.BR "PBM" (1)\c
+\&.
 
  
 .PP

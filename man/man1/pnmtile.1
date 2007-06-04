@@ -3,12 +3,12 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtile User Manual" 0 "06 March 2003" "netpbm documentation"
+.TH "Pnmtile User Manual" 0 "01 April 2007" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 pnmtile - replicate an image to fill a specified region
-.UN lbAC
+
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmtile\fP
@@ -16,7 +16,7 @@ pnmtile - replicate an image to fill a specified region
 \fIheight\fP
 [\fIpnmfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -32,11 +32,14 @@ You can do pretty much the reverse with \fBpamdice\fP.
 You can explicitly concatenate an image to itself (or anything else)
 with \fBpnmcat\fP.
 .PP
-If you're trying to tile multiple images into a superimage (such as
-a thumbnail sheet), see \fBpnmindex\fP.
+If you're trying to tile multiple images into a superimage,
+see \fBpamundice\fP or (for a thumbnail sheet) \fBpnmindex\fP.
 
-.UN lbAE
+
+.UN seealso
 .SH SEE ALSO
+.BR "pamdice" (1)\c
+\&,
 .BR "pnmcat" (1)\c
 \&,
 .BR "pamdice" (1)\c
@@ -48,7 +51,7 @@ a thumbnail sheet), see \fBpnmindex\fP.
 .BR "pnm" (1)\c
 \&
 
-.UN lbAF
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989 by Jef Poskanzer.

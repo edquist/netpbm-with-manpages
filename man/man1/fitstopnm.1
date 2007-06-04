@@ -3,24 +3,29 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Fitstopnm User Manual" 0 "20 September 89" "netpbm documentation"
+.TH "Fitstopnm User Manual" 0 "22 May 2007" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 fitstopnm - convert a FITS file into a PNM image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBfitstopnm\fP
-[\fB-image\fP \fIN\fP]
+[\fB-image=\fP\fIN\fP]
 [\fB-scanmax\fP]
 [\fB-printmax\fP]
-[\fB-min\fP \fIf\fP]
-[\fB-max\fP \fIf\fP]
+[\fB-min=\fP\fIf\fP]
+[\fB-max=\fP\fIf\fP]
+[\fB-omaxval=\fP\fIN\fP
 [\fIFITSfile\fP]
+.PP
+Minimum unique abbreviation of option is acceptable.  You may use double
+hyphens instead of single hyphen to denote options.  You may use white
+space in place of the equals sign to separate an option name from its value.
 
-.UN lbAD
+
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -33,29 +38,69 @@ NAXIS3 = 3), or a PGM image if the FITS file consists of 2 image
 planes (NAXIS = 2), or if you specify the \fB-image\fP option.  The
 results may need to be flipped top for bottom; if so, just pipe the
 output through \fBpamflip -tb\fP.
-
-.UN lbAE
-.SH OPTIONS
-.PP
-All options may be abbreviated to their shortest unique prefix.
-.PP
-The \fB-image\fP option is for FITS files with three axes.  The
-assumption is that the third axis is for multiple images, and this
-option lets you select which one you want.
-.PP
-You can use options \fB-min\fP and \fB-max\fP to override the min
-and max values as read from the FITS header or the image data if no
-DATAMIN and DATAMAX keywords are found.
-.PP
-You can use the \fB-scanmax\fP option to force the program to scan
-the data even when DATAMIN and DATAMAX are found in the header. If you
-specify \fB-printmax\fP, the program will just print the min and max
-values and quit.
 .PP
 The program tells you what kind of PNM image it is writing.
 
+.UN options
+.SH OPTIONS
 
-.UN lbAF
+
+
+.TP
+\fB-image=\fP\fIN\fP
+This is for FITS files with three axes.  The assumption is that
+the third axis is for multiple images, and this option lets you select
+which one you want.
+\fB-omaxval=\fP\fIN\fP
+.sp
+This is the maxval that the output PNM image is to have.
+.sp
+By default, the maxval is the least possible to retain all the
+precision of the FITS input.  That means the difference between the
+highest and lowest sample value in the input.  If the values range
+from -5 to 100, for example, the default maxval would be 106 and each
+PNM sample value would correspond to one FITS sample value.
+.sp
+For a FITS input with floating point sample values, the precision is
+essentially unlimited, so this is not possible.  In that case, the default
+maxval is simply 255.
+.sp
+This option was new in Netpbm 10.39 (June 2007).  Before that, the
+output maxval is always the default.
+
+.TP
+\fB-min=\fP\fIfloat\fP
+.TP
+\fB-max=\fP\fIfloat\fP
+.sp
+You can use these options to override the min and max values as
+read from the FITS header or the image data if the header has no
+DATAMIN and DATAMAX keywords.
+
+.TP
+\fB-scanmax\fP
+Use this option to force the program to scan the data even when the
+header has DATAMIN and DATAMAX.
+
+.TP
+\fB-printmax\fP
+With this option, the program just prints the min and max values
+and quits without doing its normal job.
+.sp
+This is for use in shell programs.  Example:
+
+.nf
+\f(CW
+    eval 'fitstopnm -printmax $filename | \e
+    awk {min = $1; max = $2} \e
+          END {print "min=" min; " max=" max}'
+\fP
+
+.fi
+
+
+
+.UN references
 .SH REFERENCES
 .PP
 FITS stands for Flexible Image Transport System.  A full description
@@ -63,16 +108,16 @@ can be found in Astronomy & Astrophysics Supplement Series 44 (1981),
 page 363.
 
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
-.BR "pnmtofits" (1)\c
+.BR "pamtofits" (1)\c
 \&,
 .BR "pamflip" (1)\c
 \&,
 .BR "pgm" (1)\c
 \&
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989 by Jef Poskanzer, with modifications by Daniel

@@ -5,7 +5,6 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pamgauss User Manual" 0 "8 May 2004" "netpbm documentation"
 
-.UN name
 .SH NAME
 
 pamgauss - create a two dimensional gaussian function as a PAM image
@@ -47,11 +46,11 @@ gaussian function of their distance from the center of the image.  I.e.
 the sample value is highest in the center and goes down, in a bell curve
 shape, as you move away from the center.
 .PP
-The values are scaled so that the area under the surface of the
+The values are scaled so that the volume under the surface of the
 two-dimensional Gaussian function is the maxval of the image.
 .PP
-You can use this image, converted to PGM, as a convolution kernel
-with \fBpnmconvol\fP to blur an image.  (This technique is known as
+You can use this image as a convolution kernel with
+\fBpnmconvol\fP to blur an image.  (This technique is known as
 Gaussian blurring).
 
 \fIwidth\fP and \fIheight\fP are the dimensions of the image that
@@ -65,18 +64,14 @@ Gaussian function, make sure that you choose a sigma and image
 dimensions so that if you made it any larger, the sample values at the
 edges would be zero.
 .PP
-The output image is PAM.  To turn it into a PGM that you can use
-with \fBpnmconvol\fP, specify \fB-tupletype=GRAYSCALE\fP and pass
-the output through \fBpamtopnm\fP.  You must use the \fB-nooffset\fP
-option on \fBpnmconvol\fP because zero means zero in the PAM that
+The output image is PAM.  To make it usable with \fBpnmconvol\fP,
+specify \fB-tupletype=GRAYSCALE\fP so \fBpnmconvol\fP can use it as
+if it were PGM.  You must use the \fB-nooffset\fP option on
+\fBpnmconvol\fP because zero means zero in the PAM that
 \fBpamgauss\fP generates.
 
 .UN options
-.SH DESCRIPTION
-.PP
-This program is part of
-.BR "Netpbm" (1)\c
-\&.
+.SH OPTIONS
 
 
 .TP
