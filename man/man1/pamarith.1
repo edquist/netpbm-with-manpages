@@ -149,7 +149,8 @@ maxval.
 .UN operations
 .SS The Operations
 .PP
-Most of the operations are obvious from the option name.
+Most of the operations are obvious from the option name.  The following
+paragraphs cover those that aren't.
 .PP
 \fB-subtract\fP subtracts a value in the right input image from a
 value in the left input image.
@@ -186,8 +187,15 @@ say A is greater than B if A is less than B.
 \fB-compare\fP was new in Netpbm 10.13 (December 2002).
 .PP
 \fB-and\fP, \fB-nand\fP, \fB-or\fP, \fB-nor\fP, and \fB-xor\fP
-consider the input and output images to contain bit strings; they compute
-bitwise logic operations.
+consider the input and output images to contain bit strings; they
+compute bitwise logic operations.  Note that if the maxval is 1, you
+can also look at these as logic operations on boolean input values.
+See section 
+.UR #maxval
+Maxval
+.UE
+\& for the special meaning of
+maxval with respect to bit string operations such as these.
 .PP
 \fB-shiftleft\fP and \fB-shiftright\fP consider the left input
 image and output image to contain bit strings.  They compute a bit

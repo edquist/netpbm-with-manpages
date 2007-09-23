@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamthreshold User Manual" 0 "09 May 2007" "netpbm documentation"
+.TH "Pamthreshold User Manual" 0 "06 June 2007" "netpbm documentation"
 
 .SH NAME
 
@@ -19,6 +19,11 @@ pamthreshold - threshold grayscale image to black and white
 [\fB-threshold=\fP\fIthreshold\fP]
 [\fB-contrast=\fP\fIthreshold\fP]
 [\fIinputpamfile\fP]
+.PP
+Minimum unique abbreviations of options are acceptable. You may use
+double hyphens instead of a single hyphen to denote options. You may use
+white space in place of the equals sign to separate an option name
+from its value.
 
 .UN description
 .SH DESCRIPTION
@@ -52,11 +57,6 @@ gray.  \fBpamditherbw\fP does dithering.
 .UN options
 .SH OPTIONS
 .PP
-Minimum unique abbreviations of options are acceptable. You may use
-double hyphens instead of a single hyphen to denote options. You may use
-white space in place of the equals sign to separate an option name
-from its value.
-.PP
 Without any options, \fBpamthreshold\fP uses an iterative
 algorithm found in the 
 .UR http://www.wikipedia.org/
@@ -66,12 +66,17 @@ wikipedia
 .UR http://en.wikipedia.org/wiki/Thresholding_%28image_processing%29
  \fIThresholding (image processing)\fP
 .UE
-\& to compute the
-thresholding value.  It uses this threshold to globally threshold the
-image.  This should work well for most images.  The program issues a
-message telling you what threshold it used.  (Netpbm messages go to
-Standard Error, and you can turn them off with the Netpbm command
-option \fB-quiet\fP).
+\& to compute the thresholding
+value.  (
+.UR http://en.wikipedia.org/w/index.php?title=Thresholding_%28image_processing%29&oldid=132306976
+this version
+.UE
+\& of the Wikipedia article was current at the time of this
+writing).  It uses this threshold to globally threshold the image.
+This should work well for most images.  The program issues a message
+telling you what threshold it used.  (Netpbm messages go to Standard
+Error, and you can turn them off with the Netpbm common option
+\fB-quiet\fP).
 
 
 
@@ -79,11 +84,11 @@ option \fB-quiet\fP).
 \fB-simple\fP
 This selects simple or global thresholding,
 i.e. \fBpamthreshold\fP compares every pixel to the threshold you
-specify with \fB-threshold\fP.  Those with a value greater than or
-equal to the threshold become white; others become black.  This works
-well for black and white text pages scanned with a flatbed scanner and
-is faster than the default method that iteratively determines the
-thresholding value first.
+specify with \fB-threshold\fP.  Those with a brightness greater than
+or equal to the threshold become white; others become black.  This
+works well for black and white text pages scanned with a flatbed
+scanner and is faster than the default method that iteratively
+determines the thresholding value first.
 
 .TP
 \fB-local=\fP\fIwidth\fP\fBx\fP\fIheight\fP
@@ -105,8 +110,9 @@ adaptive thresholding.  This algorithm was proposed in the paper
 .TP
 \fB-threshold=\fP\fIthreshold\fP
 This sets the thresholding value for simple or local thresholding.
-The value is a floating point number in the range [0, 1], where 0
-is black and 1 is the maxval of the image.
+The value is a floating point number in the range [0, 1] directly
+proportional to the Netpbm sample values, , where 0 corresponds to
+black and 1 to the maxval of the image.
 .sp
 If you don't specify this option, \fBpamthreshold\fP uses a threshold
 of 0.5.  Without \fB-simple\fP or \fB-local\fP this option is

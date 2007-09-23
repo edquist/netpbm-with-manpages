@@ -3,13 +3,12 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for old pnm functions" 3 "22 July 2004" "netpbm documentation"
+.TH "User manual for old pnm functions" 3 "8 September 2007" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 libpnm - libnetpbm functions to read and write PNM image files
 
-.UN lbAD
+.UN synopsis
 .SH SYNOPSIS
 
 \fB#include <pnm.h>\fP
@@ -151,7 +150,7 @@ libpnm - libnetpbm functions to read and write PNM image files
 \fBPNM_FORMAT_TYPE(\fP\fIformat\fP\fB)\fP
 \fB...\fP
 
-.UN lbAE
+.UN description
 .SH DESCRIPTION
 .PP
 These library functions are part of
@@ -159,8 +158,8 @@ These library functions are part of
 \&.
 
 
-.UN lbAI
-.SS PNM TYPES AND CONSTANTS
+.UN types
+.SS TYPES AND CONSTANTS
 .PP
 Each \fBxel\fP contains three \fBxelval\fPs, each of which should
 contain only the values between \fB0\fP and \fBPNM_MAXMAXVAL\fP,
@@ -168,13 +167,11 @@ inclusive.  \fBpnm_pbmmaxval\fP is the maxval used when a PNM program
 reads a PBM file.  Normally it is 1; however, for some programs, a
 larger value gives better results.
 
-.UN lbAJ
-.SS PNM XEL MANIPULATIONS
-
-.UN lbAK
+.UN xel
+.SS XEL MANIPULATIONS
 .PP
 The \fBPNM_GET1\fP macro extracts a single value from an xel, when
-you know it's from a PBM or PGM file.  When it's from a PPM file, use
+ou know it's from a PBM or PGM file.  When it's from a PPM file, use
 \fBPPM_GETR()\fP, \fBPPM_GETG()\fP, and \fBPPM_GETB()\fP.
 .PP
 The \fBPNM_ASSIGN1\fP macro assigns a single value to an xel, when
@@ -189,12 +186,20 @@ formats: a plain one and a raw one.  So there are four format types,
 but seven formats.  \fBPNM_FORMAT_TYPE\fP does not work on the PAM
 format code.
 
-.UN lbAL
+\fBpnm_whitexel()\fP and \fBpnm_blackxel()\fP return a white or
+black xel, respectively, for the given \fImaxval\fP and
+\fIformat\fP.
+.PP
+\fBpnm_invertxel()\fP inverts an xel.
+
+.UN initialization
 .SS INITIALIZATION
 .PP
-\fBpnm_init\fP is identical to \fBpm_init()\fP.
+\fBpnm_init()\fP is identical to \fBpm_proginit\fP.
+.PP
+\fBpnm_init()\fP is obsolete.  Use \fBpm_proginit()\fP instead.
 
-.UN lbAM
+.UN memorymanagement
 .SS MEMORY MANAGEMENT
 .PP
 \fBpnm_allocarray()\fP allocates space for an array of xels.
@@ -205,7 +210,7 @@ format code.
 \fBpnm_freerow()\fP frees it.
 
 
-.UN lbAN
+.UN reading
 .SS READING PNM FILES
 .PP
 \fBpnm_readpnminit()\fP is similar to \fBpnm_readpaminit()\fP,
@@ -221,7 +226,7 @@ returns an array of rows such that \fBpnm_readpnmrow()\fP would
 return rather than such that \fBpnm_readpamrow()\fP would return.
 
 
-.UN lbAO
+.UN writing
 .SS WRITING FILES
 .PP
 \fBpnm_writepnminit()\fP is similar to \fBpnm_writepaminit()\fP
@@ -246,16 +251,8 @@ takes an array of rows of xels instead of an array of rows of tuples.
 See the description of \fIforceplain\fP above.
 
 
-.UN lbAP
-.SS MISCELLANEOUS
-.PP
- \fBpnm_check()\fP is similar to \fBpnm_checkpam()\fP except it
-works only on PNM images.
-.PP
-\fBpnm_check()\fP is identical to \fBppm_check()\fP.
-
-.UN lbAQ
-.SS PNM FORMAT PROMOTION
+.UN promotion
+.SS FORMAT PROMOTION
 
 \fBpnm_promoteformatrow()\fP promotes a row of xels from one maxval
 and format to a new set.  Use this when you are combining multiple
@@ -264,15 +261,13 @@ the maximum of the formats, and promote them all to that.
 .PP
 \fBpnm_promoteformat()\fP promotes an entire anymap.
 
-
-.UN lbAR
-.SS PNM XEL MANIPULATION
-
-\fBpnm_whitexel()\fP and \fBpnm_blackxel()\fP return a white or
-black xel, respectively, for the given \fImaxval\fP and
-\fIformat\fP.
+.UN miscellaneous
+.SS MISCELLANEOUS
 .PP
-\fBpnm_invertxel()\fP inverts an xel.
+ \fBpnm_check()\fP is similar to \fBpnm_checkpam()\fP except it
+works only on PNM images.
+.PP
+\fBpnm_check()\fP is identical to \fBppm_check()\fP.
 .PP
 \fBpnm_backgroundxelrow()\fP figures out an appropriate background
 xel based on the row of xels \fIxelrow\fP, which is \fIcols\fP xels
@@ -287,7 +282,7 @@ the image.
 of just one row.  This tends to do a slightly better job than
 \fBpnmbackgroundxelrow()\fP.
 
-.UN lbAS
+.UN seealso
 .SH SEE ALSO
 .BR "Libnetpbm" (1)\c
 \&,
@@ -310,7 +305,7 @@ of just one row.  This tends to do a slightly better job than
 .BR "libppm" (1)\c
 \&
 
-.UN lbAT
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989, 1991 by Tony Hansen and Jef Poskanzer.

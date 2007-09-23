@@ -3,13 +3,12 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for old pgm functions" 3 "22 July 2004" "netpbm documentation"
+.TH "User manual for old pgm functions" 3 "8 September 2007" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 libpgm - libnetpbm functions to read and write PGM image files
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fB#include <pgm.h>\fP
@@ -115,14 +114,14 @@ libpgm - libnetpbm functions to read and write PGM image files
 \fBPGM_FORMAT_TYPE(\fP\fIformat\fP\fB)\fP
 \fB...\fP
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 These library functions are part of
 .BR "Netpbm" (1)\c
 \&.
 
-.UN lbAE
+.UN types
 .SS TYPES AND CONSTANTS
 .PP
 Each \fBgray\fP should contain only the values between \fB0\fP
@@ -145,12 +144,14 @@ formats.  \fBPGM_FORMAT_TYPE\fP is a macro that generates code to
 compute the format type code of a PBM or PGM format from the format
 code which is its argument.
 
-.UN lbAF
+.UN initialization
 .SS INITIALIZATION
 .PP
-\fBpgm_init\fP is identical to \fBpm_init()\fP.
+\fBpgm_init()\fP is identical to \fBpm_proginit\fP.
+.PP
+\fBpgm_init()\fP is obsolete.  Use \fBpm_proginit()\fP instead.
 
-.UN lbAG
+.UN memorymanagement
 .SS MEMORY MANAGEMENT
 
 \fBpgm_allocarray()\fP allocates an array of grays.
@@ -163,7 +164,7 @@ code which is its argument.
 \fBpgm_freerow()\fP frees a row of grays allocated with
 \fBpgm_allocrow()\fP.
 
-.UN lbAH
+.UN reading
 .SS READING FILES
 .PP
 If a function in this section is called on a PBM format file, it
@@ -193,7 +194,7 @@ the system's normal data structures (to wit, a number that won't fit in
 a C 'int').
 
 
-.UN lbAI
+.UN writing
 .SS WRITING FILES
 
 \fBpgm_writepgminit()\fP writes the header for a PGM file and leaves
@@ -212,7 +213,7 @@ file.  For meaningful results, \fIcols\fP, \fImaxval\fP, and
 image.  This function combines \fBpgm_writepgminit()\fP and
 \fBpgm_writepgmrow()\fP.
 
-.UN lbAJ
+.UN miscellaneous
 .SS MISCELLANEOUS
 .PP
 \fBpgm_nextimage()\fP positions a PGM input file to the next image
@@ -228,7 +229,7 @@ where the file is the wrong size to contain all the image data.
 \fBpgm_check() \fP is analogous to \fBpbm_check()\fP, but works
 on PGM and PBM files.
 
-.UN lbAK
+.UN seealso
 .SH SEE ALSO
 .BR "libpbm" (1)\c
 \&,

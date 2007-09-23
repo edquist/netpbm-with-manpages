@@ -265,7 +265,7 @@ as density.
 .BR "PalmOS
 Reference" (1)\c
 \&,
-.UR http://www.palmos.com/dev/support/docs/palmos/PalmOSCompanion/UserInterface.html#1010236
+.UR http://www.access-company.com/developers/documents/docs/palmos/PalmOSCompanion/UserInterface.html#1010236
 PalmOS Companion
 .UE
 \&.
@@ -284,15 +284,6 @@ together in a single file using \fBcat\fP.
 If you will include both high density and low density renditions,
 put the high density images last and when you create the last of the
 low density images, use the \fB-withdummy\fP option.
-
-.UN limitations
-.SH LIMITATIONS
-.PP
-You cannot generate an alpha mask if the Palm pixmap has a
-transparent color.  However, you can still do this with
-\fBppmcolormask\fP with a Netpbm pipe similar to:
-.PP
-\fBpalmtopnm pixmap.palm | ppmcolormask `palmtopnm -transparent pixmap.palm`\fP
 
 .UN lbAH
 .SH AUTHORS

@@ -3,13 +3,12 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for old pbm functions" 3 "22 July 2004" "netpbm documentation"
+.TH "User manual for old pbm functions" 3 "8 September 2007" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 libpbm - libnetpbm functions to read and write PBM image files
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fB#include <pbm.h>\fP
@@ -87,14 +86,14 @@ int \fP\fIforceplain\fP\fB);\fP
 \fBenum pm_check_code * const \fP\fIretval\fP\fB);\fP
 
 
-.UN lbAK
-.SH DESCRIPTION - PBM-SPECIFIC ROUTINES
+.UN description
+.SH DESCRIPTION
 .PP
 These library functions are part of
 .BR "Netpbm" (1)\c
 \&.
 
-.UN lbAL
+.UN types
 .SS TYPES AND CONSTANTS
 
 \fBtypedef ... bit;\fP
@@ -117,12 +116,14 @@ or \fBPBM_BLACK\fP.
 .PP
 These are for distinguishing different file formats and types.
 
-.UN lbAM
+.UN initialization
 .SS INITIALIZATION
 .PP
-\fBpbm_init()\fP is identical to \fBpm_init()\fP.
+\fBpbm_init()\fP is identical to \fBpm_proginit\fP.
+.PP
+\fBpbm_init()\fP is obsolete.  Use \fBpm_proginit()\fP instead.
 
-.UN lbAN
+.UN memorymanagement
 .SS MEMORY MANAGEMENT
 
 \fBpbm_allocarray()\fP allocates an array of bits.
@@ -132,7 +133,7 @@ These are for distinguishing different file formats and types.
 \fBpbm_freerow()\fP frees a row of bits.
 
 
-.UN lbAO
+.UN reading
 .SS READING PBM IMAGE FILES
 .PP
 \fBpbm_readpbminit()\fP reads the header from a PBM image in a PBM
@@ -168,7 +169,7 @@ valid, including if it contains a number too large to be processed using
 the system's normal data structures (to wit, a number that won't fit in
 a C 'int').
 
-.UN lbAP
+.UN writing
 .SS WRITING PBM IMAGE FILES
 
 \fBpbm_writepbminit()\fP writes the header for a PBM image in a PBM
@@ -185,7 +186,7 @@ The format of \fIpacked_bits \fP is the same as that returned by
 image to a PBM file.  This function combines \fBpbm_writepbminit()\fP
 and \fBpbm_writepbmrow()\fP.
 
-.UN lbAQ
+.UN miscellaneous
 .SS MISCELLANEOUS
 .PP
 \fBpbm_nextimage()\fP positions a PBM input file to the next image
@@ -248,7 +249,7 @@ Otherwise, the effect of \fBpbm_check()\fP is unpredictable.  This
 argument exists for future backward compatible expansion of the
 function of \fBpbm_check()\fP.
 
-.UN lbAR
+.UN seealso
 .SH SEE ALSO
 .BR "libpgm" (1)\c
 \&,
@@ -259,7 +260,7 @@ function of \fBpbm_check()\fP.
 .BR "pbm" (1)\c
 \&
 
-.UN lbAS
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989, 1991 by Tony Hansen and Jef Poskanzer.

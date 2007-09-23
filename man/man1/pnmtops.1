@@ -356,8 +356,11 @@ This option was new in Netpbm 10.27 (March 2005).
 .SH LIMITATIONS
 .PP
 If the PNM image has a maxval greater than 255, \fBpnmtops\fP will
-probably produce incorrect output unless you use the \fB-psfilter\fP
-option or use the \fB-level\fP option to demand Postscript Level 1.
+produce output with 8 bits per sample resolution unless you specify
+-psfilter, even though Postscript Level 2 has a 12 bits per sample
+format.  \fBpnmtops\fP's custom raster-generating code just doesn't
+know the 12 bit format.
+
 
 .UN seealso
 .SH SEE ALSO

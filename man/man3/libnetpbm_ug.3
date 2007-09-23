@@ -30,9 +30,10 @@ Netpbm image input and produce a Netpbm image output.
    #include <pam.h>
 
    struct pam inpam, outpam;
+   tuple * tuplerow;
    unsigned int row;
 
-   pnm_init(&argc, argv);
+   pm_init(argv[0], 0);
 
    pnm_readpaminit(stdin, &inpam, PAM_STRUCT_SIZE(tuple_type));
 
@@ -231,7 +232,7 @@ the type of a tuple to one with more or fewer planes.
 0 means the allocation depth is the same as the image depth.
 
 .TP
-\fBcomments_p\fP
+\fBcomment_p\fP
 Pointer to a pointer to a NUL-terminated ASCII string of comments.
 When reading an image, this contains the comments from the image's PAM
 header; when writing, the image gets these as comments, right after

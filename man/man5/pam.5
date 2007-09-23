@@ -159,11 +159,14 @@ The header may contain any number of these header lines, including
 zero.  The rest of the line is part of the tuple type.  The rest of
 the line is not tokenized, but the tuple type does not include any
 white space immediately following \fBTUPLTYPE \fP or at the very end
-of the line.  It does not include a newline.  If there are multiple
-\fBTUPLTYPE\fP header lines, the tuple type is the concatenation of
-the values from each of them, separated by a single blank, in the
-order in which they appear in the header.  If there are no
-\fBTUPLTYPE\fP header lines the tuple type is the null string.  
+of the line.  It does not include a newline.  There must be something
+other than white space after the \fBTUPLETYPE\fP token.
+.sp
+If there are multiple \fBTUPLTYPE\fP header lines, the tuple type
+is the concatenation of the values from each of them, separated by a
+single blank, in the order in which they appear in the header.  If
+there are no \fBTUPLTYPE\fP header lines the tuple type is the null
+string.
 
 
 .PP

@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for old ppm functions" 3 "22 July 2004" "netpbm documentation"
+.TH "User manual for old ppm functions" 3 "8 September 2007" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 libppm - functions for PPM programs
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fB#include 
@@ -142,14 +141,14 @@ ppm.h
   \fB)\fP
 
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 These library functions are part of
 .BR "Netpbm" (1)\c
 \&.
 
-.UN lbAE
+.UN types
 .SS TYPES AND CONSTANTS
 
 Each \fBpixel\fP contains three \fBpixval\fPs, each of which should
@@ -191,12 +190,14 @@ significantly faster to do it with multiplication tables instead.
 Compute all the possible products once up front, then for each pixel,
 just look up the products in the tables.
 
-.UN lbAG
+.UN initialization
 .SS INITIALIZATION
 .PP
-\fBppm_init()\fP is identical to \fBpm_init\fP.
+\fBppm_init()\fP is identical to \fBpm_proginit\fP.
+.PP
+\fBppm_init()\fP is obsolete.  Use \fBpm_proginit()\fP instead.
 
-.UN lbAH
+.UN memorymanagement
 .SS MEMORY MANAGEMENT
 
 \fBppm_allocarray()\fP allocates an array of pixels.
@@ -210,7 +211,7 @@ pixels.
 \fBppm_freerow()\fP frees a row of pixelss allocated with
 \fBppm_allocrow()\fP.
 
-.UN lbAI
+.UN readingfiles
 .SS READING FILES
 .PP
 If a function in this section is called on a PBM or PGM format
@@ -235,7 +236,7 @@ information from the header as \fIrows\fP, \fIcols\fP, and
 \fBppm_allocarray()\fP, and \fBppm_readppmrow()\fP.
 
 
-.UN lbAJ
+.UN writingfiles
 .SS WRITING FILES
 
 \fBppm_writeppminit()\fP writes the header for a PPM file and leaves
@@ -274,6 +275,7 @@ on PPM, PGM, and PBM files.
 .UN color
 .SS COLOR
 
+.UN luminance
 .B Luminance, Chrominance (YcbCr)
 
 .nf
@@ -461,7 +463,7 @@ All of the facilities in this section were new in Netpbm 10.34
 .UN colorname
 .SS COLOR NAMES
 
-.UN rgb.txt
+.UN dictionary
 .B System Color Dictionary
 .PP
 Netpbm uses the system's X11 color dictionary (usually in
@@ -718,7 +720,7 @@ message.
 The return value is a new \fBcolorhash_table\fP which you must
 eventually free with \fBppm_freecolorhash()\fP.
 
-.UN lbAN
+.UN histogram
 .SS COLOR HISTOGRAMS
 .PP
 The Netpbm libraries give you functions to examine a Netpbm image
@@ -803,7 +805,7 @@ open file stream and it reads the image from the file.  The file must
 be positioned after the header, at the raster.  Upon return, the file
 is still open, but its position is undefined.
 
-.UN lbAO
+.UN seealso
 .SH SEE ALSO
 .BR "pbm" (1)\c
 \&,
@@ -812,7 +814,7 @@ is still open, but its position is undefined.
 .BR "libpbm" (1)\c
 \&
 
-.UN lbAP
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989, 1991 by Tony Hansen and Jef Poskanzer.

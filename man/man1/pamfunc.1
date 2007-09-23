@@ -3,13 +3,12 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamfunc User Manual" 0 "June 2002" "netpbm documentation"
+.TH "Pamfunc User Manual" 0 "July 2007" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
-pamfunc - Apply simple arithmetic functions to a Netpbm image
+pamfunc - Apply a simple monadic arithmetic function to a Netpbm image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpamfunc\fP
@@ -20,6 +19,12 @@ pamfunc - Apply simple arithmetic functions to a Netpbm image
 \fB-subtractor=\fP\fIinteger\fP |
 \fB-min=\fP\fIwholenum\fP |
 \fB-max=\fP\fIwholenum\fP
+\fB-andmask=\fP\fIhexmask\fP
+\fB-ormask=\fP\fIhexmask\fP
+\fB-xormask=\fP\fIhexmask\fP
+\fB-not\fP
+\fB-shiftleft=\fP\fIcount\fP
+\fB-shiftright=\fP\fIcount\fP
 }
 [\fIfilespec\fP]
 .PP
@@ -27,7 +32,7 @@ All options can be abbreviated to their shortest unique prefix.
 You may use two hyphens instead of one.  You may separate an option
 name and its value with white space instead of an equals sign.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -46,7 +51,7 @@ specified simple arithmetic function (e.g. addition) on pairs of
 samples from the two to produce the single output image.
 
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 
 
@@ -112,7 +117,7 @@ Note that in mathematics, this entity is called a
      'subtrahend' rather than a 'subtractor.'  We
      use 'subtractor' because it makes more sense.
 .sp
-This is the same function as you would get with \fB-multiplier\fP,
+This is the same function as you would get with \fB-adder\fP,
      specifying the negative of \fIinteger\fP.
      
 .TP
@@ -135,9 +140,119 @@ This option makes the transfer function that of taking the
      If \fIwholenum\fP is greater than the maxval, the function is
      idempotent -- the output is identical to the input.
      
+.TP
+\fB-andmask=\fIhexmask\fP\fP
+.sp
+This option makes the transfer function that of bitwise anding
+     with \fIhexmask\fP.
+.sp
+\fIhexmask\fP is in hexadecimal.  Example: \f(CW0f\fP
+.sp
+See section 
+.UR #maxval
+Maxval
+.UE
+\& for the special
+     meaning of maxval with respect to bit string operations such as
+     this.
+.sp
+This option was new in Netpbm 10.40 (September 2007).
+
+.TP
+\fB-ormask=\fIhexmask\fP\fP
+.sp
+This option makes the transfer function that of bitwise
+     inclusive oring with \fIhexmask\fP.
+.sp
+This is analogous to \fB-andmask\fP.
+.sp
+This option was new in Netpbm 10.40 (September 2007).
+
+.TP
+\fB-xormask=\fIhexmask\fP\fP
+.sp
+This option makes the transfer function that of bitwise
+     exclusive oring with \fIhexmask\fP.
+.sp
+This is analogous to \fB-andmask\fP.
+.sp
+This option was new in Netpbm 10.40 (September 2007).
+
+.TP
+\fB-not\fP
+.sp
+This option makes the transfer function that of bitwise logical
+     inversion (e.g. sample value 0xAA becomes 0x55).
+.sp
+See section 
+.UR #maxval
+Maxval
+.UE
+\& for the special
+     meaning of maxval with respect to bit string operations such as
+     this.
+.sp
+\fBpnminvert\fP does the same thing for a bilevel visual image
+     which has maxval 1 or is of PBM type.
+.sp
+This option was new in Netpbm 10.40 (September 2007).
+
+.TP
+\fB-shiftleft=\fIcount\fP\fP
+.sp
+This option makes the transfer function that of bitwise shifting
+     left by \fIcount\fP bits.
+.sp
+See section 
+.UR #maxval
+Maxval
+.UE
+\& for the special
+     meaning of maxval with respect to bit string operations such as
+     this.
+.sp
+This option was new in Netpbm 10.40 (September 2007).
+
+.TP
+\fB-shiftright=\fIcount\fP\fP
+.sp
+This option makes the transfer function that of bitwise shifting
+     right by \fIcount\fP bits.
+.sp
+This is analogous to \fB-shiftleft\fP.
+.sp
+This option was new in Netpbm 10.40 (September 2007).
 
 
-.UN lbAF
+
+.UN maxval
+.SH MAXVAL
+.PP
+For the arithmetic functions, the maxval has no meaning.  The function
+applies to the sample value as an integer.  (Note that this differs from
+the usual interpretation of PAM samples as being a fraction of a maxval,
+but \fIdoes\fP produce more intuitive result: 2 times 5 is 10.
+.PP
+But with the bit string operations, the maxval has a special
+meaning.  The functions in question are: \fB-andmask\fP, \fB-ormask\fP,
+\fB-xormask\fP, \fB-not\fP, \fB-shiftleft\fP, and \fB-shiftright\fP.
+.PP
+With these, each sample value the input image, and in the output
+image, represents a bit string, not a number.  The maxval tells how
+wide the bit string is.  The maxval must be a full binary count (a
+power of two minus one, such as 0xff) and the number of ones in it is
+the width of the bit string.
+.PP
+For a masking function, the mask value you specify must not have
+more significant bits than the width indicated by the maxval.
+.PP
+For a shifting operation, the shift count you specify must not be
+greater than the width indicated by the maxval.
+.PP
+The maxval of the output image is the same as that of the input image.
+
+
+.UN seealso
 .SH SEE ALSO
 .BR "ppmdim" (1)\c
 \&,
@@ -152,6 +267,8 @@ This option makes the transfer function that of taking the
 .BR "pamsumm" (1)\c
 \&,
 .BR "ppmfade" (1)\c
+\&,
+.BR "pnminvert" (1)\c
 \&,
 .BR "pam" (1)\c
 \&,

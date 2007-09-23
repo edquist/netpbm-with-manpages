@@ -13,12 +13,8 @@ For general information about \fBlibnetpbm\fP, see
 \&.
 
 
+.SH File Access
 
-.IP \(bu
-.UR libpm.html#initialization
-pm_init()
-.UE
-\&
 .IP \(bu
 .UR libpm.html#file
 pm_openr()
@@ -157,6 +153,20 @@ pm_readlittelongu()
 .IP \(bu
 .UR libpm.html#endian
 pm_writelittelongu()
+.UE
+\&
+
+
+.SH Miscellaneous
+
+.IP \(bu
+.UR libpm.html#initialization
+pm_proginit()
+.UE
+\&
+.IP \(bu
+.UR libpm.html#initialization
+pm_init()
 .UE
 \&
 .IP \(bu
@@ -400,7 +410,7 @@ pnm_freeungammatransform()
 .BR "pbm_readpbmrow()" (1)\c
 \&
 .IP \(bu
-.BR "pbm_readpbmrowpacked()" (1)\c
+.BR "pbm_readpbmrow_packed()" (1)\c
 \&
 .IP \(bu
 .BR "pbm_readpbm()" (1)\c
@@ -412,7 +422,7 @@ pnm_freeungammatransform()
 .BR "pbm_writepbmrow()" (1)\c
 \&
 .IP \(bu
-.BR "pbm_writepbmrowpacked()" (1)\c
+.BR "pbm_writepbmrow_packed()" (1)\c
 \&
 .IP \(bu
 .BR "pbm_writepbm()" (1)\c

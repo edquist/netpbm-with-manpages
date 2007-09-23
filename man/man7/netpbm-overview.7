@@ -344,7 +344,7 @@ see PGM and PBM images as if they were PPM.  See
 .PP
  Programs that have 'pnm' in their names read PBM, PGM,
 and PPM but unlike 'ppm' programs, they distinguish between
-them and their function depends on the format.  For example,
+those formats and their function depends on the format.  For example,
 .BR "pnmtopng" (1)\c
 \& creates a black and white PNG
 output image if its input is PBM or PGM, but a color PNG output image
@@ -362,6 +362,12 @@ does.  See
 Implied Format Conversion
 .UE
 \&.
+.PP
+Finally, there are subformats of PAM that are equivalent to PBM,
+PGM, and PPM respectively, and Netpbm programs designed to read
+PBM, PGM, and/or PPM see those PAM images as if they were the former.
+For example, \fBppmhist\fP can analyze a PAM image of tuple type
+RGB (i.e. a color image) as if it were PPM.
 .PP
  If it seems wasteful to you to have three separate PNM formats, be
 aware that there is a historical reason for it.  In the beginning,
@@ -407,6 +413,18 @@ image as if it were the equivalent PAM image with tuple type
 It can tell exactly which format the input was and may respond
 accordingly.  For example, a PAM program typically produces output in
 the same format as its input.
+.PP
+A program that uses the PGM library subroutines to read an image
+can read a PAM image as well a PGM image, if the PAM is a grayscale or
+black and white visual image.  That canonically means the PAM has a
+depth of 1 and a tuple type of GRAYSCALE or BLACKANDWHITE, but
+most Netpbm programs are fairly liberal and will take any PAM at all,
+ignoring all but the first plane.
+.PP
+There is a similar implied conversion for PPM library subroutines
+reading PAM.  There is nothing similar for PBM, so if you need for a
+PBM program to read a PAM image, run it through \fBpamtopnm\fP.
+
 
 .UN transparency
 .SS Netpbm and Transparency
