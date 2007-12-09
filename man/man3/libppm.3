@@ -12,11 +12,7 @@ libppm - functions for PPM programs
 .UN synopsis
 .SH SYNOPSIS
 
-\fB#include 
-.UR file:/usr/include/ppm.h
-ppm.h
-.UE
-\&\fP
+\fB#include <netpbm/ppm.h>\fP
 .PP
 \fBvoid ppm_init(\fP\fBint *\fP \fIargcP\fP\fB,\fP
   \fBchar *\fP \fIargv\fP\fB[]\fP\fB);\fP
@@ -102,8 +98,6 @@ ppm.h
 .PP
 \fB#define\fP \fBPPM_FORMAT_TYPE(\fP\fIformat\fP\fB)\fP \fB...\fP
 .PP
-\fBextern pixval ppm_pbmmaxval;\fP
-.PP
 \fBpixval PPM_GETR(pixel\fP \fIp\fP\fB)\fP
 .PP
 \fBpixval PPM_GETG(pixel\fP \fIp\fP\fB)\fP
@@ -153,9 +147,6 @@ These library functions are part of
 
 Each \fBpixel\fP contains three \fBpixval\fPs, each of which should
 contain only the values between \fB0\fP and \fBPPM_MAXMAXVAL\fP.
-\fBppm_pbmmaxval\fP is the maxval used when a PPM program reads a PBM
-file.  Normally it is 1; however, for some programs, a larger value
-gives better results.
 
 
 .UN manipulating_pixels
@@ -565,7 +556,10 @@ color does not appear in it and \fIhexok\fP is false,
 \fBppm_colorname()\fP returns the name of the closest matching color
 in the color file.  Finally, if there is no system color dictionary
 available and \fIhexok\fP is false, \fBppm_colorname()\fP fails and
-exits the program with an error message.
+.UR liberror.html#error
+throws an error
+.UE
+\&.
 .PP
 The string returned is in static libppm library storage which is
 overwritten by every call to \fBppm_colorname()\fP.
@@ -649,7 +643,10 @@ one of many things that could be represented by it).
 .PP
 This creates a \fBcolorhash_table\fP using dynamically allocated
 storage.  There are no colors in it.  If there is not enough storage,
-it exits the program with an error message.
+.UR liberror.html#error
+throws an error
+.UE
+\&.
 .PP
 \fBvoid ppm_freecolorhash()\fP
 .PP
@@ -712,8 +709,11 @@ You can easily create a color map for an image by running
 the input.
 .PP
 If the same color appears twice in the input,
-\fBppm_colorhisttocolorhash() \fP exit the program with an error
-message.
+\fBppm_colorhisttocolorhash()\fP 
+.UR liberror.html#error
+throws an error
+.UE
+\&.
 .PP
 \fBncolors\fP is the number of colors in \fBchv\fP.
 .PP

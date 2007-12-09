@@ -381,11 +381,11 @@ limit, \fBpm_lcm()\fP just returns that limit.
 
 .B Entry Points
 .PP
-\fBfloat pm_gamma(\fP
+\fBfloat pm_gamma709(\fP
 \fBfloat\fP \fIintensity\fP
 \fB);\fP
 .PP
-\fBfloat pm_ungamma(\fP
+\fBfloat pm_ungamma709(\fP
 \fBfloat\fP \fIbrightness\fP
 \fB);\fP
 
@@ -462,7 +462,7 @@ specifying the \fB-quiet\fP option.
 Netpbm distinguishes between error messages and information
 messages; \fBpm_message()\fP is just for informational messages.  To
 issue an error message, see
-.UR error.html#pm_errormsg
+.UR liberror.html#pm_errormsg
 \fBpm_errormsg()\fP
 .UE
 \&.
@@ -480,7 +480,7 @@ characters).
 .PP
 To capture error messages in addition to informational messages,
 see
-.UR error.html#pm_setusererrormsgfn
+.UR liberror.html#pm_setusererrormsgfn
 \fBpm_setusererrormsgfn()\fP
 .UE
 \&.

@@ -7,7 +7,8 @@
 
  
 .SH NAME
-pm_tmpfile() - tempfile creation routine using TMPFILE
+
+pm_tmpfile() - create a temporary unnamed file
 .SH SYNOPSIS
 
 .nf
@@ -26,19 +27,19 @@ to it, then reads back and prints those contents.
 .nf
 #include <netpbm/pm.h>
 
-FILE * myfile;
+FILE * myfileP;
 
 myfile = pm_tmpfile();
 
 fprintf(myfile, "hello world\en");
 
-fseek(myfile, 0, SEEK_SET);
+fseek(myfileP, 0, SEEK_SET);
 
-fread(buffer, sizeof(buffer), 1, myfile);
+fread(buffer, sizeof(buffer), 1, myfileP);
 
 fprintf(STDOUT, "temp file contains '%s'\en", buffer);
 
-fclose(myfile);
+fclose(myfileP);
 
 
 .fi
@@ -60,6 +61,9 @@ standard C library symbol \fBP_tmpdir\fP, just like \fBtmpfile()\fP.
 Unlike \fBtmpfile()\fP, \fBpm_tmpfile()\fP never returns NULL.
 If it fails, it issues a message to Standard Error and aborts the
 program, like most libnetpbm routines do.
+.PP
+If you need to refer to the temporary file by name, use
+\fBpm_make_tmpfile()\fP instead.
 
 .SH HISTORY
 \fBpm_tmpfile()\fP was introduced in Netpbm 10.20 (January 2004).

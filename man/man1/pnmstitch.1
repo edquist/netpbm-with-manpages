@@ -5,11 +5,10 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pnmstitch User Manual" 0 "July 2002" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 pnmstitch - stitch together two panoramic (side-by-side) photographs
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmstitch\fP
@@ -31,7 +30,7 @@ All options can be abbreviated to their shortest unique prefix.
 You may use two hyphens instead of one.  You may separate an option
 name and its value with white space instead of an equals sign.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -44,7 +43,7 @@ that is too big for a single camera frame, \fBpnmstitch\fP can join them
 into one wide picture.
 .PP
 \fBpnmstitch\fP works only on side-by-side images, not top and bottom
-(though you could certainly use \fBpnmrotate\fP in combination with
+(though you could certainly use \fBpamflip\fP in combination with
 \fBpnmstitch\fP to achieve this).  It stitches together two images, but
 you can use it repeatedly to stitch together as many as you need to.
 .PP
@@ -70,7 +69,7 @@ both the argument and the option.  If you specify neither, the output goes to
 Standard Output.
 
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 
 
@@ -89,7 +88,7 @@ left hand image.
      
 .TP
 \fB-stitcher=\fP{\fBRotateSliver\fP,\fBBiLinearSliver\fP,
-     \fBLinearSliver\fP}
+\fBLinearSliver\fP}
 The default is \fBRotateSliver\fP.
 
 .TP
@@ -104,17 +103,17 @@ goes to Standard Output.
 .TP
 \fB-verbose\fP
 This option causes \fBpnmstitch\fP to issue messages to Standard Error
-     about the stitching process.
+about the stitching process.
      
 
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
 .BR "pamcut" (1)\c
 \&,
 .BR "pnmcat" (1)\c
 \&,
-.BR "pnmrotate" (1)\c
+.BR "pamflip" (1)\c
 \&,
 .BR "pnm" (1)\c
 \&,

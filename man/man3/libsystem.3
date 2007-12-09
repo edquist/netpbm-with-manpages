@@ -21,7 +21,7 @@ pm_system(void                  stdinFeeder(int, void *),
           void *          const accepterParm,
           const char *    const shellCommand);
 
-pm_system_vp(const char *  const progName,
+pm_system_lp(const char *  const progName,
              void                stdinFeeder(int, void *),
              void *        const feederParm,
              void                stdoutAccepter(int, void *),
@@ -243,7 +243,7 @@ Example:
     argArray[1] = '-quality=50';
     argArray[2] = NULL;
 
-    pm_system_lp('pnmtojpeg', argArray, NULL, NULL, NULL, NULL);
+    pm_system_vp('pnmtojpeg', argArray, NULL, NULL, NULL, NULL);
 \fP
 
 .fi

@@ -307,8 +307,8 @@ that won't fit in a C 'int').
 \fBvoid pnm_formatpamrow(\fP
 \fBstruct pam *\fP\fIpamP\fP\fB,\fP
 \fBconst tuple *\fP\fItuplerow\fP
-\fBunsigned char * const \fIoutbuf\fP,\fP
-\fBunsigned int * const \fIrowSizeP\fP\fP
+\fBunsigned char * const \fP\fIoutbuf\fP\fB,\fP
+\fBunsigned int * const \fP\fIrowSizeP\fP
 \fB);\fP
 
 .B Description
@@ -375,119 +375,72 @@ C library string functions.
 .B Synopsis
 .PP
 \fBvoid pnm_YCbCrtuple(\fP
-\fBtuple\fP\fItuple\fP\fB,\fP
+\fBtuple \fP\fItuple\fP\fB,\fP
 \fBdouble *\fP\fIYP\fP\fB,\fP
 \fBdouble *\fP\fICrP\fP\fB,\fP
 \fBdouble *\fP\fICbP\fP\fB);\fP
 .PP
-\fBvoid pnm_YCbCr_to_rgbtuple(
-const struct pam * const \fIpamP\fP,
-   tuple              const \fItuple\fP,
-   double             const \fIY\fP,
-   double             const \fICb\fP, 
-   double             const \fICr\fP,
-   int *              const \fIoverflowP\fP
-);
-\fP
+\fBvoid pnm_YCbCr_to_rgbtuple(\fP
+\fBconst struct pam * const \fP\fIpamP\fP\fB,\fP
+\fBtuple const \fP\fItuple\fP\fB,\fP
+\fBdouble const \fP\fIY\fP\fB,\fP
+\fBdouble const \fP\fICb\fP\fB,\fP
+\fBdouble const \fP\fICr\fP\fB,\fP
+\fBint * const \fP\fIoverflowP\fP\fB);\fP
 .PP
 \fBextern double pnm_lumin_factor[3];\fP
 .PP
-\fB
-void
-pnm_normalizetuple(
-  struct pam * const \fIpamP\fP,
-  tuple        const \fItuple\fP,
-  tuplen       const \fItuplen\fP);
-\fP
+\fBvoid pnm_normalizetuple(\fP
+\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
+\fBtuple        const \fP\fItuple\fP\fB,\fP
+\fBtuplen       const \fP\fItuplen\fP\fB);\fP
 .PP
-\fB
-void
-pnm_unnormalizetuple(
-  struct pam * const \fIpamP\fP,
-  tuplen       const \fItuplen\fP,
-  tuple        const \fItuple\fP);
-\fP
+\fBvoid pnm_unnormalizetuple(\fP
+\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
+\fBtuplen       const \fP\fItuplen\fP\fB,\fP
+\fBtuple        const \fP\fItuple\fP\fB);\fP
 .PP
-\fB
-void
-pnm_normalizeRow(
-  struct pam *       const \fIpamP\fP,
-  const tuple *      const \fItuplerow\fP,
-  pnm_transformMap * const \fItransform\fP,
-  tuplen *           const \fItuplenrow\fP);
-\fP
+\fBvoid pnm_normalizeRow(\fP
+\fBstruct pam *       const \fP\fIpamP\fP\fB,\fP
+\fBconst tuple *      const \fP\fItuplerow\fP\fB,\fP
+\fBpnm_transformMap * const \fP\fItransform\fP\fB,\fP
+\fBtuplen *           const \fP\fItuplenrow\fP\fB);\fP
 .PP
-\fB
-void
-pnm_unnormalizeRow(
-  struct pam *       const \fIpamP\fP,
-  const tuplen *     const \fItuplenrow\fP,
-  pnm_transformMap * const \fItransform\fP,
-  tuple *            const \fItuplerow\fP);
-\fP
+\fBvoid pnm_unnormalizeRow(\fP
+\fBstruct pam *       const \fP\fIpamP\fP\fB,\fP
+\fBconst tuplen *     const \fP\fItuplenrow\fP\fB,\fP
+\fBpnm_transformMap * const \fP\fItransform\fP\fB,\fP
+\fBtuple *            const \fP\fItuplerow\fP\fB);\fP
 .PP
-\fB
-void
-pnm_gammarown(
-  struct pam * const \fIpamP\fP,
-  tuplen *     const \fIrow\fP
-);
-\fP
+\fBvoid pnm_gammarown(\fP
+\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
+\fBtuplen *     const \fP\fIrow\fP\fB);\fP
 .PP
-\fB
-void
-pnm_ungammarown(
-  struct pam * const \fIpamP\fP,
-  tuplen *     const \fIrow\fP
-);
-\fP
+\fBvoid pnm_ungammarown(\fP
+\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
+\fBtuplen *     const \fP\fIrow\fP\fB);\fP
 .PP
-\fB
-void
-pnm_applyopacityrown(
-  struct pam * const \fIpamP\fP,
-  tuplen *     const \fItuplenrow\fP
-);
-\fP
+\fBvoid pnm_applyopacityrown(\fP
+\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
+\fBtuplen *     const \fP\fItuplenrow\fP\fB);\fP
 .PP
-\fB
-void
-pnm_unapplyopacityrown(
-  struct pam * const \fIpamP\fP,
-  tuplen *     const \fItuplenrow\fP
-);
-
-\fP
+\fBvoid pnm_unapplyopacityrown(\fP
+\fBstruct pam * const \fP\fIpamP\fP\fB,\fP
+\fBtuplen *     const \fP\fItuplenrow\fP\fB);\fP
 .PP
-\fB
-pnm_transformMap *
-pnm_creategammatransform(
-  const struct pam * const \fIpamP\fP
-);
-\fP
+\fBpnm_transformMap * pnm_creategammatransform(\fP
+\fBconst struct pam * const \fP\fIpamP\fP\fB);\fP
 .PP
-\fB
-void
-pnm_freegammatransform(
-  const pnm_transformMap * const \fItransform\fP,
-  const struct pam *       const \fIpamP\fP
-);
-\fP
+\fBvoid pnm_freegammatransform(\fP
+\fBconst pnm_transformMap * const \fP\fItransform\fP\fB,\fP
+\fBconst struct pam *       const \fP\fIpamP\fP\fB);\fP
 .PP
-\fB
-pnm_transformMap *
-pnm_createungammatransform(
-  const struct pam * const \fIpamP\fP
-);
-\fP
+\fBpnm_transformMap * pnm_createungammatransform(\fP
+\fBconst struct pam * const \fP\fIpamP\fP\fB);\fP
 .PP
-\fB
-void
-pnm_freeungammatransform(
-  const pnm_transformMap * const \fItransform\fP,
-  const struct pam *       const \fIpamP\fP
-);
-\fP
+\fBvoid pnm_freeungammatransform(\fP
+\fBconst pnm_transformMap * const \fP\fItransform\fP\fB,\fP
+\fBconst struct pam *       const \fP\fIpamP\fP\fB);\fP
 
 
 .B Description
@@ -519,48 +472,51 @@ green, and [2] is for the blue.  They add up to 1.
 \fBpnm_gammarown()\fP and \fBpnm_ungammarown()\fP apply and unapply
 gamma correction to a row of an image using the same transformation as
 .UR libpm.html#gamma
-\fBpm_gamma()\fP and \fBpm_ungamma()\fP
+\fBpm_gamma709()\fP and \fBpm_ungamma709()\fP
 .UE
 \&.
 Note that these operate on a row of normalized tuples (\fBtuplen\fP,
 not \fBtuple\fP).
 .PP
-\fBpnm_applyopacity()\fP reduces the intensity of samples in accordance
+\fBpnm_applyopacityrown()\fP reduces the intensity of samples in accordance
 with the opacity plane of an image.  The opacity plane, if it exists, tells
 how much of the light from that pixel should show when the image is composed
-with another image.  You use \fBpnm_applyopacity()\fP in preparation for
+with another image.  You use \fBpnm_applyopacityrown()\fP in preparation for
 doing such a composition.  For example, if the opacity plane says that the
-top half of the image is 50% opaque and the bottom half 100% opaque,
-\fBpnm_applyopacity()\fP will reduce the intensity of each sample of each
-tuple (pixel) in the upper half of the image by 50%, and leave the rest
+left half of the image is 50% opaque and the right half 100% opaque,
+\fBpnm_applyopacityrown()\fP will reduce the intensity of each sample of each
+tuple (pixel) in the left half of the image by 50%, and leave the rest
 alone.
 .PP
 If the image does not have an opacity plane (i.e. its tuple type is
 not one that \fBlibnetpbm\fP recognizes as having an opacity plane),
-\fBpnm_applyopacity()\fP does nothing (which is the same as assuming
+\fBpnm_applyopacityrown()\fP does nothing (which is the same as assuming
 opacity 100%).  The tuple types that \fBlibnetpbm\fP recognizes as
 having opacity are \fBRGB_ALPHA\fP and \fBGRAYSCALE_ALPHA\fP.
 .PP
-\fBpnm_unapplyopacity()\fP does the reverse.  It assumes the
+\fBpnm_unapplyopacityrown()\fP does the reverse.  It assumes the
 intensities are already reduced according to the opacity plane, and
 raises back to normal.
 .PP
-\fBpnm_applyopacity()\fP works on (takes as input and produces as
+\fBpnm_applyopacityrown()\fP works on (takes as input and produces as
 output) \fInormalized\fP, \fIintensity-proportional\fP tuples.
 That means you will typically read the row from the image file with
 \fBpnm_readpamrown()\fP and then gamma-correct it with
-\fBpnm_ungammarown()\fP, and then do \fBpnm_applyopacity()\fP.  You
+\fBpnm_ungammarown()\fP, and then do \fBpnm_applyopacityrown()\fP.  You
 then manipulate the row further (perhaps add it with other rows you've
-processed similarly), then do \fBpnm_unapplyopacity()\fP, then
-\fBpnm_gammarown()\fP, then \fBpnm_writegammarown()\fP.
+processed similarly), then do \fBpnm_unapplyopacityrown()\fP, then
+\fBpnm_gammarown()\fP, then \fBpnm_writepamrown()\fP.
 .PP
-\fBpnm_normalizeTuple()\fP and \fBpnm_unnormalizeTuple()\fP
+\fBpnm_applyopacityrown()\fP and \fBpnm_unapplyopacityrown()\fP
+were new in Netpbm 10.25 (October 2004).
+.PP
+\fBpnm_normalizetuple()\fP and \fBpnm_unnormalizetuple()\fP
 convert between a \fBtuple\fP data type and a \fBtuplen\fP data
 type.  The former represents a sample value using the same unsigned
 integer that is in the PAM image, while the latter represents a
 sample value as a number scaled by the maxval to the range 0..1.
-I.e. \fBpnm_normalizeTuple()\fP divides every sample value by the
-maxval and \fBpnm_unnormalizeTuple()\fP multiples every sample by the
+I.e. \fBpnm_normalizetuple()\fP divides every sample value by the
+maxval and \fBpnm_unnormalizetuple()\fP multiples every sample by the
 maxval.
 .PP
 \fBpnm_normalizeRow()\fP and \fBpnm_unnormalizeRow()\fP do the same
@@ -609,7 +565,7 @@ To specify a transform, you must create a special
 argument.  Typically, your transform is a gamma transformation because
 you want to work in intensity-proportional sample values and the PAM
 image format uses gamma-adjusted ones.  In that case, just use
-\fBpnm_creategammtransform()\fP and
+\fBpnm_creategammatransform()\fP and
 \fBpnm_createungammatransform()\fP to create this object and don't
 worry about what's inside it.
 .PP

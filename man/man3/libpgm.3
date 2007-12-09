@@ -11,7 +11,7 @@ libpgm - libnetpbm functions to read and write PGM image files
 .UN synopsis
 .SH SYNOPSIS
 
-\fB#include <pgm.h>\fP
+\fB#include <netpbm/pgm.h>\fP
 .PP
 \fBvoid pgm_init( \fP
 \fBint *\fP\fIargcP\fP\fB,\fP
@@ -101,8 +101,6 @@ libpgm - libnetpbm functions to read and write PGM image files
 .PP
 \fB#define PGM_OVERALLMAXVAL ...\fP
 .PP
-\fBextern gray pgm_pbmmaxval;\fP
-.PP
 \fB#define PGM_FORMAT ...\fP
 .PP
 \fB#define RPGM_FORMAT ...\fP
@@ -125,9 +123,7 @@ These library functions are part of
 .SS TYPES AND CONSTANTS
 .PP
 Each \fBgray\fP should contain only the values between \fB0\fP
-and \fBPGM_OVERALLMAXVAL\fP.  \fBpgm_pbmmaxval\fP is the maxval used
-when a PGM program reads a PBM file.  Normally it is 1; however, for
-some programs, a larger value gives better results.
+and \fBPGM_OVERALLMAXVAL\fP.
 .PP
 \fBPGM_OVERALLMAXVAL\fP is the maximum value of a maxval in a PGM
 file.  \fBPGM_MAXMAXVAL\fP is the maximum value of a maxval in a PGM

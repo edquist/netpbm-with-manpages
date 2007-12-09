@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmmontage User Manual" 0 "31 December 2000" "netpbm documentation"
+.TH "Pnmmontage User Manual" 0 "03 November 2007" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pnmmontage - create a montage of PNM images
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmmontage\fP
@@ -23,9 +22,11 @@ pnmmontage - create a montage of PNM images
 
 [\fB-0\fP|\fB-1\fP|\fB-2\fP|\fB...\fP|\fB-9\fP]
 
+[\fB-data=\fP\fIfilename\fP]
+
 \fIpnmfile\fP...
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -36,19 +37,56 @@ This program is part of
 minimum-area composite image, optionally producing a C header file
 with the locations of the subimages within the composite image.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 
 
 
 .TP
-\fB-header\fP
+\fB-data=\fP\fIfilename\fP
+This option causes \fBpnmmontage\fP to write a file that describes
+in machine-readable form the positions of the original images within
+the packed image.  Here is an example:
+
+.nf
+\f(CW
+            :0:0:227:298
+            ../image1.ppm:0:0:227:149
+            ../image2.ppm:0:149:227:149
+\fP
+
+.fi
+.sp
+This option was new in Netpbm 10.6 (July 2002).
+
+.TP
+\fB-header=\fP\fIfilename\fP
 Tells \fBpnmmontage\fP to write a C header file of the locations
 of the original images within the packed image.  Each original image
 generates four #defines within the packed file: xxxX, xxxY, xxxSZX,
 and xxxSZY, where xxx is the name of the file, converted to all
-uppercase.  The ouput also includes #defines OVERALLX and OVERALLY, which
+uppercase.  The output also includes #defines OVERALLX and OVERALLY, which
 specifies the total size of the montage image.
+.sp
+Here is an example:
+
+.nf
+\f(CW
+            #define OVERALLX 227
+            #define OVERALLY 298
+            
+            #define X 0
+            #define Y 0
+            #define SZX 227
+            #define SZY 149
+            
+            #define X 0
+            #define Y 149
+            #define SZX 227
+            #define SZY 149
+\fP
+
+.fi
 
 .TP
 \fB-prefix\fP
@@ -64,9 +102,9 @@ subimage times the height of the tallest subimage, whichever is
 greater.  \fBpnmmontage\fP then initiates a problem-space search to
 find the best packing; if it finds a solution that is (at least) as
 good as the minimum area times the quality as a percent, it will break
-out of the search.  Thus, \fB-q 100\fP will find the best possible
+out of the search.  Thus, \fB-quality=100\fP will find the best possible
 solution; however, it may take a very long time to do so.  The default
-is \fB-q 200.\fP
+is \fB-quality=200.\fP
 
 .TP
 \fB-0\fP, \fB-1\fP, ... \fB-9\fP
@@ -78,15 +116,24 @@ The higher the number, the slower the computation.  The default is
 \fB-5\fP.
 
 
-.UN lbAF
+
+
+.UN notes
 .SH NOTES
 .PP
 Using \fB-9\fP is excessively slow on all but the smallest image
-sets.  If the anymaps differ in maxvals, then pnmmontage will pick the
+sets.  If the input images differ in maxvals, then pnmmontage will pick the
 smallest maxval which is evenly divisible by each of the maxvals of
 the original images.
+.PP
+The minimum area arrangement is often not a convenient shape.  For
+example, it might be a tall, thin column of images, when you'd rather
+have something more square.  To force a minimum width or height, you
+can include a strut image - a black image that wide and one pixel high.
+Similarly, you can use a vertical strut to force a minimum height.
 
-.UN lbAG
+
+.UN seealso
 .SH SEE ALSO
 .BR "pnmcat" (1)\c
 \&,
@@ -103,7 +150,13 @@ the original images.
 .BR "ppm" (1)\c
 \&
 
-.UN lbAH
+.UN history
+.SH HISTORY
+.PP
+\fBpnmmontage\fP was new in Netpbm 9.10 (January 2001).
+
+
+.UN author
 .SH AUTHOR
 
 Copyright (C) 2000 by Ben Olmstead.
