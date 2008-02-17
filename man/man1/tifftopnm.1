@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Tifftopnm User Manual" 0 "02 June 2008" "netpbm documentation"
+.TH "Tifftopnm User Manual" 0 "08 January 2008" "netpbm documentation"
 
 .SH NAME
 
@@ -41,19 +41,6 @@ If the TIFF file contains multiple images (multiple
 output stream.  Before Netpbm 10.27 (March 2005), however, it would
 just ignore all but the first input image.
 .PP
-The \fItiff-filename\fP argument names the regular file that
-contains the Tiff image.  If you specify '-' or don't
-specify this argument, \fBtfftopnm\fP uses Standard Input. In either
-case, the file must be seekable.  That means no pipe, but any regular
-file is fine.
-
-.UN library
-.SS TIFF Capability
-.PP
-\fBpamtotiff\fP uses the Libtiff.org TIFF library (or whatever
-equivalent you provide) to interpret the TIFF input.  So the set of files
-it is able to interpret is determined mostly by that library.
-.PP
 This program cannot read every possible TIFF file -- there are
 myriad variations of the TIFF format.  However, it does understand
 monochrome and gray scale, RGB, RGBA (red/green/blue with alpha
@@ -83,9 +70,6 @@ There is no fundamental reason that this program could not read
 other kinds of TIFF files even when they don't fit in memory all at
 once.  The existing limitations are mainly because no one has asked
 for more.
-
-.UN output
-.SS Output Image
 .PP
 The PNM output has the same maxval as the Tiff input, except that
 if the Tiff input is colormapped (which implies a maxval of 65535) the
@@ -102,6 +86,13 @@ Another exception is where the TIFF maxval is greater than 65535,
 which is the maximum allowed by the Netpbm formats.  In that case,
 \fBtifftopnm\fP uses a maxval of 65535, and you lose some information
 in the conversion.
+.PP
+The \fItiff-filename\fP argument names the regular file that
+contains the Tiff image.  If you specify '-' or don't
+specify this argument, \fBtfftopnm\fP uses Standard Input. In either
+case, the file must be seekable.  That means no pipe, but any regular
+file is fine.
+
 
 
 .UN options
@@ -325,7 +316,7 @@ Y=(1-K)*(1-B) formula always.
 \&,
 .BR "pamcomp" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
 
 .UN author

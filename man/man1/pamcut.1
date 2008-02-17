@@ -33,11 +33,6 @@ pamcut - cut a rectangle out of a PAM, PBM, PGM, or PPM image
 [\fIleft\fP \fItop\fP \fIwidth\fP \fIheight\fP]
 
 [\fIpnmfile\fP]
-.PP
-Minimum unique abbreviations of option are acceptable.  You may use
-double hyphens instead of single hyphen to denote options.  You may use
-white space in place of the equals sign to separate an option name
-from its value.
 
 .UN description
 .SH DESCRIPTION
@@ -49,6 +44,11 @@ This program is part of
 \fBpamcut\fP reads a PAM, PBM, PGM, or PPM image as input and
 extracts the specified rectangle, and produces the same kind of image
 as output.
+.PP
+Minimum unique abbreviations of option are acceptable.  You may use
+double hyphens instead of single hyphen to denote options.  You may use
+white space in place of the equals sign to separate an option name
+from its value.
 .PP
 There are two ways to specify the rectangle to cut: arguments and
 options.  Options are easier to remember and read, more expressive,
@@ -185,7 +185,7 @@ Print information about the processing to Standard Error.
 \&,
 .BR "pgmslice" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
 
 .UN history

@@ -16,11 +16,6 @@ pnmshear - shear a PNM image by a specified angle
 
 [\fB-noantialias\fP] [\fB-background=\fP\fIcolor\fP]
 \fIangle\fP [\fIpnmfile\fP]
-.PP
-All options can be abbreviated to their shortest unique prefix.
-You may use two hyphens instead of one to designate an option.  You
-may use either white space or equals signs between an option name and
-its value.
 
 .UN description
 .SH DESCRIPTION
@@ -54,7 +49,7 @@ If the angle is negative, it shears the other way:
 .fi
 
 The angle should not get too close to 90 or -90, or the resulting
-image will be unreasonably wide.
+anymap will be unreasonably wide.
 .PP
 \fBpnmshear\fP does the shearing by looping over the source pixels
 and distributing fractions to each of the destination pixels.  This
@@ -67,6 +62,11 @@ problem, you can run the result through \fBpnmquant\fP.
 
 .UN options
 .SH OPTIONS
+.PP
+All options can be abbreviated to their shortest unique prefix.  You
+may use two hyphens instead of one to designate an option.  You may
+use either white space or equals signs between an option name and its
+value.
 
 
 .TP
@@ -112,7 +112,7 @@ in the input, you also must consider the background color.  See the
 \&,
 .BR "pnmquant" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
 
 

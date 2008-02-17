@@ -5,21 +5,20 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pbmreduce User Manual" 0 "02 August 1989" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 pbmreduce - read a PBM image and reduce it N times
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpbmreduce\fP
 [\fB-floyd\fP|\fB-fs\fP|\fB-threshold\fP]
 [\fB-value\fP \fIval\fP] \fIN\fP
 [\fIpbmfile\fP]
-.PP
-You can abbreviate any option to its shortest unique prefix.
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -41,8 +40,10 @@ scan at the highest possible resolution, say 300 dpi, and then reduce
 by a factor of three or so using \fBpbmreduce\fP.  You can even
 correct the brightness of an image, by using the \fB-value\fP option.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
+.PP
+You can abbreviate any option to its shortest unique prefix.
 .PP
 By default, \fBpbmreduce\fP does the halftoning after the
 reduction via boustrophedonic Floyd-Steinberg error diffusion;
@@ -53,7 +54,7 @@ The \fB-value\fP option alters the thresholding value for all
 quantizations.  It should be a real number between 0 and 1.  Above 0.5
 means darker images; below 0.5 means lighter.
 
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
 .BR "pamenlarge" (1)\c
 \&,
@@ -61,10 +62,10 @@ means darker images; below 0.5 means lighter.
 \&,
 .BR "pamditherbw" (1)\c
 \&,
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \&
 
-.UN author
+.UN lbAG
 .SH AUTHOR
 
 Copyright (C) 1988 by Jef Poskanzer.

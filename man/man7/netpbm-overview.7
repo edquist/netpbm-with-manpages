@@ -301,14 +301,14 @@ Netpbm tool.
 .PP
 All of the programs work with a set of graphics formats called the 
 \&'netpbm' formats.  Specifically, these formats are
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \&,
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&,
 and
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&.
 
 The first three of these are sometimes known generically as
@@ -376,14 +376,14 @@ came PAM, which realizes the possibility of having just one aggregate
 format.
 .PP
 The formats are described in the specifications of
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \&,
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&,
 and
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&.
 
 .UN impconv
@@ -439,7 +439,7 @@ In Netpbm, you handle transparency via a transparency mask in a
 separate (slightly redefined) PGM image.  In this pseudo-PGM, what
 would normally be a pixel's intensity is instead an opaqueness value.
 See
-.BR "pgm" (5)\c
+.BR "pgm" (1)\c
 \&.
 .BR "pamcomp" (1)\c
 \& is an example of a program that uses
@@ -460,7 +460,7 @@ For that reason, some new (and recently renovated) Netpbm programs
 recognize and generate a PAM image with tuple type RGB_ALPHA or
 GRAYSCALE_ALPHA, which contains a plane for the transparency
 information.  See
-.BR "the PAM specification" (5)\c
+.BR "the PAM specification" (1)\c
 \&.
 
 
@@ -470,7 +470,7 @@ information.  See
 .SH The Netpbm Library
 .PP
 The Netpbm programming library,
-.BR "libnetpbm" (3)\c
+.BR "libnetpbm" (1)\c
 \&, makes it easy to write programs
 that manipulate graphic images.  Its main function is to read and
 write files in the Netpbm formats, and because the Netpbm package
@@ -752,7 +752,7 @@ k5n.us
 .UE
 \&\fP.
 Netpbm also includes character drawing functions in the
-.BR "libnetpbm" (3)\c
+.BR "libnetpbm" (1)\c
 \& library, but they do not have as
 fancy font capabilities (see
 .BR "ppmlabel" (1)\c

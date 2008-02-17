@@ -3,46 +3,40 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtotga User Manual" 0 "12 June 2008" "netpbm documentation"
+.TH "Pamtotga User Manual" 0 "21 July 2002" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 pamtotga - convert a Netpbm image to a TrueVision Targa file
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpamtotga\fP
 [\fB-mono|-cmap|-rgb\fP]
 [\fB-norle\fP]
-[\fB-name=\fP\fIname\fP
 [\fIpamfile\fP]
-.PP
-All options can be abbreviated to their shortest unique prefix.  You
-may use two hyphens instead of one to designate an option.  You may
-use either white space or equals signs between an option name and its
-value.
 
 
-
-.UN description
+.UN lbAD
 .SH DESCRIPTION
-.sp
+.PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
-.sp
+.PP
 \fBpamtotga\fP reads a PBM, PGM, PPM, or PAM image as input and
 produces a TrueVision Targa file as output.  The PAM image may be
 either a BLACKANDWHITE, GRAYSCALE, RGB, or RGB_ALPHA image.
-.sp
+.PP
 To create a TGA image with transparency (i.e. with an alpha mask),
 use RGB_ALPHA PAM input.  Some Netpbm programs that generate images with
 alpha masks generate them in that format.  For another way to create
 the proper input stream, see
 .BR "\fBpamstack\fP" (1)\c
 \&.
-.sp
+.PP
 It is unclear that anything except \fBpamtotga\fP knows about TGAs
 with transparency.  The history behind this feature of \fBpamtotga\fP
 is not clear.  The format \fBpamtotga\fP produces is simply the same
@@ -52,8 +46,13 @@ instead of 24 and the raster has an extra byte added to each pixel, at
 the tail end.  The value of that byte has the same meaning as in a PAM
 image with maxval 255.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
+.PP
+All options can be abbreviated to their shortest unique prefix.  You
+may use two hyphens instead of one to designate an option.  You may
+use either white space or equals signs between an option name and its
+value.
 
 
 .TP
@@ -83,20 +82,9 @@ Do not use run-length encoding in the output Targa file.
 Run-length encoded files are smaller, but Some Targa readers can't
 read run-length encoded files.
 
-.TP
-\fB-name=\fP\fIname\fP
-This is the value for the image ID stated in the header of the TGA
-output file.  \fBpamtotga\fP truncates it as necessary to meet TGA
-standards.
-.sp
-By default, \fBpamtotga\fP uses the input file name argument, up to
-the first period (or the whole thing if there is no period).  It truncates
-it as necessary to meet TGA standards.  If you specify (or default to)
-Standard Input, \fBpamtotga\fP omits the image ID from the TGA header.
 
 
-
-.UN seealso
+.UN lbAG
 .SH SEE ALSO
 .BR "tgatoppm" (1)\c
 \&,
@@ -104,21 +92,21 @@ Standard Input, \fBpamtotga\fP omits the image ID from the TGA header.
 \&,
 .BR "pamstack" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
 
 .UN history
 .SH HISTORY
-.sp
+.PP
 This program was called \fBppmtotga\fP until Netpbm 10.6 (July 2002).
 That was always a misnomer, though, because a PPM class program would not be
 able to tell the difference between PGM and PPM input (it would all look like
 PPM), and thus could not choose the output Targa image type based on the type
 of the input.  Netpbm 10.6 also added the ability to handle an alpha channel,
 so it became a PAM class program.
-.sp
+.PP
 In Netpbm 10.15 (April 2003), the program became the first in the
 Netpbm package to recognize an alpha channel in a PAM.  It recognized
 tuple type 'RGBA'.  But when this kind of PAM image was later
@@ -126,7 +114,7 @@ added to the PAM specification, it was specified with tuple type
 \&'RGB_ALPHA'.  So in Netpbm 10-26 (January 2005), \fBpamtotga\fP
 changed to recognize 'RGB_ALPHA' instead of 'RGBA'.
 
-.UN author
+.UN lbAH
 .SH AUTHOR
 
 Copyright (C) 1989, 1991 by Mark Shand and Jef Poskanzer.

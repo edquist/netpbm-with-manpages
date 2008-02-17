@@ -28,11 +28,6 @@ pamtosvg - convert a Netpbm image to a SVG (Scalable Vector Graphics) image
 [\fB-remove-adjacent-corners\fP]
 [\fB-log\fP]
 [\fB-report-progress\fP] [\fIpnmfile\fP]
-.PP
-Minimum unique abbreviation of option is acceptable.  You may use
-double hyphens instead of single hyphen to denote options.  You may use
-white space in place of the equals sign to separate an option name
-from its value.
 
 .UN description
 .SH DESCRIPTION
@@ -83,6 +78,11 @@ the Worldwide Web Consortium's SVG web page
 
 .UN options
 .SH OPTIONS
+.PP
+Minimum unique abbreviation of option is acceptable.  You may use
+double hyphens instead of single hyphen to denote options.  You may use
+white space in place of the equals sign to separate an option name
+from its value.
 
 
 .TP
@@ -149,11 +149,10 @@ Default is 1.
 
 .TP
 \fB-log\fP
-Create a log of the curve tracing process (suitable for
-debugging).  Put it in the file named \fIinputfile\fP\fB.log\fP in
-the current directory, where \fIinputfile\fP is the root of the input
-file name, or 'pamtosvg' if the input is from Standard Input
-or a file with a weird name.
+Send a detailed progress report to the file named
+\fIinputfile\fP\fB.log\fP, where \fIinputfile\fP is the root of the
+input file name, or 'pamtosvg' if the input is from 
+Standard Input or a file with a weird name.
 
 .TP
 \fB-preserve-width\fP
@@ -180,21 +179,13 @@ Weight factor for fitting the linewidth.
 
 
 
-.UN applicationnotes
-.SH Application Notes
-.PP
-A convenient way to view an SVG document is with a web browser.  Many
-understand a file whose name ends in '.svg' to be an SVG
-image and can render it.
-
-
 .UN seealso
 .SH SEE ALSO
 .BR "pnmquant" (1)\c
 \&,
 .BR "pbmclean" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&,
 .UR http://autotrace.sourceforge.net
 Autotrace
