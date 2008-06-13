@@ -5,11 +5,10 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ilbmtoppm User Manual" 0 "04 October 1993" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 ilbmtoppm - convert an ILBM file into a PPM image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBilbmtoppm\fP
@@ -19,7 +18,7 @@ ilbmtoppm - convert an ILBM file into a PPM image
 [\fB-adjustcolors\fP]
 [\fIILBMfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -54,7 +53,7 @@ CCRT, CLUT, DPPV, DRNG, EPSF.  It ignores, but displays in verbose
 mode, these: NAME, AUTH, (c), ANNO, DPI.  It skips chunks whose type
 it doesn't recognize.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 
 
@@ -82,27 +81,26 @@ colormap is scaled to 8 bits.
 
 
 
-.UN lbAF
+.UN limitations
 .SH LIMITATIONS
 .PP
 The multipalette PCHG BigLineChanges and Huffman decompression code
 is untested.
 
-.UN lbAG
+.UN references
 .SH REFERENCES
 
 Amiga ROM Kernel Reference Manual - Devices (3rd Ed.)
 Addison Wesley, ISBN 0-201-56775-X
 
-.UN lbAH
+.UN seealso
 .SH SEE ALSO
 .BR "ppmtoilbm" (1)\c
 \&,
-.BR "ppm" (1)\c
+.BR "ppm" (5)\c
 \&
 
-.UN lbAI
-.SH AUTHORS
+<H2 i="authors">AUTHORS</H2>
 
 Copyright (C) 1989 by Jef Poskanzer.
 .PP

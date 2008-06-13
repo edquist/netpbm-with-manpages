@@ -5,12 +5,10 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pamtotiff User Manual" 0 "27 March 2005" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
-
 pamtotiff - convert a Netpbm image to a TIFF file
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpamtotiff\fP
@@ -53,7 +51,7 @@ You can use the minimum unique abbreviation of the options.  You
 can use two hyphens instead of one.  You can separate an option name
 from its value with white space instead of an equals sign.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -68,6 +66,7 @@ TIFF streams (i.e. a TIFF stream with multiple
 \&'directories').  But before Netpbm 10.27 (March 2005), it
 ignored all but the first Netpbm image in the input stream.
 
+.UN output
 .SS The Output File
 .PP
 The output goes to Standard Output.  \fBpamtotiff\fP approaches
@@ -117,9 +116,17 @@ In Bash, you would set up a read/write Standard Output to the file
 
 .fi
 
-.UN lbAE
+.UN library
+.SS TIFF Capability
+.PP
+\fBpamtotiff\fP uses the Libtiff.org TIFF library (or whatever
+equivalent you provide) to generate the TIFF output.  Details of the
+format it produces are therefore controlled by that library.
+
+.UN options
 .SH OPTIONS
 
+.UN compression
 .SS Compression
 .PP
 By default, \fBpamtotiff\fP creates a TIFF file with no
@@ -164,6 +171,7 @@ patent-free compression common in the Unix world implemented by the
 \&'Z' library.  It is what the PNG format uses.
 
 
+.UN fillorder
 .SS Fill Order
 .PP
 The \fB-msb2lsb\fP and \fBlsb2msb\fP options control the fill order.
@@ -184,6 +192,7 @@ effect other than to set the value of the FILLORDER tag in the Tiff
 image (which may be useful for those programs that misinterpret the
 tag with reference to 16 bit samples).
 
+.UN colorspace
 .SS Color Space
 .PP
 \fB-color\fP tells \fBpamtotiff\fP to produce a color, as
@@ -260,6 +269,7 @@ standards that allow any other values.
 This option was added in June 2002.  Before that, only 8 bit indices were
 possible.
 
+.UN extratags
 .SS Extra Tags
 .PP
 There are lots of tag types in the TIFF format that don't correspond to
@@ -326,6 +336,7 @@ an IMAGEWIDTH tag that gives the actual width of the image.
 .PP
 \fB-tag\fP was new in Netpbm 10.31 (December 2005).
 
+.UN other
 .SS Other
 .PP
 You can use the \fB-rowsperstrip\fP option to set the number of
@@ -340,7 +351,7 @@ instead of the default, which is to replace the output file.
 \fB-append\fP was new in Netpbm 10.27 (March 2005).
 
 
-.UN lbAF
+.UN notes
 .SH NOTES
 .PP
 There are myriad variations of the TIFF format, and this program
@@ -490,7 +501,7 @@ exist and the resolution unit was always inches.
 PAM input.  It was extended and renamed in Netpbm 10.30 (October 2005).
 
 
-.UN lbAH
+.UN seealso
 .SH SEE ALSO
 .BR "tifftopnm" (1)\c
 \&,
@@ -500,10 +511,10 @@ PAM input.  It was extended and renamed in Netpbm 10.30 (October 2005).
 \&,
 .BR "pamtopnm" (1)\c
 \&,
-.BR "pam" (1)\c
+.BR "pam" (5)\c
 \&
 
-.UN lbAI
+.UN author
 .SH AUTHOR
 
 Derived by Jef Poskanzer from ras2tiff.c, which is

@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ddbugtopbm User Manual" 0 "21st August, 2002" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 ddbugtopbm - convert Diddle or DiddleBug sketches to PBM files
 
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBddbugtopbm\fP
@@ -28,7 +27,7 @@ ddbugtopbm - convert Diddle or DiddleBug sketches to PBM files
 .fi
 
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -45,7 +44,7 @@ sketches, and \fBDiddleIDB.pdb\fP, containing the saved (and named)
 sketches which are listed by its `index' option.  You can feed this
 program any of these three on standard input.
 
-.UN lbAE
+.UN using
 .SH USING THE PROGRAM
 .PP
 I recommend you \fInot\fP run \fBddbugtopbm\fP from your Palm
@@ -65,8 +64,8 @@ really tell the unnamed sketches apart.)
 
 
 
-.UN lbAF
-.SH BUGS
+.UN limitations
+.SH LIMITATIONS
 .PP
 The DiddleBug DB reader is only known to work with DBs from
 DiddleBug version 2.50. But it should probably work on later versions,
@@ -76,7 +75,7 @@ It might fall over if fed an empty database, and doesn't do much
 (if any) checking of the input.
 
 
-.UN lbAG
+.UN author
 .SH AUTHOR
 
 Russell Marks (\fIrus@svgalib.org\fP).
@@ -85,14 +84,12 @@ Mitch Blevins's decompression code is directly from DiddleBug
 itself, which like ddbugtopbm is distributed under the terms of the
 GNU GPL.
 
-
-
-.UN lbAH
+.UN seealos
 .SH SEE ALSO
 .PP
 .BR "palmtopnm" (1)\c
 \&,
-.BR "pbm" (1)\c
+.BR "pbm" (5)\c
 \&
 .PP
 Jens-Chr. Heyer's `didcon' script does something similar.

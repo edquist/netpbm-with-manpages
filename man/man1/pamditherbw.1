@@ -27,6 +27,8 @@ pamditherbw - dither grayscale image to black and white
 [\fB-clump\fP \fIsize\fP]
 
 [\fIpamfile\fP]
+.PP
+All options can be abbreviated to their shortest unique prefix.
 
 .UN description
 .SH DESCRIPTION
@@ -118,8 +120,6 @@ postscript file.  A printing pipeline might look something like:
       pamtopnm | pnmtops -scale 0.25 > image.ps 
 
 .fi
-.PP
-All options can be abbreviated to their shortest unique prefix.
 
 .UN references
 .SH REFERENCES
@@ -148,9 +148,9 @@ Graphics Volume 25, Number 4, proceedings of SIGRAPH '91, page
 \&,
 .BR "pamscale" (1)\c
 \&,
-.BR "pam" (1)\c
+.BR "pam" (5)\c
 \&,
-.BR "pnm" (1)\c
+.BR "pnm" (5)\c
 \&,
 
 .UN history

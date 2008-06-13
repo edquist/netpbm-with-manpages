@@ -5,20 +5,24 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pamtohtmltbl User Manual" 0 "29 March 2003" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pamtohtmltbl - convert pnm/pam visual image to an HTML table
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpamtohtmltbl\fP
 [\fB-transparent=\fP\fIcolor\fP]
 [\fB-verbose\fP]
 [\fIfile\fP]
+.PP
+Minimum unique abbreviation of option is acceptable.  You may use
+double hyphens instead of single hyphen to denote options.  You may use
+white space in place of the equals sign to separate an option name
+from its value.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -39,11 +43,6 @@ document is with a <IMG> tag.
 
 .UN options
 .SH OPTIONS
-.PP
-Minimum unique abbreviation of option is acceptable.  You may use
-double hyphens instead of single hyphen to denote options.  You may use
-white space in place of the equals sign to separate an option name
-from its value.
 
 
 .TP
@@ -64,11 +63,11 @@ argument of the \fBppm_parsecolor()\fP library routine
 This option causes \fBpamtohtmltbl\fP to display messages about the
 conversion process.
      
-.UN lbAE
+.UN seealso
 .SH SEE ALSO
-.BR "pnm" (1)\c
+.BR "pnm" (5)\c
 \&
-.BR "pam" (1)\c
+.BR "pam" (5)\c
 \&
 
 .UN history
@@ -77,7 +76,7 @@ conversion process.
 \fBpamtohtmltbl\fP was new in Netpbm 10.15 (April 2003).
 
 
-.UN lbAF
+.UN authors
 .SH AUTHORS
 .PP
 Alexander B. Ivanov (SSH) wrote a program he called

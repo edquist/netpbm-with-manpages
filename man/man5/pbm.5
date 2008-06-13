@@ -148,6 +148,12 @@ You can generate the Plain PBM format from the regular PBM format
 .PP
 Programs that read this format should be as lenient as possible,
 accepting anything that looks remotely like a bitmap.
+.PP
+All characters referred to herein are encoded in ASCII.
+\&'newline' refers the the character known in ASCII as Line
+Feed or LF.  A 'white space' character is space, CR, LF,
+TAB, VT, or FF (I.e. what the ANSI standard C isspace() function
+calls white space).
 
 .UN compatibility
 .SH COMPATIBILITY
@@ -158,15 +164,15 @@ data after the first image.
 
 .UN seealso
 .SH SEE ALSO
-.BR "libnetpbm" (1)\c
+.BR "libnetpbm" (3)\c
 \&,
-.BR "pnm" (1)\c
+.BR "pnm" (5)\c
 \&,
-.BR "pgm" (1)\c
+.BR "pgm" (5)\c
 \&,
-.BR "ppm" (1)\c
+.BR "ppm" (5)\c
 \&,
-.BR "pam" (1)\c
+.BR "pam" (5)\c
 \&,
 .BR "programs that process PBM" (1)\c
 \&
