@@ -5,20 +5,22 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pbmmake User Manual" 0 "13 December 2003" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pbmmake - create a blank bitmap of a specified size
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpbmmake\fP
 [\fB-white\fP|\fB-black\fP|\fB-gray\fP]
 \fIwidth\fP
 \fIheight\fP
+.PP
+You can abbreviate any option to its shortest unique prefix.
 
-.UN lbAD
+
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -29,25 +31,23 @@ This program is part of
 height, either all black, all white, or a dithered gray.  The default
 is white.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
-.PP
-You can abbreviate any option to its shortest unique prefix.
 .PP
 In addition to the usual \fB-white\fP and \fB-black\fP, this
 program implements \fB-gray\fP.  This gives a simple 50% gray pattern
 with 1's and 0's alternating.
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
 .BR "pgmmake" (1)\c
 \&,
 .BR "ppmmake" (1)\c
 \&,
-.BR "pbm" (1)\c
+.BR "pbm" (5)\c
 \&
 
-.UN lbAG
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989 by Jef Poskanzer.

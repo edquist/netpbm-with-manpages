@@ -11,12 +11,19 @@
 
 pamseq - generate PAM image of all possible tuple values, in sequence
 
-.UN lbAC
 .SH SYNOPSIS
 
-\fBpamseq\fP [\fB-tupletype\fP \fItupletype\fP] \fIdepth\fP \fImaxval\fP
+\fBpamseq\fP
+[\fB-tupletype=\fP\fItupletype\fP]
+\fIdepth\fP
+\fImaxval\fP
+.PP
+All options can be abbreviated to their shortest unique prefix.  You
+may use two hyphens instead of one to designate an option.  You may
+use either white space or an equals sign between an option name and its
+value.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -33,13 +40,8 @@ left to right.  For higher depths, the highest numbered plane goes from
 Then the sequence repeats except with the next highest plane set to a value
 of 1, then 2, etc.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
-.PP
-All options can be abbreviated to their shortest unique prefix.  You
-may use two hyphens instead of one to designate an option.  You may
-use either white space or an equals sign between an option name and its
-value.
 
 
 .TP
@@ -49,7 +51,7 @@ It can be any string up to 255 characters.
 
 
 
-.UN lbAF
+.UN usage
 .SH USAGE
 .PP
 To create a simple ramp of the values 0..255, for input to various matrix
@@ -83,13 +85,13 @@ of the set of "web safe" colors as defined by Netscape.  Most web
 browsers guarantee that they can produce at least these 216 colors
 (215 plus black).
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 .BR "pnmremap" (1)\c
 \&,
 .BR "pamtopnm" (1)\c
 \&,
-.BR "pam" (1)\c
+.BR "pam" (5)\c
 \&
 
 .UN history

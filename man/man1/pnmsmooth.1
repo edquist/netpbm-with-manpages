@@ -16,6 +16,10 @@ pnmsmooth - smooth out an image
 [\fB-width=\fP\fIcols\fP] [\fB-height=\fP\fIrows\fP]
 [\fB-dump\fP=\fIdumpfile\fP]
 [\fIpnmfile\fP] [\fB-size\fP]
+.PP
+Minimum unique abbreviations of options is acceptable.  You may use double
+hyphens instead of single hyphen to denote options.  You may use white
+space in place of the equals sign to separate an option name from its value.
 
 .UN description
 .SH DESCRIPTION
@@ -31,10 +35,6 @@ progam that generates a PGM convolution matrix and then invokes
 
 .UN options
 .SH OPTIONS
-.PP
-Minimum unique abbreviations of options is acceptable.  You may use double
-hyphens instead of single hyphen to denote options.  You may use white
-space in place of the equals sign to separate an option name from its value.
 
 
 .TP
@@ -88,7 +88,7 @@ produce an output image.
 .SH SEE ALSO
 .BR "pnmconvol" (1)\c
 \&,
-.BR "pnm" (1)\c
+.BR "pnm" (5)\c
 \&
 
 .UN history

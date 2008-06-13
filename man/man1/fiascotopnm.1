@@ -5,18 +5,24 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Fiascotopnm User Manual" 0 "12 July 2000" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 fiascotopnm - Convert compressed FIASCO image to PGM, or PPM
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBfiascotopnm \fP
 [\fIoption\fP]...
 [\fIfilename\fP]...
+.PP
+All option names may be abbreviated; for example, --output may be
+written --outp or --ou. For all options an one letter short option
+is provided. Mandatory or optional arguments to long options are
+mandatory or optional for short options, too. Both short and long
+options are case sensitive.
 
-.UN lbAD
+
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -28,14 +34,8 @@ Standard Input if no file is named, and writes the images as PGM, or
 PPM files, depending on whether the FIASCO image is black and white or
 color.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
-.PP
-All option names may be abbreviated; for example, --output may be
-written --outp or --ou. For all options an one letter short option
-is provided. Mandatory or optional arguments to long options are
-mandatory or optional for short options, too. Both short and long
-options are case sensitive.
 
 
 .TP
@@ -129,7 +129,7 @@ Print detailed help, then exit.
 
 
 
-.UN lbAF
+.UN examples
 .SH EXAMPLES
 
 .nf
@@ -168,7 +168,7 @@ decompression speed is as fast as possible: the image is decompressed
 (in 4:2:0 format) at a quarter of its original size; then the image is
 enlarged again by pixel doubling.
 
-.UN lbAG
+.UN files
 .SH FILES
 
 
@@ -182,7 +182,7 @@ The personal initialization file.
 
 
 
-.UN lbAH
+.UN environment
 .SH ENVIRONMENT
 
 
@@ -197,11 +197,11 @@ Search path for FIASCO files. Default is './'.
 
 
 
-.UN lbAI
+.UN seealso
 .SH SEE ALSO
 .BR "pnmtofiasco" (1)\c
 \&,
-.BR "pnm" (1)\c
+.BR "pnm" (5)\c
 \&
 .PP
 Ullrich Hafner, Juergen Albert, Stefan Frank, and Michael Unger.
@@ -211,7 +211,7 @@ Ullrich Hafner. \fBLow Bit-Rate Image and Video Coding with Weighted
 Finite Automata\fP, Ph.D. thesis, Mensch & Buch Verlag, ISBN
 3-89820-002-7, October 1999.
 
-.UN lbAJ
+.UN author
 .SH AUTHOR
 
 Ullrich Hafner <\fIhafner@bigfoot.de\fP>

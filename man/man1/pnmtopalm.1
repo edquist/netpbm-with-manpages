@@ -5,11 +5,10 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pnmtopalm User Manual" 0 "05 October 2003" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 pnmtopalm - convert a PNM image to a Palm Bitmap
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmtopalm\fP
@@ -33,8 +32,13 @@ pnmtopalm - convert a PNM image to a Palm Bitmap
 \fB-packbits-compression\fP]
 
 [\fIpnmfile\fP]
+.PP
+Minimum unique abbreviation of option is acceptable.  You may use
+double hyphens instead of single hyphen to denote options.  You may use
+white space in place of the equals sign to separate an option name
+from its value.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -105,13 +109,8 @@ later can read a Version 1 bitmap.  Palm OS 3.5 and later can read a
 Version 2 bitmap.  To read a Version 3 bitmap, you need Palm OS Garnet
 or a handheld running the High Density Display Feature Set.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
-.PP
-Minimum unique abbreviation of option is acceptable.  You may use
-double hyphens instead of single hyphen to denote options.  You may use
-white space in place of the equals sign to separate an option name
-from its value.
 
 
 .TP
@@ -252,7 +251,7 @@ as density.
 
 
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
 .BR "palmtopnm" (1)\c
 \&,
@@ -260,7 +259,7 @@ as density.
 \&,
 .BR "pnmremap" (1)\c
 \&,
-.BR "pnm" (1)\c
+.BR "pnm" (5)\c
 \&,
 .BR "PalmOS
 Reference" (1)\c
@@ -271,7 +270,7 @@ PalmOS Companion
 \&.
 
 
-.UN lbAG
+.UN notes
 .SH NOTES
 .PP
 Palm Bitmaps may contains multiple renditions of the same bitmap,
@@ -285,7 +284,7 @@ If you will include both high density and low density renditions,
 put the high density images last and when you create the last of the
 low density images, use the \fB-withdummy\fP option.
 
-.UN lbAH
+.UN authors
 .SH AUTHORS
 
 This program was originally written as ppmtoTbmp.c, by Ian Goldberg

@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pnmhistmap User Manual" 0 "25 October 1993" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pnmhistmap - draw a histogram for a PGM or PPM file
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmhistmap\fP
@@ -24,8 +23,13 @@ pnmhistmap - draw a histogram for a PGM or PPM file
 [\fB-verbose\fP]
 
 [\fIpnmfile\fP]
+.PP
+Minimum unique abbreviation of option is acceptable.  You may use
+double hyphens instead of single hyphen to denote options.  You may use
+white space in place of the equals sign to separate an option name
+from its value.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -48,13 +52,8 @@ For example, from the following image produces the following histogram:
 If the input is PBM, \fBpnmhistmap\fP produces an error message
 and no output image.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
-.PP
-Minimum unique abbreviation of option is acceptable.  You may use
-double hyphens instead of single hyphen to denote options.  You may use
-white space in place of the equals sign to separate an option name
-from its value.
 
 
 
@@ -155,7 +154,7 @@ value used to scale the output.
 
 
 
-.UN lbAF
+.UN limitations
 .SH LIMITATIONS
 .PP
 \fBpnmhistmap\fP assumes maxval is always 255.  Images with a
@@ -166,18 +165,18 @@ histogram.  Neither is a particularly elegant solution to the problem.
 .PP
 The program does not allow you to specify the output size.
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 .BR "pgmhist" (1)\c
 \&,
 .BR "ppmhist" (1)\c
 \&,
-.BR "pgm" (1)\c
+.BR "pgm" (5)\c
 \&,
-.BR "ppm" (1)\c
+.BR "ppm" (5)\c
 \&
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 .PP
 Wilson H. Bent. Jr. (\fIwhb@usc.edu\fP).

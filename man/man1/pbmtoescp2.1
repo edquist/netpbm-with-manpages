@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pbmtoescp2 User Manual" 0 "4 April 2005" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pbmtoescp2 - convert a PBM image to a ESC/P2 printer file
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpbmtoescp2\fP
@@ -18,8 +17,13 @@ pbmtoescp2 - convert a PBM image to a ESC/P2 printer file
 [\fB-compress=\fP\fIcompressionmode\fP]
 [\fB-resolution=\fP\fIdpi\fP]
 [\fIpbmfile\fP]
+.PP
+All options can be abbreviated to their shortest unique prefix.  You
+may use two hyphens instead of one to designate an option.  You may
+use either white space or equals signs between an option name and its
+value.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -38,13 +42,8 @@ ESC/P2 printer control language
 Epson 9-pin dot matrix printers, which use the ESC/P protocol, see
 \fBpbmtoepson\fP.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
-.PP
-All options can be abbreviated to their shortest unique prefix.  You
-may use two hyphens instead of one to designate an option.  You may
-use either white space or equals signs between an option name and its
-value.
 .PP
 Input is read from file \fIpbmfile\fP if specified, otherwise from
 stdin. Output is written to stdout.
@@ -101,7 +100,7 @@ input with \fBpamscale\fP, \fBpamstretch\fP, \fBpbmreduce\fP, or
 \fBpamenlarge\fP.
 
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 .BR "escp2topbm" (1)\c
 \&,
@@ -115,10 +114,10 @@ input with \fBpamscale\fP, \fBpamstretch\fP, \fBpbmreduce\fP, or
 \&,
 .BR "pamenlarge" (1)\c
 \&,
-.BR "pbm" (1)\c
+.BR "pbm" (5)\c
 \&
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 .PP
 Copyright (C) 2003 by Ulrich Walcher (\fIu.walcher@gmx.de\fP).
