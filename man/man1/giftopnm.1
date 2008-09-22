@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Giftopnm User Manual" 0 "29 January 2007" "netpbm documentation"
+.TH "Giftopnm User Manual" 0 "11 August 2008" "netpbm documentation"
 
 .SH NAME
 giftopnm - convert a GIF file into a PNM image
@@ -77,7 +77,11 @@ Produce verbose output about the GIF file input.
 
 .TP
 \fB-comments\fP
-Only output GIF89 comment fields.
+With this option, \fBgiftopnm\fP issues messages showing the GIF comments
+(A GIF89 stream can contain comments in comment extensions).
+.sp
+By default, \fBgiftopnm\fP ignores comment extensions.
+
 
 .TP
 \fB-image=\fP{\fIN\fP,\fBall\fP}

@@ -173,7 +173,7 @@ These interfaces are declared in \fBpam.h\fP.
 \fBstruct pam *\fP\fIpamP\fP\fB);\fP
 .PP
 \fBvoid pnm_freepamrown(\fP
-\fBtuple *\fP\fItuplenrow\fP\fB);\fP
+\fBtuplen *\fP\fItuplenrow\fP\fB);\fP
 
 
 
@@ -238,7 +238,8 @@ a new program that just doesn't want to deal with the added
 complexity).  At a minimum, this size must contain the members up
 through \fBtuple_type\fP.  You should use the \fBPAM_STRUCT_SIZE\fP
 macro to compute this argument.
-E.g. \fBPAM_STRUCT_SIZE(tuple_type)\fP.
+E.g. \fBPAM_STRUCT_SIZE(tuple_type)\fP.  (This macro was introduced
+in Netpbm 10.23 (July 2004).  In older Netpbm, just use sizeof()).
 .PP
 The function expects to find the image file positioned to the start
 of the header and leaves it positioned to the start of the raster.
@@ -321,7 +322,8 @@ See above for a description of the \fIpamP\fP argument.
 The following members of the \fB*\fP\fIpamP\fP structure must be
 set upon invocation to tell the function how and what to write.
 \fBsize\fP, \fBlen\fP, \fBfile\fP, \fBformat\fP, \fBheight\fP,
-\fBwidth\fP, \fBdepth\fP, \fBmaxval\fP, \fBtuple_type\fP.
+\fBwidth\fP, \fBdepth\fP, \fBmaxval\fP.  Furthermore, if
+\fBformat\fP is \fBPAM_FORMAT\fP, \fBtuple_type\fP must be set.
 .PP
 \fBpnm_writepaminit()\fP sets the \fBplainformat\fP and
 \fBbytes_per_sample\fP members based on the information supplied.

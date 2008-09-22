@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pnmcomp User Manual" 0 "15 February 2004" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pnmcomp - composite (overlay) two PNM images together
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmcomp\fP
@@ -32,7 +31,7 @@ hyphens instead of single hyphen to denote options.  You may use white
 space in place of the equals sign to separate an option name from its value.
 
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -47,8 +46,10 @@ This program is part of
 ability to process PAM images, and tends to produce better transparency
 results.
 .PP
-\fBpnmcomp\fP remains in the Netpbm package because it probably
-has fewer bugs for now than \fBpamcomp\fP, and is faster.  Some day,
+\fBpnmcomp\fP remains in the Netpbm package because it may have
+fewer bugs for now than \fBpamcomp\fP, and is in some environments faster
+(but newer compilers have been seen to produce code for \fBpamcomp\fP
+significantly faster than that for \fBpnmcomp\fP).  Some day,
 \fBpnmcomp\fP will probably become an alias for \fBpamcomp\fP.
 .PP
 You can use the \fBpamcomp\fP documentation for \fBpnmcomp\fP,
@@ -56,7 +57,7 @@ considering the following differences:
 
 
 .IP \(bu
-\fBpnmcomp\fP options are a subset of \fBpamscale\fP's, as
+\fBpnmcomp\fP options are a subset of \fBpamcomp\fP's, as
      documented above.
 .IP \(bu
 \fBpnmcomp\fP always assumes the input is linear, as \fBpamcomp\fP

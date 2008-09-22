@@ -256,7 +256,7 @@ have to pipeline many tools together.
 Here is an example of a shell command to convert all your of PNG files
 (named *.png) to JPEG files named *.jpg:
 .nf
-for i in *.png; do pngtopnm $i | ppmtojpeg >`basename $i .png`.jpg; done
+for i in *.png; do pngtopam $i | ppmtojpeg >`basename $i .png`.jpg; done
 
 .fi
 .PP
@@ -287,7 +287,7 @@ PNG file
 
 Try:
 .nf
-printcmyk <({ pngtopnm abc.png | pnmtotiffcmyk ; })
+printcmyk <({ pngtopam abc.png | pnmtotiffcmyk ; })
 
 .fi
 .PP
@@ -805,8 +805,9 @@ http://schaik.com/pngsuite
 contains a PNG test suite -- a whole bunch of PNG images exploiting the
 various features of the PNG format.
 .PP
-Another version of Netpbm's \fBpnmtopng\fP/\fBpngtopnm\fP is at
-.BR "http://www.schaik.com/png/pnmtopng.html" (1)\c
+Other versions of Netpbm's \fBpnmtopng\fP/\fBpngtopam\fP are at
+.BR "
+http://www.schaik.com/png/pnmtopng.html" (1)\c
 \&.
 .PP
 The version in Netpbm was actually based on that package a long time

@@ -173,9 +173,18 @@ convert Netpbm format to Portable Network Graphics
 
 .TP
 
-.BR "pngtopnm" (1)\c
+.BR "pngtopam" (1)\c
 \&     \fP
 convert PNG (Portable Network Graphics) to Netpbm formats
+
+.TP
+
+.BR "pngtopnm" (1)\c
+\&     \fP
+obsolete version of
+.BR "pngtopam" (1)\c
+\&
+(kept because it may have fewer bugs)
 
 .TP
 
@@ -1644,6 +1653,12 @@ perform morphological convolutions on a PGM image: dilation and erosion.
 .BR "pgmminkowski" (1)\c
 \&
 Compute Minkowski integral over a PGM image
+
+.TP
+
+.BR "pbmminkowski" (1)\c
+\&
+Compute Minkowski integral over a PBM image
 
 .TP
 

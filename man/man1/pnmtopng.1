@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtopng User Manual" 0 "June 2002" "netpbm documentation"
+.TH "Pnmtopng User Manual" 0 "July 2008" "netpbm documentation"
 
 .SH NAME
 pnmtopng - convert a PNM image to PNG
@@ -71,10 +71,29 @@ This program is part of
 \fBpnmtopng\fP reads a PNM image as input and produces a PNG image as
 output.
 .PP
-Color values in PNG files are either eight or sixteen bits wide, so
-\fIpnmtopng\fP will automatically scale colors to have a maxval of
-255 or 65535.  Grayscale files will be produced with bit depths 1, 2,
-4, 8 or 16.  An extra \fBpamdepth\fP step is not necessary.
+Color component values in PNG files are either eight or sixteen
+bits wide, so \fBpnmtopng\fP will automatically scale colors to have
+a maxval of 255 or 65535.
+.PP
+For a grayscale image, \fBpnmtopng\fP produces a PNG bit depth 1,
+2, 4, 8 or 16.  When the input image has a small maxval, the output
+PNG image has a correspondingly small bit depth.  But in mapping the
+PNM maxval to the PNG maxval (which is by definition the maximum value
+that can be represented in the number of bits), a fair amount of
+distortion happens with these low maxvals.  For example, with a PNM
+maxval of 5 and a PNG maxval of 7, the input sample 2 becomes the
+output sample 3.  The input brightness is 2/5 = .40, while the output
+brightness is 3/7 = .43.  Note that this is not a problem if you view
+the maxval as a precision, because in .4 and .43 are identical within
+the precision implied by maxval 5.  Indeed, if you convert this PNG
+back to a maxval 5 PGM, the pixel's value will again be 2, exactly as
+it was originally.  But if you need precisely the same colors in the
+output PNG as in the input PNM, make sure your input PNM has a maxval
+which is a power of two minus one.  If you can't do that, then convert
+it with \fBpamdepth\fP to something with a large maxval that is a
+power of two minus one (255 and 65535 are good choices) to minimize
+the error.
+
 
 .UN options
 .SH OPTIONS
@@ -120,8 +139,8 @@ with 'unrecognized option,' fall back to the old syntax.
 .TP
 \fB-downscale\fP
      Enables scaling of maxvalues of more then 65535 to 16 bit. Since
-     this means loss of image data, the step is not performed by default.
-.TP
+     this means loss of image data, \fBpnmtopng\fP does not do it by
+     default..TP
 \fB-interlace\fP
      Creates an interlaced PNG file (Adam7).
 .TP
@@ -156,8 +175,9 @@ However, if you prefix your color specification with
 \&'=', e.g.
 
 .nf
+\f(CW
                     -transparent =red
-
+\fP
 
 .fi
 .sp
@@ -201,7 +221,7 @@ Causes \fBpnmtopng\fP to create a gAMA chunk.  This information helps
 describe how the color values in the PNG must be interpreted.  Without
 the gAMA chunk, whatever interprets the PNG must get this information
 separately (or just assume something standard).  If your input is a true
-PPM or PGM image, you should specify \fB-gamma .45\fP.  But sometimes 
+PPM or PGM image, you should specify \fB-gamma=.45\fP.  But sometimes 
 people generate images which are ostensibly PPM except the image uses a 
 different gamma transfer function than the one specified for PPM.  A common
 case of this is when the image is created by simple hardware that doesn't
@@ -442,7 +462,7 @@ is only good for human eyes.
 
 .UN seealso
 .SH SEE ALSO
-.BR "pngtopnm" (1)\c
+.BR "pngtopam" (1)\c
 \&, 
 .BR "pamrgbatopng" (1)\c
 \&,

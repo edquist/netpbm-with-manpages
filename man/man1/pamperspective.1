@@ -68,19 +68,24 @@ hyphens may be given in any order.
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
-
+.PP
 \fBpamperspective\fP reads a Netpbm image as input and produces a
 Netpbm image of the same format as output.
 .PP
-The values \fIupper_left_x\fP ... \fIlower_right_y\fP, that are
-required on the command line, specify a quadrilateral in the input
-image.  \fBpamperspective\fP interprets the input image as a
-perspective projection of a three dimensional scene, for example a
-photograph.  \fBpamperspective\fP assumes the specified quadrilateral
-represents a parallelogram in that scene.  The output image consists
-of this parallelogram, sheared to a rectangle.  In this way
-\fBpamperspective\fP undoes the effect of a raytracer or scanline
+\fBpamperspective\fP interprets the input image as a perspective
+projection of another image which is in a plane oblique to that of the
+input image.  For example, a photograph of a painting, taken at an
+angle.  The arguments \fIupper_left_x\fP ... \fIlower_right_y\fP
+specify a quadrilateral in the photograph that \fBpamperspective\fP
+assumes corresponds to a parallelogram in the painting.  The output
+image consists of this parallelogram, sheared to a rectangle.  In this
+way \fBpamperspective\fP undoes the effect of a raytracer or scanline
 renderer.
+.PP
+Note that if the input image is a projection of a solid scene,
+rather than a plane, the result is like a different camera angle on
+that scene, to the extent that the scene is shallow from the other
+angle.
 .PP
 The input is from \fIinfile\fP, or from Standard Input, if
 \fIinfile\fP is not specified.  The output is to Standard Output.
@@ -224,15 +229,15 @@ The input image consists of pixels, which are, from the point of
 \fIsystem\fP=\fBpixel\fP, \fIunit\fP=\fBimage\fP
 
     
-(0,0) refers to the centre of the upper left pixel and (1,1)
-    refers to the centre of the lower right pixel.
+(0,0) refers to the center of the upper left pixel and (1,1)
+    refers to the center of the lower right pixel.
 
 .TP
 \fIsystem\fP=\fBpixel\fP, \fIunit\fP=\fBpixel\fP
 
     
-(0,0) refers to the centre of the upper left pixel and
-    (\fIwidth\fP-1,\fIheight\fP-1) refers to the centre of the lower
+(0,0) refers to the center of the upper left pixel and
+    (\fIwidth\fP-1,\fIheight\fP-1) refers to the center of the lower
     right pixel.  Here \fIwidth\fP and \fIheight\fP are the width
     and height of the input image.
 
@@ -437,8 +442,8 @@ The upper left vertex corresponds to the upper left corner of
 \fBpixel\fP
 
     
-The upper left vertex corresponds to the centre of the upper
-    left pixel and The lower right vertex corresponds to the centre of
+The upper left vertex corresponds to the center of the upper
+    left pixel and The lower right vertex corresponds to the center of
     the lower right pixel.
 
 
@@ -450,8 +455,8 @@ The upper left vertex corresponds to the centre of the upper
 \fB--interpolation=\fP\fIspec\fP
 
   
-Usually (centres of) output pixels do not exactly correspond to
-  (centres of) input pixels.  This option determines how the program
+Usually (centers of) output pixels do not exactly correspond to
+  (centers of) input pixels.  This option determines how the program
   will choose the new pixels.  Valid values for \fIspec\fP are:
 
 
@@ -486,17 +491,17 @@ There are problems with that:
 
 
 .IP \(bu
-If the threedimensional plane defined by the quadrilateral has a
+If the three dimensional plane defined by the quadrilateral has a
   visible horizon in the input image, then the above asks \fBpamperspective\fP
   to include points that cannot ever be part of the output.
 
 .IP \(bu
-If the horizon is not visible, but close to the border of the input
-  image, this may result in \fIvery\fP large output files. Consider a
-  picture of a road. If you ask a point close to the horizon to be included,
-  then this point is far away from the viewer. The output will cover many
-  kilometers of road, while \fB--detail\fP perhaps makes a pixel equal to a
-  square centimeter.
+If the horizon is not visible, but close to the border of the
+  input image, this may result in \fIvery\fP large output
+  files. Consider a picture of a road. If you ask for a point close to
+  the horizon to be included, then this point is far away from the
+  viewer. The output will cover many kilometers of road, while
+  \fB--detail\fP perhaps makes a pixel represent a square centimeter.
 
   
 .PP

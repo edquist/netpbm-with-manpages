@@ -23,26 +23,24 @@ may use two hyphens instead of one to designate an option.  You may
 use either white space or equals signs between an option name and its
 value.
 
-
-
 .UN description
 .SH DESCRIPTION
-.sp
+.PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
-.sp
+.PP
 \fBpamtotga\fP reads a PBM, PGM, PPM, or PAM image as input and
 produces a TrueVision Targa file as output.  The PAM image may be
 either a BLACKANDWHITE, GRAYSCALE, RGB, or RGB_ALPHA image.
-.sp
+.PP
 To create a TGA image with transparency (i.e. with an alpha mask),
 use RGB_ALPHA PAM input.  Some Netpbm programs that generate images with
 alpha masks generate them in that format.  For another way to create
 the proper input stream, see
 .BR "\fBpamstack\fP" (1)\c
 \&.
-.sp
+.PP
 It is unclear that anything except \fBpamtotga\fP knows about TGAs
 with transparency.  The history behind this feature of \fBpamtotga\fP
 is not clear.  The format \fBpamtotga\fP produces is simply the same
@@ -111,14 +109,14 @@ Standard Input, \fBpamtotga\fP omits the image ID from the TGA header.
 
 .UN history
 .SH HISTORY
-.sp
+.PP
 This program was called \fBppmtotga\fP until Netpbm 10.6 (July 2002).
 That was always a misnomer, though, because a PPM class program would not be
 able to tell the difference between PGM and PPM input (it would all look like
 PPM), and thus could not choose the output Targa image type based on the type
 of the input.  Netpbm 10.6 also added the ability to handle an alpha channel,
 so it became a PAM class program.
-.sp
+.PP
 In Netpbm 10.15 (April 2003), the program became the first in the
 Netpbm package to recognize an alpha channel in a PAM.  It recognized
 tuple type 'RGBA'.  But when this kind of PAM image was later
