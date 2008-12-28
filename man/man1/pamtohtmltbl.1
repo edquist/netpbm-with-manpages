@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtohtmltbl User Manual" 0 "29 March 2003" "netpbm documentation"
+.TH "Pamtohtmltbl User Manual" 0 "13 October 2008" "netpbm documentation"
 
 .SH NAME
 
@@ -40,6 +40,11 @@ something equivalent with extra higher numbered channels, but
 .PP
 Note that the more normal way to include a visual image in an HTML
 document is with a <IMG> tag.
+.PP
+Not all web browsers render tables as \fBpamtohtmltbl\fP expects,
+and therefore show a grossly distorted image.  Internet Explorer 7 on
+Windows and Opera 9.02 on Windows have been seen to work; Firefox
+2.0.0.16 on the same Windows system has been seen not to.
 
 .UN options
 .SH OPTIONS

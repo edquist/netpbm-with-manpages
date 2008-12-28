@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtotiff User Manual" 0 "27 March 2005" "netpbm documentation"
+.TH "Pamtotiff User Manual" 0 "03 December 2008" "netpbm documentation"
 
 .SH NAME
 pamtotiff - convert a Netpbm image to a TIFF file
@@ -146,18 +146,15 @@ and applications of \fBpamtotiff\fP.
 The \fB-none\fP, \fB-packbits\fP, \fB-lzw\fP, \fB-g3\fP,
 \fB-g4\fP, \fB-flate\fP, and \fB-adobeflate\fP options are used to
 override the default and set the compression scheme used in creating
-the output file.  The CCITT Group 3 and Group 4 compression algorithms
-can be used only with bilevel data.  The \fB-2d\fP and \fB-fill\fP
-options are meaningful only with Group 3 compression: \fB-2d\fP
-requests 2-dimensional encoding, while \fB-fill\fP requests that each
-encoded scanline be zero-filled to a byte boundary.  The
-\fB-predictor\fP option is meaningful only with LZW compression: a
-predictor value of 2 causes each scanline of the output image to
-undergo horizontal differencing before it is encoded; a value of 1
-forces each scanline to be encoded without differencing.  By default,
-\fBpamtotiff\fP creates a TIFF file with msb-to-lsb fill order.  The
-\fB-msb2lsb\fP and \fB-lsb2msb\fP options are used to override the
-default and set the fill order used in creating the file.
+the output file.
+
+The \fB-predictor\fP option is meaningful only with LZW compression: a
+predictor value of 2 causes each scanline of the output image to undergo
+horizontal differencing before it is encoded; a value of 1 forces each
+scanline to be encoded without differencing.  By default, \fBpamtotiff\fP
+creates a TIFF file with msb-to-lsb fill order.  The \fB-msb2lsb\fP and
+\fB-lsb2msb\fP options are used to override the default and set the fill
+order used in creating the file.
 .PP
 With some older TIFF libraries, \fB-lzw\fP doesn't work because
 the TIFF library doesn't do LZW compression.  This is because of
@@ -169,6 +166,30 @@ issue.
 \fB-flate\fP chooses 'flate' compression, which is the
 patent-free compression common in the Unix world implemented by the 
 \&'Z' library.  It is what the PNG format uses.
+
+.UN faxcompression
+.B Fax Compression
+.PP
+If you have bilevel data (e.g. PBM), you can generate a TIFF that uses the
+same compression scheme specified for use by fax machines.  See the
+.BR "Fax Format" (1)\c
+\& page for more information on these
+compression schemes.
+.PP
+These formats all relate to ITU Group 3 and Group 4 fax machine
+standards.
+.PP
+The \fB-g3\fP option chooses MH or MR compression: MR with the additional
+option \fB-2d\fP; MH without it.  \fB-g4\fP selects MMR.  The option names
+are a little unfortunate and historical, but are consistent with the TIFF
+specification.
+.PP
+MMR has a better compression ratio than the other two.
+.PP
+\fB-fill\fP specifies that for MH or MR compression, each encoded scanline
+shall be zero-filled to a byte boundary.
+.PP
+\fB-2d\fP and \fB-fill\fP are meaningful only with \fB-g3\fP.
 
 
 .UN fillorder

@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Palmtopnm User Manual" 0 "26 January 2005" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 palmtopnm - convert a Palm Bitmap to a PNM image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpalmtopnm\fP
@@ -29,7 +28,7 @@ palmtopnm - convert a Palm Bitmap to a PNM image
 
 [\fIpalmfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -63,7 +62,7 @@ RLE compression
 Packbits compression (new in Netpbm 10.27 (March 2005))
 
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 
 
@@ -96,19 +95,12 @@ write a histogram of colors in the input file to Standard Error.
 
 
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
 .BR "pnmtopalm" (1)\c
 \&,
 .BR "pnm" (5)\c
 \&,
-.BR "PalmOS
-Reference" (1)\c
-\&,
-.UR http://www.access-company.com/developers/documents/docs/palmos/PalmOSCompanion/UserInterface.html#1010236
-PalmOS Companion
-.UE
-\&.
 
 .UN limitations
 .SH LIMITATIONS
@@ -127,7 +119,7 @@ Before Netpbm 10.23 (July 2004), there was a \fB-forceplain\fP
 option.  But that had been redundant for a long time, since the Netpbm 
 common option \fB-plain\fP does the same thing.
 
-.UN lbAH
+.UN authors
 .SH AUTHORS
 
 This program was originally written as Tbmptopnm.c, by Ian Goldberg.

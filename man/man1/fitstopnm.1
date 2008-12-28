@@ -32,12 +32,10 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBfitstopnm\fP reads a FITS file as input and produces a PPM
-image if the FITS file consists of 3 image planes (NAXIS = 3 and
-NAXIS3 = 3), or a PGM image if the FITS file consists of 2 image
-planes (NAXIS = 2), or if you specify the \fB-image\fP option.  The
-results may need to be flipped top for bottom; if so, just pipe the
-output through \fBpamflip -tb\fP.
+\fBfitstopnm\fP reads a FITS (Flexible Image Transport System) file as
+input and produces a PPM image if the FITS file consists of 3 image planes
+(NAXIS = 3 and NAXIS3 = 3), or a PGM image if the FITS file consists of 2
+image planes (NAXIS = 2), or if you specify the \fB-image\fP option.
 .PP
 The program tells you what kind of PNM image it is writing.
 
@@ -100,12 +98,18 @@ This is for use in shell programs.  Example:
 
 
 
-.UN references
-.SH REFERENCES
+.UN notes
+.SH NOTES
+
+.UN pixelorder
+.SS Pixel Order
 .PP
-FITS stands for Flexible Image Transport System.  A full description
-can be found in Astronomy & Astrophysics Supplement Series 44 (1981),
-page 363.
+You may need to pass the output of \fBfitstopnm\fP through \fBpamflip
+-topbottom\fP.  See 
+.UR pamtofits.html#pixelorder
+\fBpamtofits\fP
+.UE
+\&
 
 
 .UN seealso
@@ -115,6 +119,8 @@ page 363.
 .BR "pamflip" (1)\c
 \&,
 .BR "pgm" (5)\c
+\&
+.BR "FITS" (1)\c
 \&
 
 .UN author

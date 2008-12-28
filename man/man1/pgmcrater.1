@@ -3,16 +3,14 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pgmcrater User Manual" 0 "15 October 1991" "netpbm documentation"
+.TH "Pgmcrater User Manual" 0 "20 November 2008" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pgmcrater - create cratered terrain by fractal forgery
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
-
 
 \fBpgmcrater\fP
 
@@ -25,7 +23,7 @@ pgmcrater - create cratered terrain by fractal forgery
 [\fB-gamma\fP \fIg\fP]
 
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -65,8 +63,12 @@ plain'' shape with a cross-section more like:
 
 Larger craters should really use this profile, including the central
 peak, and totally obliterate the pre-existing terrain.
+.PP
+The randomness in the image is limited before Netpbm 10.37 (December
+2006) -- if you run the program twice in the same second, you may get
+identical output.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 .PP
 All options can be abbreviated to their shortest unique prefix.
@@ -119,7 +121,7 @@ device that does not correctly render PGM images.
 
 
 
-.UN lbAF
+.UN designnotes
 .SH DESIGN NOTES
 
 The\fB-gamma\fP option isn't really necessary since you can achieve
@@ -131,7 +133,7 @@ additional gamma adjustment.
 .PP
 Real craters have two distinct morphologies.
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 .BR "pnmgamma" (1)\c
 \&,
