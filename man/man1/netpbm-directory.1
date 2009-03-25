@@ -1308,12 +1308,6 @@ scale/resample an image with high precision
 
 .TP
 
-.BR "pnmscale" (1)\c
-\&      \fP
-scale an image with high precision - obsolete
-
-.TP
-
 .BR "pnmscalefixed" (1)\c
 \& \fP
 scale an image quickly with low precision
@@ -1446,15 +1440,6 @@ crop all like-colored borders off an image
 .BR "pamcut" (1)\c
 \&
 select a rectangular region from an image
-
-.TP
-
-.BR "pnmcut" (1)\c
-\&        \fP
-obsolete version of
-.BR "pamcut" (1)\c
-\& 
-(kept because it may have fewer bugs)
 
 .TP
 
@@ -1823,7 +1808,9 @@ pick images out of a multi-image Netpbm image stream
 split a multi-image Netpbm file into multiple 1-image files
 
 .TP
-\fB<a href="pamfixtrunc.html"></a>\fP
+
+.BR "pamfixtrunc" (1)\c
+\&
 repair a Netpbm image whose file is truncated
 
 .TP
@@ -2000,6 +1987,12 @@ programs:
 \&
 .IP \(bu
 .BR "pnmdepth" (1)\c
+\&
+.IP \(bu
+.BR "pnmcut" (1)\c
+\&
+.IP \(bu
+.BR "pnmscale" (1)\c
 \&
 
 

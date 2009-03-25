@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmpad User Manual" 0 "26 January 2002" "netpbm documentation"
+.TH "Pnmpad User Manual" 0 "20 March 2009" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pnmpad - add borders to a PNM image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmpad \fP
@@ -26,7 +25,8 @@ pnmpad - add borders to a PNM image
 [\fB-bottom=\fP\fIpixels\fP]
 [\fIpnmfile\fP]
 
-.UN lbAD
+
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -40,8 +40,13 @@ specified.
 If you just need to convert an image to a certain size regardless
 of the original dimensions, \fBpamcut\fP with the \fB-pad\fP option
 may be a better choice.
+.PP
+\fBpnmmargin\fP does essentially the same thing, but allows you to
+add borders of any color and requires all four borders to be the same
+size.
 
-.UN lbAE
+
+.UN options
 .SH OPTIONS
 .PP
 All options can be abbreviated to their shortest unique prefix.  You
@@ -124,7 +129,8 @@ to the horizontal padding options above.
 
 
 
-.UN lbAF
+
+.UN history
 .SH HISTORY
 .PP
 Before February 2002, \fBpnmpad\fP had a different option syntax
@@ -132,7 +138,8 @@ which was less expressive and not like conventional Netpbm programs.
 That syntax is still understood by \fBpnmpad\fP for backward
 compatibility, but not documented or supported for future use.
 
-.UN lbAG
+
+.UN seealso
 .SH SEE ALSO
 .BR "pbmmake" (1)\c
 \&,
@@ -144,10 +151,13 @@ compatibility, but not documented or supported for future use.
 \&,
 .BR "pamcomp" (1)\c
 \&,
+.BR "pnmmargin" (1)\c
+\&,
 .BR "pbm" (5)\c
 \&
 
-.UN lbAH
+
+.UN author
 .SH AUTHOR
 .PP
 Copyright (C) 2002 by Martin van Beilen

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for Netpbm" 0 "24 August 2006" "netpbm documentation"
+.TH "User manual for Netpbm" 0 "22 February 2009" "netpbm documentation"
 
 .SH NAME
 netpbm - netpbm library overview
@@ -100,6 +100,11 @@ Memory Usage
 .IP \(bu
 .UR #cpuusage
 CPU Usage
+.UE
+\&
+.IP \(bu
+.UR #netpbmforgimp
+Netpbm For Gimp
 .UE
 \&
 .IP \(bu
@@ -542,12 +547,12 @@ implementing the programs easier -- it uses the same format regardless
 of the type of image.
 .PP
 Newer programs use the 'pam' family of library functions
-internally, which use memory a little differently.  These functions
-are designed to handle generic tuples with a variable numbers of
-planes, so no fixed size per-tuple storage is possible.  A program of
-this type uses 4 bytes per sample (a tuple is composed of samples),
-plus another 4 bytes per tuple.  In a graphic image, a tuple is a
-pixel.  So an ordinary color image takes 16 bytes per pixel.
+internally, which use memory a little differently.  These functions are
+designed to handle generic tuples with a variable numbers of planes, so no
+fixed size per-tuple storage is possible.  A program of this type uses 4 bytes
+per sample (a tuple is composed of samples), plus a pointer (4-8 bytes) per
+tuple.  In a graphic image, a tuple is a pixel.  So an ordinary color image
+takes 16-20 bytes per pixel.
 .PP
 When considering memory usage, it is important to remember that
 memory and disk storage are equivalent in two ways:
@@ -596,6 +601,25 @@ Netpbm programming library use.  The programs never depend on particular
 features existing (assuming they're compiled properly), but the speed
 and cost of running a program varies depending upon the CPU features.
 .PP
+Note that when you download a binary that someone else compiled, even
+though it appears to be compiled properly for your machine, it may be compiled
+improperly for that machine if it is old, because the person who compiled it
+may have chosen to exploit features of newer CPUs in the line.  For example,
+an x86 program may be compiled to use instructions that are present on an
+80486, but not on an 80386.  You would probably not know this until you run
+the program and it crashes.
+.PP
+But the default build options almost always build binaries that are as
+backward compatible with old CPUs as possible.  An exception is a build for a
+64 bit x86 CPU.  While the builder could build a program that runs on a 32 bit
+x86, it does not do so by default.  A default build builds a program will not
+run on an older 32-bit-only x86 CPU.
+.PP
+One common build option is to use MMX/SSE operands with x86 CPUs.
+Those are not available on older x86 CPUs.  The builder by default does not
+generate code that uses MMX/SSE when building for 32 bit x86 CPUs, but
+does when building for 64 bit x86. 
+.PP
 One area of particular importance is floating point arithmetic.
 The Netpbm image formats are based on integers, and Netpbm arithmetic
 is done with integers where possible.  But there is one significant
@@ -622,6 +646,36 @@ image that approximates a grayscale image).
 .PP
 The Netpbm image formats use 16 bit integers.  The Netpbm code uses
 \&'unsigned int' size integers to work with them.
+
+
+.UN netpbmforgimp
+.SH Netpbm For Gimp
+.PP
+The Gimp is a visual image editor for Unix and X, so it does the kinds
+of things that Netpbm does, but interactively in a user-friendly way.
+The Gimp knows a variety of graphics file formats and image transformations,
+but you can extend it with plugins.
+.PP
+A particularly easy way to write a Gimp plugin is to write a Netpbm program
+(remember that a fundamental mission of Netpbm is make writing image
+manipulation programs easy) and then use \fB
+.UR http://netpbm2gimp.sourceforge.net/
+netpbm2gimp
+.UE
+\&\fP to compile
+that same source code into a Gimp plugin.
+.PP
+You can turn a program that converts from a certain graphics file format
+to Netpbm format into a Gimp \fIload\fP plugin.  Likewise, you
+can turn a program that converts \fIto\fP a certain graphics format
+\fIfrom\fP Netpbm format into a Gimp \fIstore\fP plugin.  Finally,
+a program that transforms images in Netpbm format can become a
+\fIprocess\fP plugin.
+.PP
+And the \fBnetpbm2gimp\fP project has already packaged for you a few
+hundred of the Netpbm programs as Gimp plugins.  With this package you can,
+for example, edit an image in any of the arcane graphics file formats that
+Netpbm understands but no other image editor in existence does.
 
 
 .UN companion
@@ -716,13 +770,18 @@ Macintosh, and VMS.
 Unix world.  It does not have much in the way of current support,
 or maintenance, though.
 .PP
-The Gimp is a visual image editor for Unix and X, in the same
-category as the more famous, less capable, and much more expensive
-Adobe Photoshop, etc. for Windows.  See \fB
+The Gimp is a visual image editor for Unix and X, in the same category as
+the more famous, less capable, and much more expensive Adobe Photoshop,
+etc. for Windows.  See \fB
 .UR http://www.gimp.org
 http://www.gimp.org
 .UE
-\&\fP.
+\&\fP.  And you can add most
+of Netpbm's function to The Gimp using 
+.UR http://netpbm2gimp.sourceforge.net/
+Netpbm2gimp
+.UE
+\&.
 .PP
 Electric Eyes, \fBkuickshow\fP, and \fBgthumb\fP are also visual
 editors for the X/Window system, and \fBKView\fP and \fBgwenview\fP
@@ -1010,6 +1069,15 @@ http://www.ivtools.org
 .UE
 \&\fP.
 .PP
+Senri Yamauchi has written a free c/Fortran graphic library: 
+.UR http://www.ir.isas.jaxa.jp/~cyamauch/eggx_procall/
+EGGX/ProCall
+.UE
+\&.
+He says he tried to write the ultimate easy-to-use graphic kit for X.  It is
+for drawing upon X11, but for storage, it outputs PPM.  He suggests Netpbm to
+convert to other formats.  The manual is only in Japanese.
+.PP
 The program \fBmorph\fP morphs one image into another.  It uses
 Targa format images, but you can use \fBtgatoppm\fP and
 \fBppmtotga\fP to deal with that format.  You have to use the
@@ -1019,6 +1087,7 @@ graphical (X/Tk) Xmorph to create the mesh files that you must feed to
 http://xmorph.sourceforge.net/
 .UE
 \&\fP.
+
 
 .UN otherfmt
 .SH Other Graphics Formats
@@ -1058,7 +1127,7 @@ VRML (Virtual Reality Modelling Language)
 
 .IP \(bu
 CALS (originated by US Department Of Defense, favored by architects).
-It is described in this 1997 listing of graphicas formats:
+It is described in this 1997 listing of graphics formats:
 .UR http://www.faqs.org/faqs/graphics/fileformats-faq/part3/
  http://www.faqs.org/faqs/graphics/fileformats-faq/part3/
 .UE
@@ -1088,8 +1157,7 @@ The web page
 http://www.sollers.ca
 .UE
 \&
-describes a program for converting from CALS to TIFF.  The source code is from
-1999.  There is no makefile or compilation instructions.
+describes a program for converting from CALS to TIFF.
 
 .IP \(bu
 array formats dx, general, netcdf, CDF, hdf, cm
@@ -1179,6 +1247,7 @@ for details.
 .PP
 The file \fBdoc/HISTORY\fP in the Netpbm source code contains a
 detailed change history release by release.
+
 
 .UN author
 .SH Author

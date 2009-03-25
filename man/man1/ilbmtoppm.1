@@ -12,10 +12,17 @@ ilbmtoppm - convert an ILBM file into a PPM image
 .SH SYNOPSIS
 
 \fBilbmtoppm\fP
-[\fB-verbose\fP]
 [\fB-ignore\fP<chunkID>\fB]\fP
-[\fB-isham\fP|\fB-isehb\fP]
+[
+\fB-isham\fP | \fB-isnotham\fP |
+\fB-isehb\fP | \fB-isnotehb\fP |
+\fB-isdeep\fP | \fB-isnotdeep\fP
+]
+[\fB-cmaponly\fP]
 [\fB-adjustcolors\fP]
+[\fB-transparent \fP\fIcolor\fP]
+[\fB-maskfile\fP \fIfilename\fP
+[\fB-verbose\fP]
 [\fIILBMfile\fP]
 
 .UN description
@@ -72,6 +79,16 @@ of the chunk to be skipped.
 Treat the input file as a HAM or Extra_Halfbrite picture, even if
 these flags are not set in the CAMG chunk (or if there is no CAMG
 chunk).
+
+.TP
+\fB-cmaponly\fP
+With this option, \fBilbmtoppm\fP generates a PPM of the ILBM's \fIcolor
+map\fP, not the image itself.
+.sp
+\fBilbmtoppm\fP does the same thing even without \fB-cmaponly\fP if the
+ILBM is a pure color map stream (it has a bitmap header with an \fInplanes\fP
+value of zero or has no BODY chunk.
+
 
 .TP
 \fB-adjustcolors\fP

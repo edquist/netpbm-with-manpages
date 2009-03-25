@@ -3,13 +3,12 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamsummcol User Manual" 0 "07 February 2004" "netpbm documentation"
+.TH "Pamsummcol User Manual" 0 "25 January 2009" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 pamsummcol - summarize (sum, average, etc) a Netpbm image by column
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 \fBpamsummcol\fP
 {
@@ -24,7 +23,7 @@ All options can be abbreviated to their shortest unique prefix.
 You may use two hyphens instead of one.  You may separate an option
 name and its value with white space instead of an equals sign.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -48,8 +47,13 @@ If you want to summarize by row instead of by column, run the input
 through \fBpamflip\fP first (and if you want the output to be a single
 column instead of a single row, use \fBpamflip\fP again).
 .PP
-If you want to summarize over the entire image instead of over columns
-separately, use \fBpamsumm\fP.
+If you want to summarize over the entire image (getting a one-tuple
+output image), use \fBpamsumm\fP to get a summary row, \fBpamflip\fP
+to turn that into a column, the \fBpamsumm\fP again to summarize the
+column.
+.PP
+If you want to summarize the individual samples in an entire image,
+instead of by tuple, use \fBpamsumm\fP.
 .PP
 \fBpamsummcol\fP performs the operation on the actual sample values,
 not on the light intensities represented by them in the case that the
@@ -103,7 +107,7 @@ This option makes the summary function arithmetic maximum.
 
 
 
-.UN lbAE
+.UN seealso
 .SH SEE ALSO
 .BR "pamsumm" (1)\c
 \&,

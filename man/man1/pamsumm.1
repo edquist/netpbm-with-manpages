@@ -87,10 +87,11 @@ This option causes each sample to be normalized to a fraction
      200 and all the samples have value 50, \fBpamsumm\fP will give you
      50 as an answer.  But \fBpamsumm -normalize\fP will give you .25.
 .sp
-If you want a result that is independent of maxval but still in
-     integers, and your input is PNM, you can use \fBpamdepth\fP to
-     convert to some standard maxval.  For example, if you want the mean
-     intensity of a PPM image, on a scale of 0 to 99, do
+If instead you want a result that is independent of maxval but still
+     in integers, and your input is PNM, you can use \fBpamdepth\fP to
+     convert the input to some standard maxval and not use \fB-normalize\fP.
+     For example, if you want the mean intensity of a PPM image, on a scale of
+     0 to 99, do
 
 .nf
 \f(CW

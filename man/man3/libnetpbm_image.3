@@ -226,20 +226,25 @@ the \fB*\fP\fIpamP\fP structure.  It does not require any members of
 and sets all of those members.  It expects all members after
 \fBtuple_type\fP to be meaningful.
 .PP
-\fIsize\fP is the size of the \fB*\fP\fIpamP\fP structure as
-understood by the program processing the image.
-\fBpnm_readpaminit()\fP does not attempt to use or set any members of
-the structure beyond that.  The point of this argument is that the
-definition of the structure may change over time, with additional
-fields being added to the end.  This argument allows
-\fBpnm_readpaminit\fP to distinguish between a new program that wants
-to exploit the additional features and an old program that cannot (or
-a new program that just doesn't want to deal with the added
-complexity).  At a minimum, this size must contain the members up
-through \fBtuple_type\fP.  You should use the \fBPAM_STRUCT_SIZE\fP
-macro to compute this argument.
-E.g. \fBPAM_STRUCT_SIZE(tuple_type)\fP.  (This macro was introduced
-in Netpbm 10.23 (July 2004).  In older Netpbm, just use sizeof()).
+\fIsize\fP is the size of the \fB*\fP\fIpamP\fP structure as understood
+by the program processing the image.  \fBpnm_readpaminit()\fP does not
+attempt to use or set any members of the structure beyond that.  The point of
+this argument is that the definition of the structure may change over time,
+with additional fields being added to the end.  This argument allows
+\fBpnm_readpaminit\fP to distinguish between a new program that wants to
+exploit the additional features and an old program that cannot (or a new
+program that just doesn't want to deal with the added complexity).  At a
+minimum, this size must contain the members up through \fBtuple_type\fP.  You
+should use the \fBPAM_STRUCT_SIZE\fP macro to compute this argument.
+E.g. \fBPAM_STRUCT_SIZE(tuple_type)\fP.
+
+\fBPAM_STRUCT_SIZE\fP was introduced in Netpbm 10.23 (July 2004).  In older
+Netpbm, you can just use sizeof(), but then your code is \fInot\fP forward
+compatible at the source code level with newer libnetpbm (because when you
+compile it with newer libnetpbm header files, you'll be saying your structure
+contains all the new members that have been invented, but your code doesn't
+actually initialize them).  So you might want to compute a proper size
+yourself.
 .PP
 The function expects to find the image file positioned to the start
 of the header and leaves it positioned to the start of the raster.

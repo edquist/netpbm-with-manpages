@@ -3,11 +3,11 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmmargin User Manual" 0 "01 June 2002" "netpbm documentation"
+.TH "Pnmmargin User Manual" 0 "20 March 2009" "netpbm documentation"
 
 .SH NAME
 
-pnmmargin - add a border to a PNM image
+pnmmargin - add borders to a PNM image
 
 .UN synopsis
 .SH SYNOPSIS
@@ -41,6 +41,9 @@ different sides of the image, look at \fBpnmcat\fP.
 .PP
 If all you're trying to do is get the image up to a certain required
 size, \fBpamcut\fP may be what you want.
+.PP
+\fBpnmpad\fP does essentially the same thing, but gives you more control
+over the individual margins and does only black and white margins.
 
 .UN seealso
 .SH SEE ALSO
@@ -49,6 +52,8 @@ size, \fBpamcut\fP may be what you want.
 .BR "pnmcrop" (1)\c
 \&
 .BR "pnmcat" (1)\c
+\&
+.BR "pnmpad" (1)\c
 \&
 .BR "pnm" (5)\c
 \&

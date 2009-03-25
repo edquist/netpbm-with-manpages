@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmcrop User Manual" 0 "30 November 2006" "netpbm documentation"
+.TH "Pnmcrop User Manual" 0 "11 March 2009" "netpbm documentation"
 
 .SH NAME
 
@@ -135,28 +135,35 @@ This option was new in Netpbm 10.29 (August 2005).
 .TP
 \fB-borderfile=\fP\fIfilename\fP
 Use the image in the file named \fIfilename\fP instead of the input
-image to determine where the borders of the input image are.
+image to determine where the borders of the input image are and the
+background color.
 .sp
-Without this option, \fBpnmcrop\fP examines the input image and
-figures out what part of the image is border and what part is
-foreground (not border).  With this option, \fBpnmcrop\fP finds the
-borders in one image, then uses the those four border sizes (left,
-right, top, bottom) in cropping a different image.
+Without this option, \fBpnmcrop\fP examines the input image and figures
+out what part of the image is border and what part is foreground (not border),
+as well as the background color.  With this option, \fBpnmcrop\fP finds the
+borders in one image, then uses the those four border sizes (left, right, top,
+bottom) in cropping a different image.  Furthermore, if you use
+\fB-margin\fP to add borders, the color of those borders is the background
+color \fBpnmcrop\fP detects in the border file.
 .sp
-The point of this is that you may want to help \fBpnmcrop\fP to
-come to a different conclusion as to where the border are by
-preprocessing the input image.  For example, consider an image that
-has speckles of noise in its borders.  \fBpnmcrop\fP isn't smart
-enough to recognize these as noise; it sees them as foreground image.
-So \fBpnmcrop\fP considers most of your borders to be foreground and
-does not crop them off as you want.  To fix this, run the image
-through a despeckler such as \fBpbmclean\fP and tell \fBpnmcrop\fP
-to use the despeckled version of the image as the \fB-borderfile\fP
-image, but the original speckled version as the input image.  That
-way, you crop the borders, but retain the true foreground image,
-speckles and all.
+The point of this is that you may want to help \fBpnmcrop\fP to come to a
+different conclusion as to where the borders are and what the background color
+is by preprocessing the input image.  For example, consider an image that has
+speckles of noise in its borders.  \fBpnmcrop\fP isn't smart enough to
+recognize these as noise; it sees them as foreground image.  So \fBpnmcrop\fP
+considers most of your borders to be foreground and does not crop them off as
+you want.  To fix this, run the image through a despeckler such as
+\fBpbmclean\fP and tell \fBpnmcrop\fP to use the despeckled version of the
+image as the \fB-borderfile\fP image, but the original speckled version as
+the input image.  That way, you crop the borders, but retain the true
+foreground image, speckles and all.
 .sp
 This option was new in Netpbm 10.29 (August 2005).
+.sp
+Before Netpbm 10.46 (March 2009), the original image and not the
+border file determines the background color.  \fBpnmcrop\fP
+fails if there is no apparent background color in the original image
+(i.e. the corners of the image don't have a common color).
 
 .TP
 \fB-verbose\fP

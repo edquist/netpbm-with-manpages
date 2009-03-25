@@ -81,8 +81,7 @@ significant byte is first.
 .sp
 A row of an image is horizontal.  A column is vertical.  The pixels
 in the image are square and contiguous.
-     
-.IP \(bu
+.sp
 In the raster, the sample values are 'nonlinear.' They are
 proportional to the intensity of the ITU-R Recommendation BT.709 red,
 green, and blue in the pixel, adjusted by the BT.709 gamma transfer
@@ -100,21 +99,19 @@ document once referred to the standard as CIE Rec. 709, but it isn't
 clear now that CIE ever sponsored such a standard.
 .sp
 Note that another popular color space is the newer sRGB.  A common
-variation on PPM is to subsitute this color space for the one specified.
-
-.IP \(bu
+variation on PPM is to substitute this color space for the one specified.
+.sp
 Note that a common variation on the PPM format is to have the sample
 values be 'linear,' i.e. as specified above except without
 the gamma adjustment.  \fBpnmgamma\fP takes such a PPM variant as
 input and produces a true PPM as output.
 
-.IP \(bu
+
+.PP
 Strings starting with '#' may be comments, the same as
 with
 .BR "PBM" (5)\c
 \&.
-
-
 .PP
 Note that you can use \fBpamdepth\fP to convert between a the
 format with 1 byte per sample and the one with 2 bytes per sample.

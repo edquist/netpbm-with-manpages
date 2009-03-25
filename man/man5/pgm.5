@@ -82,8 +82,7 @@ Otherwise, it is 2 bytes.  The most significant byte is first.
 .sp
 A row of an image is horizontal.  A column is vertical.  The pixels
 in the image are square and contiguous.
-
-.IP \(bu
+.sp
 Each gray value is a number proportional to the intensity of the
 pixel, adjusted by the ITU-R Recommendation BT.709 gamma transfer
 function.  (That transfer function specifies a gamma number of 2.2 and
@@ -91,14 +90,12 @@ has a linear section for small intensities).  A value of zero is
 therefore black.  A value of Maxval represents CIE D65 white and the
 most intense value in the image and any other image to which the image
 might be compared.
-
-.IP \(bu
+.sp
 Note that a common variation on the PGM format is to have the
 gray value be 'linear,' i.e. as specified above except
 without the gamma adjustment.  \fBpnmgamma\fP takes such a PGM
 variant as input and produces a true PGM as output.
-
-.IP \(bu
+.sp
 In the transparency mask variation on PGM, the value represents
 opaqueness.  It is proportional to the fraction of intensity of a
 pixel that would show in place of an underlying pixel.  So what
@@ -109,13 +106,12 @@ compute the intensity of a composite pixel of an 'under' and
 (alpha/alpha_maxval).  Note that there is no gamma transfer function
 in the transparency mask.
 
-.IP \(bu
+ 
+.PP
 Strings starting with '#' may be comments, the same as
 with
 .BR "PBM" (5)\c
 \&.
-
- 
 .PP
 Note that you can use \fBpamdepth\fP to convert between a the
 format with 1 byte per gray value and the one with 2 bytes per gray

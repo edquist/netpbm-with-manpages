@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmremap User Manual" 0 "01 January 2002" "netpbm documentation"
+.TH "Pnmremap User Manual" 0 "19 February 2009" "netpbm documentation"
 
 .SH NAME
 
@@ -125,7 +125,8 @@ issue only if you're using some exotic PAM image.
 .PP
 Before Netpbm 10.27 (March 2005), \fBpnmremap\fP could not handle
 the case of a palette of greater depth than the input image.  (It would
-issue an error message and fail in that case).
+issue an error message and fail in that case).  You can use \fBppmtoppm\fP
+to increase the depth of the input image to work around this limitation.
 .PP
 In any case, the output image has the same tuple type and depth as
 the palette image.
