@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pnmcolormap User Manual" 0 "23 October 2005" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pnmcolormap - create quantization color map for a Netpbm image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmcolormap\fP
@@ -27,7 +26,7 @@ pnmcolormap - create quantization color map for a Netpbm image
 
 [\fIpnmfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -82,7 +81,7 @@ If you want to create a colormap without basing it on the colors in
 an input image, \fBpamseq\fP, \fBppmmake\fP, and \fBpnmcat\fP can
 be useful.
 
-.UN lbAE
+.UN parameters
 .SH PARAMETERS
 .PP
 The single parameter, which is required, is the number of colors you want
@@ -178,13 +177,13 @@ which do not appear in the input at all.
 Select among these with the \fB-center\fP, \fB-meancolor\fP, and
 \fB-meanpixel\fP options.  The default is \fB-center\fP.
 
-.UN lbAG
+.UN references
 .SH REFERENCES
 
 \&'Color Image Quantization for Frame Buffer Display' by Paul Heckbert,
 SIGGRAPH '82 Proceedings, page 297.
 
-.UN lbAH
+.UN seealso
 .SH SEE ALSO
 .BR "pnmremap" (1)\c
 \&,
@@ -224,7 +223,7 @@ Netpbm 9.23 split it out into two separate programs:
 \fBpnmquant\fP with a program that simply calls \fBpnmcolormap\fP and
 \fBpnmremap\fP.
 
-.UN lbAI
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989, 1991 by Jef Poskanzer.
