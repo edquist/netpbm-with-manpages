@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Fitstopnm User Manual" 0 "2 August 2015" "netpbm documentation"
+.TH "Fitstopnm User Manual" 0 "22 May 2007" "netpbm documentation"
 
 .SH NAME
 fitstopnm - convert a FITS file into a PNM image
@@ -37,19 +37,7 @@ input and produces a PPM image if the FITS file consists of 3 image planes
 (NAXIS = 3 and NAXIS3 = 3), or a PGM image if the FITS file consists of 2
 image planes (NAXIS = 2), or if you specify the \fB-image\fP option.
 .PP
-Note that the PPM image is highly unlikely to be a true PPM image, as it is
-not normal for a FITS image to use the third axis as R, G, and B components of
-the pixels.  The most common interpretation when there are 3 axes is that the
-third one is time.  So the image is instead a pseudo-PPM in which the three
-sample values of a pixel represent something other than color components, for
-example gray levels at three instants (this variation on PPM is common in
-programs such as \fBfitstopnm\fP that predate the PAM format).
-.PP
-If you work with FITS images with 3 axes, you should probably always use
-the \fB-image\fP option to avoid getting an unwanted pseudo-PPM image.
-.PP
 The program tells you what kind of PNM image it is writing.
-
 
 .UN options
 .SH OPTIONS
@@ -58,11 +46,9 @@ The program tells you what kind of PNM image it is writing.
 
 .TP
 \fB-image=\fP\fIN\fP
-This is for FITS files with three axes.  This option says that the third
-axis is for multiple images, and the option value \fIN\fP tells which one you
-want.
-
-.TP
+This is for FITS files with three axes.  The assumption is that
+the third axis is for multiple images, and this option lets you select
+which one you want.
 \fB-omaxval=\fP\fIN\fP
 .sp
 This is the maxval that the output PNM image is to have.
@@ -133,6 +119,8 @@ You may need to pass the output of \fBfitstopnm\fP through \fBpamflip
 .BR "pamflip" (1)\c
 \&,
 .BR "pgm" (5)\c
+\&
+.BR "FITS" (1)\c
 \&
 
 .UN author

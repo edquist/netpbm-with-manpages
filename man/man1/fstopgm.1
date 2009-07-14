@@ -40,15 +40,15 @@ This will tell you whether you need to use \fBpamscale.\fP
 
 Then use one of the following pipelines:
 .nf
-  fstopgm | pnmnorm
-  fstopgm | pamscale -whatever | pnmnorm
+  fstopgm | pgmnorm
+  fstopgm | pamscale -whatever | pgmnorm
 
 .fi
 
 To go to PBM, you want something more like one of these:
 .nf
-  fstopgm | pamenlarge 3 | pnmnorm | pamditherbw
-  fstopgm | pamenlarge 3 | pamscale <whatever> | pnmnorm | pamditherbw
+  fstopgm | pamenlarge 3 | pgmnorm | pamditherbw
+  fstopgm | pamenlarge 3 | pamscale <whatever> | pgmnorm | pamditherbw
 
 .fi
 
@@ -65,7 +65,7 @@ Oakland, CA.
 \&,
 .BR "pgm" (5)\c
 \&,
-.BR "pnmnorm" (1)\c
+.BR "pgmnorm" (1)\c
 \&,
 .BR "pamenlarge" (1)\c
 \&,

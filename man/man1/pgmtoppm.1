@@ -41,8 +41,8 @@ second and gray values in between get mapped linearly (across a three
 dimensional space) to colors in between.
 .PP
 Specify the color (\fIcolor\fP) as described for the 
-.UR libnetpbm_image.html#colorname
-argument of the \fBpnm_parsecolor()\fP library routine
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
 .UE
 \&.
 .PP
@@ -61,7 +61,7 @@ file that explicitly associates a color with each possible gray level.
 .UN maxval
 .SH NOTE - MAXVAL
 .PP
-When you don't use \fB-map\fP, the "maxval," or depth,
+When you don't use \fB-map\fP, the 'maxval,' or depth,
 of the output image is the same as that of the input image.  The
 maxval affects the color resolution, which may cause quantization
 errors you don't anticipate in your output.  For example, you have a

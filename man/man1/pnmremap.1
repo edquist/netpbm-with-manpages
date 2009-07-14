@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmremap User Manual" 0 "13 November 2014" "netpbm documentation"
+.TH "Pnmremap User Manual" 0 "03 June 2009" "netpbm documentation"
 
 .SH NAME
 
@@ -18,13 +18,13 @@ pnmremap - replace colors in a PNM image with colors from another set
 
 [\fB-floyd\fP|\fB-fs\fP|\fB-nfloyd\fP|\fB-nofs\fP]
 
-{[\fB-norandom\fP]|\fBrandomseed=\fP\fIn\fP}
+[\fB-norandom\fP]
 
 [\fB-firstisdefault\fP]
 
 [\fB-verbose\fP]
 
-[\fB-missingcolor=\fP\fIcolorspec\fP]
+[\fB-missingcolor=\fP\fIcolor\fP]
 
 [\fIpnmfile\fP]
 .PP
@@ -73,9 +73,9 @@ To reduce colors, you can generate the palette with
 .PP
 By default, \fBpnmremap\fP maps an input color that is not in the
 palette to the closest color that \fIis\fP in the palette.  Closest
-means with the smallest Cartesian distance in the red, green, blue
+means with the smallest cartesian distance in the red, green, blue
 brightness space (smallest sum of the squares of the differences in
-red, green, and blue ITU-R Recommendation BT.709 gamma-adjusted
+red, green, and blue ITU-R Recommedation BT.709 gamma-adjusted
 intensities).
 .PP
 You can instead specify a single default color for \fBpnmremap\fP
@@ -95,7 +95,7 @@ If you specify \fB-missing\fP, the color you so specify is in
 the palette in addition to whatever is in the palette image.
 .PP
 For historical reasons, Netpbm sometimes calls the palette a
-"colormap." But it doesn't really map anything.
+\&'colormap.' But it doesn't really map anything.
 \fBpnmremap\fP creates its own map, based on the palette, to map
 colors from the input image to output colors.
 
@@ -155,7 +155,7 @@ pnmremap -map=palette.ppm testimg.ppm >reduced_testimg.ppm
 To limit colors to a certain set, a typical example is to create an
 image for posting on the World Wide Web, where different browsers know
 different colors.  But all browsers are supposed to know the 216
-"web safe" colors which are essentially all the colors you
+\&'web safe' colors which are essentially all the colors you
 can represent in a PPM image with a maxval of 5.  So you can do this:
 
 .nf
@@ -224,7 +224,7 @@ unmodified quantization has banding or other artifacts, especially
 when going to a small number of colors such as the above IBM set.
 However, it does take substantially more CPU time.
 .sp
-\fB-fs\fP is a synonym for \fB-floyd\fP.  \fB-nofs\fP is a
+\fB-fs\fP is a synomym for \fB-floyd\fP.  \fB-nofs\fP is a
 synonym for \fB-nofloyd\fP.
 .sp
 The default is \fB-nofloyd\fP.
@@ -253,31 +253,8 @@ comparison difficult.
 With \fB-norandom\fP, \fBpnmremap\fP initializes the error
 accumulators to zero and the output is completely predictable.
 .sp
-Alternatively, you can use \fB-randomseed\fP to get randomization
-across the image, but still have repeatable results.
-.sp
-You cannot specify this along with \fB-randomseed\fP.
-.sp
 \fB-norandom\fP was new in Netpbm 10.39 (June 2007).
 
-
-.TP
-\fB-randomseed=\fP\fIn\fP
-This option affects a detail of the Floyd-Steinberg dithering process.
-It has no effect if you aren't doing Floyd-Steinberg dithering.
-.sp
-This option supplies the seed for the random number generator used in the
-randomization process described in the explanation of the \fB-norandom\fP
-option.  If you run \fBpnmremap\fP twice with the same \fB-randomseed\fP
-value, you will get identical results.
-.sp
-If you do not specify \fB-randomseed\fP, \fBpnmremap\fP chooses a seed
-at random, adding another level of randomness to the dithering.
-.sp
-You cannot specify this along with \fB-norandom\fP.
-.sp
-This option was new in Netpbm 10.82 (March 2018).
-  
 
 .TP
 \fB-firstisdefault\fP
@@ -295,18 +272,11 @@ If you specify \fB-firstisdefault\fP, the maxval of your input
 must match the maxval of your palette image.
 
 .TP
-\fB-missingcolor=\fP\fIcolorspec\fP
+\fB-missingcolor=\fP\fIcolor\fP
 This specifies the default color for \fBpnmremap\fP to map to a
 color in the input image that isn't in the palette.  \fIcolor\fP may
 or may not be in the palette image; it is part of the palette
 regardless.
-.sp
-\fIcolorspec\fP is as described for
-the 
-.UR libnetpbm_image.html#colorname
-argument of the \fBpnm_parsecolor()\fP library routine
-.UE
-\&.
 .sp
 If you specify \fB-missingcolor\fP, the maxval of your input must
 match the maxval of your palette image.
@@ -322,7 +292,7 @@ Display helpful messages about the mapping process.
 .SH SEE ALSO
 .BR "pnmcolormap" (1)\c
 \&,
-.BR "pamlookup" (1)\c
+.BR "pamseq" (1)\c
 \&,
 .BR "pnmquant" (1)\c
 \&,
@@ -333,8 +303,6 @@ Display helpful messages about the mapping process.
 .BR "ppmdither" (1)\c
 \&,
 .BR "ppmquant" (1)\c
-\&,
-.BR "pamseq" (1)\c
 \&,
 .BR "ppm" (5)\c
 \&

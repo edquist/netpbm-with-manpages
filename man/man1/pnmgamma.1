@@ -56,14 +56,14 @@ However, people sometimes work with approximations of PPM and PGM
 where the sample values represent intensity in different ways:
 .PP
 In one common variation, the sample value is directly proportional
-to radiance (often called "linear intensity").
+to radiance (often called 'linear intensity').
 .PP
 Another popular variation is to make the samples proportional to
-luminance as defined by the International Electrotechnical Commission
+luminance as defined by the Internation Electrotechnical Commission
 (IEC) SRGB standard.  The SRGB gamma transfer function is like the
 BT.709 one except with different constants in it.
 .PP
-Note that SRGB is often spelled "sRGB".  In this
+Note that SRGB is often spelled 'sRGB'.  In this
 document, we use standard English typography, though, which doesn't
 allow for that kind of capitalization.
 .PP
@@ -206,7 +206,7 @@ function (which is not a standard), the default is 2.2.
 .sp
 In the \fB-bt709tosrgb\fP and \fB-srgbtobt709\fP conversions
 there are \fItwo\fP exponents.  \fB-gamma\fP affects the
-"to" function; the "from" function always uses the
+\&'to' function; the 'from' function always uses the
 standard gamma value.
 .sp
 If you specify one of the component-specific options (\fB-rgamma\fP,
@@ -252,7 +252,7 @@ the output is the same as that of the input.
 .sp
 Because the transformation is not linear, you need a greater maxval
 in the output in order not to lose any information from the input.
-For example, if you convert to radiance-linear sample values with 
+For example, if you convert to radiance-linear sample values with with
 \f(CW-ungamma -bt709ramp\fP and default gamma value, and your maxval is
 255 on both input and output, 3 different input sample values all
 generate output sample value 254.  In order to have a different output

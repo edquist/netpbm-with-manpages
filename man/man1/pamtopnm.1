@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtopnm User Manual" 0 "02 February 2018" "netpbm documentation"
+.TH "Pamtopnm User Manual" 0 "03 August 2000" "netpbm documentation"
 
 .UN name
 .SH NAME
@@ -36,30 +36,12 @@ appropriate, as output.
 .PP
 \fBpamtopnm\fP assumes the PAM image represents the information
 required for a PBM, PGM, or PPM image if its tuple type is
-"BLACKANDWHITE", "GRAYSCALE", or "RGB"
+\&'BLACKANDWHITE', 'GRAYSCALE', or 'RGB'
 and its depth and maxval are appropriate.  If this is not the case,
 \fBpamtopnm\fP fails.
 .PP
 However, you can override the tuple type requirement with the
 \fB-assume\fP option.
-.PP
-\fBpamtopnm\fP produces a PPM image if the input PAM has depth 3 or 4; it
-produces PGM or PBM if the input PAM has depth 1 or 2.  Whether it produced
-PGM or PBM depends upon the maxval: PBM for 1, PGM for anything higher.  The
-tuple type does not play a role in determining the output type.  You can
-use Netpbm programs such as \fBpgmtopgm\fP to generate a different PNM
-output, but remember that Netpbm program that expects PGM input will take
-PBM and so on.
-.PP
-Note that it's possible for an image which is formally color to in fact
-contain only shades of gray and for an image which is formally grayscale to
-contain only black and white.  This program pays no attention to that; an RGB
-input image produces a PPM output image even if all the pixels are gray.  But
-you can use \fBppmtopgm\fP to convert a PPM that you know is grayscale to the
-equivalent PGM, and you can use \fBpamthreshold\fP to convert a PGM image you
-know is black and white to a black and white PAM image and then
-use \fBpamtopnm\fP to convert that to PBM.
-  
 .PP
 As with any Netpbm program that reads PAM images, \fBpamtopnm\fP
 also reads PNM images as if they were PAM.  In that case,
@@ -92,8 +74,6 @@ run the input through \fBpamchannel\fP first.  But be careful with
 .BR "pgmtoppm" (1)\c
 \&,
 .BR "ppmtopgm" (1)\c
-\&,
-.BR "pamthreshold" (1)\c
 \&,
 .BR "pam" (5)\c
 \&,

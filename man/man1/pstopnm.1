@@ -3,13 +3,14 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pstopnm User Manual" 0 "06 December 2013" "netpbm documentation"
+.TH "Pstopnm User Manual" 0 "28 May 2003" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 pstopnm - convert a PostScript file to a PNM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpstopnm\fP
@@ -27,6 +28,7 @@ pstopnm - convert a PostScript file to a PNM image
 
 [\fB-xborder=\fP\fIfrac\fP]
 [\fB-yborder=\fP\fIfrac\fP]
+
 [\fB-landscape\fP]
 
 [\fB-portrait\fP]
@@ -49,8 +51,6 @@ pstopnm - convert a PostScript file to a PNM image
 [\fB-xmax=\fP\fIpixels\fP]
 [\fB-ymax=\fP\fIpixels\fP]
 
-[\fB-textalphabits=\fP{\fB1\fP,\fB2\fP,\fB4\fP}]
-
 
 \fIpsfile\fP[\fB.ps\fP]
 
@@ -61,7 +61,7 @@ double hyphens instead of single hyphen to denote options.  You may use
 white space in place of the equals sign to separate an option name
 from its value.
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -74,17 +74,10 @@ render a PostScript file with its PNM device drivers.  If you don't
 have GhostScript installed or the version you have installed was not
 built with the relevant PNM device drivers, \fBpstopnm\fP will fail.
 You can see if you have the proper environment by issuing the command
-\f(CWgs --help \fP.  If it responds and lists under "Available
-Devices" \fBpbm\fP, \fBpbmraw\fP, \fBpgm\fP, \fBpgmraw\fP,
+\f(CWgs --help \fP.  If it responds and lists under 'Available
+Devices' \fBpbm\fP, \fBpbmraw\fP, \fBpgm\fP, \fBpgmraw\fP,
 \fBpnm\fP, \fBpnmraw\fP, \fBppm\fP, or \fBppmraw\fP, you're in
 business.
-.PP
-It's important to understand that \fBpstopnm\fP is a Netpbm image file
-format converter only in the broadest sense of the word, because Postscript is
-far from an image file format.  What \fBpstopnm\fP really is is a Postscript
-renderer - an image generator.  One place you'll notice the difference is
-where you expect \f(CWpstopnm | pnmtops\fP to be idempotent (which is not
-the case).  There are details on this kind of conversion below.
 .PP
 \fBpstopnm\fP uses the value of the \fBGHOSTSCRIPT\fP
 environment variable as the file name for the Ghostscript program.  If
@@ -97,15 +90,15 @@ output files, so may not be entirely consistent with most Netpbm
 programs.
 .PP
 \fIpsfile\fP[\fB.ps\fP] is the name of the input file.
-\fBpstopnm\fP will add the \fBps\fP to the end of the name you specify if no
-file exists by the exact name you specify, but one with \fB.ps\fPadded does.
-For Standard Input, use \fB-\fP or just don't give any argument.
+\fBpstopnm\fP will add the \fBps\fP to the end of the name you
+specify if no file exists by the exact name you specify, but one with
+added does.  Use \fB-\fP to indicate Standard Input.
 .PP
-If you use the \fB-stdout \fP option or your input is from Standard
-Input, \fBpstopnm\fP outputs images of all the pages as a multi-image file to
-Standard Output.  Otherwise, \fBpstopnm\fP creates one file for each page in
-the Postscript input.  The files are named as follows: If the input file is
-named \fBpsfile.ps\fP, the name of the files will be
+If you use the \fB-stdout \fP option, \fBpstopnm\fP outputs
+images of all the pages as a multi-image file to Standard Output.
+Otherwise, \fBpstopnm\fP creates one file for each page in the
+Postscript document.  The files are named as follows: If the input
+file is named \fBpsfile.ps\fP, the name of the files will be
 \fBpsfile001.ppm\fP, \fBpsfile002.ppm\fP, etc.  The filetype suffix
 is \fB.ppm\fP, \fB.pgm\fP, or \fB.pbm\fP, depending on which kind
 of output you choose with your invocation options.  If the input file
@@ -118,21 +111,6 @@ Note that the output file selection is inconsistent with most
 Netpbm programs, because it does not default to Standard Output.  This
 is for historical reasons, based on the fact that the Netpbm formats
 did not always provide for a sequence of images in a single file.
-.PP
-When your input is from Standard Input, you may feed multiple Encapsulated
-Postscript documents, one after another, and \fBpstopnm\fP converts every
-document and places it in the Standard Output stream as an image.  But if your
-input is from a named file, \fBpstopnm\fP expects the file to be an
-Encapsulated Postscript file, which means it contains only one Enapsulated
-Postscript document.  If the file contains multiple concatenated
-documents, \fBpstopnm\fP ignores every document but the first.  This
-distinction does not exist for non-EPSF Postscript input
-- \fBpstopnm\fP generates an output image for each page of the input
-regardless of whether the input is from Standard Input or from a named file.
-.PP
-Note that you can generate both kinds of files - concatenated EPSF
-and multi-page non-EPSF - with \fBpnmtops\fP, selecting with the
-\fB-setpage\fP option.
 .PP
 Each output image contains a rectangular area of the page to which
 it pertains.  See 
@@ -183,7 +161,7 @@ image to form the bordered subject image is controlled by the options
 a BoundingBox statement in the input, and you don't specify image area
 coordinates on the command line, \fBpstopnm\fP uses default values.
 If your input is from Standard Input, \fBpstopnm\fP does not use the
-BoundingBox values (because of the technical difficulty of extracting that
+BoundingBox values (due to the technical difficulty of extracting that
 information and still feeding the file to Ghostscript), so you either
 have to specify the image area coordinates or take the default.
 .PP
@@ -206,29 +184,17 @@ dots per inch the virtual printer prints on the virtual page.
 The simplest thing is for you to tell \fBpstopnm\fP exactly what
 output device resolution to use, using the \fB-dpi\fP option.  If you
 say for example \fB-dpi=300\fP and the bordered subject image is 2
-inches by 3 inches, the PNM output will be 600 pixels by 900 pixels.
-Using this method, the output device resolution has to be the same in
-both directions.
+inches by 2 inches, the PNM output will be 600 pixels by 600 pixels.
 .PP
 Or you can set the output image dimensions with \fB-xsize\fP and
-\fB-ysize\fP.  For example, if you say \fB-xsize=1200 -ysize=1800\fP and the
-bordered subject image is 2 inches wide by 3 inches high, the output image is
-1200 by 1800 pixels, with each pixel representing 1/600 inch of input image.
-.PP
-In the unlikely event that you want different output device resolutions in
-the two directions, you could use \fB-xsize\fP and \fB-ysize\fP to do that.
-In the above example, if you change \fB-ysize\fP to 900, a pixel still
-represents 1/600 inch horizontally, but 1/300 inch vertically.
+\fB-ysize\fP.  For example, if you say \fB-xsize=1000 -ysize=1000\fP
+and the bordered subject image is 2 inches by 2 inches, the output
+image is 1000 by 1000 pixels, with each pixel representing 1/500 inch
+of input image.
 .PP
 If you specify one of \fB-xsize\fP and \fB-ysize\fP and not the
-other, \fBpstopnm\fP defaults the other such that the output device
-resolution is the same in both directions.
-.PP
-The "x" and "y" of \fB-xsize\fP and \fB-ysize\fP
-refer to the image being printed on the page, not the page.  So if
-\fBpstopnm\fP prints it in landscape orientation, "x" would pertain
-to the vertical direction on the page, i.e. the vertical direction in the
-output PNM image.
+other, \fBpstopnm\fP defaults the other such that the output image
+has the same aspect ratio as the bordered subject image.
 .PP
 If you specify neither the output size nor the output device
 resolution, \fBpstopnm\fP does some weird computation which exists
@@ -239,79 +205,17 @@ If you specify \fB-nocrop\fP, \fBpstopnm\fP uses the values of
 default to 612 and 792 pixels, respectively.
 .PP
 The final case, the default, is where you don't specify any size or
-resolution options or \fB-nocrop\fP.  This is the most complicated
+resolution options of \fB-nocrop\fP.  This is the most complicated
 case.  In this case, \fBpstopnm\fP first chooses an output device
 resolution that would generate the number of pixels indicated by
 \fB-xmax\fP and \fB-ymax\fP from the bordered subject image.  Then,
 based on that resolution, it chooses an output image size that is just
-large enough to accommodate the subject image (no borders).  Remember
+large enough to accomodate the subject image (no borders).  Remember
 (above) that \fBpstopnm\fP trims the edges of the bordered subject
 image to fit the computed output size.
 
 
-.UN ghostscriptlimitations
-.SS Ghostscript Limitations
-.PP
-Tests done in 2013 with Ghostscript 8.71 indicate that Ghostscript's
-\fBpgmraw\fP output driver has some kind of rounding error that causes the
-pixel values to change slightly, and that means \fBpstopnm\fP generates
-incorrect output when you have monochrome Postscript input.  But with color
-Postscript input, \fBpstopnm\fP uses Ghostscript's \fBppmraw\fP output
-driver and generates correct PPM output.
-
-
-.UN usagenotes
-.SS Usage Notes
-.PP
-There is some good advice on converting to and from Postscript, in the
-document
-.BR "
-Postcript File Conversions" (1)\c
-\& by Andrew T. Young.
-
-.UN reversible
-.B Reversible Conversion
-.PP
-If you're trying to do the equivalent of the naive 
-\f(CWpnmtops | pstopnm\fP, the following steps will do it.
-
-.nf
-\f(CW
-    $ pnmtops -nocenter -equalpixels -dpi 72 -noturn testimg.ppm > testimg.ps
-    $ pstopnm -xborder=0 -yborder=0 -xsize=\fIXSIZE\fP -ysize=\fIYSIZE\fP \e
-        -portrait -stdout -quiet testimg.ps >testimg2.ppm
-\fP
-
-.fi
-
-\fIXSIZE\fP and \fIYSIZE\fP above are the image dimensions, which you can
-get from testimg.ps like in the following example (the grep, awk and echo
-commands are just to help demonstrate how the other commands work - you
-wouldn't use those in a program).
-
-.nf
-\f(CW
-    $ grep "BoundingBox" testimg.ps
-    %%BoundingBox: 0 0 227 149
-
-    $ awk  '/%%BoundingBox/ {print $4,$5}' testimg.ps
-     227 149
- 
-    $ xysize=$(awk  '/%%BoundingBox/ {print "-xsize="$4,"-ysize="$5}' testimg.ps)
-    $ echo $xysize
-
-     -xsize=227 -ysize=149
-
-    $ pstopnm -xborder=0 -yborder=0 $xysize -portrait ... testimg.ps
-\fP
-
-.fi
-.PP
-Note that Ghostscript bugs can keep this from doing a perfect
-reversible conversion.
-
-
-.UN options
+.UN lbAE
 .SH OPTIONS
 
 
@@ -345,20 +249,11 @@ the Dimensions section
 
 .TP
 \fB-landscape\fP
-renders the image in landscape orientation.
-.sp
-If you specify neither \fB-portrait\fP nor \fB-landscape\fP,
-\fBpstopnm\fP chooses the orientation that best fits the image on the
-output page.
-.sp
-Landscape means printed sideways on the page, not printed the long way.
-Those are different things if the long edge of the page is the top one.
+renders the image in landscape orientation.  
 
 .TP
 \fB-portrait\fP
 renders the image in portrait orientation.
-.sp
-See \fB-landscape\fP.
 
 .TP
 \fB-nocrop\fP
@@ -481,26 +376,10 @@ the Dimensions section
 .sp
 This option was new in Netpbm 10.21 (March 2004).
      
-.TP
-\fB-textalphabits=\fP{\fB1\fP,\fB2\fP,\fB4\fP}
-This controls subsample antialiasing of text.  Antialiasing is a form of
-smoothing that eliminates jagged edges on characters.  Subsample antialiasing
-is a kind of antialiasing that uses subpixels in a box, and the value of this
-option is the size of that box.  4 gives you the best looking output, while 1
-causes no antialiasing.  Smaller numbers make \fBpnmtops\fP use less CPU
-time.
-.sp
-Pstopnm uses Ghostscript's \fBTextAlphaBits\fP parameter for this.
-.sp
-The default is 4.
-.sp
-This option was new in Netpbm 10.53 (December 2010).  Older versions of
-\fBpstopnm\fP do no antialiasing.
 
 
 
-
-.UN limitations
+.UN lbAF
 .SH LIMITATIONS
 .PP
 The program will produce incorrect results with PostScript files that
@@ -516,7 +395,7 @@ files, probably the best bet is to use the following options:
 Additional options may be needed if the document is supposed to be
 rendered on a medium different from letter-size paper.
 
-.UN seealso
+.UN lbAG
 .SH SEE ALSO
 
 \fBgs\fP,
@@ -534,7 +413,7 @@ rendered on a medium different from letter-size paper.
 
 
 
-.UN copyright
+.UN lbAH
 .SH COPYRIGHT
 .PP
 Copyright (c) 1992 Smithsonian Astrophysical Observatory
@@ -542,7 +421,7 @@ Copyright (c) 1992 Smithsonian Astrophysical Observatory
 PostScript is a Trademark of Adobe Systems Incorporated.
 
 
-.UN author
+.UN lbAI
 .SH AUTHOR
 .PP
 Alberto Accomazzi, WIPL, Center for Astrophysics.

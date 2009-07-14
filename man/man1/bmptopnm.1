@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Bmptopnm User Manual" 0 "5 December 2018" "netpbm documentation"
+.TH "Bmptopnm User Manual" 0 "24 February 2006" "netpbm documentation"
 
 .SH NAME
 bmptopnm - convert a BMP file into a PBM, PGM, or PNM image
@@ -12,9 +12,6 @@ bmptopnm - convert a BMP file into a PBM, PGM, or PNM image
 .SH SYNOPSIS
 
 \fBbmptopnm\fP
-
-[\fB-verbose\fP]
-
 [\fIbmpfile\fP]
 
 .UN description
@@ -31,19 +28,14 @@ If the input is colormapped and contains only black white and gray,
 the output is PGM.  Otherwise, the output is PPM.
 .PP
 \fBbmptopnm\fP understands BMP files compressed with run length
-encoding (RLE4/RLE8), but not if that encoding includes a "delta"
+encoding (RLE4/RLE8), but not if that encoding includes a 'delta'
 (which is rare).  \fBbmptopnm\fP recognizes the delta and issues an
 error message.
 .PP
-Before Netpbm 10.75 (June 2016), \fBbmptopnm\fP could not convert
-Version 4 or Version 5 Windows BMP images.
-.PP
-\fBbmptopnm\fP cannot convert BMP files compressed with JPEG or PNG
-encoding.  It recognizes the compression and issues an error message.  Before
-Netpbm 10.32 (February 2006), \fBbmptopnm\fP couldn't convert RLE8 BMP files
-either, and before Netpbm 10.85 (December 2018), it couldn't convert RLE4
-(between 10.32 and 10.85, it would act like it recognized the format, but
-produce garbage output).
+\fBbmptopnm\fP cannot convert BMP files compressed with JPEG or
+PNG encoding.  It recognizes the compression and issues an error
+message.  Before Netpbm 10.32 (February 2006), \fBbmptopnm\fP
+couldn't convert RLE BMP files either.
 .PP
 Before Netpbm 10.18 (September 2003), this program could not convert
 BMP images with the BI_BITFIELDS format ("compression type").  It would

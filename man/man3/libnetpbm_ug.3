@@ -16,42 +16,6 @@ The Libnetpbm programming library is part of
 .BR "Netpbm" (1)\c
 \&.
 
-.SH Contents
-
-
-.IP \(bu
-.UR #example
-Example
-.UE
-\&
-.IP \(bu
-.UR #classes
-\fBlibnetpbm\fP Classes
-.UE
-\&
-.IP \(bu
-.UR #initialization
-Library Initialization classes
-.UE
-\&
-.IP \(bu
-.UR #pamstruct
-The \fBpam\fP Structure
-.UE
-\&
-.IP \(bu
-.UR #plainvsraw
-Plain versus Raw Format
-.UE
-\&
-.IP \(bu
-.UR #reference
-Reference
-.UE
-\&
-
-
-.UN example
 .SH Example
 .PP
 Here is an example of a C program that uses \fBlibnetpbm\fP to read a
@@ -79,7 +43,7 @@ Netpbm image input and produce a Netpbm image output.
 
    tuplerow = pnm_allocpamrow(&inpam);
 
-   for (row = 0; row < inpam.height; ++row) {
+   for (row = 0; row < inpam.height; row++) {
        unsigned int column;
        pnm_readpamrow(&inpam, tuplerow);
        for (column = 0; column < inpam.width; ++column) {
@@ -88,18 +52,19 @@ Netpbm image input and produce a Netpbm image output.
                grand_total += tuplerow[column][plane];
            }
        }
-       pnm_writepamrow(&outpam, tuplerow);
-   }
+       pnm_writepamrow(&outpam, tuplerow); }
+
    pnm_freepamrow(tuplerow);
 
 
 .fi
 
-.UN classes
-.SH \fBlibnetpbm\fP Classes
+.SH Guide To Using Libnetpbm
+
+.SS \fBlibnetpbm classes\fP
 .PP
-In this section, Guide To Using Libnetpbm, we cover only the PAM functions
-in \fBlibnetpbm\fP.  As described in
+In this section, we cover only the PAM functions in
+\fBlibnetpbm\fP.  As described in
 .BR "the
 introduction to \fBlibnetpbm\fP" (3)\c
 \&, there are four other classes of
@@ -135,21 +100,8 @@ functions require you to pass up to 5 pieces of image information
 (height, width, etc.) as separate arguments to every function.
 
 
-
-.UN initialization
-.SH Library Initialization
-.PP
-Every program that uses the library must initialize the library, i.e. set
-up the process to use the library, as described in 
-.UR libpm.html#initialization
-Initialization
-.UE
-\&.  That is the purpose of the call to
-\fBpm_init()\fP in the example above.
-
-
 .UN pamstruct
-.SH The \fBpam\fP Structure
+.SS THE pam STRUCTURE
 .PP
 The PAM functions take most of their arguments in the form of a
 single \fBpam\fP structure.  This is not an opaque object, but just a
@@ -157,25 +109,11 @@ convenient way to organize the information upon which most the
 functions depend.  So you are free to access or set the elements of
 the structure however you want.  But you will find in most cases it is
 most convenient to call \fBpnm_readpaminit()\fP or
-\fBpnm_writepaminit()\fP to set the members in the \fBpam\fP
+\fBpnm_writepaminit()\fP to set the fields in the \fBpam\fP
 structure before calling any other pam functions, and then just to
 pass the structure unchanged in all future calls to pam functions.
 .PP
-It depends upon the function to which you pass the structure what members
-are inputs, what members are outputs, and what members are irrelevant.
-.PP
-It is possible for a \fBpam\fP structure \fInot to specify\fP some
-members, by operation of its \fBlen\fP member.  When you supply a \fBpam\fP
-structure as an argument to a function, the function has default behavior
-defined for unspecified members.  All the functions require that you specify
-at least up through \fBmaxval\fP, and some require more.
-.PP
-Likewise, a function the returns a \fBpam\fP structure can return only
-a subset of the members defined here, according to its setting of the
-\fBlen\fP member.  But this normally happens only because the library is old
-and predates the existence of the omitted members.
-.PP
-The members are:
+The fields are:
 
 
 .TP
@@ -196,41 +134,9 @@ The file.
 
 .TP
 \fBformat\fP
-The format code of the image, which tells which of the various Netpbm
-image formats is being processed.  The following macros stand for those
-format codes:
-
-
-
-.TP
-\fBPAM_FORMAT\fP
-PAM
-
-.TP
-\fBRPBM_FORMAT\fP
-raw PBM format
-
-.TP
-\fBRPGM_FORMAT\fP
-raw PGM format
-
-.TP
-\fBRPPM_FORMAT\fP
-raw PPM format
-
-.TP
-\fBPBM_FORMAT\fP
-plain PBM format
-
-.TP
-\fBPGM_FORMAT\fP
-plain PGM format
-
-.TP
-\fBPPM_FORMAT\fP
-plain PPM format
-
-
+The format code of the image.  This is \fBPAM_FORMAT\fP
+unless the PAM image is really a view of a PBM, PGM, or PPM image.
+Then it's \fBPBM_FORMAT\fP, \fBRPBM_FORMAT\fP, etc.
 .sp
 There is an important quirk in the meaning of this member when you use
 the pam structure to write an image: Only the type portion of it is
@@ -260,13 +166,13 @@ this is the conventional behavior of Netpbm programs.
 \fBplainformat\fP
 This is a boolean value (0 = false, 1 = true), meaningful only
 when writing an image file.  It means to write in the plain (text)
-version of the format indicated by \fBformat\fP as opposed to the
+version of the format indicated by \fBformat\fP as oppposed to the
 raw (binary) version.  Note that the format code in \fBformat\fP
 would appear to completely specify the format, making
 \fBplainformat\fP redundant.  But see the description of
 \fBformat\fP for why that isn't true.
 .sp
-Until Netpbm 10.32 (February 2006), this was defined a little differently.
+Until Netpbm 10.32 (Februrary 2006), this was defined a little differently.
 The \fBformat\fP member did in fact completely identify the format and
 \fBplainformat\fP was redundant and existed as a separate member only
 for computational speed.  But this was inconsistent with the older
@@ -274,7 +180,7 @@ for computational speed.  But this was inconsistent with the older
 difficult to write backward compatible programs.  Before Netpbm 10.32,
 it affected reading as well as writing.
 .sp
-\fBlibnetpbm\fP image reading functions set this member to false, for your
+\fBlibnetpbm\fP image reading functions set this field to false, for your
 convenience in building an output image pam from an input image pam.
 
 .TP
@@ -308,32 +214,10 @@ member for computational speed.
 \fBtuple_type\fP
 The tuple type of the image.  See definitions in
 .BR "pam" (5)\c
-\&.  Netpbm defines values for the most common
-types of visual images, but any value is legal.  There are macros for
-these values:
-
-
-.TP
-\fBPAM_PBM_TUPLETYPE\fP
-black and white image, such as would alternatively be represented by a PBM
-image.
-.TP
-\fBPAM_PGM_TUPLETYPE\fP
-grayscale image, such as would alternatively be represented by a PGM
-image.
-.TP
-\fBPAM_PPM_TUPLETYPE\fP
-color image, such as would alternatively be represented by a PPM image.
-.TP
-\fBPAM_PBM_ALPHA_TUPLETYPE\fP
-black and white with a transparency (alpha) information.
-.TP
-\fBPAM_PGM_ALPHA_TUPLETYPE\fP
-grayscale with a transparency (alpha) information.
-.TP
-\fBPAM_PPM_ALPHA_TUPLETYPE\fP
-color with a transparency (alpha) information.
-
+\&.  Netpbm does not define any values for this
+except the following, which are used for a PAM image which is really a
+view of a PBM, PGM, or PPM image: \fBPAM_PBM_TUPLETYPE\fP,
+\fBPAM_PGM_TUPLETYPE\fP, \fBPAM_PPM_TUPLETYPE\fP.
 
 .TP
 \fBallocation_depth\fP
@@ -353,7 +237,7 @@ Pointer to a pointer to a NUL-terminated ASCII string of comments.
 When reading an image, this contains the comments from the image's PAM
 header; when writing, the image gets these as comments, right after
 the magic number line.  The individual comments are delimited by
-newlines and are in the same order as in the PAM header.  The "#"
+newlines and are in the same order as in the PAM header.  The '#'
 at the beginning of a PAM header line that indicates the line is a comment
 is not part of the comment.
 .sp
@@ -371,8 +255,8 @@ Examples:
     ...
     pam.comment_p = &comments;
     pnm_readpaminit(fileP, &pam, PAM_STRUCT_SIZE(comment_p));
-    printf("The comments are:\en");
-    printf("%s", comments)
+    printf('The comments are:\en');
+    printf('%s', comments)
     free(comments);
 \fP
 
@@ -382,7 +266,7 @@ Examples:
 \f(CW
     const char * comments;
     ...
-    comments = strdup("This is a comment 1\enThis is comment 2\en");
+    comments = strdup('This is a comment 1\enThis is comment 2\en');
     pam.comment_p = &comments;
     pnm_writepaminit(&pam);
     free(comments);
@@ -404,7 +288,7 @@ exists.
 
 
 .UN plainvsraw
-.SH Plain  Versus Raw Format
+.SS PLAIN VERSUS RAW FORMAT
 .PP
 The PNM formats each come in two varieties: the older plain (text)
 format and the newer raw (binary) format.  There are different format
@@ -429,8 +313,7 @@ under any circumstance.  A user who needs a plain format can use the
 \fBpnmtoplainpnm\fP program to convert the output of your program to
 plain format.
 
-.UN reference
-.SH Reference
+.SS Reference
 .PP
 The
 .BR "Libnetpbm Netpbm Image

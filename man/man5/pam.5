@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "PAM format specification" 5 "27 November 2013" "netpbm documentation"
+.TH "PAM format specification" 5 "09 October 2005" "netpbm documentation"
 
 .SH NAME
 pam - Netpbm common 2-dimensional bitmap format
@@ -20,8 +20,8 @@ dimensional rectangular array.  Actually, from another perspective it
 can be seen as a format for data arranged as a three dimensional
 array.
 .PP
-The name "PAM" is an acronym derived from "Portable
-Arbitrary Map." This derivation makes more sense if you consider
+The name 'PAM' is an acronym derived from 'Portable
+Arbitrary Map.' This derivation makes more sense if you consider
 it in the context of the other Netpbm format names: PBM, PGM, and PPM.
 .PP
 This format does not define the meaning of the data at any particular
@@ -32,17 +32,18 @@ component, or it could contain annual rainfalls for places on the
 surface of the Earth.  Any process that uses the PAM format must 
 further define the format to specify the meanings of the data.
 .PP
-A PAM image describes a two dimensional grid of tuples.  The tuples are
-arranged in rows and columns.  The width of the image is the number of
-columns.  The height of the image is the number of rows.  All rows are the
-same width and all columns are the same height.  The tuples may have any
-degree, but all tuples have the same degree.  The degree of the tuples is
-called the depth of the image.  Each member of a tuple is called a sample.  A
-sample is an unsigned integer which represents a locus along a scale which
-starts at zero and ends at a certain maximum value called the maxval.  The
-maxval is the same for every sample in the image.  The two dimensional array
-of all the Nth samples of each tuple is called the Nth plane or Nth channel of
-the image.
+A PAM image describes a two dimensional grid of tuples.  The tuples
+are arranged in rows and columns.  The width of the image is the
+number of columns.  The height of the image is the number of rows.
+All rows are the same width and all columns are the same height.  The
+tuples may have any degree, but all tuples have the same degree.  The
+degree of the tuples is called the depth of the image.  Each member of
+a tuple is called a sample.  A sample is an unsigned integer which
+represents a locus along a scale which starts at zero and ends at a
+certain maximum value greater than zero called the maxval.  The maxval
+is the same for every sample in the image.  The two dimensional array
+of all the Nth samples of each tuple is called the Nth plane or Nth
+channel of the image.
 .PP
 Though the basic format does not assign any meaning to the tuple values, it
 does include an optional string that describes that meaning.  The
@@ -66,15 +67,15 @@ format and PBM, PGM, PPM, and PNM.  Here is a little enlightenment:
 and PPM formats collectively.  It is also the name of a group of
 library functions that can each handle all three of those formats.
 .PP
-"PAM" is in fact a fourth format.  But it is so general
+\&'PAM' is in fact a fourth format.  But it is so general
 that you can represent the same information in a PAM image as you can
 in a PBM, PGM, or PPM image.  And in fact a program that is designed
 to read PBM, PGM, or PPM and does so with a recent version of the
-Netpbm library will read an equivalent PAM image just fine and the
+Netpbm library, will read an equivalent PAM image just fine and the
 program will never know the difference.
 .PP
 To confuse things more, there is a collection of library routines
-called the "pam" functions that read and write the PAM
+called the 'pam' functions that read and write the PAM
 format, but also read and write the PBM, PGM, and PPM formats.  They
 do this because the latter formats are much older and more popular, so
 even a new program must work with them.  Having the library handle all
@@ -94,21 +95,16 @@ no data, delimiters, or padding before, after, or between images.
 Each PAM image consists of a header followed immediately by a raster.
 .PP
 Here is an example header:
-
-.nf
-\f(CW
-P7
-WIDTH 227
-HEIGHT 149
-DEPTH 3
-MAXVAL 255
-TUPLTYPE RGB
-ENDHDR
-\fP
-
-.fi
 .PP
-The header begins with the ASCII characters "P7" followed
+\fBP7\fP
+\fBWIDTH 227\fP
+\fBHEIGHT 149\fP
+\fBDEPTH 3\fP
+\fBMAXVAL 255\fP
+\fBTUPLTYPE RGB\fP
+\fBENDHDR\fP
+.PP
+The header begins with the ASCII characters 'P7' followed
 by newline.  This is the magic number.
 .PP
 Note: \fBxv\fP thumbnail images also start with the "P7" magic number.
@@ -119,7 +115,7 @@ The header continues with an arbitrary number of lines of ASCII
 text.  Each line ends with and is delimited by a newline character.
 .PP
 Each header line consists of zero or more whitespace-delimited
-tokens or begins with "#".  If it begins with "#"
+tokens or begins with '#'.  If it begins with '#'
 it is a comment and the rest of this specification does not apply to
 it.
 .PP
@@ -189,22 +185,22 @@ Each sample consists of an unsigned integer in pure binary format,
 with the most significant byte first.  The number of bytes is the
 minimum number of bytes required to represent the maxval of the image.
 .PP
-The character referred to as "newline" herein is the
+The character referred to as 'newline' herein is the
 character known in ASCII as Line Feed or LF.
 
 .UN limitations
 .SH LIMITATIONS
-.PP
-Height, width, depth, and maxval are at least 1.
-.PP
-Height, width, and depth have no defined maximum, but processors and
-generators of images usually have their own limitations.
 .PP
 The maxval of an image is never greater than 65535.  (The reason it is
 limited is to make it easier to build an image processor, in which
 intermediate arithmetic values often have to fit within 31 or 32 bits).
 There was no specified limitation before October, 2005, but essentially
 all implementations have always observed it.
+.PP
+Height and width are at least 1.
+.PP
+Height and width have no defined maximum, but processors and generators
+of images usually have their own limitations.
 
 .UN tupletype
 .SH DEFINED TUPLE TYPES
@@ -213,22 +209,7 @@ Some tuple types are defined in this specification to specify
 official subformats of PAM for especially popular applications of the
 format.  Users of the format may also define their own tuple types,
 and thus their own subformats.
-.PP
-Tuple type affects \fIonly\fP the meanings of the samples (which are
-unsigned integers) in the tuples of the image.  It does not affect how the
-samples or tuples are encoded.  Tuple type may affect the meaning of a tuple's
-position in the array (e.g. it may indicate in a visual image that a tuple
-in Row 1 is one at the top of the image rather than the bottom).
-.PP
-Tuple type never determines how many samples are in a tuple (that is
-instead determined by the DEPTH header line).  Tuple type could be said to
-imply a depth (number of samples per tuple)it because certain tuple types are
-valid only in combination with certain DEPTH values, but it is good
-programming practice to use DEPTH for the depth when decoding the raster and
-separately validate that the depth is consistent with the tuple type.  Also,
-it is good practice to accept a depth that is too great and just ignore the
-higher numbered planes.
-  
+
 .UN visual
 .SS PAM Used For Visual Images
 .PP
@@ -236,39 +217,40 @@ A common use of PAM images is to represent visual images such
 as are typically represented by images in the older and more concrete
 PBM, PGM, and PPM formats.
 
-.B Black And White
+.B Black And White (PBM)
 .PP
-A black and white image, such as would alternatively be represented by a
-PBM image, has a tuple type of "BLACKANDWHITE".  Such a PAM image has a depth
-of 1 and maxval 1 where the one sample in each tuple is 0 to represent a black
-pixel and 1 to represent a white one.  The maxval, height, width, and order of
-tuples in the raster bear the obvious relationship to those of the equivalent
-PGM image.
+A black and white image, such as would be represented by a PBM
+image, has a tuple type of "BLACKANDWHITE".  Such a PAM image
+has a depth of 1 and maxval 1 where the one sample in each tuple is 0
+to represent a black pixel and 1 to represent a white one.  The
+height, width, and raster bear the obvious relationship to those of
+the equivalent PBM image.
 .PP
-Note that in the PBM format, a sample value of zero means white, but in
-PAM, zero means black.
+Note that in the PBM format, a zero value means white, but in PAM,
+zero means black.
 
-.B Grayscale
+.B Grayscale (PGM)
 .PP
-A grayscale image, such as would alternatively be represented by a PGM
-image, has a tuple type of "GRAYSCALE".  Such a PAM image has a depth of 1.
-The maxval, height, width, and raster bear the obvious relationship to those
-of the equivalent PGM image.
+A grayscale image, such as would be represented by a PGM image, has
+a tuple type of "GRAYSCALE".  Such a PAM image has a depth of 1.  The
+maxval, height, width, and raster bear the obvious relationship to
+those of the equivalent PGM image.
 
-.B Color
+.B Color (PPM)
 .PP
-A color image, such as would alternatively be represented by a PPM image,
-has a tuple type of "RGB".  Such a PAM image has a depth of 3.  The maxval,
-height, width, and raster bear the obvious relationship to those of the PPM
-image.  The first plane represents red, the second green, and the third blue.
+A color image, such as would be represented by a PPM image, has a
+typle type of "RGB".  Such a PAM image has a depth of 3.  The maxval,
+height, width, and raster bear the obvious relationship to those of
+the PPM image.  The first plane represents red, the second blue, and
+the third green.
 
 .B Transparent
 .PP
 Each of the visual image formats mentioned above has a variation that
 contains transparency information.  In that variation, the tuple type
-has "_ALPHA" added to it (e.g. "RGB_ALPHA") and one
+has '_ALPHA' added to it (e.g. 'RGB_ALPHA') and one
 more plane.  The highest numbered plane is the opacity plane (sometimes
-called an transparency plane or transparency plane).
+called an alpha plane or transparency plane).
 .PP
 In this kind of image, the color represented by a pixel is actually
 a combination of an explicitly specified foreground color and a background
@@ -291,21 +273,6 @@ the foreground 60%, plus 75% of the background 100%.
 The sample value is the opacity fraction just described, as a fraction
 of the maxval.  Note that it is \fInot\fP gamma-adjusted like the
 foreground color samples.
-
-
-.UN internetmediatype
-.SH INTERNET MEDIA TYPE
-.PP
-No Internet Media Type (aka MIME type, content type) for PBM has been
-registered with IANA, but the unofficial value
-\f(CWimage/x-portable-arbitrarymap\fP is assigned by this specification, to
-be consistent with conventional values for the older Netpbm formats.
-
-.UN filename
-.SH FILE NAME
-.PP
-The conventional suffix for the name of a PAM file is ".pam".
-But this is not required.
 
 
 .UN seealso

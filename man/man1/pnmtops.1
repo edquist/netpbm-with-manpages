@@ -3,11 +3,11 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtops User Manual" 0 "20 April 2018" "netpbm documentation"
+.TH "Pnmtops User Manual" 0 "21 January 2007" "netpbm documentation"
 
 .SH NAME
 
-pnmtops - convert PNM image to Postscript
+pnmtops - convert PNM image to PostScript
 
 .UN synopsis
 .SH SYNOPSIS
@@ -20,19 +20,15 @@ pnmtops - convert PNM image to Postscript
 [\fB-width=\fP\fIN\fP]
 [\fB-height=\fP\fIN\fP]
 [\fB-equalpixels\fP]
-[\fB-bitspersample=\fP\fIN\fP]
 [\fB-turn\fP|\fB-noturn\fP]
 [\fB-rle\fP|\fB-runlength\fP]
 [\fB-flate\fP]
 [\fB-ascii85\fP]
-[\fB-nocenter\fP|\fB-center\fP]
-[\fB-nosetpage\fP|\fB-setpage\fP]
+[\fB-nocenter\fP]
+[\fB-nosetpage\fP]
 [\fB-level=\fP\fIN\fP]
-[\fB-dict\fP]
-[\fB-vmreclaim\fP]
 [\fB-psfilter\fP]
 [\fB-noshowpage\fP]
-[\fB-verbose\fP]
 [\fIpnmfile\fP]
 .PP
 All options can be abbreviated to their shortest unique prefix.
@@ -47,20 +43,16 @@ This program is part of
 \&.
 .PP
 \fBpnmtops\fP reads a Netpbm image stream as input and produces
-Encapsulated Postscript (EPSF) as output.
-.PP
-(Note: people usually render the name as "PostScript," but we use
-standard typography in the Netpbm manual, so capitalize only the first
-letter).
+Encapsulated PostScript (EPSF) as output.
 .PP
 If the input file is in color (PPM), \fBpnmtops\fP generates a
-color Postscript file.  Some Postscript interpreters can't handle
-color Postscript.  If you have one of these you will need to run your
+color PostScript file.  Some PostScript interpreters can't handle
+color PostScript.  If you have one of these you will need to run your
 image through \fBppmtopgm\fP first.
 .PP
 If you specify no output dimensioning options, the output image is
 dimensioned as if you had specified \fB-scale=1.0\fP, which means
-approximately 72 pixels of the input image generate one inch of output
+aproximately 72 pixels of the input image generate one inch of output
 (if that fits the page).
 .PP
 Use \fB-imagewidth\fP, \fB-imageheight\fP, \fB-equalpixels\fP,
@@ -71,10 +63,10 @@ program in the output.  (This may not be the best way to create a multi-page
 Postscript stream; someone who knows Postscript should work on this).
 .PP
 The line at the top of the file produced by \fBpnmtops\fP is
-either "%!PS-Adobe-3.0 EPSF-3.0" or just
-"%!PS-Adobe-3.0".  The numbers do not reflect the Postscript
+either '%!PS-Adobe-3.0 EPSF-3.0' or just
+\&'%!PS-Adobe-3.0'.  The numbers do not reflect the Postscript
 language level, but the version of the DSC comment specification and
-EPS specification implemented.  The Postscript language level is in the
+EPS specification implmented.  The Postscript language level is in the
 "%%LanguageLevel:" comment.  \fBpnmtops\fP omits "EPSF-3.0" if you
 specify \fB-setpage\fP, because it is incorrect to claim EPS
 compliance if the file uses \fBsetpagedevice\fP.
@@ -85,13 +77,8 @@ compliance if the file uses \fBsetpagedevice\fP.
 Encapsulated Postscript (EPSF) is a subset of Postscript (i.e. the
 set of streams that conform to EPSF is a subset of those that conform
 to Postscript).  It is designed so that an EPSF stream can be embedded
-in another Postscript stream.  A typical reason to do that is to have an
-EPSF stream that describes a picture you can put in a larger document.
-.PP
-But EPSF is not an image format -- converting from Netpbm format to EPSF
-really means generating a program to print that Netpbm image on paper.  Note
-that there are myriad ways to print an image on paper; \fBpnmtops\fP
-command line options let you control some of them.
+in another Postscript stream.  A typical reason to do that is where an
+EPSF stream describes a picture you want in a larger document.
 .PP
 An Encapsulated Postscript document conforms to the DSC (Document
 Structuring Convention).  The DSC defines some Postscript comments
@@ -100,7 +87,7 @@ value from a DSC point of view).
 .PP
 More information about Encapsulated Postscript is at 
 .BR "
-http://www.tailrecursive.org/postscript/eps.html" (1)\c
+http://www.cs.indiana.edu/docproject/programming/postscript/eps.html" (1)\c
 \&.
 .PP
 Many of the ideas in \fBpnmtops\fP come from Dirk Krause's \fBbmeps\fP.
@@ -108,8 +95,7 @@ See
 .UR #seealso
 SEE ALSO
 .UE
-\&.
-
+\&
 
 .UN options
 .SH OPTIONS
@@ -136,20 +122,6 @@ is 3000 pixels wide, the output image would be 5 inches wide.
 .sp
 You cannot use \fB-equalpixels\fP with \fB-imagewidth\fP,
 \fB-imageheight\fP, or \fB-scale\fP.
-
-.TP
-\fB-bitspersample=\fP\fIN\fP
-This option selects the number of bits for each component of each pixel in
-the Postscript output.  By default, \fBpnmtops\fP chooses the value that
-corresponds to the maxval of the PNM input, subject to constraints of the
-Postscript language.  In particular, if you don't select Postscript level
-2 (\fB-level\fP) with built-in Postscript (\fB-psfilter\fP), the most
-bits per pixel you can have is 8.
-.sp
-The value must be 1, 2, 4, 8, or 12, with 12 being restricted to the
-case described above.
-.sp
-This option was new in Netpbm 10.51 (June 2010).
 
 .TP
 \fB-scale\fP
@@ -236,63 +208,44 @@ bunch of adjacent pixels are all the same.  But without
 \fB-psfilter\fP, the Postscript program has all the red values, then
 all the green values, then all the blue values, so long runs appear
 wherever there are long stretches of the same color.
-.sp
-Here is an explanation by Jef Poskanzer of why he invented the
-\fB-rle\fP option:
-
-.RS
-I just spent a few hours modifying my pbmtops filter to produce run length
-encoded PostScript output.  The results are not spectacular for me - yes, the
-files are smaller, but the printing times are about the same.  But I'm
-printing over the network.  If you were stuck with the serial line, this would
-be a big win.  I've appended a sample program generated by my filter.  If
-anyone sees ways to improve the code, please let me know, I'm not much of a
-PostScript hacker.  This version of pbmtops will be distributed to
-comp.sources.misc and expo.lcs.mit.edu sometime in October. - Jef
-.RE
-.sp
-This is
-from 
-.UR http://www.lngpstscrpt.tk/re-postscript-run-length-encoding-again
-a forum about Postscript
-.UE
-\&, extracted in October 2010.  Jef added -rle in
-August 1988.  In those days, RS-232 lines (referred to as "serial" in
-the quotation) were typically 9600bps.  2400 bps lines were still around.
-What the quotation calls "the network" is probably a 10 Mbps
-Ethernet connection.
 
 .TP
 \fB-flate\fP
-This option tells \fBpnmtops\fP to use "flate"
-compression (i.e. compression via the "Z" library -- the
+This option tells \fBpnmtops\fP to use 'flate'
+compression (i.e. compression via the 'Z' library -- the
 same as PNG).
 .sp
 See the \fB-rle\fP option for information about compression in general.
 .sp
 You must specify \fB-psfilter\fP if you specify \fB-flate\fP.
 .sp
-There exist modern versions of \fBpnmtops\fP that cannot do flate
-compression; these versions were built without the Z library and built not to
-require the Z library.  If you have such a version, it fails with an
-explanatory error message when you specify \fB-flate\fP.
-.sp
 This option was new in Netbpm 10.27 (March 2005).
 .sp
 Before Netpbm 10.32 (February 2006), you could not specify \fB-rle\fP
 and \fB-flate\fP together.
-
+.sp
+This sometimes produces what is probably an incorrect image -- one
+that is missing the lower rows.  This appears to be an implementation
+problem in the flate compressor, but we don't know what it is.  We
+also don't know on which images it has the problem.  (January 2007).
+We provide 
+.UR flatebug.png
+an example
+.UE
+\& of an image with which
+\fBpnmtops\fP appears to have the problem.  (Convert it to PGM with
+\fBpngtopam\fP and feed that to \fBpnmtops\fP).
 
 .TP
 \fB-ascii85\fP
-By default, \fBpnmtops\fP uses "asciihex" encoding of
+By default, \fBpnmtops\fP uses 'asciihex' encoding of
 the image raster.  The image raster is a stream of bits, while a Postscript
 program is text, so there has to be an encoding from bits to text.  Asciihex
 encoding is just the common hexadecimal representation of bits.  E.g. 8
-1 bits would be encoded as the two characters "FF".
+1 bits would be encoded as the two characters 'FF'.
 .sp
 With the \fB-ascii85\fP option, \fBpnmtops\fP uses
-"ascii85" encoding instead.  This is an encoding in which 32
+\&'ascii85' encoding instead.  This is an encoding in which 32
 bits are encoded into five characters of text.  Thus, it produces less
 text for the same raster than asciihex.  But ascii85 is not available
 in Postscript Level 1, whereas asciihex is.
@@ -350,17 +303,12 @@ This option was new in Netbpm 10.27 (March 2005).
      PostScript files, but can't cope with pictures which are not
      positioned in the lower left corner.
 .sp
-     If you want to position an image on the page arbitrarily, use
-     \fBpamcomp\fP to create an image of the full page with the image in
-     question at the proper place and the rest of the page white, and use
-     \fBpnmtops\fP to convert the composed result to Encapsulated Postscript.
-.sp
      For backward compatibility, \fBpnmtops\fP accepts the option
      \fB-center\fP, but it has no effect.
 
 .TP
 \fB-setpage\fP
-     This causes \fBpnmtops\fP to include a "setpagedevice"
+     This causes \fBpnmtops\fP to include a 'setpagedevice'
      directive in the output.  This causes the output to violate specifications
      of EPSF encapsulated Postscript, but if you're not using it in an
      encapsulated way, may be what you need.  The directive tells the
@@ -369,13 +317,13 @@ This option was new in Netbpm 10.27 (March 2005).
      \fB-width\fP and \fB-height\fP options or defaulted.
 .sp
 From January through May 2002, the default was to include
-     "setpagedevice" and this option did not exist.  Before
-     January 2002, there was no way to include "setpagedevice"
+     'setpagedevice' and this option did not exist.  Before
+     January 2002, there was no way to include 'setpagedevice'
      and neither the \fB-setpage\fP nor \fB-nosetpage\fP option existed.
      
 .TP
 \fB-nosetpage\fP
-     This tells \fBpnmtops\fP not to include a "setpagedevice"
+     This tells \fBpnmtops\fP not to include a 'setpagedevice'
      directive in the output.  This is the default, so the option has no
      effect.
 .sp
@@ -383,9 +331,9 @@ See the \fB-setpage\fP option for the history of this option.
 
 .TP
 \fB-noshowpage\fP
-     This tells \fBpnmtops\fP not to include a "showpage"
+     This tells \fBpnmtops\fP not to include a 'showpage'
      directive in the output.  By default, \fBpnmtops\fP includes a
-     "showpage" at the end of the EPSF program.  According to
+     'showpage' at the end of the EPSF program  According to
      EPSF specs, this is OK, and the program that includes the EPSF is
      supposed to redefine showpage so this doesn't cause undesirable
      behavior.  But it's often easier just not to have the showpage.
@@ -395,16 +343,12 @@ This options was new in Netpbm 10.27 (March 2005).  Earlier
 
 .TP
 \fB-showpage\fP
-    This tells \fBpnmtops\fP to include a "showpage" directive
+    This tells \fBpnmtops\fP to include a 'showpage' directive
     at the end of the EPSF output.  This is the default, so the option has
     no effect.
 .sp
 This option was new in Netpbm 10.27 (March 2005).
 
-.TP
-\fB-verbose\fP
-    This causes informational messages about the conversion process and
-    result.
 
 
 
@@ -418,24 +362,6 @@ format.  \fBpnmtops\fP's custom raster-generating code just doesn't
 know the 12 bit format.
 
 
-.UN applications
-.SH APPLICATIONS
-.PP
-You can use the Postscript output a number of ways.  Many printers take
-Postscript input (but you still need some kind of printer driver to transport
-the Postscript to the printer).
-.PP
-There is also the Ghostscript program (not part of Netpbm), which takes
-Postscript as input and generates an output stream to control any of myriad
-models of printer (but you still need some kind of printer driver to transport
-that stream to the printer).
-.PP
-Ghostscript also can convert the Postscript file to PDF, which is a very
-popular document and image format.  Use Ghostscript's \fBpdfwrite\fP output
-device type.  The program \fBps2pdf\fP (distributed with Ghostscript) is a
-convenient way to run Ghostscript with \fBpdfwrite\fP.
-
-
 .UN seealso
 .SH SEE ALSO
 .PP
@@ -445,12 +371,17 @@ Postscript Language Reference Manual
 .UE
 \&.
 .PP
-.BR "\fBbmpp\fP" (1)\c
+.UR http://bmeps.sourceforge.net
+\fBbmeps\fP
+.UE
 \& converts
-from Netpbm and other formats to Encapsulated Postscript.
+from Netpbm and other formats to Encapsulated Postscript.  It is suitable
+for hooking up to \fBdvips\fP so you can include an image in a Latex
+document just with an \eincludegraphics directive.
 
-\fBbmpp\fP has a few functions \fBpnmtops\fP does not, such as the ability
-to use LZW compression.
+\fBbmeps\fP has a few functions \fBpnmtops\fP does not, such as the ability
+to include a transparency mask in the Postscript program (but not from PAM
+input -- only from PNG input).
 .PP
 .BR "pnm" (5)\c
 \&,
@@ -468,51 +399,12 @@ to use LZW compression.
 .BR "ppmtopgm" (1)\c
 \&,
 
-
-.UN history
-.SH HISTORY
+.UN author
+.SH AUTHOR
 .PP
 Copyright (C) 1989, 1991 by Jef Poskanzer.
 .PP
 Modified November 1993 by Wolfgang Stuerzlinger, \fIwrzl@gup.uni-linz.ac.at\fP
-.PP
-The program was originally \fBpbmtops\fP.  It became \fBpgmtops\fP in
-October 1988 and was merged with \fBppmtops\fP to form \fBpnmtops\fP in
-January 1991.  \fBppmtops\fP came into being some time before September 1989.
-
-.UN index
-.SH Table Of Contents
-
-.IP \(bu
-.UR #synopsis
-SYNOPSIS
-.UE
-\&
-.IP \(bu
-.UR #description
-DESCRIPTION
-.UE
-\&
-.IP \(bu
-.UR #options
-OPTIONS
-.UE
-\&
-.IP \(bu
-.UR #limitations
-LIMITATIONS
-.UE
-\&
-.IP \(bu
-.UR #seealso
-SEE ALSO
-.UE
-\&
-.IP \(bu
-.UR #history
-HISTORY
-.UE
-\&
 .SH DOCUMENT SOURCE
 This manual page was generated by the Netpbm tool 'makeman' from HTML
 source.  The master documentation is at

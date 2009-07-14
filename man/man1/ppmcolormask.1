@@ -45,11 +45,12 @@ the input file and is black in all places where the input file is a
 color indicated by the \fB-color\fP option, and white everywhere
 else.
 .PP
-The output of \fBppmcolormask\fP is useful as a transparency mask input
-to \fBpamcomp\fP.  Note that you don't need \fBppmcolormask\fP and
-\fBpamcomp\fP if you are ultimately converting to PNG with
-\fBpnmtopng\fP because the \fB-transparent\fP option on \fBpnmtopng\fP does
-the same thing.
+The output of \fBppmcolormask\fP is useful as an alpha mask input
+to \fBpamcomp\fP.  Note that you can generate such an alpha mask
+automatically as you convert to PNG format with
+.BR "pnmtopng" (1)\c
+\&.  Use its \fB-transparent\fP
+option.
 .PP
 \fIppmfile\fP is the input file.  If you don't specify
 \fIppmfile\fP, the input is from Standard Input.
@@ -91,8 +92,8 @@ Examples:
 .sp
 \fIcolor_list\fP is a list of colors separated by commas.  Each
 color is either an exact color name as described for the 
-.UR libnetpbm_image.html#colorname
-argument of the \fBpnm_parsecolor()\fP library routine
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
 .UE
 \& or one of the 
 .UR libppm.html#berlinkay
@@ -118,8 +119,6 @@ color.
 
 .UN seealso
 .SH SEE ALSO
-.BR "pamfind" (1)\c
-\&,
 .BR "pambackground" (1)\c
 \&,
 .BR "ppmchange" (1)\c
@@ -129,8 +128,6 @@ color.
 .BR "pamcomp" (1)\c
 \&,
 .BR "pbmmask" (1)\c
-\&,
-.BR "pnmtopng" (1)\c
 \&,
 .BR "ppm" (5)\c
 \&

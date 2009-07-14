@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "PPM Format Specification" 5 "09 October 2016" "netpbm documentation"
+.TH "PPM Format Specification" 5 "03 October 2003" "netpbm documentation"
 
 .SH NAME
 
@@ -33,15 +33,12 @@ every respect except the precise semantics of the sample values.
 These files are useful because of the way PPM is used as an
 intermediary format.  They are informally called PPM files, but to be
 absolutely precise, you should indicate the variation from true PPM.
-For example, "PPM using the red, green, and blue colors that the
-scanner in question uses."
+For example, 'PPM using the red, green, and blue colors that the
+scanner in question uses.'
 .PP
 The name "PPM" is an acronym derived from "Portable Pixel Map."
 Images in this format (or a precursor of it) were once also called
 "portable pixmaps."
-
-.UN format
-.SH THE FORMAT
 .PP
 The format definition is as follows.  You can use the
 .BR "libnetpbm" (3)\c
@@ -55,8 +52,8 @@ Each PPM image consists of the following:
 
 
 .IP \(bu
-A "magic number" for identifying the file type.
-A ppm image's magic number is the two characters "P6".
+A 'magic number' for identifying the file type.
+A ppm image's magic number is the two characters 'P6'.
 .IP \(bu
 Whitespace (blanks, TABs, CRs, LFs).
 .IP \(bu
@@ -85,7 +82,7 @@ significant byte is first.
 A row of an image is horizontal.  A column is vertical.  The pixels
 in the image are square and contiguous.
 .sp
-In the raster, the sample values are "nonlinear." They are
+In the raster, the sample values are 'nonlinear.' They are
 proportional to the intensity of the ITU-R Recommendation BT.709 red,
 green, and blue in the pixel, adjusted by the BT.709 gamma transfer
 function.  (That transfer function specifies a gamma number of 2.2 and
@@ -95,8 +92,6 @@ in the color universe of which the image is part (the color universe
 is all the colors in all images to which this image might be
 compared).
 .sp
-BT.709's range of channel values (16-240) is irrelevant to PPM.
-.sp
 ITU-R Recommendation BT.709 is a renaming of the former CCIR
 Recommendation 709.  When CCIR was absorbed into its parent
 organization, the ITU, ca. 2000, the standard was renamed.  This
@@ -104,17 +99,16 @@ document once referred to the standard as CIE Rec. 709, but it isn't
 clear now that CIE ever sponsored such a standard.
 .sp
 Note that another popular color space is the newer sRGB.  A common
-variation from PPM is to substitute this color space for the one specified.
-You can use \fBpnmgamma\fP to convert between this variation and true PPM.
+variation on PPM is to substitute this color space for the one specified.
 .sp
-Note that a common variation from the PPM format is to have the sample
-values be "linear," i.e. as specified above except without
+Note that a common variation on the PPM format is to have the sample
+values be 'linear,' i.e. as specified above except without
 the gamma adjustment.  \fBpnmgamma\fP takes such a PPM variant as
 input and produces a true PPM as output.
 
 
 .PP
-Strings starting with "#" may be comments, the same as
+Strings starting with '#' may be comments, the same as
 with
 .BR "PBM" (5)\c
 \&.
@@ -122,18 +116,9 @@ with
 Note that you can use \fBpamdepth\fP to convert between a the
 format with 1 byte per sample and the one with 2 bytes per sample.
 .PP
-All characters referred to herein are encoded in ASCII.
-"newline" refers to the character known in ASCII as Line
-Feed or LF.  A "white space" character is space, CR, LF,
-TAB, VT, or FF (I.e. what the ANSI standard C isspace() function
-calls white space).
-
-.UN plainppm
-.SS Plain PPM
-.PP
 There is actually another version of the PPM format that is fairly
-rare: "plain" PPM format.  The format above, which generally
-considered the normal one, is known as the "raw" PPM format.
+rare: 'plain' PPM format.  The format above, which generally
+considered the normal one, is known as the 'raw' PPM format.
 See
 .BR "pbm" (5)\c
 \& for some commentary on how plain
@@ -142,20 +127,25 @@ and raw formats relate to one another and how to use them.
 The difference in the plain format is:
 
 
-.IP \(bu
+.TP
+-
 There is exactly one image in a file.
-.IP \(bu
+.TP
+-
 The magic number is P3 instead of P6.
-.IP \(bu
+.TP
+-
 Each sample in the raster is represented as an ASCII decimal number
 (of arbitrary size).
-.IP \(bu
+.TP
+-
 Each sample in the raster has white space before and after it.  There must
 be at least one character of white space between any two samples, but there
 is no maximum.  There is no particular separation of one pixel from another --
 just the required separation between the blue sample of one pixel from the
 red sample of the next pixel.
-.IP \(bu
+.TP
+-
 No line should be longer than 70 characters.
 
 .PP
@@ -176,26 +166,12 @@ There is a newline character at the end of each of these lines.
 .PP
 Programs that read this format should be as lenient as possible,
 accepting anything that looks remotely like a PPM image.
-
-
-.UN internetmediatype
-.SH INTERNET MEDIA TYPE
 .PP
-No Internet Media Type (aka MIME type, content type) for PPM has been
-registered with IANA, but the value \f(CWimage/x-portable-pixmap\fP is
-conventional.
-.PP
-Note that the PNM Internet Media Type \f(CWimage/x-portable-anymap\fP
-also applies.
-
-
-.UN filename
-.SH FILE NAME
-.PP
-There are no requirements on the name of a PPM file, but the convention is
-to use the suffix ".ppm".  "pnm" is also conventional, for
-cases where distinguishing between the particular subformats of PNM is not
-convenient.
+All characters referred to herein are encoded in ASCII.
+\&'newline' refers the the character known in ASCII as Line
+Feed or LF.  A 'white space' character is space, CR, LF,
+TAB, VT, or FF (I.e. what the ANSI standard C isspace() function
+calls white space).
 
 
 .UN compatibility

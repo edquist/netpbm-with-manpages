@@ -30,8 +30,8 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBg3topbm\fP reads a Group 3 fax file with MH (Modified Huffman)
-compression as input and produces a PBM image as output.
+\fBg3topbm\fP reads a Group 3 fax file in MH format as input and produces
+a PBM image as output.
 .PP
 \fBg3topbm\fP tolerates various deviations from the standard,
 so as to recover some of the image if there was a transmission error.
@@ -43,21 +43,11 @@ the right.  It warns you when it does this.
 You can use the \fBstop_error\fP option to make \fBg3topbm\fP
 insist on valid input.
 .PP
-There is no Netpbm program that understands the other G3 fax
-compression methods: MR (Modified Read) and MMR (Modified Modified Read).
-.PP
-Note that the Group 3 fax file format does not include any kind of a
-signature so that \fBg3topbm\fP might verify it's actually looking at a G3
-file or that the compression method is MH.  The program will interpret any
-sequence of bytes you give it as if it is G3 and, while typically issuing a
-lot of error messages about the file not conforming to the G3 MH format, will
-produce output (unless you use
-\fB-stoperror\fP).  In particular, if you feed \fBg3topbm\fP an MR or MMR
-file, it will not tell you of your mistake.
+There is no Netpbm program that understands the other command fax
+formats, MR and MMR.
 .PP
 There are subformats of TIFF that use the Group 3 fax encodings
 inside.  See \fBtifftopnm\fP.
-
 
 .UN options
 .SH OPTIONS
@@ -73,7 +63,7 @@ sometimes fax files have some junk at the beginning.
 Tells \fBg3topbm\fP to interpret bits least-significant first,
 instead of the default most-significant first.  Apparently some fax
 modems do it one way and others do it the other way.  If you get a
-whole bunch of "bad code word" messages, try using this
+whole bunch of 'bad code word' messages, try using this
 option.
 
 .TP
@@ -106,7 +96,7 @@ This option was new in Netpbm 10.33 (March 2006).
 .TP
 \fB-stop_error\fP
 This option tells \fBg3topbm\fP to fail when it finds a problem
-in the input.  "Fail" means it terminates with a nonzero
+in the input.  'Fail' means it terminates with a nonzero
 status code with the contents of the output file undefined.
 .sp
 If you don't specify this option, \fBg3topbm\fP does its best to

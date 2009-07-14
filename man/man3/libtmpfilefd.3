@@ -22,8 +22,8 @@ pm_tmpfile_fd(void);
 
 .SH EXAMPLE
 .PP
-This simple example creates a temporary file, writes "hello
-world" to it, then reads back and prints those contents.
+This simple example creates a temporary file, writes 'hello
+world' to it, then reads back and prints those contents.
 
 .nf
 #include <netpbm/pm.h>
@@ -32,13 +32,13 @@ int fd;
 
 fd = pm_tmpfile();
 
-write(fd, "hello world\en", 17);
+write(fd, 'hello world\en', 17);
 
 lseek(fd, 0, SEEK_SET);
 
 read(fd, buffer, sizeof(buffer));
 
-fprintf(STDOUT, "temp file contains '%s'\en", buffer);
+fprintf(STDOUT, 'temp file contains '%s'\en', buffer);
 
 close(fd);
 

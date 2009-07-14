@@ -22,8 +22,8 @@ pm_make_tmpfile(FILE **       fileP,
 
 .SH EXAMPLE
 .PP
-This simple example creates a temporary file, writes "hello
-world" to it, then writes some search patterns to it, then uses
+This simple example creates a temporary file, writes 'hello
+world' to it, then writes some search patterns to it, then uses
 it as input to \fBgrep\fP:
 
 .nf
@@ -34,12 +34,12 @@ const char * myfilename;
 
 pm_make_tmpfile(&myfileP, &myfilename);
 
-fprintf(myfile, "^account:\e\es.*\en");
-fprintf(myfile, "^name:\e\es.*\en");
+fprintf(myfile, '^account:\e\es.*\en');
+fprintf(myfile, '^name:\e\es.*\en');
 
 fclose(myFileP);
 
-asprintfN(&grepCommand, "grep --file='%s' /tmp/infile >/tmp/outfile");
+asprintfN(&grepCommand, 'grep --file='%s' /tmp/infile >/tmp/outfile');
 
 system(grepCommand);
 

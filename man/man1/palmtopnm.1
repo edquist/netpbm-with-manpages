@@ -99,15 +99,13 @@ write a histogram of colors in the input file to Standard Error.
 .SH SEE ALSO
 .BR "pnmtopalm" (1)\c
 \&,
-.BR "pamtopdbimg" (1)\c
-\&,
 .BR "pnm" (5)\c
 \&,
 
 .UN limitations
 .SH LIMITATIONS
 .PP
-You cannot generate a transparency mask if the Palm Bitmap has a
+You cannot generate an alpha mask if the Palm Bitmap has a
 transparent color.  However, you can still do this with
 \fBppmcolormask\fP with a Netpbm pipe similar to:
 .PP

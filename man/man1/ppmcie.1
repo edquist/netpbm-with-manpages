@@ -5,12 +5,14 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmcie User Manual" 0 "July 31, 2005" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 ppmcie - draw a CIE color chart as a PPM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
+
 
 
 \fBppmcie\fP
@@ -40,7 +42,7 @@ ppmcie - draw a CIE color chart as a PPM image
 [\fB-noaxes\fP]
 [\fB-full\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -48,7 +50,7 @@ This program is part of
 \&.
 
 \fBppmcie\fP creates a PPM file containing a plot of the CIE
-"tongue" color chart -- to the extent possible in a PPM
+\&'tongue' color chart -- to the extent possible in a PPM
 image.  Alternatively, creates a pseudo-PPM image of the color tongue
 using RGB values from a color system of your choice.
 .PP
@@ -120,7 +122,7 @@ colors.  If you're encoding the chart for a color mapped device or
 file format, you'll need to use \fBpnmquant\fP or \fBppmdither\fP to
 reduce the number of colors in the image.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
 .PP
 You may abbreviate any option to its shortest unique prefix.
@@ -331,10 +333,11 @@ strength blue BT.709 primary illuminants is D65 white.
 The tongue has a sharp straight edge at the bottom because that's
 the limit of human vision.  There are colors below that line, but they
 involve infrared and ultraviolet light, so you can't see them.  This
-line is called the "line of purples."
+line is called the 'line of purples.'
 
 
-.UN seealso
+
+.UN lbAF
 .SH SEE ALSO
 .BR "ppmdither" (1)\c
 \&,
@@ -343,7 +346,7 @@ line is called the "line of purples."
 .BR "ppm" (5)\c
 \&
 
-.UN author
+.UN lbAG
 .SH AUTHOR
 .PP
 Copyright (C) 1995 by John Walker (\fIkelvin@fourmilab.ch\fP)

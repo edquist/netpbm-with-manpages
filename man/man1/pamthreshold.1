@@ -39,12 +39,12 @@ to a thresholding value.
 The input should be a PGM image or a PAM image of tuple type
 GRAYSCALE or GRAYSCALE_ALPHA.  However, pamthreshold doesn't check; it
 just thresholds the first channel as if it were grayscale samples and
-if there is a second channel, processes it as if it is a transparency
-(alpha) channel.  So if you feed it e.g. a PPM image, it will
+if there is a second channel, processes it as if it is an alpha
+(transparency) channel.  So if you feed it e.g. a PPM image, it will
 work but produce probably useless results.
 .PP
 The output is a PAM with tuple type BLACKANDWHITE or
-BLACKANDWHITE_ALPHA, depending on whether the input has a transparency
+BLACKANDWHITE_ALPHA, depending on whether the input has an alpha
 channel.  You can turn this into a PBM (if you need to use it with an
 older program that doesn't understand PAM, or you can't afford the 8X
 amount of space that PAM uses for the image) with
@@ -52,14 +52,14 @@ amount of space that PAM uses for the image) with
 .PP
 The output is to Standard Output.
 .PP
-When the input has a transparency channel, \fBpamthreshold\fP includes
-a transparency channel in the output.  Since the output has maxval 1, the
-transparency channel can indicate only fully transparent or fully opaque.
+When the input has an alpha channel, \fBpamthreshold\fP includes
+an alpha channel in the output.  Since the output has maxval 1, the
+alpha channel can indicate only fully transparent or fully opaque.
 \fBpamthreshold\fP make it fully transparent where the input is more
 than half transparent and fully opaque where it isn't.
 .PP
-The transparency function was new in Netpbm 10.43 (June 2008).  Before
-that, \fBpamthreshold\fP ignores any transparency channel in the input.
+The alpha function was new in Netpbm 10.43 (June 2008).  Before
+that, \fBpamthreshold\fP ignores any alpha channel in the input.
 .PP
 Another way to convert a grayscale image to black and white is to
 dither.  Dithering is using clustered black and white pixels such that
@@ -69,9 +69,8 @@ gray.  \fBpamditherbw\fP does dithering.
 .UN options
 .SH OPTIONS
 .PP
-Without any options, \fBpamthreshold\fP uses a method based on the
-iterative algorithm found in
-the 
+Without any options, \fBpamthreshold\fP uses an iterative
+algorithm found in the 
 .UR http://www.wikipedia.org/
 wikipedia
 .UE
@@ -90,9 +89,6 @@ This should work well for most images.  The program issues a message
 telling you what threshold it used.  (Netpbm messages go to Standard
 Error, and you can turn them off with the Netpbm common option
 \fB-quiet\fP).
-.PP
-Options \fB-simple\fP, \fB-local\fP, and \fB-dual\fP select other
-methods.
 
 
 
@@ -109,11 +105,11 @@ determines the thresholding value first.
 .TP
 \fB-local=\fP\fIwidth\fP\fBx\fP\fIheight\fP
 This selects local adaptive thresholding (also known as dynamic
-thresholding) using the neighborhood which is the square \fIwidth\fP pixels
-wide and \fIheight\fP pixels high centered on the pixel in question.
-\fBpamthreshold\fP computes the threshold individually for each pixel of the
-image.  This can accommodate changing lighting conditions in the image.
-Depending on the size of the neighborhood this can be quite slow.
+thresholding) using the neighborhood of \fIwidth\fP and \fIheight\fP
+around every pixel.  \fBpamthreshold\fP computes the threshold
+individually for each pixel of the image.  This can accommodate
+changing lighting conditions in the image.  Depending on the size of
+the neighborhood this can be quite slow.
 
 .TP
 \fB-dual=\fP\fIwidth\fP\fBx\fP\fIheight\fP
@@ -125,15 +121,13 @@ adaptive thresholding.  This algorithm was proposed in the paper
 
 .TP
 \fB-threshold=\fP\fIthreshold\fP
-This sets the thresholding value for simple or local thresholding.  The
-value is a floating point number in the range [0, 1] directly proportional to
-the Netpbm sample values, where 0 corresponds to black and 1 to the maxval of
-the image.
+This sets the thresholding value for simple or local thresholding.
+The value is a floating point number in the range [0, 1] directly
+proportional to the Netpbm sample values, , where 0 corresponds to
+black and 1 to the maxval of the image.
 .sp
 If you don't specify this option, \fBpamthreshold\fP uses a threshold
-of 0.5.
-.sp
-Without \fB-simple\fP, \fB-local\fP, or \fB-dual\fP, this option is
+of 0.5.  Without \fB-simple\fP or \fB-local\fP this option is
 meaningless.
 .sp
 The meaning of the threshold depends upon the kind of thresholding

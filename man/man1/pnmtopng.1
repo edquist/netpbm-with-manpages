@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtopng User Manual" 0 "13 March 2019" "netpbm documentation"
+.TH "Pnmtopng User Manual" 0 "July 2008" "netpbm documentation"
 
 .SH NAME
 pnmtopng - convert a PNM image to PNG
@@ -26,7 +26,6 @@ pnmtopng - convert a PNM image to PNG
 [\fB-rgb='\fP\fIwx\fP \fIwy\fP
   \fIrx\fP \fIry\fP \fIgx\fP \fIgy\fP \fIbx\fP \fIby\fP\fB'\fP]
 [\fB-size='\fP\fIx\fP \fIy\fP \fIunit\fP\fB'\fP]
-[\fB-srgbintent=\fP\fIintent\fP]
 [\fB-modtime='\fP[\fIyy\fP]\fIyy\fP\fB-\fP\fImm\fP\fB-\fP\fIdd\fP
   \fIhh\fP\fB:\fP\fImm\fP\fB:\fP\fIss\fP\fB'\fP]
 [\fB-nofilter\fP]
@@ -106,10 +105,10 @@ sign to separate an option name from its value.  And the options had
 to come before the non-option program arguments.
 .PP
 Furthermore, the options \fB-chroma\fP, \fB-phys\fP, and
-\fB-time\fP were replaced by \fB-rgb\fP, \fB-size\fP, and
+\fB-time\fP were replaced by \fB-rgb\fP, \fBsize\fP, and
 \fB-modtime\fP, respectively.  The only difference, taking
 \fB-phys\fP/\fB-size\fP as an example, is that \fB-phys\fP takes
-multiple program arguments as the option argument, whereas \fB-size\fP
+multiple program arguments as the option argument, whereas \fB-rgb\fP
 takes a single program argument which is composed of multiple words.
 E.g.  The old shell command
 
@@ -124,54 +123,35 @@ is equivalent to the new shell command
 
 .nf
 \f(CW
-   pnmtopng -size "800 800 0" input.pnm >output.png
+   pnmtopng -size '800 800 0' input.pnm >output.png
 \fP
 
 .fi
 .PP
 If you're writing a program that needs to work with both new and old
 \fBpnmtopng\fP, have it first try with the new syntax, and if it fails
-with "unrecognized option," fall back to the old syntax.
+with 'unrecognized option,' fall back to the old syntax.
 
 
 .TP
 \fB-verbose\fP
-This causes \fBpnmtopng\fP to display information about the format of the
-output file.
-
+     Display the format of the output file.
 .TP
 \fB-downscale\fP
-This enables \fBpnmtopng\fP to scale maxvalues of more then 65535 to 16
-bits. Since this means loss of image data, \fBpnmtopng\fP does not do it by
-default.
-
-.TP
+     Enables scaling of maxvalues of more then 65535 to 16 bit. Since
+     this means loss of image data, \fBpnmtopng\fP does not do it by
+     default..TP
 \fB-interlace\fP
-This causes the PNG file to be interlaced, in Adam7 format.  The interlaced
-format is one in which the raster data starts with a low-resolution
-representation of the entire image, then continues with additional information
-for the entire image, then even more information, etc.  In Adam7 in
-particular, there are seven such passes of the whole image.  This is useful
-when you are receiving the image over a slow communication line as someone is
-waiting to see it.  The simplest thing to do in that case is wait for the
-entire image to arrive and then display it instantly, but then the user is
-wasting time staring at a blank space until the whole image arrives.  With the
-standard non-interlaced format, the data arrives row-by-row starting at the
-top, so the displayer could display each row of the image as it arrives and
-gradually paint down to the bottom.  But with an interlaced image, the
-displayer can start by showing a low-resolution version of the image, then
-gradually improve the display as more data arrives.
-     
+     Creates an interlaced PNG file (Adam7).
 .TP
 \fB-alpha=\fP\fIfilename\fP
-This specifies the transparency (alpha) channel of the image.  You supply
-the transparency channel as a standard PGM transparency mask (see
-the
+ This specifies the transparency (alpha channel) of the image.
+You supply the alpha channel as a standard PGM alpha mask (see the
 .BR "PGM" (5)\c
 \& specification.  \fBpnmtopng\fP does not
-necessarily represents the transparency information as a transparency channel
-in the PNG format.  If it can represent the transparency information through a
-palette, it will do so in order to make a smaller PNG file.
+necessarily represents the transparency information as an alpha channel in
+the PNG format.  If it can represent the transparency information through
+a palette, it will do so in order to make a smaller PNG file.
 \fBpnmtopng\fP even sorts the palette so it can omit the opaque colors
 from the transparency part of the palette and save space for the palette.
 
@@ -180,19 +160,19 @@ from the transparency part of the palette and save space for the palette.
 \fBpnmtopng\fP marks the specified color as transparent in the PNG image.
 .sp
 Specify the color (\fIcolor\fP) as described for the 
-.UR libnetpbm_image.html#colorname
-argument of the \fBpnm_parsecolor()\fP library routine
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
 .UE
 \&.
 E.g. \fBred\fP or
 \fBrgb:ff/00/0d\fP.  If the color you specify is not present in the
 image, \fBpnmtopng\fP selects instead the color in the image that is
-closest to the one you specify.  Closeness is measured as a Cartesian
+closest to the one you specify.  Closeness is measured as a cartesian
 distance between colors in RGB space.  If multiple colors are
 equidistant, \fBpnmtopng\fP chooses one of them arbitrarily.
 .sp
 However, if you prefix your color specification with
-"=", e.g.
+\&'=', e.g.
 
 .nf
 \f(CW
@@ -208,7 +188,7 @@ color does not appear in the image, there will be no transparency.
 .TP
 \fB-background=\fP\fIcolor\fP
 Causes \fBpnmtopng\fP to create a background color chunk in the PNG output
-which can be used for subsequent transparency channel or transparent color
+which can be used for subsequent alpha channel or transparent color
 conversions.  Specify \fIcolor\fP the same as for \fB-transparent\fP.
 
 .TP
@@ -241,7 +221,7 @@ Causes \fBpnmtopng\fP to create a gAMA chunk.  This information helps
 describe how the color values in the PNG must be interpreted.  Without
 the gAMA chunk, whatever interprets the PNG must get this information
 separately (or just assume something standard).  If your input is a true
-PPM or PGM image, you should specify \fB-gamma=.52\fP.  But sometimes 
+PPM or PGM image, you should specify \fB-gamma=.45\fP.  But sometimes 
 people generate images which are ostensibly PPM except the image uses a 
 different gamma transfer function than the one specified for PPM.  A common
 case of this is when the image is created by simple hardware that doesn't
@@ -253,54 +233,6 @@ images from scratch do it with a gamma transfer in which the gamma value is
 \fB-hist\fP
 Use this parameter to create a chunk that specifies the frequency
 (or histogram) of the colors in the image.
-
-.TP
-\fB-text=\fP\fIfilename\fP
-This option lets you include arbitrary text strings in the PNG output, as tEXt
-chunks.
-
-\fIfilename\fP is the name of a file that contains your text strings.
-.sp
-The output contains a distinct tEXt chunk for each entry in the file.
-.sp
-Here is an example of a text string file:
-
-.nf
-	Title           PNG file
-	Author          John Doe
-	Description     how to include a text chunk
-                        PNG file
-	"Creation Date" 2015-may-11
-	Software        pamtopng
-
-.fi
-.sp
-The file is divided into entries, each entry comprising consecutive lines
-of text.  The first line of an entry starts in the first column (i.e. the
-first column is not white space) and every other line has white space in the
-first column.  The first entry starts in the first line, so it is not valid
-for the first line of the file to have white space in its first column.
-.sp
-The first word in an entry is the key of the text string
-(e.g. 'Title').  It begins in column one of the line and continues
-up to, but not including, the first delimiter character or the end of the
-line, whichever is first.  You can enclose the key in double quotes in
-which case the key can consists of multiple words.  The quotes are not
-part of the key.  The text string per se begins after the key and any
-delimiter characters after it, plus the text in subsequent continuation lines.
-.sp
-There is no limit on the length of a file line or entry or key or text
-string.  There is no limit on the number of entries.
-
-.TP
-\fB-ztxt=\fP\fIfilename\fP
-The same as \fB-text\fP, except the text string is compressed in the PNG
-output.  \fBpnmtopng\fP uses zTXt chunks instead of a tEXt chunks, unless the
-key for the text string starts with 'A' or 'T'.  This
-odd exception exists for backward compatibility; we don't know why the program
-was originally designed this way, except that the distinction was meant to
-roughly identify the keys 'Author' and 'Title'.
-
 
 .TP
 \fB-rgb=\fP\fIchroma_list\fP
@@ -324,13 +256,13 @@ the option \fB-chroma\fP does the same thing, but with slightly
 different syntax.
 
 .TP
-\fB-size="\fP\fIx\fP \fIy\fP \fIunit\fP\fB"\fP
+\fB-size='\fP\fIx\fP \fIy\fP \fIunit\fP\fB'\fP
 This option determines the aspect ratio of the individual pixels
 of your image as well as the physical resolution of it.
 .sp
 \fIunit\fP is either \fB0\fP or \fI1\fP.  When it is \fI1\fP,
 the option specifies the physical resolution of the image in pixels
-per meter.  For example, \fB-size="10000 15000 1"\fP means
+per meter.  For example, \fB-size='10000 15000 1'\fP means
 that when someone displays the image, he should make it so that 10,000
 pixels horizontally occupy 1 meter and 15,000 pixels vertically occupy
 one meter.  And even if he doesn't take this advice on the overall
@@ -351,31 +283,64 @@ the option \fB-phys\fP does the same thing, but with slightly
 different syntax.
 
 .TP
-\fB-srgbintent=\fP\fIintent\fP
-This asserts that the input is a pseudo-Netpbm image that uses an
-sRGB color space (unlike true Netpbm) and indicates how you intend for the
-colors to be rendered.  It causes \fBpnmtopng\fP to include an sRGB chunk
-in the PNG image that specifies that intent, so see the PNG documentation for
-more information on what this really means.
+\fB-text=\fP\fIfilename\fP
+This option lets you include comments in the text chunk of the PNG output.
+\fIfile\fP is the name of a file that contains your text comments.
 .sp
-\fIintent\fP is one of:
+Here is an example of a comment file:
+.nf
+           Title           PNG file
+           
+           Author          Bryan Henderson
+           
+           Description     how to include a text chunk
+                           PNG file
+           "Creation date" 3-feb-1987
+           
+           Software        pnmtopng
 
-
-.IP \(bu
-\fBperceptual\fP  
-.IP \(bu
-\fBrelativecolorimetric\fP  
-.IP \(bu
-\fBsaturation\fP  
-.IP \(bu
-\fBabsolutecolorimetric\fP  
-
+.fi
 .sp
-This option was new in Netpbm 10.71 (June 2015).  Before that,
-\fBpnmtopng\fP never generates an sRGB chunk.
+The format of the file is as follows:  The file is divided into lines,
+delimited by newline characters.  The last line need not end with a newline
+character.  A group of consecutive lines represents a comment.
+.sp
+A "delimiter character" is a blank or tab or null character.  The
+first line representing a comment must not start with a delimiter
+character.  Every other line in the group is a "continuation line" and
+must start with a delimiter character.
+.sp
+The first line representing a comment consists of a keyword and the
+first line of comment text.  The keyword begins in Column 1 of the
+file line and continues up to, but not including, the first delimiter
+character, or the end of the line, whichever is first.  Exception: you
+can enclose the keyword in double quotes and spaces and tabs within
+the double quotes are part of the keyword.  The quotes are not part of
+the keyword.  A NUL character is not allowed in a keyword.
+.sp
+The first line of the comment text is all the text in the file line
+beginning after the keyword and any delimiter characters after it.
+immediately after the delimiter character that marks the end of the
+keyword.
+.sp
+A continuation line defines a subsequent line of the comment.  The
+comment line is all the text on the continuation line starting with the
+first non-delimiter character.
+.sp
+There is one newline character between every two comment lines.  There
+is no newline character after the last line of comment text.
+.sp
+There is no limit on the length of a file line or keyword or comment text
+line or comment text.  There is no limit on the number of comments or
+size of or number of lines in the file.
 
 .TP
-\fB-modtime="\fP[\fIyy\fP]\fIyy-mm-dd hh:mm:ss\fP\fB"\fP 
+\fB-ztxt=\fP\fIfilename\fP
+The same as \fB-text\fP, except \fBpnmtopng\fP considers the
+text compressed.
+
+.TP
+\fB-modtime='\fP[\fIyy\fP]\fIyy-mm-dd hh:mm:ss\fP\fB'\fP 
 This option allows you to specify the modification time value to
 be placed in the PNG output.  You can specify the year parameter
 either as a two digit or four digit value.
@@ -419,8 +384,6 @@ same.
 This option sets set the compression level of the zlib
 compression.  Select a level from 0 for no compression (maximum speed)
 to 9 for maximum compression (minimum speed).
-.sp
-The default is the default of the zlib library.
 
 .TP
 \fB-comp_mem_level=\fP\fIn\fP
@@ -428,16 +391,12 @@ This option sets the memory usage level of the zlib compression.
 Select a level from 1 for minimum memory usage (and minimum speed) to
 9 for maximum memory usage (and speed).
 .sp
-The default is the default of the zlib library.
-.sp
 This option was new in Netpbm 10.30 (October 2005).
 
 .TP
 \fB-comp_strategy=\fP{\fBhuffman_only\fP|\fBfiltered\fP}
 This options sets the compression strategy of the zlib compression.
 See Zlib documentation for information on what these strategies are.
-.sp
-The default is the default of the zlib library.
 .sp
 This option was new in Netpbm 10.30 (October 2005).
 
@@ -447,8 +406,6 @@ This option does nothing.  It is here for mathematical
 completeness and for possible forward compatibility.  It theoretically
 selects the compression method of the zlib compression, but the Z
 library knows only one method today, so there's nothing to choose.
-.sp
-The default is the default of the zlib library.
 .sp
 This option was new in Netpbm 10.30 (October 2005).
 
@@ -460,8 +417,6 @@ so 8 means 256 bytes.  The value must be from 8 to 15 (i.e. 256 bytes
 to 32K).
 .sp
 See Zlib documentation for details on what this window size is.
-.sp
-The default is the default of the zlib library.
 .sp
 This option was new in Netpbm 10.30 (October 2005).
 
@@ -483,11 +438,11 @@ This option was new in Netpbm 10.30 (October 2005).
 
 .TP
 \fB-force\fP
-When you specify this, \fBpnmtopng\fP limits its optimizations.  The
-resulting PNG output is as similar to the Netpbm input as possible.  For
-example, the PNG output will not be paletted and the transparency channel will
-be represented as a full transparency channel even if the information could be
-represented more succinctly with a transparency chunk.
+When you specify this, \fBpnmtopng\fP limits its optimizations.
+The resulting PNG output is as similar to the Netpbm input as possible.
+For example, the PNG output will not be paletted and the alpha channel
+will be represented as a full alpha channel even if the information could
+be represented more succinctly with a transparency chunk.
 
 
 .TP
@@ -501,7 +456,7 @@ information about the Netpbm library and do nothing else.
 You can't really use this option in a program that invokes
 \fBpnmtopng\fP and needs to know which version it is.  Its function
 has changed too much over the history of \fBpnmtopng\fP.  The option
-is good only for human eyes.
+is only good for human eyes.
 
 
 
@@ -509,7 +464,7 @@ is good only for human eyes.
 .SH SEE ALSO
 .BR "pngtopam" (1)\c
 \&, 
-.BR "pamtopng" (1)\c
+.BR "pamrgbatopng" (1)\c
 \&,
 .BR "pnmremap" (1)\c
 \&,

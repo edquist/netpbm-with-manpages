@@ -5,17 +5,18 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pbmtoppa User Manual" 0 "01 May 2005" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 pbmtoppa - convert PBM image to HP Printer Performance Architecture (PPA)
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpbmtoppa\fP
 [\fIpbm_file\fP
 [\fIppa_file\fP]]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -24,7 +25,7 @@ This program is part of
 
 \fBpbmtoppa\fP converts page images in PBM format to Hewlett
 Packard's PPA (Printer Performance Architecture) format, which is the
-data stream format expected by some HP "Windows-only"
+data stream format expected by some HP 'Windows-only'
 printers including the HP Deskjet 820C series, the HP DeskJet 720
 series, and the HP DeskJet 1000 series.
 .PP
@@ -66,8 +67,8 @@ the section on calibration
 The PPA printer language is a far lower level language than most.
 When you use a PPA printer, most of the processing that a conventional
 printer does is done instead on the computer end of the wire.  In
-particular, \fBpbmtoppa\fP has to do "swath cutting," and
-"sweep formatting," which other printers do themselves.
+particular, \fBpbmtoppa\fP has to do 'swath cutting,' and
+\&'sweep formatting,' which other printers do themselves.
 There is very little intelligence inside a PPA printer;
 \fBpbmtoppa\fP generates direct controls for the printer's hardware.
 .PP
@@ -168,7 +169,7 @@ Valid \fIkey\fPs are \fBversion\fP, \fBxoffset\fP,
 non-null prefix of these words.  Valid values are the same as with the
 corresponding invocation parameters.
 
-.UN examples
+.UN lbAF
 .SH EXAMPLES
 .PP
 Print a test pattern: 
@@ -236,50 +237,47 @@ be in the center of the paper.  Also, the margins should be able to be
 as small as 1/4 inch without causing the printer to choke with
 \&'blinking lights syndrome'.
 
-.UN redhat
-.SH RED HAT LINUX INSTALLATION
+.UN lbAH
+.SH REDHAT LINUX INSTALLATION
 .PP
 RedHat users may find the following tip from Panayotis Vryonis
 <\fIvrypan@hol.gr\fP> helpful.  The
 same should work for the 820 and 1000, but it hasn't been tested.
 Also, use the pbmraw GSDriver if you have it; it's faster.
 .PP
-Here is a tip to integrate HP720C support in RedHat's printtool:
+Here is a tip to intergrate HP720C support in RedHat's printtool:
 .PP
 Install pbmtoppa. Copy pbmtoppa to /usr/bin.
 .PP
-Edit "printerdb" (in my system it is found in
+Edit 'printerdb' (in my system it is found in
 /usr/lib/rhs/rhs-printfilters ) and append the following lines:
 
 .nf
-\f(CW
-  
 ----------------------Cut here-----------------------
 
 StartEntry: DeskJet720C
-  GSDriver: pbm
-  Description:\ {HP\ DeskJet\ 720C}
-  About: { \e
-        This driver drives the HP DeskJet 720C \e
-        inkjet printer. \e
-        It does not support color printing. \e
-        IMPORTANT! Insert \e
-           "- | pbm2ppa -" \e
-        in the "Extra GS Options " field.\e
-      }
+\ \ GSDriver:\ pbm
+\ \ Description:\ {HP\ DeskJet\ 720C}
+\ \ About:\ {\ \e
+\ \ \ \ \ \ \ \ This\ driver\ supports\ the\ HP\ DeskJet\ 720C\ \e
+\ \ \ \ \ \ \ \ inkjet\ printer.\ \e
+\ \ \ \ \ \ \ \ It\ does\ does\ not\ support\ color\ printing.\ \e
+\ \ \ \ \ \ \ \ IMPORTANT!\ Insert\ \e
+\ \ \ \ \ \ \ \ \ \ \ \ \ '-\ |\ pbm2ppa\ -'\ \e
+\ \ \ \ \ \ \ \ in\ the\ 'Extra\ GS\ Otions'\ field.\e
+\ \ \ \ \ \ }
 
-  Resolution: {600} {600} {}
+\ \ Resolution:\ {600}\ {600}\ {}
 
 EndEntry
 ----------------------------------------------------
-  \fP
 
 .fi
 .PP
 Now you can add an HP720C printer just like any other, using
 printtool.
 
-.UN seealos
+.UN lbAI
 .SH SEE ALSO
 .BR "pbmpage" (1)\c
 \&,
@@ -303,7 +301,7 @@ source code contains detailed instructions on setting up a system to
 use pbmtoppa to allow convenient printing on HP PPA printers.  It was
 written by Michael Buehlmann.
 
-.UN author
+.UN lbAJ
 .SH AUTHOR
 .PP
 Tim Norman.  Copyright (C) 1998.  Licensed under GNU Public License

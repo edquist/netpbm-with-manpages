@@ -5,10 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Winicontoppm User Manual" 0 "23 March 2003" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 winicontoppm - convert a Windows .ico image into 1 or more PPM images
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBwinicontoppm\fP
@@ -19,15 +20,12 @@ winicontoppm - convert a Windows .ico image into 1 or more PPM images
 [\fIiconfile\fP]
 [\fIppmdestfile\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
-.PP
-This program is essentially obsolete; The newer \fBwinicontopam\fP is
-better.
 .PP
 \fBwinicontoppm\fP reads a Microsoft Windows .ico file and
 converts it to one or more PPMs.
@@ -53,7 +51,7 @@ the string \fBxor\fP as in \fIppmdestfile\fP\fB_xor.ppm\fP or
 32 bits per pixel.  Before Netpbm 10.15 (April 2003), it could not handle
 24 and 32.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
 
 
@@ -67,17 +65,11 @@ a separate PBM file.  It's name is of the form
 .TP
 \fB-allicons\fP
 Extract all images from the .ico file.
-.sp
-If you specify neither this nor \fB-bestqual\fP, \fBwinicontoppm\fP
-extracts the first image.
 
 .TP
 \fB-bestqual\fP
 Extract only the best quality (largest, then highest bpp) image
 from the .ico file.
-.sp
-If you specify neither this nor \fB-allicons\fP, \fBwinicontoppm\fP
-extracts the first image.
 
 .TP
 \fB-multippm\fP
@@ -85,18 +77,16 @@ Write all PPMs to a single file.
 
 
 
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
-.BR "winicontopam" (1)\c
-\&,
-.BR "pamtowinicon" (1)\c
+.BR "ppmtowinicon" (1)\c
 \&,
 .BR "bmptopnm" (1)\c
 \&,
 .BR "ppm" (5)\c
 \&
 
-.UN author
+.UN lbAG
 .SH AUTHOR
 
 Copyright (C) 2000, 2003 by Lee Benfield.

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmmontage User Manual" 0 "22 November 2012" "netpbm documentation"
+.TH "Pnmmontage User Manual" 0 "03 November 2007" "netpbm documentation"
 
 .SH NAME
 
@@ -33,11 +33,9 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBpnmmontage\fP packs images of differing sizes into a minimum-area
-composite image.
-.PP
-Areas of the output that cannot be occupied by an image are black.
-
+\fBpnmmontage\fP packs images of differing sizes into a
+minimum-area composite image, optionally producing a C header file
+with the locations of the subimages within the composite image.
 
 .UN options
 .SH OPTIONS
@@ -58,24 +56,6 @@ the packed image.  Here is an example:
 \fP
 
 .fi
-.sp
-There is a line for each component image and one for the composite.
-.sp
-The 5 fields on each line are:
-
-
-.IP \(bu
-source image name (or null string indicating the line for the composite
-image)
-.IP \(bu
-Column number of upper left corner of the image
-.IP \(bu
-Row number of upper left corner of the image
-.IP \(bu
-width of the image (columns)
-.IP \(bu
-height of the image (rows)
-
 .sp
 This option was new in Netpbm 10.6 (July 2002).
 
@@ -129,7 +109,7 @@ is \fB-quality=200.\fP
 .TP
 \fB-0\fP, \fB-1\fP, ... \fB-9\fP
 These options control the quality at a higher level than
-\fB-quality\fP; \fB-0\fP is the worst quality (pick the first
+\fB-q\fP; \fB-0\fP is the worst quality (literally pick the first
 solution found), while \fB-9\fP is the best quality (perform an
 exhaustive search of problem space for the absolute best packing).
 The higher the number, the slower the computation.  The default is
@@ -141,7 +121,10 @@ The higher the number, the slower the computation.  The default is
 .UN notes
 .SH NOTES
 .PP
-Using \fB-9\fP is very slow on all but the smallest image sets.
+Using \fB-9\fP is excessively slow on all but the smallest image
+sets.  If the input images differ in maxvals, then pnmmontage will pick the
+smallest maxval which is evenly divisible by each of the maxvals of
+the original images.
 .PP
 The minimum area arrangement is often not a convenient shape.  For
 example, it might be a tall, thin column of images, when you'd rather

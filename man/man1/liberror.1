@@ -17,8 +17,8 @@ functions return error information.  There are no return codes to
 check.  If for some reason a function can't do what was asked of it,
 it doesn't return at all.
 .PP
-Netpbm's response to encountering an error is called "throwing
-an error."
+Netpbm's response to encountering an error is called 'throwing
+an error.'
 .PP
 The typical way a Netpbm function throws an error (for example,
 when you attempt to open a non-existent file with \fBpm_openr()\fP)
@@ -90,11 +90,11 @@ Example:
     
     pnm_readpam(stdin, &pam, PAM_STRUCT_SIZE(tuple_type));
 
-    printf("pnm_readpam() succeeded!\en");
+    printf('pnm_readpam() succeeded!\en');
 
   } else {
-    printf("pnm_readpam() failed.  You should have seen "
-           "messages to Standard Error telling you why.\en");
+    printf('pnm_readpam() failed.  You should have seen '
+           'messages to Standard Error telling you why.\en');
   }
 \fP
 
@@ -150,8 +150,8 @@ appropriate one of these.
 .nf
 \f(CW
 if (argc-1 < 3)
-    pm_error("You must specify at least 3 arguments.  "
-             "You specified" only %d", argc-1);
+    pm_error('You must specify at least 3 arguments.  '
+             'You specified' only %d', argc-1);
 \fP
 
 .fi
@@ -175,7 +175,7 @@ simply throws an error.  It issues an error message exactly like
 .nf
 \f(CW
 if (rc = -1)
-    pm_errormsg("Could not open file.  errno=%d", errno);
+    pm_errormsg('Could not open file.  errno=%d', errno);
     return -1;
 \fP
 
@@ -215,12 +215,12 @@ newlines or tabs in it.
 
     static void
     logfilewrite(const char * const msg) {
-        fprintf(myerrorlog, "Netpbm error: %s", msg);
+        fprintf(myerrorlog, 'Netpbm error: %s', msg);
     }
 
     pm_setusererrormsgfn(&logfilewrite);
     
-    pm_errormsg("Message for the error log");
+    pm_errormsg('Message for the error log');
 \fP
 
 .fi
