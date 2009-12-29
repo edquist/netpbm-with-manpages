@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmrainbow User Manual" 0 "14 October 2005" "netpbm documentation"
+.TH "Ppmrainbow User Manual" 0 "09 December 2009" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 ppmrainbow - Generate a rainbow
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmrainbow\fP
@@ -18,7 +17,7 @@ ppmrainbow - Generate a rainbow
 [\fB-width=\fP\fInumber\fP] [\fB-height=\fP\fInumber\fP]
 [\fB-tmpdir=\fP\fIdirectory\fP] [\fB-norepeat\fP] [\fB-verbose\fP] \fIcolor\fP ...
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -44,7 +43,7 @@ In fact, you can make rainbow-colored text by using \fBpbmtext\fP,
 If you just want an image containing all the possible colors (for some
 kind of processing; not to look at), see \fBpamseq\fP.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 .PP
 All options can be abbreviated to their shortest unique prefix.
@@ -81,6 +80,9 @@ to use for temporary files.
 .sp
 Default is the value of the \fBTMPDIR\fP environment variable, or
 \fB/tmp\fP if \fBTMPDIR\fP is not set.
+.sp
+\fBppmrainbow\fP always creates a directory within this directory
+and creates all its files within that directory.
 
 .TP
 \fB-verbose\fP
@@ -89,7 +91,7 @@ programs) that \fBppmrainbow\fP uses to create the image.
 
 
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
 .BR "pgmramp" (1)\c
 \&,
@@ -104,7 +106,7 @@ programs) that \fBppmrainbow\fP uses to create the image.
 .BR "ppm" (5)\c
 \&.
 
-.UN lbAG
+.UN author
 .SH AUTHOR
 .PP
 Arjen Bax wrote \fBppmrainbow\fP in June 2001 and contributed it

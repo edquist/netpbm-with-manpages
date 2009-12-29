@@ -28,7 +28,7 @@ value.
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
-
+.PP
 \fBppmsvgalib\fP displays a PPM image on a Linux virtual console
 using the Svgalib facility.  Svgalib is a popular means of displaying
 Graphics in Linux without the use of the X Window System.  (To display
@@ -70,11 +70,11 @@ fit.
 If you want to play with \fBppmsvgalib\fP, \fBppmcie\fP is a good
 way to generate a test image.
 .PP
-To be pedantic, we must observe that \fBppmsvgalib\fP displays a
-PPM image in the correct colors only if the display has a transfer
-function which is the exact inverse of the gamma function that is
-specified in the PPM specification.  Happily, most CRT displays are
-pretty close.
+To be pedantic, we must observe that \fBppmsvgalib\fP displays a PPM image
+in the correct colors only if the display has a transfer function which is the
+exact inverse of the gamma function that is specified in the PPM
+specification.  Happily, most CRT displays and the modern displays that
+emulate them, are pretty close.
 .PP
 Running the PPM image through \fBpnmgamma\fP can help cause
 \fBppmsvgalib\fP to display the correct colors.
@@ -99,10 +99,10 @@ columns by 768 rows with 8 bit red, green, and blue components for
 each pixel and no fancy options.  28 is the same, but with the popular
 higher resolution of 1280 x 1024.
 .sp
-But if you have an older video controller (with less than 4MB of
-memory), those modes aren't available and you might like mode 19,
-which is 640 x 480 and takes less than a megabyte of video memory.
-This is a standard VGA video mode.
+But if you have an older video controller (with less than 4MB of memory),
+those modes aren't available, you might like mode 19, which is 640 x 480 and
+takes less than a megabyte of video memory.  This is a standard VGA video
+mode.
 
 
 

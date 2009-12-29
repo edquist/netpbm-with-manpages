@@ -3,11 +3,12 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamscale User Manual" 0 "18 February 2005" "netpbm documentation"
+.TH "Pamscale User Manual" 0 "29 Deceber 2009" "netpbm documentation"
 
 .SH NAME
 
 pamscale - scale a Netpbm image
+
 .UN synopsis
 .SH SYNOPSIS
 
@@ -56,9 +57,32 @@ scales individually horizontally and vertically by specified factors.
 .PP
 You can either enlarge (scale factor > 1) or reduce (scale factor
 < 1).
+.PP
+\fBpamscale\fP work on multi-image streams, scaling each one independently.
+But before Netpbm 10.49 (December 2009), it scales only the first image and
+ignores the rest of the stream.
 
 .UN scalefactor
 .SS The Scale Factors
+.PP
+The options \fB-width\fP, \fB-height\fP, \fB-xsize\fP, \fB-ysize\fP,
+\fB-xscale\fP, \fB-yscale\fP, \fB-xyfit\fP, \fB-xyfill\fP, \fB-reduce\fP,
+and \fB-pixels\fP control the amount of scaling.  For backward compatibility,
+there is also \fB-xysize\fP and the \fIscale_factor\fP argument, but you
+shouldn't use those.
+.PP
+\fB-width\fP and \fB-height\fP specify the width and height in pixels
+you want the resulting image to be.  See below for rules when you specify
+one and not the other.
+.PP
+\fB-xsize\fP and \fB-ysize\fP are synonyms for \fB-width\fP and
+\fB-height\fP, respectively.
+.PP
+\fB-xscale\fP and \fB-yscale\fP tell the factor by which you want the
+width and height of the image to change from source to result (e.g.
+\fB-xscale 2\fP means you want to double the width; \fB-xscale .5\fP
+means you want to halve it).  See below for rules when you specify one and
+not the other.
 .PP
 When you specify an absolute size or scale factor for both
 dimensions, \fBpamscale\fP scales each dimension independently
@@ -500,14 +524,13 @@ proportional to intensity.  If so, use the \fB-linear\fP option to
 tell \fBpamscale\fP this.  \fBpamscale\fP then will skip the
 conversions.
 .PP
-The conversion takes time.  In one experiment, it increased the
-time required to reduce an image by a factor of 10.  And the
-difference between intensity-proportional values and gamma-adjusted
-values may be small enough that you would barely see a difference in
-the result if you just pretended that the gamma-adjusted values were
-in fact intensity-proportional.  So just to save time, at the expense
-of some image quality, you can specify \fB-linear\fP even when you
-have true PPM input and expect true PPM output.
+The conversion takes time.  In one experiment, it increased by a factor of
+10 the time required to reduce an image.  And the difference between
+intensity-proportional values and gamma-adjusted values may be small enough
+that you would barely see a difference in the result if you just pretended
+that the gamma-adjusted values were in fact intensity-proportional.  So just
+to save time, at the expense of some image quality, you can specify
+\fB-linear\fP even when you have true PPM input and expect true PPM output.
 .PP
 For the first 13 years of Netpbm's life, until Netpbm 10.20
 (January 2004), \fBpamscale\fP's predecessor \fBpnmscale\fP always

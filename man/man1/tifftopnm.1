@@ -208,21 +208,22 @@ stream various ways.  Most commonly, it is arranged by rows, with the
 top row first, and the pixels left to right within each row, but many
 other orientations are possible.
 .sp
-This option says to produce an output image that represents the raw
-raster in the TIFF stream rather than the image the TIFF stream is
-supposed to represent.  In the output, the top left corner corresponds
-to the start of the TIFF raster, the next pixel to the right is the
-next pixel in the TIFF raster, etc.
+The common orientation is the same on the Netpbm formats use, so
+\fBtifftopnm\fP can do its jobs quite efficiently when the TIFF raster
+is oriented that way.
 .sp
-This orientation is the same as the Netpbm formats use for their
-rasters, so it is easy for \fBtifftopnm\fP to do the conversion
-with \fB-orientraw\fP.  On the other hand, if the TIFF raster is not
-in that orientation and you don't use \fB-orientraw\fP, it can
-take a considerable amount of processing for \fBtifftopnm\fP to
-produce the output image.
+But if the TIFF raster is oriented any other way, it can take a
+considerable amount of processing for \fBtifftopnm\fP to convert it to
+Netpbm format.
 .sp
-You can use \fBpamflip\fP to turn the output into the image the
-TIFF stream represents.
+\fB-orientraw\fP says to produce an output image that represents the raw
+raster in the TIFF stream rather than the image the TIFF stream is supposed to
+represent.  In the output, the top left corner corresponds to the start of the
+TIFF raster, the next pixel to the right is the next pixel in the TIFF raster,
+etc.  \fBtifftopnm\fP can do this easily, but you don't get the right image
+out.  You can use \fBpamflip\fP to turn the output into the image the TIFF
+stream represents (but if you do that, you pretty much lose the benefit of
+\fB-orientraw\fP).
 .sp
 With this option, \fBtifftopnm\fP always uses the Row By Row method
 (see \fB-byrow\fP).
@@ -314,44 +315,6 @@ Row By Row mode.
 .PP
 Before Netpbm 10.21 (March 2004), \fBtifftopnm\fP used the
 Y=(1-K)*(1-B) formula always.
-
-.UN outputsync
-.SS Output Synchronization
-.PP
-There is an oddity of \fBtifftopnm\fP that sometimes causes trouble:
-it may terminate before the output image has been completely written.
-(It starts another process and leaves it running after it terminates).
-.PP
-\fBtifftopnm\fP sometimes starts a process running \fBpamflip\fP to do
-the final stage of conversion.  It does this when the pixels in the TIFF input
-are arranged in a different order than that required in the Netpbm output.
-See the \fB-orientraw\fP option for details.  When it does this, the original
-\fBtifftopnm\fP process exits as soon as it has transmitted all the image
-data to the \fBpamflip\fP process.  The latter may still have it in a buffer
-and continue working on it.  Even without any buffering, the process still
-needs finite time to notice that it has finished its job and terminate.
-.PP
-This means that after the \fBtifftopnm\fP process has terminated, the
-output file may still be open, and also that if you read it immediately, you
-may find the file's contents incomplete.
-.PP
-This is not an issue when you pipe the output (Standard Output) to another
-process.  If you want the output to go into a regular file, then, you can just
-pipe it to a \fBcat\fP process.  When the \fBcat\fP terminates, the file
-will be complete and closed:
-
-.nf
-\f(CW
-    $ pnmtotiff myimage.tif | cat >myimage.pnm
-    $ cp myimage.pnm myimage2.pnm
-\fP
-
-.fi
-.PP
-You can prevent \fBtifftopnm\fP from using the \fBpamflip\fP process with
-the \fB-orientraw\fP option or by ensuring your TIFF image is oriented the
-same as a Netpbm image (it usually is).  The \fB-byrow\fP option increases
-the likelihood that \fBtifftopnm\fP will use a \fBpamflip\fP process.
 
 
 .UN seealso
