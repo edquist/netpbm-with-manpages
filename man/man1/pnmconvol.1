@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmconvol User Manual" 0 "07 December 2009" "netpbm documentation"
+.TH "Pnmconvol User Manual" 0 "03 January 2010" "netpbm documentation"
 
 .SH NAME
 
@@ -22,7 +22,8 @@ pnmconvol - general MxN convolution on a Netpbm image
 .PP
 \fBpnmconvol\fP
 \fIconvolution_matrix_file\fP
-[-nooffset]
+[\fB-normalize\fP
+[\fB-nooffset\fP]
 [\fInetpbmfile\fP]
 .PP
 Minimum unique abbreviation of option is acceptable.  You may use double
@@ -111,7 +112,7 @@ An example of a \fB-matrix\fP option is
 
 .nf
 \f(CW
-    -matrix=0,.2,0;.2,.2,..2;0,.2,0
+    -matrix=0,.2,0;.2,.2,.2;0,.2,0
 \fP
 
 .fi
@@ -124,11 +125,17 @@ and is the weight to give to each component of a pixel that corresponds to
 that matrix location.
 .PP
 Note that when you supply this option via a shell, semicolon
-('&semi;') probably means something to the shell, so use quotation
+(';') probably means something to the shell, so use quotation
 marks.
 .PP
 There is no way with this method to have different weights for different
 components of a pixel.
+.PP
+The \fB-normalize\fP option is often quite handy with \fB-matrix\fP
+because it lets you quickly throw together the command without working out the
+math to make sure the matrix isn't biased.  Note that if you use the
+\fB-normalize\fP option, the weights in the matrix aren't actually the
+numbers you specify in the \fB-matrix\fP option.
 
 
 .UN matrixfile
@@ -170,6 +177,9 @@ in the floating point numbers to do it.
 .PP
 There is no way to put comments in the file.  There is no signature
 or any other metadata in the file.
+.PP
+Note that if you use the \fB-normalize\fP option, the weights in the
+matrix aren't actually what is in the file.
 
 
 .UN matrixpnm
@@ -295,6 +305,36 @@ You may not specify both this and \fB-matrix\fP.
 This option was new in Netpbm 10.49 (December 2009).  Before
 that, use a PNM file for the convolution matrix.
 
+.TP
+\fB-normalize\fP
+This option says to adjust the weights in your convolution matrix so they
+all add up to one.  You usually want them to add up to one so that the
+convolved result tends to have the same overall brightness as the input.  With
+\fB-normalize\fP, \fBpnmconvol\fP scales all the weights by the same factor
+to make the sum one.  It does this for each plane.
+.sp
+This can be quite convenient because you can just throw numbers into
+the matrix that have roughly the right relationship to each other and let
+\fBpnmconvol\fP do the work of normalizing them.  And you can adjust a matrix
+by raising or lowering certain weights without having to modify all the other
+weights to maintain normalcy.  And you can use friendly integers.
+.sp
+Example:
+
+.nf
+\f(CW
+    $ pnmconvol myimage.ppm -normalize -matrix=1,1,1;1,1,1;1,1,1
+\fP
+
+.fi
+.sp
+This is of course a basic 3x3 average, but without you having to
+specify 1/9 (.1111111) for each weight.
+.sp
+This option has no effect when you specify the convolution matrix
+via pseudo-PNM file.
+.sp
+This option was new in Netpbm 10.50 (March 2010).
 
 .TP
 \fB-nooffset=\fP

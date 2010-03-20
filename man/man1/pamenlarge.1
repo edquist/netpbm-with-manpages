@@ -3,19 +3,18 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamenlarge User Manual" 0 "26 September 2004" "netpbm documentation"
+.TH "Pamenlarge User Manual" 0 "17 March 2010" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pamenlarge - Enlarge a Netpbm image N times
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpamenlarge\fP \fIN\fP [\fIpnmfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -29,6 +28,30 @@ the same type of image as the input.
 If you enlarge by a factor of 3 or more, you should probably add a
 \fBpnmsmooth\fP step; otherwise, you can see the original pixels in
 the resulting image.
+.PP
+For PBM images, \fBpamenlarge\fP uses special fast algorithms for scale
+factors up to 10.  For larger factors, it uses a simple but slow algorithm.
+As a result, you can often get a significantly faster scale by running
+\fBpamenlarge\fP multiple times.  For example, enlarging by 3 and
+then by 5 is faster than enlarging once by 15.  And because the algorithms
+are different for the different scale factors, some faster than others,
+the order matters too.  For example, the following examples all produce
+the same output -- an image 15 times bigger on edge than the input --
+but with at different spees, each being faster than the one before.
+
+.nf
+<screen>
+     $ pamenlarge 15 test.pbm
+     $ pamenlarge 5 test.pbm | pamenlarge 3
+     $ pamenlarge 3 test.pbm | pamenlarge 5
+</screen>
+
+.fi
+.PP
+The special fast cases for factors up to 10 have existed since Release
+10.50 (March 2010).  The special cases for 1, 2, 3, and 5 go back to Release
+10.41 (December 2007).  Before 10.41, there are no special scale factors and
+PBM enlargement is significantly slower than today for all scale factors.
 .PP
 \fBpamenlarge\fP can enlarge only by integer factors.  The slower
 but more general \fBpamscale\fP can enlarge or reduce by arbitrary
@@ -51,7 +74,7 @@ which was in Pbmplus as far back as 1989.  The major difference is that
 \fBpamenlarge\fP can enlarge PAM format images in addition to PNM.
 
 
-.UN lbAE
+.UN seealso
 .SH SEE ALSO
 .BR "pbmreduce" (1)\c
 \&,
@@ -59,12 +82,14 @@ which was in Pbmplus as far back as 1989.  The major difference is that
 \&,
 .BR "pamstretch" (1)\c
 \&,
+.BR "pbmpscale" (1)\c
+\&,
 .BR "pnmsmooth" (1)\c
 \&,
 .BR "pnm" (5)\c
 \&
 
-.UN lbAF
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989 by Jef Poskanzer.
