@@ -32,18 +32,17 @@ component, or it could contain annual rainfalls for places on the
 surface of the Earth.  Any process that uses the PAM format must 
 further define the format to specify the meanings of the data.
 .PP
-A PAM image describes a two dimensional grid of tuples.  The tuples
-are arranged in rows and columns.  The width of the image is the
-number of columns.  The height of the image is the number of rows.
-All rows are the same width and all columns are the same height.  The
-tuples may have any degree, but all tuples have the same degree.  The
-degree of the tuples is called the depth of the image.  Each member of
-a tuple is called a sample.  A sample is an unsigned integer which
-represents a locus along a scale which starts at zero and ends at a
-certain maximum value greater than zero called the maxval.  The maxval
-is the same for every sample in the image.  The two dimensional array
-of all the Nth samples of each tuple is called the Nth plane or Nth
-channel of the image.
+A PAM image describes a two dimensional grid of tuples.  The tuples are
+arranged in rows and columns.  The width of the image is the number of
+columns.  The height of the image is the number of rows.  All rows are the
+same width and all columns are the same height.  The tuples may have any
+degree, but all tuples have the same degree.  The degree of the tuples is
+called the depth of the image.  Each member of a tuple is called a sample.  A
+sample is an unsigned integer which represents a locus along a scale which
+starts at zero and ends at a certain maximum value called the maxval.  The
+maxval is the same for every sample in the image.  The two dimensional array
+of all the Nth samples of each tuple is called the Nth plane or Nth channel of
+the image.
 .PP
 Though the basic format does not assign any meaning to the tuple values, it
 does include an optional string that describes that meaning.  The
@@ -95,14 +94,19 @@ no data, delimiters, or padding before, after, or between images.
 Each PAM image consists of a header followed immediately by a raster.
 .PP
 Here is an example header:
-.PP
-\fBP7\fP
-\fBWIDTH 227\fP
-\fBHEIGHT 149\fP
-\fBDEPTH 3\fP
-\fBMAXVAL 255\fP
-\fBTUPLTYPE RGB\fP
-\fBENDHDR\fP
+
+.nf
+\f(CW
+P7
+WIDTH 227
+HEIGHT 149
+DEPTH 3
+MAXVAL 255
+TUPLTYPE RGB
+ENDHDR
+\fP
+
+.fi
 .PP
 The header begins with the ASCII characters 'P7' followed
 by newline.  This is the magic number.
@@ -191,16 +195,16 @@ character known in ASCII as Line Feed or LF.
 .UN limitations
 .SH LIMITATIONS
 .PP
+Height, width, depth, and maxval are at least 1.
+.PP
+Height, width, and depth have no defined maximum, but processors and
+generators of images usually have their own limitations.
+.PP
 The maxval of an image is never greater than 65535.  (The reason it is
 limited is to make it easier to build an image processor, in which
 intermediate arithmetic values often have to fit within 31 or 32 bits).
 There was no specified limitation before October, 2005, but essentially
 all implementations have always observed it.
-.PP
-Height and width are at least 1.
-.PP
-Height and width have no defined maximum, but processors and generators
-of images usually have their own limitations.
 
 .UN tupletype
 .SH DEFINED TUPLE TYPES

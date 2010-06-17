@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtops User Manual" 0 "21 January 2007" "netpbm documentation"
+.TH "Pnmtops User Manual" 0 "01 May 2010" "netpbm documentation"
 
 .SH NAME
 
@@ -20,15 +20,19 @@ pnmtops - convert PNM image to PostScript
 [\fB-width=\fP\fIN\fP]
 [\fB-height=\fP\fIN\fP]
 [\fB-equalpixels\fP]
+[\fB-bitspersample=\fP\fIN\fP]
 [\fB-turn\fP|\fB-noturn\fP]
 [\fB-rle\fP|\fB-runlength\fP]
 [\fB-flate\fP]
 [\fB-ascii85\fP]
-[\fB-nocenter\fP]
-[\fB-nosetpage\fP]
+[\fB-nocenter\fP|\fB-center\fP]
+[\fB-nosetpage\fP|\fB-setpage\fP]
 [\fB-level=\fP\fIN\fP]
+[\fB-dict\fP]
+[\fB-vmreclaim\fP]
 [\fB-psfilter\fP]
 [\fB-noshowpage\fP]
+[\fB-verbose\fP]
 [\fIpnmfile\fP]
 .PP
 All options can be abbreviated to their shortest unique prefix.
@@ -122,6 +126,20 @@ is 3000 pixels wide, the output image would be 5 inches wide.
 .sp
 You cannot use \fB-equalpixels\fP with \fB-imagewidth\fP,
 \fB-imageheight\fP, or \fB-scale\fP.
+
+.TP
+\fB-bitspersample=\fP\fIN\fP
+This option selects the number of bits for each component of each pixel in
+the Postscript output.  By default, \fBpnmtops\fP chooses the value that
+corresponds to the maxval of the PNM input, subject to constraints of the
+Postscript language.  In particular, if you don't select Postscript level
+2 (\fB-level\fP) with built-in Postscript (\fB-psfilter\fP), the most
+bits per pixel you can have is 8.
+.sp
+The value must be 1, 2, 4, 8, or 12, with 12 being restricted to the
+case described above.
+.sp
+This option was new in Netpbm 10.51 (June 2010).
 
 .TP
 \fB-scale\fP
@@ -349,6 +367,10 @@ This options was new in Netpbm 10.27 (March 2005).  Earlier
 .sp
 This option was new in Netpbm 10.27 (March 2005).
 
+.TP
+\fB-verbose\fP
+    This causes informational messages about the conversion process and
+    result.
 
 
 

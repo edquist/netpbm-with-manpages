@@ -790,17 +790,21 @@ are specifically for KDE.
 .UN programmingtools
 .SS Programming Tools
 .PP
-If you're writing a program in C to draw and manipulate images,
-check out 
+If you're writing a program in C to draw and manipulate images, check out
 .UR http://www.boutell.com/gd
 gd
 .UE
-\&.  Netpbm contains a
-C library for drawing images, but it is probably not as capable or
-documented as \fBgd\fP.  You can easily run any Netpbm program from a
-C program with the \fBpm_system\fP function from the Netpbm
-programming library, but that is less efficient than \fBgd\fP
+\&.  Netpbm contains a C library for
+drawing images (\fBlibnetpbm\fP's 'ppmd' routines), but it is
+probably not as capable or documented as \fBgd\fP.  You can easily run any
+Netpbm program from a C program with the \fBpm_system\fP function from the
+Netpbm programming library, but that is less efficient than \fBgd\fP
 functions that do the same thing.
+.PP
+.UR http://cairographics.org/
+Cairo
+.UE
+\& is similar.
 .PP
 \fBIlib\fP is a C subroutine library with functions for adding
 text to an image (as you might do at a higher level with
@@ -814,9 +818,17 @@ Netpbm also includes character drawing functions in the
 .BR "libnetpbm" (3)\c
 \& library, but they do not have as
 fancy font capabilities (see
-.BR "ppmlabel" (1)\c
+.BR "ppmdraw" (1)\c
 \&
 for an example of use of the Netpbm character drawing functions).
+.PP
+.UR http://www.pango.org/
+Pango
+.UE
+\& is another text rendering
+library, with an emphasis on internationalization.
+.PP
+Pango and Cairo complement each other and work well together.
 .PP
 \fBGD\fP is a library of graphics routines that is part of PHP.
 It has a subset of Netpbm's functions and has been found to resize
@@ -1060,7 +1072,7 @@ Geometric Design And Computation group
 used to (ca. 2002) have information on the Utah Raster Toolkit, but
 now it doesn't.
 .PP
-\fBIvtools\fP is a suite of free X Windows drawing editors for
+\fBIvtools\fP is a suite of free X Window System drawing editors for
 Postscript, Tex, and web graphics production, as well as an embeddable
 and extendable vector graphic shell.  It uses the Netpbm facilities.
 See \fB
@@ -1069,14 +1081,15 @@ http://www.ivtools.org
 .UE
 \&\fP.
 .PP
-Senri Yamauchi has written a free c/Fortran graphic library: 
+Chisato Yamauchi <cyamauch@ir.isas.jaxa.jp> has written a free
+c/Fortran graphic library: 
 .UR http://www.ir.isas.jaxa.jp/~cyamauch/eggx_procall/
 EGGX/ProCall
 .UE
 \&.
 He says he tried to write the ultimate easy-to-use graphic kit for X.  It is
-for drawing upon X11, but for storage, it outputs PPM.  He suggests Netpbm to
-convert to other formats.  The manual is only in Japanese.
+for drawing upon an X11 window, but for storage, it outputs PPM.  He suggests
+Netpbm to convert to other formats.
 .PP
 The program \fBmorph\fP morphs one image into another.  It uses
 Targa format images, but you can use \fBtgatoppm\fP and

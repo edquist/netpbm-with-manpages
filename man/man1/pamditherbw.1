@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamditherbw User Manual" 0 "03 March 2007" "netpbm documentation"
+.TH "Pamditherbw User Manual" 0 "10 May 2010" "netpbm documentation"
 
 .SH NAME
 
@@ -66,6 +66,9 @@ below a threshold.  That threshold might vary.  Simple thresholding is a
 degenerate case of dithering, so \fBpamditherbw\fP does very simple
 thresholding with its \fB-threshold\fP option.  But \fBpamthreshold\fP
 does more sophisticated thresholding.
+.PP
+If all you want is to change a PGM image with maxval 1 to a PBM image,
+\fBpamtopnm\fP will do that.
 
 
 .UN options
