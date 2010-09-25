@@ -205,6 +205,18 @@ convert Netpbm formats to Palm pixmap
 
 .TP
 
+.BR "pdbimgtopam" (1)\c
+\&    \fP
+convert Palm Pilot Image Viewer format to Netpbm formats.
+
+.TP
+
+.BR "pamtopdbimg" (1)\c
+\&    \fP
+convert Netpbm formats to Palm Pilot Image Viewer format
+
+.TP
+
 .BR "ddbugtopbm" (1)\c
 \&    \fP
 convert Palm DiddleBug image to PBM
@@ -1106,7 +1118,7 @@ convert SPOT satellite image to PGM
 
 .TP
 
-.BR "pamtovmini" (1)\c
+.BR "pamtoxvmini" (1)\c
 \&
 convert from Netpbm formats to Xv "thumbnail" picture
 
@@ -1421,24 +1433,6 @@ run a Laplacian Relief filter on a PPM
 
 .TP
 
-.BR "pamfunc" (1)\c
-\&
-apply simple arithmetic function to samples in an image
-     
-.TP
-
-.BR "pamarith" (1)\c
-\&      \fP
-apply simple arithmetic binary function to samples in two images
-
-.TP
-
-.BR "pamsummcol" (1)\c
-\&      \fP
-summarize (sum, average, etc) an image by column
-
-.TP
-
 .BR "pnmcat" (1)\c
 \&        \fP
 concatenate images
@@ -1511,16 +1505,6 @@ mix adjacent lines to merge interlaced images
 .BR "pnmstitch" (1)\c
 \&
 stitch together panoramic (side-by-side) photographs
-
-.TP
-\fB<a href="pnmmercator.html"></a>\fP
-Turns a rectangular projection map into a Mercator projection
-
-.TP
-
-.BR "ppmglobe" (1)\c
-\&
-Turn a cylindrical projection into strips that can be glued onto a sphere
 
 .TP
 
@@ -1650,6 +1634,12 @@ change all of one color to another in PPM image
 
 .TP
 
+.BR "pamrecolor" (1)\c
+\&     \fP
+alter colors without affecting luminance
+
+.TP
+
 .BR "pnmnlfilt" (1)\c
 \&
 filter an image by replacing each pixel with a function of nearby pixels
@@ -1733,10 +1723,38 @@ apply Conway's rules of Life to a PBM image
 map colors to high contrast grayscales arbitrarily
 
 .TP
+\fB<a href="pnmmercator.html"></a>\fP
+Turns a rectangular projection map into a Mercator projection
+
+.TP
+
+.BR "ppmglobe" (1)\c
+\&
+Turn a cylindrical projection into strips that can be glued onto a sphere
+
+.TP
 
 .BR "ppmntsc" (1)\c
 \&       \fP
 adjust colors so they are legal for NTSC or PAL television
+
+.TP
+
+.BR "pamfunc" (1)\c
+\&
+apply simple arithmetic function to samples in an image
+     
+.TP
+
+.BR "pamarith" (1)\c
+\&      \fP
+apply simple arithmetic binary function to samples in two images
+
+.TP
+
+.BR "pamsummcol" (1)\c
+\&      \fP
+summarize (sum, average, etc) an image by column
 
 
 
@@ -2020,6 +2038,9 @@ programs:
 \&
 .IP \(bu
 .BR "pnmtoplainpnm" (1)\c
+\&
+.IP \(bu
+.BR "pnmflip" (1)\c
 \&
 .IP \(bu
 .BR "pnmtofits" (1)\c
