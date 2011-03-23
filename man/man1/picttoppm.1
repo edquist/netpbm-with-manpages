@@ -67,9 +67,9 @@ This option disables all PICT operations except images.
 
 .TP
 \fB-noheader\fP
-Do not skip the 512 byte header that is present on all PICT files.
-This is useful when you have PICT data that was not stored in
-the data fork of a PICT file.
+Do not assume the first 512 bytes of the file are a header.  All PICT
+files have such a header, but this is useful when you have PICT data that was
+not stored in the data fork of a PICT file.
 
 .TP
 \fB-quickdraw\fP
@@ -90,16 +90,12 @@ about.
 The PICT file format is a general drawing format.  \fBpicttoppm\fP
 does not recognize all the drawing commands, but it does fully
 implement all image commands and mostly implement line, rectangle,
-polgon and text drawing.  It is useful for converting scanned images
+polygon and text drawing.  It is useful for converting scanned images
 and some drawing conversion.
 .PP
 With \fB-fullres\fP, \fBpicttoppm\fP ignores text drawing commands.
 Beginning in Netpbm 10.45 (December 2008), it issues a warning message
 when it omits text for this reason.
-.PP
-Memory is used very liberally with at least 6 bytes needed for
-every pixel.  Large bitmap PICT files will likely run your computer
-out of memory.
 
 .UN fonts
 .SH FONTS

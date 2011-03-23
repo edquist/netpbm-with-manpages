@@ -113,15 +113,15 @@ decimal.  Zero is valid and is the same as \fB-bvalue=0\fP or
 \fB-wvalue=\fP\fImaxval\fP, respectively.
 .PP
 Because there are whole numbers of pixels at each brightness,
-\fBpnmnorm\fP obviously can't guarantee the exact per centage, so it
-arranges that \fIat least\fP the per centage of pixels you specify
+\fBpnmnorm\fP obviously can't guarantee the exact percentage, so it
+arranges that \fIat least\fP the percentage of pixels you specify
 get remapped as promised.
 .PP
 It is possible for your \fB-bpercent\fP or \fB-wpercent\fP
 to overlap your \fB-wvalue\fP or \fB-bvalue\fP, respectively.  For
 example, you say \fB-bpercent=20\fP and \fB-wvalue=100\fP for an
-image in which only 10 per cent of the pixels are darker than 100.
-In that case, \fBpnmnorm\fP adjusts the per centile value as
+image in which only 10 percent of the pixels are darker than 100.
+In that case, \fBpnmnorm\fP adjusts the percentile value as
 required.  In the example, it uses 99 as the black value (like
 \fB-bvalue=99\fP).
 .PP
@@ -150,7 +150,7 @@ intensity by 4 units now differ by 10, and that might be unsightly.
 So that you can put a limit on the amount of expansion without
 having to examine the image first, there is the \fB-maxexpand\fP
 option.  It specifies the maximum expansion you will tolerate, as an
-additional per centage.  In the example above, you could say
+additional percentage.  In the example above, you could say
 \fB-maxexpand=50\fP to say you want the range to expand by at most
 50%, regardless of your other options.  \fBpnmnorm\fP figures out
 what intensity to stretch to full intensity and what intensity to

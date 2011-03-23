@@ -42,7 +42,7 @@ This program is part of
 \&.
 .PP
 \fBppmchange\fP reads a PPM image as input and changes all pixels of
-colr \fIoldcolor\fP to color \fInewcolor\fP.
+color \fIoldcolor\fP to color \fInewcolor\fP.
 
 You may specify up to 256 oldcolor/newcolor pairs on the command line.
 \fBppmchange\fP leaves all colors not mentioned unchanged, unless you
@@ -87,7 +87,7 @@ option.
 
 .TP
 \fB-closeness \fP\fIcloseness_percent\fP
-\fIcloseness\fP is an integer per centage indicating how close
+\fIcloseness\fP is an integer percentage indicating how close
 to the color you specified a pixel must be to get replaced.  By
 default, it is 0, which means the pixel must be the exact color you
 specified.
@@ -96,7 +96,7 @@ A pixel gets replaced if the distance in color between it and the
 color you specified is less than or equal to \fIcloseness\fP per cent
 of the maxval.
 .sp
-The 'distance' in color is defined as the cartesian sum of the
+The 'distance' in color is defined as the Cartesian sum of the
 individual differences in red, green, and blue intensities between the
 two pixels, normalized so that the difference between black and white
 is 100%.

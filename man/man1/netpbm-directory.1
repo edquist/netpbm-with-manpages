@@ -71,12 +71,6 @@ convert PBM image to PGM by averaging areas
 
 .TP
 
-.BR "pgmtopbm" (1)\c
-\&     \fP
-(Obsolete) convert PGM image to PBM by dithering
-
-.TP
-
 .BR "pgmtoppm" (1)\c
 \&      \fP
 colorize a PGM into a PPM
@@ -161,12 +155,6 @@ convert PAM or PNM to GIF
 
 .TP
 
-.BR "ppmtogif" (1)\c
-\&     \fP
-obsolete compatibility interface to \fBpamtogif\fP
-
-.TP
-
 .BR "pnmtopng" (1)\c
 \&     \fP
 convert Netpbm format to Portable Network Graphics
@@ -176,14 +164,6 @@ convert Netpbm format to Portable Network Graphics
 .BR "pngtopam" (1)\c
 \&     \fP
 convert PNG (Portable Network Graphics) to Netpbm formats
-
-.TP
-
-.BR "pngtopnm" (1)\c
-\&     \fP
-obsolete version of
-.BR "pngtopam" (1)\c
-\&
 
 .TP
 
@@ -403,17 +383,15 @@ convert Sun icon to Netpbm
 
 .TP
 
-.BR "icontopbm" (1)\c
-\&     \fP
-obsolete version of
-.BR "sunicontopnm" (1)\c
-\&
+.BR "pbmtosunicon" (1)\c
+\&    \fP
+convert PBM to Sun icon
 
 .TP
 
-.BR "pbmtoicon" (1)\c
+.BR "ppmtoapplevol" (1)\c
 \&    \fP
-convert PBM to Sun icon
+convert PPM to Apple volume label image
 
 .TP
 
@@ -1381,6 +1359,12 @@ enlarge an image N times
 
 .TP
 
+.BR "pamrubber" (1)\c
+\&    \fP
+Rubber sheet deforming, distortion, stretching of an image
+
+.TP
+
 .BR "pamperspective" (1)\c
 \&    \fP
 Change perspective distortion in an image
@@ -1414,12 +1398,6 @@ Choose the N best colors to represent an image; create a colormap
 .BR "pnmremap" (1)\c
 \&
 Replace colors in an image with those from a color map
-
-.TP
-
-.BR "ppmquant" (1)\c
-\&      \fP
-quantize colors in a color image down to fewer colors - obsolete
 
 .TP
 
@@ -1603,6 +1581,12 @@ create cross-section of an image using Abel integration for deconvolution
 .BR "pnmsmooth" (1)\c
 \&     \fP
 smooth an image
+
+.TP
+
+.BR "pamwipeout" (1)\c
+\&
+replace detail with smooth gradient from one edge to the other
 
 .TP
 
@@ -2074,6 +2058,24 @@ programs:
 .IP \(bu
 .BR "pnmscale" (1)\c
 \&
+.IP \(bu
+.BR "pgmtopbm" (1)\c
+\&     \fP
+.IP \(bu
+.BR "ppmtogif" (1)\c
+\&     \fP
+.IP \(bu
+.BR "pngtopnm" (1)\c
+\&     \fP
+.IP \(bu
+.BR "icontopbm" (1)\c
+\&     \fP
+.IP \(bu
+.BR "pbmtoicon" (1)\c
+\&     \fP
+.IP \(bu
+.BR "ppmquant" (1)\c
+\&      \fP
 
 
 

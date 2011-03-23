@@ -142,19 +142,20 @@ below.
 \fB-byrow\fP
 This option can make \fBtifftopnm\fP run faster.
 .sp
-\fBtifftopnm\fP has two different ways to do the conversion from Tiff
-to PNM, using two different facilities of the TIFF library:
+\fBtifftopnm\fP has two ways to do the conversion from Tiff to PNM, using
+respectively two facilities of the TIFF library:
 
 
 
 .TP
 Whole Image
 Decode the entire image into memory at once, using
-TIFFRGBAImageGet(), then convert to PNM and output row by row.
+\fBTIFFRGBAImageGet()\fP, then convert to PNM and output row by row.
    
 .TP
 Row By Row
-Read, convert, and output one row at a time using TIFFReadScanline().
+Read, convert, and output one row at a time
+using \fBTIFFReadScanline()\fP
 
 
 .sp
@@ -174,7 +175,7 @@ library does incorrectly, or vice versa.
 .sp
 In Netpbm, we stress function over performance, so by default we
 try Whole Image first, and if we can't get enough memory for the
-decoded image or TIFFRGBAImageGet() fails, we fall back to Row By Row.
+decoded image or \fBTIFFRGBAImageGet()\fP fails, we fall back to Row By Row.
 But if you specify the \fB-byrow\fP option, \fBtifftopnm\fP will not
 attempt Whole Image.  If Row By Row does not work, it simply fails.
 .sp
@@ -187,11 +188,11 @@ description of one way Row By Row makes a significant difference in
 your results.
 .sp
 Whole Image costs you precision when your TIFF image uses more than
-8 bits per sample.  TIFFRGBAImageGet() converts the samples to 8 bits.
+8 bits per sample.  \fBTIFFRGBAImageGet()\fP converts the samples to 8 bits.
 \fBtifftopnm\fP then scales them back to maxval 65535, but the lower
 8 bits of information is gone.
 .sp
-In many versions of the TIFF library, TIFFRGBAImageGet() does not
+In many versions of the TIFF library, \fBTIFFRGBAImageGet()\fP does not
 correctly interpret TIFF files in which the raster orientation is
 column-major (i.e. a row of the raster is a column of the image).
 With such a TIFF library and file, you must use \fB-byrow\fP to get
