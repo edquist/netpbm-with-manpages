@@ -131,11 +131,6 @@ Image Viewers
 .UE
 \&
 .IP \(bu
-.UR #capturers
-Image Capturers
-.UE
-\&
-.IP \(bu
 .UR #visual
 Visual Graphics Software
 .UE
@@ -712,14 +707,13 @@ Netpbm contains primitive building blocks.  It certainly is not a
 complete graphics software library.
 
 .UN viewers
-.SS Image Viewers
+.SS Graphics Viewers
 .PP
-The first thing you will want to make use of any of these tools is a
-viewer.  (On GNU/Linux, you can use Netpbm's \fBpamx\fP or \fBppmsvgalib\fP
-in a pinch, but it is pretty limiting).  \fBzgv\fP is a good full service
-viewer to use on a GNU/Linux system with the SVGALIB graphics display driver
-library.  You can find \fBzgv\fP
-at \fB
+The first thing you will want to make use of any of these tools is
+a viewer.  (On GNU/Linux, you can use \fBppmsvgalib\fP in a pinch,
+but it is pretty limiting).  \fBzgv\fP is a good full service viewer
+to use on a GNU/Linux system with the SVGALIB graphics display driver
+library.  You can find \fBzgv\fP at \fB
 .UR ftp://ftp.ibiblio.org/pub/Linux/apps/graphics/viewers/svga
 ftp://ftp.ibiblio.org/pub/Linux/apps/graphics/viewers/svga
 .UE
@@ -733,16 +727,6 @@ an image and write an output file of the cropped image using
 See the \fB-s\fP option to \fBzgv\fP.
 .PP
 For the X inclined, there is also \fBxzgv\fP.
-.PP
-\fBxwud\fP (X Window Undump) is a classic application program in the X
-Window System that displays an image in an X window.  It takes the special X
-Window Dump format as input; you can use
-Netpbm's
-.BR "\fBpnmtoxwd\fP" (1)\c
-\& to create it.  You're
-probably better off just using Netpbm's
-.BR "\fBpamx\fP" (1)\c
-\&.
 .PP
 \fBxloadimage\fP and its extension \fBxli\fP are also common
 ways to display a graphic image in X.
@@ -766,25 +750,6 @@ See \fB
 ftp://metalab.unc.edu/pub/Linux/apps/graphics/viewers/X
 .UE
 \&\fP.
-
-.UN capturers
-.SS Image Capturers
-.PP
-\fBxwd\fP (X Window Dump), a classic application program in the X Window
-System, captures the contents of an X window, in its own special image format,
-called X Window Dump File.  You can use
-Netpbm's
-.BR "\fBxwdtopnm\fP" (1)\c
-\& to turn it into something
-more useful.
-.PP
-.UR http://www.rcdrummond.net/fbdump/
-\fBfbdump\fP
-.UE
-\&
-Capturers the current contents of a video display on the local computer
-and generates a PPM image of it.  It works with Linux framebuffer devices.
-
 
 .UN visual
 .SS Visual Graphics Software

@@ -3,13 +3,14 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pstopnm User Manual" 0 "04 July 2011" "netpbm documentation"
+.TH "Pstopnm User Manual" 0 "28 May 2003" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 pstopnm - convert a PostScript file to a PNM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpstopnm\fP
@@ -27,7 +28,7 @@ pstopnm - convert a PostScript file to a PNM image
 
 [\fB-xborder=\fP\fIfrac\fP]
 [\fB-yborder=\fP\fIfrac\fP]
-5~
+
 [\fB-landscape\fP]
 
 [\fB-portrait\fP]
@@ -50,8 +51,6 @@ pstopnm - convert a PostScript file to a PNM image
 [\fB-xmax=\fP\fIpixels\fP]
 [\fB-ymax=\fP\fIpixels\fP]
 
-[\fB-textalphabits=\fP{\fB1\fP,\fB2\fP,\fB4\fP}]
-
 
 \fIpsfile\fP[\fB.ps\fP]
 
@@ -62,7 +61,7 @@ double hyphens instead of single hyphen to denote options.  You may use
 white space in place of the equals sign to separate an option name
 from its value.
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -216,7 +215,7 @@ large enough to accommodate the subject image (no borders).  Remember
 image to fit the computed output size.
 
 
-.UN options
+.UN lbAE
 .SH OPTIONS
 
 
@@ -377,26 +376,10 @@ the Dimensions section
 .sp
 This option was new in Netpbm 10.21 (March 2004).
      
-.TP
-\fB-textalphabits=\fP{\fB1\fP,\fB2\fP,\fB4\fP}
-This controls subsample antialiasing of text.  Antialiasing is a form of
-smoothing that eliminates jagged edges on characters.  Subsample antialiasing
-is a kind of antialiasing that uses subpixels in a box, and the value of this
-option is the size of that box.  4 gives you the best looking output, while 1
-causes no antialiasing.  Smaller numbers make \fBpnmtops\fP use less CPU
-time.
-.sp
-Pstopnm uses Ghostscript's \fBTextAlphaBits\fP parameter for this.
-.sp
-The default is 4.
-.sp
-This option was new in Netpbm 10.53 (December 2010).  Older versions of
-\fBpstopnm\fP do no antialiasing.
 
 
 
-
-.UN limitations
+.UN lbAF
 .SH LIMITATIONS
 .PP
 The program will produce incorrect results with PostScript files that
@@ -412,7 +395,7 @@ files, probably the best bet is to use the following options:
 Additional options may be needed if the document is supposed to be
 rendered on a medium different from letter-size paper.
 
-.UN seealso
+.UN lbAG
 .SH SEE ALSO
 
 \fBgs\fP,
@@ -430,7 +413,7 @@ rendered on a medium different from letter-size paper.
 
 
 
-.UN copyright
+.UN lbAH
 .SH COPYRIGHT
 .PP
 Copyright (c) 1992 Smithsonian Astrophysical Observatory
@@ -438,7 +421,7 @@ Copyright (c) 1992 Smithsonian Astrophysical Observatory
 PostScript is a Trademark of Adobe Systems Incorporated.
 
 
-.UN author
+.UN lbAI
 .SH AUTHOR
 .PP
 Alberto Accomazzi, WIPL, Center for Astrophysics.
