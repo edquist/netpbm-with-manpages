@@ -3,11 +3,11 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamsplit User Manual" 0 "23 October 2005" "netpbm documentation"
+.TH "Pamsplit User Manual" 0 "11 August 2011" "netpbm documentation"
 
 .SH NAME
 
-pamsplit - split a multi-image PNM/PAM file into single-image files
+pamsplit - split a multi-image Netpbm file into single-image files
 
 .UN synopsis
 .SH SYNOPSIS
@@ -35,11 +35,11 @@ This program is part of
 \fBpamsplit\fP reads a PNM or PAM stream as input.  It copies each image
 in the input into a separate file, in the same format.
 .PP
-\fInetpbmfile\fP is the file specification of the input file, or
+\fInetpbmfile\fP is the file name of the input file, or
 \fB-\fP to indicate Standard Input.  The default is Standard Input.
 .PP
 \fIoutput_file_pattern\fP tells how to name the output files.  It
-is the file specification of the output file, except that the first
+is the file name of the output file, except that the first
 occurrence of '%d' in it is replaced by the image sequence
 number in unpadded ASCII decimal, with the sequence starting at 0.  If
 there is no '%d' in the pattern, \fBpamsplit\fP fails.
@@ -69,10 +69,16 @@ stream, you can use \fBpamfile\fP on the stream.
 .PP
 To extract images from a stream and generate a single stream containing
 them, use \fBpampick\fP.
+.PP
+To run a program on each image in a stream without the hassle of temporary
+files, use \fBpamexec\fP.
+
 
 .UN seealso
 .SH SEE ALSO
 .BR "pamfile" (1)\c
+\&,
+.BR "pampick" (1)\c
 \&,
 .BR "pampick" (1)\c
 \&,
