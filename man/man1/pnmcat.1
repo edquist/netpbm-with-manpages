@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmcat User Manual" 0 "01 April 2007" "netpbm documentation"
+.TH "Pnmcat User Manual" 0 "30 May 2011" "netpbm documentation"
 
 .SH NAME
 
@@ -37,6 +37,11 @@ This program is part of
 \fBpnmcat\fP reads one or more PNM images as input, concatenates them
 either left to right or top to bottom, and produces a single PNM image
 as output.
+.PP
+The arguments are names of input files.  Any one of these, but not more
+than one, may be '-' to indicate Standard Input.  If you have no
+arguments, that means a single input image from Standard Input (and that is
+pointless - the output is the same as the input).
 .PP
 To assemble a regular grid of images, you can use \fBpamundice\fP.
 .PP
