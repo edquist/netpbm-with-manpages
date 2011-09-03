@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtops User Manual" 0 "10 December 2010" "netpbm documentation"
+.TH "Pnmtops User Manual" 0 "30 July 2011" "netpbm documentation"
 
 .SH NAME
 
@@ -22,7 +22,6 @@ pnmtops - convert PNM image to PostScript
 [\fB-equalpixels\fP]
 [\fB-bitspersample=\fP\fIN\fP]
 [\fB-turn\fP|\fB-noturn\fP]
-[\fB-textalphabits=\fP{\fB1\fP,\fB2\fP,\fB4\fP}
 [\fB-rle\fP|\fB-runlength\fP]
 [\fB-flate\fP]
 [\fB-ascii85\fP]
@@ -206,22 +205,6 @@ its shape; If you specify \fB-noturn\fP, \fBpnmtops\fP does
 \fInot\fP turn it no matter what its shape.
 
 .TP
-\fB-textalphabits=\fP{\fB1\fP,\fB2\fP,\fB4\fP}
-This controls subsample antialiasing of text.  Antialiasing is a form of
-smoothing that eliminates jagged edges on characters.  Subsample antialiasing
-is a kind of antialiasing that uses subpixels in a box, and the value of this
-option is the size of that box.  4 gives you the best looking output, while 1
-causes no antialiasing.  Smaller numbers make \fBpnmtops\fP use less CPU
-time.
-.sp
-Pstopnm uses Ghostscript's \fBTextAlphaBits\fP parameter for this.
-.sp
-The default is 4.
-.sp
-This option was new in Netpbm 10.53 (December 2010).  Older versions of
-\fBpnmtops\fP do no antialiasing.
-
-.TP
 \fB-rle\fP
 
 .TP
@@ -278,6 +261,11 @@ same as PNG).
 See the \fB-rle\fP option for information about compression in general.
 .sp
 You must specify \fB-psfilter\fP if you specify \fB-flate\fP.
+.sp
+There exist modern versions of \fBpnmtops\fP that cannot do flate
+compression; these versions were built without the Z library and built not to
+require the Z library.  If you have such a version, it fails with an
+explanatory error message when you specify \fB-flate\fP.
 .sp
 This option was new in Netbpm 10.27 (March 2005).
 .sp
