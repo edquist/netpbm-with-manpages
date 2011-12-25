@@ -94,7 +94,7 @@ The default conversion from RGB to CMYK is as follows: The basic
 values of the 3 pigments are C = 1-R, M = 1-G, Y = 1-B.  From this,
 \fBpnmtotiffcmyk\fP chooses a black (K) level which is the minimum of
 those three.  It then replaces that much of the 3 pigments with the
-black.  I.e. it substracts K from each of the basic C, M, and Y
+black.  I.e. it subtracts K from each of the basic C, M, and Y
 values.
 .PP
 The options below modify this conversion.
