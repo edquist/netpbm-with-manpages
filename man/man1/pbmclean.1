@@ -57,17 +57,6 @@ For example, if \fB-minneighbors\fP is two and there are two contiguous
 black pixels in an otherwise white field, each of those pixels is isolated,
 so \fBpbmclean\fP erases them - turns both white.
 .PP
-But it isn't that simple, because as \fBpbmclean\fP progresses, its having
-erased a pixel may make another pixel isolated that isn't isolated in the
-original image.  Consider a straight vertical line of 4 pixels, with
-\fB-minneigbors\fP of two.  \fBpbmclean\fP considers the top pixel first, and
-finding that it has only one neighbor (the pixel below it), erases it.  The it
-considers the second pixel, and erases it for the same reason, even though it
-has two neighbors in the original image.  In this way, \fBpbmclean\fP
-ultimately erases the entire line.  Because of this weirdness, you probably
-don't want \fB-minneighbors\fP greater than one.  But you may want to run
-\fBpbmclean\fP multiple times with \fB-minneighbors\fP of one.
-.PP
 The default minimum 1 pixel - \fBpbmclean\fP flips only completely
 isolated pixels.
 .PP
