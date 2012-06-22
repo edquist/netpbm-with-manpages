@@ -3,7 +3,11 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamstereogram User Manual" 0 "28 September 2010" "netpbm documentation"
+.TH "Pamstereogram User Manual" 0 "20 June 2012" "netpbm documentation"
+
+
+
+
 .PP
 
 .PP
@@ -40,6 +44,7 @@ depth map
 [\fB-makemask\fP]
 [\fB-eyesep=\fP\fIinches\fP]
 [\fB-depth=\fP\fIfraction\fP]
+[\fB-planes=\fP\fInear_pixels\fP,\fIfar_pixels\fP]
 [\fB-randomseed=\fP\fIinteger\fP]
 [\fIinfile\fP]
 
@@ -271,6 +276,29 @@ plane from the far plane. Smaller numbers make the 3-D image easier
 to perceive but flatter. Larger numbers make the 3-D image more
 difficult to perceive but deeper. The default, 0.3333, generally
 works fairly well.
+
+.TP
+\fB-planes=\fP\fInear_pixels\fP,\fIfar_pixels\fP
+Explicitly specify the distance between repeated pixels in the near plane
+and in the far plane.  This is an alternative to
+\fB-eyesep\fP and \fB-depth\fP.  The following equalities hold:
+
+
+.IP \(bu
+\fIeyesep\fP = 2 * \fIfar\fP
+.IP \(bu
+\fIdepth\fP = 2 * (\fIfar\fP - \fInear\fP) /
+      (2 * \fIfar\fP - \fInear\fP)
+
+.sp
+The number of distinct 3-D depths is \fIfar\fP
+- \fInear\fP + 1.  One might say that \fB-eyesep\fP
+and \fB-depth\fP are a more human-friendly way to specify stereoscopic
+parameters (distance between eyes and tradeoff between perceptibility
+and depth) while \fB-planes\fP is a more computer-centric way (pixel
+distances in the resulting stereogram).
+.sp
+This option was new in Netpbm 10.59 (June 2012).
 
 .TP
 \fB-randomseed=\fP\fIinteger\fP

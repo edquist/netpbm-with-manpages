@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Giftopnm User Manual" 0 "11 August 2008" "netpbm documentation"
+.TH "Giftopnm User Manual" 0 "25 May 2012" "netpbm documentation"
 
 .SH NAME
 giftopnm - convert a GIF file into a PNM image
@@ -55,13 +55,12 @@ Netpbm output image has the wrong aspect ratio.  In this case,
 
 .TP
 \fB--alphaout=\fP\fIalpha-filename\fP
-\fBgiftopnm \fP creates a PGM (portable graymap) file containing
-the alpha channel values in the input image.  If the input image
-doesn't contain an alpha channel, the \fIalpha-filename\fP file
-contains all zero (transparent) alpha values.  If you don't specify
-\fB--alphaout\fP, \fBgiftopnm\fP does not generate an alpha file,
-and if the input image has an alpha channel, \fBgiftopnm\fP simply
-discards it.
+\fBgiftopnm \fP creates a PBM file containing the alpha channel values in
+the input image.  If the input image doesn't contain an alpha channel,
+the \fIalpha-filename\fP file contains all zero (transparent) alpha values.
+If you don't specify \fB--alphaout\fP, \fBgiftopnm\fP does not generate an
+alpha file, and if the input image has an alpha channel, \fBgiftopnm\fP
+simply discards it.
 .sp
 If you specify \fB-\fP as the filename, \fBgiftopnm\fP writes the
 alpha output to Standard Output and discards the image.
