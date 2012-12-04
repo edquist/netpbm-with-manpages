@@ -32,6 +32,8 @@ pamrecolor - alter colors without affecting luminance
 [\fB--bmult\fP=\fIfraction\fP]
 [\fB--targetcolor\fP=\fIcolor\fP]
 [\fB--colorfile\fP=\fIfile\fP]
+[\fB-randomseed=\fP\fIinteger\fP]
+
 [\fIinfile\fP]
 
 .PP
@@ -202,6 +204,19 @@ If you specify neither \fB--targetcolor\fP nor
 each pixel of the input image.
 .sp
 You may not specify both \fB-targetcolor\fP and \fB-colorfile\fP.
+
+.TP
+\fB-randomseed=\fP\fIinteger\fP
+This is the seed for the random number generator that generates the
+pixels.
+.sp
+Use this to ensure you get the same image on separate invocations.
+.sp
+By default, \fBpamrecolor\fP uses a seed derived from the time of day
+and process ID, which gives you fairly uncorrelated results in multiple
+invocations.
+.sp
+This option was new in Netpbm 10.61 (December 2012).
 
 
 

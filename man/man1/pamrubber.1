@@ -19,7 +19,7 @@ based on control points
 {\fB-tri | -quad\fP}
 [\fB-linear\fP]
 [\fB-frame\fP]
-[\fB-randseed=\fP\fIN\fP]
+[\fB-randomseed=\fP\fIN\fP]
 \fIcp1x cp1y\fP [\fIcp2x cp2y\fP [\fIcp3x cp3y\fP [\fIcp4x cp4y\fP]]]
 \fIcp1x cp1y\fP [\fIcp2x cp2y\fP [\fIcp3x cp3y\fP [\fIcp4x cp4y\fP]]]
 [\fIfilename\fP]
@@ -134,7 +134,7 @@ transformation with identical control points for source and target.
 
 
 .TP
-\fB-randseed=\fP\fIN\fP
+\fB-randomseed=\fP\fIN\fP
 .sp
 \fBpamrubber\fP randomizes some of its output.  So that you can produce
 repeatable results, you can choose the seed of the random number generator
@@ -142,6 +142,10 @@ with this option.  If you use the same input image and the same random number
 generator seed, you should always get the exact same output.  By default,
 \fBpamrubber\fP uses the time of day as the seed, so you get slightly
 different output when you run the program twice on the same input.
+.sp
+Before Netpbm 10.61 (December 2012), this was called \fB-randseed\fP,
+and that still works.
+
 
 
 

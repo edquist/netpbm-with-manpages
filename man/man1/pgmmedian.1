@@ -28,6 +28,7 @@ Minimum unique abbreviation of option is acceptable.  You may use double
 hyphens instead of single hyphen to denote options.  You may use white
 space in place of the equals sign to separate an option name from its value.
 
+
 .UN description
 .SH DESCRIPTION
 .PP
@@ -38,8 +39,14 @@ This program is part of
 \fBpgmmedian\fP applies a median filter to a PGM image, using either
 the histogram sort or select kth value method to determine the median.
 .PP
+A median filter is a convolution filter in which the value of a pixel in
+the output is the median of a certain set of pixels in the neighborhood of the
+corresponding input pixel.  The effect is to eliminate locally extreme values.
+Such pixels typically show up as speckles.
+.PP
 See the \fB-type\fP and \fB-cutoff\fP options for information on
 how \fBpgmmedian\fP chooses between the two methods.
+
 
 .UN options
 .SH OPTIONS
@@ -56,9 +63,6 @@ If (\fImaxval\fP / ((\fIwidth\fP * \fIheight\fP) - 1)), where
 \fIheight\fP are the dimensions of the mask, is less than the cutoff
 value, \fBpgmmedian\fP uses histogram sort.  Otherwise, it uses kth
 value.
-.sp
-If expression is less than the cutoff, \fBpgmmedian\fP uses the
-histogram sort.  Otherwise it uses the select kth value method.
 .sp
 This option has no effect if you specify \fB-type\fP.
 .sp
@@ -112,6 +116,10 @@ Pitas, Prentice Hall, 1993 ISBN 0-13-145814-0
 .BR "pgmnoise" (1)\c
 \&,
 .BR "pamaddnoise" (1)\c
+\&,
+.BR "pnmconvol" (1)\c
+\&,
+.BR "pgmmorphconv" (1)\c
 \&,
 .BR "pgm" (5)\c
 \&

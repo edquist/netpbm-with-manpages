@@ -63,8 +63,8 @@ Netpbm image input and produce a Netpbm image output.
 
 .SS \fBlibnetpbm classes\fP
 .PP
-In this section, we cover only the PAM functions in
-\fBlibnetpbm\fP.  As described in
+In this section, Guide To Using Libnetpbm, we cover only the PAM functions
+in \fBlibnetpbm\fP.  As described in
 .BR "the
 introduction to \fBlibnetpbm\fP" (3)\c
 \&, there are four other classes of
@@ -98,6 +98,20 @@ image with which you're working with a single \fBpam\fP structure,
 which you can build once and use over and over, whereas the older
 functions require you to pass up to 5 pieces of image information
 (height, width, etc.) as separate arguments to every function.
+
+
+
+.UN initialization
+.SS Library Initialization
+.PP
+Every program that uses the library must initialize the library, i.e. set
+up the process to use the library, as described in 
+.UR libpm.html#initialization
+Initialization
+.UE
+\&.  That is the purpose of the call to
+\fBpm_init()\fP in the example above.
+
 
 
 .UN pamstruct

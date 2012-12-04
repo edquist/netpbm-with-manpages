@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pgmhist User Manual" 0 "28 February 1989" "netpbm documentation"
+.TH "Pgmhist User Manual" 0 "2 December 2012" "netpbm documentation"
 
 .SH NAME
 
@@ -14,6 +14,10 @@ pgmhist - print a histogram of the values in a PGM image
 
 \fBpgmhist\fP
 
+[\fB-median\fP, \fB-quartile\fP, \fB-decile\fP]
+
+[\fB-machine\fP]
+
 [\fIpgmfile\fP]
 
 .UN description
@@ -23,8 +27,77 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBpgmhist\fP reads a PGM image as input and 
-prints a histogram of the gray values.
+\fBpgmhist\fP reads a PGM image as input and prints a histogram of the
+gray values or other gray value distribution metrics.
+.PP
+If you specify none of \fB-median\fP, \fB-quartile\fP, or \fB-decile\fP,
+\fBpgmhist\fP prints a complete histogram showing how many pixels of each
+possible gray value exist in the image.  Along with each gray value, it tells
+you how many pixels are more black and more white that it.
+.PP
+\fB-median\fP, \fB-quartile\fP, and \fB-decile\fP options cause
+\fBpgmhist\fP instead to print the indicated quantiles.  Each quantile is a
+gray value that actually appears in the image (as opposed to fractional values
+that are sometimes used for quantiles).  The 3rd quartile is the least gray
+value for which at least 75% of the pixels are as dark or darker than it.
+The 4th quartile is the brightest gray value that appears in the image.
+
+
+.UN options
+.SH OPTIONS
+
+You must specify exactly one of the ramp type options.
+
+.TP
+\fB-median\fP
+.sp
+This option causes \fBpgmhist\fP to print the median gray value.
+.sp
+You may specify at most one of \fB-median\fP, \fB-quartile\fP, and
+\fB-decile\fP.
+.sp
+This option was new in Neptbm 10.61 (December 2012).
+
+.TP
+\fB-quartile\fP
+.sp
+This option causes \fBpgmhist\fP to print the four quartile gray value.
+.sp
+You may specify at most one of \fB-median\fP, \fB-quartile\fP, and
+\fB-decile\fP.
+.sp
+This option was new in Neptbm 10.61 (December 2012).
+
+.TP
+\fB-decile\fP
+.sp
+This option causes \fBpgmhist\fP to print the ten decile gray value.
+.sp
+You may specify at most one of \fB-median\fP, \fB-quartile\fP, and
+\fB-decile\fP.
+.sp
+This option was new in Neptbm 10.61 (December 2012).
+
+.TP
+\fB-machine\fP
+.sp
+This option causes \fBpgmhist\fP to print the information in a way
+easily digestible by a machine as opposed to a human.
+.sp
+For the quantiles, there is one line per quantile, in quantile order, and
+it consists of the gray value of the quantile in decimal with no leading
+zeroes.
+.sp
+For the full histogram output, it consists of one line per possible
+gray value (whether that value appears in the image or not), in order of
+the gray values.  The line consists of two tokens separated by a space.  The
+first is the gray value; the second is the number of pixels in the image that
+have that gray value.  Both are decimal numbers without leading zeroes.
+.sp
+This option was new in Neptbm 10.61 (December 2012).
+
+
+
 
 .UN name
 .SH SEE ALSO

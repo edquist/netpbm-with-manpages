@@ -273,6 +273,23 @@ convolution gets applied to each color component.  However, if you
 want to use a PPM and do a different convolution to different
 colors, you can certainly do that.
 
+
+.UN otherconvol
+.SS Other Forms of Convolution
+.PP
+\fBpnmconvol\fP does only arithmetic, linear combination convolution.
+There are other forms of convolution that are especially useful in image
+processing.
+.PP
+\fBpgmmedian\fP does median filtering, which is a form of convolution
+where the output pixel value, rather than being a linear combination of the
+pixels in the window, is the median of a certain subset of them.
+.PP
+\fBpgmmorphconv\fP does dilation and erosion, which is like the median
+filter but the output value is the minimum or maximum of the values in the
+window.
+
+
 .UN options
 .SH OPTIONS
 
@@ -367,6 +384,8 @@ the maxval.
 .BR "pnmsmooth" (1)\c
 \&,
 .BR "pgmmorphconv" (1)\c
+\&,
+.BR "pgmmedian" (1)\c
 \&,
 .BR "pnmnlfilt" (1)\c
 \&,

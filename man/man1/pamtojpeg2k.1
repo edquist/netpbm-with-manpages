@@ -129,12 +129,26 @@ ratio.  \fBpamtojpeg2k\fP will adjust quality as necessary to ensure that
 you get this compression ratio.  E.g. 4 means the output will be about
 one fourth the size in bytes of the input file.
 .sp
-The compression ratio must be at least 1.  The default is 1, which means
-the output has all the quality of the input -- the conversion is lossless.
+The ratio concerns just the raster part of the image, with the denominator
+being what the raster would take if it were encoded the most naive way
+possible (e.g. 3 bytes per pixel in 8-bit-per-sample RGB).  It does,
+however, include metadata that is part of the compressed raster.  Because
+of that, it may not be possible to give you your requested compression ratio
+at any quality.  If it isn't, \fBpamtojpeg2k\fP fails with a message
+saying so.
+.sp
+If you don't specify this option, \fBpamtojpeg2k\fP gives you the best
+compression it can without losing any quality.  Because of the metadata issue
+described above, this may mean, for a small image, the image actually expands.
 .sp
 Note that though Jasper library takes a compression factor, this
 option specifies a compression ratio.  The compression factor is the
 multiplicative inverse of (1 divided by) the compression ratio.
+.sp
+Before Netpbm 10.61 (December 2012), the default was a compression ratio
+of 1, and if \fBpamtojpeg2k\fP could not make the output that small, it just
+made it as small as it could, with zero quality.  You know this is happening
+when you see the warning message, 'empty layer generated.'
 
 .TP
 \fB-verbose\fP

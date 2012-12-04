@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmpat User Manual" 0 "12 June 2004" "netpbm documentation"
+.TH "Ppmpat User Manual" 0 "24 November 2012" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 ppmpat - make a pretty PPM image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmpat\fP
@@ -22,11 +21,13 @@ ppmpat - make a pretty PPM image
 \fB-squig\fP |
 \fB-camo\fP |
 \fB-anticamo\fP
+[\fB-randomseed=\fP\fIinteger\fP]
+
 \fIwidth\fP \fIheight\fP
 .PP
 You can abbreviate any option to its shortest unique prefix.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -46,7 +47,7 @@ should generate a nice background.
 Some of these patterns have large numbers of colors, so if you want
 a simpler pattern, use \fBpnmquant\fP on the output.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 .PP
 The options specify various pattern types:
@@ -84,15 +85,28 @@ Camouflage pattern.
 \fB-anticamo\fP
 Anti-camouflage pattern - like -camo, but ultra-bright colors.
 
+.TP
+\fB-randomseed=\fP\fIinteger\fP
+This is the seed for the random number generator that generates the
+pixels.
+.sp
+Use this to ensure you get the same image on separate invocations.
+.sp
+By default, \fBppmpat\fP uses a seed derived from the time of day
+and process ID, which gives you fairly uncorrelated results in multiple
+invocations.
+.sp
+This option was new in Netpbm 10.61 (December 2012).
 
 
-.UN lbAF
+
+.UN references
 .SH REFERENCES
 
 Some of the patterns are from 'Designer's Guide to Color 3'
 by Jeanne Allen.
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 .BR "pnmtile" (1)\c
 \&, 
@@ -107,7 +121,7 @@ by Jeanne Allen.
 .BR "ppm" (5)\c
 \&
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989 by Jef Poskanzer.
