@@ -30,14 +30,14 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBtifftopnm\fP reads a TIFF file as input and produces a PNM image
-as output.  The type of the output file depends on the input file - if
-it's black & white, generates a PBM image; if it's grayscale,
-generates a PGM image; otherwise, a PPM image.  The program tells you
+\fBtifftopnm\fP reads a TIFF file as input and produces a PNM image as
+output.  The type of the output file depends on the input file - if it's black
+and white, \fBtifftopnm\fP generates a PBM image; if it's grayscale, it
+generates a PGM image; otherwise, the output is PPM.  The program tells you
 which type it is writing.
 .PP
 If the TIFF file contains multiple images (multiple
-\&'directories,'), \fBtifftopnm\fP generates a multi-image PNM
+\&'directories'), \fBtifftopnm\fP generates a multi-image PNM
 output stream.  Before Netpbm 10.27 (March 2005), however, it would
 just ignore all but the first input image.
 .PP

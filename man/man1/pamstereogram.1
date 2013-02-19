@@ -3,13 +3,9 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamstereogram User Manual" 0 "20 June 2012" "netpbm documentation"
-
-
-
-
+.TH "Pamstereogram User Manual" 0 "" "netpbm documentation"
 .PP
-
+Updated:30 December 2012
 .PP
 .UR #contents
 Table Of Contents
@@ -38,6 +34,8 @@ depth map
 [\fB-xshift=\fP\fIpixels\fP]
 [\fB-yshift=\fP\fIpixels\fP]
 [\fB-magnifypat=\fP\fIscale\fP]
+[\fB-guidetop\fP]
+[\fB-guidebottom\fP]
 [\fB-guidesize=\fP\fIpixels\fP]
 [\fB-dpi=\fP\fIresolution\fP]
 [\fB-crosseyed\fP]
@@ -158,6 +156,7 @@ blending colors.
 .sp
 This option was new in Netpbm 10.53 (December 2010).
 
+
 .TP
 \fB-bgcolor=\fP\fIcolor\fP
 Use \fIcolor\fP as the texture image's background color instead
@@ -171,19 +170,23 @@ with \fB-texfile\fP.
 .sp
 This option was new in Netpbm 10.53 (December 2010).
 
+
 .TP
 \fB-smoothing=\fP\fIpixels\fP
-Horizontally blur non-background colors into background pixels up
-to a distance of \fIpixels\fP pixels (default: 0).  This helps smooth
-over distracting glitches introduced by the stereogram's color
-constraints when producing a mapped-texture stereogram.
-The \fB-smoothing\fP option is helpful when the texture image
-includes smooth color transitions (as in a photograph) but makes crisp
-texture images (as in a line drawing) appear blurry.
-The \fB-smoothing\fP option is meaningful only in conjunction with
-\fB-texfile\fP.
+When used without \fB-texfile\fP, attempt to eliminate artifacts
+introduced by edges in the depth map if \fIpixels\fP is greater than zero.
 .sp
-This option was new in Netpbm 10.53 (December 2010).
+When used with \fB-texfile\fP, horizontally blur non-background
+colors into background pixels up to a distance of \fIpixels\fP pixels.
+This helps smooth over distracting glitches introduced
+by the stereogram's color constraints when producing a mapped-texture
+stereogram.  In this case, the \fB-smoothing\fP option is helpful
+when the texture image includes smooth color transitions (as in a
+photograph) but makes crisp texture images (as in a line drawing)
+appear blurry.
+.sp
+This option was new in Netpbm 10.53 (December 2010).  Before
+Netpbm 10.61 (December 2012), it has no effect without \fB-texfile\fP.
 
 
 .TP
@@ -208,20 +211,41 @@ integral scaling factor \fIscale\fP. Note that
 \fB-yshift\fP).
 
 .TP
-\fB-guidesize=\fP\fIpixels\fP
-Draw a pair of \fIpixels\fP by \fIpixels\fP black squares on
-a white background underneath the stereogram proper. These squares
-help you guide your eyes into proper focus to view the 3-D image.
-The trick is to focus your eyes some distance behind the image,
-causing you to see four black squares, then continue altering your
-focus distance until the middle two black squares fuse into a
-single black square. At that point, a crisp, 3-D image will appear.
+\fB-guidebottom\fP
+Draw a pair of black squares on a white background underneath the stereogram
+proper. These squares help you guide your eyes into proper focus to view the
+3-D image.  The trick is to focus your eyes some distance behind the image,
+causing you to see four black squares, then continue altering your focus
+distance until the middle two black squares fuse into a single black
+square. At that point, a crisp, 3-D image will appear.
 .sp
-If \fIpixels\fP is negative, \fBpamstereogram\fP will draw the
-guide squares above the stereogram instead of below it. If
-\fIpixels\fP is zero (the default), \fBpamstereogram\fP will draw
-no guide squares.
+This option was new in Netpbm 10.61 (December 2012).  Before that,
+the presence of \fB-guidesize\fP, with a positive value, has the same
+effect.
 
+
+.TP
+\fB-guidetop\fP
+Same as \fB-guidebottom\fP, except the guides go at the top of the image.
+.sp
+This option was new in Netpbm 10.61 (December 2012).  Before that,
+the presence of \fB-guidesize\fP, with a negative value, has the same
+effect.
+
+.TP
+\fB-guidesize=\fP\fIpixels\fP
+The size (width and height) of each guide box.
+.sp
+This is valid only with \fB-guidetop\fP or \fB-guidebottom\fP.
+.sp
+Default is 20.
+.sp
+Before Netpbm 10.61 (December 2012), if you don't specify this option,
+\fBpamstereogram\fP draws no guides.  If you specify it with a positive
+value, \fBpamstereogram\fP behaves as if you specified \fB-guidebottom\fP
+too, and if you specify it with a negative value, it behaves as if you
+specified \fB-guidetop\fP and specified \fBguidesize\fP with the absolute
+value of that negative value.
 
 .TP
 \fB-dpi=\fP\fIresolution\fP
@@ -230,7 +254,6 @@ The default is 100 DPI, which represents a fairly crisp screen
 resolution.
 .sp
 Before Netpbm 10.53 (December 2010), the default was 96 DPI.
-
 
 
 .TP
@@ -246,9 +269,6 @@ colors are farther from the eye.
 Before Netpbm 10.53 (December 2010), \fBpamstereogram\fP used higher
 (lighter) numbers for things closer to the eye \fIwithout\fP
 \fB-crosseyed\fP and vice versa.
-
-
-
 
 
 .TP
@@ -300,6 +320,7 @@ distances in the resulting stereogram).
 .sp
 This option was new in Netpbm 10.59 (June 2012).
 
+
 .TP
 \fB-randomseed=\fP\fIinteger\fP
 Specify a seed to be used for the random number generator.
@@ -315,6 +336,7 @@ option), because there is no random element to \fBpamstereogram\fP's
 behavior.
 .sp
 This option was new in Netpbm 10.32 (February 2006).
+
 
 
 
@@ -458,12 +480,17 @@ October 1994.  DOI
 \fBpamstereogram\fP was new in Netpbm 10.22 (April 2004),
 but probably broken beyond usability until 
 Netpbm 10.32 (February 2006) and Netpbm 10.26.23 (January 2006).
+.PP
+A backward incompatible change to the way you request guide boxes
+(\fB-guidetop\fP, \fB-guidebottom\fP, \fB-guidesize\fP happened in
+Netpbm 10.61 (December 2012).
 
 
 .UN author
 .SH AUTHOR
 .PP
 Copyright (C) 2006, 2010 Scott Pakin, \fIscott+pbm@pakin.org\fP.
+
 .UN contents
 .SH Table Of Contents
 

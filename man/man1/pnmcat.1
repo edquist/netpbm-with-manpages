@@ -19,6 +19,7 @@ pnmcat - concatenate Netpbm images
 [\fB-white\fP|\fB-black\fP]
 
 [\fB-jtop\fP|\fB-jbottom\fP|\fB-jcenter\fP]
+[\fB-jleft\fP|\fB-jright\fP|\fB-jcenter\fP]
 
 \fIpnmfile\fP ...
 .PP
@@ -58,8 +59,10 @@ If the PNM images are not all the same height (left-right) or width
 (top-bottom), the smaller ones have to be justified with the largest.
 By default, \fBpnmcat\fP centers them, but you can specify
 justification to one side or the other with one of the
-\fB-j\fP\fIxxx\fP options.  So, \fB-topbottom -jleft\fP would stack
-the PNMs on top of each other, flush with the left edge.
+\fB-j\fP\fIxxx\fP options.  So, \fB-topbottom -jleft\fP would stack the
+PNMs on top of each other, flush with the left edge.  \fB-leftright
+-jbottom\fP would line up the images left to right with their bottom edges
+aligned as if sitting on a table.
 .PP
 The \fB-white\fP and \fB-black\fP options specify what color to
 use to fill in the extra space when doing this justification.  If
