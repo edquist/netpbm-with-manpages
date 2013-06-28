@@ -27,7 +27,6 @@ pstopnm - convert a PostScript file to a PNM image
 
 [\fB-xborder=\fP\fIfrac\fP]
 [\fB-yborder=\fP\fIfrac\fP]
-5~
 [\fB-landscape\fP]
 
 [\fB-portrait\fP]
@@ -98,15 +97,15 @@ output files, so may not be entirely consistent with most Netpbm
 programs.
 .PP
 \fIpsfile\fP[\fB.ps\fP] is the name of the input file.
-\fBpstopnm\fP will add the \fBps\fP to the end of the name you
-specify if no file exists by the exact name you specify, but one with
-added does.  Use \fB-\fP to indicate Standard Input.
+\fBpstopnm\fP will add the \fBps\fP to the end of the name you specify if no
+file exists by the exact name you specify, but one with added does.
+For Standard Input, use \fB-\fP or just don't give any argument.
 .PP
-If you use the \fB-stdout \fP option, \fBpstopnm\fP outputs
-images of all the pages as a multi-image file to Standard Output.
-Otherwise, \fBpstopnm\fP creates one file for each page in the
-Postscript document.  The files are named as follows: If the input
-file is named \fBpsfile.ps\fP, the name of the files will be
+If you use the \fB-stdout \fP option or your input is from Standard
+Input, \fBpstopnm\fP outputs images of all the pages as a multi-image file to
+Standard Output.  Otherwise, \fBpstopnm\fP creates one file for each page in
+the Postscript input.  The files are named as follows: If the input file is
+named \fBpsfile.ps\fP, the name of the files will be
 \fBpsfile001.ppm\fP, \fBpsfile002.ppm\fP, etc.  The filetype suffix
 is \fB.ppm\fP, \fB.pgm\fP, or \fB.pbm\fP, depending on which kind
 of output you choose with your invocation options.  If the input file
@@ -119,6 +118,21 @@ Note that the output file selection is inconsistent with most
 Netpbm programs, because it does not default to Standard Output.  This
 is for historical reasons, based on the fact that the Netpbm formats
 did not always provide for a sequence of images in a single file.
+.PP
+When your input is from Standard Input, you may feed multiple Encapsulated
+Postscript documents, one after another, and \fBpstopnm\fP converts every
+document and places it in the Standard Output stream as an image.  But if your
+input is from a named file, \fBpstopnm\fP expects the file to be an
+Encapsulated Postscript file, which means it contains only one Enapsulated
+Postscript document.  If the file contains multiple concatenated
+documents, \fBpstopnm\fP ignores every document but the first.  This
+distinction does not exist for non-EPSF Postscript input
+- \fBpstopnm\fP generates an output image for each page of the input
+regardless of whether the input is from Standard Input or from a named file.
+.PP
+Note that you can generated both kinds of files - concatenated EPSF
+and multi-page non-EPSF - with \fBpnmtops\fP, selecting with the
+\fB-setpage\fP option.
 .PP
 Each output image contains a rectangular area of the page to which
 it pertains.  See 

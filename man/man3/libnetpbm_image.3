@@ -328,10 +328,12 @@ The following members of the \fB*\fP\fIpamP\fP structure must be
 set upon invocation to tell the function how and what to write.
 \fBsize\fP, \fBlen\fP, \fBfile\fP, \fBformat\fP, \fBheight\fP,
 \fBwidth\fP, \fBdepth\fP, \fBmaxval\fP.  Furthermore, if
-\fBformat\fP is \fBPAM_FORMAT\fP, \fBtuple_type\fP must be set.
+\fBformat\fP is \fBPAM_FORMAT\fP, \fBtuple_type\fP must be set and
+if \fBformat\fP is \fInot\fP \fBPAM_FORMAT\fP, \fBplainformat\fP
+must be set.
 .PP
-\fBpnm_writepaminit()\fP sets the \fBplainformat\fP and
-\fBbytes_per_sample\fP members based on the information supplied.
+\fBpnm_writepaminit()\fP sets the \fBbytes_per_sample\fP member based on
+the information supplied.
 .PP
 \fBpnm_writepamrow()\fP writes a row of the raster into a PAM or
 PNM image file.  It expects to find the file positioned where the row
@@ -344,15 +346,13 @@ leftmost tuple is Element 0 of this array.
 .PP
 \fBpnm_writepam()\fP writes an entire PAM or PNM image to a PAM or
 PNM image file.  It expects to find the file positioned to where the
-image should start and leaves it positioned just after the image.  
+image should start and leaves it positioned just after the image.
 .PP
-The following members of the \fB*\fP\fIpamP\fP structure must be set
-upon invocation to tell the function how and what to write:
-\fBsize\fP, \fBlen\fP, \fBfile\fP, \fBformat\fP, \fBheight\fP,
-\fBwidth\fP, \fBdepth\fP, \fBmaxval\fP, \fBtuple_type\fP.
+The members of the \fB*\fP\fIpamP\fP structure that must be set up
+invocation, and their meanings, is the same as for \fBpnm_writepaminit\fP.
 .PP
-\fBpnm_writepam()\fP sets the \fBplainformat\fP and
-\fBbytes_per_sample\fP members based on the information supplied.
+\fBpnm_writepam()\fP sets the \fBbytes_per_sample\fP member based on the
+information supplied.
 .PP
 \fItuplearray\fP is an array of rows such that you would pass to
 \fBpnm_writepamrow()\fP, with the top row being Element 0 of the

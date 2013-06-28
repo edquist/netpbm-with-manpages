@@ -5,18 +5,17 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pbmtoppa User Manual" 0 "01 May 2005" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 pbmtoppa - convert PBM image to HP Printer Performance Architecture (PPA)
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpbmtoppa\fP
 [\fIpbm_file\fP
 [\fIppa_file\fP]]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -169,7 +168,7 @@ Valid \fIkey\fPs are \fBversion\fP, \fBxoffset\fP,
 non-null prefix of these words.  Valid values are the same as with the
 corresponding invocation parameters.
 
-.UN lbAF
+.UN examples
 .SH EXAMPLES
 .PP
 Print a test pattern: 
@@ -237,8 +236,8 @@ be in the center of the paper.  Also, the margins should be able to be
 as small as 1/4 inch without causing the printer to choke with
 \&'blinking lights syndrome'.
 
-.UN lbAH
-.SH REDHAT LINUX INSTALLATION
+.UN redhat
+.SH RED HAT LINUX INSTALLATION
 .PP
 RedHat users may find the following tip from Panayotis Vryonis
 <\fIvrypan@hol.gr\fP> helpful.  The
@@ -253,31 +252,34 @@ Edit 'printerdb' (in my system it is found in
 /usr/lib/rhs/rhs-printfilters ) and append the following lines:
 
 .nf
+\f(CW
+  
 ----------------------Cut here-----------------------
 
 StartEntry: DeskJet720C
-\ \ GSDriver:\ pbm
-\ \ Description:\ {HP\ DeskJet\ 720C}
-\ \ About:\ {\ \e
-\ \ \ \ \ \ \ \ This\ driver\ supports\ the\ HP\ DeskJet\ 720C\ \e
-\ \ \ \ \ \ \ \ inkjet\ printer.\ \e
-\ \ \ \ \ \ \ \ It\ does\ does\ not\ support\ color\ printing.\ \e
-\ \ \ \ \ \ \ \ IMPORTANT!\ Insert\ \e
-\ \ \ \ \ \ \ \ \ \ \ \ \ '-\ |\ pbm2ppa\ -'\ \e
-\ \ \ \ \ \ \ \ in\ the\ 'Extra\ GS\ Options'\ field.\e
-\ \ \ \ \ \ }
+  GSDriver: pbm
+  Description:\ {HP\ DeskJet\ 720C}
+  About: { \e
+        This driver drives the HP DeskJet 720C \e
+        inkjet printer. \e
+        It does not support color printing. \e
+        IMPORTANT! Insert \e
+           '- | pbm2ppa -' \e
+        in the 'Extra GS Options ' field.\e
+      }
 
-\ \ Resolution:\ {600}\ {600}\ {}
+  Resolution: {600} {600} {}
 
 EndEntry
 ----------------------------------------------------
+  \fP
 
 .fi
 .PP
 Now you can add an HP720C printer just like any other, using
 printtool.
 
-.UN lbAI
+.UN seealos
 .SH SEE ALSO
 .BR "pbmpage" (1)\c
 \&,
@@ -301,7 +303,7 @@ source code contains detailed instructions on setting up a system to
 use pbmtoppa to allow convenient printing on HP PPA printers.  It was
 written by Michael Buehlmann.
 
-.UN lbAJ
+.UN author
 .SH AUTHOR
 .PP
 Tim Norman.  Copyright (C) 1998.  Licensed under GNU Public License

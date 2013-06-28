@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pgmtexture User Manual" 0 "22 Aug 1991" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pgmtexture - calculate textural features on a PGM image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpgmtexture\fP
@@ -19,7 +18,7 @@ pgmtexture - calculate textural features on a PGM image
 
 [\fIpgmfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -67,14 +66,13 @@ I. Dinstein. 1973. Textural features for image classification.
 \fIIEEE Transactions on Systems, Man, and Cybertinetics,\fP
 SMC-3(6):610-621.\fP
      
-.UN lbAE
+.UN limitations
 .SH LIMITATIONS
 .PP
-The program can run incredibly slow for large images (larger than
-64 x 64) and command line options are limited.  The method for finding
-the Maximal Correlation Coefficient, which requires finding the second
-largest eigenvalue of a matrix Q, does not always converge.
+The method for finding the Maximal Correlation Coefficient, which requires
+finding the second largest eigenvalue of a matrix Q, does not always converge.
 
+.UN seealso
 .SH SEE ALSO
 .BR "pgm" (5)\c
 \&,
@@ -87,7 +85,7 @@ largest eigenvalue of a matrix Q, does not always converge.
 .BR "pgmminkowski" (1)\c
 \&
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1991 by Texas Agricultural Experiment Station, employer for

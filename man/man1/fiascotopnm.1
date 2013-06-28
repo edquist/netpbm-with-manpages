@@ -82,7 +82,7 @@ and negative values reduce the image width and height by a factor of
 2^|\fIN\fP|.
 
 .TP
-\fB-s\fP \fIN\fP, \fB--smooth=\fP\fIN\fP
+\fB-s\fP \fIN\fP, \fB--smoothing=\fP\fIN\fP
 Smooth decompressed image(s) along the partitioning borders by the
 given amount \fIN\fP. \fIN\fP is 1 (minimum) to 100 (maximum); default
 is 70. When \fIN\fP=0, then the smoothing amount specified in the
@@ -92,6 +92,10 @@ FIASCO file is used (defined by the FIASCO coder).
 \fB-F\fP \fIN\fP, \fB--fps=\fP\fIN\fP
 Set number of frames per second to \fIN\fP. When using this option,
 the frame rate specified in the FIASCO file is overridden.
+
+.TP
+\fB--verbose=\fP\fIN\fP
+Set verbose of \fBfiascotopnm\fP to \fIN\fP.
 
 .TP
 \fB-v\fP, \fB--version\fP

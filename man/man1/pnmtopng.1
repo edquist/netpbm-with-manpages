@@ -105,7 +105,7 @@ sign to separate an option name from its value.  And the options had
 to come before the non-option program arguments.
 .PP
 Furthermore, the options \fB-chroma\fP, \fB-phys\fP, and
-\fB-time\fP were replaced by \fB-rgb\fP, \fBsize\fP, and
+\fB-time\fP were replaced by \fB-rgb\fP, \fB-size\fP, and
 \fB-modtime\fP, respectively.  The only difference, taking
 \fB-phys\fP/\fB-size\fP as an example, is that \fB-phys\fP takes
 multiple program arguments as the option argument, whereas \fB-rgb\fP
@@ -384,6 +384,8 @@ same.
 This option sets set the compression level of the zlib
 compression.  Select a level from 0 for no compression (maximum speed)
 to 9 for maximum compression (minimum speed).
+.sp
+The default is the default of the zlib library.
 
 .TP
 \fB-comp_mem_level=\fP\fIn\fP
@@ -391,12 +393,16 @@ This option sets the memory usage level of the zlib compression.
 Select a level from 1 for minimum memory usage (and minimum speed) to
 9 for maximum memory usage (and speed).
 .sp
+The default is the default of the zlib library.
+.sp
 This option was new in Netpbm 10.30 (October 2005).
 
 .TP
 \fB-comp_strategy=\fP{\fBhuffman_only\fP|\fBfiltered\fP}
 This options sets the compression strategy of the zlib compression.
 See Zlib documentation for information on what these strategies are.
+.sp
+The default is the default of the zlib library.
 .sp
 This option was new in Netpbm 10.30 (October 2005).
 
@@ -406,6 +412,8 @@ This option does nothing.  It is here for mathematical
 completeness and for possible forward compatibility.  It theoretically
 selects the compression method of the zlib compression, but the Z
 library knows only one method today, so there's nothing to choose.
+.sp
+The default is the default of the zlib library.
 .sp
 This option was new in Netpbm 10.30 (October 2005).
 
@@ -417,6 +425,8 @@ so 8 means 256 bytes.  The value must be from 8 to 15 (i.e. 256 bytes
 to 32K).
 .sp
 See Zlib documentation for details on what this window size is.
+.sp
+The default is the default of the zlib library.
 .sp
 This option was new in Netpbm 10.30 (October 2005).
 
@@ -456,7 +466,7 @@ information about the Netpbm library and do nothing else.
 You can't really use this option in a program that invokes
 \fBpnmtopng\fP and needs to know which version it is.  Its function
 has changed too much over the history of \fBpnmtopng\fP.  The option
-is only good for human eyes.
+is good only for human eyes.
 
 
 

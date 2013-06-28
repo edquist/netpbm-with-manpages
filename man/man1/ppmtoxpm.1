@@ -5,11 +5,10 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmtoxpm User Manual" 0 "Feb 22 2003" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 ppmtoxpm - convert a PPM image to an X11 pixmap
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmtoxpm \fP
@@ -23,7 +22,7 @@ Minimum unique abbreviation of option is acceptable.  You may use double
 hyphens instead of single hyphen to denote options.  You may use white
 space in place of the equals sign to separate an option name from its value.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -84,7 +83,7 @@ actually produce any transparent pixels.  So subtract one from the number
 of possible colors if you use \fB-alpha\fP.
 
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 
 
@@ -114,7 +113,8 @@ to use resides.  By default, \fBppmtoxpm\fP uses the
 .UR libppm.html#rgb.txt
 system color dictionary
 .UE
-\&.
+\&, and if it cannot
+open that file, uses hexadecimal color specifiers.
 .sp
 This option in meaningless when you specify \fB-hexonly\fP.
 .sp
@@ -140,7 +140,7 @@ There are similar options on other Netpbm converters that convert from
 formats that include transparency information too.
 
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 .BR "ppmcolormask" (1)\c
 \&,
@@ -152,7 +152,7 @@ formats that include transparency information too.
 \&
 XPM Manual by Arnaud Le Hors \fIlehors@mirsa.inria.fr\fP
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 .PP
 Copyright (C) 1990 by Mark W. Snitily.

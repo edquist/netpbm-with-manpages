@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmtowinicon User Manual" 0 "01 May 2004" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 ppmtowinicon - convert PPM image into a Windows .ico file
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmtowinicon\fP
@@ -21,19 +20,22 @@ ppmtowinicon - convert PPM image into a Windows .ico file
 
 [\fIppmfile\fP [\fIandfile\fP] ...]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
+This program is essentially obsolete; The newer \fBpamtowinicon\fP is
+better.
+.PP
 \fBppmtowinicon\fP reads one or more PPM images as input and
 produces a Microsoft Windows .ico file as output.
 .PP
 A Windows icon contains 1 or more images, at different resolutions
 and color depths.  When Windows wants to display the icon, it searches
-through the images to find the one the best matches the number of colors
+through the images to find the one that best matches the number of colors
 and resolution of the display.
 .PP
 Microsoft recommends including at least the following formats in each
@@ -83,12 +85,12 @@ If you don't want this special effect and instead want
 straightforward transparency, use the \fB-truetransparent\fP option.
 This causes \fBppmtowinicon\fP to make the base image black
 everywhere your transparency mask says transparent, regardless of what
-color you input image is at that location.
+color your input image is at that location.
 .PP
 If you don't specify \fB-andmask\fP, \fBppmtowinicon\fP puts
 all-opaque and masks into the .ico file.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 
 
@@ -117,8 +119,10 @@ transparency section
      
 
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
+.BR "pamtowinicon" (1)\c
+\&,
 .BR "winicontoppm" (1)\c
 \&,
 .BR "ppm" (5)\c
@@ -126,7 +130,7 @@ transparency section
 .BR "pgm" (5)\c
 \&
 
-.UN lbAG
+.UN author
 .SH AUTHOR
 
 Copyright (C) 2000 by Lee Benfield.
