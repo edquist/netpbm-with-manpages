@@ -137,12 +137,33 @@ caused a usability problem).
 
 .TP
 \fB-gamma=\fP\fIvalue\fP
-Converts the image to a new display-gamma value.  If a gAMA chunk
-is present in the \fIpng-file\fP, \fBpngtopam\fP uses the specified
-image-gamma value.  If not, \fBpngtopam\fP considers the image-gamma
-to be 1.0.  Based on the image-gamma and the display-gamma given with
-this option, \fBpngtopam\fP adjusts the colors written to the
-\fIpnm-file\fP.
+This option causes \fBpngtopam\fP to respect the image gamma information
+in the PNG file (from the gAMA chunk).  Probably by historical accident,
+\fBpngtopam\fP ignores that information by default, assuming the image uses
+the same gamma transformation as a Netpbm image, so the output image has
+different colors than the PNG file actually represents if the PNG doesn't
+actually do that.  (However, it is rare for a PNG file to use a gamma
+transformation different from what the Netpbm formats specify, or if it does,
+to specify with a gAMA chuck what that is).
+.sp
+But when you \fIdo\fP specify \fB-gamma\fP, you get a rather strange
+additional function, probably a historical mistake:
+\fBpngtopam\fP incorporates the specified screen gamma value into the output
+pixels, so that the samples in the Netpbm output deviate from the Netpbm
+format specifications and are appropriate raw intensity values to send to the
+display.  This function essentially just exercises the ability of the PNG
+library to make gamma corrections to the pixels as it reads them from the PNG
+file to produce values appropriate for sending to a certain display in certain
+viewing conditions.  It's a strange function because it has nothing to do with
+PNG and because in Netpbm, the normal way to make gamma corrections
+appropriate for sending to a ceratin display in certain viewing conditions is
+with the program \fBpngtopam\fP, applied to the normal output of
+\fBpngtopam\fP.
+.sp
+If you specify \fB-gamma\fP, but the PNG image does not specify what gamma
+transformation it uses (there is no gAMA chunk), \fBpngtopam\fP assumes a
+simple power transformation with an image gamma of 1.0.  That is probably not
+not the actual image gamma; it is much more likely to be .45.
 .sp
 Because the gammas of uncompensated monitors are around 2.6, which results 
 in an image-gamma of 0.45, some typical situations are: 
@@ -158,12 +179,9 @@ transparent.  But \fBpngtopam\fP interprets this as applying to the
 gamma-corrected space, and there may be less precision in that space
 than in the original, which means multiple uncorrected colors map to
 the same corrected color.  So imagine that the image contains 3 shades
-of white and specifies that one of them is transparent.  After gamma
+of white (gray) and specifies that one of them is transparent.  After gamma
 correction, those three shades are indistinguishable, so
 \fBpngtopam\fP considers pixels of all three shades to be transparent.
-.sp
-If this is not what you want, don't use \fBgamma\fP.  Instead,
-use \fBpnmgamma\fP on the output.
 
 
 .TP
