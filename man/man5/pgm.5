@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "PGM Format Specification" 5 "03 October 2003" "netpbm documentation"
+.TH "PGM Format Specification" 5 "27 November 2013" "netpbm documentation"
 
 .SH NAME
 
@@ -33,6 +33,9 @@ The name "PGM" is an acronym derived from "Portable Gray Map."
 One official variant of PGM is the transparency mask.  A transparency
 mask in Netpbm is represented by a PGM image, except that in place of 
 pixel intensities, there are opaqueness values.  See below.
+
+.UN format
+.SH THE FORMAT
 .PP
 The format definition is as follows.  You can use the
 .BR "libnetpbm" (3)\c
@@ -117,6 +120,15 @@ Note that you can use \fBpamdepth\fP to convert between a the
 format with 1 byte per gray value and the one with 2 bytes per gray
 value.
 .PP
+All characters referred to herein are encoded in ASCII.
+\&'newline' refers to the character known in ASCII as Line
+Feed or LF.  A 'white space' character is space, CR, LF,
+TAB, VT, or FF (I.e. what the ANSI standard C isspace() function
+calls white space).
+
+.UN plainpgm
+.SS Plain PGM
+.PP
 There is actually another version of the PGM format that is fairly
 rare: 'plain' PGM format.  The format above, which generally
 considered the normal one, is known as the 'raw' PGM format.
@@ -128,27 +140,23 @@ and raw formats relate to one another and how to use them.
 The difference in the plain format is:
 
 
-.TP
--
+.IP \(bu
 There is exactly one image in a file.
-.TP
--
+.IP \(bu
 The magic number is P2 instead of P5.
-.TP
--
+.IP \(bu
 Each pixel in the raster is represented as an ASCII decimal number 
 (of arbitrary size).
-.TP
--
+.IP \(bu
 Each pixel in the raster has white space before and after it.  There must
 be at least one character of white space between any two pixels, but there
 is no maximum.
-.TP
--
+.IP \(bu
 No line should be longer than 70 characters.
 
 .PP
 Here is an example of a small image in the plain PGM format.
+
 .nf
 P2
 # feep.pgm
@@ -168,12 +176,26 @@ There is a newline character at the end of each of these lines.
 .PP
 Programs that read this format should be as lenient as possible,
 accepting anything that looks remotely like a PGM.
+
+
+.UN internetmediatype
+.SH INTERNET MEDIA TYPE
 .PP
-All characters referred to herein are encoded in ASCII.
-\&'newline' refers to the character known in ASCII as Line
-Feed or LF.  A 'white space' character is space, CR, LF,
-TAB, VT, or FF (I.e. what the ANSI standard C isspace() function
-calls white space).
+No Internet Media Type (aka MIME type, content type) for PGM has been
+registered with IANA, but the value \f(CWimage/x-portable-graymap\fP
+is conventional.
+.PP
+Note that the PNM Internet Media Type \f(CWimage/x-portable-anymap\fP
+also applies.
+
+
+.UN filename
+.SH FILE NAME
+.PP
+There are no requirements on the name of a PGM file, but the convention is
+to use the suffix '.pgm'.  'pnm' is also conventional, for
+cases where distinguishing between the particular subformats of PNM is not
+convenient.
 
 
 .UN compatibility

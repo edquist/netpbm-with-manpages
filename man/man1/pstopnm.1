@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pstopnm User Manual" 0 "04 July 2011" "netpbm documentation"
+.TH "Pstopnm User Manual" 0 "06 December 2013" "netpbm documentation"
 
 .SH NAME
 
@@ -183,7 +183,7 @@ image to form the bordered subject image is controlled by the options
 a BoundingBox statement in the input, and you don't specify image area
 coordinates on the command line, \fBpstopnm\fP uses default values.
 If your input is from Standard Input, \fBpstopnm\fP does not use the
-BoundingBox values (due to the technical difficulty of extracting that
+BoundingBox values (because of the technical difficulty of extracting that
 information and still feeding the file to Ghostscript), so you either
 have to specify the image area coordinates or take the default.
 .PP
@@ -206,17 +206,29 @@ dots per inch the virtual printer prints on the virtual page.
 The simplest thing is for you to tell \fBpstopnm\fP exactly what
 output device resolution to use, using the \fB-dpi\fP option.  If you
 say for example \fB-dpi=300\fP and the bordered subject image is 2
-inches by 2 inches, the PNM output will be 600 pixels by 600 pixels.
+inches by 3 inches, the PNM output will be 600 pixels by 900 pixels.
+Using this method, the output device resolution has to be the same in
+both directions.
 .PP
 Or you can set the output image dimensions with \fB-xsize\fP and
-\fB-ysize\fP.  For example, if you say \fB-xsize=1000 -ysize=1000\fP
-and the bordered subject image is 2 inches by 2 inches, the output
-image is 1000 by 1000 pixels, with each pixel representing 1/500 inch
-of input image.
+\fB-ysize\fP.  For example, if you say \fB-xsize=1200 -ysize=1800\fP and the
+bordered subject image is 2 inches wide by 3 inches high, the output image is
+1200 by 1800 pixels, with each pixel representing 1/600 inch of input image.
+.PP
+In the unlikely event that you want different output device resolutions in
+the two directions, you could use \fB-xsize\fP and \fB-ysize\fP to do that.
+In the above example, if you change \fB-ysize\fP to 900, a pixel still
+represents 1/600 inch horizontally, but 1/300 inch vertically.
 .PP
 If you specify one of \fB-xsize\fP and \fB-ysize\fP and not the
-other, \fBpstopnm\fP defaults the other such that the output image
-has the same aspect ratio as the bordered subject image.
+other, \fBpstopnm\fP defaults the other such that the output device
+resolution is the same in both directions.
+.PP
+The 'x' and 'y' of \fB-xsize\fP and \fB-ysize\fP
+refer to the image being printed on the page, not the page.  So if
+\fBpstopnm\fP prints it in landscape orientation, 'x' would pertain
+to the vertical direction on the page, i.e. the vertical direction in the
+output PNM image.
 .PP
 If you specify neither the output size nor the output device
 resolution, \fBpstopnm\fP does some weird computation which exists
@@ -227,7 +239,7 @@ If you specify \fB-nocrop\fP, \fBpstopnm\fP uses the values of
 default to 612 and 792 pixels, respectively.
 .PP
 The final case, the default, is where you don't specify any size or
-resolution options of \fB-nocrop\fP.  This is the most complicated
+resolution options or \fB-nocrop\fP.  This is the most complicated
 case.  In this case, \fBpstopnm\fP first chooses an output device
 resolution that would generate the number of pixels indicated by
 \fB-xmax\fP and \fB-ymax\fP from the bordered subject image.  Then,
@@ -235,6 +247,18 @@ based on that resolution, it chooses an output image size that is just
 large enough to accommodate the subject image (no borders).  Remember
 (above) that \fBpstopnm\fP trims the edges of the bordered subject
 image to fit the computed output size.
+
+
+.UN ghostscriptlimitations
+.SS Ghostscript Limitations
+.PP
+Tests done in 2013 with Ghostscript 8.71 indicate that Ghostscript's
+\fBpgmraw\fP output driver has some kind of rounding error that causes the
+pixel values to change slightly, and that means \fBpstopnm\fP generates
+incorrect output when you have monochrome Postscript input.  But with color
+Postscript input, \fBpstopnm\fP uses Ghostscript's \fBppmraw\fP output
+driver and generates correct PPM output.
+
 
 .UN usagenotes
 .SS Usage Notes
@@ -249,19 +273,21 @@ File Conversions" (1)\c
 .B Reversible Conversion
 .PP
 If you're trying to do the equivalent of the naive 
-\f(CWpstopnm | pnmtops\fP, the following steps will do it.
+\f(CWpnmtops | pstopnm\fP, the following steps will do it.
 
 .nf
 \f(CW
     $ pnmtops -nocenter -equalpixels -dpi 72 -noturn testimg.ppm > testimg.ps
     $ pstopnm -xborder=0 -yborder=0 -xsize=\fIXSIZE\fP -ysize=\fIYSIZE\fP \e
-        -stdout -quiet testimg.ps
+        -portrait -stdout -quiet testimg.ps >testimg2.ppm
 \fP
 
 .fi
 
 \fIXSIZE\fP and \fIYSIZE\fP above are the image dimensions, which you can
-get from .ps file can awk or sed:
+get from testimg.ps like in the following example (the grep, awk and echo
+commands are just to help demonstrate how the other commands work - you
+wouldn't use those in a program).
 
 .nf
 \f(CW
@@ -272,10 +298,17 @@ get from .ps file can awk or sed:
      227 149
  
     $ xysize=$(awk  '/%%BoundingBox/ {print "-xsize="$4,"-ysize="$5}' testimg.ps)
+    $ echo $xysize
+
+     -xsize=227 -ysize=149
+
     $ pstopnm -xborder=0 -yborder=0 $xysize ... testimg.ps
 \fP
 
 .fi
+.PP
+Note that Ghostscript bugs can keep this from doing a perfect
+reversible conversion.
 
 
 .UN options
@@ -312,11 +345,20 @@ the Dimensions section
 
 .TP
 \fB-landscape\fP
-renders the image in landscape orientation.  
+renders the image in landscape orientation.
+.sp
+If you specify neither \fB-portrait\fP nor \fB-landscape\fP,
+\fBpstopnm\fP chooses the orientation that best fits the image on the
+output page.
+.sp
+Landscape means printed sideways on the page, not printed the long way.
+Those are different things if the long edge of the page is the top one.
 
 .TP
 \fB-portrait\fP
 renders the image in portrait orientation.
+.sp
+See \fB-landscape\fP.
 
 .TP
 \fB-nocrop\fP

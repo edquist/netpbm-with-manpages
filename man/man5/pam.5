@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "PAM format specification" 5 "09 October 2005" "netpbm documentation"
+.TH "PAM format specification" 5 "27 November 2013" "netpbm documentation"
 
 .SH NAME
 pam - Netpbm common 2-dimensional bitmap format
@@ -277,6 +277,21 @@ the foreground 60%, plus 75% of the background 100%.
 The sample value is the opacity fraction just described, as a fraction
 of the maxval.  Note that it is \fInot\fP gamma-adjusted like the
 foreground color samples.
+
+
+.UN internetmediatype
+.SH INTERNET MEDIA TYPE
+.PP
+No Internet Media Type (aka MIME type, content type) for PBM has been
+registered with IANA, but the unofficial value
+\f(CWimage/x-portable-arbitrarymap\fP is assigned by this specification, to
+be consistent with conventional values for the older Netpbm formats.
+
+.UN filename
+.SH FILE NAME
+.PP
+The conventional suffix for the name of a PAM file is '.pam'.
+But this is not required.
 
 
 .UN seealso

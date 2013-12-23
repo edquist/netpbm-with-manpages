@@ -54,11 +54,12 @@ the left input image.
 \fBpamarith\fP performs the arithmetic on each pair of identically
 located tuples in the two input images.
 .PP
-The arithmetic operation is in all cases fundamentally a function
-from two integers to an integer.  The operation is performed on two
-tuples as follows.  The two input images must have the same depth, or
-one of them must have depth one.  \fBpamarith\fP fails if one of
-these is not the case.
+The arithmetic operation is in all cases fundamentally a function from two
+integers to an integer (but see below - the functions are defined in ways that
+you can effectively e.g. add real numbers).  The operation is performed on two
+tuples as follows.  The two input images must have the same depth, or one of
+them must have depth one.  \fBpamarith\fP fails if one of these is not the
+case.
 .PP
 If they have the same depth, \fBpamarith\fP simply carries out the
 arithmetic one sample at a time.  I.e. if at a particular position the
@@ -180,7 +181,7 @@ left input image is less than the value in the right input image,
 greater than the right.
 .PP
 If the maxvals of the input images are not identical, \fBpamarith\fP
-may claim two values are not equal when in fact they are, due to
+may claim two values are not equal when in fact they are, because of
 the precision with which it does the arithmetic.  However, it will never
 say A is greater than B if A is less than B.
 .PP

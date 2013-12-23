@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "The PBM Format" 5 "22 September 2006" "netpbm documentation"
+.TH "The PBM Format" 5 "27 November 2013" "netpbm documentation"
 
 .SH NAME
 
@@ -29,6 +29,9 @@ This is not a format that one would normally use to store a file
 or to transmit it to someone -- it's too expensive and not expressive
 enough for that.  It's just an intermediary format.  In it's purest
 use, it lives only in a pipe between two other programs.
+
+.UN layout
+.SH THE LAYOUT
 .PP
 The format definition is as follows.
 .PP
@@ -81,6 +84,16 @@ comment is not sufficient to delimit the raster.
 
 
 .PP
+All characters referred to herein are encoded in ASCII.
+\&'newline' refers to the character known in ASCII as Line
+Feed or LF.  A 'white space' character is space, CR, LF,
+TAB, VT, or FF (I.e. what the ANSI standard C isspace() function
+calls white space).
+
+
+.UN plainpbm
+.SS Plain PBM
+.PP
 There is actually another version of the PBM format, even more
 simplistic, more lavishly wasteful of space than PBM, called Plain
 PBM.  Plain PBM actually came first, but even its inventor couldn't
@@ -103,29 +116,23 @@ common option
 .PP
 The difference is:
 
-.TP
--
+.IP \(bu
 There is exactly one image in a file.
-.TP
--
+.IP \(bu
 The 'magic number' is 'P1' instead of 'P4'.
-.TP
--
+.IP \(bu
 Each pixel in the raster is represented by a byte containing ASCII '1' or '0',
 representing black and white respectively.  There are no fill bits at the
 end of a row.
-.TP
--
+.IP \(bu
 White space in the raster section is ignored.
-.TP
--
+.IP \(bu
 You can put any junk you want after the raster, if it starts with a 
 white space character.
-.TP
--
+.IP \(bu
 No line should be longer than 70 characters.
 
-.PP
+
 Here is an example of a small image in the plain PBM format.
 .nf
 P1
@@ -148,12 +155,27 @@ You can generate the Plain PBM format from the regular PBM format
 .PP
 Programs that read this format should be as lenient as possible,
 accepting anything that looks remotely like a bitmap.
+
+
+.UN internetmediatype
+.SH INTERNET MEDIA TYPE
 .PP
-All characters referred to herein are encoded in ASCII.
-\&'newline' refers to the character known in ASCII as Line
-Feed or LF.  A 'white space' character is space, CR, LF,
-TAB, VT, or FF (I.e. what the ANSI standard C isspace() function
-calls white space).
+No Internet Media Type (aka MIME type, content type) for PBM has been
+registered with IANA, but the value \f(CWimage/x-portable-bitmap\fP
+is conventional.
+.PP
+Note that the PNM Internet Media Type \f(CWimage/x-portable-anymap\fP
+also applies.
+
+
+.UN filename
+.SH FILE NAME
+.PP
+There are no requirements on the name of a PBM file, but the convention is
+to use the suffix '.pbm'.  'pnm' is also conventional, for
+cases where distinguishing between the particular subformats of PNM is not
+convenient.
+
 
 .UN compatibility
 .SH COMPATIBILITY

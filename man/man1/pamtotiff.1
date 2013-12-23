@@ -70,8 +70,8 @@ ignored all but the first Netpbm image in the input stream.
 .SS The Output File
 .PP
 The output goes to Standard Output.  \fBpamtotiff\fP approaches
-this output file differently from Unix and Netpbm convention.  This is
-entirely due to \fBpamtotiff\fP's use of the TIFF library to do all
+this output file differently from Unix and Netpbm convention.  This is due
+entirely to \fBpamtotiff\fP's use of the TIFF library to do all
 TIFF output.
 
 
@@ -137,7 +137,7 @@ play.
 .PP
 Before Netpbm 8.4 (April 2000), the default was to use LZW compression.
 But then new releases of the TIFF library started omitting the LZW
-compression capability due to concern about patents on LZW.  So
+compression capability because of concern about patents on LZW.  So
 since then, the default has been no compression.  The LZW patents have
 now expired and new TIFF libraries do LZW, but the \fBpamtotiff\fP
 behavior remains the same for compatibility with older TIFF libraries
@@ -262,7 +262,7 @@ results in better compression and is generally preferred for bilevel
 coding.
 .PP
 Before February 2001, \fBpamtotiff\fP always produced
-\&'minimum is black,' due to a bug.  In either case,
+\&'minimum is black,' because of a bug.  In either case,
 \fBpamtotiff\fP sets the photometric interpretation tag in the TIFF
 output according to which photometric is actually used.
 .PP

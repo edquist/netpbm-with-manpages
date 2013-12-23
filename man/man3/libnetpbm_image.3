@@ -80,26 +80,34 @@ The same as \fBtuple\fP, except composed of normalized samples
 (\fBsamplen\fP) instead of regular samples (\fBsample\fP).
 
 
+
+
+.UN pamstruct
+.SS struct pam
 .PP
 The main argument to most of the PAM functions is the address of
 a \fBpam\fP structure, which is defined as follows:
-.PP
-.UN pamstruct
-\fBstruct pam {\fP
-\fBint \fP\fIsize\fP
-\fBint \fP\fIlen\fP
-\fBFILE *\fP\fIfile   \fP
-\fBint \fP\fIformat\fP
-\fBint \fP\fIplainformat\fP
-\fBint \fP\fIheight\fP
-\fBint \fP\fIwidth\fP
-\fBint \fP\fIdepth\fP
-\fBsample \fP\fImaxval\fP
-\fBint \fP\fIbytes_per_sample\fP
-\fBchar \fP\fItuple_type\fP\fB[256]\fP
-\fBint \fP\fIallocation_depth\fP
-\fBchar **\fP\fIcomment_p\fP\fB;\fP
-\fB}\fP
+
+.nf
+  \f(CW
+    \fBstruct pam {\fP
+        \fBint \fP\fIsize\fP
+        \fBint \fP\fIlen\fP
+        \fBFILE *\fP\fIfile   \fP
+        \fBint \fP\fIformat\fP
+        \fBint \fP\fIplainformat\fP
+        \fBint \fP\fIheight\fP
+        \fBint \fP\fIwidth\fP
+        \fBint \fP\fIdepth\fP
+        \fBsample \fP\fImaxval\fP
+        \fBint \fP\fIbytes_per_sample\fP
+        \fBchar \fP\fItuple_type\fP\fB[256]\fP
+        \fBint \fP\fIallocation_depth\fP
+        \fBchar **\fP\fIcomment_p\fP\fB;\fP
+    \fB}\fP
+    \fP
+
+.fi
 .PP
 See 
 .UR libnetpbm_ug.html#pamstruct
@@ -457,7 +465,7 @@ representation of the color represented by the input tuple, assuming
 that the tuple is an RGB color representation (which is the case if it
 was read from a PPM image).  The output components are based on the
 same scale (maxval) as the input tuple, but are floating point
-nonetheless to avoid losing information due to rounding.  Divide them
+nonetheless to avoid losing information because of rounding.  Divide them
 by the maxval to get normalized [0..1] values.
 .PP
 \fBpnm_YCbCr_to_rgbtuple()\fP does the reverse.  \fIpamP\fP

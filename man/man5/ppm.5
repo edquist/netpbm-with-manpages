@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "PPM Format Specification" 5 "03 October 2003" "netpbm documentation"
+.TH "PPM Format Specification" 5 "02 November 2013" "netpbm documentation"
 
 .SH NAME
 
@@ -39,6 +39,9 @@ scanner in question uses.'
 The name "PPM" is an acronym derived from "Portable Pixel Map."
 Images in this format (or a precursor of it) were once also called
 "portable pixmaps."
+
+.UN format
+.SH THE FORMAT
 .PP
 The format definition is as follows.  You can use the
 .BR "libnetpbm" (3)\c
@@ -116,6 +119,15 @@ with
 Note that you can use \fBpamdepth\fP to convert between a the
 format with 1 byte per sample and the one with 2 bytes per sample.
 .PP
+All characters referred to herein are encoded in ASCII.
+\&'newline' refers to the character known in ASCII as Line
+Feed or LF.  A 'white space' character is space, CR, LF,
+TAB, VT, or FF (I.e. what the ANSI standard C isspace() function
+calls white space).
+
+.UN plainppm
+.SS Plain PPM
+.PP
 There is actually another version of the PPM format that is fairly
 rare: 'plain' PPM format.  The format above, which generally
 considered the normal one, is known as the 'raw' PPM format.
@@ -127,25 +139,20 @@ and raw formats relate to one another and how to use them.
 The difference in the plain format is:
 
 
-.TP
--
+.IP \(bu
 There is exactly one image in a file.
-.TP
--
+.IP \(bu
 The magic number is P3 instead of P6.
-.TP
--
+.IP \(bu
 Each sample in the raster is represented as an ASCII decimal number
 (of arbitrary size).
-.TP
--
+.IP \(bu
 Each sample in the raster has white space before and after it.  There must
 be at least one character of white space between any two samples, but there
 is no maximum.  There is no particular separation of one pixel from another --
 just the required separation between the blue sample of one pixel from the
 red sample of the next pixel.
-.TP
--
+.IP \(bu
 No line should be longer than 70 characters.
 
 .PP
@@ -166,12 +173,26 @@ There is a newline character at the end of each of these lines.
 .PP
 Programs that read this format should be as lenient as possible,
 accepting anything that looks remotely like a PPM image.
+
+
+.UN internetmediatype
+.SH INTERNET MEDIA TYPE
 .PP
-All characters referred to herein are encoded in ASCII.
-\&'newline' refers to the character known in ASCII as Line
-Feed or LF.  A 'white space' character is space, CR, LF,
-TAB, VT, or FF (I.e. what the ANSI standard C isspace() function
-calls white space).
+No Internet Media Type (aka MIME type, content type) for PPM has been
+registered with IANA, but the value \f(CWimage/x-portable-pixmap\fP is
+conventional.
+.PP
+Note that the PNM Internet Media Type \f(CWimage/x-portable-anymap\fP
+also applies.
+
+
+.UN filename
+.SH FILE NAME
+.PP
+There are no requirements on the name of a PPM file, but the convention is
+to use the suffix '.ppm'.  'pnm' is also conventional, for
+cases where distinguishing between the particular subformats of PNM is not
+convenient.
 
 
 .UN compatibility
