@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pgmramp User Manual" 0 "04 June 2002" "netpbm documentation"
+.TH "Pgmramp User Manual" 0 "15 February 2014" "netpbm documentation"
 
 .SH NAME
 
@@ -13,7 +13,7 @@ pgmramp - generate a grayscale ramp
 .SH SYNOPSIS
 
 \fBpgmramp\fP
-{\fB-lr\fP|\fB-tb\fP|\fB-rectangle\fP|\fB-ellipse\fP}
+{\fB-lr\fP|\fB-tb\fP|\fB-rectangle\fP|\fB-ellipse\fP|\fB-diagonal\fP}
 [\fB-maxval=\fP\fImaxval\fP]
 \fIwidth\fP \fIheight\fP
 .PP
@@ -38,6 +38,19 @@ gamma-corrected sample values in the PGM rise linearly with distance
 from the corner of the image.  If you want a ramp that is linear in
 light intensity, use \fBpnmgamma\fP with \fBpgmramp\fP.
 .PP
+Options let you choose the shape of the ramp (left to right, inside
+out, etc.).  You can use \fBpamflip\fP to get more shapes.  For
+example, the \fB-lr\fP option gives you a left to right ramp and
+
+.nf
+\f(CW
+    $ pgmramp -lr 100 100 | pamflip -lr
+\fP
+
+.fi
+
+gives you a right to left ramp.
+.PP
 To generate a simple ramp of all the values from 0 to maxval, and not
 necessarily a graphic image, use
 .BR "pamseq" (1)\c
@@ -54,11 +67,11 @@ You must specify exactly one of the ramp type options.
 
 .TP
 \fB-lr\fP
-A left to right ramp.
+A left to right ramp.  Black on the left; white on the right.
 
 .TP
 \fB-tb\fP
-A top to bottom ramp.
+A top to bottom ramp.  Black on top; white on the bottom.
 
 .TP
 \fB-rectangle\fP
@@ -71,17 +84,26 @@ An outside-in elliptical ramp.  It is black around the edge and white
 in the center.
 
 .TP
+\fB-diagonal\fP
+A ramp from top left corner diagonally down to bottom right.  Black at
+the top left; white at the bottom right.
+.sp
+This option was new in Netpbm 10.66 (March 2014).
+
+.TP
 \fB-maxval=\fP\fImaxval\fP
      The maxval for the generated image.  Default is 255.
 .sp
-     This option did not exist before June 2002.  Before, the maxval was
-     always 255.
+     This option was new in Netpbm 10.1 (June 2002).  Before that, the maxval
+     is always 255.
      
 
 
 
 .UN seealso
 .SH SEE ALSO
+.BR "\fBpamflip\fP" (1)\c
+\&,
 .BR "\fBpamarith\fP" (1)\c
 \&,
 .BR "\fBpnmgamma\fP" (1)\c

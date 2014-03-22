@@ -162,7 +162,7 @@ in which subsequent drawing commands draw.  Before the first
 setfont
 This sets the 'current font', which determines the font
 in which subsequent text drawing commands draw.  Before the first
-\fBsetfont\fP, the current color is a built in font called
+\fBsetfont\fP, the current font is a built in font called
 \&'standard.'
 .sp
 The argument of this command is a file name.  It is the name of a
@@ -172,13 +172,13 @@ A Netpbm PPMD font file typically has a name that ends in
 \&'.ppmdfont' and its first 8 bytes are the ASCII encoding of
 \&'ppmdfont'.
 .sp
-There is only one of these fonts as far as we know.  It is
-distributed with Netpbm as the file \fBstandard.ppmdfont\fP, but you
-don't need to use that file because the same font is built into the
-Netpbm library and is the default.  If you want to make a new font,
-you can find the format of a ppmdfont file in the Netpbm interface
-header file \fBppmdfont.h\fP, but you'll have to make your own tools
-to build it.
+There is only one of these fonts as far as we know.  It is distributed with
+Netpbm as the file \fBstandard.ppmdfont\fP, but you don't need to use that
+file because the same font is built into the Netpbm library and is the
+default.  If you want to make a new font, you can find the format of a
+ppmdfont file in the Netpbm interface header file \fBppmdfont.h\fP, but
+you'll have to make your own tools to build it.  The program \fBppmdmkfont\fP
+generates \fBstandard.ppmdfont\fP, so you can use that as an example.
 
 .TP
 line

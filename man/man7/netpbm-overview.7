@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for Netpbm" 0 "22 February 2009" "netpbm documentation"
+.TH "User manual for Netpbm" 0 "31 January 2014" "netpbm documentation"
 
 .SH NAME
 netpbm - netpbm library overview
@@ -1163,6 +1163,28 @@ also handles lots of formats Netpbm does not.
 .IP \(bu
 WebP was announced by Google in October 2010 as a more compressed
 replacement for JFIF (aka JPEG) on the web.
+
+.IP \(bu
+JPEG-LS is similar to JFIF (aka JPEG) except that it is capable of
+representing all the information in any raster image, so you could convert
+from, say, PNM, without losing any
+information.  
+.UR http://charls.codeplex.com
+CharLS
+.UE
+\& is a programming
+library for JPEG-LS.
+
+
+.IP \(bu
+Lossless JPEG is a similarly lossless variation of JPEG.  It predates
+every other lossless JPEG variation, but had only brief interest.  You can
+find code for encoding and decoding Lossless JPEG
+on 
+.UR https://github.com/thorfdbg/libjpeg
+GitHub
+.UE
+\&.
 
 .IP \(bu
 JPEG XR offers greater dynamic range, a wider range of colors, and more

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtojpeg2k User Manual" 0 "27 October 2002" "netpbm documentation"
+.TH "Pamtojpeg2k User Manual" 0 "31 January 2014" "netpbm documentation"
 
 .SH NAME
 pamtojpeg2k - convert PAM/PNM image to a JPEG-2000 code stream
@@ -57,7 +57,7 @@ This program is part of
 or Standard Input if no file is named, to a JPEG-2000 code stream
 (JPC) file on Standard Output.
 .PP
-The JPEG-2000 specification specifies two different formats: JP2
+The JPEG-2000 specification specifies two separate formats: JP2
 and JPEG-2000 code stream (JPC).  JP2 represents a visual image quite
 specifically, whereas JPC is a more or less arbitrary array of codes.
 \fBpamtojpeg2k\fP can't produce a JP2, but the JPC image that
@@ -107,6 +107,16 @@ Because it's packaged with the library, it may exploit it better,
 especially recently added features.  However, since it does not use the
 Netpbm library to read and write the Netpbm formats, it doesn't do as
 good a job on that side.
+.PP
+Another format with goals similar to those of JPEG-2000 but that allows for
+faster encoding and decoding, is
+JPEG-LS.  
+.UR http://charls.codeplex.com
+CharLS
+.UE
+\& is a package of
+software for using JPEG-LS.
+
 
 .UN options
 .SH OPTIONS

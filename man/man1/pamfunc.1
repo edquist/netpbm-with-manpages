@@ -52,7 +52,8 @@ two images as input and applies a specified simple arithmetic function
 output image.
 
 
-<h3 id="values">Values</h2>
+.UN values
+.SS Values
 .PP
 The functions fall into two categories: arithmetic (such as multiply by 5)
 and bit string (such as and with 01001000).  For the arithmetic functions, the
@@ -268,7 +269,7 @@ of the output is unchanged from the input and \fBpamfunc\fP modifies the
 sample values as necessary to perform the operation.
 .sp
 But there is one case where \fBpamfunc\fP can achieve the same result just
-be changing the maxval and leaving the sample values unchanged: dividing by a
+by changing the maxval and leaving the sample values unchanged: dividing by a
 number 1 or greater, or multiplying by a number 1 or less.  For example, to
 halve all of the values, \fBpamfunc\fP can just double the maxval.
 .sp
@@ -283,7 +284,7 @@ an image with a maxval of 100 and sample value of 10.  You divide by 21 and
 then multiply by 21 again.  If \fBpamfunc\fP does this by changing the sample
 values while retaining maxval 100, the division will result in a sample value
 of 0 and the multiplication will also result in zero.  But if \fBpamfunc\fP
-instead keeps the sample value 10 and changing the maxval, the division will
+instead keeps the sample value 10 and changes the maxval, the division will
 result in a maxval of 2100 and the multiplication will change it back to 100,
 and the round trip is idempotent.
 .sp

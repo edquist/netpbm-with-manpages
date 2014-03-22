@@ -1908,9 +1908,15 @@ run a shell command on each image of a multi-image stream
 
 .TP
 
-.BR "pamfixtrunc" (1)\c
+.BR "pamfix" (1)\c
 \&
-repair a Netpbm image whose file is truncated
+salvage a Netpbm image whose file is truncated or has invalid sample values
+
+.TP
+
+.BR "pamfix" (1)\c
+\&
+Copy Netpbm image stream, if and only if entire stream is valid Netpbm.
 
 .TP
 
@@ -2116,6 +2122,9 @@ programs:
 \&      \fP
 .IP \(bu
 .BR "ppmquantall" (1)\c
+\&      \fP
+.IP \(bu
+.BR "pamfixtrunc" (1)\c
 \&      \fP
 
 
