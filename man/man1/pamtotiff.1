@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtotiff User Manual" 0 "03 December 2008" "netpbm documentation"
+.TH "Pamtotiff User Manual" 0 "17 April 2014" "netpbm documentation"
 
 .SH NAME
 pamtotiff - convert a Netpbm image to a TIFF file
@@ -69,10 +69,47 @@ ignored all but the first Netpbm image in the input stream.
 .UN output
 .SS The Output File
 .PP
-The output goes to Standard Output.  \fBpamtotiff\fP approaches
-this output file differently from Unix and Netpbm convention.  This is due
-entirely to \fBpamtotiff\fP's use of the TIFF library to do all
-TIFF output.
+By default, the output goes to Standard Output.  Alternatively, you can
+specify an output file with the \fB-output\fP option and \fBpamtotiff\fP
+will write its output directly to that file.
+.PP
+Because of the way the TIFF library (which \fBpamtotiff\fP uses) works,
+when the program writes to Standard Output, it generates the entire TIFF image
+in a temporary file and then copies it to Standard Output; you may see
+negative performance effects of this.
+.PP
+The \fB-output\fP method avoids the performance effects of the copy
+through the temporary file, but there are restrictions on the output file: it
+must be seekable and it must be readable.  The program fails if it is not.
+With Standard Output, neither of those restrictions applies.
+.PP
+With \fB-output\fP, if the file already exists and has data in it,
+\fBpamtotiff\fP appends the image to the existing TIFF file.  (A TIFF file
+may contain multiple images).
+.PP
+By default, \fBpamtotiff\fP creates the file named by \fB-output\fP if it
+does not already exist.  But if you also specify \fB-append\fP, the program
+fails if the file named by \fB-output\fP does not already exist.
+.PP
+Before Netpbm 10.67 (June 2014), there is no \fB-output\fP option and
+Standard Output must be seekable.  So pipes are out.
+.PP
+Before Netpbm 10.67 (June 2014), you could append to Standard Output.  See
+below.  The current program does not have the ability; you must
+use \fB-output\fP to append to an existing TIFF file.
+.PP
+The difference above means current \fBpamtotiff\fP is actually not
+backward compatible, which is a rare thing for Netpbm.  But it's a good thing
+because the previous function was very strange and probably hardly ever
+exploited.
+
+
+.UN oldoutput
+.B Old Versions
+.PP
+As alluded to above, \fBpamtotiff\fP does output very differently
+in releases before 10.67.  The following describes the old function,
+which is unusual both for Netpbm and for Unix programs in general.
 
 
 .IP \(bu
@@ -357,6 +394,34 @@ an IMAGEWIDTH tag that gives the actual width of the image.
 .PP
 \fB-tag\fP was new in Netpbm 10.31 (December 2005).
 
+.UN outputoptions
+.SS Output
+.PP
+See 
+.UR output
+The Output File
+.UE
+\&.
+.PP
+\fB-output\fP names the output file.  Without this option
+\fBpamtotiff\fP writes to Standard Output.
+.PP
+The \fB-append\fP option tells \fBpamtotiff\fP only to append to the file
+named by \fBoutput\fP; not create it.  Without this option, the program
+creates the file it does not already exist.  But even then, if the file does
+already exist, the program appends the image to what is in the file already.
+(A TIFF file may contain multiple images).
+.PP
+\fB-append\fP has no effect if you don't also specify \fB-output\fP.
+.PP
+Before Netpbm 10.67 (June 2014), \fB-append\fP means something rather
+different: it means to append the image to the output TIFF file (which is
+always Standard Output in 10.67) instead of replacing its contents.
+.PP
+\fB-append\fP was new in Netpbm 10.27 (March 2005).
+
+
+
 .UN other
 .SS Other
 .PP
@@ -364,12 +429,6 @@ You can use the \fB-rowsperstrip\fP option to set the number of
 rows (scanlines) in each strip of data in the output file.  By
 default, the output file has the number of rows per strip set to a
 value that will ensure each strip is no more than 8 kilobytes long.
-.PP
-The \fB-append\fP option tells \fBpamtotiff\fP to add images to
-the existing output file (a TIFF file may contain multiple images)
-instead of the default, which is to replace the output file.
-.PP
-\fB-append\fP was new in Netpbm 10.27 (March 2005).
 
 
 .UN notes
