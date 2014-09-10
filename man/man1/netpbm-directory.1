@@ -31,6 +31,11 @@ Generators
 Analyzers
 .UE
 \&
+.IP \(bu
+.UR #miscellaneous
+Miscellaneous
+.UE
+\&
 
 
 
@@ -83,21 +88,33 @@ convert PPM image to PGM
 
 .TP
 
-.BR "ppmtompeg" (1)\c
-\&    \fP
-convert series of PPM frames to an MPEG movie
+.BR "pamtopnm" (1)\c
+\&
+convert a PAM image to PBM, PGM, or PPM
 
 .TP
 
-.BR "jpegtopnm" (1)\c
-\&    \fP
-convert JFIF/JPEG/EXIF file to Netpbm format
+.BR "pamtogif" (1)\c
+\&     \fP
+convert PAM or PNM to GIF
+
+.TP
+
+.BR "giftopnm" (1)\c
+\&     \fP
+convert GIF to PNM
 
 .TP
 
 .BR "pnmtojpeg" (1)\c
 \&    \fP
 convert PNM to JPEG/JFIF/EXIF format
+
+.TP
+
+.BR "jpegtopnm" (1)\c
+\&    \fP
+convert JFIF/JPEG/EXIF file to Netpbm format
 
 .TP
 
@@ -110,60 +127,6 @@ convert PNM/PAM to JPEG-2000 code stream
 .BR "jpeg2ktopam" (1)\c
 \&    \fP
 convert JPEG-2000 code stream to PAM/PNM
-
-.TP
-
-.BR "anytopnm" (1)\c
-\&     \fP
-convert any graphics format to Netpbm format
-
-.TP
-
-.BR "bmptopnm" (1)\c
-\&     \fP
-convert Windows or OS/2 Bitmap file to PPM or PGM
-
-.TP
-
-.BR "ppmtobmp" (1)\c
-\&     \fP
-convert PPM to Windows or OS/2 Bitmap file
-
-.TP
-
-.BR "winicontopam" (1)\c
-\&
-convert Windows icon file to PAM
-
-.TP
-
-.BR "pamtowinicon" (1)\c
-\&
-convert PAM to Windows icon file
-
-.TP
-
-.BR "winicontoppm" (1)\c
-\&
-convert Windows icon file to PPM (obsoleted by \fBwinicontoapm\fP).
-
-.TP
-
-.BR "ppmtowinicon" (1)\c
-\&
-convert PPM to Windows icon file (obsoleted by \fBpamtowinicon\fP).
-
-.TP
-
-.BR "giftopnm" (1)\c
-\&     \fP
-convert GIF to PNM
-
-.TP
-
-.BR "pamtogif" (1)\c
-\&     \fP
-convert PAM or PNM to GIF
 
 .TP
 
@@ -185,57 +148,57 @@ convert PAM color/transparency image to PNG
 
 .TP
 
-.BR "srftopam" (1)\c
-\&    \fP
-convert SRF to PAM
+.BR "pnmtops" (1)\c
+\&      \fP
+convert Netpbm formats to Postscript
 
 .TP
 
-.BR "pamtosrf" (1)\c
-\&    \fP
-convert Netpbm formats to SRF
+.BR "pstopnm" (1)\c
+\&      \fP
+convert Postscript to Netpbm formats
 
 .TP
 
-.BR "palmtopnm" (1)\c
+.BR "pamtotiff" (1)\c
 \&    \fP
-convert Palm pixmap to Netpbm formats
+convert Netpbm formats to TIFF RGB file
 
 .TP
 
-.BR "pnmtopalm" (1)\c
+.BR "tifftopnm" (1)\c
 \&    \fP
-convert Netpbm formats to Palm pixmap
+convert TIFF file to PNM
 
 .TP
 
-.BR "pdbimgtopam" (1)\c
-\&    \fP
-convert Palm Pilot Image Viewer format to Netpbm formats.
-
-.TP
-
-.BR "pamtopdbimg" (1)\c
-\&    \fP
-convert Netpbm formats to Palm Pilot Image Viewer format
-
-.TP
-
-.BR "ddbugtopbm" (1)\c
-\&    \fP
-convert Palm DiddleBug image to PBM
-
-.TP
-
-.BR "jbigtopnm" (1)\c
-\&    \fP
-convert JBIG BIE (compressed bitmap) to PNM
-
-.TP
-
-.BR "pamtopnm" (1)\c
+.BR "pnmtotiffcmyk" (1)\c
 \&
-convert a PAM image to PBM, PGM, or PPM
+convert Netpbm formats to TIFF CMYK file
+
+.TP
+
+.BR "ppmtobmp" (1)\c
+\&     \fP
+convert PPM to Windows or OS/2 Bitmap file
+
+.TP
+
+.BR "bmptopnm" (1)\c
+\&     \fP
+convert Windows or OS/2 Bitmap file to PPM or PGM
+
+.TP
+
+.BR "pbmtog3" (1)\c
+\&      \fP
+convert PBM to Group 3 FAX
+
+.TP
+
+.BR "g3topbm" (1)\c
+\&      \fP
+convert Group 3 FAX to PBM
 
 .TP
 
@@ -245,34 +208,106 @@ convert PNM to JBIG BIE (compressed bitmap)
 
 .TP
 
-.BR "pnmtofiasco" (1)\c
-\&  \fP
-convert Netpbm image to Fiasco (wfa) highly compressed format
+.BR "jbigtopnm" (1)\c
+\&    \fP
+convert JBIG BIE (compressed bitmap) to PNM
 
 .TP
 
-.BR "fiascotopnm" (1)\c
-\&  \fP
-convert Fiasco (wfa) highly compressed format to Netpbm image
+.BR "pnmtoxwd" (1)\c
+\&     \fP
+convert Netpbm formats to X11 window dump
 
 .TP
 
-.BR "pamtosvg" (1)\c
-\&
-convert Netpbm image to Scalable Vector Graphics (SVG); trace image
+.BR "xwdtopnm" (1)\c
+\&     \fP
+convert X10 or X11 window dump to Netpbm formats
 
 .TP
 
-.BR "pamtopfm" (1)\c
-\&  \fP
-convert PAM/PNM to HDRshop PFM (Portable Float Map)
+.BR "pbmtoxbm" (1)\c
+\&     \fP
+convert PBM to X10 or X11 bitmap
 
 .TP
 
-.BR "pfmtopam" (1)\c
-\&  \fP
-convert HDRshop PFM (Portable Float Map) to PAM
-     
+.BR "xbmtopbm" (1)\c
+\&     \fP
+convert X10 or X11 bitmap to PBM
+
+.TP
+
+.BR "ppmtoxpm" (1)\c
+\&     \fP
+convert PPM to XPM format
+
+.TP
+
+.BR "xpmtoppm" (1)\c
+\&     \fP
+convert XPM format to PPM
+
+.TP
+
+.BR "pbmto10x" (1)\c
+\&     \fP
+convert PBM to Gemini 10x printer graphics
+
+.TP
+
+.BR "411toppm" (1)\c
+\&     \fP
+convert 411 (Sony Mavica) to PPM
+
+.TP
+
+.BR "pbmto4425" (1)\c
+\&     \fP
+Display PBM image on AT&T 4425 ASCII terminal with gfx chars
+
+.TP
+
+.BR "ppmtoacad" (1)\c
+\&    \fP
+convert PPM to AutoCAD database or slide
+
+.TP
+
+.BR "ppmtoapplevol" (1)\c
+\&    \fP
+convert PPM to Apple volume label image
+
+.TP
+
+.BR "pbmtoascii" (1)\c
+\&   \fP
+convert PBM to ASCII graphic form
+
+.TP
+
+.BR "ppmtoascii" (1)\c
+\&   \fP
+convert PPM to ASCII graphics with ANSI terminal color control
+
+.TP
+
+.BR "asciitopgm" (1)\c
+\&   \fP
+convert ASCII character graphics to PGM
+
+.TP
+
+.BR "pbmtoatk" (1)\c
+\&     \fP
+convert PBM to Andrew Toolkit raster object
+
+.TP
+
+.BR "atktopbm" (1)\c
+\&     \fP
+convert Andrew Toolkit raster object to PBM
+
 .TP
 
 .BR "pamtoavs" (1)\c
@@ -287,93 +322,15 @@ convert Stardent AVS image to PAM
 
 .TP
 
-.BR "pbmtomrf" (1)\c
+.BR "pbmtobbnbg" (1)\c
+\&   \fP
+convert PBM to BBN BitGraph graphics
+
+.TP
+
+.BR "bioradtopgm" (1)\c
 \&  \fP
-convert PBM image to MRF (compressed bitmap)
-
-.TP
-
-.BR "mrftopbm" (1)\c
-\&  \fP
-convert MRF (compressed bitmap) to PBM
-
-.TP
-
-.BR "hpcdtoppm" (1)\c
-\&    \fP
-convert photo CD to PPM
-
-.TP
-
-.BR "pcdovtoppm" (1)\c
-\&      \fP
-Convert a photo CD PCD overview file to PPM
-
-.TP
-
-.BR "pbmtonokia" (1)\c
-\&
-convert PBM to Nokia Smart Messaging Format (SMF)
-
-.TP
-
-.BR "pbmtowbmp" (1)\c
-\&    \fP
-convert PBM to WAP (Wireless App Protocol) Wireless Bitmap
-
-.TP
-
-.BR "wbmptopbm" (1)\c
-\&    \fP
-convert WAP (Wireless App Protocol) Wireless Bitmap to PBM
-
-.TP
-
-.BR "pamtooctave" (1)\c
-\&    \fP
-convert PNM/PAM to Gnu Octave image
-
-.TP
-
-.BR "pamtohtmltbl" (1)\c
-\&    \fP
-convert PNM/PAM to an HTML table with a colored cell for each pixel
-
-.TP
-
-.BR "pbmtomda" (1)\c
-\&     \fP
-convert from PBM to Microdesign (for Amstrad PCWs)
-
-.TP
-
-.BR "mdatopbm" (1)\c
-\&     \fP
-convert from Microdesign (for Amstrad PCWs) to PBM
-
-.TP
-
-.BR "atktopbm" (1)\c
-\&     \fP
-convert Andrew Toolkit raster object to PBM
-
-.TP
-
-.BR "pbmtoatk" (1)\c
-\&     \fP
-convert PBM to Andrew Toolkit raster object
-
-.TP
-
-.BR "cistopbm" (1)\c
-\&     \fP
-convert Compuserve RLE image to PBM
-
-.TP
-
-.BR "pbmtocis" (1)\c
-\&     \fP
-convert PBM to Compuserve RLE image
+convert Biorad confocal image to PGM
 
 .TP
 
@@ -383,141 +340,63 @@ convert Xerox doodle brushes to PBM
 
 .TP
 
+.BR "cameratopam" (1)\c
+\&
+convert raw camera image to PAM
+
+.TP
+
+.BR "pbmtocis" (1)\c
+\&     \fP
+convert PBM to Compuserve RLE image
+
+.TP
+
+.BR "cistopbm" (1)\c
+\&     \fP
+convert Compuserve RLE image to PBM
+
+.TP
+
+.BR "pbmtocmuwm" (1)\c
+\&   \fP
+convert PBM to CMU window manager format
+
+.TP
+
 .BR "cmuwmtopbm" (1)\c
 \&   \fP
 convert CMU window manager format to PBM
 
 .TP
 
-.BR "g3topbm" (1)\c
-\&      \fP
-convert Group 3 FAX to PBM
-
-.TP
-
-.BR "pbmtog3" (1)\c
-\&      \fP
-convert PBM to Group 3 FAX
-
-.TP
-
-.BR "sunicontopnm" (1)\c
+.BR "ddbugtopbm" (1)\c
 \&    \fP
-convert Sun icon to Netpbm
+convert Palm DiddleBug image to PBM
 
 .TP
 
-.BR "pbmtosunicon" (1)\c
-\&    \fP
-convert PBM to Sun icon
-
-.TP
-
-.BR "ppmtoapplevol" (1)\c
-\&    \fP
-convert PPM to Apple volume label image
-
-.TP
-
-.BR "gemtopnm" (1)\c
-\&     \fP
-convert GEM .img format to Netpbm format
-
-.TP
-
-.BR "macptopbm" (1)\c
-\&    \fP
-convert MacPaint to PBM
-
-.TP
-
-.BR "pbmtomacp" (1)\c
-\&    \fP
-convert PBM to MacPaint
-
-.TP
-
-.BR "mgrtopbm" (1)\c
-\&     \fP
-convert MGR format to PBM
-
-.TP
-
-.BR "pbmtomgr" (1)\c
-\&     \fP
-convert PBM to MGR format
-
-.TP
-
-.BR "infotopam" (1)\c
-\&   \fP
-convert Amiga .info icons to PAM
-
-.TP
-
-.BR "neotoppm" (1)\c
+.BR "pnmtoddif" (1)\c
 \&
-convert Atari Neochrome (.neo) image to PPM
+convert from Netpbm formats to DDIF
 
 .TP
 
-.BR "ppmtoneo" (1)\c
-\&
-convert PPM image to Atari Neochrome (.neo)
-
-.TP
-
-.BR "pi1toppm" (1)\c
+.BR "pamtodjvurle" (1)\c
 \&     \fP
-convert Atari Degas .pi1 to PPM
+convert PNM/PAM to DjVu Color RLE format
 
 .TP
 
-.BR "ppmtopi1" (1)\c
+.BR "pbmtodjvurle" (1)\c
 \&     \fP
-convert PPM to Atari Degas .pi1
+convert PBM to DjVu Bitonal RLE format
 
 .TP
 
-.BR "pc1toppm" (1)\c
-\&     \fP
-convert Atari Degas .pc1 (compressed pi1) to PPM
-
-.TP
-
-.BR "pi3topbm" (1)\c
-\&     \fP
-convert Atari Degas .pi3 to PBM
-
-.TP
-
-.BR "pbmtopi3" (1)\c
-\&     \fP
-convert PBM to Atari Degas .pi3
-
-.TP
-
-.BR "xbmtopbm" (1)\c
-\&     \fP
-convert X10 or X11 bitmap to PBM
-
-.TP
-
-.BR "pbmtoxbm" (1)\c
-\&     \fP
-convert PBM to X10 or X11 bitmap
-
-.TP
-
-.BR "ybmtopbm" (1)\c
-\&     \fP
-convert Bennet Yee 'face' file into PBM
-
-.TP
-
-.BR "pbmtoybm" (1)\c
-\&     \fP
-convert PBM into Bennet Yee 'face' file
+.BR "pbmtoepsi" (1)\c
+\&    \fP
+convert a PBM image to encapsulated Postscript preview bitmap
 
 .TP
 
@@ -539,345 +418,9 @@ convert Epson ESC/P2 printer graphics to PBM
 
 .TP
 
-.BR "pbmto10x" (1)\c
-\&     \fP
-convert PBM to Gemini 10x printer graphics
-
-.TP
-
-.BR "pnmtopclxl" (1)\c
-\&      \fP
-convert PNM to HP PCL-XL (PCL 6) printer language
-
-.TP
-
-.BR "ppmtopjxl" (1)\c
-\&
-convert from PPM to HP Paintjet XL PCL printer stream
-
-.TP
-
-.BR "pbmtolj" (1)\c
-\&      \fP
-convert PBM to HP LaserJet black and white graphics
-
-.TP
-
-.BR "ppmtolj" (1)\c
-\&      \fP
-convert PPM to HP LaserJet color graphics (PCL 5)
-
-.TP
-
-.BR "pjtoppm" (1)\c
-\&      \fP
-convert HP PaintJet file to PPM
-
-.TP
-
-.BR "ppmtopj" (1)\c
-\&      \fP
-convert PPM to HP PaintJet file
-
-.TP
-
-.BR "thinkjettopbm" (1)\c
-\&
-convert HP Thinkjet printer stream to PBM
-
-.TP
-
-.BR "pbmtoppa" (1)\c
-\&
-convert PBM to HP PPA (Printer Performance Architecture) printer stream
-
-.TP
-
-.BR "ppmtomitsu" (1)\c
-\&
-convert from PPM to Mitsubishi S340-10 printer stream
-
-.TP
-
-.BR "pbmtoibm23xx" (1)\c
-\&
-convert from PBM to IBM 23XX printer stream
-
-.TP
-
-.BR "ppmtoterm" (1)\c
-\&     \fP
-Display PPM image on ANSI standard text terminal
-
-.TP
-
-.BR "pbmto4425" (1)\c
-\&     \fP
-Display PBM image on AT&T 4425 ASCII terminal with gfx chars
-
-.TP
-
-.BR "pbmtoascii" (1)\c
-\&   \fP
-convert PBM to ASCII graphic form
-
-.TP
-
-.BR "asciitopgm" (1)\c
-\&   \fP
-convert ASCII character graphics to PGM
-
-.TP
-
-.BR "ppmtoascii" (1)\c
-\&   \fP
-convert PPM to ASCII graphics with ANSI terminal color control
-
-.TP
-
-.BR "pbmtobbnbg" (1)\c
-\&   \fP
-convert PBM to BBN BitGraph graphics
-
-.TP
-
-.BR "pbmtocmuwm" (1)\c
-\&   \fP
-convert PBM to CMU window manager format
-
-.TP
-
-.BR "pbmtogem" (1)\c
-\&     \fP
-convert PBM into GEM .img file
-
-.TP
-
-.BR "pbmtogo" (1)\c
-\&      \fP
-convert PBM to GraphOn graphics
-
-.TP
-
-.BR "pbmtoplot" (1)\c
+.BR "ppmtoeyuv" (1)\c
 \&    \fP
-convert PBM into Unix \fBplot\fP file
-
-.TP
-
-.BR "pbmtoptx" (1)\c
-\&     \fP
-convert PBM to Printronix graphics
-
-.TP
-
-.BR "pbmtozinc" (1)\c
-\&    \fP
-convert PBM to Zinc Interface Library icon
-
-.TP
-
-.BR "fitstopnm" (1)\c
-\&    \fP
-convert FITS format to PNM
-
-.TP
-
-.BR "pamtofits" (1)\c
-\&    \fP
-convert Netpbm formats to FITS format
-
-.TP
-
-.BR "fstopgm" (1)\c
-\&      \fP
-convert Usenix FaceSaver(tm) format to PGM
-
-.TP
-
-.BR "pgmtofs" (1)\c
-\&      \fP
-convert PGM to Usenix FaceSaver(tm) format
-
-.TP
-
-.BR "hipstopgm" (1)\c
-\&    \fP
-convert HIPS format to PGM
-
-.TP
-
-.BR "lispmtopgm" (1)\c
-\&   \fP
-convert a Lisp Machine bitmap file into PGM format
-
-.TP
-
-.BR "pgmtolispm" (1)\c
-\&   \fP
-convert PGM into Lisp Machine format
-
-.TP
-
-.BR "pnmtops" (1)\c
-\&      \fP
-convert Netpbm formats to Postscript
-
-.TP
-
-.BR "pstopnm" (1)\c
-\&      \fP
-convert Postscript to Netpbm formats
-
-.TP
-
-.BR "psidtopgm" (1)\c
-\&    \fP
-convert PostScript 'image' data to PGM
-
-.TP
-
-.BR "pbmtolps" (1)\c
-\&     \fP
-convert PBM image to Postscript using lines
-
-.TP
-
-.BR "pbmtoepsi" (1)\c
-\&    \fP
-convert a PBM image to encapsulated Postscript preview bitmap
-
-.TP
-
-.BR "pbmtopsg3" (1)\c
-\&
-convert PBM images to Postscript using G3 fax compression.
-
-.TP
-
-.BR "rawtopgm" (1)\c
-\&     \fP
-convert raw grayscale bytes to PGM
-
-.TP
-
-.BR "gouldtoppm" (1)\c
-\&   \fP
-convert Gould scanner file to PPM
-
-.TP
-
-.BR "ilbmtoppm" (1)\c
-\&    \fP
-convert IFF ILBM to PPM
-
-.TP
-
-.BR "ppmtoilbm" (1)\c
-\&    \fP
-convert PPM to IFF ILBM
-
-.TP
-
-.BR "imgtoppm" (1)\c
-\&     \fP
-convert Img-whatnot to PPM
-
-.TP
-
-.BR "mtvtoppm" (1)\c
-\&     \fP
-convert MTV ray-tracer output to PPM
-
-.TP
-
-.BR "pcxtoppm" (1)\c
-\&     \fP
-convert PC Paintbrush format to PPM
-
-.TP
-
-.BR "picttoppm" (1)\c
-\&    \fP
-convert Macintosh PICT to PPM
-
-.TP
-
-.BR "ppmtopict" (1)\c
-\&    \fP
-convert PPM to Macintosh PICT
-
-.TP
-
-.BR "qrttoppm" (1)\c
-\&     \fP
-convert QRT ray-tracer output to PPM
-
-.TP
-
-.BR "rawtoppm" (1)\c
-\&     \fP
-convert raw RGB bytes to PPM
-
-.TP
-
-.BR "sldtoppm" (1)\c
-\&     \fP
-convert an AutoCAD slide file into a PPM
-
-.TP
-
-.BR "spctoppm" (1)\c
-\&     \fP
-convert Atari compressed Spectrum to PPM
-
-.TP
-
-.BR "sputoppm" (1)\c
-\&     \fP
-convert Atari uncompressed Spectrum to PPM
-
-.TP
-
-.BR "ppmtospu" (1)\c
-\&     \fP
-convert PPM  to Atari uncompressed Spectrum
-
-.TP
-
-.BR "tgatoppm" (1)\c
-\&     \fP
-convert TrueVision Targa file to PPM
-
-.TP
-
-.BR "pamtotga" (1)\c
-\&     \fP
-convert PAM to TrueVision Targa file
-
-.TP
-
-.BR "ximtoppm" (1)\c
-\&     \fP
-convert Xim to PPM
-
-.TP
-
-.BR "xpmtoppm" (1)\c
-\&     \fP
-convert XPM format to PPM
-
-.TP
-
-.BR "ppmtoxpm" (1)\c
-\&     \fP
-convert PPM to XPM format
-
-.TP
-
-.BR "yuvtoppm" (1)\c
-\&     \fP
-convert Abekas YUV format to PPM
+convert PPM to Encoder/Berkeley YUV format
 
 .TP
 
@@ -887,201 +430,63 @@ convert Encoder/Berkeley YUV format to PPM
 
 .TP
 
-.BR "ppmtoeyuv" (1)\c
-\&    \fP
-convert PPM to Encoder/Berkeley YUV format
-
-.TP
-
-.BR "ppmtoyuv" (1)\c
-\&     \fP
-convert PPM to Abekas YUV format
-
-.TP
-
-.BR "ppmtoyuvsplit" (1)\c
-\&
-convert PPM to 3 subsampled raw Stanford MPEG YUV files
-
-.TP
-
-.BR "yuvsplittoppm" (1)\c
-\& \fP
-merge 3 subsampled raw YUV files to one PPM
-
-.TP
-
-.BR "ppmtoacad" (1)\c
-\&    \fP
-convert PPM to AutoCAD database or slide
-
-.TP
-
-.BR "ppmtoicr" (1)\c
-\&     \fP
-convert PPM to NCSA ICR graphics
-
-.TP
-
-.BR "ppmtopcx" (1)\c
-\&     \fP
-convert PPM to PC Paintbrush format
-
-.TP
-
-.BR "ppmtopuzz" (1)\c
-\&    \fP
-convert PPM to X11 'puzzle' file
-
-.TP
-
-.BR "rasttopnm" (1)\c
-\&    \fP
-convert Sun raster file to Netpbm formats
-
-.TP
-
-.BR "pnmtorast" (1)\c
-\&    \fP
-convert Netpbm formats to Sun raster file
-
-.TP
-
-.BR "tifftopnm" (1)\c
-\&    \fP
-convert TIFF file to PNM
-
-.TP
-
-.BR "pamtotiff" (1)\c
-\&    \fP
-convert Netpbm formats to TIFF RGB file
-
-.TP
-
-.BR "pnmtotiffcmyk" (1)\c
-\&
-convert Netpbm formats to TIFF CMYK file
-
-.TP
-
-.BR "xwdtopnm" (1)\c
-\&     \fP
-convert X10 or X11 window dump to Netpbm formats
-
-.TP
-
-.BR "pnmtoxwd" (1)\c
-\&     \fP
-convert Netpbm formats to X11 window dump
-
-.TP
-
-.BR "cameratopam" (1)\c
-\&
-convert raw camera image to PAM
-
-.TP
-
-.BR "411toppm" (1)\c
-\&     \fP
-convert 411 (Sony Mavica) to PPM
-
-.TP
-
-.BR "ppmtosixel" (1)\c
-\&   \fP
-convert PPM to DEC sixel format
-
-.TP
-
-.BR "ppmtouil" (1)\c
-\&     \fP
-convert PPM to Motif UIL icon file
-
-.TP
-
-.BR "sbigtopgm" (1)\c
-\&    \fP
-convert Santa Barbara Instrument Group CCD file to PGM
-
-.TP
-
-.BR "vidtoppm" (1)\c
-\&     \fP
-convert Parallax XVideo JPEG to sequence of PPM files
-
-.TP
-
-.BR "pnmtorle" (1)\c
-\&     \fP
-convert PNM to Utah Raster Toolkit (urt/rle) file
-
-.TP
-
-.BR "rletopnm" (1)\c
-\&     \fP
-convert Utah Raster Toolkit (urt/rle) file to PNM
-
-.TP
-
-.BR "pamtodjvurle" (1)\c
-\&     \fP
-convert PNM/PAM to DjVu Color RLE format
-
-.TP
-
-.BR "pbmtodjvurle" (1)\c
-\&     \fP
-convert PBM to DjVu Bitonal RLE format
-
-.TP
-
-.BR "rlatopam" (1)\c
-\&
-convert Alias/Wavefront RLA and RPF to PAM
-
-.TP
-
-.BR "ppmtoleaf" (1)\c
-\&    \fP
-convert PPM to Interleaf
-
-.TP
-
-.BR "leaftoppm" (1)\c
-\&    \fP
-convert Interleaf to PPM
-
-.TP
-
-.BR "bioradtopgm" (1)\c
+.BR "pnmtofiasco" (1)\c
 \&  \fP
-convert Biorad confocal image to PGM
+convert Netpbm image to Fiasco (wfa) highly compressed format
 
 .TP
 
-.BR "pbmtoln03" (1)\c
+.BR "fiascotopnm" (1)\c
+\&  \fP
+convert Fiasco (wfa) highly compressed format to Netpbm image
+
+.TP
+
+.BR "pamtofits" (1)\c
 \&    \fP
-convert PGM image to Dec LN03+ Sixel image
+convert Netpbm formats to FITS format
 
 .TP
 
-.BR "pamtompfont" (1)\c
-\&      \fP
-convert Netpbm image to Mplayer bitmap font
+.BR "fitstopnm" (1)\c
+\&    \fP
+convert FITS format to PNM
 
 .TP
 
-.BR "pbmtopk" (1)\c
+.BR "pgmtofs" (1)\c
 \&      \fP
-convert PBM image to packed format (PK) font
+convert PGM to Usenix FaceSaver(tm) format
 
 .TP
 
-.BR "pktopbm" (1)\c
+.BR "fstopgm" (1)\c
 \&      \fP
-convert packed format (PK) font to PBM image
+convert Usenix FaceSaver(tm) format to PGM
+
+.TP
+
+.BR "pbmtogem" (1)\c
+\&     \fP
+convert PBM into GEM .img file
+
+.TP
+
+.BR "gemtopnm" (1)\c
+\&     \fP
+convert GEM .img format to Netpbm format
+
+.TP
+
+.BR "pbmtogo" (1)\c
+\&      \fP
+convert PBM to GraphOn graphics
+
+.TP
+
+.BR "gouldtoppm" (1)\c
+\&   \fP
+convert Gould scanner file to PPM
 
 .TP
 
@@ -1097,9 +502,417 @@ convert horizontal difference PAM back to original image
 
 .TP
 
-.BR "pnmtoddif" (1)\c
+.BR "hipstopgm" (1)\c
+\&    \fP
+convert HIPS format to PGM
+
+.TP
+
+.BR "hpcdtoppm" (1)\c
+\&    \fP
+convert photo CD to PPM
+
+.TP
+
+.BR "pamtohtmltbl" (1)\c
+\&    \fP
+convert PNM/PAM to an HTML table with a colored cell for each pixel
+
+.TP
+
+.BR "pbmtoibm23xx" (1)\c
 \&
-convert from Netpbm formats to DDIF
+convert from PBM to IBM 23XX printer stream
+
+.TP
+
+.BR "ppmtoicr" (1)\c
+\&     \fP
+convert PPM to NCSA ICR graphics
+
+.TP
+
+.BR "ppmtoilbm" (1)\c
+\&    \fP
+convert PPM to IFF ILBM
+
+.TP
+
+.BR "ilbmtoppm" (1)\c
+\&    \fP
+convert IFF ILBM to PPM
+
+.TP
+
+.BR "imgtoppm" (1)\c
+\&     \fP
+convert Img-whatnot to PPM
+
+.TP
+
+.BR "infotopam" (1)\c
+\&   \fP
+convert Amiga .info icons to PAM
+
+.TP
+
+.BR "ppmtoleaf" (1)\c
+\&    \fP
+convert PPM to Interleaf
+
+.TP
+
+.BR "leaftoppm" (1)\c
+\&    \fP
+convert Interleaf to PPM
+
+.TP
+
+.BR "pgmtolispm" (1)\c
+\&   \fP
+convert PGM into Lisp Machine format
+
+.TP
+
+.BR "lispmtopgm" (1)\c
+\&   \fP
+convert a Lisp Machine bitmap file into PGM format
+
+.TP
+
+.BR "pbmtolj" (1)\c
+\&      \fP
+convert PBM to HP LaserJet black and white graphics
+
+.TP
+
+.BR "ppmtolj" (1)\c
+\&      \fP
+convert PPM to HP LaserJet color graphics (PCL 5)
+
+.TP
+
+.BR "pbmtoln03" (1)\c
+\&    \fP
+convert PGM image to Dec LN03+ Sixel image
+
+.TP
+
+.BR "pbmtolps" (1)\c
+\&     \fP
+convert PBM image to Postscript using lines
+
+.TP
+
+.BR "pbmtomacp" (1)\c
+\&    \fP
+convert PBM to MacPaint
+
+.TP
+
+.BR "macptopbm" (1)\c
+\&    \fP
+convert MacPaint to PBM
+
+.TP
+
+.BR "pbmtomatrixorbital" (1)\c
+\&
+convert a PBM image to a Matrix Orbital LCD image
+
+.TP
+
+.BR "pbmtomda" (1)\c
+\&     \fP
+convert from PBM to Microdesign (for Amstrad PCWs)
+
+.TP
+
+.BR "mdatopbm" (1)\c
+\&     \fP
+convert from Microdesign (for Amstrad PCWs) to PBM
+
+.TP
+
+.BR "pbmtomgr" (1)\c
+\&     \fP
+convert PBM to MGR format
+
+.TP
+
+.BR "mgrtopbm" (1)\c
+\&     \fP
+convert MGR format to PBM
+
+.TP
+
+.BR "ppmtomitsu" (1)\c
+\&
+convert from PPM to Mitsubishi S340-10 printer stream
+
+.TP
+
+.BR "ppmtompeg" (1)\c
+\&    \fP
+convert series of PPM frames to an MPEG movie
+
+.TP
+
+.BR "pamtompfont" (1)\c
+\&      \fP
+convert Netpbm image to Mplayer bitmap font
+
+.TP
+
+.BR "pbmtomrf" (1)\c
+\&  \fP
+convert PBM image to MRF (compressed bitmap)
+
+.TP
+
+.BR "mrftopbm" (1)\c
+\&  \fP
+convert MRF (compressed bitmap) to PBM
+
+.TP
+
+.BR "mtvtoppm" (1)\c
+\&     \fP
+convert MTV ray-tracer output to PPM
+
+.TP
+
+.BR "ppmtoneo" (1)\c
+\&
+convert PPM image to Atari Neochrome (.neo)
+
+.TP
+
+.BR "neotoppm" (1)\c
+\&
+convert Atari Neochrome (.neo) image to PPM
+
+.TP
+
+.BR "pbmtonokia" (1)\c
+\&
+convert PBM to Nokia Smart Messaging Format (SMF)
+
+.TP
+
+.BR "pamtooctaveimg" (1)\c
+\&    \fP
+convert PNM/PAM to Gnu Octave image
+
+.TP
+
+.BR "pnmtopalm" (1)\c
+\&    \fP
+convert Netpbm formats to Palm pixmap
+
+.TP
+
+.BR "palmtopnm" (1)\c
+\&    \fP
+convert Palm pixmap to Netpbm formats
+
+.TP
+
+.BR "pc1toppm" (1)\c
+\&     \fP
+convert Atari Degas .pc1 (compressed pi1) to PPM
+
+.TP
+
+.BR "pcdovtoppm" (1)\c
+\&      \fP
+Convert a photo CD PCD overview file to PPM
+
+.TP
+
+.BR "pnmtopclxl" (1)\c
+\&      \fP
+convert PNM to HP PCL-XL (PCL 6) printer language
+
+.TP
+
+.BR "ppmtopcx" (1)\c
+\&     \fP
+convert PPM to PC Paintbrush format
+
+.TP
+
+.BR "pcxtoppm" (1)\c
+\&     \fP
+convert PC Paintbrush format to PPM
+
+.TP
+
+.BR "pamtopdbimg" (1)\c
+\&    \fP
+convert Netpbm formats to Palm Pilot Image Viewer format
+
+.TP
+
+.BR "pdbimgtopam" (1)\c
+\&    \fP
+convert Palm Pilot Image Viewer format to Netpbm formats.
+
+.TP
+
+.BR "pamtopfm" (1)\c
+\&  \fP
+convert PAM/PNM to HDRshop PFM (Portable Float Map)
+
+.TP
+
+.BR "pfmtopam" (1)\c
+\&  \fP
+convert HDRshop PFM (Portable Float Map) to PAM
+     
+.TP
+
+.BR "ppmtopi1" (1)\c
+\&     \fP
+convert PPM to Atari Degas .pi1
+
+.TP
+
+.BR "pi1toppm" (1)\c
+\&     \fP
+convert Atari Degas .pi1 to PPM
+
+.TP
+
+.BR "pbmtopi3" (1)\c
+\&     \fP
+convert PBM to Atari Degas .pi3
+
+.TP
+
+.BR "pi3topbm" (1)\c
+\&     \fP
+convert Atari Degas .pi3 to PBM
+
+.TP
+
+.BR "ppmtopict" (1)\c
+\&    \fP
+convert PPM to Macintosh PICT
+
+.TP
+
+.BR "picttoppm" (1)\c
+\&    \fP
+convert Macintosh PICT to PPM
+
+.TP
+
+.BR "ppmtopj" (1)\c
+\&      \fP
+convert PPM to HP PaintJet file
+
+.TP
+
+.BR "pjtoppm" (1)\c
+\&      \fP
+convert HP PaintJet file to PPM
+
+.TP
+
+.BR "ppmtopjxl" (1)\c
+\&
+convert from PPM to HP Paintjet XL PCL printer stream
+
+.TP
+
+.BR "pbmtopk" (1)\c
+\&      \fP
+convert PBM image to packed format (PK) font
+
+.TP
+
+.BR "pktopbm" (1)\c
+\&      \fP
+convert packed format (PK) font to PBM image
+
+.TP
+
+.BR "pbmtoplot" (1)\c
+\&    \fP
+convert PBM into Unix \fBplot\fP file
+
+.TP
+
+.BR "pbmtoppa" (1)\c
+\&
+convert PBM to HP PPA (Printer Performance Architecture) printer stream
+
+.TP
+
+.BR "pbmtopsg3" (1)\c
+\&
+convert PBM images to Postscript using G3 fax compression.
+
+.TP
+
+.BR "psidtopgm" (1)\c
+\&    \fP
+convert PostScript 'image' data to PGM
+
+.TP
+
+.BR "pbmtoptx" (1)\c
+\&     \fP
+convert PBM to Printronix graphics
+
+.TP
+
+.BR "ppmtopuzz" (1)\c
+\&    \fP
+convert PPM to X11 'puzzle' file
+
+.TP
+
+.BR "qrttoppm" (1)\c
+\&     \fP
+convert QRT ray-tracer output to PPM
+
+.TP
+
+.BR "pnmtorast" (1)\c
+\&    \fP
+convert Netpbm formats to Sun raster file
+
+.TP
+
+.BR "rasttopnm" (1)\c
+\&    \fP
+convert Sun raster file to Netpbm formats
+
+.TP
+
+.BR "rlatopam" (1)\c
+\&
+convert Alias/Wavefront RLA and RPF to PAM
+
+.TP
+
+.BR "pnmtorle" (1)\c
+\&     \fP
+convert PNM to Utah Raster Toolkit (urt/rle) file
+
+.TP
+
+.BR "rletopnm" (1)\c
+\&     \fP
+convert Utah Raster Toolkit (urt/rle) file to PNM
+
+.TP
+
+.BR "sbigtopgm" (1)\c
+\&    \fP
+convert Santa Barbara Instrument Group CCD file to PGM
 
 .TP
 
@@ -1128,9 +941,153 @@ convert from Solitaire Image Recorder file to Netpbm formats.
 
 .TP
 
+.BR "ppmtosixel" (1)\c
+\&   \fP
+convert PPM to DEC sixel format
+
+.TP
+
+.BR "sldtoppm" (1)\c
+\&     \fP
+convert an AutoCAD slide file into a PPM
+
+.TP
+
+.BR "spctoppm" (1)\c
+\&     \fP
+convert Atari compressed Spectrum to PPM
+
+.TP
+
 .BR "spottopgm" (1)\c
 \&
 convert SPOT satellite image to PGM
+
+.TP
+
+.BR "ppmtospu" (1)\c
+\&     \fP
+convert PPM  to Atari uncompressed Spectrum
+
+.TP
+
+.BR "sputoppm" (1)\c
+\&     \fP
+convert Atari uncompressed Spectrum to PPM
+
+.TP
+
+.BR "pamtosrf" (1)\c
+\&    \fP
+convert Netpbm formats to SRF
+
+.TP
+
+.BR "srftopam" (1)\c
+\&    \fP
+convert SRF to PAM
+
+.TP
+
+.BR "pbmtosunicon" (1)\c
+\&    \fP
+convert PBM to Sun icon
+
+.TP
+
+.BR "sunicontopnm" (1)\c
+\&    \fP
+convert Sun icon to Netpbm
+
+.TP
+
+.BR "pamtosvg" (1)\c
+\&
+convert Netpbm image to Scalable Vector Graphics (SVG); trace image
+
+.TP
+
+.BR "svgtopam" (1)\c
+\&
+convert an SVG (Scalable Vector Graphics) image to Netpbm format
+
+.TP
+
+.BR "ppmtoterm" (1)\c
+\&     \fP
+Display PPM image on ANSI standard text terminal
+
+.TP
+
+.BR "pamtotga" (1)\c
+\&     \fP
+convert PAM to TrueVision Targa file
+
+.TP
+
+.BR "tgatoppm" (1)\c
+\&     \fP
+convert TrueVision Targa file to PPM
+
+.TP
+
+.BR "thinkjettopbm" (1)\c
+\&
+convert HP Thinkjet printer stream to PBM
+
+.TP
+
+.BR "pamtouil" (1)\c
+\&     \fP
+convert PAM to Motif UIL icon file
+
+.TP
+
+.BR "vidtoppm" (1)\c
+\&     \fP
+convert Parallax XVideo JPEG to sequence of PPM files
+
+.TP
+
+.BR "pbmtowbmp" (1)\c
+\&    \fP
+convert PBM to WAP (Wireless App Protocol) Wireless Bitmap
+
+.TP
+
+.BR "wbmptopbm" (1)\c
+\&    \fP
+convert WAP (Wireless App Protocol) Wireless Bitmap to PBM
+
+.TP
+
+.BR "pamtowinicon" (1)\c
+\&
+convert PAM to Windows icon file
+
+.TP
+
+.BR "ppmtowinicon" (1)\c
+\&
+convert PPM to Windows icon file (obsoleted by \fBpamtowinicon\fP).
+
+.TP
+
+.BR "winicontopam" (1)\c
+\&
+convert Windows icon file to PAM
+
+.TP
+
+.BR "winicontoppm" (1)\c
+\&
+convert Windows icon file to PPM (obsoleted by \fBwinicontoapm\fP).
+
+.TP
+
+.BR "ximtoppm" (1)\c
+\&     \fP
+convert Xim to PPM
 
 .TP
 
@@ -1146,9 +1103,63 @@ convert Xv "thumbnail" picture to PPM
 
 .TP
 
+.BR "pbmtoybm" (1)\c
+\&     \fP
+convert PBM into Bennet Yee 'face' file
+
+.TP
+
+.BR "ybmtopbm" (1)\c
+\&     \fP
+convert Bennet Yee 'face' file into PBM
+
+.TP
+
+.BR "ppmtoyuv" (1)\c
+\&     \fP
+convert PPM to Abekas YUV format
+
+.TP
+
+.BR "yuvtoppm" (1)\c
+\&     \fP
+convert Abekas YUV format to PPM
+
+.TP
+
+.BR "ppmtoyuvsplit" (1)\c
+\&
+convert PPM to 3 subsampled raw Stanford MPEG YUV files
+
+.TP
+
+.BR "yuvsplittoppm" (1)\c
+\& \fP
+merge 3 subsampled raw YUV files to one PPM
+
+.TP
+
 .BR "zeisstopnm" (1)\c
 \&
 convert a Zeiss confocal file to Netpbm format
+
+.TP
+
+.BR "pbmtozinc" (1)\c
+\&    \fP
+convert PBM to Zinc Interface Library icon
+
+.TP
+
+.BR "rawtopgm" (1)\c
+\&     \fP
+convert raw grayscale bytes to PGM
+
+.TP
+
+.BR "rawtoppm" (1)\c
+\&     \fP
+convert raw RGB bytes to PPM
 
 .TP
 
@@ -1156,6 +1167,12 @@ convert a Zeiss confocal file to Netpbm format
 \&
 convert PPM to just about any text-based format, using a grammar file
      
+.TP
+
+.BR "anytopnm" (1)\c
+\&     \fP
+convert any graphics format to Netpbm format
+
 
 
 
@@ -1223,6 +1240,18 @@ create PPM image of two colors with a ragged border between them
 
 .TP
 
+.BR "pamcrater" (1)\c
+\&     \fP
+create cratered terrain by fractal forgery
+
+.TP
+
+.BR "ppmforge" (1)\c
+\&      \fP
+fractal forgeries of clouds, planets, and starry skies
+
+.TP
+
 .BR "pgmnoise" (1)\c
 \&
 create a PGM image of white noise
@@ -1237,13 +1266,13 @@ render text into a PBM image
 
 .BR "pbmtextps" (1)\c
 \&     \fP
-     render text into a PBM image using a Postscript interpreter
+render text into a PBM image using a Postscript interpreter
      
 .TP
 
 .BR "pbmupc" (1)\c
 \&        \fP
-     create a Universal Product Code PBM image
+create a Universal Product Code PBM image
 
 .TP
 
@@ -1261,32 +1290,32 @@ convert a single-image stereogram to a red/cyan anaglyphic image
 
 .BR "ppmwheel" (1)\c
 \&        \fP
-     generate a hue-value color wheel
+generate a hue-value color wheel
 
 .TP
 
 .BR "ppmcie" (1)\c
 \&        \fP
-     generate a CIE color map PPM image
+generate a CIE color map PPM image
 
 .TP
 
 .BR "pbmpage" (1)\c
 \&       \fP
-     create a printer test pattern page in PBM format
+create a printer test pattern page in PBM format
 
 .TP
 
 .BR "pamseq" (1)\c
 \&
-     create a PAM image of all possible tuple values.  E.g.
-     a color map containing all possible colors of given maxval
+create a PAM image of all possible tuple values.  E.g.
+a color map containing all possible colors of given maxval
 
 .TP
 
 .BR "pamgauss" (1)\c
 \&
-     create a PAM image of a Gaussian (bell curve; normal curve) function.
+create a PAM image of a Gaussian (bell curve; normal curve) function.
 
 .TP
 
@@ -1305,28 +1334,139 @@ All of these work on the Netpbm formats
 
 .TP
 
-.BR "ppmlabel" (1)\c
+.BR "pamdepth" (1)\c
 \&      \fP
-Add text to an image
+change the maxval in an image
 
 .TP
 
-.BR "ppmdraw" (1)\c
+.BR "pamscale" (1)\c
 \&      \fP
-Draw text, lines, shapes, etc. on an image
+scale/resample an image with high precision
 
 .TP
 
-.BR "ppmshadow" (1)\c
-\&
-add a shadow to an image so it looks like it's floating
+.BR "pnmscalefixed" (1)\c
+\& \fP
+scale an image quickly with low precision
 
 .TP
 
-.BR "pgmdeshadow" (1)\c
+.BR "pamstretch" (1)\c
 \&
-deshadow a PGM image
+scale up an image by inserting interpolated pixels
 
+.TP
+
+.BR "pamstretch-gen" (1)\c
+\&
+scale by non-integer values using pamstretch and pamscale
+
+.TP
+
+.BR "pamenlarge" (1)\c
+\&    \fP
+enlarge an image N times
+
+.TP
+
+.BR "pbmpscale" (1)\c
+\&     \fP
+enlarge a PBM image with edge smoothing
+
+.TP
+
+.BR "pbmreduce" (1)\c
+\&     \fP
+reduce a PBM N times, using Floyd-Steinberg
+
+.TP
+
+.BR "pamcut" (1)\c
+\&
+select a rectangular region from an image
+
+.TP
+
+.BR "pnmcrop" (1)\c
+\&       \fP
+crop all like-colored borders off an image
+
+.TP
+
+.BR "pnmpad" (1)\c
+\&        \fP
+add borders to an image
+
+.TP
+
+.BR "pnmmargin" (1)\c
+\&     \fP
+add a margin to an image
+
+.TP
+
+.BR "pamflip" (1)\c
+\&       \fP
+perform one or more flip operations on an image
+
+.TP
+
+.BR "pnmrotate" (1)\c
+\&     \fP
+rotate an image
+
+.TP
+
+.BR "pnmcat" (1)\c
+\&        \fP
+concatenate images
+
+.TP
+
+.BR "pamcomp" (1)\c
+\&       \fP
+create composite (overlay) of images
+
+.TP
+
+.BR "pnmcomp" (1)\c
+\&       \fP
+obsolete version of
+.BR "pamcomp" (1)\c
+\&
+(kept because it may have fewer bugs)
+
+.TP
+
+.BR "pnmpaste" (1)\c
+\&      \fP
+paste a rectangle into an image
+
+.TP
+
+.BR "pnmstitch" (1)\c
+\&
+stitch together panoramic (side-by-side) photographs
+
+.TP
+
+.BR "pamarith" (1)\c
+\&      \fP
+apply simple arithmetic binary function to samples in two images
+
+.TP
+
+.BR "ppmmix" (1)\c
+\&        \fP
+mix (overlay) two images.
+
+.TP
+
+.BR "pamfunc" (1)\c
+\&
+apply simple arithmetic function to samples in an image
+     
 .TP
 
 .BR "ppmbrighten" (1)\c
@@ -1347,15 +1487,15 @@ dim an image - different way from ppmbrighten
 
 .TP
 
-.BR "ppmfade" (1)\c
-\&
-Produce series of images fading from one to another
-     
+.BR "ppmdist" (1)\c
+\&       \fP
+map colors to high contrast grayscales arbitrarily
+
 .TP
 
-.BR "pbmreduce" (1)\c
-\&     \fP
-reduce a PBM N times, using Floyd-Steinberg
+.BR "pnmhisteq" (1)\c
+\&
+histogram equalize image to increase contrast
 
 .TP
 
@@ -1365,39 +1505,27 @@ normalize contrast
 
 .TP
 
-.BR "pbmpscale" (1)\c
+.BR "pamrecolor" (1)\c
 \&     \fP
-enlarge a PBM image with edge smoothing
+alter colors without affecting luminance
 
 .TP
 
-.BR "pamscale" (1)\c
+.BR "ppmntsc" (1)\c
+\&       \fP
+adjust colors so they are legal for NTSC or PAL television
+
+.TP
+
+.BR "pnminvert" (1)\c
+\&     \fP
+invert an image (exchange black and white)
+
+.TP
+
+.BR "pnmgamma" (1)\c
 \&      \fP
-scale/resample an image with high precision
-
-.TP
-
-.BR "pnmscalefixed" (1)\c
-\& \fP
-scale an image quickly with low precision
-
-.TP
-
-.BR "pamenlarge" (1)\c
-\&    \fP
-enlarge an image N times
-
-.TP
-
-.BR "pamrubber" (1)\c
-\&    \fP
-Rubber sheet deforming, distortion, stretching of an image
-
-.TP
-
-.BR "pamperspective" (1)\c
-\&    \fP
-Change perspective distortion in an image
+perform gamma correction on an image
 
 .TP
 
@@ -1413,21 +1541,105 @@ dither a grayscale image to black and white (convert PGM to PBM)
 
 .TP
 
+.BR "pbmclean" (1)\c
+\&      \fP
+remove lone pixels (snow) from a PBM image
+
+.TP
+
 .BR "pamthreshold" (1)\c
 \&     \fP
 threshold a grayscale image to black and white (convert PGM to PBM)
 
 .TP
 
-.BR "pnmcolormap" (1)\c
+.BR "pnmnlfilt" (1)\c
 \&
-Choose the N best colors to represent an image; create a colormap
+filter an image by replacing each pixel with a function of nearby pixels
 
 .TP
 
-.BR "pnmremap" (1)\c
+.BR "pnmconvol" (1)\c
+\&     \fP
+general MxN convolution on an image.  Can blur an image.
+
+.TP
+
+.BR "pnmsmooth" (1)\c
+\&     \fP
+smooth an image
+
+.TP
+
+.BR "pgmmedian" (1)\c
+\&     \fP
+apply a median filter to an image
+
+.TP
+
+.BR "pammasksharpen" (1)\c
+\&       \fP
+sharpen an image via an unsharp mask
+
+.TP
+
+.BR "pnmalias" (1)\c
+\&      \fP
+antialias an image
+
+.TP
+
+.BR "pamedge" (1)\c
+\&       \fP
+edge-detect (outline) an image
+
+.TP
+
+.BR "ppmrelief" (1)\c
+\&     \fP
+run a Laplacian Relief filter on a PPM
+
+.TP
+
+.BR "pamshadedrelief" (1)\c
+\&     \fP
+generate shaded relief image from an elevation map
+
+.TP
+
+.BR "pgmenhance" (1)\c
+\&    \fP
+edge-enhance a PGM image
+
+.TP
+
+.BR "pgmmorphconv" (1)\c
 \&
-Replace colors in an image with those from a color map
+perform morphological convolutions on a PGM image: dilation and erosion.
+     
+.TP
+
+.BR "pgmbentley" (1)\c
+\&    \fP
+Bentleyize a PGM image
+
+.TP
+
+.BR "pamoil" (1)\c
+\&        \fP
+turn a PNM or PAM image into an oil painting
+
+.TP
+
+.BR "ppmtv" (1)\c
+\&         \fP
+make an image lined so it looks like an old TV
+
+.TP
+
+.BR "ppmchange" (1)\c
+\&     \fP
+change all of one color to another in PPM image
 
 .TP
 
@@ -1443,84 +1655,9 @@ quantize colors on many files
 
 .TP
 
-.BR "ppmrelief" (1)\c
-\&     \fP
-run a Laplacian Relief filter on a PPM
-
-.TP
-
-.BR "pnmcat" (1)\c
-\&        \fP
-concatenate images
-
-.TP
-
-.BR "pnmpad" (1)\c
-\&        \fP
-add borders to an image
-
-.TP
-
-.BR "pamcomp" (1)\c
-\&       \fP
-create composite (overlay) of images
-
-.TP
-
-.BR "pnmcomp" (1)\c
-\&       \fP
-obsolete version of
-.BR "pamcomp" (1)\c
+.BR "pnmremap" (1)\c
 \&
-(kept because it may have fewer bugs)
-
-.TP
-
-.BR "ppmmix" (1)\c
-\&        \fP
-mix (overlay) two images.
-
-.TP
-
-.BR "pnmcrop" (1)\c
-\&       \fP
-crop all like-colored borders off an image
-
-.TP
-
-.BR "pamcut" (1)\c
-\&
-select a rectangular region from an image
-
-.TP
-
-.BR "pamdice" (1)\c
-\&
-slice an image into many horizontally and/or vertically
-
-.TP
-
-.BR "pamundice" (1)\c
-\&
-Assemble an image from tiles (opposite of \fBpamdice\fP)
-
-.TP
-
-.BR "pamdeinterlace" (1)\c
-\&
-remove every other row from an image
-
-.TP
-
-.BR "pammixinterlace" (1)\c
-\&
-mix adjacent lines to merge interlaced images
-
-.TP
-
-.BR "pnmstitch" (1)\c
-\&
-stitch together panoramic (side-by-side) photographs
+Replace colors in an image with those from a color map
 
 .TP
 
@@ -1530,141 +1667,9 @@ map an image to a new image by using it as indices into a table
      
 .TP
 
-.BR "pamdepth" (1)\c
-\&      \fP
-change the maxval in an image
-
-.TP
-
-.BR "pamendian" (1)\c
+.BR "pnmcolormap" (1)\c
 \&
-Swap bytes in multi-byte samples of a PAM image
-     
-.TP
-
-.BR "pamflip" (1)\c
-\&       \fP
-perform one or more flip operations on an image
-
-.TP
-
-.BR "pamstretch" (1)\c
-\&
-scale up an image by inserting interpolated pixels
-
-.TP
-
-.BR "pamstretch-gen" (1)\c
-\&
-scale by non-integer values using pamstretch and pamscale
-
-.TP
-
-.BR "pnminvert" (1)\c
-\&     \fP
-invert an image
-
-.TP
-
-.BR "pnmgamma" (1)\c
-\&      \fP
-perform gamma correction on an image
-
-.TP
-
-.BR "pnmhisteq" (1)\c
-\&
-histogram equalize image to increase contrast
-
-.TP
-
-.BR "pnmmargin" (1)\c
-\&     \fP
-add a margin to an image
-
-.TP
-
-.BR "pnmpaste" (1)\c
-\&      \fP
-paste a rectangle into an image
-
-.TP
-
-.BR "pnmrotate" (1)\c
-\&     \fP
-rotate an image
-
-.TP
-
-.BR "pnmshear" (1)\c
-\&      \fP
-shear an image
-
-.TP
-
-.BR "pgmabel" (1)\c
-\&
-create cross-section of an image using Abel integration for deconvolution
-
-.TP
-
-.BR "pnmsmooth" (1)\c
-\&     \fP
-smooth an image
-
-.TP
-
-.BR "pamwipeout" (1)\c
-\&
-replace detail with smooth gradient from one edge to the other
-
-.TP
-
-.BR "pgmmedian" (1)\c
-\&     \fP
-apply a median filter to an image
-
-.TP
-
-.BR "pamaddnoise" (1)\c
-\&     \fP
-add noise to an image
-
-.TP
-
-.BR "pnmtile" (1)\c
-\&       \fP
-replicate an image into a specified size
-
-.TP
-
-.BR "pbmclean" (1)\c
-\&      \fP
-remove lone pixels (snow) from a PBM image
-
-.TP
-
-.BR "pnmalias" (1)\c
-\&      \fP
-antialias an image
-
-.TP
-
-.BR "ppmchange" (1)\c
-\&     \fP
-change all of one color to another in PPM image
-
-.TP
-
-.BR "pamrecolor" (1)\c
-\&     \fP
-alter colors without affecting luminance
-
-.TP
-
-.BR "pnmnlfilt" (1)\c
-\&
-filter an image by replacing each pixel with a function of nearby pixels
+Choose the N best colors to represent an image; create a colormap
 
 .TP
 
@@ -1680,57 +1685,39 @@ move pixels of PPM image a random amount
 
 .TP
 
-.BR "pnmconvol" (1)\c
-\&     \fP
-general MxN convolution on an image.  Can blur an image.
+.BR "pnmshear" (1)\c
+\&      \fP
+shear an image
 
 .TP
 
-.BR "pgmmorphconv" (1)\c
-\&
-perform morphological convolutions on a PGM image: dilation and erosion.
-     
-.TP
-
-.BR "pamedge" (1)\c
-\&       \fP
-edge-detect (outline) an image
-
-.TP
-
-.BR "pammasksharpen" (1)\c
-\&       \fP
-sharpen an image via an unsharp mask
-
-.TP
-
-.BR "rgb3toppm" (1)\c
-\&     \fP
-combine three PGMs into one PPM
-
-.TP
-
-.BR "ppmtorgb3" (1)\c
-\&     \fP
-separate a PPM into three PGMs
-
-.TP
-
-.BR "pgmenhance" (1)\c
+.BR "pamrubber" (1)\c
 \&    \fP
-edge-enhance a PGM image
+Rubber sheet deforming, distortion, stretching of an image
 
 .TP
 
-.BR "pbmlife" (1)\c
-\&       \fP
-apply Conway's rules of Life to a PBM image
+.BR "pamaddnoise" (1)\c
+\&     \fP
+add noise to an image
 
 .TP
 
-.BR "ppmdist" (1)\c
-\&       \fP
-map colors to high contrast grayscales arbitrarily
+.BR "pamwipeout" (1)\c
+\&
+replace detail with smooth gradient from one edge to the other
+
+.TP
+
+.BR "pamperspective" (1)\c
+\&    \fP
+Change perspective distortion in an image
+
+.TP
+
+.BR "pgmabel" (1)\c
+\&
+create cross-section of an image using Abel integration for deconvolution
 
 .TP
 
@@ -1746,21 +1733,69 @@ Turn a cylindrical projection into strips that can be glued onto a sphere
 
 .TP
 
-.BR "ppmntsc" (1)\c
+.BR "pnmtile" (1)\c
 \&       \fP
-adjust colors so they are legal for NTSC or PAL television
+replicate an image into a specified size
 
 .TP
 
-.BR "pamfunc" (1)\c
+.BR "pamdice" (1)\c
 \&
-apply simple arithmetic function to samples in an image
-     
+slice an image into many horizontally and/or vertically
+
 .TP
 
-.BR "pamarith" (1)\c
+.BR "pamundice" (1)\c
+\&
+Assemble an image from tiles (opposite of \fBpamdice\fP)
+
+.TP
+
+.BR "ppmtorgb3" (1)\c
+\&     \fP
+separate a PPM into three PGMs
+
+.TP
+
+.BR "rgb3toppm" (1)\c
+\&     \fP
+combine three PGMs into one PPM
+
+.TP
+
+.BR "pammixinterlace" (1)\c
+\&
+mix adjacent lines to merge interlaced images
+
+.TP
+
+.BR "pamdeinterlace" (1)\c
+\&
+remove every other row from an image
+
+.TP
+
+.BR "ppmshadow" (1)\c
+\&
+add a shadow to an image so it looks like it's floating
+
+.TP
+
+.BR "pgmdeshadow" (1)\c
+\&
+deshadow a PGM image
+
+.TP
+
+.BR "ppmdraw" (1)\c
 \&      \fP
-apply simple arithmetic binary function to samples in two images
+Draw text, lines, shapes, etc. on an image
+
+.TP
+
+.BR "ppmlabel" (1)\c
+\&      \fP
+Add text to an image
 
 .TP
 
@@ -1768,6 +1803,12 @@ apply simple arithmetic binary function to samples in two images
 \&      \fP
 summarize (sum, average, etc) an image by column
 
+.TP
+
+.BR "ppmfade" (1)\c
+\&
+Produce series of images fading from one to another
+     
 
 
 
@@ -1908,33 +1949,21 @@ run a shell command on each image of a multi-image stream
 
 .TP
 
+.BR "pamendian" (1)\c
+\&
+Swap bytes in multi-byte samples of a PAM image
+     
+.TP
+
 .BR "pamfix" (1)\c
 \&
 salvage a Netpbm image whose file is truncated or has invalid sample values
 
 .TP
 
-.BR "pamfix" (1)\c
+.BR "pamvalidate" (1)\c
 \&
 Copy Netpbm image stream, if and only if entire stream is valid Netpbm.
-
-.TP
-
-.BR "pambayer" (1)\c
-\&
-interpret Bayer patterns
-
-.TP
-
-.BR "pamx" (1)\c
-\&
-display a Netpbm image in an X Window System window
-
-.TP
-
-.BR "ppmsvgalib" (1)\c
-\&
-display a PPM image on a Linux virtual console using Svgalib
 
 .TP
 
@@ -1956,9 +1985,9 @@ create mask of the background of an image
 
 .TP
 
-.BR "pnmindex" (1)\c
-\&      \fP
-build a visual index of a bunch of Netpbm images
+.BR "pambayer" (1)\c
+\&
+interpret Bayer patterns
 
 .TP
 
@@ -1968,39 +1997,9 @@ build multiple Netpbm images into a single montage image
 
 .TP
 
-.BR "pgmbentley" (1)\c
-\&    \fP
-Bentleyize a PGM image
-
-.TP
-
-.BR "pgmcrater" (1)\c
-\&     \fP
-create cratered terrain by fractal forgery
-
-.TP
-
-.BR "pamoil" (1)\c
-\&        \fP
-turn a PNM or PAM image into an oil painting
-
-.TP
-
-.BR "ppmforge" (1)\c
-\&      \fP
-fractal forgeries of clouds, planets, and starry skies
-
-.TP
-
-.BR "pgmkernel" (1)\c
-\&     \fP
-generate a convolution kernel
-
-.TP
-
-.BR "ppmtv" (1)\c
-\&         \fP
-make an image lined so it looks like an old TV
+.BR "pbmlife" (1)\c
+\&       \fP
+apply Conway's rules of Life to a PBM image
 
 .TP
 
@@ -2026,6 +2025,30 @@ dump a Ppmdfont file
 \&         \fP
 Turn a Ppmdfont file into C source for a builtin font
      
+.TP
+
+.BR "pnmindex" (1)\c
+\&      \fP
+build a visual index of a bunch of Netpbm images
+
+.TP
+
+.BR "pgmkernel" (1)\c
+\&     \fP
+generate a convolution kernel
+
+.TP
+
+.BR "ppmsvgalib" (1)\c
+\&
+display a PPM image on a Linux virtual console using Svgalib
+
+.TP
+
+.BR "pamx" (1)\c
+\&
+display a Netpbm image in an X Window System window
+
 
 
 
@@ -2125,6 +2148,9 @@ programs:
 \&      \fP
 .IP \(bu
 .BR "pamfixtrunc" (1)\c
+\&      \fP
+.IP \(bu
+.BR "pgmcrater" (1)\c
 \&      \fP
 
 

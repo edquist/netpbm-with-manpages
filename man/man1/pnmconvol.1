@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmconvol User Manual" 0 "03 January 2010" "netpbm documentation"
+.TH "Pnmconvol User Manual" 0 "06 August 2014" "netpbm documentation"
 
 .SH NAME
 
@@ -18,6 +18,9 @@ pnmconvol - general MxN convolution on a Netpbm image
 |
 \fB-matrixfile=\fP\fIfilename\fP[\fB,\fP\fIfilename\fP[\fB,\fP ...]]
 }
+[\fB-normalize\fP]
+[\fB-bias=\fIn\fP\fP]
+
 [\fInetpbmfile\fP]
 .PP
 \fBpnmconvol\fP
@@ -57,6 +60,17 @@ the input pixels directly to the output.
 The convolution computation can result in a value which is outside the
 range representable in the output.  When that happens, \fBpnmconvol\fP just
 clips the output, which means brightness is not conserved.
+.PP
+To avoid clipping, you may want to scale your input.  For example, if your
+convolution matrix might produce an output value as much as double the maximum
+value in the input, then make sure the maxval of the input (which is also the
+maxval of the output) is at least twice the actual maximum value in the input.
+.PP
+Clipping negative numbers deserves special consideration.  If your
+convolution matrix includes negative numbers, it is possible for 
+\fBpnmconvol\fP to calculate an output pixel as a negative value,
+which \fBpnmconvol\fP would of course clip to zero, since Netpbm formats
+cannot represent negative numbers.
 
 
 .UN convolutionmatrix
@@ -108,11 +122,18 @@ matrix has one weight for red, one for green, and one for blue.
 .UN matrixopt
 .B Directly On the Command Line
 .PP
-An example of a \fB-matrix\fP option is
+Here are examples of a \fB-matrix\fP option:
 
 .nf
 \f(CW
     -matrix=0,.2,0;.2,.2,.2;0,.2,0
+\fP
+
+.fi
+
+.nf
+\f(CW
+    -matrix=-1,3,-1
 \fP
 
 .fi
@@ -352,6 +373,34 @@ This option has no effect when you specify the convolution matrix
 via pseudo-PNM file.
 .sp
 This option was new in Netpbm 10.50 (March 2010).
+
+.TP
+\fB-bias=\fP\fIn\fP
+.sp
+This specifies an amount to add to the convolved value for each sample.
+.sp
+The purpose of this addition is normally to handle negative convolution
+results.  Because the convolution matrix can contain negative numbers, the
+convolved value for a pixel could be negative.  But Netpbm formats cannot
+contain negative sample values, so without any bias, such samples would get
+clipped to zero.  The bias allows the output image to retain the information,
+and a program that pocesses that output, knowing the bias value, could
+reconstruct the real convolved values.
+.sp
+For example, with \fBbias=100\fP, a sample whose convolved value is -5
+appears as 95 in the output, whereas a sample whose convolved value is 5
+appears as 105 in the output.
+.sp
+A typical value for the bias is half the maxval, allowing the same range on
+either side of zero.
+.sp
+If the sample value, after adding the bias, is still less than
+zero, \fBpnmconvol\fP clips it to zero.  If it exceeds the maxval of the
+output image, it clips it to the maxval.
+.sp
+The default is zero.
+.sp
+This option was new in Netpbm 10.68 (September 2014).
 
 .TP
 \fB-nooffset=\fP
