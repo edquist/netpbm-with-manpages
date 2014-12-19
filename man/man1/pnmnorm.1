@@ -3,26 +3,26 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmnorm User Manual" 0 "6 January 2006" "netpbm documentation"
+.TH "Pnmnorm User Manual" 0 "19 December 2014" "netpbm documentation"
 
 .SH NAME
 
-pnmnorm - normalize the contrast in a Netbpm image
+pnmnorm - normalize the contrast in a Netpbm image
 
 .UN synopsis
 .SH SYNOPSIS
 
 \fBpnmnorm\fP
 
-[\fB-bpercent=\fP\fIN\fP | \fB-bvalue=\fP\fIN\fP]
+[\fB-bpercent=\fP\fIpercent\fP | \fB-bvalue=\fP\fIN\fP | \fB-bsingle\fP]
 
-[\fB-wpercent=\fP\fIN\fP | \fB-wvalue=\fP\fIN\fP]
+[\fB-wpercent=\fP\fIpercent\fP | \fB-wvalue=\fP\fIN\fP | \fB-wsingle\fP]
 
 [\fB-midvalue=\fP\fIN\fP]
 
 [\fB-middle=N\fP]
 
-[\fB-maxexpand\fP]
+[\fB-maxexpand=\fP\fIpercent\fP]
 
 [\fB-keephues\fP]
 
@@ -96,7 +96,12 @@ change the picture in exchange.
 .PP
 By default, the darkest 2 percent of all pixels are mapped to
 black, and the brightest 1 percent are mapped to white.  You can
-override these percentages by using the \fB-bpercent\fP and
+override this behavior and specify either a different percentage, or
+specific brightness values to map to black and to white, or just have
+the single greatest brightness map to white and the least brightness map
+to black.
+.PP
+To specify a percentage, use the \fB-bpercent\fP and
 \fB-wpercent\fP options, or you can specify the exact pixel values to
 be mapped by using the \fB-bvalue\fP and \fB-wvalue\fP options.
 You can get appropriate numbers for the options from
@@ -156,6 +161,12 @@ up to 100 and intensity of 20 gets stretched down to zero, for a
 range expansion of 150% (from a range of 40 to a range of 100).  That
 much stretching means two adjacent pixels that used to differ in
 intensity by 4 units now differ by 10, and that might be unsightly.
+.PP
+To specify that the single least brightness in the image should stretch to
+black in the output, specify \fB-bsingle\fP.  To specify that the single
+greatest brightness in the image should stretch to white in the output,
+specify \fB-wsingle\fP.  \fB-bsingle\fP and \fB-wsingle\fP were new in
+Netpbm 10.69 (December 2014).
 .PP
 So that you can put a limit on the amount of expansion without
 having to examine the image first, there is the \fB-maxexpand\fP

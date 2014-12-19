@@ -67,7 +67,7 @@ If you want even more information about the PNG image, use
 .TP
 \fB-alphapam\fP
 Produce a single output image containing the main image (foreground)
-and the alpha channel or transparency mask.  This image is in the PAM
+and the transparency channel or transparency mask.  This image is in the PAM
 format with tuple type of either GRAYSCALE_ALPHA (which has a depth of
 2 channels) or RGB_ALPHA (which has a depth of 4 channels).
 .sp
@@ -83,7 +83,7 @@ This option was new in Netpbm 10.44 (September 2008).
 
 .TP
 \fB-alpha\fP
-Output the alpha channel or transparency mask of the image. The
+Output the transparency channel or transparency mask of the image. The
 result is either a PBM file or a PGM file, depending on whether
 different levels of transparency appear.
 .sp
@@ -95,7 +95,7 @@ the foreground of the input image and discards transparency information.
 
 .TP
 \fB-mix\fP
-Compose the image with the transparency or alpha mask against a
+Compose the image with the transparency or transparency mask against a
 background.  The background color is determined by the bKGD chunk in
 the PNG, except that you can override it with \fB-background\fP.
 If the PNG has no bKGD chunk and you don't specify \fB-background\fP,

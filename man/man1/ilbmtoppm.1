@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ilbmtoppm User Manual" 0 "04 October 1993" "netpbm documentation"
+.TH "Ilbmtoppm User Manual" 0 "12 November 2014" "netpbm documentation"
 
 .SH NAME
 ilbmtoppm - convert an ILBM file into a PPM image
@@ -24,6 +24,7 @@ ilbmtoppm - convert an ILBM file into a PPM image
 [\fB-maskfile\fP \fIfilename\fP
 [\fB-verbose\fP]
 [\fIILBMfile\fP]
+
 
 .UN description
 .SH DESCRIPTION
@@ -66,6 +67,17 @@ it doesn't recognize.
 
 
 .TP
+\fB-transparent \fP\fIcolor\fP
+This is the color that should 'show through' in places where
+the image is transparent.
+.sp
+\fIcolor\fP is like the 
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
+.UE
+\&.
+
+.TP
 \fB-verbose\fP
 Give some information about the ILBM file.
 
@@ -81,6 +93,16 @@ these flags are not set in the CAMG chunk (or if there is no CAMG
 chunk).
 
 .TP
+\fB-maskfile\fP \fIfilename\fP
+This names a file for \fBilbmtoppm\fP to create with the image's
+transparency mask.  The mask file is a PBM image which maps to the input image
+with white pixels representing transparent pixels in the image and black
+pixels representing opaque pixels.
+.sp
+If you don't specfy this, or the image does not contain transparency
+information, \fBilbmtoppm\fP does not create a mask file.
+
+.TP
 \fB-cmaponly\fP
 With this option, \fBilbmtoppm\fP generates a PPM of the ILBM's \fIcolor
 map\fP, not the image itself.
@@ -89,12 +111,12 @@ map\fP, not the image itself.
 ILBM is a pure color map stream (it has a bitmap header with an \fInplanes\fP
 value of zero or has no BODY chunk.
 
-
 .TP
 \fB-adjustcolors\fP
 If all colors in the CMAP have a value of less then 16, ilbmtoppm
 assumes a 4-bit colormap and gives a warning.  With this option the
 colormap is scaled to 8 bits.
+
 
 
 

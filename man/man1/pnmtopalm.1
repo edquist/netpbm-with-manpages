@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtopalm User Manual" 0 "05 October 2003" "netpbm documentation"
+.TH "Pnmtopalm User Manual" 0 "14 November 2014" "netpbm documentation"
 
 .SH NAME
 pnmtopalm - convert a PNM image to a Palm Bitmap
@@ -21,7 +21,7 @@ pnmtopalm - convert a PNM image to a Palm Bitmap
 
 [\fB-colormap\fP]
 
-[\fB-transparent=\fP\fIcolor\fP]
+[\fB-transparent=\fP\fIcolorspec\fP]
 
 [\fB-density=\fP\fIN\fP]
 
@@ -195,12 +195,15 @@ not recommended by Palm, for efficiency reasons.  Otherwise, \fBpnmtopalm\fP
 uses the default Palm colormap for color output.
 
 .TP
-\fB-transparent=\fP\fIcolor\fP
-Marks \fIone\fP particular color as fully transparent.  The format
-to specify the color is either (when for example orange)
-\&'1.0,0.5,0.0', where the values are floats between zero and
-one, or with the syntax '#RGB', '#RRGGBB' or
-\&'#RRRRGGGGBBBB' where R, G and B are hexadecimal numbers.
+\fB-transparent=\fP\fIcolorspec\fP
+Marks \fIone\fP particular color as fully transparent.
+.sp
+\fIcolorspec\fP is as described for the
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
+.UE
+\&.
+.sp
 Transparency works only on Palm OS 3.5 and higher.
 
 .TP

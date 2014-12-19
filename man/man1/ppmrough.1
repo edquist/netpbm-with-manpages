@@ -25,9 +25,9 @@ ppmrough - create PPM image of two colors with a ragged border between them
 
 [\fB-height \fP\fIpixels\fP]
 
-[\fB-bg \fP\fIrgb:##/##/##\fP]
+[\fB-bg \fP\fIcolorspec\fP]
 
-[\fB-fg \fP\fIrgb:##/##/##\fP]
+[\fB-fg \fP\fIcolorspec\fP]
 
 [\fB-var \fP\fIpixels\fP]
 
@@ -81,7 +81,7 @@ can initialize the pseudo-random generator with the \fB-init\fP
 option.
 .PP
 You could use \fBppmrough\fP with \fBppmtopgm\fP to create a PGM
-alpha mask and use it to roughen up the edges of another image.
+transparency mask and use it to roughen up the edges of another image.
 
 .UN options
 .SH OPTIONS
@@ -116,14 +116,20 @@ Specifies the width of the image (default: 100).
 Specifies the height of the image (default: 100).
 
 .TP
-\fB-bg=\fP\fIcolor\fP
-Background color.  Specify this the same way you specify a color with
-     \fBppmmake\fP.  Default is black.
+\fB-bg=\fP\fIcolorspec\fP
+Background color.  \fIcolorspec\fP is as described for the
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
+.UE
+\&.  Default is black.
 
 .TP
 \fB-fg=\fP\fIcolor\fP
-Foreground color.  Specify this the same way you specify a color with
-     \fBppmmake\fP.  Default is white.
+Foreground color.  \fIcolorspec\fP is as described for the
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
+.UE
+\&.  Default is white.
 
 .TP
 \fB-var=\fP\fIpixels\fP

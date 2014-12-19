@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmmargin User Manual" 0 "20 March 2009" "netpbm documentation"
+.TH "Pnmmargin User Manual" 0 "12 November 2014" "netpbm documentation"
 
 .SH NAME
 
@@ -25,12 +25,26 @@ This program is part of
 .PP
 \fBpnmmargin\fP adds a border around a PNM image.
 
+
+.UN arguments
+.SH ARGUMENTS
+.PP
+\fIpnmfile\fP is the name of the input file.  If you don't specify this
+argument, \fBpnmmargin\fP reads the input image from its Standard Input.
+
+
 .UN options
 .SH OPTIONS
 .PP
 You can specify the border color with the \fB-white\fP,
-\fB-black\fP, and \fB-color\fP options.  If no color is specified,
-the program makes a guess.
+\fB-black\fP, and \fB-color\fP options.  If you don't specify a color, the
+program makes a guess.
+.PP
+The value of \fB-color\fP is like the
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
+.UE
+\&.
 .PP
 To remove a border of a specified size from an image, use
 \fBpamcut\fP.  \fBpnmcrop\fP also removes borders, but determines by itself
@@ -44,6 +58,7 @@ size, \fBpamcut\fP may be what you want.
 .PP
 \fBpnmpad\fP does essentially the same thing, but gives you more control
 over the individual margins and does only black and white margins.
+
 
 .UN seealso
 .SH SEE ALSO

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamcrater User Manual" 0 "04 September 2014" "netpbm documentation"
+.TH "Pamcrater User Manual" 0 "03 November 2014" "netpbm documentation"
 
 .SH NAME
 
@@ -34,6 +34,7 @@ pamcrater - create cratered terrain by fractal forgery
 
 [\fB-randomseed=\fP\fIinteger\fP]
 
+[\fB-verbose\fP]
 
 .UN description
 .SH DESCRIPTION
@@ -42,9 +43,9 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBpamcrater\fP creates a PAM image which is a terrain map of cratered
-terrain.  The terrain is as if a given number of impacts into a surface create
-craters with random position and size.
+\fBpamcrater\fP creates a PAM image which is a terrain map (not a visual
+image) of cratered terrain.  The terrain is as if a given number of impacts
+into a surface create craters with random position and size.
 .PP
 The size distribution of the craters is based on a power law which results
 in many more small craters than large ones.  The number of craters of a given
@@ -81,6 +82,8 @@ on the Moon, have a ``walled plain'' shape with a cross-section more like:
 Larger craters should really use this profile, including the central
 peak, and totally obliterate the pre-existing terrain.
 .PP
+The maxval of the PAM image is always 65535.
+.PP
 The randomness in the image is limited before Netpbm 10.37 (December
 2006) -- if you run the program twice in the same second, you may get
 identical output.
@@ -94,7 +97,7 @@ All options can be abbreviated to their shortest unique prefix.
 
 .TP
 \fB-number\fP \fIn\fP
-Causes \fBpamcrater\fP to generate \fIn\fP craters.  If you do not
+This causes \fBpamcrater\fP to generate \fIn\fP craters.  If you do not
 specify \fB-number\fP, it generates 50000 craters.  Don't expect to see them
 all!  For every large crater there are many, many more tiny ones which tend
 simply to erode the landscape.  In general, the more craters you specify, the
@@ -104,12 +107,12 @@ containing five to ten million craters are stunning but take longer to create.
 
 .TP
 \fB-height\fP \fIheight\fP
-Sets the height of the generated image to \fIheight\fP pixels.
+This sets the height of the generated image to \fIheight\fP pixels.
 The default height is 256 pixels.
 
 .TP
 \fB-width\fP \fIwidth\fP
-Sets the width of the generated image to \fIwidth\fP pixels.  The
+This sets the width of the generated image to \fIwidth\fP pixels.  The
 default width is 256 pixels.
 
 .TP
@@ -124,6 +127,13 @@ process ID, which gives you fairly uncorrelated results in multiple
 invocations.
 .sp
 This option was new in Netpbm 10.61 (December 2012).
+
+.TP
+\fB-verbose\fP
+This causes \fBpamcrater\fP to issue additional messages about what it
+is doing.
+.sp
+This option was new in Neptbm 10.69 (December 2014).
 
 
 

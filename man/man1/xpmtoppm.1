@@ -38,18 +38,18 @@ and produces a PPM image as output.
 \fBxpmtoppm\fP creates a PBM file containing the transparency
 mask for the image.  If the input image doesn't contain transparency
 information, the \fIalpha-filename\fP file contains all white
-(opaque) alpha values.  If you don't specify \fB--alphaout\fP,
-\fBxpmtoppm\fP does not generate an alpha file, and if the input
+(opaque) transparency values.  If you don't specify \fB--alphaout\fP,
+\fBxpmtoppm\fP does not generate a transparency file, and if the input
 image has transparency information, \fBxpmtoppm\fP simply discards
 it.
 .sp
 If you specify \fB-\fP as the filename, \fBxpmtoppm\fP writes the
-alpha output to Standard Output and discards the image.
+transparency output to Standard Output and discards the image.
 .sp
 See
 .BR "pamcomp" (1)\c
 \& for one way to use
-the alpha output file.
+the transparency output file.
 .sp
 \fBxpmtoppm\fP can't handle a line longer than 8K characters in
 the XPM input.  If an input line exceeds this limit,

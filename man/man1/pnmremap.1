@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmremap User Manual" 0 "03 June 2009" "netpbm documentation"
+.TH "Pnmremap User Manual" 0 "13 November 2014" "netpbm documentation"
 
 .SH NAME
 
@@ -24,7 +24,7 @@ pnmremap - replace colors in a PNM image with colors from another set
 
 [\fB-verbose\fP]
 
-[\fB-missingcolor=\fP\fIcolor\fP]
+[\fB-missingcolor=\fP\fIcolorspec\fP]
 
 [\fIpnmfile\fP]
 .PP
@@ -272,11 +272,18 @@ If you specify \fB-firstisdefault\fP, the maxval of your input
 must match the maxval of your palette image.
 
 .TP
-\fB-missingcolor=\fP\fIcolor\fP
+\fB-missingcolor=\fP\fIcolorspec\fP
 This specifies the default color for \fBpnmremap\fP to map to a
 color in the input image that isn't in the palette.  \fIcolor\fP may
 or may not be in the palette image; it is part of the palette
 regardless.
+.sp
+\fIcolorspec\fP is as described for
+the 
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
+.UE
+\&.
 .sp
 If you specify \fB-missingcolor\fP, the maxval of your input must
 match the maxval of your palette image.

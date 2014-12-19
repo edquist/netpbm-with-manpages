@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Anytopnm User Manual" 0 "05 September 2006" "netpbm documentation"
+.TH "Anytopnm User Manual" 0 "15 November 2014" "netpbm documentation"
 
 .SH NAME
 anytopnm - convert an arbitrary type of image file to PBM, PGM, or PPM
@@ -12,6 +12,7 @@ anytopnm - convert an arbitrary type of image file to PBM, PGM, or PPM
 .SH SYNOPSIS
 
 \fBanytopnm\fP [\fIfile\fP]
+
 
 .UN description
 .SH DESCRIPTION
@@ -55,6 +56,16 @@ decoded result.
 .PP
 If \fIfile\fP is \fB-\fP or not given, \fBanytopnm\fP takes its
 input from Standard Input.
+.PP
+Many image formats are capable of representing multiple images.  In
+most cases, \fBanytopnm\fP converts these to multi-image Netpbm images,
+but for some formats, \fBanytopnm\fP converts only the first image and
+ignores the rest.
+.PP
+In the case of a multi-image GIF input, \fBanytopnm\fP converts all the
+images starting with Netpbm 10.69 (December 2014), but only the first in
+earlier releases.
+
 
 .UN seealso
 .SH SEE ALSO

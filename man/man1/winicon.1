@@ -59,13 +59,13 @@ In color environments, a pixel on the XOR mask outside the opaque area of
 the image is usually black and sometimes white, but a color other than black
 and white will hardly give predictable results.
 .PP
-Since Windows XP, there may also be an 8-bit alpha channel in 32-bpp BMP
-encoded icon images. The AND mask, however, is still required and used
+Since Windows XP, there may also be an 8-bit transparency channel in 32-bpp
+BMP encoded icon images. The AND mask, however, is still required and used
 e.g. for generating shadows.
 .PP
 PNG encoded images don't contain AND masks.  While rendering a PNG encoded
-image, Windows constructs an AND mask on the fly from the alpha channel, if
-present.
+image, Windows constructs an AND mask on the fly from the transparency
+channel, if present.
 
 
 .UN evolution
@@ -84,7 +84,7 @@ Windows 4.0 (a.k.a. Windows95) added support for 32-bpp images and
 resolutions up to 256 by 256.
 .IP \(bu
 NT\ 5.1 (a.k.a. Windows\ XP) added support for the 8-bit
-alpha channel in the unused bits of 32-bpp images.
+transparency channel in the unused bits of 32-bpp images.
 .IP \(bu
 NT\ 6.0 (a.k.a. Windows\ Vista) added support for PNG
 encoded images

@@ -68,17 +68,16 @@ of the color code affects the size of the image stream.
 All color codes in an image are the same length, and
 \fBppmtoxpm\fP tries to make it as short as possible.  That length
 is, of course, determined by the number of colors in the image.
-\fBppmtoxpm\fP counts the colors in the image, excluding those that
-will be transparent in the output because of your alpha mask, and chooses
-a color code length accordingly.  There are 92 printable characters
-that can be used in a color code.  Therefore, if you have 92 or fewer
-colors, your color codes will be one character.  If you have more than
-92 but not more than 92 * 92, your color codes will be two characters.
-And so on.
+\fBppmtoxpm\fP counts the colors in the image, excluding those that will be
+transparent in the output because of your transparency mask, and chooses a
+color code length accordingly.  There are 92 printable characters that can be
+used in a color code.  Therefore, if you have 92 or fewer colors, your color
+codes will be one character.  If you have more than 92 but not more than 92 *
+92, your color codes will be two characters.  And so on.
 .PP
-There's one exception to the above: If you specify an alpha mask
+There's one exception to the above: If you specify a transparency mask
 (the \fB-alpha\fP option, one unique color code represents
-\&'transparent.'  This is true even if the alpha mask doesn't 
+\&'transparent.'  This is true even if the transparency mask doesn't 
 actually produce any transparent pixels.  So subtract one from the number
 of possible colors if you use \fB-alpha\fP.
 
@@ -124,15 +123,15 @@ to the system color dictionary.  If you didn't specify \fB-rgb\fP,
 
 .TP
 \fB-alphamask=\fP\fIpgmfile\fP
- This option names a PGM file to use as an alpha (transparency)
+ This option names a PGM file to use as a transparency (alpha)
 mask.  The file must contain an image the same dimensions as the input
 image.  \fBppmtoxpm\fP marks as transparent any pixel whose position
-in the alpha mask image is at most half white.
+in the transparency mask image is at most half white.
 .sp
 If you don't specify \fB-alphamask\fP, \fBppmtoxpm\fP makes all
 pixels in the output opaque.
 .sp
-\fBppmcolormask\fP is one way to generate an alpha mask file.  You
+\fBppmcolormask\fP is one way to generate a transparency mask file.  You
 might also generate it by extracting transparency information from an
 XPM file with the \fB-alphaout\fP option to \fBxpmtoppm\fP.
 .sp

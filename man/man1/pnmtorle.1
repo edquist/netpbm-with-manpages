@@ -28,7 +28,7 @@ This program is part of
 \&.
 .PP
 This program converts Netpbm image files into Utah RLE image files.
-You can include an alpha mask.  If the input is a multiple image file,
+You can include a transparency mask.  If the input is a multiple image file,
 the output consists of several concatenated RLE images.
 .PP
 The RLE file will contain either a three channel color image (24
@@ -56,10 +56,10 @@ without converting the file.  It is equivalent to using the -v option except
 that no file conversion takes place.
 .TP
 \fB-a\fP
-This option causes \fBpnmtorle\fP to include an alpha channel in the output
-image.  The alpha channel is based on the image:  Wherever a pixel 
-is black, the corresponding alpha value is transparent.  Everywhere
-else, the alpha value is fully opaque.
+This option causes \fBpnmtorle\fP to include an transparency channel in the
+output image.  The transparency channel is based on the image: Wherever a
+pixel is black, the corresponding trasparency value is transparent.
+Everywhere else, the transparency value is fully opaque.
 
 .TP
 \fB-o\fP \fIoutfile\fP

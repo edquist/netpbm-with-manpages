@@ -64,7 +64,9 @@ readers conceivably could not recognize GIF89.
 The GIF format is not capable of representing an image with more than
 256 colors in it (it contains a color map with a maximum size of 256).
 If the image you want to convert has more colors than that (\fBppmhist\fP
-can tell you), you can use \fBpnmquant\fP to reduce it to 256.
+can tell you), you can use \fBpnmquant\fP to reduce it to 256.  Or
+use the more complex but faster method described under the \fB-mapfile\fP
+option.
 .PP
 If your input image is a PAM with transparency information, \fBppmtogif\fP
 uses one entry in the GIF colormap specifically for the transparent pixels,
@@ -119,9 +121,29 @@ duplication of colors in the image is irrelevant.
 .sp
 The map file's depth must match the number of color components in
 the input (which is not necessarily the same as the input's depth --
-the input might have an alpha plane in addition).  If your map file
+the input might have a transparency plane in addition).  If your map file
 does not, or it \fImight\fP not, run your input through
 \fBpnmremap\fP using the same map file so that it does.
+.sp
+You can use \fB-mapfile\fP to speed up conversion of an image where you
+already have a map file because of earlier processing of your image.  For
+example, it is common to start with an image that has more than 256 colors
+and remap its colors to a set of 256 colors so that \fBpamgtogif\fP can
+convert it (a GIF can have only 256 colors; \fBpamtogif\fP without
+\fB-mapfile\fP fails on any image that has more than that) with
+\fBpnmquant\fP.  When you do this, \fBpnmquant\fP generates a palette to do
+the color quantization, then \fBpamtogif\fP generates an identical palette
+from the quantized image.  You can save computation by generating the palette
+once:
+
+.nf
+\f(CW
+    $ pnmcolormap 256 myimage.ppm >/tmp/colormap.ppm
+    $ pamtogif myimage.ppm -mapfile=/tmp/colormap.ppm >output.gif
+\fP
+
+.fi
+
 
 .TP
 \fB-transparent=\fP\fIcolor\fP
@@ -160,9 +182,9 @@ such an option because it was not capable of taking PAM input that contains
 a transparency (alpha) plane, so one used this option to supply a
 transparency plane as a separate PGM file.
 
- This option names a PGM file that contains an alpha mask for the
+ This option names a PGM file that contains a transparency mask for the
 image.  \fBpamtogif\fP creates fully transparent pixels wherever the
-alpha mask indicates transparency greater than 50%.  The color of
+transparency mask indicates transparency greater than 50%.  The color of
 those pixels is that specified by the \fB-alphacolor\fP
 option, or black by default.
 .sp
@@ -171,7 +193,7 @@ addition to the entries for colors that are actually in the image.  It
 marks that colormap entry as transparent and uses that colormap index
 in the output image to create a transparent pixel.
 .sp
- The alpha image must be the same dimensions as the input
+ The transparency image must be the same dimensions as the input
 image, but may have any maxval.  White means opaque and black means
 transparent.
 .sp

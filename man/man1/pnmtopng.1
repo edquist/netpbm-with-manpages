@@ -145,13 +145,14 @@ with 'unrecognized option,' fall back to the old syntax.
      Creates an interlaced PNG file (Adam7).
 .TP
 \fB-alpha=\fP\fIfilename\fP
- This specifies the transparency (alpha channel) of the image.
-You supply the alpha channel as a standard PGM alpha mask (see the
+ This specifies the transparency (alpha) channel of the image.  You supply
+the transparency channel as a standard PGM transparency mask (see
+the
 .BR "PGM" (5)\c
 \& specification.  \fBpnmtopng\fP does not
-necessarily represents the transparency information as an alpha channel in
-the PNG format.  If it can represent the transparency information through
-a palette, it will do so in order to make a smaller PNG file.
+necessarily represents the transparency information as a transparency channel
+in the PNG format.  If it can represent the transparency information through a
+palette, it will do so in order to make a smaller PNG file.
 \fBpnmtopng\fP even sorts the palette so it can omit the opaque colors
 from the transparency part of the palette and save space for the palette.
 
@@ -188,7 +189,7 @@ color does not appear in the image, there will be no transparency.
 .TP
 \fB-background=\fP\fIcolor\fP
 Causes \fBpnmtopng\fP to create a background color chunk in the PNG output
-which can be used for subsequent alpha channel or transparent color
+which can be used for subsequent transparency channel or transparent color
 conversions.  Specify \fIcolor\fP the same as for \fB-transparent\fP.
 
 .TP
@@ -448,11 +449,11 @@ This option was new in Netpbm 10.30 (October 2005).
 
 .TP
 \fB-force\fP
-When you specify this, \fBpnmtopng\fP limits its optimizations.
-The resulting PNG output is as similar to the Netpbm input as possible.
-For example, the PNG output will not be paletted and the alpha channel
-will be represented as a full alpha channel even if the information could
-be represented more succinctly with a transparency chunk.
+When you specify this, \fBpnmtopng\fP limits its optimizations.  The
+resulting PNG output is as similar to the Netpbm input as possible.  For
+example, the PNG output will not be paletted and the transparency channel will
+be represented as a full transparency channel even if the information could be
+represented more succinctly with a transparency chunk.
 
 
 .TP

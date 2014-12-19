@@ -56,7 +56,7 @@ it is able to interpret is determined mostly by that library.
 .PP
 This program cannot read every possible TIFF file -- there are
 myriad variations of the TIFF format.  However, it does understand
-monochrome and gray scale, RGB, RGBA (red/green/blue with alpha
+monochrome and gray scale, RGB, RGBA (red/green/blue with transparency
 channel), CMYK (Cyan-Magenta-Yellow-Black ink color separation), and
 color palette TIFF files.  An RGB file can have either single plane
 (interleaved) color or multiple plane format.  The program reads 1-8
@@ -114,20 +114,20 @@ its value either by an equals sign or white space.
 .TP
 \fB-alphaout=\fP\fIalpha-filename\fP
 \fBtifftopnm \fPcreates a PGM file containing the alpha channel
-values in the input image.  If the input image doesn't contain an
-alpha channel, the \fIalpha-filename\fP file contains all zero
-(transparent) alpha values.  If you don't specify \fB-alphaout\fP,
+values in the input image.  If the input image doesn't contain a
+transparency channel, the \fIalpha-filename\fP file contains all zero
+(transparent) transparency values.  If you don't specify \fB-alphaout\fP,
 
-\fBtifftopnm\fP does not generate an alpha file, and if the input
-image has an alpha channel, \fBtifftopnm\fP simply discards it.
+\fBtifftopnm\fP does not generate a transparency file, and if the input
+image has an transparency channel, \fBtifftopnm\fP simply discards it.
 .sp
 If you specify \fB-\fP as the filename, \fBtifftopnm\fP
-writes the alpha output to Standard Output and discards the image.
+writes the transparency output to Standard Output and discards the image.
 .sp
 See
 .BR "pamcomp" (1)\c
 \& for one way to use
-the alpha output file.
+the transparency output file.
 
 .TP
 \fB-respectfillorder\fP
