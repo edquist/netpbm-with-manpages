@@ -123,11 +123,25 @@ convenient way to organize the information upon which most the
 functions depend.  So you are free to access or set the elements of
 the structure however you want.  But you will find in most cases it is
 most convenient to call \fBpnm_readpaminit()\fP or
-\fBpnm_writepaminit()\fP to set the fields in the \fBpam\fP
+\fBpnm_writepaminit()\fP to set the members in the \fBpam\fP
 structure before calling any other pam functions, and then just to
 pass the structure unchanged in all future calls to pam functions.
 .PP
-The fields are:
+It depends upon the function to which you pass the structure what members
+are inputs, what members are outputs, and what members are irrelevant.
+.PP
+It is possible for a \fBpam\fP structure \fInot to specify\fP some
+members, by operation of its \fBlen\fP member.  When you supply a \fBpam\fP
+structure as an argument to a function, the function has default behavior
+defined for unspecified members.  All the functions require that you specify
+at least up through \fBmaxval\fP, and some require more.
+.PP
+Likewise, a function the returns a \fBpam\fP structure can return only
+a subset of the members defined here, according to its setting of the
+\fBlen\fP member.  But this normally happens only because the library is old
+and predates the existence of the omitted members.
+.PP
+The members are:
 
 
 .TP
@@ -148,9 +162,41 @@ The file.
 
 .TP
 \fBformat\fP
-The format code of the image.  This is \fBPAM_FORMAT\fP
-unless the PAM image is really a view of a PBM, PGM, or PPM image.
-Then it's \fBPBM_FORMAT\fP, \fBRPBM_FORMAT\fP, etc.
+The format code of the image, which tells which of the various Netpbm
+image formats is being processed.  The following macros stand for those
+format codes:
+
+
+
+.TP
+\fBPAM_FORMAT\fP
+PAM
+
+.TP
+\fBRPBM_FORMAT\fP
+raw PBM format
+
+.TP
+\fBRPGM_FORMAT\fP
+raw PGM format
+
+.TP
+\fBRPPM_FORMAT\fP
+raw PPM format
+
+.TP
+\fBPBM_FORMAT\fP
+plain PBM format
+
+.TP
+\fBPGM_FORMAT\fP
+plain PGM format
+
+.TP
+\fBPPM_FORMAT\fP
+plain PPM format
+
+
 .sp
 There is an important quirk in the meaning of this member when you use
 the pam structure to write an image: Only the type portion of it is
@@ -194,7 +240,7 @@ for computational speed.  But this was inconsistent with the older
 difficult to write backward compatible programs.  Before Netpbm 10.32,
 it affected reading as well as writing.
 .sp
-\fBlibnetpbm\fP image reading functions set this field to false, for your
+\fBlibnetpbm\fP image reading functions set this member to false, for your
 convenience in building an output image pam from an input image pam.
 
 .TP
@@ -228,10 +274,32 @@ member for computational speed.
 \fBtuple_type\fP
 The tuple type of the image.  See definitions in
 .BR "pam" (5)\c
-\&.  Netpbm does not define any values for this
-except the following, which are used for a PAM image which is really a
-view of a PBM, PGM, or PPM image: \fBPAM_PBM_TUPLETYPE\fP,
-\fBPAM_PGM_TUPLETYPE\fP, \fBPAM_PPM_TUPLETYPE\fP.
+\&.  Netpbm defines values for the most common
+types of visual images, but any value is legal.  There are macros for
+these values:
+
+
+.TP
+\fBPAM_PBM_TUPLETYPE\fP
+black and white image, such as would alternatively be represented by a PBM
+image.
+.TP
+\fBPAM_PGM_TUPLETYPE\fP
+grayscale image, such as would alternatively be represented by a PGM
+image.
+.TP
+\fBPAM_PPM_TUPLETYPE\fP
+color image, such as would alternatively be represented by a PPM image.
+.TP
+\fBPAM_PBM_ALPHA_TUPLETYPE\fP
+black and white with a transparency (alpha) information.
+.TP
+\fBPAM_PGM_ALPHA_TUPLETYPE\fP
+grayscale with a transparency (alpha) information.
+.TP
+\fBPAM_PPM_ALPHA_TUPLETYPE\fP
+color with a transparency (alpha) information.
+
 
 .TP
 \fBallocation_depth\fP

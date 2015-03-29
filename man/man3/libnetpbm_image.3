@@ -145,6 +145,26 @@ PPM, and PAM and macros for the type codes are, respectively,
 PBM_TYPE, PGM_TYPE, PPM_TYPE, and PAM_TYPE.  Note that there are more
 format codes then there are format types because there are different
 format codes for the plain and raw subformats of each format.
+.PP
+Macros for the tuple types that are defined by Netpbm are as follows.
+See the \fItuple_type\fP member of 
+.UR libnetpbm_ug.html#pamstruct
+the \fBpam\fP structure
+.UE
+\&.
+
+.IP \(bu
+\fBPAM_PBM_TUPLETYPE\fP
+.IP \(bu
+\fBPAM_PGM_TUPLETYPE\fP
+.IP \(bu
+\fBPAM_PPM_TUPLETYPE\fP
+.IP \(bu
+\fBPAM_PBM_ALPHA_TUPLETYPE\fP
+.IP \(bu
+\fBPAM_PGM_ALPHA_TUPLETYPE\fP
+.IP \(bu
+\fBPAM_PPM_ALPHA_TUPLETYPE\fP
 
 
 
@@ -269,12 +289,9 @@ already have its column pointers set up so that it forms a C
 \fBpnm_readpam()\fP reads an entire image from a PAM or PNM image
 file and allocates the space in which to return the raster.  It
 expects to find the file positioned to the first byte of the image and
-leaves it positioned just after the image.  
+leaves it positioned just after the image.
 .PP
- The function does not
-require \fB*\fP\fIpamP\fP to have any of its members set and sets
-them all.  \fIsize\fP is the storage size in bytes of the
-\fB*\fP\fIpamP\fP structure, normally \fBsizeof(struct pam)\fP.
+\fB*\fP\fIpamP\fP is the same as for \fBpnm_readpaminit()\fP.
 .PP
 The return value is a newly allocated array of the rows of the image,
 with the top row being Element 0 of the array.  Each row is represented

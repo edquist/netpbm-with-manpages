@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Tifftopnm User Manual" 0 "12 July 2009" "netpbm documentation"
+.TH "Tifftopnm User Manual" 0 "02 January 2015" "netpbm documentation"
 
 .SH NAME
 
@@ -41,11 +41,16 @@ If the TIFF file contains multiple images (multiple
 output stream.  Before Netpbm 10.27 (March 2005), however, it would
 just ignore all but the first input image.
 .PP
-The \fItiff-filename\fP argument names the regular file that
-contains the Tiff image.  If you specify '-' or don't
-specify this argument, \fBtfftopnm\fP uses Standard Input. In either
-case, the file must be seekable.  That means no pipe, but any regular
-file is fine.
+The \fItiff-filename\fP argument names the file that contains the Tiff
+image.  If you specify '-' or don't specify this
+argument, \fBtifftopnm\fP uses Standard Input.
+.PP
+In either case, before Netpbm 10.70 (March 2015), the file must be
+seekable.  That means no pipe, but any regular file is fine.  In current
+Netpbm, the file need not be seekable, but if it isn't, \fBtifftopnm\fP
+creates a temporary regular file containing the entire image, so you must have
+resources for that (and it may defeat your reason for using a pipe).
+
 
 .UN library
 .SS TIFF Capability

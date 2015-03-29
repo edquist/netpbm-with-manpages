@@ -3,21 +3,20 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Sbigtopgm User Manual" 0 "23 January 98" "netpbm documentation"
+.TH "Sbigtopgm User Manual" 0 "18 January 2015" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 sbigtopgm - convert an SBIG CCDOPS file to PGM
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBsbigtopgm\fP
 
 [\fIsbigfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -33,13 +32,20 @@ site,
 http://www.sbig.com/
 .UE
 \&.
+.PP
+\fBsbigtopgm\fP recognizes some variation on the documented SBIG Type 3
+format.  It allows any capitalization in the header.  It ignores all
+whitespace in the header except newlines.  So a header line can end in
+newline, CRLF, or the bizarre LF-CR actually required by the spec.
 
-.UN lbAE
+.UN seealso
 .SH SEE ALSO
+.BR "pgmtosbig" (1)\c
+\&
 .BR "pgm" (5)\c
 \&
 
-.UN lbAF
+.UN author
 .SH AUTHOR
 
 John Walker (\fB
