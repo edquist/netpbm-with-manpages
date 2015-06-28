@@ -3,9 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamstereogram User Manual" 0 "" "netpbm documentation"
+.TH "Pamstereogram User Manual" 0 "19 June 2015" "netpbm documentation"
+
+
+
+
 .PP
-Updated:30 December 2012
+
 .PP
 .UR #contents
 Table Of Contents
@@ -31,6 +35,7 @@ depth map
 [\fB-texfile=\fP\fIpamfile\fP]
 [\fB-bgcolor=\fP\fIcolor\fP]
 [\fB-smoothing=\fP\fIpixels\fP]
+[\fB-xbegin=\fP\fIpixels\fP]
 [\fB-xshift=\fP\fIpixels\fP]
 [\fB-yshift=\fP\fIpixels\fP]
 [\fB-magnifypat=\fP\fIscale\fP]
@@ -143,6 +148,21 @@ output file will have the same maxval and format (black and white,
 grayscale or color) as the pattern file. You cannot specify the
 \fB-patfile\fP option along with \fB-blackandwhite\fP,
 \fB-grayscale\fP, \fB-color\fP, or \fB-maxval\fP.
+
+.TP
+\fB-xbegin=\fP\fIpixels\fP
+Specify the horizontal coordinate at which to begin stereogram generation.
+The background pattern will be minimally distorted at this point and more
+distorted at greater distances.  Consider using this in conjunction
+with \fB-xshift\fP to align the horizontal start of the pattern with the
+horizontal start of stereogram generation. \fB-xbegin\fP is meaningful only
+in conjunction with \fB-patfile\fP, \fB-makemask\fP, or \fB-texfile\fP,
+and \fBpamstereogram\fP actually ignores it with respect to \fB-texfile\fP
+(but may not in a future version of \fBpamstereogram\fP).
+.sp
+The default is to begin in the center.
+.sp
+This option was new in Netpbm 10.71 (June 2015).
 
 .TP
 \fB-texfile=\fP\fIpamfile\fP
@@ -374,7 +394,7 @@ appears repeated multiple times and overlapped with itself, but it is
 not hidden.
 .PP
 You create an MTS with \fBpamstereogram\fP by passing the filename
-of a PAM <q>texture image</q> with a \fB-texfile\fP option.  A
+of a PAM 'texture image' with a \fB-texfile\fP option.  A
 texture image portrays the same 3-D object as the depth-map image but
 indicates the colors that the program should apply to the object.
 .PP
@@ -460,26 +480,31 @@ speckles:
 .BR "ppm3d" (1)\c
 \&
 
-
 .IP \(bu
 Harold W. Thimbleby, Stuart Inglis, and Ian H. Witten.
 \fIDisplaying 3D Images: Algorithms for Single Image Random Dot
 Stereograms\fP. In IEEE Computer, \fB27\fP(10):38-48,
-October 1994.  DOI 
+October 1994.  DOI: 
 .UR http://dx.doi.org/10.1109/2.318576
 10.1109/2.318576
 .UE
 \&.
 
+.IP \(bu
+W. A. Steer.
+\fIStereograms: Technical Details\fP.
+URL:
+.BR "http://www.techmind.org/stereo/stech.html" (1)\c
+\&.
 
 
 
 .UN history
 .SH HISTORY
 .PP
-\fBpamstereogram\fP was new in Netpbm 10.22 (April 2004),
-but probably broken beyond usability until 
-Netpbm 10.32 (February 2006) and Netpbm 10.26.23 (January 2006).
+\fBpamstereogram\fP was new in Netpbm 10.22 (April 2004), but probably
+broken beyond usability until Netpbm 10.32 (February 2006) and Netpbm 10.26.23
+(January 2006).
 .PP
 A backward incompatible change to the way you request guide boxes
 (\fB-guidetop\fP, \fB-guidebottom\fP, \fB-guidesize\fP happened in
@@ -489,7 +514,7 @@ Netpbm 10.61 (December 2012).
 .UN author
 .SH AUTHOR
 .PP
-Copyright (C) 2006, 2010 Scott Pakin, \fIscott+pbm@pakin.org\fP.
+Copyright \(co 2006-2015 Scott Pakin, \fIscott+pbm@pakin.org\fP.
 
 .UN contents
 .SH Table Of Contents

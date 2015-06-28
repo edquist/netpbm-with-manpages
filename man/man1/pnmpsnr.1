@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmpsnr User Manual" 0 "04 March 2001" "netpbm documentation"
+.TH "Pnmpsnr User Manual" 0 "02 June 2015" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pnmpsnr - compute the difference between two images (the PSNR)
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmpsnr\fP
@@ -19,7 +18,15 @@ pnmpsnr - compute the difference between two images (the PSNR)
 
 [\fIpnmfile2\fP]
 
-.UN lbAD
+[\fB-rgb\fP]
+.PP
+Minimum unique abbreviations of options are acceptable.  You may use
+double hyphens instead of single hyphen to denote options.  You may use
+white space in place of the equals sign to separate an option name
+from its value.
+
+
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -52,8 +59,28 @@ So the higher the PSNR, the closer the images are.  A luminance
 PSNR of 20 means the mean square difference of the luminances of the
 pixels is 100 times less than the maximum possible difference,
 i.e. 0.01.
+.PP
+Note that the word 'peak' is a misnomer; there is no maximum
+involved; the metric is a mean.  But 'peak signal to noise ratio' is
+for some reason the common term for this measurement.
 
-.UN lbAE
+
+.UN options
+.SH OPTIONS
+
+
+.TP
+\fB-rgb\fP
+This option causes \fBpnmpsnr\fP to compare the red, green, and blue
+components of the color rather than the luminance and chrominance components.
+It has no effect on a grayscale image.
+.sp
+This option was new in Netpbm 10.71 (June 2015).
+
+
+
+
+.UN seealso
 .SH SEE ALSO
 .BR "pnm" (5)\c
 \&

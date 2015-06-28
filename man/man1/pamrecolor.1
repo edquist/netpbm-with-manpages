@@ -59,7 +59,7 @@ target colors randomly, specify a single hue for the entire image, or take the
 target colors from a target image.
 .PP
 \fBpamrecolor\fP works on pseudo-Netpbm images based on arbitrary
-color spaces.  You can define the color space explicitly or choose on
+color spaces.  You can define the color space explicitly or choose one
 of many that \fBpamrecolor\fP knows by name.
 .PP
 The output is a PAM image on standard output.  Options control the
@@ -141,7 +141,7 @@ wide
 Wide-gamut RGB with a D50 reference white
 
 .sp
-The default is <q>ntsc</q> because this is the color space that the
+The default is 'ntsc' because this is the color space that the
 Netpbm format
 of Netpbm and many other graphics utilities.  As a counterexample,
 .UR http://www.gimp.org/
@@ -167,7 +167,7 @@ contribution of each color channel to the overall luminance as red, green, and
 blue multipliers.  These three options must be used together, and the
 three \fIfraction\fP values must sum to 1.0.  For example, you can specify
 the ProPhoto (ROMM) RGB color space with
-<q>\fB--rmult\fP=0.2880402 \fB--gmult\fP=0.7118741 \fB--bmult\fP=0.0000857</q>.
+\&'\fB--rmult\fP=0.2880402 \fB--gmult\fP=0.7118741 \fB--bmult\fP=0.0000857'.
 
 .TP
 \fB--targetcolor\fP=\fIcolor\fP
@@ -179,7 +179,7 @@ the
 .UR libppm.html#colorname
 argument of the \fBppm_parsecolor()\fP library routine
 .UE
-\& (e.g.,\ <q>hotpink</q> or <q>#ff69b4</q>).
+\& (e.g.,\ 'hotpink' or '#ff69b4').
 .sp
 If you specify neither \fB--targetcolor\fP nor
 \fB--colorfile\fP, \fBpamrecolor\fP will randomly select a target color for
@@ -254,7 +254,7 @@ Here are a couple of fun special effects you can produce with
 
 .IP \(bu
 Specify a color file that is identical to the input image but with
-some large, colored text added to it.  The text will <q>magically</q>
+some large, colored text added to it.  The text will 'magically'
 vanish when the image is converted to grayscale.
 
 .IP \(bu

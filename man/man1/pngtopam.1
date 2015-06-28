@@ -42,14 +42,11 @@ file.  Otherwise, it creates a PPM file.  Except that with the
 tuple type GRAYSCALE_ALPHA or RGB_ALPHA depending on whether the input
 has color or not.
 .PP
-To convert in the other direction, use \fBpnmtopng\fP or
-\fBpamrgbatopng\fP.  The former is more powerful in almost every way, except
-that only the latter can recognize transparency information in a PAM file, as
-you might generate with \fBpngtopam -alphapam\fP.  To use \fBpnmtopng\fP
-with a PAM file with transparency, you can separate out the transparency
-channel with \fBpamchannel\fP and feed it to \fBpnmtopng\fP separately.  But
-you may want to use \fBpngtopam -alpha\fP instead of \fBpngtopam
--alphapam\fP if you're going to be converting back.
+To convert in the other direction, use \fBpamtopng\fP or
+\fBpnmtopng\fP.  The former is the more modern of the two and can recognize
+transparency information in a PAM file, as you might generate with \fBpngtopam
+-alphapam\fP.  It has existed only since June 2015.  The latter has more
+features, but probably not ones that matter in the modern world.
 
 
 .UN options
@@ -74,10 +71,6 @@ format with tuple type of either GRAYSCALE_ALPHA (which has a depth of
 You can specify only one of \fB-alphapam\fP, \fB-alpha\fP, and
 \fB-mix\fP.  With none of them, \fBpngtopam\fP produces an image of
 the foreground of the input image and discards transparency information.
-.sp
-Note that converting in the other direction, the \fBpamtopng\fP converter
-won't recognize the transparency information you generate
-with \fB-alphapam\fP, but \fBpamrgbatopng\fP will.
 .sp
 This option was new in Netpbm 10.44 (September 2008).
 
@@ -255,9 +248,11 @@ Netpbm format.
 
 .UN seealso
 .SH SEE ALSO
-.BR "pnmtopng" (1)\c
+.BR "pamtopng" (1)\c
 \&,
 .BR "pnmtopng" (1)\c
+\&,
+.BR "pngtopnm" (1)\c
 \&,
 \fBptot\fP,
 .BR "pnmgamma" (1)\c
