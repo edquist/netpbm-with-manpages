@@ -20,8 +20,8 @@ dimensional rectangular array.  Actually, from another perspective it
 can be seen as a format for data arranged as a three dimensional
 array.
 .PP
-The name 'PAM' is an acronym derived from 'Portable
-Arbitrary Map.' This derivation makes more sense if you consider
+The name "PAM" is an acronym derived from "Portable
+Arbitrary Map." This derivation makes more sense if you consider
 it in the context of the other Netpbm format names: PBM, PGM, and PPM.
 .PP
 This format does not define the meaning of the data at any particular
@@ -66,7 +66,7 @@ format and PBM, PGM, PPM, and PNM.  Here is a little enlightenment:
 and PPM formats collectively.  It is also the name of a group of
 library functions that can each handle all three of those formats.
 .PP
-\&'PAM' is in fact a fourth format.  But it is so general
+"PAM" is in fact a fourth format.  But it is so general
 that you can represent the same information in a PAM image as you can
 in a PBM, PGM, or PPM image.  And in fact a program that is designed
 to read PBM, PGM, or PPM and does so with a recent version of the
@@ -74,7 +74,7 @@ Netpbm library, will read an equivalent PAM image just fine and the
 program will never know the difference.
 .PP
 To confuse things more, there is a collection of library routines
-called the 'pam' functions that read and write the PAM
+called the "pam" functions that read and write the PAM
 format, but also read and write the PBM, PGM, and PPM formats.  They
 do this because the latter formats are much older and more popular, so
 even a new program must work with them.  Having the library handle all
@@ -108,7 +108,7 @@ ENDHDR
 
 .fi
 .PP
-The header begins with the ASCII characters 'P7' followed
+The header begins with the ASCII characters "P7" followed
 by newline.  This is the magic number.
 .PP
 Note: \fBxv\fP thumbnail images also start with the "P7" magic number.
@@ -119,7 +119,7 @@ The header continues with an arbitrary number of lines of ASCII
 text.  Each line ends with and is delimited by a newline character.
 .PP
 Each header line consists of zero or more whitespace-delimited
-tokens or begins with '#'.  If it begins with '#'
+tokens or begins with "#".  If it begins with "#"
 it is a comment and the rest of this specification does not apply to
 it.
 .PP
@@ -189,7 +189,7 @@ Each sample consists of an unsigned integer in pure binary format,
 with the most significant byte first.  The number of bytes is the
 minimum number of bytes required to represent the maxval of the image.
 .PP
-The character referred to as 'newline' herein is the
+The character referred to as "newline" herein is the
 character known in ASCII as Line Feed or LF.
 
 .UN limitations
@@ -250,7 +250,7 @@ image.  The first plane represents red, the second green, and the third blue.
 .PP
 Each of the visual image formats mentioned above has a variation that
 contains transparency information.  In that variation, the tuple type
-has '_ALPHA' added to it (e.g. 'RGB_ALPHA') and one
+has "_ALPHA" added to it (e.g. "RGB_ALPHA") and one
 more plane.  The highest numbered plane is the opacity plane (sometimes
 called an transparency plane or transparency plane).
 .PP
@@ -288,7 +288,7 @@ be consistent with conventional values for the older Netpbm formats.
 .UN filename
 .SH FILE NAME
 .PP
-The conventional suffix for the name of a PAM file is '.pam'.
+The conventional suffix for the name of a PAM file is ".pam".
 But this is not required.
 
 

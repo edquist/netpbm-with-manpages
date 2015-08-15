@@ -49,7 +49,7 @@ This program is part of
 \fBpnmtops\fP reads a Netpbm image stream as input and produces
 Encapsulated Postscript (EPSF) as output.
 .PP
-(Note: people usually render the name as 'PostScript,' but we use
+(Note: people usually render the name as "PostScript," but we use
 standard typography in the Netpbm manual, so capitalize only the first
 letter).
 .PP
@@ -71,8 +71,8 @@ program in the output.  (This may not be the best way to create a multi-page
 Postscript stream; someone who knows Postscript should work on this).
 .PP
 The line at the top of the file produced by \fBpnmtops\fP is
-either '%!PS-Adobe-3.0 EPSF-3.0' or just
-\&'%!PS-Adobe-3.0'.  The numbers do not reflect the Postscript
+either "%!PS-Adobe-3.0 EPSF-3.0" or just
+"%!PS-Adobe-3.0".  The numbers do not reflect the Postscript
 language level, but the version of the DSC comment specification and
 EPS specification implemented.  The Postscript language level is in the
 "%%LanguageLevel:" comment.  \fBpnmtops\fP omits "EPSF-3.0" if you
@@ -257,15 +257,15 @@ from
 a forum about Postscript
 .UE
 \&, extracted in October 2010.  Jef added -rle in
-August 1988.  In those days, RS-232 lines (referred to as 'serial' in
+August 1988.  In those days, RS-232 lines (referred to as "serial" in
 the quotation) were typically 9600bps.  2400 bps lines were still around.
-What the quotation calls 'the network' is probably a 10 Mbps
+What the quotation calls "the network" is probably a 10 Mbps
 Ethernet connection.
 
 .TP
 \fB-flate\fP
-This option tells \fBpnmtops\fP to use 'flate'
-compression (i.e. compression via the 'Z' library -- the
+This option tells \fBpnmtops\fP to use "flate"
+compression (i.e. compression via the "Z" library -- the
 same as PNG).
 .sp
 See the \fB-rle\fP option for information about compression in general.
@@ -285,14 +285,14 @@ and \fB-flate\fP together.
 
 .TP
 \fB-ascii85\fP
-By default, \fBpnmtops\fP uses 'asciihex' encoding of
+By default, \fBpnmtops\fP uses "asciihex" encoding of
 the image raster.  The image raster is a stream of bits, while a Postscript
 program is text, so there has to be an encoding from bits to text.  Asciihex
 encoding is just the common hexadecimal representation of bits.  E.g. 8
-1 bits would be encoded as the two characters 'FF'.
+1 bits would be encoded as the two characters "FF".
 .sp
 With the \fB-ascii85\fP option, \fBpnmtops\fP uses
-\&'ascii85' encoding instead.  This is an encoding in which 32
+"ascii85" encoding instead.  This is an encoding in which 32
 bits are encoded into five characters of text.  Thus, it produces less
 text for the same raster than asciihex.  But ascii85 is not available
 in Postscript Level 1, whereas asciihex is.
@@ -360,7 +360,7 @@ This option was new in Netbpm 10.27 (March 2005).
 
 .TP
 \fB-setpage\fP
-     This causes \fBpnmtops\fP to include a 'setpagedevice'
+     This causes \fBpnmtops\fP to include a "setpagedevice"
      directive in the output.  This causes the output to violate specifications
      of EPSF encapsulated Postscript, but if you're not using it in an
      encapsulated way, may be what you need.  The directive tells the
@@ -369,13 +369,13 @@ This option was new in Netbpm 10.27 (March 2005).
      \fB-width\fP and \fB-height\fP options or defaulted.
 .sp
 From January through May 2002, the default was to include
-     'setpagedevice' and this option did not exist.  Before
-     January 2002, there was no way to include 'setpagedevice'
+     "setpagedevice" and this option did not exist.  Before
+     January 2002, there was no way to include "setpagedevice"
      and neither the \fB-setpage\fP nor \fB-nosetpage\fP option existed.
      
 .TP
 \fB-nosetpage\fP
-     This tells \fBpnmtops\fP not to include a 'setpagedevice'
+     This tells \fBpnmtops\fP not to include a "setpagedevice"
      directive in the output.  This is the default, so the option has no
      effect.
 .sp
@@ -383,9 +383,9 @@ See the \fB-setpage\fP option for the history of this option.
 
 .TP
 \fB-noshowpage\fP
-     This tells \fBpnmtops\fP not to include a 'showpage'
+     This tells \fBpnmtops\fP not to include a "showpage"
      directive in the output.  By default, \fBpnmtops\fP includes a
-     'showpage' at the end of the EPSF program.  According to
+     "showpage" at the end of the EPSF program.  According to
      EPSF specs, this is OK, and the program that includes the EPSF is
      supposed to redefine showpage so this doesn't cause undesirable
      behavior.  But it's often easier just not to have the showpage.
@@ -395,7 +395,7 @@ This options was new in Netpbm 10.27 (March 2005).  Earlier
 
 .TP
 \fB-showpage\fP
-    This tells \fBpnmtops\fP to include a 'showpage' directive
+    This tells \fBpnmtops\fP to include a "showpage" directive
     at the end of the EPSF output.  This is the default, so the option has
     no effect.
 .sp

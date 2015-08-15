@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtopng User Manual" 0 "July 2008" "netpbm documentation"
+.TH "Pnmtopng User Manual" 0 "July 2015" "netpbm documentation"
 
 .SH NAME
 pnmtopng - convert a PNM image to PNG
@@ -124,14 +124,14 @@ is equivalent to the new shell command
 
 .nf
 \f(CW
-   pnmtopng -size '800 800 0' input.pnm >output.png
+   pnmtopng -size "800 800 0" input.pnm >output.png
 \fP
 
 .fi
 .PP
 If you're writing a program that needs to work with both new and old
 \fBpnmtopng\fP, have it first try with the new syntax, and if it fails
-with 'unrecognized option,' fall back to the old syntax.
+with "unrecognized option," fall back to the old syntax.
 
 
 .TP
@@ -174,7 +174,7 @@ distance between colors in RGB space.  If multiple colors are
 equidistant, \fBpnmtopng\fP chooses one of them arbitrarily.
 .sp
 However, if you prefix your color specification with
-\&'=', e.g.
+"=", e.g.
 
 .nf
 \f(CW
@@ -238,60 +238,51 @@ Use this parameter to create a chunk that specifies the frequency
 
 .TP
 \fB-text=\fP\fIfilename\fP
-This option lets you include comments in the text chunk of the PNG output.
-\fIfile\fP is the name of a file that contains your text comments.
+This option lets you include arbitrary text strings in the PNG output, as tEXt
+chunks.
+
+\fIfilename\fP is the name of a file that contains your text strings.
 .sp
-Here is an example of a comment file:
+The output contains a distinct tEXt chunk for each entry in the file.
+.sp
+Here is an example of a text string file:
+
 .nf
-           Title           PNG file
-           
-           Author          Bryan Henderson
-           
-           Description     how to include a text chunk
-                           PNG file
-           "Creation date" 3-feb-1987
-           
-           Software        pnmtopng
+	Title           PNG file
+	Author          John Doe
+	Description     how to include a text chunk
+                        PNG file
+	"Creation Date" 2015-may-11
+	Software        pamtopng
 
 .fi
 .sp
-The format of the file is as follows:  The file is divided into lines,
-delimited by newline characters.  The last line need not end with a newline
-character.  A group of consecutive lines represents a comment.
+The file is divided into entries, each entry comprising consecutive lines
+of text.  The first line of an entry starts in the first column (i.e. the
+first column is not white space) and every other line has white space in the
+first column.  The first entry starts in the first line, so it is not valid
+for the first line of the file to have white space in its first column.
 .sp
-A "delimiter character" is a blank or tab or null character.  The
-first line representing a comment must not start with a delimiter
-character.  Every other line in the group is a "continuation line" and
-must start with a delimiter character.
+The first word in an entry is the key of the text string
+(e.g. 'Title').  It begins in column one of the line and continues
+up to, but not including, the first delimiter character or the end of the
+line, whichever is first.  You can enclose the key in double quotes in
+which case the key can consists of multiple words.  The quotes are not
+part of the key.  The text string per se begins after the key and any
+delimiter characters after it, plus the text in subsequent continuation lines.
 .sp
-The first line representing a comment consists of a keyword and the
-first line of comment text.  The keyword begins in Column 1 of the
-file line and continues up to, but not including, the first delimiter
-character, or the end of the line, whichever is first.  Exception: you
-can enclose the keyword in double quotes and spaces and tabs within
-the double quotes are part of the keyword.  The quotes are not part of
-the keyword.  A NUL character is not allowed in a keyword.
-.sp
-The first line of the comment text is all the text in the file line
-beginning after the keyword and any delimiter characters after it.
-immediately after the delimiter character that marks the end of the
-keyword.
-.sp
-A continuation line defines a subsequent line of the comment.  The
-comment line is all the text on the continuation line starting with the
-first non-delimiter character.
-.sp
-There is one newline character between every two comment lines.  There
-is no newline character after the last line of comment text.
-.sp
-There is no limit on the length of a file line or keyword or comment text
-line or comment text.  There is no limit on the number of comments or
-size of or number of lines in the file.
+There is no limit on the length of a file line or entry or key or text
+string.  There is no limit on the number of entries.
 
 .TP
 \fB-ztxt=\fP\fIfilename\fP
-The same as \fB-text\fP, except \fBpnmtopng\fP considers the
-text compressed.
+The same as \fB-text\fP, except the text string is compressed in the PNG
+output.  \fBpnmtopng\fP uses zTXt chunks instead of a tEXt chunks, unless the
+key for the text string starts with 'A' or 'T'.  This
+odd exception exists for backward compatibility; we don't know why the program
+was originally designed this way, except that the distinction was meant to
+roughly identify the keys 'Author' and 'Title'.
+
 
 .TP
 \fB-rgb=\fP\fIchroma_list\fP
@@ -315,13 +306,13 @@ the option \fB-chroma\fP does the same thing, but with slightly
 different syntax.
 
 .TP
-\fB-size='\fP\fIx\fP \fIy\fP \fIunit\fP\fB'\fP
+\fB-size="\fP\fIx\fP \fIy\fP \fIunit\fP\fB"\fP
 This option determines the aspect ratio of the individual pixels
 of your image as well as the physical resolution of it.
 .sp
 \fIunit\fP is either \fB0\fP or \fI1\fP.  When it is \fI1\fP,
 the option specifies the physical resolution of the image in pixels
-per meter.  For example, \fB-size='10000 15000 1'\fP means
+per meter.  For example, \fB-size="10000 15000 1"\fP means
 that when someone displays the image, he should make it so that 10,000
 pixels horizontally occupy 1 meter and 15,000 pixels vertically occupy
 one meter.  And even if he doesn't take this advice on the overall
@@ -366,7 +357,7 @@ This option was new in Netpbm 10.71 (June 2015).  Before that,
 \fBpnmtopng\fP never generates an sRGB chunk.
 
 .TP
-\fB-modtime='\fP[\fIyy\fP]\fIyy-mm-dd hh:mm:ss\fP\fB'\fP 
+\fB-modtime="\fP[\fIyy\fP]\fIyy-mm-dd hh:mm:ss\fP\fB"\fP 
 This option allows you to specify the modification time value to
 be placed in the PNG output.  You can specify the year parameter
 either as a two digit or four digit value.

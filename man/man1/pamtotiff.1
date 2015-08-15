@@ -63,7 +63,7 @@ as output.
 .PP
 Actually, it handles multi-image Netpbm streams, producing multi-image
 TIFF streams (i.e. a TIFF stream with multiple
-\&'directories').  But before Netpbm 10.27 (March 2005), it
+"directories").  But before Netpbm 10.27 (March 2005), it
 ignored all but the first Netpbm image in the input stream.
 
 .UN output
@@ -200,9 +200,9 @@ Actually, with very old TIFF libraries, \fB-lzw\fP works because no
 distributors of the TIFF library were sensitive yet to the patent
 issue.
 .PP
-\fB-flate\fP chooses 'flate' compression, which is the
+\fB-flate\fP chooses "flate" compression, which is the
 patent-free compression common in the Unix world implemented by the 
-\&'Z' library.  It is what the PNG format uses.
+"Z" library.  It is what the PNG format uses.
 
 .UN faxcompression
 .B Fax Compression
@@ -290,16 +290,16 @@ If \fBpamtotiff\fP produces a grayscale TIFF image, this option
 has no effect.
 .PP
 The \fB-minisblack\fP and \fB-miniswhite\fP options force the
-output image to have a 'minimum is black' or 'minimum
-is white' photometric, respectively.  If you don't specify
+output image to have a "minimum is black" or "minimum
+is white" photometric, respectively.  If you don't specify
 either, \fBpamtotiff\fP uses minimum is black except when using Group
 3 or Group 4 compression, in which case \fBpamtotiff\fP follows CCITT
-fax standards and uses 'minimum is white.' This usually
+fax standards and uses "minimum is white." This usually
 results in better compression and is generally preferred for bilevel
 coding.
 .PP
 Before February 2001, \fBpamtotiff\fP always produced
-\&'minimum is black,' because of a bug.  In either case,
+"minimum is black," because of a bug.  In either case,
 \fBpamtotiff\fP sets the photometric interpretation tag in the TIFF
 output according to which photometric is actually used.
 .PP
@@ -353,7 +353,7 @@ Each tag specification is a name and a value separated by an equal
 sign.  The name is the name of the tag type, except in arbitrary
 upper/lower case.  One place to see the names of TIFF tag types is in
 the TIFF library's \fBtiff.h\fP file, where there is a macro defined
-for each consisting of 'TIFF_' plus the name.  E.g. for
+for each consisting of "TIFF_" plus the name.  E.g. for
 the SUBFILETYPE tag type, there is a macro TIFF_SUBFILETYPE.
 .PP
 The format of the value specification for a tag (stuff after the

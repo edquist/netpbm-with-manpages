@@ -59,7 +59,7 @@ this case, you might use \fBppmchange\fP to change all similar colors
 to a single one first.  For example, if the photograph is a building
 against a blue sky, where nothing remotely sky-blue appears in the
 building, you could use \fBppmchange\fP to change all pixels within
-20% of 'SkyBlue' to SkyBlue, then run \fBpambackground\fP
+20% of "SkyBlue" to SkyBlue, then run \fBpambackground\fP
 on it.
 .PP
 You might even extract the argument for \fBppmchange\fP from the image in
@@ -70,7 +70,7 @@ of \fBppmchange\fP like this:
 
 .nf
 \f(CW
-    $ echo '#(fred)/#(fgreen)/#(fblue)' >/tmp/bodyskl
+    $ echo "#(fred)/#(fgreen)/#(fblue)" >/tmp/bodyskl
     $ color=$(pamcut 0 0 1 1 myimage.ppm | ppmtoarbtxt /tmp/bodyskl)
 \fP
 

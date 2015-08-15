@@ -319,7 +319,7 @@ Pointer to a pointer to a NUL-terminated ASCII string of comments.
 When reading an image, this contains the comments from the image's PAM
 header; when writing, the image gets these as comments, right after
 the magic number line.  The individual comments are delimited by
-newlines and are in the same order as in the PAM header.  The '#'
+newlines and are in the same order as in the PAM header.  The "#"
 at the beginning of a PAM header line that indicates the line is a comment
 is not part of the comment.
 .sp
@@ -337,8 +337,8 @@ Examples:
     ...
     pam.comment_p = &comments;
     pnm_readpaminit(fileP, &pam, PAM_STRUCT_SIZE(comment_p));
-    printf('The comments are:\en');
-    printf('%s', comments)
+    printf("The comments are:\en");
+    printf("%s", comments)
     free(comments);
 \fP
 
@@ -348,7 +348,7 @@ Examples:
 \f(CW
     const char * comments;
     ...
-    comments = strdup('This is a comment 1\enThis is comment 2\en');
+    comments = strdup("This is a comment 1\enThis is comment 2\en");
     pam.comment_p = &comments;
     pnm_writepaminit(&pam);
     free(comments);

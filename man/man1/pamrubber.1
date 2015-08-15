@@ -36,8 +36,8 @@ of
 \&.
 .PP
 The \fBpamrubber\fP utility converts a pam image into a new image with the
-contents moved around.  The transformation is often called 'rubber
-sheeting': you identify control points (CP) on the source image and
+contents moved around.  The transformation is often called "rubber
+sheeting": you identify control points (CP) on the source image and
 specify new positions for those points in the new image.  \fBpamrubber\fP
 moves all the pixels around, stretching and compressing as necessary, as
 if the original image were on a sheet of rubber and you pulled on the sheet
@@ -46,7 +46,7 @@ to make the control points move to their new locations.
 The new image has the same dimensions and format as the original.
 .PP
 The transformation can happen in two very different ways, called
-\&'quad' and 'tri.' With the former, you must specify four
+"quad" and "tri." With the former, you must specify four
 control points (for both source and target).  These are the corners of two
 quadrilaterals that will act as the coordinate system for both source and
 target images.  Consider them as non-orthogonal (0,0), (0,1), (1,0) and (1,1)
@@ -61,18 +61,18 @@ rectangle.  When you specify only one control point, \fBpamrubber\fP uses a
 rectangle from the top left corner of the image to the single control
 point.
 .PP
-In 'tri' mode, \fBpamrubber\fP conceptually cuts up the source
+In "tri" mode, \fBpamrubber\fP conceptually cuts up the source
 and target image into triangles.  It Transforms within each corresponding pair
 of triangles in a stretching fashion.  It's like pulling on the three corners
 of the triangle.  In this mode, each pixel in the source image gets mapped to
 a position in the target image. No pixels are lost.
 .PP
-When, in 'tri' mode, you specify only a single control point in
+When, in "tri" mode, you specify only a single control point in
 the source and target image, \fBpamrubber\fP creates four triangles from this
 point to the four corners of the image. With two points, the program creates
 six triangles from the two endpoints of the line connecting the two points,
 again to the four corners of the image. Three control points is in a way the
-core of this utility in 'tri' mode.  Between the three edges of the
+core of this utility in "tri" mode.  Between the three edges of the
 central triangle and the four edges of the image, \fBpamrubber\fP constructs
 another seven triangles.  Four control points define two central connected
 triangles.  In total this results in cutting the source and target image up

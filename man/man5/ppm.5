@@ -33,8 +33,8 @@ every respect except the precise semantics of the sample values.
 These files are useful because of the way PPM is used as an
 intermediary format.  They are informally called PPM files, but to be
 absolutely precise, you should indicate the variation from true PPM.
-For example, 'PPM using the red, green, and blue colors that the
-scanner in question uses.'
+For example, "PPM using the red, green, and blue colors that the
+scanner in question uses."
 .PP
 The name "PPM" is an acronym derived from "Portable Pixel Map."
 Images in this format (or a precursor of it) were once also called
@@ -55,8 +55,8 @@ Each PPM image consists of the following:
 
 
 .IP \(bu
-A 'magic number' for identifying the file type.
-A ppm image's magic number is the two characters 'P6'.
+A "magic number" for identifying the file type.
+A ppm image's magic number is the two characters "P6".
 .IP \(bu
 Whitespace (blanks, TABs, CRs, LFs).
 .IP \(bu
@@ -85,7 +85,7 @@ significant byte is first.
 A row of an image is horizontal.  A column is vertical.  The pixels
 in the image are square and contiguous.
 .sp
-In the raster, the sample values are 'nonlinear.' They are
+In the raster, the sample values are "nonlinear." They are
 proportional to the intensity of the ITU-R Recommendation BT.709 red,
 green, and blue in the pixel, adjusted by the BT.709 gamma transfer
 function.  (That transfer function specifies a gamma number of 2.2 and
@@ -105,13 +105,13 @@ Note that another popular color space is the newer sRGB.  A common
 variation on PPM is to substitute this color space for the one specified.
 .sp
 Note that a common variation on the PPM format is to have the sample
-values be 'linear,' i.e. as specified above except without
+values be "linear," i.e. as specified above except without
 the gamma adjustment.  \fBpnmgamma\fP takes such a PPM variant as
 input and produces a true PPM as output.
 
 
 .PP
-Strings starting with '#' may be comments, the same as
+Strings starting with "#" may be comments, the same as
 with
 .BR "PBM" (5)\c
 \&.
@@ -120,8 +120,8 @@ Note that you can use \fBpamdepth\fP to convert between a the
 format with 1 byte per sample and the one with 2 bytes per sample.
 .PP
 All characters referred to herein are encoded in ASCII.
-\&'newline' refers to the character known in ASCII as Line
-Feed or LF.  A 'white space' character is space, CR, LF,
+"newline" refers to the character known in ASCII as Line
+Feed or LF.  A "white space" character is space, CR, LF,
 TAB, VT, or FF (I.e. what the ANSI standard C isspace() function
 calls white space).
 
@@ -129,8 +129,8 @@ calls white space).
 .SS Plain PPM
 .PP
 There is actually another version of the PPM format that is fairly
-rare: 'plain' PPM format.  The format above, which generally
-considered the normal one, is known as the 'raw' PPM format.
+rare: "plain" PPM format.  The format above, which generally
+considered the normal one, is known as the "raw" PPM format.
 See
 .BR "pbm" (5)\c
 \& for some commentary on how plain
@@ -190,7 +190,7 @@ also applies.
 .SH FILE NAME
 .PP
 There are no requirements on the name of a PPM file, but the convention is
-to use the suffix '.ppm'.  'pnm' is also conventional, for
+to use the suffix ".ppm".  "pnm" is also conventional, for
 cases where distinguishing between the particular subformats of PNM is not
 convenient.
 

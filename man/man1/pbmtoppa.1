@@ -24,7 +24,7 @@ This program is part of
 
 \fBpbmtoppa\fP converts page images in PBM format to Hewlett
 Packard's PPA (Printer Performance Architecture) format, which is the
-data stream format expected by some HP 'Windows-only'
+data stream format expected by some HP "Windows-only"
 printers including the HP Deskjet 820C series, the HP DeskJet 720
 series, and the HP DeskJet 1000 series.
 .PP
@@ -66,8 +66,8 @@ the section on calibration
 The PPA printer language is a far lower level language than most.
 When you use a PPA printer, most of the processing that a conventional
 printer does is done instead on the computer end of the wire.  In
-particular, \fBpbmtoppa\fP has to do 'swath cutting,' and
-\&'sweep formatting,' which other printers do themselves.
+particular, \fBpbmtoppa\fP has to do "swath cutting," and
+"sweep formatting," which other printers do themselves.
 There is very little intelligence inside a PPA printer;
 \fBpbmtoppa\fP generates direct controls for the printer's hardware.
 .PP
@@ -248,7 +248,7 @@ Here is a tip to integrate HP720C support in RedHat's printtool:
 .PP
 Install pbmtoppa. Copy pbmtoppa to /usr/bin.
 .PP
-Edit 'printerdb' (in my system it is found in
+Edit "printerdb" (in my system it is found in
 /usr/lib/rhs/rhs-printfilters ) and append the following lines:
 
 .nf
@@ -264,8 +264,8 @@ StartEntry: DeskJet720C
         inkjet printer. \e
         It does not support color printing. \e
         IMPORTANT! Insert \e
-           '- | pbm2ppa -' \e
-        in the 'Extra GS Options ' field.\e
+           "- | pbm2ppa -" \e
+        in the "Extra GS Options " field.\e
       }
 
   Resolution: {600} {600} {}

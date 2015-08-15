@@ -726,7 +726,7 @@ convert Atari Degas .pc1 (compressed pi1) to PPM
 
 .BR "pcdovtoppm" (1)\c
 \&      \fP
-Convert a photo CD PCD overview file to PPM
+convert a photo CD PCD overview file to PPM
 
 .TP
 
@@ -858,7 +858,7 @@ convert PBM images to Postscript using G3 fax compression.
 
 .BR "psidtopgm" (1)\c
 \&    \fP
-convert PostScript 'image' data to PGM
+convert PostScript "image" data to PGM
 
 .TP
 
@@ -870,7 +870,7 @@ convert PBM to Printronix graphics
 
 .BR "ppmtopuzz" (1)\c
 \&    \fP
-convert PPM to X11 'puzzle' file
+convert PPM to X11 "puzzle" file
 
 .TP
 
@@ -1033,7 +1033,7 @@ convert an SVG (Scalable Vector Graphics) image to Netpbm format
 
 .BR "ppmtoterm" (1)\c
 \&     \fP
-Display PPM image on ANSI standard text terminal
+display PPM image on ANSI standard text terminal
 
 .TP
 
@@ -1123,13 +1123,13 @@ convert Xv "thumbnail" picture to PPM
 
 .BR "pbmtoybm" (1)\c
 \&     \fP
-convert PBM into Bennet Yee 'face' file
+convert PBM into Bennet Yee "face" file
 
 .TP
 
 .BR "ybmtopbm" (1)\c
 \&     \fP
-convert Bennet Yee 'face' file into PBM
+convert Bennet Yee "face" file into PBM
 
 .TP
 
@@ -1645,7 +1645,7 @@ perform morphological convolutions on a PGM image: dilation and erosion.
 
 .BR "pgmbentley" (1)\c
 \&    \fP
-Bentleyize a PGM image
+bentleyize a PGM image
 
 .TP
 
@@ -1681,7 +1681,7 @@ quantize colors on many files
 
 .BR "pnmremap" (1)\c
 \&
-Replace colors in an image with those from a color map
+replace colors in an image with those from a color map
 
 .TP
 
@@ -1691,10 +1691,10 @@ map an image to a new image by using it as indices into a table
      
 .TP
 
-.BR "pnmcolormap" (1)\c
+.BR "pamunlookup" (1)\c
 \&
-Choose the N best colors to represent an image; create a colormap
-
+inverse of \fBpamlookup\fP - generates the index image
+     
 .TP
 
 .BR "ppmshift" (1)\c
@@ -1717,7 +1717,7 @@ shear an image
 
 .BR "pamrubber" (1)\c
 \&    \fP
-Rubber sheet deforming, distortion, stretching of an image
+rubber sheet deforming, distortion, stretching of an image
 
 .TP
 
@@ -1735,7 +1735,7 @@ replace detail with smooth gradient from one edge to the other
 
 .BR "pamperspective" (1)\c
 \&    \fP
-Change perspective distortion in an image
+change perspective distortion in an image
 
 .TP
 
@@ -1747,13 +1747,13 @@ create cross-section of an image using Abel integration for deconvolution
 
 .BR "pnmmercator" (1)\c
 \&
-Turns a rectangular projection map into a Mercator projection
+turn a rectangular projection map into a Mercator projection
 
 .TP
 
 .BR "ppmglobe" (1)\c
 \&
-Turn a cylindrical projection into strips that can be glued onto a sphere
+turn a cylindrical projection into strips that can be glued onto a sphere
 
 .TP
 
@@ -1771,7 +1771,7 @@ slice an image into many horizontally and/or vertically
 
 .BR "pamundice" (1)\c
 \&
-Assemble an image from tiles (opposite of \fBpamdice\fP)
+assemble an image from tiles (opposite of \fBpamdice\fP)
 
 .TP
 
@@ -1813,13 +1813,13 @@ deshadow a PGM image
 
 .BR "ppmdraw" (1)\c
 \&      \fP
-Draw text, lines, shapes, etc. on an image
+draw text, lines, shapes, etc. on an image
 
 .TP
 
 .BR "ppmlabel" (1)\c
 \&      \fP
-Add text to an image
+add text to an image
 
 .TP
 
@@ -1831,7 +1831,7 @@ summarize (sum, average, etc) an image by column
 
 .BR "ppmfade" (1)\c
 \&
-Produce series of images fading from one to another
+produce series of images fading from one to another
      
 
 
@@ -1888,14 +1888,14 @@ draw a histogram of a PGM or PPM
 .TP
 
 .BR "pnmcolormap" (1)\c
-\&      \fP
-create quantization color map for an image
+\&
+choose the N best colors to represent an image; create a colormap
 
 .TP
 
 .BR "pamsumm" (1)\c
 \&      \fP
-Summarize (sum, average, etc.) all samples in an image
+summarize (sum, average, etc.) all samples in an image
      
 .TP
 
@@ -1913,25 +1913,25 @@ create map of sharpness in an image
 
 .BR "pamtilt" (1)\c
 \&
-Measure the tilt of an image, i.e. document skew
+measure the tilt of an image, i.e. document skew
 
 .TP
 
 .BR "pgmminkowski" (1)\c
 \&
-Compute Minkowski integral over a PGM image
+compute Minkowski integral over a PGM image
 
 .TP
 
 .BR "pbmminkowski" (1)\c
 \&
-Compute Minkowski integral over a PBM image
+compute Minkowski integral over a PBM image
 
 .TP
 
 .BR "pammosaicknit" (1)\c
 \&
-Validate a mosaic knitting pattern
+validate a mosaic knitting pattern
 
 
 
@@ -1975,7 +1975,7 @@ run a shell command on each image of a multi-image stream
 
 .BR "pamendian" (1)\c
 \&
-Swap bytes in multi-byte samples of a PAM image
+swap bytes in multi-byte samples of a PAM image
      
 .TP
 
@@ -1987,7 +1987,7 @@ salvage a Netpbm image whose file is truncated or has invalid sample values
 
 .BR "pamvalidate" (1)\c
 \&
-Copy Netpbm image stream, if and only if entire stream is valid Netpbm.
+copy Netpbm image stream, if and only if entire stream is valid Netpbm.
 
 .TP
 
@@ -2035,7 +2035,7 @@ simulate a multi-lens camera such as the Pop9
 
 .BR "ppmdmkfont" (1)\c
 \&         \fP
-create Ppmdfont 'standard'
+create Ppmdfont "standard"
 
 .TP
 
@@ -2047,7 +2047,7 @@ dump a Ppmdfont file
 
 .BR "ppmdcfont" (1)\c
 \&         \fP
-Turn a Ppmdfont file into C source for a builtin font
+turn a Ppmdfont file into C source for a builtin font
      
 .TP
 

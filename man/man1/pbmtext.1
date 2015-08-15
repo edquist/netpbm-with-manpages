@@ -59,7 +59,7 @@ one line of text, whereas \fBpbmtext\fP can create multiple lines.
 .PP
 \fBpbmtext\fP is meant for small quantities of simple text.  If you're
 working with a \fIdocument\fP, you would be better off using a document
-formatting program to 'print' to a Postscript file, then
+formatting program to "print" to a Postscript file, then
 feeding that Postscript to \fBpstopnm\fP.
 
 .UN options
@@ -80,12 +80,12 @@ BDF (Bitmap Distribution Format)
 .UE
 \& file or as a PBM file in a special form.
 .sp
-The default is the built in font 'bdf.'
+The default is the built in font "bdf."
 .sp
-\&'bdf' is Times-Roman 15 pixels high.  (That's about 14
+"bdf" is Times-Roman 15 pixels high.  (That's about 14
 point type printed at 75 dpi).
 .sp
-\&'fixed' is a built in fixed width font.
+"fixed" is a built in fixed width font.
 .sp
 For information about other fonts, and how to make one of your own,
 see 
@@ -232,9 +232,9 @@ e.g. in an X11 window.
 
 .nf
 
-    M ',/^_[`jpqy| M
+    M ",/^_[`jpqy| M
 
-    /  !'#$%&'()*+ /
+    /  !"#$%&'()*+ /
     < ,-./01234567 <
     > 89:;<=>?@ABC >
     @ DEFGHIJKLMNO @
@@ -243,7 +243,7 @@ e.g. in an X11 window.
     } hijklmnopqrs }
     ~ tuvwxyz{|}~  ~
 
-    M ',/^_[`jpqy| M
+    M ",/^_[`jpqy| M
 
 
 .fi
@@ -267,8 +267,8 @@ message telling you that the number of lines in the font isn't
 divisible by 11, or it can't find the blank band around the inner
 rectangle.  Sometimes the symptom is that one of the characters
 displays with a piece of the character that is next to it in the
-matrix.  For example, 'l' might display with a little piece
-of the 'm' attached on its right.
+matrix.  For example, "l" might display with a little piece
+of the "m" attached on its right.
 .PP
 Do a screen grab or window dump of that text, using for instance
 \fBxwd\fP, \fBxgrabsc\fP, or \fBscreendump\fP.  Convert the result
@@ -311,7 +311,7 @@ To dump characters in a BDF font file run this command:
 .nf
 \f(CW
     $ awk 'BEGIN { for (i=0x01; i<=0xFF; i++)  
-                    { printf('%c%s',i,i%16==15 ? '\en':''); } }' |\e
+                    { printf("%c%s",i,i%16==15 ? "\en":""); } }' |\e
       pbmtext -f font.bdf > dump.pbm
 \fP
 
@@ -332,25 +332,25 @@ line and the next line, which should be CHARSET_ENCODING:
 .nf
 \f(CW
     $ grep -A1 CHARSET_REGISTRY font-a.bdf
-    CHARSET_REGISTRY 'ISO8859'
-    CHARSET_ENCODING '1'
+    CHARSET_REGISTRY "ISO8859"
+    CHARSET_ENCODING "1"
     
     $ grep -A1 CHARSET_REGISTRY font-b.bdf
-    CHARSET_REGISTRY 'ISO10646'
-    CHARSET_ENCODING '1'
+    CHARSET_REGISTRY "ISO10646"
+    CHARSET_ENCODING "1"
 \fP
 
 .fi
 .PP
 The latter is Unicode.  BDF files coded in ISO 16046-1 usually work for
 Western European languages, because ISO 16046-1 expands ISO 8859-1 (also
-called 'Latin-1') while maintaining the first 256 code points.  ISO
+called "Latin-1") while maintaining the first 256 code points.  ISO
 8859-1 itself is a superset of ASCII.  Run the above command and verify the
 necessary glyphs are present.
 .PP
 It may sound strange that \fBpbmtext\fP accepts font files encoded in
 Unicode but not input text in Unicode.  This is because Unicode provides
-several 'numbering schemes'.
+several "numbering schemes".
 .PP
 When rendering text in character sets other than ISO 8859-1, one often has
 to produce a BDF file in the given encoding from a master BDF file encoded in
@@ -371,7 +371,7 @@ don't, you can download \fBucs2any.pl\fP from
 for X11" (1)\c
 \&.  This website has much useful information on fonts.
 .PP
-Another converter is \fBtrbdf\fP, included in the 'trscripts'
+Another converter is \fBtrbdf\fP, included in the "trscripts"
 package, available in some GNU/Linux distributions.
 .PP
 BDF files encoded in ISO 8859-2, ISO 8859-7, koi8-r, etc. are available

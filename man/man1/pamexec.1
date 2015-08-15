@@ -14,7 +14,7 @@ pamexec - Execute a shell command on each image in a Netpbm image stream
 
 \fBpamexec\fP
 
-['\fIcommand\fP']
+["\fIcommand\fP"]
 
 [\fInetpbmfile\fP]
 
@@ -88,7 +88,7 @@ you can buffer through a temporary file like this:
 
 .nf
 \f(CW
-    pamexec 'cat >/tmp/x; head -3 x' myvideo.ppm  
+    pamexec "cat >/tmp/x; head -3 x" myvideo.ppm  
 \fP
 
 .fi

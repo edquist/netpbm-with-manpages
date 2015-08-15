@@ -6,7 +6,7 @@
 .TH "Pnmtojpeg User Manual" 0 "23 April 2007" "netpbm documentation"
 
 .SH NAME
-pnmtojpeg - convert PNM image to a JFIF ('JPEG') image
+pnmtojpeg - convert PNM image to a JFIF ("JPEG") image
 
 .UN synopsis
 .SH SYNOPSIS
@@ -59,8 +59,8 @@ http://www.ijg.org
 \& \fP for information
 on the library.
 .PP
-\&'JFIF' is the correct name for the image format commonly
-known as 'JPEG.' Strictly speaking, JPEG is a method of
+"JFIF" is the correct name for the image format commonly
+known as "JPEG." Strictly speaking, JPEG is a method of
 compression.  The image format using JPEG compression that is by far
 the most common is JFIF.  There is also a subformat of TIFF that uses
 JPEG compression.
@@ -233,8 +233,8 @@ some other JFIF programs may be unable to decode the resulting file.
 Use \fB-baseline\fP if you need to ensure compatibility at low
 quality values.)
 .PP
-The \fB-progressive\fP option creates a 'progressive
-JPEG' file.  In this type of JFIF file, the data is stored in
+The \fB-progressive\fP option creates a "progressive
+JPEG" file.  In this type of JFIF file, the data is stored in
 multiple scans of increasing quality.  If the file is being
 transmitted over a slow communications link, the decoder can use the
 first scan to display a low-quality image very quickly, and can then
@@ -293,9 +293,9 @@ JPEG Group since about 1998 are not capable of arithmetic encoding.
 \fBpnmtojpeg\fP uses a JPEG library (either bound to it when the
 \fBpnmtojpeg\fP executable was built or accessed on your system at
 run time) to do the JPEG encoding.  If \fBpnmtojpeg\fP terminates
-with the message, 'Sorry, there are legal restrictions on
-arithmetic coding' or 'Sorry, arithmetic coding not
-supported,' this is the problem.
+with the message, "Sorry, there are legal restrictions on
+arithmetic coding" or "Sorry, arithmetic coding not
+supported," this is the problem.
      
 .TP
 \fB-restart=\fP\fIn\fP
@@ -377,7 +377,7 @@ about the compression process.
 
 
 .PP
-The 'wizard' options are intended for experimentation
+The "wizard" options are intended for experimentation
 with JPEG.  If you don't know what you are doing, \fBdon't use
 them\fP.  These switches are documented further in the file
 wizard.doc that comes with the Independent JPEG Group's JPEG library.
@@ -425,7 +425,7 @@ step.  And if you can keep a copy in the original format, so much the
 better.
 
 The \fB-optimize\fP option to \fBpnmtojpeg\fP is worth using when
-you are making a 'final' version for posting or archiving.
+you are making a "final" version for posting or archiving.
 It's also a win when you are using low quality settings to make very
 small JFIF files; the percentage improvement is often a lot more than
 it is on larger files.  (At present, \fB-optimize\fP mode is
@@ -483,26 +483,26 @@ In an entry for AC coefficients, the first number after the colon must
 not be 0.
 .PP
 In a DC entry, the color components must be in increasing order.
-E.g. '0,2,1' before the colon is wrong.  So is '0,0,0'.
+E.g. "0,2,1" before the colon is wrong.  So is "0,0,0".
 .PP
 In an entry for an AC coefficient, you must specify only one color
 component.  I.e. there can be only one number before the colon.
 .PP
 In the first entry for a particular coefficient for a particular color
-component, the 'Ah' value must be zero, but the Al value can be any
+component, the "Ah" value must be zero, but the Al value can be any
 valid bit number.  In subsequent entries, Ah must be the Al value from
 the previous entry (for that coefficient for that color component),
 and the Al value must be one less than the Ah value.
 .PP
 The script must ultimately specify at least some of the DC coefficient
 for every color component.  Otherwise, you get the error message
-\&'Script does not transmit all the data.'  You need not specify all of
+"Script does not transmit all the data."  You need not specify all of
 the bits of the DC coefficient, or any of the AC coefficients.
 .PP
 There is a standard option in building the JPEG library to omit scan
 script capability.  If for some reason your library was built with
-this option, you get the message 'Requested feature was omitted at
-compile time.'
+this option, you get the message "Requested feature was omitted at
+compile time."
 
 .UN environment
 .SH ENVIRONMENT
@@ -529,8 +529,8 @@ overrides any \fBJPEGMEM\fP.
 \fBrdjpgcom\fP man page,
 \fBwrjpgcom\fP man page
 .PP
-Wallace, Gregory K.  'The JPEG Still Picture Compression
-Standard', Communications of the ACM, April 1991 (vol. 34,
+Wallace, Gregory K.  "The JPEG Still Picture Compression
+Standard", Communications of the ACM, April 1991 (vol. 34,
 no. 4), pp. 30-44.
 
 

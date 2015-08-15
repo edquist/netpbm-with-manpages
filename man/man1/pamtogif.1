@@ -110,8 +110,8 @@ Use the colors found in the file \fImapfile\fP to create the
 colormap in the GIF file, instead of the colors from \fInetpbmfile\fP.
 \fImapfile\fP can be any PPM file; all that matters is the colors in
 it.  If the colors in \fInetpbmfile\fP do not match those in
-\fImapfile\fP, \fBpamtogif\fP matches them to a 'best
-match.' You can obtain a much better result by using \fBpnmremap\fP
+\fImapfile\fP, \fBpamtogif\fP matches them to a "best
+match." You can obtain a much better result by using \fBpnmremap\fP
 to change the colors in the input to those in the map file.
 .sp
 The \fImapfile\fP file is not a palette file, just an image whose
@@ -165,14 +165,14 @@ specify.  Closeness is measured as a Cartesian distance between colors
 in RGB space.  If multiple colors are equidistant, \fBpamtogif\fP
 chooses one of them arbitrarily.
 .sp
-However, if you prefix your color specification with '=',
+However, if you prefix your color specification with "=",
 e.g.  \fB-transparent==red\fP, only the exact color you specify will
 be transparent.  If that color does not appear in the image, there
 will be no transparency.  \fBpamtogif\fP issues an information
 message when this is the case.
 .sp
 When you specify \fB-transparent\fP, \fBpamtogif\fP ignores
-explicit transparency information (the 'alpha channel') in
+explicit transparency information (the "alpha channel") in
 the input image.
 
 .TP
@@ -203,7 +203,7 @@ transparent.
 \fB-alphacolor=\fP\fIcolor\fP
 This specifies the foreground color for transparent pixels.  A
 viewer may use the foreground color for a transparent pixel if it
-chooses not to have another color 'show through.'.  The
+chooses not to have another color "show through.".  The
 default is black.
 .sp
 This applies only to pixels that are transparent in the GIF because
@@ -318,7 +318,7 @@ users since 1989.
 .PP
 The main outward change in the conversion from \fBppmtogif\fP to
 \fBpamtogif\fP was that \fBpamtogif\fP was able to use transparency
-information ('alpha channel') in PAM input, whereas with
+information ("alpha channel") in PAM input, whereas with
 \fBppmtogif\fP, one had to supply the transparency mask in a separate
 pseudo-PGM image (via the \fB-alpha\fP option).
 .PP
