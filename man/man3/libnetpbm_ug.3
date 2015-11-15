@@ -43,7 +43,7 @@ Netpbm image input and produce a Netpbm image output.
 
    tuplerow = pnm_allocpamrow(&inpam);
 
-   for (row = 0; row < inpam.height; row++) {
+   for (row = 0; row < inpam.height; ++row) {
        unsigned int column;
        pnm_readpamrow(&inpam, tuplerow);
        for (column = 0; column < inpam.width; ++column) {
@@ -52,8 +52,8 @@ Netpbm image input and produce a Netpbm image output.
                grand_total += tuplerow[column][plane];
            }
        }
-       pnm_writepamrow(&outpam, tuplerow); }
-
+       pnm_writepamrow(&outpam, tuplerow);
+   }
    pnm_freepamrow(tuplerow);
 
 
