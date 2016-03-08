@@ -5,11 +5,12 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pgmenhance User Manual" 0 "13 January 1989" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 pgmenhance - edge-enhance a PGM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpgmenhance\fP
@@ -18,7 +19,7 @@ pgmenhance - edge-enhance a PGM image
 
 [\fIpgmfile\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -34,35 +35,21 @@ The edge enhancing technique is taken from Philip R. Thompson's
 Transaction on Graphics Vol. 6, No. 4, October 1987, which in turn got
 it from two 1976 papers by J. F. Jarvis et. al.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
 .PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpgmenhance\fP recognizes the following
-command line option:
-
-
-.TP
-\fB-\fP\fIN\fP
-.sp
 The optional \fB-\fP\fIN\fP option should be a digit from 1 to 9.
 1 is the lowest level of enhancement; 9 is the highest.  The default
 is 9.
 
-
-
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
-.BR "pamedge" (1)\c
+.BR "pgmedge" (1)\c
 \&,
 .BR "pgm" (5)\c
 \&
 
-.UN author
+.UN lbAG
 .SH AUTHOR
 
 Copyright (C) 1989 by Jef Poskanzer.

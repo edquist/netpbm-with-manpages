@@ -5,6 +5,9 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pamgradient User Manual" 0 "21 October 2005" "netpbm documentation"
 
+
+
+  
 .SH NAME
 pamgradient - create a four-corner gradient PAM image
 
@@ -34,8 +37,8 @@ two-dimensional gradient between the specified colors of the four
 corners (from top left to bottom right).
 .PP
 Specify the colors as described for the 
-.UR libnetpbm_image.html#colorname
-argument of the \fBpnm_parsecolor()\fP library routine
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
 .UE
 \&.
 .PP
@@ -45,14 +48,6 @@ a color image (PAM tuple type RGB).
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpamgradient\fP recognizes the following
-command line option:
 
 
 .TP
@@ -66,7 +61,7 @@ maxval of the generated image.  (See
 \& specifications).
 
 
-.UN seealso
+.UN see_also
 .SH SEE ALSO
 .BR "\fBpamgradient\fP" (1)\c
 \&,

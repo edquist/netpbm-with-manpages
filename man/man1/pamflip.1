@@ -41,8 +41,8 @@ This program is part of
 \&.
 .PP
 \fBpamflip\fP flips a PAM or PNM image top for bottom or left for right,
-or transposes it horizontal for vertical, or rotates it 1, 2, or 3 quarter
-turns.
+or transposes it horizontal for vertical, or rotates it 1, 2, or 3
+quarter turns.
 .PP
 To rotate at other angles, use \fBpnmrotate\fP.  It is much slower,
 though.
@@ -62,17 +62,6 @@ data without loss.
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpamflip\fP recognizes the following
-command line options:
-
-.UN transformation
-.SS Specifying the Transformation
 .PP
 You must supply exactly one of the following options:
 .PP
@@ -152,9 +141,6 @@ transpose
 This option was new in Netpbm 10.13 (December 2002).
 
 
-
-.UN memory
-.SS Memory Management
 .PP
 The following options help \fBpamflip\fP use memory efficiently.
 Some flipping operations on very large images can cause \fBpamflip\fP
@@ -186,14 +172,9 @@ If \fBpamflip\fP cannot fit the entire image in the amount of
 memory you specify, it does the transformation in chunks, using temporary
 files for intermediate results.
 .sp
-In strict horizontal transformations (left for right) or the null
-transformation, \fBpamflip\fP never keeps more than one row in memory, so the
-memory size is irrelevant and \fBpamflip\fP doesn't use temporary files.
-.sp
-In strict vertical transformations (top for bottom), even when you
-allow \fBpamflip\fP enough memory to keep the entire image in virtual memory,
-it accesses it in a single pass, which does not cause any thrashing; the
-chunks in temporary files thus don't help.
+Strict horizontal transformations (either left for right or null),
+\fBpamflip\fP never keeps more than one row in memory, so the memory
+size is irrelevant and \fBpamflip\fP doesn't use temporary files.
 .sp
 The real memory is important when you do a column for row type of
 transformation (e.g. \fB-rotate90\fP).  In that case, even if
@@ -250,14 +231,13 @@ This option did not exist before Netpbm 10.7 (August 2002).
 
 
 
-.UN misc
-.SS Miscellaneous
-
+Miscellaneous options:
 
 .TP
 \fB-verbose\fP
 This option causes \fBpamflip\fP to issue messages to Standard Error
 about its progress.
+
 
 
 .UN seealso

@@ -36,38 +36,22 @@ argument, \fBpnmmargin\fP reads the input image from its Standard Input.
 .UN options
 .SH OPTIONS
 .PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-plain\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpnmmargin\fP recognizes the following
-command line options:
-.PP
 You can specify the border color with the \fB-white\fP,
 \fB-black\fP, and \fB-color\fP options.  If you don't specify a color, the
 program makes a guess.
 .PP
 The value of \fB-color\fP is like the
-.UR libnetpbm_image.html#colorname
-argument of the \fBpnm_parsecolor()\fP library routine
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
 .UE
 \&.
-.PP
-The \fB-plain\fP common option was implemented beginning with Netpbm
-version 10.40 (September 2007).
-.PP
-The \fB-quiet\fP common option is not implemented.
-
-.UN notes
-.SH NOTES
 .PP
 To remove a border of a specified size from an image, use
 \fBpamcut\fP.  \fBpnmcrop\fP also removes borders, but determines by itself
 what is border and what is subject.
 .PP
 For lower level control, including to add different size borders to
-different sides of the image, look at \fBpamcat\fP.
+different sides of the image, look at \fBpnmcat\fP.
 .PP
 If all you're trying to do is get the image up to a certain required
 size, \fBpamcut\fP may be what you want.
@@ -78,24 +62,16 @@ over the individual margins and does only black and white margins.
 
 .UN seealso
 .SH SEE ALSO
-
-
-.IP \(bu
 .BR "pamcut" (1)\c
 \&
-.IP \(bu
 .BR "pnmcrop" (1)\c
 \&
-.IP \(bu
-.BR "pamcat" (1)\c
+.BR "pnmcat" (1)\c
 \&
-.IP \(bu
 .BR "pnmpad" (1)\c
 \&
-.IP \(bu
 .BR "pnm" (5)\c
 \&
-
 
 .UN author
 .SH AUTHOR

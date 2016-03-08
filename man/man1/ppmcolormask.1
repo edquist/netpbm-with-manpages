@@ -3,9 +3,10 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmcolormask User Manual" 0 "01 May 2006" "netpbm documentation"
+.TH "Ppmcolormask User Manual" 0 "1 May 2006" "netpbm documentation"
 
 .SH NAME
+
 ppmcolormask - produce mask of areas of a certain color in a PPM file
 
 .UN synopsis
@@ -68,14 +69,6 @@ what color it is, use \fBpambackground\fP.
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBppmcolormask\fP recognizes the following
-command line option:
 
 
 .TP
@@ -98,8 +91,8 @@ Examples:
 .sp
 \fIcolor_list\fP is a list of colors separated by commas.  Each
 color is either an exact color name as described for the 
-.UR libnetpbm_image.html#colorname
-argument of the \fBpnm_parsecolor()\fP library routine
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
 .UE
 \& or one of the 
 .UR libppm.html#berlinkay
@@ -125,8 +118,6 @@ color.
 
 .UN seealso
 .SH SEE ALSO
-.BR "pamfind" (1)\c
-\&,
 .BR "pambackground" (1)\c
 \&,
 .BR "ppmchange" (1)\c

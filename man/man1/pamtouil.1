@@ -5,11 +5,12 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pamtouil User Manual" 0 "05 May 2002" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 pamtouil - convert a PNM or PNM/transparency image into a Motif UIL icon file
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpamtouil\fP [\fB-name=\fP\fIuilname\fP] [\fIpamfile\fP]
@@ -18,7 +19,7 @@ You may abbreviate any option to its shortest unique prefix.
 You may use two hyphens instead of one to delimit an option.  You may
 separate an option from its value with whitespace instead of \fB=\fP.
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -39,16 +40,8 @@ uses.  Where a color in the input does not exactly match one of the colors
 named in the RGB database, \fBpamtouil\fP uses the closest color named
 in the RGB database.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpamtouil\fP recognizes the following
-command line option:
 
 
 
@@ -62,7 +55,7 @@ command line option:
 
 
 
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
 .BR "pamstack" (1)\c
 \&
@@ -71,13 +64,13 @@ command line option:
 .BR "ppm" (5)\c
 \&
 
-.UN history
+.UN lbAG
 .SH HISTORY
 .PP
 Before May 2002, \fBpamtouil\fP was called \fBppmtouil\fP and had no
 way to specify transparency.
 
-.UN author
+
 .SH AUTHOR
 
 Converted by Bryan Henderson from ppmtouil.c, which was converted by

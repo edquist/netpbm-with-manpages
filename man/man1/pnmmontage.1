@@ -6,6 +6,7 @@
 .TH "Pnmmontage User Manual" 0 "22 November 2012" "netpbm documentation"
 
 .SH NAME
+
 pnmmontage - create a montage of PNM images
 
 .UN synopsis
@@ -40,14 +41,6 @@ Areas of the output that cannot be occupied by an image are black.
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpnmmontage\fP recognizes the following
-command line options:
 
 
 
@@ -58,11 +51,11 @@ in machine-readable form the positions of the original images within
 the packed image.  Here is an example:
 
 .nf
-
+\f(CW
             :0:0:227:298
             ../image1.ppm:0:0:227:149
             ../image2.ppm:0:149:227:149
-
+\fP
 
 .fi
 .sp
@@ -159,7 +152,7 @@ Similarly, you can use a vertical strut to force a minimum height.
 
 .UN seealso
 .SH SEE ALSO
-.BR "pamcat" (1)\c
+.BR "pnmcat" (1)\c
 \&,
 .BR "pnmindex" (1)\c
 \&,

@@ -24,9 +24,9 @@ name and its value with white space instead of an equals sign.
 .SH EXAMPLES
 
 .nf
-   pamgauss 5 5 -sigma=.7 -tupletype=GRAYSCALE | pamtopnm > gauss.pgm
-   pnmconvol -nooffset gauss.pgm myimage.ppm > blurred.ppm
-   pammasksharpen blurred.ppm myimage.ppm > sharpened.ppm
+   pamgauss 5 5 -sigma=.7 -tupletype=GRAYSCALE | pamtopnm >gauss.pgm
+   pnmconvol -nooffset gauss.pgm myimage.ppm >blurred.ppm
+   pammasksharpen blurred.ppm myimage.ppm >sharpened.ppm
 
 .fi
 
@@ -83,14 +83,6 @@ one allows you to increase the other.
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpammasksharpen\fP recognizes the following
-command line options:
 
 
 

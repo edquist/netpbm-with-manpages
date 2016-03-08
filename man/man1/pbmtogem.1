@@ -5,17 +5,18 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pbmtogem User Manual" 0 "11 July 1992" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 pbmtogem - convert a PBM image into a GEM .img file
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpbmtogem\fP
 [\fIpbmfile\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -25,30 +26,19 @@ This program is part of
 \fBpbmtogem\fP reads a PBM image as input and produces a
 compressed GEM .img file as output.
 
-.UN options
-.SH OPTIONS
-.PP
-There are no command line options defined specifically
-for \fBpbmtogem\fP, but it recognizes the options common to all
-programs based on libnetpbm (See 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&.)
-
-.UN limitations
+.UN lbAE
 .SH LIMITATIONS
 
-\fBpbmtogem\fP cannot compress repeated lines.
+pbmtogem does not support compression of repeated lines
 
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
 .BR "gemtopbm" (1)\c
 \&,
 .BR "pbm" (5)\c
 \&
 
-.UN author
+.UN lbAG
 .SH AUTHOR
 
 Copyright (C) 1988 by David Beckemeyer (bdt!david) and Jef Poskanzer.

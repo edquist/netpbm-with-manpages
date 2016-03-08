@@ -3,8 +3,9 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmshadow User Manual" 0 "24 June 2017" "netpbm documentation"
+.TH "Ppmshadow User Manual" 0 "17 April 2005" "netpbm documentation"
 
+.UN name
 .SH NAME
 ppmshadow - add simulated shadows to a PPM image
 
@@ -48,26 +49,9 @@ image.  The output image is the same dimensions as the input image.
 You can use \fBpamcomp\fP to place a foreground image over a background
 before running \fBppmshadow\fP on it.  You can use \fBppmmake\fP to make
 the background image (just an image of a solid color).
-.PP
-The output has the same dimensions and maxval as the input.
-.PP
-The blurring to make the fringes of the shadow will not have a desirable
-effect if the color depth (maxval) of the image is too low -- you need a high
-maxval to get all the shades needed to create a smooth gradient.  So if your
-input has low maxval (including most notably if the input is PBM, which means
-its maxval is 1), run it through \fBpamdepth\fP to raise its maxval.  255 is
-usually a good choice.
-.PP
-Input is a PPM file named by the \fIppmfile\fP command line argument; if
-you don't specify \fIppmfile\fP, the input is Standard Input.
-.PP
-The output is a PPM file, written to Standard Output.
-
 
 .UN options
 .SH OPTIONS
-
-\fBppmshadow\fP recognizes the following command line options:
 
 
 .TP
@@ -91,7 +75,7 @@ light source closer to and further from an object.
 Keep the intermediate temporary image files.  When debugging, these
 intermediate files provide many clues as to the source of an error.
 See 
-.UR #tempfiles
+.UR #files
 below
 .UE
 \& for a list of the contents of each file.
@@ -120,13 +104,80 @@ If you don't specify \fB-y\fP, the vertical offset defaults to the
 same as the horizontal offset (above), upward.
 
 
+
+
+.UN files
+.SH FILES
 .PP
-\fBppmshadow\fP does not recognize the options common to all
-programs based on libnetpbm (See 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&.)  However, the \fB-version\fP option works.
+Input is a PPM file named by the \fIppmfile\fP command line
+argument; if you don't specify \fIppmfile\fP, the input is Standard
+Input.
+.PP
+The output is a PPM file, written to Standard Output.
+.PP
+\fBppmshadow\fP creates a number of temporary files as it executes.  It
+creates a new directory for them, \fB/tmp/ppmshadow\fP\fIpid\fP,
+where \fIpid\fP is the process ID of the \fBppmshadow\fP process.
+If the \fBTMPDIR\fP environment variable is set, \fBppmshadow\fP creates
+the directory there instead of \fB/tmp\fP.
+
+In normal operation, \fBppmshadow\fP deletes each temporary file as
+soon as it is done with it and leaves no debris around after it
+completes.  To preserve the intermediate files for debugging, use the
+\fB-k\fP command line option.
+.PP
+The temporary files are: 
+
+
+.TP
+\fBinfile.ppm\fP
+A copy of the input.
+
+.TP
+\fBbgmask.ppm\fP
+Positive binary mask
+
+.TP
+\fBconvkernel.ppm\fP
+Convolution kernel for blurring shadow
+
+.TP
+\fBblurred.ppm\fP
+Blurred, colored shadow image
+
+.TP
+\fBblurred2.ppm\fP
+Blurred shadow image before coloring
+
+.TP
+\fBshadow.ppm\fP
+Clipped shadow image, offset as requested
+
+.TP
+\fBbackground.ppm\fP
+Blank image with background of source image
+
+.TP
+\fBshadow.ppm\fP
+Offset shadow
+
+.TP
+\fBfgmask.ppm\fP
+Inverse mask file
+
+.TP
+\fBjustfg.ppm\fP
+Just the foreground.  Rest is black.  Original image times inverse mask.
+
+.TP
+\fBshadback.ppm\fP
+Generated shadow times positive mask
+
+.TP
+\fBallbutfg.ppm\fP
+Everything but the foreground (foreground area is black).
+
+
 
 .UN limitations
 .SH LIMITATIONS
@@ -161,6 +212,10 @@ problem is.  In problem cases where you want to manually tweak the
 image generation process along the way, you can keep the intermediate
 files with the \fB-k \fP option, modify them appropriately with an
 image editor, then recombine them with the steps used by the code in
+\fBppmshadow\fP.
+
+See the \fBppmshadow.doc\fP file in the Netpbm source tree for
+additional details and examples of the intermediate files and debugging
 \fBppmshadow\fP.
 .PP
 Shadows are by default black, as cast by opaque material in the
@@ -198,62 +253,7 @@ of output.  Some errors may result in the script aborting, usually
 displaying error messages from various Netpbm components it uses,
 without returning a nonzero error code.  When this happens, the output
 file will be empty, so be sure to test this if you need to know if the
-program succeeded.
-
-.UN tempfiles
-.SH TEMPORARY FILES
-.PP
-\fBppmshadow\fP creates a number of temporary files as it executes.  It
-creates a new directory for them in the directory named by the
-\fBTMPDIR\fP environment variable, defaulting to \fB/tmp\fP if it is not
-set.
-.PP
-In normal operation, \fBppmshadow\fP finds a unique name for the
-temporary directory and deletes each temporary file as
-soon as it is done with it and leaves no debris around after it
-completes.  To preserve the intermediate files for debugging, use the
-\fB-k\fP command line option.  In that case, the directory name is
-\fBppmshadow\fP\fIpid\fP, where \fIpid\fP is the process ID of
-the \fBppmshadow\fP process, and the program fails if \fBppmshadow\fP cannot
-create that directory because the name is already in use.
-.PP
-The temporary files are: 
-
-
-.TP
-\fBinfile.ppm\fP
-A copy of the input.
-
-.TP
-\fBbackground.ppm\fP
-Blank image with background of source image
-
-.TP
-\fBbgmask.ppm\fP
-Positive binary mask
-
-.TP
-\fBconvkernel.ppm\fP
-Convolution kernel for blurring shadow
-
-.TP
-\fBblurredlackshad.ppm\fP
-Blurred shadow image before coloring
-
-.TP
-\fBblurred.ppm\fP
-Blurred, colored shadow image
-
-.TP
-\fBshadow.ppm\fP
-Clipped shadow image, offset as requested
-
-.TP
-\fBshadback.ppm\fP
-Generated shadow times positive mask
-
-
-
+program succeeded. 
 
 .UN seealso
 .SH SEE ALSO
@@ -269,6 +269,7 @@ Generated shadow times positive mask
 \&,
 .BR "ppm" (5)\c
 \&
+
 
 .UN author
 .SH AUTHOR

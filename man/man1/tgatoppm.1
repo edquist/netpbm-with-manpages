@@ -5,18 +5,19 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Tgatoppm User Manual" 0 "02 April 2000" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 tgatoppm - convert TrueVision Targa file to a PPM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBtgatoppm\fP
 	[\fB--alphaout=\fP{\fIalpha-filename\fP,\fB-\fP}]
 	[\fB--headerdump\fP] \fItga-filename\fP
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -26,16 +27,8 @@ This program is part of
 \fBtgatoppm\fP reads a TrueVision Targa file as input and produces
 a PPM image as output.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBtgatoppm\fP recognizes the following
-command line options:
 .PP
 All options can be abbreviated to their shortest unique prefix.
 
@@ -44,7 +37,7 @@ All options can be abbreviated to their shortest unique prefix.
 .TP
 \fB--alphaout=\fP\fIalpha-filename\fP
 \fBtgatoppm \fP creates a PGM image containing the transparency channel
-values in the input image.  If the input image doesn't contain a
+values in the input image.  If the input image doesn't contain an
 transparency channel, the \fIalpha-filename\fP file contains all zero
 (transparent) transparency values.  If you don't specify \fB--alphaout\fP,
 \fBtgatoppm\fP does not generate an alpha file, and if the input
@@ -65,7 +58,7 @@ Standard Error.
 
 
 
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
 .BR "ppmtotga" (1)\c
 \&,
@@ -74,7 +67,7 @@ Standard Error.
 .BR "ppm" (5)\c
 \&
 
-.UN author
+.UN lbAG
 .SH AUTHOR
 .PP
 Partially based on tga2rast, version 1.0, by Ian J. MacPhedran.

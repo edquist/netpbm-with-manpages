@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtotiff User Manual" 0 "05 April 2017" "netpbm documentation"
+.TH "Pamtotiff User Manual" 0 "17 April 2014" "netpbm documentation"
 
 .SH NAME
 pamtotiff - convert a Netpbm image to a TIFF file
@@ -38,6 +38,8 @@ pamtotiff - convert a Netpbm image to a TIFF file
 [\fB-yresolution=\fP\fIyres\fP]
 [\fB-resolutionunit=\fP{\fBinch\fP | \fBcentimeter\fP | \fBnone\fP |
 \fBin\fP | \fBcm\fP | \fBno\fP}]
+
+[\fB-indexbits=\fP[\fB1\fP[\fB2\fP[\fB4\fP[\fB8\fP]]]]]
 
 [\fB-append\fP]
 
@@ -160,14 +162,6 @@ format it produces are therefore controlled by that library.
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpamtotiff\fP recognizes the following
-command line options:
 
 .UN compression
 .SS Compression
@@ -302,19 +296,12 @@ either, \fBpamtotiff\fP uses minimum is black except when using Group
 3 or Group 4 compression, in which case \fBpamtotiff\fP follows CCITT
 fax standards and uses "minimum is white." This usually
 results in better compression and is generally preferred for bilevel
-coding.  These photometrics are for grayscale images, so these options are
-invalid if the image is color (but only if it is truly color; they are
-valid with, for example, a PPM image that contains only shades of gray).
+coding.
 .PP
-Before Netpbm 9.11 (February 200)1, \fBpamtotiff\fP always produced
+Before February 2001, \fBpamtotiff\fP always produced
 "minimum is black," because of a bug.  In either case,
 \fBpamtotiff\fP sets the photometric interpretation tag in the TIFF
 output according to which photometric is actually used.
-.PP
-Before Netpbm 10.78 (March 2017), \fBpamtotiff\fP respected
-\fB-miniswhite\fP and \fB-minisblack\fP even with color images, producing
-invalid TIFF images that have the indicated photometric but red, green, and
-blue raster planes.
 .PP
 The \fB-indexbits\fP option is meaningful only for a colormapped
 (paletted) image.  In this kind of image, the raster contains values
@@ -411,7 +398,7 @@ an IMAGEWIDTH tag that gives the actual width of the image.
 .SS Output
 .PP
 See 
-.UR #output
+.UR output
 The Output File
 .UE
 \&.
@@ -532,7 +519,6 @@ The image in memory required considerably more memory (12 bytes per
 pixel) than the cached file version of the image would.
 
 
-.UN resolution
 .SS Resolution
 .PP
 A Tiff image may contain information about the resolution of the image,

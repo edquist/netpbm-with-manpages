@@ -5,9 +5,22 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pammosaicknit User Manual" 0 "12 December 2010" "netpbm documentation"
 
-.SH NAME
 
+
+
+.PP
+
+.PP
+.UR #contents
+Table Of Contents
+.UE
+\&
+
+.UN name
+.SH NAME
+.PP
 pammosaicknit - validate a mosaic knitting pattern
+
 
 .UN synopsis
 .SH SYNOPSIS
@@ -49,16 +62,6 @@ or more black pixels.
 If the output image contains no red pixels, then the input image
 represents a valid mosaic knitting pattern.
 
-.UN options
-.SH OPTIONS
-.PP
-There are no command line options defined specifically
-for \fBpammosaicknit\fP, but it recognizes the options common to all
-programs based on libnetpbm (See 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&.)
 
 .UN arguments
 .SH ARGUMENTS
@@ -77,7 +80,8 @@ converts it internally to black and white by thresholding each pixel's
 luminosity. The output image is always a color image containing at most four
 colors (black, white, dark red, light red).
 
-.UN seealso
+
+.UN see_also
 .SH SEE ALSO
 
 
@@ -91,14 +95,15 @@ colors (black, white, dark red, light red).
 .PP
 pammosaicknit was new in Netpbm 10.53 (December 2010).
 
+
 .UN author
 .SH AUTHOR
 .PP
 Copyright (C) 2010 Scott Pakin,
-\fIscott+pbm@pakin.org\fP
+\fIscott+pbm@pakin.org.\fP
 
 
-.UN index
+.UN contents
 .SH Table Of Contents
 
 
@@ -113,11 +118,6 @@ DESCRIPTION
 .UE
 \&
 .IP \(bu
-.UR #options
-OPTIONS
-.UE
-\&
-.IP \(bu
 .UR #arguments
 ARGUMENTS
 .UE
@@ -128,7 +128,7 @@ NOTES
 .UE
 \&
 .IP \(bu
-.UR #seealso
+.UR #see_also
 SEE ALSO
 .UE
 \&

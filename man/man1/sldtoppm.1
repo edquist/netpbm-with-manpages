@@ -5,11 +5,12 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Sldtoppm User Manual" 0 "10 October 1991" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 sldtoppm - convert an AutoCAD slide file to a PPM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBsldtoppm\fP
@@ -25,7 +26,7 @@ sldtoppm - convert an AutoCAD slide file to a PPM image
 .PP
 All options can be abbreviated to their shortest unique prefix.
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -39,16 +40,8 @@ library to convert the vector and polygon information in the slide
 file to a raster; see the file \fBppmdraw.h\fP for details on this
 package.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBsldtoppm\fP recognizes the following
-command line options:
 
 
 .TP
@@ -133,7 +126,7 @@ in height.  If you don't specify \fB-width\fP or \fB-xsize\fP,
 
 
 
-.UN limitations
+.UN lbAF
 .SH LIMITATIONS
 .PP
 \fBsldtoppm\fP can convert only Level 2 slides.  Level 1 format
@@ -149,7 +142,7 @@ using the \fB-Lib\fP option and specifying the precise name of
 library member.  Use the \fB-dir\fP option to list the slides in a
 library if you're unsure of the exact name.
 
-.UN seealso
+.UN lbAG
 .SH SEE ALSO
 
 AutoCAD Reference Manual: \fISlide File Format\fP,
@@ -158,7 +151,7 @@ AutoCAD Reference Manual: \fISlide File Format\fP,
 .BR "ppm" (5)\c
 \&
 
-.UN author
+.UN lbAH
 .SH AUTHOR
 
 .nf

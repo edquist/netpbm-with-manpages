@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for Netpbm" 0 "08 August 2020" "netpbm documentation"
+.TH "User manual for Netpbm" 0 "31 January 2014" "netpbm documentation"
 
 .SH NAME
 netpbm - netpbm library overview
@@ -15,8 +15,9 @@ netpbm - netpbm library overview
 \fBNetpbm\fP is a package of graphics programs and a programming
 library.  
 .PP
- There are over 330 separate programs in the package, most of
-which have "pbm", "pgm", "ppm", "pam", or "pnm" in their names.  For example,
+ There are over 220 separate programs in the package,
+most of which have "pbm", "pgm", "ppm",
+"pam", or "pnm" in their names.  For example,
 .BR "pamscale" (1)\c
 \& and
 .BR "giftopnm" (1)\c
@@ -282,7 +283,7 @@ make up one second of a movie, keeping the images in the same files:
 .nf
 ls *.yuv
    | perl -ne 'chomp;
-   print yuvtoppm $_ | pambrighten -value +100 | ppmtoyuv >tmp$$.yuv;
+   print yuvtoppm $_ | ppmbrighten -v 100 | ppmtoyuv >tmp$$.yuv;
    mv tmp$$.yuv $_ 
    '
    | sh
@@ -716,26 +717,6 @@ expert might be able to figure it out and get some use out of it.
 Netpbm contains primitive building blocks.  It certainly is not a
 complete graphics software library.
 
-.UN othercmdline
-.SS Command Line Programs
-.PP
-\fBImageMagick\fP does many of the same things - mainly the more
-popular ones - that Netpbm does, including conversion between popular
-formats and basic editing.  \fBconvert\fP, \fBmogrify\fP, \fBmontage\fP, and
-\fBanimate\fP are popular programs from the \fBImageMagick\fP
-package.  \fBImageMagick\fP runs on Unix, Windows, Windows NT, Macintosh, and
-VMS.
-.PP
-\fBImageMagick\fP also contains the program \fBdisplay\fP, which is a
-.UR #viewers
-viewer
-.UE
-\& and 
-.UR #visual
-visual editor
-.UE
-\&.
-
 .UN viewers
 .SS Image Viewers
 .PP
@@ -818,32 +799,30 @@ Visual graphics software is modern point-and-click software that
 displays an image and lets you work on it and see the results as you go.
 This is fundamentally different from what Netpbm programs do.
 .PP
+\fBImageMagick\fP is like a visual version of Netpbm.  Using the
+X/Window system on Unix, you can do basic editing of images and lots
+of format conversions.  The package does include at least some
+non-visual tools.  \fBconvert\fP, \fBmogrify\fP, \fBmontage\fP, and
+\fBanimate\fP are popular programs from the \fBImageMagick\fP
+package.  \fBImageMagick\fP runs on Unix, Windows, Windows NT,
+Macintosh, and VMS.
+.PP
 \fBxv\fP is a very old and very popular simple image editor in the
 Unix world.  It does not have much in the way of current support,
 or maintenance, though.
 .PP
-Gimp is a visual image editor for Unix and the X Window System, in the same
-category as the more famous, less capable, and much more expensive Adobe
-Photoshop, etc. for Windows.
-See \fB
+The Gimp is a visual image editor for Unix and X, in the same category as
+the more famous, less capable, and much more expensive Adobe Photoshop,
+etc. for Windows.  See \fB
 .UR http://www.gimp.org
 http://www.gimp.org
 .UE
-\&\fP.  And you can
-add most of Netpbm's function to Gimp
-using 
+\&\fP.  And you can add most
+of Netpbm's function to The Gimp using 
 .UR http://netpbm2gimp.sourceforge.net/
 Netpbm2gimp
 .UE
 \&.
-.PP
-\fBImageMagick\fP contains the program \fBdisplay\fP, which is another
-visual image editor.  It has fewer functions than Gimp.  This program uses the
-X Window System.  The package also contains 
-.UR #othercmdline
-command line
-.UE
-\& graphics programs.
 .PP
 Electric Eyes, \fBkuickshow\fP, and \fBgthumb\fP are also visual
 editors for the X/Window system, and \fBKView\fP and \fBgwenview\fP
@@ -853,17 +832,15 @@ are specifically for KDE.
 .SS Programming Tools
 .PP
 If you're writing a program in C to draw and manipulate images, check out
-.UR https://github.com/libgd/libgd
+.UR http://www.boutell.com/gd
 gd
 .UE
-\&.  Netpbm contains a C library
-for drawing images (\fBlibnetpbm\fP's "ppmd" routines), but it is 
-not as capable or documented as \fBgd\fP.  There are wrapper libraries
-available for Perl, PHP, and other language.
-.PP
-You can easily run any Netpbm program from a C program with
-the \fBpm_system\fP function from the Netpbm programming library, but that is
-less efficient than \fBgd\fP functions that do the same thing.
+\&.  Netpbm contains a C library for
+drawing images (\fBlibnetpbm\fP's "ppmd" routines), but it is
+probably not as capable or documented as \fBgd\fP.  You can easily run any
+Netpbm program from a C program with the \fBpm_system\fP function from the
+Netpbm programming library, but that is less efficient than \fBgd\fP
+functions that do the same thing.
 .PP
 .UR http://cairographics.org/
 Cairo
@@ -980,8 +957,8 @@ http://www.ijg.org)
 \&):
 
 To dump (interpret) an EXIF header: Exifdump ((
-.UR http://www.math.u-psud.fr/~bousch/exifdump.py
-http://www.math.u-psud.fr/~bousch/exifdump.py)
+.UR http://topo.math.u-psud.fr/~bousch/exifdump.py
+http://topo.math.u-psud.fr/~bousch/exifdump.py)
 .UE
 \&)
 or 
@@ -1003,12 +980,9 @@ ImageToolbox
 .UE
 \& ($2500, demo
 available).  This can convert from TIFF -> IOCA and back again.
-.PP
-.UR https://ameri-imager.software.informer.com/
-Ameri-Imager
-.UE
-\& is
-an image and video editor.  ($40 Windows only).
+.BR "Ameri-Imager" (1)\c
+\&
+($40 Windows only).
 .PP
 \fBpnm2ppa\fP converts to HP's "Winprinter" format (for
 HP 710, 720, 820, 1000, etc).  It is a superset of Netpbm's
@@ -1061,30 +1035,27 @@ Postscript.  The Acrobat Reader for unix has a program name of
 "acroread" and the -toPostScript option (also see the
 -level2 option) is useful.
 .PP
-Other software from Adobe, available for purchase, interprets and creates
-Postscript and PDF files.  "Distill" is a program that converts Postscript to
-PDF.
+Other software from Adobe, available for purchase, interprets and
+creates Postscript and PDF files.  "Distill"
+is a program that converts Postscript to PDF.
 .PP
 .UR http://www.foolabs.com/xpdf/
 \fBxpdf\fP
 .UE
-\& also reads PDF
-files.
+\& also reads
+PDF files.
 .PP
-GSview, ghostview, gv, ggv, and kghostview are some other viewers for
-Postscript and PDF files.
+GSview, ghostview, gv, ggv, and kghostview are some other viewers
+for Postscript and PDF files.
 .PP
 The program \fBps2pdf\fP, part of Ghostscript, converts from Postscript
 to PDF.
 .PP
-.BR "bmpp" (1)\c
-\& converts from
-Netpbm and other formats to PDF.
-  
-.PP
 Two packages that produce more kinds of Encapsulated Postscript
-than the Netpbm programs, including compressed kinds, are
-.BR "bmpp" (1)\c
+than the Netpbm programs, including compressed kinds, are 
+.UR http://bmeps.sourceforge.net/
+bmeps
+.UE
 \& and 
 .UR http://imgtops.sourceforge.net/
 imgtops
@@ -1270,12 +1241,17 @@ Commerce At Light Speed
 
 
 
-The US Navy publishes 
-.UR https://www.navsea.navy.mil/Home/Warfare-Centers/NSWC-Carderock/Resources/Technical-Information-Systems/IETMs/Specifications-Standards/CALS-Standards/
-specs
-.UE
+The US Navy publishes
+.BR "specs" (1)\c
 \&
 for it.
+.sp
+The web page 
+.UR http://www.sollers.ca/projects/cals2tiff/
+http://www.sollers.ca
+.UE
+\&
+describes a program for converting from CALS to TIFF.
 
 .IP \(bu
 array formats dx, general, netcdf, CDF, hdf, cm

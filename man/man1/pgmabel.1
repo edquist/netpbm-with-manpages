@@ -5,10 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pgmabel User Manual" 0 "June 2002" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 pgmabel - create cross section using Abel Integration for Deconvolution
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpgmabel\fP
@@ -20,7 +21,7 @@ pgmabel - create cross section using Abel Integration for Deconvolution
 [\fB-verbose\fP]
 [\fIfilespec\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -47,16 +48,8 @@ Where the calculation generates a negative result, the output is black.
 The computation is unstable against periodic structures with size 2 in
 the vertical direction.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpgmabel\fP recognizes the following
-command line options:
 .PP
 You can abbreviate any option to its shortest unique prefix.
 
@@ -106,7 +99,9 @@ then calculate the cross section:
 
 .fi
 
-.UN seealso
+
+
+.UN lbAF
 .SH SEE ALSO
 .BR "pnmrotate" (1)\c
 \&,

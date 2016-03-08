@@ -3,12 +3,14 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmfade User Manual" 0 "01 April 2000" "netpbm documentation"
+.TH "Ppmfade User Manual" 0 "April 1, 2000" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
+
 ppmfade - generate a transition between two image files using special effects
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBppmfade\fP
@@ -18,7 +20,7 @@ ppmfade - generate a transition between two image files using special effects
 \fB-relief\fP|\fB-oil\fP|\fB-edge\fP|\fB-bentley\fP|\fB-block\fP]
 [\fB-base\fP \fIname\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -40,16 +42,8 @@ specify with via the \fB-base\fP option (default \fBfade\fP).
 Another way to convert by steps from one image to another is
 morphing.  You can use \fBxmorph\fP to do that.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBppmfade\fP recognizes the following
-command line options:
 
 
 .TP
@@ -118,7 +112,7 @@ This forms part of the output filenames, as described above.
 
 
 
-.UN examples
+.UN lbAF
 .SH EXAMPLES
 
 \fBppmfade -f teapot.ppm -l pyr.ppm\fP
@@ -134,7 +128,7 @@ Fade from black to teapot.ppm generating fade.0001.ppm to fade.0030.ppm.
 .PP
 Fade from teapot.ppm to black generating end.0001.ppm to end.0030.ppm.
 
-.UN seealso
+.UN lbAG
 .SH SEE ALSO
 
 \fBtontsc\fP manual,
@@ -144,7 +138,7 @@ Fade from teapot.ppm to black generating end.0001.ppm to end.0030.ppm.
 .BR "ppm" (5)\c
 \&
 
-.UN author
+.UN lbAH
 .SH AUTHOR
 Bryan Henderson, Olympia WA; April 2000
 .PP

@@ -5,6 +5,7 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pamtowinicon User Manual" 0 "12 April 2013" "netpbm documentation"
 
+.UN name
 .SH NAME
 
 pamtowinicon - convert Netpbm PAM images to a Microsoft Windows icon file
@@ -42,7 +43,7 @@ combine them with \fBcat\fP and pass the result to \fBpamtowinicon\fP.
 
 .UN options
 .SH OPTIONS
-.PP
+
 In addition to the options common to all programs based on libnetpbm (most
 notably \fB-quiet\fP, see 
 .UR index.html#commonoptions
@@ -54,16 +55,12 @@ line options:
 
 .TP
 \fB-pngthreshold=\fP\fIthreshold\fP
-\fBpamtowinicon\fP encodes images with resolutions above or
-equal \fIthreshold\fP by \fIthreshold\fP as PNG by running
+\fBpamtowinicon\fP encodes images with resolutions above or equal \fIthreshold\fP by \fIthreshold\fP as PNG by running
 .BR "\fBpnmtopng\fP" (1)\c
 \&.  Other images it encodes
 using the more traditional BMP format.
 .sp
-When the program uses PNG encoding for a 5-channel PAM with separate AND
-mask (see below), it discards the AND mask.  Because PNG has always had the
-ability to specify transparency, the Windows icon format does not provide for
-a separate and mask when the icon is encoded in PNG.
+When the program uses PNG encoding for a 5-channel PAM with separate AND mask (see below), it discards the AND mask.
 .sp
 The default value for \fIthreshold\fP is 128.
 
@@ -94,8 +91,8 @@ The images in the icon file are in the same order as in the PAM input.
 .UN paminput
 .SS PAM Input
 .PP
-\fBpamtowinicon\fP interprets the PAM images as follows, based on the number
-of channels.
+\fBpamtowinicon\fP interprets the PAM images as follows, based on
+the number of channels.
 
 .TS
 l l.
@@ -154,10 +151,10 @@ PAM is not 255.
 .BR "\fBppmtowinicon\fP" (1)\c
 \&
 .IP \(bu
-.BR "\fBpam\fP" (5)\c
+.BR "pam" (5)\c
 \&
 .IP \(bu
-.BR "\fBWindows Icons\fP" (1)\c
+.BR "Windows Icons" (1)\c
 \&
 
 .PP

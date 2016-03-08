@@ -14,16 +14,9 @@ pamfix - repair a Netpbm image with various corruptions
 
 \fBpamfix\fP
 
-[\fB-truncate\fP]
-[\fB-changemaxval\fP]
-[\fB-clip\fP]
 [\fB-verbose\fP]
 
 [\fInetpbmfile\fP]
-.PP
-Minimum unique abbreviation of option is acceptable.  You may use double
-hyphens instead of single hyphen to denote options.  You may use white
-space in place of the equals sign to separate an option name from its value.
 
 
 .UN description
@@ -35,18 +28,16 @@ This program is part of
 .PP
 \fBpamfix\fP reads a stream that is mostly a Netpbm image but may have
 certain types of corruptions and produces a valid Netpbm image that preserves
-much of the information in the original.
-
-In particular, Netpbm salvages streams that are truncated and that contain
-illegally large sample values.
+much of the information in the original.  In particular, Netpbm salvages
+streams that are truncated and that contain illegally large sample values.
 .PP
 \fBpamfix\fP looks at only on the first image in a multi-image stream.
 
 
 .UN truncatedstream
-.SS Truncated Stream
+.SS Truncated stream
 .PP
-This is a stream that is missing the last part.  Netpbm corrects this
+This is an stream that is missing the last part.  Netpbm corrects this
 by creating an output image that simply has fewer rows.
 .PP
 You select this kind of repair with a \fB-truncate\fP option.
@@ -119,39 +110,6 @@ Truncate the image at the first invalid sample value.  Request this with
 You cannot specify both \fB-clip\fP and \fB-changemaxval\fP.
 
 
-.UN options
-.SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpamfix\fP recognizes the following
-command line options:
-
-
-.TP
-\fB-truncate\fP
-Create a truncated output image from all the valid input rows that
-could be read.
-
-.TP
-\fB-changemaxval\fP
-Raise the maxval to cope with pixel values that exceed the maxval
-stated in the header of the input file.
-
-.TP
-\fB-clip\fP
-Change all pixel values that exceed the maxval stated in the header
-of the input file.
-
-.TP
-\fB-verbose\fP
-Report details of the transportation to standard error.
-
-
-
 .UN seealso
 .SH SEE ALSO
 .BR "pnm" (5)\c
@@ -162,8 +120,6 @@ Report details of the transportation to standard error.
 \&,
 .BR "pamfile" (1)\c
 \&,
-.BR "pamvalidate" (1)\c
-\&
 
 .UN history
 .SH HISTORY

@@ -3,8 +3,9 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmhist User Manual" 0 "24 August 2019" "netpbm documentation"
+.TH "Ppmhist User Manual" 0 "15 August 2015" "netpbm documentation"
 
+.UN name
 .SH NAME
 ppmhist - print a histogram of the colors in a PPM image
 
@@ -16,7 +17,7 @@ ppmhist - print a histogram of the colors in a PPM image
 [\fB-nomap\fP]
 [\fB-noheader\fP]
 [\fB-sort=\fP{\fBfrequency\fP,\fBrgb\fP}]
-[\fB-forensic\fP]
+[\fB-forensic\fP
 [\fIppmfile\fP]
 
 .UN description
@@ -26,7 +27,7 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBppmhist\fP reads a PPM image as input and generates a histogram
+\fBppmhist\fPreads a PPM image as input and generates a histogram
 of the colors in the image, i.e. a list of all the colors and how many
 pixels of each color are in the image.
 
@@ -44,13 +45,8 @@ You get this format by specifying (or defaulting to) the
 .PP
 The format is one line for each color in the input image.
 .PP
-By default, there are two lines of column header and a summary at the top.
-Use the \fB-noheader\fP option to suppress those lines.
-.PP
-The summary tells you whether black or white are present and how many
-shades of gray and color are present.  The summary was new in Netpbm 10.82
-(March 2018).
-  
+By default, there are two lines of column header at the top.  Use the
+\fB-noheader\fP option to suppress those lines.
 .PP
 In each line, \fBppmhist\fP identifies the color by red, green,
 and blue components.  By default, it lists each of these in decimal,
@@ -85,32 +81,20 @@ The function of PPM output is essentially the same as the output of
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBppmhist\fP recognizes the following
-command line options:
 
 
 
 .TP
 \fB-sort=\fP{\fBfrequency\fP,\fBrgb\fP}
-The \fB-sort\fP option determines the order in which the colors are
-listed in the output.  \fBrgb\fP means to sort them first by the intensity of
-the red component of the color, then of the green, then of the blue, with the
-least intense first.  \fBfrequency\fP means to list them in order of how many
-pixels in the input image have the color, with the most represented colors
-first.  Among colors with the same frequency, the order is the same as with
-\fBrgb\fP.
+The \fB-sort\fP option determines the order in which the colors
+are listed in the output.  \fBfrequency\fP means to list them in
+order of how pixels in the input image have the color, with the most
+represented colors first.  \fBrgb\fP means to sort them first by the
+intensity of the red component of the color, then of the green, then of
+the blue, with the least intense first.
 .sp
 The default is \fBfrequency\fP.
-.sp
-Before Netpbm 10.88 (September 2019), with \fB-sort=frequency\fP, the
-order of colors that have the same frequency is arbitrary.
-  
+
 .TP
 \fB-hexcolor\fP
 Print the color components in hexadecimal.  See 
@@ -152,7 +136,7 @@ Generates the histogram for human reading.  This is the default.
 .TP
 \fB-colorname\fP
 Add the color name to the output.  This is the name from the 
-.UR libppm.html#dictionary
+.UR libppm.html#rgb.txt
 system color dictionary
 .UE
 \&.  If the exact

@@ -3,12 +3,14 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmchange User Manual" 0 "December 2016" "netpbm documentation"
+.TH "Ppmchange User Manual" 0 "September 2005" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
+
 ppmchange - change all pixels of one color to another in a PPM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBppmchange\fP
@@ -19,7 +21,7 @@ ppmchange - change all pixels of one color to another in a PPM image
 [\fIoldcolor newcolor\fP] ...
 [\fIppmfile\fP]
 
-.UN examples
+.UN example
 .SH EXAMPLES
 
 .nf
@@ -27,7 +29,7 @@ ppmchange - change all pixels of one color to another in a PPM image
 
 \fBppmchange red red -remainder=black myimage.ppm >redblack.ppm\fP
 
-\fBppmchange -closeness=10 white white black black\fP
+\fBppmchange -closeness=90 white white black black\fP
 
 
 .fi
@@ -51,8 +53,8 @@ You can specify that colors similar, but not identical, to the ones
 you specify get replaced by specifying a "closeness" factor.
 .PP
 Specify the colors as described for the 
-.UR libnetpbm_image.html#colorname
-argument of the \fBpnm_parsecolor()\fP library routine
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
 .UE
 \&.
 .PP
@@ -75,27 +77,20 @@ of your input something consistent with your colors.  255 is usually a
 good choice.
 .PP
 Before Netpbm 10.22 (April 2004), \fBppmchange\fP always behaved as
-if the user specified \fB-closeok\fP, and there was no \fB-closeok\fP
+if the user specified \fB-closeok\fP and there was no \fB-closeok\fP
 option.
 
 
-.UN options
+.UN lbAE
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBppmchange\fP recognizes the following
-command line options:
 
 
 .TP
 \fB-closeness \fP\fIcloseness_percent\fP
-\fIcloseness\fP is a percentage indicating how close to the color you
-specified a pixel must be to get replaced.  By default, it is 0, which means
-the pixel must be the exact color you specified.
+\fIcloseness\fP is an integer percentage indicating how close
+to the color you specified a pixel must be to get replaced.  By
+default, it is 0, which means the pixel must be the exact color you
+specified.
 .sp
 A pixel gets replaced if the distance in color between it and the
 color you specified is less than or equal to \fIcloseness\fP per cent
@@ -156,7 +151,7 @@ to create a mask file for the red portions of the image.
 
 
 
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
 .BR "pgmtoppm" (1)\c
 \&,
@@ -165,7 +160,7 @@ to create a mask file for the red portions of the image.
 .BR "ppm" (5)\c
 \&
 
-.UN author
+.UN lbAG
 .SH AUTHOR
 
 Wilson H. Bent. Jr. (\fIwhb@usc.edu\fP)

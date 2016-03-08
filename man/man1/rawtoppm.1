@@ -5,11 +5,12 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Rawtoppm User Manual" 0 "06 February 1991" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 rawtoppm - convert a stream of raw RGB bytes to a PPM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBrawtoppm\fP
@@ -27,7 +28,7 @@ rawtoppm - convert a stream of raw RGB bytes to a PPM image
 
 [\fIimagedata\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -45,16 +46,8 @@ PPM 255.
 If they are actually bottom first, the resulting PPM is upside down, so
 run it through \fBpamflip -tb\fP.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBrawtoppm\fP recognizes the following
-command line options:
 
 
 .TP
@@ -88,7 +81,7 @@ file with \fBrawtopgm\fP, and then combining them with \fBrgb3toppm\fP.
 
 
 
-.UN seealso
+.UN lbAF
 .SH SEE ALSO
 .BR "ppm" (5)\c
 \&, 
@@ -99,7 +92,7 @@ file with \fBrawtopgm\fP, and then combining them with \fBrgb3toppm\fP.
 .BR "pamflip" (1)\c
 \&
 
-.UN author
+.UN lbAG
 .SH AUTHOR
 
 Copyright (C) 1991 by Jef Poskanzer.

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtopng User Manual" 0 "13 March 2019" "netpbm documentation"
+.TH "Pnmtopng User Manual" 0 "July 2015" "netpbm documentation"
 
 .SH NAME
 pnmtopng - convert a PNM image to PNG
@@ -98,9 +98,6 @@ the error.
 
 .UN options
 .SH OPTIONS
-
-.UN notesyntax
-.SS Note: Option Syntax of Older Versions
 .PP
 \fBpnmtopng\fP changed in Netpbm 10.30 (October 2005) to use the
 standard Netpbm command line syntax.  Before that, you could not
@@ -114,11 +111,11 @@ Furthermore, the options \fB-chroma\fP, \fB-phys\fP, and
 \fB-phys\fP/\fB-size\fP as an example, is that \fB-phys\fP takes
 multiple program arguments as the option argument, whereas \fB-size\fP
 takes a single program argument which is composed of multiple words.
-E.g. the old shell command
+E.g.  The old shell command
 
 .nf
 \f(CW
-   pnmtopng -phys 800 800 0 input.pnm > output.png
+   pnmtopng -phys 800 800 0 input.pnm >output.png
 \fP
 
 .fi
@@ -127,64 +124,29 @@ is equivalent to the new shell command
 
 .nf
 \f(CW
-   pnmtopng -size "800 800 0" input.pnm > output.png
+   pnmtopng -size "800 800 0" input.pnm >output.png
 \fP
 
 .fi
 .PP
 If you're writing a program that needs to work with both new and old
-, have it first try with the new syntax, and if it fails
+\fBpnmtopng\fP, have it first try with the new syntax, and if it fails
 with "unrecognized option," fall back to the old syntax.
-
-.UN curroptions
-.SS Current Options
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpnmtopng\fP recognizes the following
-command line options:
 
 
 .TP
 \fB-verbose\fP
-This causes \fBpnmtopng\fP to display information about the format of the
-output file.
-.sp
-\ 
-
+     Display the format of the output file.
 .TP
 \fB-downscale\fP
-This enables \fBpnmtopng\fP to scale maxvalues of more then 65535 to 16
-bits. Since this means loss of image data, \fBpnmtopng\fP does not do it by
-default.
-.sp
-\ 
-
-.TP
+     Enables scaling of maxvalues of more then 65535 to 16 bit. Since
+     this means loss of image data, \fBpnmtopng\fP does not do it by
+     default..TP
 \fB-interlace\fP
-This causes the PNG file to be interlaced, in Adam7 format.  The interlaced
-format is one in which the raster data starts with a low-resolution
-representation of the entire image, then continues with additional information
-for the entire image, then even more information, etc.  In Adam7 in
-particular, there are seven such passes of the whole image.  This is useful
-when you are receiving the image over a slow communication line as someone is
-waiting to see it.  The simplest thing to do in that case is wait for the
-entire image to arrive and then display it instantly, but then the user is
-wasting time staring at a blank space until the whole image arrives.  With the
-standard non-interlaced format, the data arrives row-by-row starting at the
-top, so the displayer could display each row of the image as it arrives and
-gradually paint down to the bottom.  But with an interlaced image, the
-displayer can start by showing a low-resolution version of the image, then
-gradually improve the display as more data arrives.
-.sp
-\ 
-     
+     Creates an interlaced PNG file (Adam7).
 .TP
 \fB-alpha=\fP\fIfilename\fP
-This specifies the transparency (alpha) channel of the image.  You supply
+ This specifies the transparency (alpha) channel of the image.  You supply
 the transparency channel as a standard PGM transparency mask (see
 the
 .BR "PGM" (5)\c
@@ -194,16 +156,14 @@ in the PNG format.  If it can represent the transparency information through a
 palette, it will do so in order to make a smaller PNG file.
 \fBpnmtopng\fP even sorts the palette so it can omit the opaque colors
 from the transparency part of the palette and save space for the palette.
-.sp
-\ 
 
 .TP
 \fB-transparent=\fP\fIcolor\fP
 \fBpnmtopng\fP marks the specified color as transparent in the PNG image.
 .sp
 Specify the color (\fIcolor\fP) as described for the 
-.UR libnetpbm_image.html#colorname
-argument of the \fBpnm_parsecolor()\fP library routine
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
 .UE
 \&.
 E.g. \fBred\fP or
@@ -232,8 +192,6 @@ color does not appear in the image, there will be no transparency.
 Causes \fBpnmtopng\fP to create a background color chunk in the PNG output
 which can be used for subsequent transparency channel or transparent color
 conversions.  Specify \fIcolor\fP the same as for \fB-transparent\fP.
-.sp
-\ 
 
 .TP
 \fB-palette=\fP\fIpalettefile\fP
@@ -265,28 +223,24 @@ Causes \fBpnmtopng\fP to create a gAMA chunk.  This information helps
 describe how the color values in the PNG must be interpreted.  Without
 the gAMA chunk, whatever interprets the PNG must get this information
 separately (or just assume something standard).  If your input is a true
-PPM or PGM image, you should specify \fB-gamma=.52\fP.  But sometimes 
+PPM or PGM image, you should specify \fB-gamma=.45\fP.  But sometimes 
 people generate images which are ostensibly PPM except the image uses a 
 different gamma transfer function than the one specified for PPM.  A common
 case of this is when the image is created by simple hardware that doesn't
 have digital computational ability.  Also, some simple programs that generate
 images from scratch do it with a gamma transfer in which the gamma value is
 1.0.
-.sp
-\ 
 
 .TP
 \fB-hist\fP
 Use this parameter to create a chunk that specifies the frequency
 (or histogram) of the colors in the image.
-.sp
-\ 
 
 .TP
 \fB-text=\fP\fIfilename\fP
 This option lets you include arbitrary text strings in the PNG output, as tEXt
 chunks.
-.sp
+
 \fIfilename\fP is the name of a file that contains your text strings.
 .sp
 The output contains a distinct tEXt chunk for each entry in the file.
@@ -328,8 +282,7 @@ key for the text string starts with 'A' or 'T'.  This
 odd exception exists for backward compatibility; we don't know why the program
 was originally designed this way, except that the distinction was meant to
 roughly identify the keys 'Author' and 'Title'.
-.sp
-\ 
+
 
 .TP
 \fB-rgb=\fP\fIchroma_list\fP
@@ -339,7 +292,7 @@ of those 3 primary illuminants and of white (i.e. full strength of
 all three).
 .sp
 The \fIchroma_list\fP value is a blank-separated list of 8 floating
-point decimal numbers:  the CIE-1931 X and Y chromaticities (in that
+point decimal numbers.  The CIE-1931 X and Y chromaticities (in that
 order) of each of white, red, green, and blue, in that order.
 .sp
 This information goes into the PNG's cHRM chunk.
@@ -383,7 +336,7 @@ different syntax.
 \fB-srgbintent=\fP\fIintent\fP
 This asserts that the input is a pseudo-Netpbm image that uses an
 sRGB color space (unlike true Netpbm) and indicates how you intend for the
-colors to be rendered.  It causes \fBpnmtopng\fP to include an sRGB chunk
+colors to be rendered.  It causes \fBpamtopng\fP to include an sRGB chunk
 in the PNG image that specifies that intent, so see the PNG documentation for
 more information on what this really means.
 .sp
@@ -517,8 +470,7 @@ resulting PNG output is as similar to the Netpbm input as possible.  For
 example, the PNG output will not be paletted and the transparency channel will
 be represented as a full transparency channel even if the information could be
 represented more succinctly with a transparency chunk.
-.sp
-\ 
+
 
 .TP
 \fB-libversion\fP

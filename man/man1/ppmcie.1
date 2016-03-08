@@ -3,14 +3,17 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmcie User Manual" 0 "31 July 2005" "netpbm documentation"
+.TH "Ppmcie User Manual" 0 "July 31, 2005" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 
 ppmcie - draw a CIE color chart as a PPM image
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
+
+
 
 \fBppmcie\fP
 
@@ -39,7 +42,7 @@ ppmcie - draw a CIE color chart as a PPM image
 [\fB-noaxes\fP]
 [\fB-full\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -119,16 +122,8 @@ colors.  If you're encoding the chart for a color mapped device or
 file format, you'll need to use \fBpnmquant\fP or \fBppmdither\fP to
 reduce the number of colors in the image.
 
-.UN options
+.UN lbAE
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBppmcie\fP recognizes the following
-command line options:
 .PP
 You may abbreviate any option to its shortest unique prefix.
 
@@ -234,7 +229,7 @@ the Maxwell triangle).
 
 
 
-.UN interpretation
+.UN interpret
 .SH INTERPRETATION OF COLOR CHART
 .PP
 A color spectrum is a linear combination of one or more monochromatic
@@ -340,7 +335,9 @@ the limit of human vision.  There are colors below that line, but they
 involve infrared and ultraviolet light, so you can't see them.  This
 line is called the "line of purples."
 
-.UN seealso
+
+
+.UN lbAF
 .SH SEE ALSO
 .BR "ppmdither" (1)\c
 \&,
@@ -349,7 +346,7 @@ line is called the "line of purples."
 .BR "ppm" (5)\c
 \&
 
-.UN author
+.UN lbAG
 .SH AUTHOR
 .PP
 Copyright (C) 1995 by John Walker (\fIkelvin@fourmilab.ch\fP)

@@ -16,42 +16,6 @@ The Libnetpbm programming library is part of
 .BR "Netpbm" (1)\c
 \&.
 
-.SH Contents
-
-
-.IP \(bu
-.UR #example
-Example
-.UE
-\&
-.IP \(bu
-.UR #classes
-\fBlibnetpbm\fP Classes
-.UE
-\&
-.IP \(bu
-.UR #initialization
-Library Initialization classes
-.UE
-\&
-.IP \(bu
-.UR #pamstruct
-The \fBpam\fP Structure
-.UE
-\&
-.IP \(bu
-.UR #plainvsraw
-Plain versus Raw Format
-.UE
-\&
-.IP \(bu
-.UR #reference
-Reference
-.UE
-\&
-
-
-.UN example
 .SH Example
 .PP
 Here is an example of a C program that uses \fBlibnetpbm\fP to read a
@@ -95,8 +59,9 @@ Netpbm image input and produce a Netpbm image output.
 
 .fi
 
-.UN classes
-.SH \fBlibnetpbm\fP Classes
+.SH Guide To Using Libnetpbm
+
+.SS \fBlibnetpbm classes\fP
 .PP
 In this section, Guide To Using Libnetpbm, we cover only the PAM functions
 in \fBlibnetpbm\fP.  As described in
@@ -137,7 +102,7 @@ functions require you to pass up to 5 pieces of image information
 
 
 .UN initialization
-.SH Library Initialization
+.SS Library Initialization
 .PP
 Every program that uses the library must initialize the library, i.e. set
 up the process to use the library, as described in 
@@ -148,8 +113,9 @@ Initialization
 \fBpm_init()\fP in the example above.
 
 
+
 .UN pamstruct
-.SH The \fBpam\fP Structure
+.SS THE pam STRUCTURE
 .PP
 The PAM functions take most of their arguments in the form of a
 single \fBpam\fP structure.  This is not an opaque object, but just a
@@ -404,7 +370,7 @@ exists.
 
 
 .UN plainvsraw
-.SH Plain  Versus Raw Format
+.SS PLAIN VERSUS RAW FORMAT
 .PP
 The PNM formats each come in two varieties: the older plain (text)
 format and the newer raw (binary) format.  There are different format
@@ -429,8 +395,7 @@ under any circumstance.  A user who needs a plain format can use the
 \fBpnmtoplainpnm\fP program to convert the output of your program to
 plain format.
 
-.UN reference
-.SH Reference
+.SS Reference
 .PP
 The
 .BR "Libnetpbm Netpbm Image

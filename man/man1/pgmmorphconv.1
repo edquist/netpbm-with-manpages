@@ -68,17 +68,6 @@ a weighted average of nearby input pixels instead of a minimum or maximum.
 This convolution changes the three Minkowski integrals in a predefined
 way, and can be used to filter an image to enhance certain features, to
 ease their automatic recognition.
-
-.UN options
-.SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpgmmorphconv\fP recognizes the following
-command line options:
 .PP
 The options \fB-erode\fP and \fB-dilate\fP obviously produce an
 erosion or dilation, respectively.  
@@ -92,6 +81,7 @@ erode.  If you specify none of these options, it is the same as
 With \fB-gradient\fP, \fBpgmmorphconv\fP produces an image which is the
 difference between the eroded image and the dilated image.  \fB-gradient\fP
 was new in Netpbm 10.70 (March 2015).
+
 
 .UN seealso
 .SH SEE ALSO
@@ -108,18 +98,19 @@ was new in Netpbm 10.70 (March 2015).
 \&
 
 .PP
-For more information about morphological convolutions, see e.g.
+For more information about morphological convolutions, see e.g. 
+
+.IP \(bu
+.UR http://rugth30.phys.rug.nl/compphys0/2001.htm
+ K. Michielsen and H. De Raedt, "Integral-Geometry Morphological Image Analysis",[?] Phys. Rep. 347, 461-538 (2001).
+.UE
+\&
 
 .IP \(bu
 .UR http://rugth30.phys.rug.nl/pdf/prechaos.pdf
  J.S. Kole, K. Michielsen, and H. De Raedt, "Morphological Image Analysis of Quantum Motion in Billiards", Phys. Rev. E 63, 016201-1 - 016201-7 (2001) 
 .UE
 \&
-.IP \(bu
-K. Michielsen and
-H. De Raedt, "Integral-Geometry Morphological Image Analysis",
-Phys. Rep. 347, 461-538 (2001).
-
 
 
 

@@ -6,6 +6,7 @@
 .TH "Picttoppm User Manual" 0 "17 June 2006" "netpbm documentation"
 
 .SH NAME
+
 picttoppm - convert a Macintosh PICT file to a PPM
 
 .UN synopsis
@@ -13,7 +14,7 @@ picttoppm - convert a Macintosh PICT file to a PPM
 
 \fBpicttoppm\fP
 
-[\fB-verbose=\fP\fIn\fP]
+[\fB-verbose\fP]
 
 [\fB-fullres\fP]
 
@@ -47,14 +48,6 @@ In MacOS X, PDF replaces PICT as the main graphics format.
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpicttoppm\fP recognizes the following
-command line options:
 
 
 .TP
@@ -84,14 +77,10 @@ Execute only pure quickdraw operations.  In particular, turn off
 the interpretation of special PostScript printer operations.
 
 .TP
-\fB-verbose=\fP\fIn\fP
-Print a whole bunch of information about the PICT file and the conversion
-process that only \fBpicttoppm\fP hackers really care about.
-.sp
-\fIn\fP is the verbosity level, 0-2.
-.sp
-Before Netpbm 10.98 (March 2022), this option is a flag option that you
-specify multiple times to specify increasing verbosity.
+\fB-verbose\fP
+Print a whole bunch of information about the PICT file and the
+conversion process that only \fBpicttoppm\fP hackers really care
+about.
 
 
 
@@ -100,7 +89,7 @@ specify multiple times to specify increasing verbosity.
 
 The PICT file format is a general drawing format.  \fBpicttoppm\fP
 does not recognize all the drawing commands, but it does fully
-implement all image commands and mostly implements line, rectangle,
+implement all image commands and mostly implement line, rectangle,
 polygon and text drawing.  It is useful for converting scanned images
 and some drawing conversion.
 .PP
@@ -126,7 +115,7 @@ Macintosh.  You can find more font numbers and information about fonts
 in Macintosh documentation.
 
 .UN fontdir
-.SS Font Directory File Format
+.SS FONT DIR FILE FORMAT
 .PP
 Each line in the file is either a comment or font information.  A
 comment begins with \fB#\fP.  The font information consists of 4

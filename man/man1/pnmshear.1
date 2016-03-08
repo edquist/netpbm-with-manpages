@@ -3,9 +3,10 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmshear User Manual" 0 "22 March 2020" "netpbm documentation"
+.TH "Pnmshear User Manual" 0 "27 November 2006" "netpbm documentation"
 
 .SH NAME
+
 pnmshear - shear a PNM image by a specified angle
 
 .UN synopsis
@@ -52,10 +53,8 @@ If the angle is negative, it shears the other way:
 
 .fi
 
-The angle should not get too close to 90 or -90, or the resulting image will
-be unreasonably wide.  In fact, if it gets too close, the width will be so
-large that \fBpnmshear\fP cannot do computations in the word sizes it uses,
-and the program detects this and fails.
+The angle should not get too close to 90 or -90, or the resulting
+image will be unreasonably wide.
 .PP
 \fBpnmshear\fP does the shearing by looping over the source pixels
 and distributing fractions to each of the destination pixels.  This
@@ -68,14 +67,6 @@ problem, you can run the result through \fBpnmquant\fP.
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpnmshear\fP recognizes the following
-command line options:
 
 
 .TP
@@ -84,8 +75,8 @@ This determines the color of the background on which the sheared image
 sits.
 .sp
 Specify the color (\fIcolor\fP) as described for the 
-.UR libnetpbm_image.html#colorname
-argument of the \fBpnm_parsecolor()\fP library routine
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
 .UE
 \&.
 .sp
@@ -119,11 +110,7 @@ in the input, you also must consider the background color.  See the
 \&,
 .BR "pamflip" (1)\c
 \&,
-.BR "pamhomography" (1)\c
-\&,
 .BR "pnmquant" (1)\c
-\&,
-.BR "pamrestack" (1)\c
 \&,
 .BR "pnm" (5)\c
 \&

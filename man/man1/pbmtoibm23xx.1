@@ -3,18 +3,18 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pbmtoibm23xx User Manual" 0 "28 January 2022" "netpbm documentation"
+.TH "Pbmtoibm23xx User Manual" 0 "October 16, 2004" "netpbm documentation"
 
 .SH NAME
+
 pbmtoibm23xx - convert a PBM image to IBM 23XX printer stream
 
 .UN synopsis
 .SH SYNOPSIS
 
 \fBpbmtoibm23xxx\fP
-\fB-xres=\fP\fIdpi\fP
-\fB-yres=\fP\fIdpi\fP
-[\fBslow\fP
+[\fB-xres=\fP\fIdpi\fP]
+[\fB-yres=\fP\fIdpi\fP]
 [\fIpbmfile\fP ...]
 .PP
 Minimum unique abbreviation of option is acceptable.  You may use double
@@ -37,29 +37,16 @@ Standard Input.
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpbmtoibm23xx\fP recognizes the following
-command line options:
-
 
 .TP
 \fB-xres=\fP\fIdpi\fP
 This option specifies the horizontal resolution in dots per inch.
 Valid values are 60, 120, and 240.
-.sp
-This option is mandatory.
 
 .TP
 \fB-yres=\fP\fIdpi\fP
 This option specifies the vertical resolution in dots per inch.
 Valid values are 60, 120, and 240.
-.sp
-This option is mandatory.
 
 .TP
 \fB-slow\fP

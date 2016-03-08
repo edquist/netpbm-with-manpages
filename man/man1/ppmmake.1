@@ -5,10 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmmake User Manual" 0 "02 September 2002" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 ppmmake - create a PPM image of a specified color and dimensions
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBppmmake\fP
@@ -23,7 +24,7 @@ may use either white space or an equals sign between an option name
 and its value.
 
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -34,8 +35,8 @@ This program is part of
 height, and maxval.
 .PP
 Specify the color (\fIcolor\fP) as described for the 
-.UR libnetpbm_image.html#colorname
-argument of the \fBpnm_parsecolor()\fP library routine
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
 .UE
 \&.
 
@@ -55,14 +56,6 @@ argument of the \fBpnm_parsecolor()\fP library routine
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBppmmake\fP recognizes the following
-command line option:
 
 
 .TP
@@ -73,7 +66,7 @@ command line option:
      always 255.
 
 
-.UN seealso
+.UN lbAE
 .SH SEE ALSO
 .BR "pbmmake" (1)\c
 \&,
@@ -84,7 +77,7 @@ command line option:
 .BR "ppm" (5)\c
 \&
 
-.UN author
+.UN lbAF
 .SH AUTHOR
 
 Copyright (C) 1991 by Jef Poskanzer.

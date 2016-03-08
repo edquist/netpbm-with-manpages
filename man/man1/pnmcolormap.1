@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmcolormap User Manual" 0 "21 February 2023" "netpbm documentation"
+.TH "Pnmcolormap User Manual" 0 "15 August 2015" "netpbm documentation"
 
 .SH NAME
 
@@ -18,15 +18,9 @@ pnmcolormap - create quantization color map for a Netpbm image
 
 [\fB-spreadbrightness\fP|\fB-spreadluminosity\fP]
 
-[\fB-splitpixelct\fP|\fB-splitcolorct\fP|\fB-splitspread\fP]
-
 [\fB-sort\fP]
 
 [\fB-square\fP] 
-
-[\fB-verbose\fP] 
-
-[\fB-debug\fP] 
 
 \fIncolors\fP|\fBall\fP
 
@@ -84,7 +78,7 @@ different colors.  Before Netpbm 10.31 (December 2005), \fBpnmcolormap\fP
 ignored any image after the first.
 .PP
 If you want to create a colormap without basing it on the colors in
-an input image, \fBpamseq\fP, \fBppmmake\fP, and \fBpamcat\fP can
+an input image, \fBpamseq\fP, \fBppmmake\fP, and \fBpnmcat\fP can
 be useful.
 
 .UN parameters
@@ -100,14 +94,6 @@ of every color in the input image (no quantization).  When you specify
 
 .UN options
 .SH OPTIONS
-.PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
-.UR index.html#commonoptions
- Common Options
-.UE
-\&), \fBpnmcolormap\fP recognizes the following
-command line options:
 .PP
 All options can be abbreviated to their shortest unique prefix.  You
 may use two hyphens instead of one to designate an option.  You may
@@ -138,14 +124,6 @@ Standard Error about the quantization..TP
 \fB-center\fP
 
 .TP
-\fB-debug\fP
-This option causes \fBpnmcolormap\fP to display messages to
-Standard Error about internal workings.
-
-.TP
-\fB-center\fP
-
-.TP
 \fB-meancolor\fP
 
 .TP
@@ -156,15 +134,6 @@ Standard Error about internal workings.
 
 .TP
 \fB-spreadluminosity\fP
-
-.TP
-\fB-splitpixelct\fP
-
-.TP
-\fB-splitcolorct\fP
-
-.TP
-\fB-splitspread\fP
 These options control the quantization algorithm.  See 
 .UR #quant
 QUANTIZATION METHOD
@@ -188,69 +157,29 @@ number of pixels.  You start with one box and split boxes in two until
 the number of boxes is the same as the number of colors you want in
 the output, and choose one color to represent each box.
 .PP
-There are three ways \fBpnmcolormap\fP can choose the box to split in
-  each step:
-  
-.IP \(bu
-Split the box containing the most pixels.  This is the default,
-      and you can select it explicitly with option \fB-splitpixelct\fP.
-.IP \(bu
-Split the box containing the most colors.  This appears to be useful
-      for academic purposes only.  Select this with option
-      \fB-splitcolorct\fP.
-.IP \(bu
-Split the box containing the largest color spread.  Select this
-      with option \fB-splitspread\fP.  This can produce a better result for
-      small details with colors not found elsewhere in the image.
-  
+When you split a box, you do it so that all the colors in one
+sub-box are "greater" than all the colors in the other.
+"Greater," for a particular box, means it is brighter in the
+color component (red, green, blue) which has the largest spread in
+that box.  \fBpnmcolormap\fP gives you two ways to define
+"largest spread.": 1) largest spread of brightness; 2)
+largest spread of contribution to the luminosity of the color.
+E.g. red is weighted much more than blue.  Select among these with the
+\fB-spreadbrightness\fP and \fB-spreadluminosity\fP options.  The
+default is \fB-spreadbrightness\fP.
 .PP
-\fB-splitpixelct\fP, \fBsplitcolorct\fP, and \fBsplitspread\fP were new
-  in Netpbm 10.88 (September 2019).  Before that, \fBpnmcolormap\fP always
-  splits the box containing the most pixels.
-  
-.PP
-When you split a box, you do it so each sub-box has the same number of
-pixels (except one sub-box has more if the full box has an odd number), with
-the 'greatest' pixels in one sub-box and the 'least'
-pixels in the other.  "Greater," for a particular box, means it is brighter in
-the color component (red, green, blue) which has the largest spread in that
-box.  \fBpnmcolormap\fP gives you two ways to define "largest spread.": 1)
-largest spread of brightness; 2) largest spread of contribution to the
-luminosity of the color.  E.g. red is weighted much more than blue.  Select
-among these with the \fB-spreadbrightness\fP and \fB-spreadluminosity\fP
-options.  The default is \fB-spreadbrightness\fP.  Where there are multiple
-colors of the median magnitude, they are distributed arbitrarily among between
-the subboxes.
-
-This arbitrary distribution is repeatable, though, for a given Netpbm version
--- every invocation of \fBpnmcolormap\fP generates the same color map.
-Before Netpbm 11.03 (June 2023), the distribution would depend upon what the
-system's \fBqsort\fP function does with multiple equal values, so
-\fBpnmcolormap\fP may produce slightly different results on different
-systems.
-.PP
-\fBpnmcolormap\fP provides three ways of choosing a color to represent a
-box: 1) the center color - the color halfway between the greatest and least
-colors in the box, using the above definition of "greater"; 2) the mean of the
-colors (each component averaged separately by brightness) in the box; 3) the
-mean weighted by the number of pixels of a color in the image.
-.PP
-Select among these with the \fB-center\fP, \fB-meancolor\fP, and
-\fB-meanpixel\fP options.  The default is \fB-center\fP.
+\fBpnmcolormap\fP provides three ways of choosing a color to
+represent a box: 1) the center color - the color halfway between the
+greatest and least colors in the box, using the above definition of
+"greater"; 2) the mean of the colors (each component
+averaged separately by brightness) in the box; 3) the mean weighted by
+the number of pixels of a color in the image.
 .PP
 Note that in all three methods, there may be colors in the output
 which do not appear in the input at all.
 .PP
-Also note that the color chosen to represent the colors in Box A the best
-may also represent a color in Box B better than the color chosen to represent
-the colors in Box B the best.  This is true for various measures of goodness
-of representation of one color by another.  In particular, if you
-use \fBpnmremap\fP to map the colors in the very image that you used to
-create the color map to the colors in that colormap, the colors in Box B will
-often map to the color \fBpnmcolormap\fP chose to represent some other box
-and in fact the color \fBpnmcolormap\fP chose to represent Box B may not
-appear in the \fBpnmremap\fP output at all.
-  
+Select among these with the \fB-center\fP, \fB-meancolor\fP, and
+\fB-meanpixel\fP options.  The default is \fB-center\fP.
 
 .UN references
 .SH REFERENCES
@@ -266,8 +195,6 @@ SIGGRAPH '82 Proceedings, page 297.
 \&,
 .BR "ppmquantall" (1)\c
 \&,
-.BR "pamgetcolor" (1)\c
-\&,
 .BR "pamdepth" (1)\c
 \&,
 .BR "ppmdither" (1)\c
@@ -276,7 +203,7 @@ SIGGRAPH '82 Proceedings, page 297.
 \&,
 .BR "ppmmake" (1)\c
 \&,
-.BR "pamcat" (1)\c
+.BR "pnmcat" (1)\c
 \&,
 .BR "ppm" (5)\c
 \&
