@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamarith User Manual" 0 "08 April 2007" "netpbm documentation"
+.TH "Pamarith User Manual" 0 "03 January 2015" "netpbm documentation"
 
 .SH NAME
 pamarith - perform arithmetic on two Netpbm images
@@ -44,9 +44,9 @@ input image is the equivalent PAM image of tuple type
 and if it produces a PBM, PGM, or PPM output, produces the equivalent
 of the PAM image which is the result of the calculation.
 .PP
-The first \fIpamfile\fP argument identifies the 'left'
+The first \fIpamfile\fP argument identifies the "left"
 argument image; the second \fIpamfile\fP argument identifies the
-\&'right' one.
+"right" one.
 .PP
 If the output is PAM, the tuple type is the same as the tuple type of
 the left input image.
@@ -54,11 +54,12 @@ the left input image.
 \fBpamarith\fP performs the arithmetic on each pair of identically
 located tuples in the two input images.
 .PP
-The arithmetic operation is in all cases fundamentally a function
-from two integers to an integer.  The operation is performed on two
-tuples as follows.  The two input images must have the same depth, or
-one of them must have depth one.  \fBpamarith\fP fails if one of
-these is not the case.
+The arithmetic operation is in all cases fundamentally a function from two
+integers to an integer (but see below - the functions are defined in ways that
+you can effectively e.g. add real numbers).  The operation is performed on two
+tuples as follows.  The two input images must have the same depth, or one of
+them must have depth one.  \fBpamarith\fP fails if one of these is not the
+case.
 .PP
 If they have the same depth, \fBpamarith\fP simply carries out the
 arithmetic one sample at a time.  I.e. if at a particular position the
@@ -84,7 +85,7 @@ In PAM images in general, the most usual meaning of a sample (the
 one that applies when a PAM image represents a visual image), is that
 it represents a fraction of some maximum.  The maxval of the image
 corresponds to some maximum value (in the case of a visual image, it
-corresponds to 'full intensity.'), and a sample value
+corresponds to "full intensity."), and a sample value
 divided by the maxval gives the fraction.
 .PP
 For \fBpamarith\fP, this interpretation applies to the regular
@@ -167,7 +168,7 @@ Maxval
 \&.
 .PP
 \fB-divide\fP divides a value in the left input image by the value
-in the left input image.  But like \fB-multiply\fP, it tends to
+in the right input image.  But like \fB-multiply\fP, it tends to
 produce nonobvious results.  Note that \fBpamarith\fP clipping
 behavior makes this of little use when the left argument (dividend) is
 greater than the right argument (divisor) -- the result in that case
@@ -180,7 +181,7 @@ left input image is less than the value in the right input image,
 greater than the right.
 .PP
 If the maxvals of the input images are not identical, \fBpamarith\fP
-may claim two values are not equal when in fact they are, due to
+may claim two values are not equal when in fact they are, because of
 the precision with which it does the arithmetic.  However, it will never
 say A is greater than B if A is less than B.
 .PP

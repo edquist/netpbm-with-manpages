@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Giftopnm User Manual" 0 "11 August 2008" "netpbm documentation"
+.TH "Giftopnm User Manual" 0 "13 September 2012" "netpbm documentation"
 
 .SH NAME
 giftopnm - convert a GIF file into a PNM image
@@ -55,21 +55,22 @@ Netpbm output image has the wrong aspect ratio.  In this case,
 
 .TP
 \fB--alphaout=\fP\fIalpha-filename\fP
-\fBgiftopnm \fP creates a PGM (portable graymap) file containing
-the alpha channel values in the input image.  If the input image
-doesn't contain an alpha channel, the \fIalpha-filename\fP file
-contains all zero (transparent) alpha values.  If you don't specify
-\fB--alphaout\fP, \fBgiftopnm\fP does not generate an alpha file,
-and if the input image has an alpha channel, \fBgiftopnm\fP simply
+\fBgiftopnm \fP creates a PBM file containing the transparency
+information from the input image.  This transparency image is the same
+dimensions as the input image, and each pixel of the transparency image tells
+whether the corresponding pixel of the input image is transparent.  Black
+means transparent; white means opaque.  If you don't
+specify \fB--alphaout\fP, \fBgiftopnm\fP does not generate a transparency
+file, and if the input image has a transparency channel, \fBgiftopnm\fP simply
 discards it.
 .sp
 If you specify \fB-\fP as the filename, \fBgiftopnm\fP writes the
-alpha output to Standard Output and discards the image.
+transparency output to Standard Output and discards the image.
 .sp
 See
 .BR "pamcomp" (1)\c
 \& for one way to use
-the alpha output file.  
+the transparency output file.  
 
 .TP
 \fB-verbose\fP

@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmtomitsu User Manual" 0 "29 Jan 1992" "netpbm documentation"
+.TH "Ppmtomitsu User Manual" 0 "24 March 2009" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 ppmtomitsu - convert a PPM image to a Mitsubishi S340-10 file
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmtomitsu\fP
@@ -29,7 +28,7 @@ ppmtomitsu - convert a PPM image to a Mitsubishi S340-10 file
 
 [\fIppmfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -57,6 +56,16 @@ The S340-10 is the lowest common denominator printer; for higher
 resolution printers there's the dpi300 option. The other printers also
 support higher values for enlarge eg, but I don't think that's
 essential enough to warrant a change in the program.
+.PP
+For proper results, the input maxval must be 255.  Use \fBpamdepth\fP
+to ensure that it is.
+.PP
+Before Netpbm 10.40 (September 2007), all Netpbm PPM programs, including
+\fBppmtomitsu\fP, see a PBM image as having maxval 1, so \fBppmtomitsu\fP
+does not function properly with PBM input.  You can use \fBppmtoppm\fP
+together with \fBpamdepth\fP to turn your PBM input into maxval 255
+PPM input that \fBppmtomitsu\fP will use properly.
+
 
 .UN options
 .SH OPTIONS
@@ -64,7 +73,7 @@ essential enough to warrant a change in the program.
 
 .TP
 \fB-sharpness\fP \fI1-4\fP
-\&'sharpness' designation.  Default is  to use the current sharpness.
+"sharpness" designation.  Default is  to use the current sharpness.
 
 .TP
 \fB-enlarge\fP \fI1-3\fP
@@ -89,13 +98,13 @@ compatibility mode.  (The S3600-30 has 300 dpi).
 
 .TP
 \fB-tiny\fP
-Memory-safing, but always slow. The printer will get the data
+Memory-saving, but always slow. The printer will get the data
 line-by-line in 24bit. It's probably a good idea to use this if your
 machine starts paging a lot without this option.
 
 
 
-.UN lbAE
+.UN references
 .SH REFERENCES
 
 Mitsubishi Sublimation Full Color Printer S340-10 Specifications of
@@ -110,7 +119,7 @@ Parallel Interface LSP-F0232F
 .BR "ppm" (5)\c
 \&
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1992, 93 by S.Petra Zeidler, MPIfR Bonn, Germany.  (\fIspz@specklec.mpifr-bonn.mpg.de\fP)

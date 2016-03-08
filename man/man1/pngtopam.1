@@ -19,6 +19,7 @@ pngtopam - convert a PNG image into a Netpbm image
 [\fB-gamma\fP=\fIvalue\fP]
 [\fB-text\fP=\fIfilename\fP]
 [\fB-time\fP]
+[\fB-byrow\fP]
 [\fIpngfile\fP]
 .PP
 Minimum unique abbreviation of option is acceptable.  You may use double
@@ -40,6 +41,13 @@ file.  Otherwise, it creates a PPM file.  Except that with the
 \fB-alphapam\fP option, it always creates a PAM file.  That file has
 tuple type GRAYSCALE_ALPHA or RGB_ALPHA depending on whether the input
 has color or not.
+.PP
+To convert in the other direction, use \fBpamtopng\fP or
+\fBpnmtopng\fP.  The former is the more modern of the two and can recognize
+transparency information in a PAM file, as you might generate with \fBpngtopam
+-alphapam\fP.  It has existed only since June 2015.  The latter has more
+features, but probably not ones that matter in the modern world.
+
 
 .UN options
 .SH OPTIONS
@@ -56,7 +64,7 @@ If you want even more information about the PNG image, use
 .TP
 \fB-alphapam\fP
 Produce a single output image containing the main image (foreground)
-and the alpha channel or transparency mask.  This image is in the PAM
+and the transparency channel or transparency mask.  This image is in the PAM
 format with tuple type of either GRAYSCALE_ALPHA (which has a depth of
 2 channels) or RGB_ALPHA (which has a depth of 4 channels).
 .sp
@@ -68,7 +76,7 @@ This option was new in Netpbm 10.44 (September 2008).
 
 .TP
 \fB-alpha\fP
-Output the alpha channel or transparency mask of the image. The
+Output the transparency channel or transparency mask of the image. The
 result is either a PBM file or a PGM file, depending on whether
 different levels of transparency appear.
 .sp
@@ -80,7 +88,7 @@ the foreground of the input image and discards transparency information.
 
 .TP
 \fB-mix\fP
-Compose the image with the transparency or alpha mask against a
+Compose the image with the transparency or transparency mask against a
 background.  The background color is determined by the bKGD chunk in
 the PNG, except that you can override it with \fB-background\fP.
 If the PNG has no bKGD chunk and you don't specify \fB-background\fP,
@@ -122,17 +130,38 @@ caused a usability problem).
 
 .TP
 \fB-gamma=\fP\fIvalue\fP
-Converts the image to a new display-gamma value.  If a gAMA chunk
-is present in the \fIpng-file\fP, \fBpngtopam\fP uses the specified
-image-gamma value.  If not, \fBpngtopam\fP considers the image-gamma
-to be 1.0.  Based on the image-gamma and the display-gamma given with
-this option, \fBpngtopam\fP adjusts the colors written to the
-\fIpnm-file\fP.
+This option causes \fBpngtopam\fP to respect the image gamma information
+in the PNG file (from the gAMA chunk).  Probably by historical accident,
+\fBpngtopam\fP ignores that information by default, assuming the image uses
+the same gamma transformation as a Netpbm image, so the output image has
+different colors than the PNG file actually represents if the PNG doesn't
+actually do that.  (However, it is rare for a PNG file to use a gamma
+transformation different from what the Netpbm formats specify, or if it does,
+to specify with a gAMA chuck what that is).
+.sp
+But when you \fIdo\fP specify \fB-gamma\fP, you get a rather strange
+additional function, probably a historical mistake:
+\fBpngtopam\fP incorporates the specified screen gamma value into the output
+pixels, so that the samples in the Netpbm output deviate from the Netpbm
+format specifications and are appropriate raw intensity values to send to the
+display.  This function essentially just exercises the ability of the PNG
+library to make gamma corrections to the pixels as it reads them from the PNG
+file to produce values appropriate for sending to a certain display in certain
+viewing conditions.  It's a strange function because it has nothing to do with
+PNG and because in Netpbm, the normal way to make gamma corrections
+appropriate for sending to a ceratin display in certain viewing conditions is
+with the program \fBpngtopam\fP, applied to the normal output of
+\fBpngtopam\fP.
+.sp
+If you specify \fB-gamma\fP, but the PNG image does not specify what gamma
+transformation it uses (there is no gAMA chunk), \fBpngtopam\fP assumes a
+simple power transformation with an image gamma of 1.0.  That is probably not
+not the actual image gamma; it is much more likely to be .45.
 .sp
 Because the gammas of uncompensated monitors are around 2.6, which results 
 in an image-gamma of 0.45, some typical situations are: 
 when the image-gamma is 0.45 (use -verbose to check) and the picture is too 
-light, your system is gamma-corrected, so convert with '-gamma 1.0'. 
+light, your system is gamma-corrected, so convert with "-gamma 1.0". 
 When no gAMA chunk is present or the image-gamma is 1.0, use 2.2 to make the 
 picture lighter and 0.45 to make the picture darker.
 .sp
@@ -143,12 +172,9 @@ transparent.  But \fBpngtopam\fP interprets this as applying to the
 gamma-corrected space, and there may be less precision in that space
 than in the original, which means multiple uncorrected colors map to
 the same corrected color.  So imagine that the image contains 3 shades
-of white and specifies that one of them is transparent.  After gamma
+of white (gray) and specifies that one of them is transparent.  After gamma
 correction, those three shades are indistinguishable, so
 \fBpngtopam\fP considers pixels of all three shades to be transparent.
-.sp
-If this is not what you want, don't use \fBgamma\fP.  Instead,
-use \fBpnmgamma\fP on the output.
 
 
 .TP
@@ -161,13 +187,72 @@ text comments or annotations.
 \fB-time\fP
 Prints the tIME chunk to stderr.
 
+.TP
+\fB-byrow\fP
+This option can make \fBpngtopam\fP run faster or in environments
+where it would otherwise fail.
+.sp
+\fBpngtopam\fP has two ways to do the conversion from PNG to PAM, using
+respectively two facilities of the PNG library:
+
+
+
+.TP
+Whole Image
+Decode the entire image into memory at once, using
+\fBpng_read_image()\fP, then convert to PAM and output row by row.
+   
+.TP
+Row By Row
+Read, convert, and output one row at a time using \fBpng_read_row()\fP.
+
+
+.sp
+Whole Image is generally preferable because the PNG library does more of
+the work, which means it understands more of the PNG format possibilities now
+and in the future.  Also, if the PNG is interlaced, \fBpngtopam\fP does
+not know how to assemble the rows in the right order.
+.sp
+Row By Row uses far less memory, which means with large images, it
+can run in environments where Whole Image cannot and may also run
+faster.  And because Netpbm code does more of the work, it's possible
+that it can be more flexible or at least give better diagnostic
+information if there's something wrong with the PNG.
+.sp
+The Netpbm native code may do something correctly that the PNG library does
+incorrectly, or vice versa.
+.sp
+In Netpbm, we stress function over performance, so by default
+\fBpngtopam\fP uses Whole Image.  You can select Row By Row with
+\fB-byrow\fP if you want the speed or resource requirement improvement.
+.sp
+\fB-byrow\fP was new in Netpbm 10.54 (March 2011).
+
+
+.TP
+\fB-orientraw\fP
+A TIFF stream contains raster data which can be arranged in the
+stream various ways.  Most commonly, it is arranged by rows, with the
+top row first, and the pixels left to right within each row, but many
+other orientations are possible.
+.sp
+The common orientation is the same on the Netpbm formats use, so
+\fBtifftopnm\fP can do its jobs quite efficiently when the TIFF raster
+is oriented that way.
+.sp
+But if the TIFF raster is oriented any other way, it can take a
+considerable amount of processing for \fBtifftopnm\fP to convert it to
+Netpbm format.
+
 
 
 .UN seealso
 .SH SEE ALSO
-.BR "pnmtopng" (1)\c
+.BR "pamtopng" (1)\c
 \&,
 .BR "pnmtopng" (1)\c
+\&,
+.BR "pngtopnm" (1)\c
 \&,
 \fBptot\fP,
 .BR "pnmgamma" (1)\c
@@ -206,7 +291,7 @@ present and future development.
 \fBpngtopam\fP was new in Netpbm 10.44, as a replacement for
 \fBpngtopnm\fP.  The main improvement over \fBpngtopnm\fP was that
 it could generate a PAM image with a transparency channel, whereas
-with \fBpngtopnm\fP, you would have to extrac the transparency
+with \fBpngtopnm\fP, you would have to extract the transparency
 channel as a separate file, in a separate run.
 .PP
 \fBpngtopnm\fP was new in Netpbm 8.1 (March 2000), the first big
@@ -215,7 +300,7 @@ were simply copied from the
 .BR "
 \fBpnmtopng\fP package" (1)\c
 \& by Greg Roelofs.  Those were based on
-simpler reference applications by by Alexander Lehmann
+simpler reference applications by Alexander Lehmann
 <alex@hal.rhein-main.de> and Willem van Schaik
 <willem@schaik.com> and distributed with their PNG library.
 .PP

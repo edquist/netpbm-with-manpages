@@ -3,19 +3,21 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmhisteq User Manual" 0 "10 September 2005" "netpbm documentation"
+.TH "Pnmhisteq User Manual" 0 "22 March 2015" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pnmhisteq - histogram equalize a PNM image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmhisteq\fP
 
 [\fB-gray\fP]
+
+[\fB-noblack\fP]
+[\fB-nowhite\fP]
 
 [\fB-rmap\fP \fIpgmfile\fP]
 
@@ -26,7 +28,7 @@ pnmhisteq - histogram equalize a PNM image
 [\fIpnmfile\fP]
 
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -34,7 +36,7 @@ This program is part of
 \&.
 .PP
 \fBpnmhisteq\fP increases the contrast of a PGM or PPM image
-through the technique of 'histogram equalization.'[1]
+through the technique of "histogram equalization."[1]
 .PP
 \fBpnmhisteq\fP computes a histogram of the luminosity of the
 pixels in the image.  It then calculates a mapping between each
@@ -71,6 +73,14 @@ Considering a grayscale image for simplicity, this means that
 pixels in the most luminous bucket become white.  Pixels in the 10th
 per centile of luminosity become 10% of white.
 .PP
+\fBpnmhisteq\fP maps a single luminosity in the input to a single
+luminosity in the output.  That means if pixels A and B both have luminosity
+\&.2 in the input, and pixel A has luminosity .4 in the output, pixel B also has
+luminosity .4 in the output.  And since the luminosities in the input are not
+continuous, the luminosities in the output aren't either and \fBpnmhisteq\fP
+doesn't meet the ideal of having exactly the same number of pixels of each
+luminosity in the output.
+.PP
 If you're processing a related set of images, for example frames of
 an animation, it's generally best to apply the same luminosity mapping
 to every frame, since otherwise you'll get distracting frame-to-frame
@@ -84,9 +94,16 @@ you created with \fBpnmcat\fP of the images you intend to process.
 Then, you can run \fBpnmisteq\fP with \fB-rmap\fP on each of the
 individual images, using the luminosity map you generated from the
 composite.
+.PP
+Use \fBpnmhistmap\fP to see the result.  Run a color image through
+\fBppmtopgm\fP first so that you see a histogram of the luminosity instead of
+histograms of the three color components.  It should generally show a flat
+histogram.  But because of the quantization effects described above, you might
+see high bars interleaved with low bars, with the local average being flat.
+To see local averages, use the \fB-width\fP option of \fBpnmhistmap\fP.
 
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 .PP
 You can abbreviate any option to its shortest unique prefix.
@@ -101,6 +118,28 @@ intended for images where the actual data are gray scale, with color
 annotations you don't want modified.  Weather satellite images that
 show continent outlines in color are best processed using this option.
 The option has no effect when the input is a graymap.
+
+.TP
+\fB-noblack\fP
+Do not include black pixels in the equalization.  The black pixels in the
+output are exactly the black pixels in the input and the number of black
+pixels does not affect the color of any other pixels.
+.sp
+Sometimes, black isn't as much a color as a background or annotation for
+the real colors, so you want to treat it specially this way.  Think of a
+picture of stars, which is nearly all black, but with lots of stars of
+different brightness.  You want to change the brightnesses of the stars to
+maximize contrast between them, but if you considered the blackness to be
+significant, all the stars would end up close to full white.
+.sp
+This option was new in Netpbm 10.70 (March 2015).
+
+.TP
+\fB-nowhite\fP
+.sp
+Same as \fB-noblack\fP, but for the white pixels.
+.sp
+This option was new in Netpbm 10.70 (March 2015).
 
 .TP
 \fB-rmap\fP \fImapfile\fP
@@ -128,7 +167,7 @@ Prints the histogram and luminosity map on Standard Error.
 
 
 
-.UN lbAF
+.UN limitations
 .SH LIMITATIONS
 .PP
 Histogram equalization is effective for increasing the visible
@@ -149,7 +188,7 @@ If the input is a PBM file (on which histogram equalization is an
 identity operation), the only effect of passing the file through
 \fBpnmhisteq\fP will be the passage of time.
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 .BR "pnmnorm" (1)\c
 \&,
@@ -167,23 +206,6 @@ identity operation), the only effect of passing the file through
 [1]
 Russ, John C.  The Image Processing Handbook.  Boca Raton: CRC
 Press, 1992.  Pages 105-110.
-
-
-
-.UN lbAH
-.SH AUTHOR
-.PP
-Copyright (C) 1995 by John Walker (\fIkelvin@fourmilab.ch\fP).  WWW home
-page: 
-.UR http://www.fourmilab.ch/
-http://www.fourmilab.ch/
-.UE
-\&
-.PP
-Permission to use, copy, modify, and distribute this software and
-its documentation for any purpose and without fee is hereby granted,
-without any conditions or restrictions.  This software is provided
-\&'as is' without express or implied warranty.
 .SH DOCUMENT SOURCE
 This manual page was generated by the Netpbm tool 'makeman' from HTML
 source.  The master documentation is at

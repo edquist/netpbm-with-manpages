@@ -64,7 +64,9 @@ readers conceivably could not recognize GIF89.
 The GIF format is not capable of representing an image with more than
 256 colors in it (it contains a color map with a maximum size of 256).
 If the image you want to convert has more colors than that (\fBppmhist\fP
-can tell you), you can use \fBpnmquant\fP to reduce it to 256.
+can tell you), you can use \fBpnmquant\fP to reduce it to 256.  Or
+use the more complex but faster method described under the \fB-mapfile\fP
+option.
 .PP
 If your input image is a PAM with transparency information, \fBppmtogif\fP
 uses one entry in the GIF colormap specifically for the transparent pixels,
@@ -108,8 +110,8 @@ Use the colors found in the file \fImapfile\fP to create the
 colormap in the GIF file, instead of the colors from \fInetpbmfile\fP.
 \fImapfile\fP can be any PPM file; all that matters is the colors in
 it.  If the colors in \fInetpbmfile\fP do not match those in
-\fImapfile\fP, \fBpamtogif\fP matches them to a 'best
-match.' You can obtain a much better result by using \fBpnmremap\fP
+\fImapfile\fP, \fBpamtogif\fP matches them to a "best
+match." You can obtain a much better result by using \fBpnmremap\fP
 to change the colors in the input to those in the map file.
 .sp
 The \fImapfile\fP file is not a palette file, just an image whose
@@ -119,9 +121,29 @@ duplication of colors in the image is irrelevant.
 .sp
 The map file's depth must match the number of color components in
 the input (which is not necessarily the same as the input's depth --
-the input might have an alpha plane in addition).  If your map file
+the input might have a transparency plane in addition).  If your map file
 does not, or it \fImight\fP not, run your input through
 \fBpnmremap\fP using the same map file so that it does.
+.sp
+You can use \fB-mapfile\fP to speed up conversion of an image where you
+already have a map file because of earlier processing of your image.  For
+example, it is common to start with an image that has more than 256 colors
+and remap its colors to a set of 256 colors so that \fBpamgtogif\fP can
+convert it (a GIF can have only 256 colors; \fBpamtogif\fP without
+\fB-mapfile\fP fails on any image that has more than that) with
+\fBpnmquant\fP.  When you do this, \fBpnmquant\fP generates a palette to do
+the color quantization, then \fBpamtogif\fP generates an identical palette
+from the quantized image.  You can save computation by generating the palette
+once:
+
+.nf
+\f(CW
+    $ pnmcolormap 256 myimage.ppm >/tmp/colormap.ppm
+    $ pamtogif myimage.ppm -mapfile=/tmp/colormap.ppm >output.gif
+\fP
+
+.fi
+
 
 .TP
 \fB-transparent=\fP\fIcolor\fP
@@ -139,18 +161,18 @@ argument of the \fBppm_parsecolor()\fP library routine
 .sp
 If the color you specify is not present in the image, \fBpamtogif\fP
 selects instead the color in the image that is closest to the one you
-specify.  Closeness is measured as a cartesian distance between colors
+specify.  Closeness is measured as a Cartesian distance between colors
 in RGB space.  If multiple colors are equidistant, \fBpamtogif\fP
 chooses one of them arbitrarily.
 .sp
-However, if you prefix your color specification with '=',
+However, if you prefix your color specification with "=",
 e.g.  \fB-transparent==red\fP, only the exact color you specify will
 be transparent.  If that color does not appear in the image, there
 will be no transparency.  \fBpamtogif\fP issues an information
 message when this is the case.
 .sp
 When you specify \fB-transparent\fP, \fBpamtogif\fP ignores
-explicit transparency information (the 'alpha channel') in
+explicit transparency information (the "alpha channel") in
 the input image.
 
 .TP
@@ -160,9 +182,9 @@ such an option because it was not capable of taking PAM input that contains
 a transparency (alpha) plane, so one used this option to supply a
 transparency plane as a separate PGM file.
 
- This option names a PGM file that contains an alpha mask for the
+ This option names a PGM file that contains a transparency mask for the
 image.  \fBpamtogif\fP creates fully transparent pixels wherever the
-alpha mask indicates transparency greater than 50%.  The color of
+transparency mask indicates transparency greater than 50%.  The color of
 those pixels is that specified by the \fB-alphacolor\fP
 option, or black by default.
 .sp
@@ -171,7 +193,7 @@ addition to the entries for colors that are actually in the image.  It
 marks that colormap entry as transparent and uses that colormap index
 in the output image to create a transparent pixel.
 .sp
- The alpha image must be the same dimensions as the input
+ The transparency image must be the same dimensions as the input
 image, but may have any maxval.  White means opaque and black means
 transparent.
 .sp
@@ -181,7 +203,7 @@ transparent.
 \fB-alphacolor=\fP\fIcolor\fP
 This specifies the foreground color for transparent pixels.  A
 viewer may use the foreground color for a transparent pixel if it
-chooses not to have another color 'show through.'.  The
+chooses not to have another color "show through.".  The
 default is black.
 .sp
 This applies only to pixels that are transparent in the GIF because
@@ -296,7 +318,7 @@ users since 1989.
 .PP
 The main outward change in the conversion from \fBppmtogif\fP to
 \fBpamtogif\fP was that \fBpamtogif\fP was able to use transparency
-information ('alpha channel') in PAM input, whereas with
+information ("alpha channel") in PAM input, whereas with
 \fBppmtogif\fP, one had to supply the transparency mask in a separate
 pseudo-PGM image (via the \fB-alpha\fP option).
 .PP
@@ -322,11 +344,11 @@ function in October 2001: the ability to generate a GIF without using
 the LZW patent -- an uncompressed GIF.  This was very important to
 many people at the time because the GIF patent was still in force, and
 this allowed them to make an image that any GIF viewer could display,
-royalty-free.  Bryan adapted code from the Independent Jpeg Group's
+royalty-free.  Bryan adapted code from the Independent JPEG Group's
 \fBdjpeg\fP for that.
 .PP
 There is no code in \fBpamtogif\fP from Jef's original, but Jef
-may still hold copyright over it due to the way in which it evolved.
+may still hold copyright over it because of the way in which it evolved.
 Virtually all of the code in \fBpamtogif\fP was written by Bryan
 Henderson and contributed to the public domain.
 

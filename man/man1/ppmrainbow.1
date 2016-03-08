@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmrainbow User Manual" 0 "14 October 2005" "netpbm documentation"
+.TH "Ppmrainbow User Manual" 0 "12 November 2014" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 ppmrainbow - Generate a rainbow
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmrainbow\fP
@@ -18,7 +17,7 @@ ppmrainbow - Generate a rainbow
 [\fB-width=\fP\fInumber\fP] [\fB-height=\fP\fInumber\fP]
 [\fB-tmpdir=\fP\fIdirectory\fP] [\fB-norepeat\fP] [\fB-verbose\fP] \fIcolor\fP ...
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -26,16 +25,13 @@ This program is part of
 \&.
 
 \fBppmrainbow\fP generates a PPM image that fades from one color to
-another to another from left to right, like a rainbow.  The colors are
-those you specify on the command line, in that order.  The first color
-is added again on the right end of the image unless you specify the
-\fB-norepeat\fP option.
+another to another from left to right, like a rainbow.
 .PP
 If you want a vertical or other non-horizontal rainbow, run the output
 through \fBpnmrotate\fP or \fBpamflip\fP.
 .PP
 One use for such a rainbow is to compose it with another image
-under an alpha mask in order to add a rainbow area to another image.
+under a transparency mask in order to add a rainbow area to another image.
 In fact, you can make rainbow-colored text by using \fBpbmtext\fP,
 \fBpamcomp\fP, and \fBppmrainbow\fP.
 .PP
@@ -44,7 +40,26 @@ In fact, you can make rainbow-colored text by using \fBpbmtext\fP,
 If you just want an image containing all the possible colors (for some
 kind of processing; not to look at), see \fBpamseq\fP.
 
-.UN lbAE
+
+.UN arguments
+.SH ARGUMENTS
+.PP
+\fIcolor\fP ... is the list of colors, in order from left to right,
+to go into the rainbow.
+.PP
+The first color is added again on the right end of the image unless you
+specify the \fB-norepeat\fP option.  This means you can concatenate multiple
+copies (tile, as with \fBpnmtile\fP) to make a continuous larger image.
+.PP
+\fIcolor\fP is as described for
+the 
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
+.UE
+\&.
+
+
+.UN options
 .SH OPTIONS
 .PP
 All options can be abbreviated to their shortest unique prefix.
@@ -71,8 +86,7 @@ Default is 8.
 This option makes \fBppmrainbow\fP end the rainbow with the last
 color you specify.  Without this option, \fBppmrainbow\fP adds the
 first color you specify to the right end of the rainbow as if you had
-repeated it.  \fI(I don't understand the point of this default behavior;
-it exists today just for backward compatibility).\fP
+repeated it.
 
 .TP
 \fB-tmpdir\fP
@@ -81,15 +95,18 @@ to use for temporary files.
 .sp
 Default is the value of the \fBTMPDIR\fP environment variable, or
 \fB/tmp\fP if \fBTMPDIR\fP is not set.
+.sp
+\fBppmrainbow\fP always creates a directory within this directory
+and creates all its files within that directory.
 
 .TP
 \fB-verbose\fP
-Print the 'commands' (invocations of other Netpbm
+Print the "commands" (invocations of other Netpbm
 programs) that \fBppmrainbow\fP uses to create the image.
 
 
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
 .BR "pgmramp" (1)\c
 \&,
@@ -104,7 +121,7 @@ programs) that \fBppmrainbow\fP uses to create the image.
 .BR "ppm" (5)\c
 \&.
 
-.UN lbAG
+.UN author
 .SH AUTHOR
 .PP
 Arjen Bax wrote \fBppmrainbow\fP in June 2001 and contributed it

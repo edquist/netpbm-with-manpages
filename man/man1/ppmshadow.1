@@ -5,11 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmshadow User Manual" 0 "17 April 2005" "netpbm documentation"
 
-.UN lbAB
+.UN name
 .SH NAME
 ppmshadow - add simulated shadows to a PPM image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmshadow\fP
@@ -21,7 +21,7 @@ ppmshadow - add simulated shadows to a PPM image
 [\fIppmfile\fP]
 
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -50,7 +50,7 @@ You can use \fBpamcomp\fP to place a foreground image over a background
 before running \fBppmshadow\fP on it.  You can use \fBppmmake\fP to make
 the background image (just an image of a solid color).
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 
 
@@ -179,7 +179,7 @@ Everything but the foreground (foreground area is black).
 
 
 
-.UN lbAG
+.UN limitations
 .SH LIMITATIONS
 .PP
 The source image must contain sufficient space on the edges in the
@@ -190,7 +190,7 @@ processing it with \fBppmshadow\fP.
 .PP
 Black pixels and pixels with the same color as the image
 background don't cast a shadow.  If this causes unintentional
-\&'holes' in the shadow, fill the offending areas with a color
+"holes" in the shadow, fill the offending areas with a color
 which differs from black or the background by RGB values of 1, which
 will be imperceptible to the viewer.  Since the comparison is exact,
 the modified areas will now cast shadows.  
@@ -244,7 +244,7 @@ first and then add the shadow, you'll get an unsightly jagged stripe
 between the edge of material and its shadow, due to resampled pixels
 intermediate between the image and background obscuring the shadow.
 
-.UN lbAH
+.UN exitstatus
 .SH EXIT STATUS
 
 \fBppmshadow\fP returns status 0 if processing was completed without
@@ -271,7 +271,7 @@ program succeeded.
 \&
 
 
-.UN lbAJ
+.UN author
 .SH AUTHOR
 
 John Walker 
@@ -281,7 +281,7 @@ http://www.fourmilab.ch
 \& August
 8, 1997
 
-.UN lbAK
+.UN copyright
 .SH COPYRIGHT
 This software is in the public domain.  Permission to use, copy,
 modify, and distribute this software and its documentation for any

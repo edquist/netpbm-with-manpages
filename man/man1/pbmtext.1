@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pbmtext User Manual" 0 "26 April 2007" "netpbm documentation"
+.TH "Pbmtext User Manual" 0 "14 June 2010" "netpbm documentation"
 
 .SH NAME
 
@@ -59,7 +59,7 @@ one line of text, whereas \fBpbmtext\fP can create multiple lines.
 .PP
 \fBpbmtext\fP is meant for small quantities of simple text.  If you're
 working with a \fIdocument\fP, you would be better off using a document
-formatting program to 'print' to a Postscript file, then
+formatting program to "print" to a Postscript file, then
 feeding that Postscript to \fBpstopnm\fP.
 
 .UN options
@@ -80,12 +80,12 @@ BDF (Bitmap Distribution Format)
 .UE
 \& file or as a PBM file in a special form.
 .sp
-The default is the built in font 'bdf.'
+The default is the built in font "bdf."
 .sp
-\&'bdf' is Times-Roman 15 pixels high.  (That's about 14
+"bdf" is Times-Roman 15 pixels high.  (That's about 14
 point type printed at 75 dpi).
 .sp
-\&'fixed' is a built in fixed width font.
+"fixed" is a built in fixed width font.
 .sp
 For information about other fonts, and how to make one of your own,
 see 
@@ -154,9 +154,10 @@ truncates each line as needed to fit the specified width.
 .UN usage
 .SH USAGE
 .PP
-Often, you want to place text over another image.  One way to do
-this is with \fBppmlabel\fP.  \fBppmlabel\fP does not give you the
-font options that \fBpbmtext\fP does, though.
+Often, you want to place text over another image.  One way to do this is
+with \fBppmlabel\fP.  For more flexible (but complex) drawing of text on an
+image, there is \fBppmdraw\fP.  These do not give you the font options that
+\fBpbmtext\fP does, though.
 .PP
 Another way is to use \fBpbmtext\fP to create an image containing
 the text, then use \fBpamcomp\fP to overlay the text image onto your
@@ -169,12 +170,12 @@ the text image itself as the mask, as long as you also specify the
 If you want to overlay colored text instead of black, just use
 \fBppmchange\fP to change all black pixels to the color of your
 choice before overlaying the text image.  But still use the original
-black and white image for the alpha mask.
+black and white image for the transparency mask.
 .PP
 If you want the text at an angle, use \fBpnmrotate\fP on the text
-image (and alpha mask) before overlaying.
+image (and transparency mask) before overlaying.
 
-.UN font
+.UN fonts
 .SH FONTS
 .PP
 There are three kinds of fonts you an use with \fBpbmtext\fP:
@@ -186,6 +187,21 @@ built in
 BDF
 .IP \(bu
 PBM
+
+
+.SS Built In Fonts
+.PP
+There are two built in fonts: \fBbdf\fP and \fBfixed\fP.  You select
+these fonts with a \fB-builtin\fP option.
+.PP
+\fBbdf\fP is the default when you specify no font information on the
+command line.
+.PP
+\fBbdf\fP is encoded in ISO 8859-1 (Latin 1, 8-bit).  In addition to
+English it can handle most West European languages (Spanish, French, German,
+Swedish ...)  This set lacks the Euro currency sign.
+.PP
+\fBfixed\fP is ASCII (7-bit) only.
 
 
 .SS BDF Font
@@ -216,9 +232,9 @@ e.g. in an X11 window.
 
 .nf
 
-    M ',/^_[`jpqy| M
+    M ",/^_[`jpqy| M
 
-    /  !'#$%&'()*+ /
+    /  !"#$%&'()*+ /
     < ,-./01234567 <
     > 89:;<=>?@ABC >
     @ DEFGHIJKLMNO @
@@ -227,7 +243,7 @@ e.g. in an X11 window.
     } hijklmnopqrs }
     ~ tuvwxyz{|}~  ~
 
-    M ',/^_[`jpqy| M
+    M ",/^_[`jpqy| M
 
 
 .fi
@@ -251,8 +267,8 @@ message telling you that the number of lines in the font isn't
 divisible by 11, or it can't find the blank band around the inner
 rectangle.  Sometimes the symptom is that one of the characters
 displays with a piece of the character that is next to it in the
-matrix.  For example, 'l' might display with a little piece
-of the 'm' attached on its right.
+matrix.  For example, "l" might display with a little piece
+of the "m" attached on its right.
 .PP
 Do a screen grab or window dump of that text, using for instance
 \fBxwd\fP, \fBxgrabsc\fP, or \fBscreendump\fP.  Convert the result
@@ -261,6 +277,118 @@ you grabbed in addition to the text pictured above (or be a wimp and
 use a graphical editor such as ImageMagick).  Finally, run it through
 \fBpnmcrop\fP.  to make sure the edges are right up against the text.
 \fBpbmtext\fP can figure out the sizes and spacings from that.
+
+
+.UN nonenglish
+.SH NON-ENGLISH TEXT
+.PP
+\fBpbmtext\fP does little to accommodate the special needs of non-English
+text.
+.PP
+\fBpbmtext\fP reads input in byte units.  Unicode (utf-7, utf-8, utf-16,
+etc.) text which contains multibyte characters does not work.
+.PP
+\fBpbmtext\fP can handle 7-bit and 8-bit character sets.  Examples are
+ASCII, ISO 8859 family, koi8-r/u and VISCII.  It is up to the user to supply a
+BDF file covering the necessary glyphs with the "-font" option.  The font file
+must be in the right encoding.
+.PP
+\fBpbmtext\fP does not recognize locale.  It ignores the associated
+environment variables.
+.PP
+\fBpbmtext\fP cannot render vertically or right to left.
+
+
+.UN tips
+.SH TIPS
+.PP
+If you get garbled output, check whether the font file encoding corresponds
+to the input text encoding.  Also make sure that your input is not in utf-* or
+any other multi-byte format.
+.PP
+To dump characters in a BDF font file run this command:
+
+.nf
+\f(CW
+    $ awk 'BEGIN { for (i=1; i<=255; i++) \e
+                    { printf("%c%s",i,i%16==15 ? "\en":""); } }' |\e
+      pbmtext -f font.bdf > dump.pbm
+\fP
+
+.fi
+.PP
+If you need only ASCII, change the for statement to:
+
+.nf
+\f(CW
+     for (i=32; i<=127; i++)  
+\fP
+
+.fi
+.PP
+To check the encoding of a BDF file, examine the CHARSET_REGISTRY
+line and the next line, which should be CHARSET_ENCODING:
+
+.nf
+\f(CW
+    $ grep -A1 CHARSET_REGISTRY font-a.bdf
+    CHARSET_REGISTRY "ISO8859"
+    CHARSET_ENCODING "1"
+    
+    $ grep -A1 CHARSET_REGISTRY font-b.bdf
+    CHARSET_REGISTRY "ISO10646"
+    CHARSET_ENCODING "1"
+\fP
+
+.fi
+.PP
+The latter is Unicode.  BDF files coded in ISO 16046-1 usually work for
+Western European languages, because ISO 16046-1 expands ISO 8859-1 (also
+called "Latin-1") while maintaining the first 256 code points.  ISO
+8859-1 itself is a superset of ASCII.  Run the above command and verify the
+necessary glyphs are present.
+.PP
+It may sound strange that \fBpbmtext\fP accepts font files encoded in
+Unicode but not input text in Unicode.  This is because Unicode provides
+several "numbering schemes".
+.PP
+When rendering text in character sets other than ISO 8859-1, one often has
+to produce a BDF file in the given encoding from a master BDF file encoded in
+ISO 10646-1.
+.PP
+In particular, 75% of the BDF files in the font collection available from
+.UR http://netpbm.sourceforge.net/bdffont.tgz
+the Netpbm website
+.UE
+\& are
+in ISO 10646-1.  Many have the Euro sign, Greek letters, etc, but they are
+placed in code points beyond what \fBpbmtext\fP sees.
+.PP
+There are several programs that perform BDF encoding conversion.  If you
+have the X Window System installed, first look for \fBucs2any\fP.  If you
+don't, you can download \fBucs2any.pl\fP from
+.BR "Unicode fonts and tools
+for X11" (1)\c
+\&.  This website has much useful information on fonts.
+.PP
+Another converter is \fBtrbdf\fP, included in the "trscripts"
+package, available in some GNU/Linux distributions.
+.PP
+BDF files encoded in ISO 8859-2, ISO 8859-7, koi8-r, etc. are available
+from
+.BR "ISO 8859 Alphabet
+Soup" (1)\c
+\& and its sister page
+.BR "The Cyrillic Charset
+Soup" (1)\c
+\&.  Though the information is dated, these pages give a good overview
+of 8-bit character sets.
+.PP
+To convert OTF or TTF font files to BDF, use 
+.UR http://www.math.nmsu.edu/~mleisher/Software/otf2bdf
+ \fBotf2bdf\fP by Mike Leisher
+.UE
+\&.
 
 
 .UN seealso
@@ -279,10 +407,22 @@ use a graphical editor such as ImageMagick).  Finally, run it through
 \&,
 .BR "ppmlabel" (1)\c
 \&,
+.BR "ppmdraw" (1)\c
+\&,
 .BR "pstopnm" (1)\c
 \&,
 .BR "pbm" (5)\c
-\&
+\&,
+\fB
+.UR http://www.pango.org
+Pango
+.UE
+\&\fP,
+\fB
+.UR http://cairographics.org
+Cairo
+.UE
+\&\fP
 
 .UN author
 .SH AUTHOR

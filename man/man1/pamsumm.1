@@ -3,13 +3,12 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamsumm User Manual" 0 "07 February 2004" "netpbm documentation"
+.TH "Pamsumm User Manual" 0 "26 October 2012" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 pamsumm - Summarize the samples in a Netpbm image arithmetically
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 \fBpamsumm\fP
 {
@@ -26,7 +25,7 @@ All options can be abbreviated to their shortest unique prefix.
 You may use two hyphens instead of one.  You may separate an option
 name and its value with white space instead of an equals sign.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -37,12 +36,20 @@ This program is part of
 summary function over all the samples in all the rows, columns, and planes
 and prints the result to Standard Output.
 .PP
-\fBpamsumm\fP performs the operation on the actual sample values,
-not on the light intensities represented by them in the case that the
-image is a PGM or PPM image or PAM equivalent.  If you want to do
-arithmetic on light intensities of such a visual image, you can use
-\fBpnmgamma\fP to convert it to one with samples proportional to
-light intensity, and then use \fBpamsumm\fP on the result.
+\fBpamsumm\fP performs the operation on the actual sample values.  In the
+case of a PGM or PPM or PAM equivalent (i.e. a visual image), this is not the
+same as the light intensities represented by those samples.  See the format
+specifications of
+.BR "PGM" (5)\c
+\&,
+.BR "PPM" (5)\c
+\&, and
+.BR "PAM" (5)\c
+\&, for the precise
+meanings of samples in these formats.  If you want to do arithmetic on light
+intensities of such a visual image, you can use \fBpnmgamma\fP to convert it
+to one with samples proportional to light intensity, and then
+use \fBpamsumm\fP on the result.
 .PP
 If you want to summarize by column (e.g. add up the columns
 separately), use \fBpamsummcol\fP.  If you want to summarize by row,
@@ -88,10 +95,9 @@ This option causes each sample to be normalized to a fraction
      50 as an answer.  But \fBpamsumm -normalize\fP will give you .25.
 .sp
 If instead you want a result that is independent of maxval but still
-     in integers, and your input is PNM, you can use \fBpamdepth\fP to
-     convert the input to some standard maxval and not use \fB-normalize\fP.
-     For example, if you want the mean intensity of a PPM image, on a scale of
-     0 to 99, do
+     in integers, you can use \fBpamdepth\fP to convert the input to some
+     standard maxval and not use \fB-normalize\fP.  For example, if you want
+     the mean brightness of a PPM image, on a scale of 0 to 99, do
 
 .nf
 \f(CW
@@ -112,9 +118,9 @@ This option was new in Netpbm 10.22 (April 2004)
 
 
 
-.UN lbAE
+.UN seealso
 .SH SEE ALSO
-.BR "pamsumm" (1)\c
+.BR "pamsummcol" (1)\c
 \&,
 .BR "pam" (5)\c
 \&,

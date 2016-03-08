@@ -58,7 +58,7 @@ image will be unreasonably wide.
 .PP
 \fBpnmshear\fP does the shearing by looping over the source pixels
 and distributing fractions to each of the destination pixels.  This
-has an 'anti-aliasing' effect - it avoids jagged edges and
+has an "anti-aliasing" effect - it avoids jagged edges and
 similar artifacts.  However, it also means that the original colors in
 the image are modified and there are typically more of them than you
 started with.  If you need to keep precisely the same set of colors,
@@ -82,7 +82,7 @@ argument of the \fBppm_parsecolor()\fP library routine
 .sp
 By default, if you don't specify this option, \fBpnmshear\fP selects
 what appears to it to be the background color of the original image.  It 
-determines this color rather simplisticly, by taking an average of the colors
+determines this color rather simplistically, by taking an average of the colors
 of the two top corners of the image.
 .sp
 This option was new in Netpbm 10.37 (December 2006).  Before that,
@@ -90,7 +90,7 @@ This option was new in Netpbm 10.37 (December 2006).  Before that,
 
 .TP
 \fB-noantialias\fP
-This option forces \fBpnmrotate\fP to simply move pixels around instead 
+This option forces \fBpnmshear\fP to simply move pixels around instead 
 of synthesizing output pixels from multiple input pixels.  The latter could
 cause the output to contain colors that are not in the input, which may not
 be desirable.  It also probably makes the output contain a large number of

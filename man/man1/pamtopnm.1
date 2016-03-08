@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtopnm User Manual" 0 "03 August 2000" "netpbm documentation"
+.TH "Pamtopnm User Manual" 0 "10 May 2010" "netpbm documentation"
 
 .UN name
 .SH NAME
@@ -36,12 +36,20 @@ appropriate, as output.
 .PP
 \fBpamtopnm\fP assumes the PAM image represents the information
 required for a PBM, PGM, or PPM image if its tuple type is
-\&'BLACKANDWHITE', 'GRAYSCALE', or 'RGB'
+"BLACKANDWHITE", "GRAYSCALE", or "RGB"
 and its depth and maxval are appropriate.  If this is not the case,
 \fBpamtopnm\fP fails.
 .PP
 However, you can override the tuple type requirement with the
 \fB-assume\fP option.
+.PP
+\fBpamtopnm\fP produces a PPM image if the input PAM has depth 3 or 4; it
+produces PGM or PBM if the input PAM has depth 1 or 2.  Whether it produced
+PGM or PBM depends upon the maxval: PBM for 1, PGM for anything higher.  The
+tuple type does not play a role in determining the output type.  You can
+use Netpbm programs such as \fBpgmtopgm\fP to generate a different PNM
+output, but remember that Netpbm program that expects PGM input will take
+PBM and so on.
 .PP
 As with any Netpbm program that reads PAM images, \fBpamtopnm\fP
 also reads PNM images as if they were PAM.  In that case,

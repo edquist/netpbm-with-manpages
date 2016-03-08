@@ -3,17 +3,18 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamlookup User Manual" 0 "10 November 2002" "netpbm documentation"
+.TH "Pamlookup User Manual" 0 "25 July 2015" "netpbm documentation"
 
-.UN lbAB
+.UN name
 .SH NAME
 pamlookup - map an image to a new image by using it as indices into a table
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpamlookup\fP
 \fB-lookupfile=\fP\fIlookupfile\fP
+[\fB-byplane\fP]
 \fB-missingcolor=\fP\fIcolor\fP
 [\fB-fit\fP]
 \fIindexfile\fP
@@ -22,7 +23,7 @@ All options can be abbreviated to their shortest unique prefix.
 You may use two hyphens instead of one.  You may separate an option
 name and its value with white space instead of an equals sign.
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -32,14 +33,45 @@ This program is part of
 \fBpamlookup\fP takes a two dimensional array of indices and a lookup
 table as input.  For each position in the index array, it looks up the index
 in the lookup table and places the result of the lookup in the output image.
-The output thus has the same width and height as the index image, and tuple
-types determined by the lookup table.
+
+There are two ways of indexing the lookup table: \fIwhole tuple\fP and
+\fIby plane\fP.  The \fB-byplane\fP option controls which \fBpamlookup\fP
+does.
 .PP
-An index is either a whole number or an ordered pair of whole
-numbers.  If the index image has a depth of one, each index in it is a
-whole number: the value of the one sample.  If the index image has a
-depth greater than one, each index in it is an ordered pair of the first
-and second samples in the relevant tuple.
+In the simplest form of whole tuple indexing, each index in the index array
+is a single whole number and the lookup table associates a whole tuple with
+each possible whole number index.  So for example, the index array might have
+at Row 2, Column 9 the value 23.  The lookup table might associate the tuple
+(1,2,3) with the value 23.  In that case, the output image contains the tuple
+(1,2,3) at Row 2, Column 9.
+.PP
+In a more complex form of whole tuple indexing, each index in the index
+array is an ordered pair of whole numbers and the lookup table associates a
+whole tuple with each possible ordered pair index.  Modifying the example
+above, the index value could be (23, 5) instead of 23.
+.PP
+With whole tuple indexing, the output thus has the same width and height as
+the index image, and tuple depth and type and maxval determined by the lookup
+table.
+.PP
+With whole tuple indexing, if the index image has depth 1, its sample
+values are single whole number indices.  If the index image has depth greater
+than 1, its tuples are ordered pair indices composed of the first and second
+sample in the tuple.
+.PP
+In by plane indexing, the index image contains whole number indices.
+The first sample of each tuple in the index image is the index.  The lookup
+table maps each whole number index to another whole number.
+\fBpamlookup\fP looks up each sample from the index image in the lookup table
+and uses the resulting whole number as the sample value for the same
+row, column, and plane in the output.
+.PP
+With by plane indexing, the output thus has the same dimensions as the
+index image an the same maxval as the lookup image.
+
+
+.UN lookupimage
+.SS The Lookup Table Image
 .PP
 The lookup table is a PAM or PNM image.  If the index image
 contains whole number indices, the lookup image is a single row and
@@ -51,8 +83,44 @@ the ordered pair is a column number.  The lookup result is the value
 of the tuple or pixel at the indicated row and column in the lookup
 table.
 .PP
-For example:  Consider an index image consisting of a 3x2x1 PAM
-as follows:
+The width of the lookup image should normally be the maxval of the index
+image plus one, so that each possible index sample value corresponds to one
+entry in the lookup table.  There are two ways \fBpamlookup\fP deals
+with a lookup image that does not have such a width: 
+
+
+.IP \(bu
+Scale the lookup image to the required width.  \fBpamlookup\fP always
+does this with by plane indexing, and with whole tuple indexing, does it when
+you specify \fB-fit\fP.
+
+.IP \(bu
+Use a default value for indices that exceed the width of the lookup image
+and ignore lookup image columns beyond the maxval of the index
+image.  \fBpamlookup\fP does this with whole tuple indexing when you don't
+specify \fB-fit\fP.
+.sp
+You specify the default value with a \fB-missingcolor\fP option; it defaults
+to the value from the top left corner of the lookup image.
+
+.PP
+With ordered pair indexes (which implies whole tuple indexing), the same
+rule applies to the height of the index image as to the width.
+.PP
+The mandatory \fB-lookupfile\fP option identifies the file containing the
+lookup table image.  \fB-\fP means Standard Input.  It won't work if both the
+index image file and lookup table file are Standard Input.
+.PP
+You can use \fBppmmake\fP and \fBpnmcat\fP to create a lookup table file.
+
+
+.UN wholetupleexample
+.SS Example - Whole Tuple Indexing
+.PP
+Here is an example of \fBpamlookup\fP's function with whole
+tuple indexing (\fB-byplane\fP not specified).
+.PP
+Consider an index image consisting of a 3x2x1 PAM as follows:
 
 .TS
 l l l.
@@ -105,20 +173,49 @@ l l l.
 red	yellow	red
 black	green	red
 .TE
+
+
+.UN byplaneexample
+.SS Example - By Plane Indexing
 .PP
-If an index specifies a row or column that exceeds the dimensions of
-the lookup table image, \fBpamlookup\fP uses the value from the top left
-corner of the lookup image, or the value you specify with the
-\fB-missingcolor\fP option.
+Here is an example of \fBpamlookup\fP's function with by plane
+tuple indexing (\fB-byplane\fP specified).
 .PP
-The \fIindexfile\fP argument identifies the file containing the index
-PAM or PNM image.  \fB-\fP means Standard Input.  The mandatory
-\fB-lookupfile\fP option identifies the file containing the lookup table
-image.  Again, \fB-\fP means Standard Input.  It won't work if both the
-index image file and lookup table file are Standard Input.  The output image
-goes to Standard Output.
+Consider an index image consisting of a 3x2x3 PAM as follows:
+
+.TS
+l l l.
+(0,0,0)	(1,0,0)	(2,0,0)
+(2,2,0)	(2,0,2)	(2,0,0)
+.TE
+
+and a lookup table consisting of a 3x1x1 PAM image with maxval 7 as follows:
+
+.TS
+l l l.
+3	4	7
+.TE
+
+The lookup table above says Index 0 corresponds to the sample value 3, Index 1
+corresponds to 4, and Index 2 corresponds to 7.  The output of
+\fBpamlookup\fP is the following 3x2x3 PAM image:
+
+.TS
+l l l.
+(3,3,3)	(4,3,3)	(7,3,3)
+(7,7,3)	(7,3,7)	(7,3,3)
+.TE
+
+
+.UN misc
+.SS Miscellaneous
 .PP
-You can use \fBppmmake\fP and \fBpnmcat\fP to create a lookup table file.
+The \fIindexfile\fP argument identifies the file containing the index PAM
+or PNM image.  \fB-\fP means Standard Input.
+It won't work if both the
+index image file and lookup table file are Standard Input.
+
+The output image goes to Standard Output.
 .PP
 If you want to use two separate 1-plane images as indices (so that your
 output reflects the combination of both inputs), use \fBpamstack\fP to combine
@@ -135,6 +232,14 @@ the two into one two-plane image (and use a 2-dimensional lookup table image).
 image that is the lookup table.  This option is mandatory.
 
 .TP
+\fB-byplane\fP
+This options selects by plane indexing.  The default is whole tuple
+indexing.
+.sp
+This option was new in Netpbm 10.72 (September 2015).  Before that, there
+is no by plane indexing.
+
+.TP
 \fB-missingcolor=\fP\fIcolor\fP
 This option is meaningful only if the lookup image (and therefore the 
 output) is a PNM image.  \fIcolor\fP specifies the color that 
@@ -143,7 +248,7 @@ in the lookup table (not present means the index exceeds the dimensions
 of the lookup image -- e.g. index is 100 but the lookup image is a 50 x 1
 PPM).
 .sp
-If you don't specify this option of \fB-fit\fP, \fBpamlookup\fP
+If you don't specify this option or \fB-fit\fP, \fBpamlookup\fP
 uses the value from the top left corner of the lookup image whenever
 an index exceeds the dimensions of the lookup image.
 .sp
@@ -155,6 +260,9 @@ argument of the \fBppm_parsecolor()\fP library routine
 .sp
 Another way to deal with a too-small lookup image is to use the 
 \fB-fit\fP option.
+.sp
+This option has no effect if you also specify \fB-fit\fP or
+\fB-byplane\fP.
 
 .TP
 \fB-fit\fP
@@ -170,8 +278,12 @@ shrinking) with the
 program.
 .sp
 When you use \fB-fit\fP, \fBpamlookup\fP never fails or warns you
-due to invalid lookup image dimensions, and the \fB-missingcolor\fP
+because of invalid lookup image dimensions, and the \fB-missingcolor\fP
 option has no effect.
+.sp
+\fB-fit\fP has no effect when you specify \fB-byplane\fP.
+\fBpamlookup\fP always has the behavior requested by \fB-fit\fP when it does
+by plane indexing.
 
 
 
@@ -181,7 +293,7 @@ option has no effect.
 .SS Example: rainfall map
 .PP
 Say you have a set of rainfall data in a single plane PAM image.
-The rows and columns of the PAM indicate lattitude and longitude.  The
+The rows and columns of the PAM indicate latitude and longitude.  The
 sample values are the annual rainfall in (whole) centimeters.  The highest
 rainfall value in the image is 199 centimeters.  The image is in the file
 rainfall.pam.
@@ -197,7 +309,7 @@ Call it colorkey.ppm.
 
 .nf
 \f(CW
-    pamlookup rainfall.ppm -lookupfile=colorkey.ppm >rainfallmap.ppm
+    pamlookup rainfall.pam -lookupfile=colorkey.ppm >rainfallmap.ppm
 \fP
 
 .fi
@@ -266,8 +378,10 @@ produce the output:
 .fi
 
      
-.UN lbAE
+.UN seealso
 .SH SEE ALSO
+.BR "pamunlookup" (1)\c
+\&,
 .BR "pnmremap" (1)\c
 \&,
 .BR "ppmmake" (1)\c

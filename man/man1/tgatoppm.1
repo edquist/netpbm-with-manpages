@@ -36,20 +36,20 @@ All options can be abbreviated to their shortest unique prefix.
 
 .TP
 \fB--alphaout=\fP\fIalpha-filename\fP
-\fBtgatoppm \fP creates a PGM image containing the alpha channel
+\fBtgatoppm \fP creates a PGM image containing the transparency channel
 values in the input image.  If the input image doesn't contain an
-alpha channel, the \fIalpha-filename\fP file contains all zero
-(transparent) alpha values.  If you don't specify \fB--alphaout\fP,
+transparency channel, the \fIalpha-filename\fP file contains all zero
+(transparent) transparency values.  If you don't specify \fB--alphaout\fP,
 \fBtgatoppm\fP does not generate an alpha file, and if the input
-image has an alpha channel, \fBtgatoppm\fP simply discards it.
+image has a transparency channel, \fBtgatoppm\fP simply discards it.
 .sp
 If you specify \fB-\fP as the filename, \fBtgatoppm\fP writes the
-alpha output to Standard Output and discards the image.
+transparency output to Standard Output and discards the image.
 .sp
 See
 .BR "pamcomp" (1)\c
 \& for one way to use
-the alpha output file.
+the transparency output file.
 
 .TP
 \fB--headerdump\fP

@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmtoicr User Manual" 0 "30 July 1990" "netpbm documentation"
+.TH "Ppmtoicr User Manual" 0 "05 June 2015" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 ppmtoicr - convert a PPM image into NCSA ICR format 
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmtoicr\fP
@@ -25,7 +24,8 @@ ppmtoicr - convert a PPM image into NCSA ICR format
 
 [\fIppmfile\fP]
 
-.UN lbAD
+
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -52,14 +52,15 @@ window.
 Note that there is no icrtoppm tool - this transformation is one
 way.
 
-.UN lbAE
+
+.UN options
 .SH OPTIONS
 
 
 .TP
 \fB-windowname\fP \fIname\fP
 Output will be displayed in \fIname\fP (Default is to use
-\fIppmfile\fP or 'untitled' if the input is from Standard
+\fIppmfile\fP or "untitled" if the input is from Standard
 Input).
 
 .TP
@@ -72,15 +73,10 @@ input pixel.)
 \fB-display\fP \fIdisplay\fP
 Output will be displayed on screen numbered \fIdisplay\fP
 
-.TP
-\fB-rle\fP
-Use run-length encoded format for display. (This will nearly
-always result in a quicker display, but may skew the colormap).
 
 
 
-
-.UN lbAF
+.UN examples
 .SH EXAMPLES
 
 To display a PPM file named \fBppmfile\fP using the protocol:
@@ -119,7 +115,8 @@ you save the output to a file for later display via \fBcat\fP,
 increasing the blocksize limit on the display will speed up
 transmission substantially.
 
-.UN lbAH
+
+.UN seealso
 .SH SEE ALSO
 .BR "ppm" (5)\c
 \&
@@ -127,7 +124,20 @@ transmission substantially.
 NCSA Telnet for the Macintosh, University of Illinois at
 Urbana-Champaign (1989)
 
-.UN lbAI
+
+.UN history
+.SH HISTORY
+.PP
+Until Netpbm 10.71 (June 2015), there was a \fB-rle\fP option documented,
+which was said to cause the output to use run length encoding compression.
+But because of a simple bug in option processing code, the option never had
+any effect.  And the compression code did not look like it worked anyway and
+would take a fair amount of work to fix.  Because it was unlikely anyone would
+ever use this program again, much less want to use run length encoding, we
+removed it from the documentation rather than fix the code.
+
+
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1990 by Kanthan Pillay (\fIsvpillay@Princeton.EDU\fP),

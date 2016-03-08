@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pnmtotiffcmyk User Manual" 0 "07 February 2004" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pnmtotiffcmyk - convert a Netpbm image into a CMYK encoded TIFF file
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmtotiffcmyk \fP
@@ -21,9 +20,13 @@ pnmtotiffcmyk - convert a Netpbm image into a CMYK encoded TIFF file
 	[\fB-lowdotrange\fP \fIn\fP]
 	[\fB-highdotrange\fP \fIn\fP]
 	[\fB-knormal\fP|\fB-konly\fP|\fB-kremove\fP]
-	[[\fB-default\fP] [\fB-theta\fP \fIdeg\fP] [\fB-gamma\fP \fIn\fP] [\fB-gammap\fP \fIn\fP] |\fB-negative\fP]
+	[[\fB-default\fP]
+        [\fB-theta\fP \fIdeg\fP]
+        [\fB-gamma\fP \fIn\fP]
+        [\fB-gammap\fP \fIn\fP]
+        [\fB-negative\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -34,7 +37,7 @@ This program is part of
 encoded TIFF file as output.  It optionally modifies the color
 balance and black level, and modifies removal of CMY from under K.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 .PP
 The order of most options is not important, but options for particular
@@ -95,7 +98,7 @@ The default conversion from RGB to CMYK is as follows: The basic
 values of the 3 pigments are C = 1-R, M = 1-G, Y = 1-B.  From this,
 \fBpnmtotiffcmyk\fP chooses a black (K) level which is the minimum of
 those three.  It then replaces that much of the 3 pigments with the
-black.  I.e. it substracts K from each of the basic C, M, and Y
+black.  I.e. it subtracts K from each of the basic C, M, and Y
 values.
 .PP
 The options below modify this conversion.
@@ -140,7 +143,7 @@ areas are even darker.  Furthermore, when printed, dark areas contain
 a lot of ink which can make high contrast areas, like lettering,
 appear fuzzy.  It's hard to see what the utility of this is.
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 .BR "pnmtotiff" (1)\c
 \&, 
@@ -149,7 +152,7 @@ appear fuzzy.  It's hard to see what the utility of this is.
 .BR "pnm" (5)\c
 \&
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 
 Copyright (c) 1999 Andrew Cooke (Jara Software).  Released under the

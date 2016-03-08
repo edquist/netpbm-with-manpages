@@ -199,17 +199,17 @@ You identify the arguments to the program the same way as for
 The last argument \fImust\fP be NULL to tell \fBpm_system_lp()\fP
 where the arguments end.
 .PP
-Note that the first argument ('arg0') to a program is
-conventionally the first word of the command used to run the program,
-as if it were being run due to a shell command.  In other words,
-typically the name of the program.
+Note that the first argument ("arg0") to a program is
+conventionally the first word of the command used to run the program, as if it
+were being run for a shell command.  In other words, typically the name of the
+program.
 .PP
 Example:
 
 .nf
 \f(CW
-    pm_system_lp('pnmtojpeg', NULL, NULL, NULL, NULL,
-                 'pnmtojpeg', 'mypicture.jpg', '-quality=50', NULL);
+    pm_system_lp("pnmtojpeg", NULL, NULL, NULL, NULL,
+                 "pnmtojpeg", "mypicture.jpg", "-quality=50", NULL);
 \fP
 
 .fi
@@ -220,7 +220,7 @@ build a shell command using such arguments, unless you're really
 careful, you may end up building a shell command that does something
 very different from what you intended, because the argument could
 contain characters that mean something to the shell such as
-\&'|'.
+"|".
 .PP
 \fBpm_system_lp()\fP can also be considerably faster that
 \fBpm_system()\fP, since it skips the whole running of the shell.
@@ -239,11 +239,11 @@ Example:
 \f(CW
     const char * argArray[3];
 
-    argArray[0] = 'pnmtojpeg';
-    argArray[1] = '-quality=50';
+    argArray[0] = "pnmtojpeg";
+    argArray[1] = "-quality=50";
     argArray[2] = NULL;
 
-    pm_system_vp('pnmtojpeg', argArray, NULL, NULL, NULL, NULL);
+    pm_system_vp("pnmtojpeg", argArray, NULL, NULL, NULL, NULL);
 \fP
 
 .fi

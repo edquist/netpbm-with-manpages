@@ -192,16 +192,16 @@ is row for column, it will page thrash and run very slowly.  A value
 even slightly too high is the same as infinity.
 .sp
 If you specify \fB-memsize\fP too small, the program will run
-slightly more slowly due to extra overhead in manipulating temporary
+slightly more slowly because of extra overhead in manipulating temporary
 files.  Also, if your environment isn't set up to make temporary files
 possible, \fBpamflip\fP will fail.
 .sp
-Doing the entire transformation 'in memory' doesn't speed
+Doing the entire transformation "in memory" doesn't speed
 things up as much as you might think, because even with the temporary
 files, the data is just as likely to be in memory.  Virtual memory
 gets paged to disk and disk files get cached in memory.  In fact, the
 pixels fit much more compactly into memory when stored in a temporary
-file than when stored 'in memory' because \fBpamflip\fP
+file than when stored "in memory" because \fBpamflip\fP
 uses a more efficient format.  So you're likely to have \fIless\fP
 disk I/O when you allow \fBpamflip\fP less memory.
 .sp

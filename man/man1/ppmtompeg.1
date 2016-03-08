@@ -983,7 +983,7 @@ without respect to any other frame in the movie.  A P frame
 ("predictive" frame) describes a movie frame by describing how it
 differs from the movie frame described by the latest preceding I  or
 P frame.  A B frame ("bidirectional" frame) describes a movie frame by
-describing how it differs from the the movie frames described by the
+describing how it differs from the movie frames described by the
 nearest I or P frame before \fIand\fP after it.
 .PP
 Note that the first frame of a movie must be described by an I
@@ -1057,7 +1057,7 @@ options.
 .PP
 You can run \fBppmtompeg\fP on multiple machines at once, encoding
 the same MPEG stream.  When you do, the machines are used as shown in
-the following diagram.  We call this 'parallel mode.'
+the following diagram.  We call this "parallel mode."
 .PP
 .B ppmtompeg-par.gif
 .IMG -C ppmtompeg-par.gif
@@ -1109,8 +1109,8 @@ have easy access to the input files, you must specify the \fBSIZE\fP
 parameter file statement when you do parallel operation.
 .PP
 The machine on which you originally invoke \fBppmtompeg\fP is the
-master machine.  It hosts a 'combine server,', a
-\&'decode server,' and a number of 'i/o servers,'
+master machine.  It hosts a "combine server,", a
+"decode server," and a number of "i/o servers,"
 all as separate processes.  The other machines in the network (listed
 in the parameter file) are slave machines.  Each hosts a single
 process that continuously requests work from the master and does it.

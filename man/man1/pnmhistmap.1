@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmhistmap User Manual" 0 "25 October 1993" "netpbm documentation"
+.TH "Pnmhistmap User Manual" 0 "13 July 2009" "netpbm documentation"
 
 .SH NAME
 
@@ -14,11 +14,17 @@ pnmhistmap - draw a histogram for a PGM or PPM file
 
 \fBpnmhistmap\fP
 
-[\fB-black\fP]
+[\fB-red\fP] [\fB-green\fP] [\fB-blue\fP]
 
-[\fB-white\fP]
+[\fB-black\fP] [\fB-white\fP]
 
 [\fB-max\fP \fIN\fP]
+
+[\fB-lval\fP] [\fB-rval\fP]
+
+[\fB-height\fP] [\fB-width\fP]
+
+[\fB-dots\fP]
 
 [\fB-verbose\fP]
 
@@ -108,7 +114,7 @@ The default height is 200 pixels.
 .sp
 The default width is one pixel for each plotted intensity value (so it's 
 controlled by the maxval of the image and the \fB-lval\fP and \fB-rval\fP
-options).  The 'count buckets' in the histogram are always
+options).  The "count buckets" in the histogram are always
 one pixel wide.  If you specify a width less than the number of plotted
 intensity values, a bucket represents more than one intensity value.
 If you specify a width greater that the number of plotted intensity values,
@@ -117,10 +123,6 @@ some buckets represent no color (the count is zero).
 This option was new in Netpbm 10.26 (January 2005).  Before that,
 the dimensions were always what the default is today.
 
-
-
-
-
 .TP
 \fB-black \fP
 Ignore the count of black pixels when scaling the histogram.
@@ -128,17 +130,14 @@ Ignore the count of black pixels when scaling the histogram.
 .TP
 \fB-white\fP
 Ignore the count of white pixels when scaling the histogram.
-
-
-.PP
+.sp
 The -black and -white options, which can be used separately or
 together, are useful for images with a large percentage of pixels
 whose value is zero or 255, which can cause the remaining histogram
-data to become unreadbaly small.  Note that, for color inputs, these
+data to become unreadably small.  Note that, for color inputs, these
 options apply to all colors; if, for example, the input has a large
 number of bright-red areas, you will probably want to use the -white
 option.
-
 
 .TP
 \fB-max N\fP
@@ -162,8 +161,6 @@ smaller maxval will only use the lower-value side of the histogram.
 You can overcome this either by piping the input through
 \fBpamdepth\fP or by cutting and scaling the lower-value side of the
 histogram.  Neither is a particularly elegant solution to the problem.
-.PP
-The program does not allow you to specify the output size.
 
 .UN seealso
 .SH SEE ALSO
