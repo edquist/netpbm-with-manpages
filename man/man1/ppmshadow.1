@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmshadow User Manual" 0 "17 April 2005" "netpbm documentation"
+.TH "Ppmshadow User Manual" 0 "26 April 2016" "netpbm documentation"
 
 .UN name
 .SH NAME
@@ -116,15 +116,18 @@ Input.
 The output is a PPM file, written to Standard Output.
 .PP
 \fBppmshadow\fP creates a number of temporary files as it executes.  It
-creates a new directory for them, \fB/tmp/ppmshadow\fP\fIpid\fP,
-where \fIpid\fP is the process ID of the \fBppmshadow\fP process.
-If the \fBTMPDIR\fP environment variable is set, \fBppmshadow\fP creates
-the directory there instead of \fB/tmp\fP.
-
-In normal operation, \fBppmshadow\fP deletes each temporary file as
+creates a new directory for them in the directory named by the
+\fBTMPDIR\fP environment variable, defaulting to \fB/tmp\fP if it is not
+set.
+.PP
+In normal operation, \fBppmshadow\fP finds a unique name for the
+temporary directory and deletes each temporary file as
 soon as it is done with it and leaves no debris around after it
 completes.  To preserve the intermediate files for debugging, use the
-\fB-k\fP command line option.
+\fB-k\fP command line option.  In that case, the directory name is
+\fBppmshadow\fP\fIpid\fP, where \fIpid\fP is the process ID of
+the \fBppmshadow\fP process, and the program fails if \fBppmshadow\fP cannot
+create that directory because the name is already in use.
 .PP
 The temporary files are: 
 
