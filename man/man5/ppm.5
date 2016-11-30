@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "PPM Format Specification" 5 "02 November 2013" "netpbm documentation"
+.TH "PPM Format Specification" 5 "09 October 2016" "netpbm documentation"
 
 .SH NAME
 
@@ -95,6 +95,8 @@ in the color universe of which the image is part (the color universe
 is all the colors in all images to which this image might be
 compared).
 .sp
+BT.709's range of channel values (16-240) is irrelevant to PPM.
+.sp
 ITU-R Recommendation BT.709 is a renaming of the former CCIR
 Recommendation 709.  When CCIR was absorbed into its parent
 organization, the ITU, ca. 2000, the standard was renamed.  This
@@ -102,9 +104,10 @@ document once referred to the standard as CIE Rec. 709, but it isn't
 clear now that CIE ever sponsored such a standard.
 .sp
 Note that another popular color space is the newer sRGB.  A common
-variation on PPM is to substitute this color space for the one specified.
+variation from PPM is to substitute this color space for the one specified.
+You can use \fBpnmgamma\fP to convert between this variation and true PPM.
 .sp
-Note that a common variation on the PPM format is to have the sample
+Note that a common variation from the PPM format is to have the sample
 values be "linear," i.e. as specified above except without
 the gamma adjustment.  \fBpnmgamma\fP takes such a PPM variant as
 input and produces a true PPM as output.

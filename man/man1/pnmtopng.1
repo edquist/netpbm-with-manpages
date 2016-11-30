@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtopng User Manual" 0 "July 2015" "netpbm documentation"
+.TH "Pnmtopng User Manual" 0 "09 October 2016" "netpbm documentation"
 
 .SH NAME
 pnmtopng - convert a PNM image to PNG
@@ -223,7 +223,7 @@ Causes \fBpnmtopng\fP to create a gAMA chunk.  This information helps
 describe how the color values in the PNG must be interpreted.  Without
 the gAMA chunk, whatever interprets the PNG must get this information
 separately (or just assume something standard).  If your input is a true
-PPM or PGM image, you should specify \fB-gamma=.45\fP.  But sometimes 
+PPM or PGM image, you should specify \fB-gamma=.52\fP.  But sometimes 
 people generate images which are ostensibly PPM except the image uses a 
 different gamma transfer function than the one specified for PPM.  A common
 case of this is when the image is created by simple hardware that doesn't
