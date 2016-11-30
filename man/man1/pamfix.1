@@ -14,9 +14,6 @@ pamfix - repair a Netpbm image with various corruptions
 
 \fBpamfix\fP
 
-[\fB-truncate\fP]
-[\fB-changemaxval\fP]
-[\fB-clip\fP]
 [\fB-verbose\fP]
 
 [\fInetpbmfile\fP]
@@ -40,7 +37,7 @@ streams that are truncated and that contain illegally large sample values.
 .UN truncatedstream
 .SS Truncated stream
 .PP
-This is a stream that is missing the last part.  Netpbm corrects this
+This is an stream that is missing the last part.  Netpbm corrects this
 by creating an output image that simply has fewer rows.
 .PP
 You select this kind of repair with a \fB-truncate\fP option.
@@ -115,9 +112,9 @@ You cannot specify both \fB-clip\fP and \fB-changemaxval\fP.
 
 .UN seealso
 .SH SEE ALSO
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&,
 .BR "pamcut" (1)\c
 \&,

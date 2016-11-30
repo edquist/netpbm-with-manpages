@@ -149,7 +149,7 @@ with "unrecognized option," fall back to the old syntax.
  This specifies the transparency (alpha) channel of the image.  You supply
 the transparency channel as a standard PGM transparency mask (see
 the
-.BR "PGM" (5)\c
+.BR "PGM" (1)\c
 \& specification.  \fBpnmtopng\fP does not
 necessarily represents the transparency information as a transparency channel
 in the PNG format.  If it can represent the transparency information through a
@@ -336,7 +336,7 @@ different syntax.
 \fB-srgbintent=\fP\fIintent\fP
 This asserts that the input is a pseudo-Netpbm image that uses an
 sRGB color space (unlike true Netpbm) and indicates how you intend for the
-colors to be rendered.  It causes \fBpnmtopng\fP to include an sRGB chunk
+colors to be rendered.  It causes \fBpamtopng\fP to include an sRGB chunk
 in the PNG image that specifies that intent, so see the PNG documentation for
 more information on what this really means.
 .sp
@@ -497,7 +497,7 @@ is good only for human eyes.
 \&,
 .BR "pnmgamma" (1)\c
 \&, 
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
 .PP
 For information on the PNG format, see 

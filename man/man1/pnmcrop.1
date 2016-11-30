@@ -3,11 +3,11 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmcrop User Manual" 0 "31 December 2016" "netpbm documentation"
+.TH "Pnmcrop User Manual" 0 "11 March 2009" "netpbm documentation"
 
 .SH NAME
 
-pnmcrop - crop a Netpbm image
+pnmcrop - crop a PNM image
 
 .UN synopsis
 .SH SYNOPSIS
@@ -24,11 +24,7 @@ pnmcrop - crop a Netpbm image
 
 [\fB-bottom\fP]
 
-[\fB-verbose\fP]
-
 [\fB-margin=\fP\fIpixels\fP]
-
-[\fB-closeness=\fP\fIcloseness_percent\fP]
 
 [\fB-borderfile=\fP\fIfilename\fP]
 
@@ -80,7 +76,6 @@ If you want to chop a specific amount off the side of an image, use
 .PP
 If you want to add different borders after removing the existing
 ones, use \fBpnmcat\fP or \fBpamcomp\fP.
-
 
 .UN options
 .SH OPTIONS
@@ -138,29 +133,6 @@ if necessary.
 This option was new in Netpbm 10.29 (August 2005).
 
 .TP
-\fB-closeness=\fP\fIcloseness_percent\fP
-.sp
-Any color in the image that is at least this close to the operative
-background color is considered to be background.
-.sp
-You can use this if the image has borders that vary slightly in color, such
-as would be the case in a photograph.  Consider a photograph against a white
-screen.  The color of the screen varies slightly with shading and dirt and
-such, but is still quite distinct in color from the subject of the
-photograph.  \fBpnmcrop\fP will choose some particular shade as the
-background color and if you specify an appropriate \fB-closeness\fP value, it
-will correctly identify all of the screen as background and crop it off.
-.sp
-To implement more complex rules for identifying background, use
-\fB-borderfile\fP.
-.sp
-The default is zero, which means a pixel's color must exactly match the
-background color for the pixel to be considered part of a background border.
-.sp
-This option was new in Netpbm 10.78 (March 2017).  With older Netpbm,
-colors must match exactly.
-
-.TP
 \fB-borderfile=\fP\fIfilename\fP
 Use the image in the file named \fIfilename\fP instead of the input
 image to determine where the borders of the input image are and the
@@ -206,7 +178,7 @@ including exactly how much is being cropped off of which sides.
 \&,
 .BR "pamfile" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
 
 .UN author

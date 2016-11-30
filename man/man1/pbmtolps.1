@@ -3,19 +3,20 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pbmtolps User Manual" 0 "12 March 2017" "netpbm documentation"
+.TH "Pbmtolps User Manual" 0 "12 Dec 1990" "netpbm documentation"
 
+.UN lbAB
 .SH NAME
 pbmtolps - convert PBM image to PostScript
 
-.UN synopsis
+.UN lbAC
 .SH SYNOPSIS
 
 \fBpbmtolps\fP
 [\fB-dpi\fP \fIn\fP]
 [\fIpbmfile\fP]
 
-.UN description
+.UN lbAD
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -27,15 +28,11 @@ The output Postscript uses lines instead of the image operator to
 generate a (device dependent) picture which will be imaged much
 faster.
 .PP
-\fBpnmtops\fP is a more general program for converting from the Netpbm
-formats to Postscript, though it cannot produce the particular arcane
-subformat that \fBpbmtolps\fP does.
-.PP
 The Postscript path length is constrained to be less that 1000
 points so that no limits are overrun on the Apple Laserwriter and
 (presumably) no other printers.
 
-.UN seealso
+.UN lbAE
 .SH SEE ALSO
 .BR "pnmtops" (1)\c
 \&,
@@ -46,10 +43,10 @@ points so that no limits are overrun on the Apple Laserwriter and
 .BR "psidtopgm" (1)\c
 \&,
 \fBgs\fP,
-.BR "pbm" (5)\c
+.BR "pbm" (1)\c
 \&,
 
-.UN author
+.UN lbAF
 .SH AUTHOR
 
 George Phillips <\fIphillips@cs.ubc.ca\fP>

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtotiff User Manual" 0 "26 February 2017" "netpbm documentation"
+.TH "Pamtotiff User Manual" 0 "17 April 2014" "netpbm documentation"
 
 .SH NAME
 pamtotiff - convert a Netpbm image to a TIFF file
@@ -296,19 +296,12 @@ either, \fBpamtotiff\fP uses minimum is black except when using Group
 3 or Group 4 compression, in which case \fBpamtotiff\fP follows CCITT
 fax standards and uses "minimum is white." This usually
 results in better compression and is generally preferred for bilevel
-coding.  These photometrics are for grayscale images, so these options are
-invalid if the image is color (but only if it is truly color; they are
-valid with, for example, a PPM image that contains only shades of gray).
+coding.
 .PP
-Before Netpbm 9.11 (February 200)1, \fBpamtotiff\fP always produced
+Before February 2001, \fBpamtotiff\fP always produced
 "minimum is black," because of a bug.  In either case,
 \fBpamtotiff\fP sets the photometric interpretation tag in the TIFF
 output according to which photometric is actually used.
-.PP
-Before Netpbm 10.78 (March 2017), \fBpamtotiff\fP respected
-\fB-miniswhite\fP and \fB-minisblack\fP even with color images, producing
-invalid TIFF images that have the indicated photometric but red, green, and
-blue raster planes.
 .PP
 The \fB-indexbits\fP option is meaningful only for a colormapped
 (paletted) image.  In this kind of image, the raster contains values
@@ -598,7 +591,7 @@ PAM input.  It was extended and renamed in Netpbm 10.30 (October 2005).
 \&,
 .BR "pamtopnm" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&
 
 .UN author
