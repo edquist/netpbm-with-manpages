@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmpat User Manual" 0 "24 November 2012" "netpbm documentation"
+.TH "Ppmpat User Manual" 0 "2 March 2016" "netpbm documentation"
 
 .SH NAME
 
@@ -21,7 +21,10 @@ ppmpat - make a pretty PPM image
 \fB-squig\fP |
 \fB-camo\fP |
 \fB-anticamo\fP
-[\fB-randomseed=\fP\fIinteger\fP]
+\fB-argyle1\fP
+\fB-argyle2\fP
+[\fB-color\fP \fIcolorlist\fP
+[\fB-randomseed\fP \fIinteger\fP]
 
 \fIwidth\fP \fIheight\fP
 .PP
@@ -37,14 +40,13 @@ This program is part of
 \fBppmpat\fP produces a PPM of the specified width and height,
 with a pattern in it.
 .PP
-This program is mainly to demonstrate use of the ppmdraw routines,
-a simple but powerful drawing library.  See the ppmdraw.h include file
-for more info on using these routines.  Still, some of the patterns
-can be rather pretty.  If you have a color workstation, something like
-\fBppmpat -squig 300 300 | pnmquant 128\fP
-should generate a nice background.
+You could, for example, use it to create wallpaper for a computer screen.
 .PP
-Some of these patterns have large numbers of colors, so if you want
+One use of this program is as an example of the Netpbm library
+.BR "drawing" (3)\c
+\& functions, which it uses.
+.PP
+Some of the patterns have large numbers of colors, so if you want
 a simpler pattern, use \fBpnmquant\fP on the output.
 
 .UN options
@@ -56,37 +58,104 @@ The options specify various pattern types:
 .TP
 \fB-gingham2\fP
 A gingham check pattern.  Can be tiled.
+.sp
+If you specify -color, give two colors: background and foreground, in that
+order.
 
 .TP
 \fB-gingham3\fP
 A slightly more complicated gingham.  Can be tiled.
+.sp
+If you specify -color, give three colors: background and two foregrounds,
+in that order.
 
 .TP
 \fB-madras\fP
 A madras plaid.  Can be tiled.
+.sp
+If you specify -color, give three colors: background and two foregrounds,
+in that order.
 
 .TP
 \fB-tartan\fP
 A tartan plaid.  Can be tiled.
+.sp
+If you specify -color, give three colors: background and two foregrounds,
+in that order.
 
 .TP
 \fB-poles\fP
 Color gradients centered on randomly-placed poles.
+.sp
+If you specify -color, give two or more colors.
 
 .TP
 \fB-squig\fP
 Squiggley tubular pattern.  Can be tiled.
+.sp
+If you specify -color, give three or more colors.  The first is the
+background color.
 
 .TP
 \fB-camo\fP
 Camouflage pattern.
+.sp
+If you specify \fB-color\fP, give three or more colors.  The first is the
+background color; the others are colors for the leafy foreground shapes.
+The foreground shapes will probably occupy nearly the entire image, so that the
+background color is barely visible.
 
 .TP
 \fB-anticamo\fP
 Anti-camouflage pattern - like -camo, but ultra-bright colors.
+.sp
+If you specify \fB-color\fP, this is the same as \fB-camo\fP.
 
 .TP
-\fB-randomseed=\fP\fIinteger\fP
+\fB-argyle1\fP
+A diamond argyle pattern, without a cross through the diamond, with one
+diamond.  Can be tiled.
+.sp
+If you specify -color, give two colors: background and foreground, in that
+order.
+.sp
+This option was new in Netpbm 10.78 (March 2017).
+
+.TP
+\fB-argyle2\fP
+A diamond argyle pattern, with a cross through the diamond, with one
+diamond.  Can be tiled.
+.sp
+If you specify -color, give three colors: background, foreground, and
+stripe, in that order.
+.sp
+This option was new in Netpbm 10.78 (March 2017).
+
+.TP
+\fB-color\fP \fIcolorlist\fP
+This specifies the colors to appear in the pattern.
+.sp
+If you do not specify this option, \fBppmpat\fP chooses colors at random.
+.sp
+Different patterns take different numbers of colors.  Some can involve
+variable numbers of colors.  If you specify a number of colors incompatible
+with the pattern you specify, \fBppmpat\fP fails, telling you how many colors
+to specify.
+.sp
+\fIcolorlist\fP is a comma-separated list of colors.
+.sp
+Specify each color as described for the 
+.UR libppm.html#colorname
+argument of the \fBppm_parsecolor()\fP library routine
+.UE
+\&.
+.sp
+Example: \fB-color red, green, rgbi:1.0/0.5/.25\fP .
+.sp
+This option was new in Netpbm 10.78 (March 2017).
+
+.TP
+\fB-randomseed\fP \fIinteger\fP
 This is the seed for the random number generator that generates the
 pixels.
 .sp
@@ -118,7 +187,7 @@ by Jeanne Allen.
 \&, 
 .BR "pamgradient" (1)\c
 \&, 
-.BR "ppm" (1)\c
+.BR "ppm" (5)\c
 \&
 
 .UN author

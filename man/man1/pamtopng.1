@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtopng User Manual" 0 "20 July 2015" "netpbm documentation"
+.TH "Pamtopng User Manual" 0 "12 March 2017" "netpbm documentation"
 
 .SH NAME
 pamtopng - convert a Netpbm image to PNG
@@ -66,6 +66,15 @@ conversion and create PNGs with various arcane features.  It does various
 transformations on the image to create the greatest compression possible, to a
 degree that probably doesn't make any difference in the modern world.
 .PP
+The main advantage \fBpamtopng\fP has over \fBpnmtopng\fP is that the
+former can use the transparency channel of a PAM image to generate the
+transparency information in the PNG.  In contrast, handling of the alpha
+channel is very cumbersome with \fBpnmotpng\fP.
+.PP
+One difference that \fIdoes not\fP exist, that some people might
+incorrectly infer from the names is the possible input formats.  Both programs
+can take PBM, PGM, PPM, and PAM input.
+.PP
 Because \fBpnmtopng\fP has been around virtually forever, programs and
 procedures that use it are more portable than those that use \fBpamtopng\fP.
 Its age and popularity also probably make it have fewer bugs.
@@ -104,8 +113,8 @@ Its age and popularity also probably make it have fewer bugs.
 \fB-comp_\fP\fIxxx\fP
 
 .PP
-These are some of the other functions of \fBpnmtopng\fP
-that \fBpamtopng\fP lacks:
+These are some of the other functions of \fBpnmtopng\fP that
+\fBpamtopng\fP lacks:
 
 
 .IP \(bu
@@ -128,7 +137,6 @@ of the option value to conform to the rest of Netpbm.
 \fBpnmtopng\fP's \fB-modtime\fP option is \fB-time\fP in
 \fBpamtopng\fP.  The origin of \fB-modtime\fP is analogous to that of
 \fB-rgb\fP.
-
 
 
 
@@ -292,9 +300,9 @@ This causes the program to display various facts about the conversion.
 \&,
 .BR "pnmtopng" (1)\c
 \&,
-.BR "pam" (1)\c
+.BR "pam" (5)\c
 \&,
-.BR "pnm" (1)\c
+.BR "pnm" (5)\c
 \&
 .PP
 For information on the PNG format, see
