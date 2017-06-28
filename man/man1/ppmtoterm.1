@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmtoterm User Manual" 0 "07 April 2010" "netpbm documentation"
+.TH "Ppmtoterm User Manual" 0 "17 June 2017" "netpbm documentation"
 
 .SH NAME
 
@@ -59,6 +59,11 @@ to shift the image up or down, for example to center it, use
 This program was born with the objective of displaying nice color
 images on the Linux console, e.g. a proper logo at Linux boot.
 .PP
+\fBppmtoascii\fP does a similar things, but combines 2 or 8 pixels into
+one character, where the character roughly represents those particular pixels,
+whereas \fBppmtoterm\fP displays each character of the image as a single
+pixel.
+.PP
 \fBpbmto4425\fP does a similar thing for black and white images, using
 line drawing characters, on some terminals.
 
@@ -73,6 +78,8 @@ None.
 .BR "pamscale" (1)\c
 \&,
 .BR "pamcut" (1)\c
+\&,
+.BR "ppmtoascii" (1)\c
 \&,
 .BR "pbmtoascii" (1)\c
 \&,

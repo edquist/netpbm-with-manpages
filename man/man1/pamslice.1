@@ -44,9 +44,9 @@ order.  For a PBM or PGM input, there is only one plane.  For a PPM
 input, Plane 0 is red, Plane 1 is green, and Plane 2 is blue.  See the
 specifications of the image formats for details on exactly what these
 numbers mean.
-
-If you want to see all the pixels in a PPM, PGM, or PBM image in ASCII
-decimal, \fBpnmtopnm -plain\fP is a good way to do that.
+.PP
+If you want to see the entire raster of a Netpbm image, use
+\fBpamtable\fP.
 
 .UN options
 .SH OPTIONS
@@ -90,6 +90,8 @@ If you don't specify \fB-plane\fP, you get all the planes -- each
 
 .UN seealso
 .SH SEE ALSO
+.BR "pamtable" (1)\c
+\&
 .BR "pamcut" (1)\c
 \&
 .BR "pnmtopnm" (1)\c

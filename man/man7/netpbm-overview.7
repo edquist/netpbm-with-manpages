@@ -717,6 +717,23 @@ expert might be able to figure it out and get some use out of it.
 Netpbm contains primitive building blocks.  It certainly is not a
 complete graphics software library.
 
+.UN othercmdline
+.SS Command Line Programs
+.PP
+\fBImageMagick\fP does many of the same things - mainly the more
+popular ones - that Netpbm does, including conversion between popular
+formats and basic editing.  \fBconvert\fP, \fBmogrify\fP, \fBmontage\fP, and
+\fBanimate\fP are popular programs from the \fBImageMagick\fP
+package.  \fBImageMagick\fP runs on Unix, Windows, Windows NT, Macintosh, and
+VMS.
+.PP
+\fBImageMagick\fP also contains the program \fBdisplay\fP, which is a
+<h3 id="#viewers">viewer</h3> and 
+.UR #visual
+visual editor
+.UE
+\&.
+
 .UN viewers
 .SS Image Viewers
 .PP
@@ -799,30 +816,32 @@ Visual graphics software is modern point-and-click software that
 displays an image and lets you work on it and see the results as you go.
 This is fundamentally different from what Netpbm programs do.
 .PP
-\fBImageMagick\fP is like a visual version of Netpbm.  Using the
-X/Window system on Unix, you can do basic editing of images and lots
-of format conversions.  The package does include at least some
-non-visual tools.  \fBconvert\fP, \fBmogrify\fP, \fBmontage\fP, and
-\fBanimate\fP are popular programs from the \fBImageMagick\fP
-package.  \fBImageMagick\fP runs on Unix, Windows, Windows NT,
-Macintosh, and VMS.
-.PP
 \fBxv\fP is a very old and very popular simple image editor in the
 Unix world.  It does not have much in the way of current support,
 or maintenance, though.
 .PP
-The Gimp is a visual image editor for Unix and X, in the same category as
-the more famous, less capable, and much more expensive Adobe Photoshop,
-etc. for Windows.  See \fB
+Gimp is a visual image editor for Unix and the X Window System, in the same
+category as the more famous, less capable, and much more expensive Adobe
+Photoshop, etc. for Windows.
+See \fB
 .UR http://www.gimp.org
 http://www.gimp.org
 .UE
-\&\fP.  And you can add most
-of Netpbm's function to The Gimp using 
+\&\fP.  And you can
+add most of Netpbm's function to Gimp
+using 
 .UR http://netpbm2gimp.sourceforge.net/
 Netpbm2gimp
 .UE
 \&.
+.PP
+\fBImageMagick\fP contains the program \fBdisplay\fP, which is another
+visual image editor.  It has fewer functions than Gimp.  This program uses the
+X Window System.  The package also contains 
+.UR othercmdline
+command line
+.UE
+\& graphics programs.
 .PP
 Electric Eyes, \fBkuickshow\fP, and \fBgthumb\fP are also visual
 editors for the X/Window system, and \fBKView\fP and \fBgwenview\fP

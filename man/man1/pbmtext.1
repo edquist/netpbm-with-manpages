@@ -57,10 +57,10 @@ Postscript fonts.  But it also means you have to have Ghostscript
 installed and it isn't as fast.  Also, \fBpbmtextps\fP generates only
 one line of text, whereas \fBpbmtext\fP can create multiple lines.
 .PP
-\fBpbmtext\fP is meant for small quantities of simple text.  If you're
-working with a \fIdocument\fP, you would be better off using a document
-formatting program to "print" to a Postscript file, then
-feeding that Postscript to \fBpstopnm\fP.
+\fBpbmtext\fP is meant for simple text.  If you're working with
+a \fIdocument\fP, you would be better off using a document formatting
+program to "print" to a Postscript file, then feeding that Postscript
+to \fBpstopnm\fP.
 
 .UN options
 .SH OPTIONS
@@ -270,13 +270,24 @@ displays with a piece of the character that is next to it in the
 matrix.  For example, "l" might display with a little piece
 of the "m" attached on its right.
 .PP
-Do a screen grab or window dump of that text, using for instance
-\fBxwd\fP, \fBxgrabsc\fP, or \fBscreendump\fP.  Convert the result
-into a pbm file.  If necessary, use \fBpamcut\fP to remove anything
-you grabbed in addition to the text pictured above (or be a wimp and
-use a graphical editor such as ImageMagick).  Finally, run it through
-\fBpnmcrop\fP.  to make sure the edges are right up against the text.
-\fBpbmtext\fP can figure out the sizes and spacings from that.
+Do a screen grab or window dump of that text, using for instance 
+\fBxwd\fP, \fBxgrabsc\fP, or \fBscreendump\fP.  Convert the result into a
+pbm file.  If necessary, use \fBpamcut\fP to remove anything you grabbed in
+addition to the text pictured above (or be a wimp and use a graphical editor
+such as Gimp).  Finally, run it through \fBpnmcrop\fP to make sure the edges
+are right up against the text.  \fBpbmtext\fP can figure out the sizes and
+spacings from that.
+.PP
+There are some historical computer fonts, such as that used by the original
+IBM PC, in the form that you can screen-grab and turn into a PBM font file
+available from
+.BR "Stewart
+C Russell" (1)\c
+\&.  There are fonts with various duodecimal digit glyphs at
+.UR http://treisaran.deviantart.com/gallery/38695571/NetPBM-Fonts
+ treisara.deviantart.com
+.UE
+\&.
 
 
 .UN nonenglish
