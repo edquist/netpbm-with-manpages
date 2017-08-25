@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtopalm User Manual" 0 "14 November 2014" "netpbm documentation"
+.TH "Pnmtopalm User Manual" 0 "25 August 2017" "netpbm documentation"
 
 .SH NAME
 pnmtopalm - convert a PNM image to a Palm Bitmap
@@ -28,8 +28,8 @@ pnmtopalm - convert a PNM image to a Palm Bitmap
 [\fB-offset\fP]
 
 [\fB-withdummy\fP]
-[\fB-scanline-compression\fP | \fB-rle-compression\fP |
-\fB-packbits-compression\fP]
+[\fB-scanline_compression\fP | \fB-rle_compression\fP |
+\fB-packbits_compression\fP]
 
 [\fIpnmfile\fP]
 .PP
@@ -48,11 +48,14 @@ This program is part of
 \fBpnmtopalm\fP reads a PNM image as input, from Standard Input or
 \fIpnmfile\fP and produces a Palm Bitmap as output.
 .PP
-Palm Bitmap files are either grayscale files 1, 2, or 4 bits wide,
-or color files 8 bits wide, so \fBpnmtopalm\fP automatically scales
-colors to have an appropriate maxval, unless you specify a depth or
-max depth.  Input files must have an appropriate number and set of
-colors for the selected output constraints.
+Palm Bitmap files are either grayscale files with 1, 2, or 4 bits per
+pixel, or mapped color files with 8 bit per pixel, or a direct color file with
+16 bits per pixel, and \fBpnmtopalm\fP chooses this color depth based on the
+maxval and number of colors in the input, unless you specify a depth (bits per
+pixel) with \fB-depth\fP.  You can also specify a maximum depth
+with \fB-maxdepth\fP to partially constrain \fBpnmtopalm\fP's choice.  Input
+files must have an appropriate number and set of colors for the selected
+output constraints.
 .PP
 This often means that you should run the PNM image through
 \fBpnmquant\fP or \fBpnmremap\fP before you pass it to
@@ -74,6 +77,13 @@ Example:
 
 
 .fi
+.PP
+Compressed Palm Bitmap files, at least the ones \fBpnmtopalm\fP knows how
+to create, cannot have more than 8 bits per pixel.  \fBpnmtopalm\fP defaults
+to 8 bits per pixel if you specify a compressed output.  You can specify the
+number of bits per pixel explicitly with \fB-depth\fP.  \fB-maxdepth\fP
+has the same effect as \fB-depth\fP.  If you specify more than 8 bits per
+pixel with either of these, \fBpnmtopalm\fP fails.
 
 
 .UN version
@@ -207,19 +217,19 @@ argument of the \fBppm_parsecolor()\fP library routine
 Transparency works only on Palm OS 3.5 and higher.
 
 .TP
-\fB-scanline-compression\fP
+\fB-scanline_compression\fP
 Specifies that the output Palm bitmap will use the Palm scanline
 compression scheme.  Scanline compression works only in Palm OS 2.0
 and higher.
 
 .TP
-\fB-rle-compression\fP
+\fB-rle_compression\fP
 Specifies that the output Palm bitmap will use the Palm RLE
 compression scheme.  RLE compression works only with Palm OS 3.5 and
 higher.
 
 .TP
-\fB-packbits-compression\fP
+\fB-packbits_compression\fP
 Specifies that the output Palm bitmap will use the Palm packbits
 compression scheme.  Packbits compression works only with Palm OS 4.0 and
 higher.
