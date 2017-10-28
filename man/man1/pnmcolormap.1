@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmcolormap User Manual" 0 "15 August 2015" "netpbm documentation"
+.TH "Pnmcolormap User Manual" 0 "28 October 2017" "netpbm documentation"
 
 .SH NAME
 
@@ -157,16 +157,20 @@ number of pixels.  You start with one box and split boxes in two until
 the number of boxes is the same as the number of colors you want in
 the output, and choose one color to represent each box.
 .PP
-When you split a box, you do it so that all the colors in one
-sub-box are "greater" than all the colors in the other.
-"Greater," for a particular box, means it is brighter in the
-color component (red, green, blue) which has the largest spread in
-that box.  \fBpnmcolormap\fP gives you two ways to define
-"largest spread.": 1) largest spread of brightness; 2)
-largest spread of contribution to the luminosity of the color.
-E.g. red is weighted much more than blue.  Select among these with the
-\fB-spreadbrightness\fP and \fB-spreadluminosity\fP options.  The
-default is \fB-spreadbrightness\fP.
+When you split a box, you do it so each sub-box has the same number of
+pixels (except one sub-box has more if the full box has an odd number), with
+the 'greatest' pixels in one sub-box and the 'least'
+pixels in the other.  "Greater," for a particular box, means it is brighter in
+the color component (red, green, blue) which has the largest spread in that
+box.  \fBpnmcolormap\fP gives you two ways to define "largest spread.": 1)
+largest spread of brightness; 2) largest spread of contribution to the
+luminosity of the color.  E.g. red is weighted much more than blue.  Select
+among these with the \fB-spreadbrightness\fP and \fB-spreadluminosity\fP
+options.  The default is \fB-spreadbrightness\fP.  Where there are multiple
+colors of the mediam magnitude, they are distributed arbitrarily among between
+the suboxes.  This arbitrary distribution depends upon what the system's
+\fBqsort\fP function does with multiple equal values, so \fBpnmcolormap\fP
+may produce slightly different results on different systems.
 .PP
 \fBpnmcolormap\fP provides three ways of choosing a color to
 represent a box: 1) the center color - the color halfway between the
