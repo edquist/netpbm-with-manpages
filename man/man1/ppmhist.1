@@ -27,7 +27,7 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBppmhist\fPreads a PPM image as input and generates a histogram
+\fBppmhist\fP reads a PPM image as input and generates a histogram
 of the colors in the image, i.e. a list of all the colors and how many
 pixels of each color are in the image.
 
@@ -45,8 +45,13 @@ You get this format by specifying (or defaulting to) the
 .PP
 The format is one line for each color in the input image.
 .PP
-By default, there are two lines of column header at the top.  Use the
-\fB-noheader\fP option to suppress those lines.
+By default, there are two lines of column header and a summary at the top.
+Use the \fB-noheader\fP option to suppress those lines.
+.PP
+The summary tells you whether black or white are present and how many
+shades of gray and color are present.  The summary was new in Netpbm 10.82
+(March 2018).
+  
 .PP
 In each line, \fBppmhist\fP identifies the color by red, green,
 and blue components.  By default, it lists each of these in decimal,

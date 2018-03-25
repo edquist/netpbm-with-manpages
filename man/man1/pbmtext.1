@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pbmtext User Manual" 0 "14 June 2010" "netpbm documentation"
+.TH "Pbmtext User Manual" 0 "25 March 2018" "netpbm documentation"
 
 .SH NAME
 
@@ -13,12 +13,14 @@ pbmtext - render text into a PBM image
 .SH SYNOPSIS
 
 \fBpbmtext\fP
+[\fB-wchar\fP]
 [\fB-font\fP \fIfontfile\fP]
 [\fB-builtin\fP \fIfontname\fP]
 [\fB-space\fP \fIpixels\fP]
 [\fB-lspace\fP \fIpixels\fP]
 [\fB-nomargins\fP]
 [\fB-width\fP \fIpixels\fP]
+[\fB-text-dump\fP]
 [\fItext\fP]
 .PP
 Minimum unique abbreviation of option is acceptable.  You may use double
@@ -37,6 +39,11 @@ This program is part of
 the command line or multiple lines from standard input, and renders it
 into a PBM graphical image.
 .PP
+The text rendered is all the non-option command line arguments, separated
+by spaces, except that if there are no non-option command line arguments, it
+is Standard Input.
+  
+.PP
 In the image, each line of input is a line of output.  Formatting
 characters such as newline have no effect on the formatting; like any
 unprintable character, they turn into spaces.
@@ -50,6 +57,9 @@ character in the font; the top and bottom margins are the height of
 the tallest character in the font.  But if the text is only one line,
 all the margins are half of this.  You can use the \fB-nomargins\fP option
 to eliminate the margins.
+.PP
+\fBpbmtext\fP renders left to right.  It cannot render vertically
+or right to left.
 .PP
 \fBpbmtextps\fP does the same thing as \fBpbmtext\fP, but uses
 Ghostscript to generate the characters, which means you can use
@@ -65,6 +75,20 @@ to \fBpstopnm\fP.
 .UN options
 .SH OPTIONS
 
+
+
+.TP
+\fB-wchar\fP
+.sp
+By default, \fBpbmtext\fP takes a single-byte character stream as input.
+When you specify \fB-wchar\fP, it treats input text as a multibyte character
+stream encoded according to the current locale.  Normally, the user would
+supply a BDF font file encoded in ISO-10646-1 with a \fB-font\fP option.
+.sp
+With \fB-wchar\fP, you cannot supply the text on the command line; it must
+be fed from standard input.
+.sp
+This option was new in Netpbm 10.82 (March 2018).
 
 
 .TP
@@ -148,6 +172,16 @@ If the input is multiple lines, \fBpbmtext\fP assumes you already
 have line breaks where they make sense, and \fBpbmtext\fP simply
 truncates each line as needed to fit the specified width.
 
+.TP
+\fB-text-dump\fP
+This option causes \fBpbmtext\fP just to write to Standard Output the text in
+ASCII that would be rendered.  The output reflects any text formatting,
+unprintable character substitution, tab expansion, etc.  It is for diagnosing
+problems.  This option was new in Netpbm 10.82 (March 2018).
+.sp
+When \fB-wchar\fP is in effect, the output text will be in the encoding
+specified by the current locale.
+
 
 
 
@@ -195,13 +229,20 @@ There are two built in fonts: \fBbdf\fP and \fBfixed\fP.  You select
 these fonts with a \fB-builtin\fP option.
 .PP
 \fBbdf\fP is the default when you specify no font information on the
-command line.
+command line.  \fIThe naming reflects the fact that it shares many
+characteristics of BDF style fonts.  When this font was implemented,
+\fBpbmtext\fP did not have the ability to read arbitrary BDF fonts
+specified by the \fB-font\fP option.  There is no external font file
+involved.\fP
 .PP
 \fBbdf\fP is encoded in ISO 8859-1 (Latin 1, 8-bit).  In addition to
 English it can handle most West European languages (Spanish, French, German,
 Swedish ...)  This set lacks the Euro currency sign.
 .PP
 \fBfixed\fP is ASCII (7-bit) only.
+.PP
+While it is not an error to do so, you should not use the above built-in
+fonts with \fB-wchar\fP.
 
 
 .SS BDF Font
@@ -288,54 +329,41 @@ C Russell" (1)\c
  treisara.deviantart.com
 .UE
 \&.
+.PP
+PBM fonts cannot be used with \fB-wchar\fP.
 
 
-.UN nonenglish
-.SH NON-ENGLISH TEXT
+
+.UN multibyte
+.SH MULTI-BYTE INPUT
 .PP
-\fBpbmtext\fP does little to accommodate the special needs of non-English
-text.
+In the past, English text was encoded in 7-bit ASCII.  8-bit and multibyte
+encodings were needed only for non-English languages.  This is not the case
+today.  As of this writing, 90% of all web pages are encoded in UTF-8.  While
+many of them are actually restricted to 7-bit ASCII, which is a subset of
+UTF-8, English text encoded in UTF-8 commonly employs "66 99" style quotation
+marks, which do not appear in ASCII.
 .PP
-\fBpbmtext\fP reads input in byte units.  Unicode (utf-7, utf-8, utf-16,
-etc.) text which contains multibyte characters does not work.
+If your input text is UTF-8, you should use \fB-wchar\fP.  You may have to
+tweak the locale setting.  \fBpbmtext\fP recognizes code points up to 65535.
+This is sufficient for the vast majority of text written in modern languages.
 .PP
-\fBpbmtext\fP can handle 7-bit and 8-bit character sets.  Examples are
-ASCII, ISO 8859 family, koi8-r/u and VISCII.  It is up to the user to supply a
-BDF file covering the necessary glyphs with the "-font" option.  The font file
-must be in the right encoding.
+In the default single-byte (or "narrow") character
+mode, \fBpbmtext\fP can handle 7-bit and 8-bit character sets.
+Examples are ASCII, ISO 8859 family, koi8-r/u and VISCII.  It is up to
+the user to supply a BDF file covering the necessary glyphs with the
+"-font" option.  The font file must be in the right encoding.
 .PP
-\fBpbmtext\fP does not recognize locale.  It ignores the associated
-environment variables.
-.PP
-\fBpbmtext\fP cannot render vertically or right to left.
+\fBpbmtext\fP does not inspect the encoding of the font file.
 
 
 .UN tips
 .SH TIPS
 .PP
-If you get garbled output, check whether the font file encoding corresponds
-to the input text encoding.  Also make sure that your input is not in utf-* or
-any other multi-byte format.
+If you get garbled output, check the input text encoding and font file
+encoding.  When using \fB-wchar\fP, also check the current locale.
 .PP
-To dump characters in a BDF font file run this command:
-
-.nf
-\f(CW
-    $ awk 'BEGIN { for (i=1; i<=255; i++) \e
-                    { printf("%c%s",i,i%16==15 ? "\en":""); } }' |\e
-      pbmtext -f font.bdf > dump.pbm
-\fP
-
-.fi
-.PP
-If you need only ASCII, change the for statement to:
-
-.nf
-\f(CW
-     for (i=32; i<=127; i++)  
-\fP
-
-.fi
+To convert the encoding of a text file, use \fBiconv\fP or \fBluit\fP.
 .PP
 To check the encoding of a BDF file, examine the CHARSET_REGISTRY
 line and the next line, which should be CHARSET_ENCODING:
@@ -357,23 +385,26 @@ The latter is Unicode.  BDF files coded in ISO 16046-1 usually work for
 Western European languages, because ISO 16046-1 expands ISO 8859-1 (also
 called "Latin-1") while maintaining the first 256 code points.  ISO
 8859-1 itself is a superset of ASCII.  Run the above command and verify the
-necessary glyphs are present.
+necessary  glyphs are present.
 .PP
-It may sound strange that \fBpbmtext\fP accepts font files encoded in
-Unicode but not input text in Unicode.  This is because Unicode provides
-several "numbering schemes".
+\fBIMPORTANT:\fP For input text, a different rule applies.  If
+you feed ISO 8859-1 text to \fBpbmtext -wchar\fP set up for UTF-8, the output
+will be garbled.  Unicode provides several encoding schemes and different ones
+are in effect for input text and font.  \fIThe difference between Unicode
+codepoint and the various encodings is a formidable stumbling block; beware of
+web pages that get the concept wrong.\fP
 .PP
-When rendering text in character sets other than ISO 8859-1, one often has
-to produce a BDF file in the given encoding from a master BDF file encoded in
-ISO 10646-1.
-.PP
-In particular, 75% of the BDF files in the font collection available from
+75% of the BDF files in the font collection available from
 .UR http://netpbm.sourceforge.net/bdffont.tgz
 the Netpbm website
 .UE
 \& are
-in ISO 10646-1.  Many have the Euro sign, Greek letters, etc, but they are
-placed in code points beyond what \fBpbmtext\fP sees.
+in ISO 10646-1.  Many have the Euro sign, Greek letters, etc., but they are
+placed at code points available to \fBpbmtext\fP only with \fB-wchar\fP.
+.PP
+Before \fBpbmtext\fP had the \fB-wchar\fP option, one often had to
+produce a BDF file in an 8-bit encoding from a master BDF file encoded in ISO
+10646-1.
 .PP
 There are several programs that perform BDF encoding conversion.  If you
 have the X Window System installed, first look for \fBucs2any\fP.  If you
