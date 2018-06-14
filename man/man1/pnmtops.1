@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtops User Manual" 0 "30 July 2011" "netpbm documentation"
+.TH "Pnmtops User Manual" 0 "20 April 2018" "netpbm documentation"
 
 .SH NAME
 
@@ -445,17 +445,12 @@ Postscript Language Reference Manual
 .UE
 \&.
 .PP
-.UR http://bmeps.sourceforge.net
-\fBbmeps\fP
-.UE
+.BR "\fBbmpp\fP" (1)\c
 \& converts
-from Netpbm and other formats to Encapsulated Postscript.  It is suitable
-for hooking up to \fBdvips\fP so you can include an image in a Latex
-document just with an \eincludegraphics directive.
+from Netpbm and other formats to Encapsulated Postscript.
 
-\fBbmeps\fP has a few functions \fBpnmtops\fP does not, such as the ability
-to include a transparency mask in the Postscript program (but not from PAM
-input -- only from PNG input).
+\fBbmpp\fP has a few functions \fBpnmtops\fP does not, such as the ability
+to use LZW compression.
 .PP
 .BR "pnm" (5)\c
 \&,

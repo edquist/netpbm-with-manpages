@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pbmtext User Manual" 0 "25 March 2018" "netpbm documentation"
+.TH "Pbmtext User Manual" 0 "04 April 2018" "netpbm documentation"
 
 .SH NAME
 
@@ -355,6 +355,18 @@ the user to supply a BDF file covering the necessary glyphs with the
 "-font" option.  The font file must be in the right encoding.
 .PP
 \fBpbmtext\fP does not inspect the encoding of the font file.
+
+
+.UN limitations
+.SH LIMITATIONS
+.PP
+If the text is from Standard Input, no line may be longer than 4999
+characters.  If one is, the program aborts with an appropriate error message.
+.PP
+If the text is from Standard Input and contains a null character, the
+results are abnormal.  Lines may be truncated, and a single line may be
+considered multiple lines.  Normal text does not contain null characters, so
+this isn't a big problem.
 
 
 .UN tips

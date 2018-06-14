@@ -1529,6 +1529,12 @@ normalize contrast (adjust levels)
 
 .TP
 
+.BR "pamlevels" (1)\c
+\&       \fP
+adjust levels of color components 
+
+.TP
+
 .BR "pamrecolor" (1)\c
 \&     \fP
 alter colors without affecting luminance
@@ -1869,12 +1875,6 @@ measure difference between two images
 
 .TP
 
-.BR "pgmtexture" (1)\c
-\&    \fP
-calculate textural features on a PGM image
-
-.TP
-
 .BR "pgmhist" (1)\c
 \&       \fP
 print a histogram of the values in a PGM image
@@ -1902,7 +1902,19 @@ choose the N best colors to represent an image; create a colormap
 .BR "pamsumm" (1)\c
 \&      \fP
 summarize (sum, average, etc.) all samples in an image
-     
+
+.TP
+
+.BR "pamgetcolor" (1)\c
+\&    \fP
+display the average colors from specified regions in an image
+
+.TP
+
+.BR "pgmtexture" (1)\c
+\&    \fP
+calculate textural features on a PGM image
+
 .TP
 
 .BR "pamsharpness" (1)\c

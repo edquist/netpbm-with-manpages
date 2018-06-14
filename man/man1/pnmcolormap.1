@@ -172,12 +172,11 @@ the suboxes.  This arbitrary distribution depends upon what the system's
 \fBqsort\fP function does with multiple equal values, so \fBpnmcolormap\fP
 may produce slightly different results on different systems.
 .PP
-\fBpnmcolormap\fP provides three ways of choosing a color to
-represent a box: 1) the center color - the color halfway between the
-greatest and least colors in the box, using the above definition of
-"greater"; 2) the mean of the colors (each component
-averaged separately by brightness) in the box; 3) the mean weighted by
-the number of pixels of a color in the image.
+\fBpnmcolormap\fP provides three ways of choosing a color to represent a
+box: 1) the center color - the color halfway between the greatest and least
+colors in the box, using the above definition of "greater"; 2) the mean of the
+colors (each component averaged separately by brightness) in the box; 3) the
+mean weighted by the number of pixels of a color in the image.
 .PP
 Note that in all three methods, there may be colors in the output
 which do not appear in the input at all.
@@ -198,6 +197,8 @@ SIGGRAPH '82 Proceedings, page 297.
 .BR "pnmquant" (1)\c
 \&,
 .BR "ppmquantall" (1)\c
+\&,
+.BR "pamgetcolor" (1)\c
 \&,
 .BR "pamdepth" (1)\c
 \&,
