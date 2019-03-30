@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmbrighten User Manual" 0 "26 October 2012" "netpbm documentation"
+.TH "Ppmbrighten User Manual" 0 "12 January 2019" "netpbm documentation"
 
 .SH NAME
 ppmbrighten - change a PPM image's Saturation and Value
@@ -13,8 +13,8 @@ ppmbrighten - change a PPM image's Saturation and Value
 
 \fBppmbrighten\fP
 [\fB-normalize\fP]
-[\fB-saturation \fP[\fB+\fP|\fB-\fP\fIsaturation_percent\fP]]
-[\fB-value \fP[\fB+\fP|\fB-\fP\fIvalue_percent\fP]]
+[\fB-saturation=\fP[\fB+\fP|\fB-\fP\fIsaturation_percent\fP]]
+[\fB-value=\fP[\fB+\fP|\fB-\fP\fIvalue_percent\fP]]
 \fIppmfile\fP
 .PP
 Minimum unique abbreviation of option is acceptable.  You may use
@@ -80,19 +80,27 @@ For \fIdecreasing\fP brightness, \fBpamfunc\fP should do the same thing as
 \fBppmflash\fP does another kind of brightening.  It changes the
 color of each pixel to bring it a specified per centage closer to white.
 This increases the value and saturation.
+.PP
+\fBpambrighten\fP is the same as \fBppmbrighten\fP, except that it
+recognizes the various Netpbm image formats rather than treating them all as
+PPM.  The output format is the same as the input format and extra channels in
+a PAM image (such as a transparency channel) get passed through.
+.PP
+If you want to modify the Hues in the image, use \fBpamhue\fP.
 
+  
 .UN examples
 .SH EXAMPLES
 .PP
 To double the Value of each pixel:
 .nf
-ppmbrighten -v 100
+ppmbrighten -value=100
 
 .fi
 .PP
 To double the Saturation and halve the Value of each pixel:
 .nf
-ppmbrighten -s 100 -v -50
+ppmbrighten -saturation=+100 -value=-50
 
 .fi
 
@@ -101,22 +109,20 @@ ppmbrighten -s 100 -v -50
 
 
 .TP
-\fB-value \fP\fIvalue_percent\fP
+\fB-value=\fP\fIvalue_percent\fP
 This option specifies the amount, as a per centage, by which you want
 to change the Value of each pixel.  It may be negative.
 
 .TP
-\fB-saturation \fP\fIvalue_percent\fP
+\fB-saturation=\fP\fIvalue_percent\fP
 This option specifies the amount, as a per centage, by which you want
 to change the Saturation of each pixel.  It may be negative.
 
 
 .TP
 \fB-normalize\fP
-This option causes \fBppmbrighten\fP to linearly remap the Values
-of the pixels to cover the range 0 to 1.  The option name is wrong --
-this operation is not normalization (it was named in error and the
-name has been kept for backward compatibility).
+This option causes \fBppmbrighten\fP to normalize contrast by linearly
+remapping the Values of the pixels to cover the range 0 to 1.
 .sp
 \fBppmbrighten\fP applies the brightening that you specify with 
 the \fB-value\fP option \fIafter\fP the remapping.
@@ -137,11 +143,15 @@ with a bogus error message.
 \&, 
 .BR "ppmflash" (1)\c
 \&, 
+.BR "pambrighten" (1)\c
+\&, 
 .BR "pamaltsat" (1)\c
 \&, 
 .BR "pamdepth" (1)\c
 \&, 
 .BR "pnmgamma" (1)\c
+\&, 
+.BR "pamhue" (1)\c
 \&, 
 .BR "ppmhist" (1)\c
 \&, 

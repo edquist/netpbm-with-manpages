@@ -129,7 +129,7 @@ outPamtuples.tuplesP = &outTuples;
 
 pm_system(&pm_feed_from_pamtuples, &inPamtuples,
           &pm_accept_to_pamtuples, &outPamtuples,
-          "ppmbrighten -v 100");
+          "pambrighten -value +100");
 
 outpam.file = stdout;
 pnm_writepam(&outpam, outTuples);
@@ -195,7 +195,7 @@ Standard Input and Output.  Example:
 
 .nf
 \f(CW
-    ppmbrighten -v 100 | pamdepth 255 | pamscale .5
+    pambrighten -vale +100 | pamdepth 255 | pamscale .5
 \fP
 
 .fi
