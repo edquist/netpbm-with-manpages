@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmcolormap User Manual" 0 "23 October 2005" "netpbm documentation"
+.TH "Pnmcolormap User Manual" 0 "09 February 2019" "netpbm documentation"
 
 .SH NAME
 
@@ -51,7 +51,7 @@ least one pixel of each color in the set of colors it represents.  The
 ones \fBpnmcolormap\fP generates have exactly one pixel of each color,
 except where padding is necessary with the \fB-square\fP option.
 .PP
-The quantization method is Heckbert's 'median cut'.
+The quantization method is Heckbert's "median cut".
 See 
 .UR #quant
 QUANTIZATION METHOD
@@ -85,8 +85,12 @@ be useful.
 .SH PARAMETERS
 .PP
 The single parameter, which is required, is the number of colors you want
-in the output colormap.  \fBpnmcolormap\fP may produce a color map with slightly fewer colors than that.  You may
-specify \fBall\fP to get a colormap of every color in the input image (no quantization).
+in the output colormap.  \fBpnmcolormap\fP may produce a color map with
+slightly fewer colors than that.  You may specify \fBall\fP to get a colormap
+of every color in the input image (no quantization).  When you specify
+\fBall\fP, the function is essentially the same as that of \fBppmhist
+-map\fP.  \fBppmhist\fP is much older.
+
 
 .UN options
 .SH OPTIONS
@@ -144,43 +148,57 @@ QUANTIZATION METHOD
 .PP
 A quantization method is a way to choose which colors, being fewer
 in number than in the input, you want in the output.
-\fBpnmcolormap\fP uses Heckbert's 'median cut' quantization
+\fBpnmcolormap\fP uses Heckbert's "median cut" quantization
 method.
 .PP
 This method involves separating all the colors into
-\&'boxes,' each holding colors that represent about the same
+"boxes," each holding colors that represent about the same
 number of pixels.  You start with one box and split boxes in two until
 the number of boxes is the same as the number of colors you want in
 the output, and choose one color to represent each box.
 .PP
-When you split a box, you do it so that all the colors in one
-sub-box are 'greater' than all the colors in the other.
-\&'Greater,' for a particular box, means it is brighter in the
-color component (red, green, blue) which has the largest spread in
-that box.  \fBpnmcolormap\fP gives you two ways to define
-\&'largest spread.': 1) largest spread of brightness; 2)
-largest spread of contribution to the luminosity of the color.
-E.g. red is weighted much more than blue.  Select among these with the
-\fB-spreadbrightness\fP and \fB-spreadluminosity\fP options.  The
-default is \fB-spreadbrightness\fP.
+When you split a box, you do it so each sub-box has the same number of
+pixels (except one sub-box has more if the full box has an odd number), with
+the 'greatest' pixels in one sub-box and the 'least'
+pixels in the other.  "Greater," for a particular box, means it is brighter in
+the color component (red, green, blue) which has the largest spread in that
+box.  \fBpnmcolormap\fP gives you two ways to define "largest spread.": 1)
+largest spread of brightness; 2) largest spread of contribution to the
+luminosity of the color.  E.g. red is weighted much more than blue.  Select
+among these with the \fB-spreadbrightness\fP and \fB-spreadluminosity\fP
+options.  The default is \fB-spreadbrightness\fP.  Where there are multiple
+colors of the median magnitude, they are distributed arbitrarily among between
+the subboxes.  This arbitrary distribution depends upon what the system's
+\fBqsort\fP function does with multiple equal values, so \fBpnmcolormap\fP
+may produce slightly different results on different systems.
 .PP
-\fBpnmcolormap\fP provides three ways of choosing a color to
-represent a box: 1) the center color - the color halfway between the
-greatest and least colors in the box, using the above definition of
-\&'greater'; 2) the mean of the colors (each component
-averaged separately by brightness) in the box; 3) the mean weighted by
-the number of pixels of a color in the image.
+\fBpnmcolormap\fP provides three ways of choosing a color to represent a
+box: 1) the center color - the color halfway between the greatest and least
+colors in the box, using the above definition of "greater"; 2) the mean of the
+colors (each component averaged separately by brightness) in the box; 3) the
+mean weighted by the number of pixels of a color in the image.
+.PP
+Select among these with the \fB-center\fP, \fB-meancolor\fP, and
+\fB-meanpixel\fP options.  The default is \fB-center\fP.
 .PP
 Note that in all three methods, there may be colors in the output
 which do not appear in the input at all.
 .PP
-Select among these with the \fB-center\fP, \fB-meancolor\fP, and
-\fB-meanpixel\fP options.  The default is \fB-center\fP.
+Also note that the color chosen to represent the colors in Box A the best
+may also represent a color in Box B better than the color chosen to represent
+the colors in Box B the best.  This is true for various measures of goodness
+of representation of one color by another.  In particular, if you
+use \fBpnmremap\fP to map the colors in the very image that you used to
+create the color map to the colors in that colormap, the colors in Box B will
+often map to the color \fBpnmcolormap\fP chose to represent some other box
+and in fact the color \fBpnmcolormap\fP chose to represent Box B may not
+appear in the \fBpnmremap\fP output at all.
+  
 
 .UN references
 .SH REFERENCES
 
-\&'Color Image Quantization for Frame Buffer Display' by Paul Heckbert,
+"Color Image Quantization for Frame Buffer Display" by Paul Heckbert,
 SIGGRAPH '82 Proceedings, page 297.
 
 .UN seealso
@@ -190,6 +208,8 @@ SIGGRAPH '82 Proceedings, page 297.
 .BR "pnmquant" (1)\c
 \&,
 .BR "ppmquantall" (1)\c
+\&,
+.BR "pamgetcolor" (1)\c
 \&,
 .BR "pamdepth" (1)\c
 \&,

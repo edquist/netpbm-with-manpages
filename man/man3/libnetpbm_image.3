@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Libnetpbm Image Processing Manual" 3 "December 2003" "netpbm documentation"
+.TH "Libnetpbm Image Processing Manual" 3 "May 2018" "netpbm documentation"
 .PP
 .UR #toc
 Table Of Contents
@@ -17,23 +17,32 @@ This reference manual covers functions in the \fBlibnetpbm\fP
 library for processing images, using the Netpbm image formats and the
 \fBlibnetpbm\fP in-memory image formats.
 .PP
-For historical reasons as well as to avoid clutter, it does not cover
-the largely obsolete PBM, PGM, PPM, and PNM classes of
-\fBlibnetpbm\fP functions.  For those, see
-.BR "PBM
-Function Manual" (3)\c
-\&,
+For historical reasons as well as to avoid clutter, it does not cover the
+largely obsolete PBM, PGM, PPM, and PNM classes of \fBlibnetpbm\fP functions.
+For those, see
+
+.IP \(bu
+.BR "PBM Function Manual" (3)\c
+\&
+.IP \(bu
 .BR "PGM Function Manual" (3)\c
 \&,
+.IP \(bu
 .BR "PPM Function Manual" (3)\c
-\&, and
+\&
+.IP \(bu
 .BR "PNM Function Manual" (3)\c
-\&.  Note that you do \fInot\fP
-need those functions to process PBM, PGM, PPM, and PNM images.  The
-functions in this manual are sufficient for that.
+\&
+
+Note that you do \fInot\fP need those functions to process PBM, PGM, PPM,
+and PNM images.  The functions in this manual are sufficient for that.
 .PP
 The PPM drawing functions are covered separately in
 .BR "PPM Drawing Function Manual" (3)\c
+\&.
+.PP
+The PBM text font functions are convered separately in
+.BR "PBM Font Function Manual" (3)\c
 \&.
 .PP
 For introductory and general information using \fBlibnetpbm\fP, see
@@ -77,29 +86,37 @@ image's maxval.
 .TP
 tuplen
 The same as \fBtuple\fP, except composed of normalized samples
-(\fBsamplen\fP) intead of regular samples (\fBsample\fP).
+(\fBsamplen\fP) instead of regular samples (\fBsample\fP).
 
 
+
+
+.UN pamstruct
+.SS struct pam
 .PP
 The main argument to most of the PAM functions is the address of
 a \fBpam\fP structure, which is defined as follows:
-.PP
-.UN pamstruct
-\fBstruct pam {\fP
-\fBint \fP\fIsize\fP
-\fBint \fP\fIlen\fP
-\fBFILE *\fP\fIfile   \fP
-\fBint \fP\fIformat\fP
-\fBint \fP\fIplainformat\fP
-\fBint \fP\fIheight\fP
-\fBint \fP\fIwidth\fP
-\fBint \fP\fIdepth\fP
-\fBsample \fP\fImaxval\fP
-\fBint \fP\fIbytes_per_sample\fP
-\fBchar \fP\fItuple_type\fP\fB[256]\fP
-\fBint \fP\fIallocation_depth\fP
-\fBchar **\fP\fIcomment_p\fP\fB;\fP
-\fB}\fP
+
+.nf
+  \f(CW
+    \fBstruct pam {\fP
+        \fBint \fP\fIsize\fP
+        \fBint \fP\fIlen\fP
+        \fBFILE *\fP\fIfile   \fP
+        \fBint \fP\fIformat\fP
+        \fBint \fP\fIplainformat\fP
+        \fBint \fP\fIheight\fP
+        \fBint \fP\fIwidth\fP
+        \fBint \fP\fIdepth\fP
+        \fBsample \fP\fImaxval\fP
+        \fBint \fP\fIbytes_per_sample\fP
+        \fBchar \fP\fItuple_type\fP\fB[256]\fP
+        \fBint \fP\fIallocation_depth\fP
+        \fBchar **\fP\fIcomment_p\fP\fB;\fP
+    \fB}\fP
+    \fP
+
+.fi
 .PP
 See 
 .UR libnetpbm_ug.html#pamstruct
@@ -137,6 +154,26 @@ PPM, and PAM and macros for the type codes are, respectively,
 PBM_TYPE, PGM_TYPE, PPM_TYPE, and PAM_TYPE.  Note that there are more
 format codes then there are format types because there are different
 format codes for the plain and raw subformats of each format.
+.PP
+Macros for the tuple types that are defined by Netpbm are as follows.
+See the \fItuple_type\fP member of 
+.UR libnetpbm_ug.html#pamstruct
+the \fBpam\fP structure
+.UE
+\&.
+
+.IP \(bu
+\fBPAM_PBM_TUPLETYPE\fP
+.IP \(bu
+\fBPAM_PGM_TUPLETYPE\fP
+.IP \(bu
+\fBPAM_PPM_TUPLETYPE\fP
+.IP \(bu
+\fBPAM_PBM_ALPHA_TUPLETYPE\fP
+.IP \(bu
+\fBPAM_PGM_ALPHA_TUPLETYPE\fP
+.IP \(bu
+\fBPAM_PPM_ALPHA_TUPLETYPE\fP
 
 
 
@@ -169,6 +206,9 @@ These interfaces are declared in \fBpam.h\fP.
 \fBtuple \fP\fItuple\fP
 \fB);\fP
 .PP
+\fBtuple * allocpamtuplen(\fP
+\fBstruct pam *\fP\fIpamP\fP\fB);\fP
+.PP
 \fBtuplen * pnm_allocpamrown(\fP
 \fBstruct pam *\fP\fIpamP\fP\fB);\fP
 .PP
@@ -179,9 +219,16 @@ These interfaces are declared in \fBpam.h\fP.
 
 .B Description
 .PP
+\fBpnm_allocpamtuple\fP allocates space for a tuple.
+  \fBpnm_freepamtuple\fP frees space allocated for a tuple.
+.PP
 \fBpnm_allocpamarray()\fP allocates space for an array of tuples.
 \fBpnm_freepamarray()\fP frees an array space allocated by
 \fBpnm_allocpamarray()\fP or \fBpnm_readpam()\fP.
+.PP
+\fBpnm_allocpamtuplen\fP is the same as \fBpnm_allocpamtuple\fP
+except that it allocates space for a tuple in the normalized form.
+\fBpnm_freepamtuplen\fP is similarly like \fBpnm_freepamtuple\fP.
 .PP
 \fBpnm_allocpamrow() \fP allocates space for a row of a PAM image,
 in basic form.  \fBpnm_freepamrow()\fP frees it.
@@ -261,12 +308,9 @@ already have its column pointers set up so that it forms a C
 \fBpnm_readpam()\fP reads an entire image from a PAM or PNM image
 file and allocates the space in which to return the raster.  It
 expects to find the file positioned to the first byte of the image and
-leaves it positioned just after the image.  
+leaves it positioned just after the image.
 .PP
- The function does not
-require \fB*\fP\fIpamP\fP to have any of its members set and sets
-them all.  \fIsize\fP is the storage size in bytes of the
-\fB*\fP\fIpamP\fP structure, normally \fBsizeof(struct pam)\fP.
+\fB*\fP\fIpamP\fP is the same as for \fBpnm_readpaminit()\fP.
 .PP
 The return value is a newly allocated array of the rows of the image,
 with the top row being Element 0 of the array.  Each row is represented
@@ -328,10 +372,12 @@ The following members of the \fB*\fP\fIpamP\fP structure must be
 set upon invocation to tell the function how and what to write.
 \fBsize\fP, \fBlen\fP, \fBfile\fP, \fBformat\fP, \fBheight\fP,
 \fBwidth\fP, \fBdepth\fP, \fBmaxval\fP.  Furthermore, if
-\fBformat\fP is \fBPAM_FORMAT\fP, \fBtuple_type\fP must be set.
+\fBformat\fP is \fBPAM_FORMAT\fP, \fBtuple_type\fP must be set and
+if \fBformat\fP is \fInot\fP \fBPAM_FORMAT\fP, \fBplainformat\fP
+must be set.
 .PP
-\fBpnm_writepaminit()\fP sets the \fBplainformat\fP and
-\fBbytes_per_sample\fP members based on the information supplied.
+\fBpnm_writepaminit()\fP sets the \fBbytes_per_sample\fP member based on
+the information supplied.
 .PP
 \fBpnm_writepamrow()\fP writes a row of the raster into a PAM or
 PNM image file.  It expects to find the file positioned where the row
@@ -344,15 +390,13 @@ leftmost tuple is Element 0 of this array.
 .PP
 \fBpnm_writepam()\fP writes an entire PAM or PNM image to a PAM or
 PNM image file.  It expects to find the file positioned to where the
-image should start and leaves it positioned just after the image.  
+image should start and leaves it positioned just after the image.
 .PP
-The following members of the \fB*\fP\fIpamP\fP structure must be set
-upon invocation to tell the function how and what to write:
-\fBsize\fP, \fBlen\fP, \fBfile\fP, \fBformat\fP, \fBheight\fP,
-\fBwidth\fP, \fBdepth\fP, \fBmaxval\fP, \fBtuple_type\fP.
+The members of the \fB*\fP\fIpamP\fP structure that must be set up
+invocation, and their meanings, is the same as for \fBpnm_writepaminit\fP.
 .PP
-\fBpnm_writepam()\fP sets the \fBplainformat\fP and
-\fBbytes_per_sample\fP members based on the information supplied.
+\fBpnm_writepam()\fP sets the \fBbytes_per_sample\fP member based on the
+information supplied.
 .PP
 \fItuplearray\fP is an array of rows such that you would pass to
 \fBpnm_writepamrow()\fP, with the top row being Element 0 of the
@@ -457,7 +501,7 @@ representation of the color represented by the input tuple, assuming
 that the tuple is an RGB color representation (which is the case if it
 was read from a PPM image).  The output components are based on the
 same scale (maxval) as the input tuple, but are floating point
-nonetheless to avoid losing information due to rounding.  Divide them
+nonetheless to avoid losing information because of rounding.  Divide them
 by the maxval to get normalized [0..1] values.
 .PP
 \fBpnm_YCbCr_to_rgbtuple()\fP does the reverse.  \fIpamP\fP
@@ -586,7 +630,163 @@ in PAM visual images and normalizes or unnormalizes the sample values.
 \fBpnm_freegammatransform()\fP and \fBpnm_freeungammatransform()\fP
 destroy the objects.
 
+.UN colorname
+.SS Color specification
+.PP
+These are functions you use that deal with names or identifiers for colors.
 
+.B Synopsis
+.PP
+\fBtuple pnm_parsecolor(\fP
+\fBconst char * \fP\fIcolorname\fP\fB,\fP
+\fBsample \fP\fImaxval\fP
+\fB);\fP
+  
+.PP
+\fBtuple pnm_parsecolor2(\fP
+\fBconst char * \fP\fIcolorname\fP\fB,\fP
+\fBsample \fP\fImaxval\fP\fB,\fP
+\fBint \fP\fIcloseOk\fP
+\fB);\fP
+  
+.PP
+\fBtuplen pnm_parsecolorn(\fP
+\fBconst char * \fP\fIcolorname\fP
+\fB);\fP
+.PP
+\fBpnm_colorspec_rgb_integer(\fP
+\fBstruct pam * \fP\fIpamP\fP\fB,\fP
+\fBtuple \fP\fIcolor\fP\fB,\fP
+\fBsample \fP\fImaxval\fP
+\fB);\fP
+.PP
+\fBpnm_colorspec_rgb_norm(\fP
+\fBstruct pam * \fP\fIpamP\fP\fB,\fP
+\fBtuple \fP\fIcolor\fP
+\fBunsigned int \fP\fIdigitCt\fP
+\fB);\fP
+.PP
+\fBpnm_colorspec_rgb_x11(\fP
+\fBstruct pam * \fP\fIpamP\fP\fB,\fP
+\fBtuple \fP\fIcolor\fP\fB,\fP
+\fBunsigned int \fP\fIhexDigitCt\fP
+\fB);\fP
+.PP
+\fBpnm_colorspec_dict(\fP
+\fBstruct pam * \fP\fIpamP\fP\fB,\fP
+\fBtuple \fP\fIcolor\fP
+\fB);\fP
+.PP
+\fBpnm_colorspec_dict_close(\fP
+\fBstruct pam * \fP\fIpamP\fP\fB,\fP
+\fBtuple \fP\fIcolor\fP
+\fB);\fP
+
+
+.B Description
+.PP
+\fBpnm_parsecolor\fP, \fBpnm_parsecolor2\fP, and \fBpnm_parsecolorn\fP
+return a color in the conventional form used by \fBlibnetpbm\fP to
+represent a color, given a human-intelligible name for the color such
+as 'red' or 'rgbi:1.0/0.5/0.25'.
+.PP
+\fBpnm_parsecolorn\fP returns a normalized tuple (type \fBtuplen\fP),
+whereas \fBpnm_parsecolor\fP and \fBpnm_parsecolor2\fP return a tuple that
+  uses an integer scale with a specified maxval.
+.PP
+When you use an integer scale, only certain discrete colors can be
+represented, so the functions may round.  For example, 'wheat' which
+is 245/222/179 with maxval 255, cannot be represented exactly with maxval 15,
+so if you call \fBpnm_parsecolor\fP to produce a wheat color tuple with
+maxval 15, you get 14/13/11, which is not quite the same.
+With \fBpnm_parsecolor2\fP, you get a warning message to Standard Error when
+such rounding occurs, unless you specify \fIcloseOk\fP = true.
+\fBpnm_parsecolor\fP never warns about this.
+.PP
+\fBpnm_colorspec_rgb_integer\fP returns the color specification for the
+color \fIcolor\fP in integer/maxval form like 'rgb-255:0/128/254'.
+\fImaxval\fP is the maxval to be used in the color specification (255 in this
+example);
+.PP
+\fBpnm_colorspec_rgb_norm\fP returns the color specification for the
+color \fIcolor\fP in normalized form like 'rgbi:0.000/0.052/0.996'.
+\fIdigitCt\fP is the number of digits after the decimal point (3 in this
+example).  The function rounds and zero-fills as necessary.
+.PP
+\fBpnm_colorspec_rgb_x11\fP returns the color specification for the
+color \fIcolor\fP in X11 form like 'rgb:00/80/fe'.
+\fIhexDigitCt\fP is the number of hexadecimal digits to use for each
+component (2 in this example).  The function rounds and zero-fills as
+necessary.
+.PP
+\fBpnm_colorspec_dict\fP returns the color specification for the
+color \fIcolor\fP as name such as 'pink' from the color dictionary.
+If the color is not in the dictionary, including where the function does not
+find a color dictionary file, the return value is null.
+.PP
+\fBpnm_colorspect_dict_close\fP is the same as \fBpnm_colorspec_dict\fP
+except that when the color is not in the dictionary, it returns the closest
+color to it that \fIis\fP in the dictionary.  As an exception, if the
+function cannot find a color dictionary file or the file it finds does not
+contain even a single color definition, the function returns a null string.
+
+
+.B Color name
+.PP
+Color names in Netpbm are ASCSII text in one of the formats described
+below.  This is what you use for the \fIcolorname\fP argument of functions
+such as \fBpnm_parsecolor\fP and is the return value of functions such as
+\fBpnm_colorspec_rgb_norm\fP.
+
+
+
+.IP \(bu
+a name, as defined in the 
+.UR #rgb.txt
+system color dictionary 
+.UE
+\&.
+
+.IP \(bu
+ An X11-style hexadecimal specifier:
+\f(CWrgb:\fIr\fP/\fIg\fP/\fIb\fP\fP, where \fIr\fP, \fIg\fP, and
+\fIb\fP are each 1- to 4-digit hexadecimal numbers.  For each, the maxval
+is the maximum number that can be represented in the number of hexadecimal
+digits given.  Example: \f(CWrgb:01/ff/8000\fP specifies 1/255 red
+intensity, maximum green intensity, and about half blue intensity.
+
+.IP \(bu
+ An X11-style decimal specifier:
+\f(CWrgbi:\fIr\fP/\fIg\fP/\fIb\fP\fP, where \fIr\fP, \fIg\fP,
+and \fIb\fP are floating point numbers from 0 to 1.  Example:
+\f(CWrgbi:1.0/0.5/.25\fP.
+
+.IP \(bu
+\f(CWrgb-\fImaxval\fP:\fIr\fP/\fIg\fP/\fIb\fP\fP, where
+\fIr\fP, \fIg\fP, and \fIb\fP are integers from 0 to \fImaxval\fP.
+Example: \f(CWrgb-255:255/128/64\fP.  \fImaxval\fP can be from 1 to 65535.
+.sp
+This format was new in Netpbm 10.83 (June 2018).
+
+.IP \(bu
+an old-X11-style hexadecimal triple: \f(CW#rgb\fP, \f(CW#rrggbb\fP, 
+\f(CW#rrrgggbbb\fP, or \f(CW#rrrrggggbbbb\fP.
+
+.IP \(bu
+A triplet of decimal floating point numbers from 0.0 to 1.0, representing
+red, green, and blue intensities respectively, separated by commas.
+Example: \f(CW1.0,0.5,.25\fP.  This is for backwards compatibility; it was in
+use before MIT came up with the similar and preferred rgbi style).
+
+
+.PP
+If \fIcolorname\fP does not conform to any of these formats, including the
+case that it is a name, but is not in the system color dictionary,
+\fBpnm_parsecolor()\fP
+.BR "throws an error" (1)\c
+\&.
+
+  
 .UN misc
 .SS Miscellaneous
 

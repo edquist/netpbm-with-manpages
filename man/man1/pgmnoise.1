@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pgmnoise User Manual" 0 "23 November 2008" "netpbm documentation"
+.TH "Pgmnoise User Manual" 0 "27 June 2013" "netpbm documentation"
 
 .SH NAME
 
@@ -14,6 +14,7 @@ pgmnoise - create a PGM image made up of white noise
 
 \fBpgmnoise\fP \fIwidth\fP \fIheight\fP
 
+[\fB-maxval=\fP\fIn\fP]
 [\fB-randomseed=\fP\fIinteger\fP]
 .PP
 Minimum unique abbreviations of option are acceptable.  You may use
@@ -30,7 +31,7 @@ This program is part of
 \&.
 .PP
 \fBpgmnoise\fP creates a PGM image that is made up of pixels
-of random brightness.  The maxval is 255.
+of random brightness.
 .PP
 You specify the dimensions of the image with the \fIwidth\fP
 and \fIheight\fP arguments.
@@ -39,9 +40,18 @@ The randomness in the image is limited before Netpbm 10.37 (December
 2006) -- if you run the program twice in the same second, you may get
 identical output.
 
+
 .UN options
 .SH OPTIONS
 
+
+.TP
+\fB-maxval=\fP\fIn\fP
+The maxval of the generated image.
+.sp
+Default is 255.
+.sp
+This option was new in Netpbm 10.63 (June 2013).
 
 .TP
 \fB-randomseed=\fP\fIinteger\fP

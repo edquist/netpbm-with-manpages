@@ -3,13 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmhist User Manual" 0 "24 June 2005" "netpbm documentation"
+.TH "Ppmhist User Manual" 0 "15 August 2015" "netpbm documentation"
 
-.UN lbAB
+.UN name
 .SH NAME
 ppmhist - print a histogram of the colors in a PPM image
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmhist\fP
@@ -17,16 +17,17 @@ ppmhist - print a histogram of the colors in a PPM image
 [\fB-nomap\fP]
 [\fB-noheader\fP]
 [\fB-sort=\fP{\fBfrequency\fP,\fBrgb\fP}]
+[\fB-forensic\fP
 [\fIppmfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBppmhist\fPreads a PPM image as input and generates a histogram
+\fBppmhist\fP reads a PPM image as input and generates a histogram
 of the colors in the image, i.e. a list of all the colors and how many
 pixels of each color are in the image.
 
@@ -44,8 +45,13 @@ You get this format by specifying (or defaulting to) the
 .PP
 The format is one line for each color in the input image.
 .PP
-By default, there are two lines of column header at the top.  Use the
-\fB-noheader\fP option to suppress those lines.
+By default, there are two lines of column header and a summary at the top.
+Use the \fB-noheader\fP option to suppress those lines.
+.PP
+The summary tells you whether black or white are present and how many
+shades of gray and color are present.  The summary was new in Netpbm 10.82
+(March 2018).
+  
 .PP
 In each line, \fBppmhist\fP identifies the color by red, green,
 and blue components.  By default, it lists each of these in decimal,
@@ -73,9 +79,12 @@ human report described above.
 As a PPM image, it can be useful as input to other programs that
 need some kind of palette.  The image is a single row with one
 column for each distinct color in the image.
+.PP
+The function of PPM output is essentially the same as the output of
+\fBpnmcolormap all\fP.  \fBppmhist\fP is much older than \fBpnmcolormap\fP.
 
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 
 
@@ -146,22 +155,46 @@ This option was added in Netpbm 10.10 (October 2002).
 \fB-noheader\fP
 Do not print the column headings.
 
+.TP
+\fB-forensic\fP
+.sp
+With this option, \fBppmhist\fP works on images that contain invalid sample
+values.  Normally, like most Netpbm programs, \fBppmhist\fP fails if it
+encounters a sample value greater than the maxval that the image declares.  The
+presence of such a value means the image is invalid, so the pixels have no
+meaning.  But with \fB-forensic\fP, \fBppmhist\fP produces a histogram
+of the actual sample values without regard to maxval.  It issues messages
+summarizing the invalid pixels if there are any.
+.sp
+One use for this is to diagnose the problem that caused the invalid Netpbm
+image to exist.
+.sp
+There is a small exception to the ability of \fBppmhist\fP to process
+invalid pixels even with \fB-forensic\fP: it can never process a sample value
+greater than 65535.  Note that in the rarely used Plain PPM format, it is
+possible for a number greater than that to appear where a sample value
+belongs.
+.sp
+This option was new in Netpbm 10.66 (March 2014).  But Netpbm older than
+10.66 does not properly reject invalid sample values, so the effect is very
+similar to \fB-forensic\fP.
 
 
-.UN lbAF
+
+.UN seealso
 .SH SEE ALSO
 .BR "ppm" (5)\c
 \&,
 .BR "pgmhist" (1)\c
 \&,
-.BR "pnmcolormmap" (1)\c
+.BR "pnmcolormap" (1)\c
 \&,
 .BR "pnmhistmap" (1)\c
 \&,
 .BR "ppmchange" (1)\c
 \&
-.PP
-.UN lbAG
+
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989 by Jef Poskanzer.

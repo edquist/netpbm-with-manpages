@@ -5,11 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmquant User Manual" 0 "22 October 2003" "netpbm documentation"
 
-.UN lbAB
+.UN name
 .SH NAME
 ppmquant - quantize the colors in a PPM image down to a specified number
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmquant\fP
@@ -22,8 +22,14 @@ ppmquant - quantize the colors in a PPM image down to a specified number
 \fB-mapfile\fP
 \fImapfile\fP
 [\fIppmfile\fP]
+.PP
+All options can be abbreviated to their shortest unique prefix.  You
+may use two hyphens instead of one to designate an option.  You may
+use either white space or equals signs between an option name and its
+value.
 
-.UN lbAD
+
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -42,11 +48,6 @@ compatibility.
 backward compatible with \fBppmquant\fP \fIwith\fP the
 \fB-mapfile\fP option.
 .PP
-All options can be abbreviated to their shortest unique prefix.  You
-may use two hyphens instead of one to designate an option.  You may
-use either white space or equals signs between an option name and its
-value.
-.PP
 Except with differences suggested by the syntax synopsis above,
 \fBppmquant\fP's function is the same as \fBpnmquant\fP and
 \fBpnmremap\fP.
@@ -63,7 +64,7 @@ that for some time before that, \fBppmquant\fP had a serious bug that
 would have been difficult to fix -- it chose the wrong color set.
 Maintaining two versions of the same code did not make sense.
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
 .BR "pnmquant" (1)\c
 \&,
@@ -76,7 +77,7 @@ Maintaining two versions of the same code did not make sense.
 .BR "ppm" (5)\c
 \&
 
-.UN lbAG
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1989, 1991 by Jef Poskanzer.

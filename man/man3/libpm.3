@@ -7,6 +7,8 @@
 
  
 .PP
+
+.PP
 .UR #toc
 Table Of Contents
 .UE
@@ -41,7 +43,7 @@ To use these services, #include \fBpam.h\fP.
 .PP
 \fBvoid pm_init(\fP
 \fBconst char * \fP\fIprogname\fP\fB,\fP
-\fBunsigned int \fP\fIflags\fP\fB[]\fP
+\fBunsigned int \fP\fIflags\fP
 \fB);\fP
 .PP
 \fBvoid pm_proginit(\fP
@@ -60,7 +62,7 @@ A program that isn't a Netpbm program, but just uses \fBlibnetpbm\fP
 services, need not invoke \fBpm_proginit\fP.  But such a program
 must invoke \fBpm_init()\fP.
 .PP
-By 'Netpbm program,' we mean a program that is part of
+By "Netpbm program," we mean a program that is part of
 the Netpbm package or is intended to act like one.  \fBpm_proginit()\fP
 does things that all Netpbm programs do by convention.  For example,
 it scans the argument list for 
@@ -333,8 +335,8 @@ buffer.  The \fBnread\fP argument returns the number of bytes read.
 \fBpm_writelittleshort()\fP, \fBpm_readlittlelong()\fP, and
 \fBpm_writelittlelong()\fP are routines to read and write 1-byte,
 2-byte, and 4-byte pure binary integers in either big- or
-little-endian byte order.  Note that a 'long int' C type might
-be wider than 4 bytes, but the 'long' routines still read and
+little-endian byte order.  Note that a "long int" C type might
+be wider than 4 bytes, but the "long" routines still read and
 write 4 bytes.
 .PP
 \fBpm_readbiglongu()\fP, etc. (names ending in \fBu\fP) are the same
@@ -498,12 +500,12 @@ Example:
 
     static void
     logfilewrite(const char * const msg) {
-        fprintf(mymsglog, 'Netpbm message: %s', msg);
+        fprintf(mymsglog, "Netpbm message: %s", msg);
     }
 
     pm_setusermessagefn(&logfilewrite);
     
-    pm_message('Message for the message log');
+    pm_message("Message for the message log");
 \fP
 
 .fi

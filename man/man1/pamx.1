@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamx User Manual" 0 "25 March 2006" "netpbm documentation"
+.TH "Pamx User Manual" 0 "02 July 2011" "netpbm documentation"
 
 .SH NAME
 
@@ -56,6 +56,10 @@ debugging more complex systems, but you can get much more powerful
 viewers that can display Netpbm images.  For example, \fBxloadimage\fP,
 \fBxli\fP, \fBxzgv\fP, and any web browser.
 .PP
+The program \fBxwud\fP (X Window Undump) is part of the X Window System
+and performs the same basic display function, though with input in the special
+X Window Dump format (for which Netpbm has converters).
+.PP
 The initial window is at most 90% of the size of the display unless
 the window manager does not correctly handle window size requests or
 if you've used the \fB-fullscreen\fP option.  You may move the image
@@ -75,6 +79,7 @@ Linux system without the need for the X Window System.
 window managers which need this resource set.  This is, of course, the
 same resource class that the conventional viewer program
 \fBxloadimage\fP uses.
+
 
 .UN options
 .SH OPTIONS
@@ -160,7 +165,7 @@ image.
 .TP
 \fB-title=\fP\fItext\fP
 Set the title bar title of the window.  Default is the file name of
-the input file, or 'stdin' if the image is from Standard Input.
+the input file, or "stdin" if the image is from Standard Input.
 
 
 
@@ -173,8 +178,10 @@ the input file, or 'stdin' if the image is from Standard Input.
 .BR "pnm" (5)\c
 \&,
 \fBxzgv\fP,
+\fBxwud\fP,
 \fBxloadimage\fP,
 \fBxli\fP
+
 
 .UN author
 .SH AUTHOR
@@ -212,6 +219,7 @@ PERFORMANCE OF THIS SOFTWARE.
 Lots of other people contributed to Xloadimage, and they are listed
 in the file COPYRIGHT in the source code.
 
+
 .UN history
 .SH HISTORY
 .PP
@@ -223,20 +231,20 @@ down and adapted it to Netpbm in March 2006.
 .PP
 The following features of \fBxloadimage\fP are left out of \fBpamx\fP,
 to be more compatible with Netpbm's philosophy of simple building blocks.
-Note that there are other programs in Netpbm that do all of these things:
+Note that there are other programs in Netpbm that do most of these things:
 
-.IP \(bu
-slide show
 .IP \(bu
 zoom in/out
 .IP \(bu
 ability to accept formats other than Netpbm
 .IP \(bu
-ability to display on the root window
-.IP \(bu
 image transformations (brightening, clipping, rotating, etc)
 .IP \(bu
 decompressing and other decoding of input
+.IP \(bu
+ability to display on the root window
+.IP \(bu
+slide show
 
 
 \fBpamx\fP also differs from \fBxloadimage\fP in that it uses

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Xwdtopnm User Manual" 0 "21 January 2009" "netpbm documentation"
+.TH "Xwdtopnm User Manual" 0 "8 January 2010" "netpbm documentation"
 
 .SH NAME
 xwdtopnm - convert an X11 or X10 window dump file to a PNM image
@@ -44,6 +44,12 @@ to handle a PNM image with maxval greater than 255 (because there are
 two bytes instead of one for each sample in the image).  So you may
 want to run the output of \fBxwdtopnm\fP through \fBpamdepth\fP
 before feeding it to one of these old programs.
+.PP
+\fBxwdtopnm\fP can't convert every kind of XWD image (which essentially
+means it can't convert an XWD created from every kind of X display
+configuration).  In particular, it cannot convert one with more than 24 bits
+per pixel.
+
 
 .UN options
 .SH OPTIONS

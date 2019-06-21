@@ -9,7 +9,7 @@
 
   
 .SH NAME
-pamgradient - create a four-corner gradient PAM or PNM image
+pamgradient - create a four-corner gradient PAM image
 
 .UN synopsis
 .SH SYNOPSIS
@@ -37,8 +37,8 @@ two-dimensional gradient between the specified colors of the four
 corners (from top left to bottom right).
 .PP
 Specify the colors as described for the 
-.UR libppm.html#colorname
-argument of the \fBppm_parsecolor()\fP library routine
+.UR libnetpbm_image.html#colorname
+argument of the \fBpnm_parsecolor()\fP library routine
 .UE
 \&.
 .PP
@@ -63,6 +63,8 @@ maxval of the generated image.  (See
 
 .UN see_also
 .SH SEE ALSO
+.BR "\fBpamgradient\fP" (1)\c
+\&,
 .BR "\fBppmmake\fP" (1)\c
 \&,
 .BR "\fBppmrainbow\fP" (1)\c

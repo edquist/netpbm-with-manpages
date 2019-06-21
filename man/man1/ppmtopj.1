@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Ppmtopj User Manual" 0 "13 July 1991" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 ppmtopj - convert a PPM image to an HP PaintJet file
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBppmtopj\fP
@@ -41,7 +40,7 @@ ppmtopj - convert a PPM image to an HP PaintJet file
 
 [\fIppmfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -62,13 +61,13 @@ You could convert your input to this format like this:
 
 .fi
 
-Or you could use use
+Or you could use 
 .nf
     ppmdither -red 2 -green 2 -blue 2
 
 .fi
 
-.UN lbAE
+.UN options
 .SH OPTIONS
 
 
@@ -81,7 +80,7 @@ Run length encode the image.
 .TP
 \fB-back\fP
 Enhance the foreground by indicating if the background is light or
-dark compated to the foreground.
+dark compared to the foreground.
 
 .TP
 \fB-render\fP \fIalg\fP
@@ -105,13 +104,13 @@ Move by \fIpos\fP pixels in the y direction.
 
 
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 
 HP PaintJet XL Color Graphics Printer User's Guide,
-.BR "\fBpnmtopclxl.html\fP" (1)\c
+.BR "\fBpnmtopclxl\fP" (1)\c
 \&,
-.BR "\fBpjtoppm.html\fP" (1)\c
+.BR "\fBpjtoppm\fP" (1)\c
 \&,
 .BR "\fBpamdepth\fP" (1)\c
 \&,
@@ -121,16 +120,18 @@ HP PaintJet XL Color Graphics Printer User's Guide,
 \&,
 .BR "\fBppmdither\fP" (1)\c
 \&,
-.BR "\fBpbmtolj.html\fP" (1)\c
+.BR "\fBpbmtolj\fP" (1)\c
 \&,
 .BR "\fBppmtolj\fP" (1)\c
+\&,
+.BR "\fBppmtopjxl\fP" (1)\c
 \&,
 .BR "\fBthinkjettopbm\fP" (1)\c
 \&,
 .BR "\fBppm\fP" (5)\c
 \&
 
-.UN lbAI
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1991 by Christos Zoulas.

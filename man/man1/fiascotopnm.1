@@ -82,7 +82,7 @@ and negative values reduce the image width and height by a factor of
 2^|\fIN\fP|.
 
 .TP
-\fB-s\fP \fIN\fP, \fB--smooth=\fP\fIN\fP
+\fB-s\fP \fIN\fP, \fB--smoothing=\fP\fIN\fP
 Smooth decompressed image(s) along the partitioning borders by the
 given amount \fIN\fP. \fIN\fP is 1 (minimum) to 100 (maximum); default
 is 70. When \fIN\fP=0, then the smoothing amount specified in the
@@ -92,6 +92,10 @@ FIASCO file is used (defined by the FIASCO coder).
 \fB-F\fP \fIN\fP, \fB--fps=\fP\fIN\fP
 Set number of frames per second to \fIN\fP. When using this option,
 the frame rate specified in the FIASCO file is overridden.
+
+.TP
+\fB--verbose=\fP\fIN\fP
+Set verbose of \fBfiascotopnm\fP to \fIN\fP.
 
 .TP
 \fB-v\fP, \fB--version\fP
@@ -137,33 +141,33 @@ fiascotopnm foo.wfa >foo.ppm
 
 .fi
 .PP
-Decompress the FIASCO file 'foo.wfa' and store it as
-\&'foo.ppm'.
+Decompress the FIASCO file "foo.wfa" and store it as
+"foo.ppm".
 
 .nf
 fiascotopnm -o foo1.wfa foo2.wfa
 
 .fi
 .PP
-Decompress the FIASCO files 'foo1.wfa' and
-\&'foo2.wfa' and write the frames to the image files
-\&'foo1.wfa.ppm' and 'foo2.wfa.ppm'.
+Decompress the FIASCO files "foo1.wfa" and
+"foo2.wfa" and write the frames to the image files
+"foo1.wfa.ppm" and "foo2.wfa.ppm".
 
 .nf
 fiascotopnm -oimage foo1.wfa
 
 .fi
 .PP
-Decompress the FIASCO file 'foo1.wfa' and write all 15
-frames to the image files 'image.00.ppm', ... ,
-\&'image.14.ppm'.
+Decompress the FIASCO file "foo1.wfa" and write all 15
+frames to the image files "image.00.ppm", ... ,
+"image.14.ppm".
 
 .nf
 fiascotopnm --fast --magnify=-1 --double video.wfa >stream.ppm
 
 .fi
 .PP
-Decompress the FIASCO file 'video.wfa'.  The
+Decompress the FIASCO file "video.wfa".  The
 decompression speed is as fast as possible: the image is decompressed
 (in 4:2:0 format) at a quarter of its original size; then the image is
 enlarged again by pixel doubling.
@@ -188,11 +192,11 @@ The personal initialization file.
 
 .TP
 \fBFIASCO_IMAGES\fP
-Save path for image files. Default is './'.
+Save path for image files. Default is "./".
 
 .TP
 \fBFIASCO_DATA\fP
-Search path for FIASCO files. Default is './'.
+Search path for FIASCO files. Default is "./".
 
 
 

@@ -63,8 +63,8 @@ CorelTrace, and Autotrace do.  It is in fact derived from Autotrace.
 .PP
 SVG is a gigantic format, capable of amazing things.  \fBpamtosvg\fP
 exploits only a morsel of it.  The SVG image produced by \fBpamtosvg\fP
-consists of a single <svg> element, which has a 'width'
-attribute and a 'height' attribute.  The value of that element
+consists of a single <svg> element, which has a "width"
+attribute and a "height" attribute.  The value of that element
 is composed of <path> elements.  That's it.
 .PP
 In the SVG output, distances are unitless, with one unit corresponding
@@ -93,8 +93,8 @@ If you don't specify this option, \fBpamtosvg\fP does not recognize
 any background color.
 .sp
 Specify the color (\fIcolorname\fP) as described for the 
-.UR libppm.html#colorname
-argument of the \fBppm_parsecolor()\fP library routine
+.UR libnetpbm_image.html#colorname
+argument of the \fBpnm_parsecolor()\fP library routine
 .UE
 \&.
 
@@ -152,7 +152,7 @@ Default is 1.
 Create a log of the curve tracing process (suitable for
 debugging).  Put it in the file named \fIinputfile\fP\fB.log\fP in
 the current directory, where \fIinputfile\fP is the root of the input
-file name, or 'pamtosvg' if the input is from Standard Input
+file name, or "pamtosvg" if the input is from Standard Input
 or a file with a weird name.
 
 .TP
@@ -184,7 +184,7 @@ Weight factor for fitting the linewidth.
 .SH Application Notes
 .PP
 A convenient way to view an SVG document is with a web browser.  Many
-understand a file whose name ends in '.svg' to be an SVG
+understand a file whose name ends in ".svg" to be an SVG
 image and can render it.
 
 

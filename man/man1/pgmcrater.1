@@ -3,10 +3,10 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pgmcrater User Manual" 0 "20 November 2008" "netpbm documentation"
+.TH "Pgmcrater User Manual" 0 "26 July 2014" "netpbm documentation"
 
+.UN name
 .SH NAME
-
 pgmcrater - create cratered terrain by fractal forgery
 
 .UN synopsis
@@ -22,6 +22,13 @@ pgmcrater - create cratered terrain by fractal forgery
 
 [\fB-gamma\fP \fIg\fP]
 
+[\fB-randomseed=\fP\fIinteger\fP]
+.PP
+All options can be abbreviated to their shortest unique prefix.  You
+may use two hyphens instead of one to designate an option.  You may
+use either white space or equals signs between an option name and its
+value.
+
 
 .UN description
 .SH DESCRIPTION
@@ -30,165 +37,58 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBpgmcrater\fP creates a PGM image which mimics cratered terrain.
-The PGM image is created by simulating the impact of a given number of
-craters with random position and size, then rendering the resulting
-terrain elevations based on a light source shining from one side of
-the screen.  The size distribution of the craters is based on a power
-law which results in many more small craters than large ones.  The
-number of craters of a given size varies as the reciprocal of the area
-as described on pages 31 and 32 of Peitgen and Saupe[1]; cratered
-bodies in the Solar System are observed to obey this relationship.
-The formula used to obtain crater radii governed by this law from a
-uniformly distributed pseudorandom sequence was developed by Rudy
-Rucker.
+\fBpgmcrater\fP is obsolete.  All it does now is invoke
+\fBpamcrater\fP, \fBpamshadedrelief\fP, and \fBpamtopnm\fP.  You should use
+those programs in any new application, or if you are modifying an old program
+or process that does not have to work with a version of Netpbm before 10.68
+(September 2014).  \fBpgmcrater\fP exists only for backward compatibility.
 .PP
-High resolution images with large numbers of craters often benefit
-from being piped through \fBpnmsmooth\fP.  The averaging performed by
-this process eliminates some of the jagged pixels and lends a mellow
-``telescopic image'' feel to the overall picture.
+The combination of the three programs mentioned above performs the same
+function as traditional \fBpgmcrater\fP.
 .PP
-\fBpgmcrater\fP simulates only small craters, which are
-hemispherical in shape (regardless of the incidence angle of the
-impacting body, as long as the velocity is sufficiently high).  Large
-craters, such as Copernicus and Tycho on the Moon, have a ``walled
-plain'' shape with a cross-section more like:
-
-.nf
-                /\e                            /\e
-          _____/  \e____________/\e____________/  \e_____
-
-.fi
-
-
-Larger craters should really use this profile, including the central
-peak, and totally obliterate the pre-existing terrain.
+\fBpgmcrater\fP's \fB-number\fP, \fB-height\fP, \fB-width\fP,
+and \fB-randomseed\fP options are equivalent to the options of the same name
+on \fBpamcrater\fP.
 .PP
-The randomness in the image is limited before Netpbm 10.37 (December
-2006) -- if you run the program twice in the same second, you may get
-identical output.
-
-.UN options
-.SH OPTIONS
+\fBpgmcrater\fP's \fB-gamma\fP option is equivalent to
+the option of the same name on \fBpamshadedrelief\fP.
 .PP
-All options can be abbreviated to their shortest unique prefix.
-
-
-.TP
-\fB-number\fP \fIn\fP
-Causes \fIn\fP craters to be generated.  If no \fB-number\fP
-specification is given, 50000 craters will be generated.  Don't expect
-to see them all!  For every large crater there are many, many more
-tiny ones which tend simply to erode the landscape.  In general, the
-more craters you specify the more realistic the result; ideally you
-want the entire terrain to have been extensively turned over again and
-again by cratering.  High resolution images containing five to ten
-million craters are stunning but take quite a while to create.
-
-.TP
-\fB-height\fP \fIheight\fP
-Sets the height of the generated image to \fIheight\fP pixels.
-The default height is 256 pixels.
-
-.TP
-\fB-width\fP \fIwidth\fP
-Sets the width of the generated image to \fIwidth\fP pixels.  The
-default width is 256 pixels.
-
-.TP
-\fB-xsize\fP \fIwidth\fP
-Sets the width of the generated image to \fIwidth\fP pixels.  The
-default width is 256 pixels.
-
-.TP
-\fB-ysize\fP \fIheight\fP
-Sets the height of the generated image to \fIheight\fP pixels.
-The default height is 256 pixels.
-
-.TP
-\fB-gamma\fP \fIfactor\fP
-The specified \fIfactor\fP is used to gamma adjust the image in
-the same manner as performed by \fBpnmgamma\fP.  The default value is
-1.0, which results in a medium contrast image.  Values larger than 1
-lighten the image and reduce contrast, while values less than 1 darken
-the image, increasing contrast.
-.sp
-Note that this is separate from the gamma correction that is part
-of the definition of the PGM format.  The image \fBpnmgamma\fP
-generates is a genuine, gamma-corrected PGM image in any case.  This
-option simply changes the contrast and may compensate for a display
-device that does not correctly render PGM images.
-
-
-
-.UN designnotes
-.SH DESIGN NOTES
-
-The\fB-gamma\fP option isn't really necessary since you can achieve
-the same effect by piping the output from \fBpgmcrater\fP through
-\fBpnmgamma\fP.  However, \fBpgmcrater\fP performs an internal gamma
-map anyway in the process of rendering the elevation array into the
-PGM format, so there's no additional overhead in allowing an
-additional gamma adjustment.
+\fBpgmcrater\fP's \fB-ysize\fP option is identical to \fB-height\fP;
+\fB-xsize\fP is identical to \fB-width\fP.
 .PP
-Real craters have two distinct morphologies.
+Note: The former \fBpgmcrater\fP code was split into \fBpamcrater\fP
+and \fBpamshadedrelief\fP.  The reason for the split is that having separate
+programs is more consistent with Netpbm's building block philosophy.  It is
+possible the separate components can be used in other applications.
+
 
 .UN seealso
 .SH SEE ALSO
-.BR "pnmgamma" (1)\c
+.BR "pamcrater" (1)\c
 \&,
-.BR "pnmsmooth" (1)\c
+.BR "pamshadedrelief" (1)\c
+\&,
+.BR "pamtopnm" (1)\c
+\&,
+
+.UN index
+.SH Table Of Contents
+
+.IP \(bu
+.UR #synopsis
+SYNOPSIS
+.UE
 \&
-.BR "pgm" (5)\c
-\&,
-
-
-.TP
-[1]
-Peitgen, H.-O., and Saupe, D. eds., The Science Of Fractal Images,
-New York: Springer Verlag, 1988.
-
-
-
-.UN lbAH
-.SH AUTHOR
-
-.nf
-John Walker
-Autodesk SA
-Avenue des Champs-Montants 14b
-CH-2074 MARIN
-Suisse/Schweiz/Svizzera/Svizra/Switzerland
-    \fBUsenet:\fP\fIkelvin@Autodesk.com\fP
-    \fBFax:\fP038/33 88 15
-    \fBVoice:\fP038/33 76 33
-
-.fi
-.PP
-Permission to use, copy, modify, and distribute this software and
-its documentation for any purpose and without fee is hereby granted,
-without any conditions or restrictions.  This software is provided
-\&'as is' without express or implied warranty.
-
-.UN history
-.SH HISTORY
-.PP
-The original 1991 version of this manual contains the following:
-
-.SS PLUGWARE!
-.PP
-If you like this kind of stuff, you may also enjoy 'James Gleick's
-Chaos--The Software' for MS-DOS, available for $59.95 from your
-local software store or directly from Autodesk, Inc., Attn: Science
-Series, 2320 Marinship Way, Sausalito, CA 94965, USA.  Telephone:
-(800) 688-2344 toll-free or, outside the U.S. (415) 332-2344 Ext
-4886.  Fax: (415) 289-4718.  'Chaos--The Software' includes a more
-comprehensive fractal forgery generator which creates
-three-dimensional landscapes as well as clouds and planets, plus five
-more modules which explore other aspects of Chaos.  The user guide of
-more than 200 pages includes an introduction by James Gleick and
-detailed explanations by Rudy Rucker of the mathematics and algorithms
-used by each program.
+.IP \(bu
+.UR #description
+DESCRIPTION
+.UE
+\&
+.IP \(bu
+.UR #seealso
+SEE ALSO
+.UE
+\&
 .SH DOCUMENT SOURCE
 This manual page was generated by the Netpbm tool 'makeman' from HTML
 source.  The master documentation is at

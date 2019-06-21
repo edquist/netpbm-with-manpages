@@ -119,9 +119,14 @@ These are for distinguishing different file formats and types.
 .UN initialization
 .SS INITIALIZATION
 .PP
-\fBpbm_init()\fP is identical to \fBpm_proginit\fP.
+\fBpbm_init()\fP is obsolete (at least since Netpbm 9.25 (March 2002)).
+Use 
+.UR libpm.html#initialization
+\fBpm_proginit()\fP
+.UE
+\& instead.
 .PP
-\fBpbm_init()\fP is obsolete.  Use \fBpm_proginit()\fP instead.
+\fBpbm_init()\fP is identical to \fBpm_proginit\fP.
 
 .UN memorymanagement
 .SS MEMORY MANAGEMENT
@@ -148,7 +153,7 @@ into them.  The pixels are in order from left to right across the row
 and from the beginning of the array to the end.  Within a byte, the
 bits are in order from the most significant bit to the least
 significant bit.  If the number of pixels in the row is not a multiple
-of 8, the last byte returned is padded on the least signficant bit
+of 8, the last byte returned is padded on the least significant bit
 side with undefined bits.  White is represented by a \fBPBM_WHITE\fP
 bit; black by \fBPBM_BLACK\fP.
 .PP
@@ -207,7 +212,7 @@ there may be white space between images.
 If \fBpbm_nextimage() \fP successfully positions to the next
 image, it returns \fB*\fP\fIeofP\fP false (0).  If there is no next
 image in the file, it returns \fB*\fP\fIeofP\fP true .  If it can't
-position or determine the file status due to a file error, it
+position or determine the file status because of a file error, it
 .UR liberror.html#error
 throws an error
 .UE
