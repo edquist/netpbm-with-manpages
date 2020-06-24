@@ -5,12 +5,11 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pnmtojbig User Manual" 0 "20 May 2000" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pnmtojbig - PNM to JBIG file converter
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpnmtojbig\fP
@@ -18,7 +17,7 @@ pnmtojbig - PNM to JBIG file converter
 [\fIoptions\fP]
 [\fIinput-file\fP [\fIoutput-file\fP]]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -43,8 +42,16 @@ pixels than the next lower layer.  JBIG files can also store several
 bits per pixel as separate bitmap planes, and \fBpnmtojbig\fP
 can read a PGM file and transform it into a multi-bitplane BIE.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpnmtojbig\fP recognizes the following
+command line options:
 
 
 
@@ -228,7 +235,7 @@ details of the created file (verbose mode).
 
 
 
-.UN lbAF
+.UN formats
 .SH FORMATS
 .PP
 Most of the format \fBpnmtojbig\fP creates is defined by the
@@ -246,13 +253,13 @@ JBIG library:  If the BIE is a single plane BIE, zero means
 white and one means black.  If it is a multiple plane BIE, zero means
 black and the maximal value is white.
 
-.UN lbAG
+.UN standards
 .SH STANDARDS
 .PP
 This program implements the JBIG image coding algorithm as
 specified in ISO/IEC 11544:1993 and ITU-T T.82(1993).
 
-.UN lbAH
+.UN author
 .SH AUTHOR
 
 \fBpnmtojbig\fP is based on the JBIG library by Markus Kuhn, part of
@@ -268,14 +275,14 @@ in directory pub/doc/ISO/JBIG/.
 .PP
 \fBpnmtojbig\fP is part of the Netpbm package of graphics tools.
 
-.UN lbAI
+.UN seealso
 .SH SEE ALSO
 .BR "pnm" (5)\c
 \&,
 .BR "jbigtopnm" (1)\c
 \&
 
-.UN lbAJ
+.UN license
 .SH LICENSE
 
 If you use \fBpnmtojbig\fP, you are using various patents,

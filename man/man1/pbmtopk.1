@@ -5,10 +5,10 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pbmtopk User Manual" 0 "6 August 1990" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 pbmtopk - convert a PBM image into a packed (PK) format font
-.UN lbAC
+
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpbmtopk\fP
@@ -31,7 +31,7 @@ pbmtopk - convert a PBM image into a packed (PK) format font
 [\fB-y\fP \fIyoff\fP]
 [\fIpbmfile\fP ...]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -44,8 +44,16 @@ parameter indicates the resolution of the font, in dots per inch. If
 the filename "-" is used for any of the filenames,
 \fBpbmtopk\fP uses Standard Input or Standard Output.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpbmtopk\fP recognizes the following
+command line options:
 
 
 .TP
@@ -135,14 +143,14 @@ from the top row).
 
 
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
 .BR "pktopbm" (1)\c
 \&, 
 .BR "pbm" (5)\c
 \&
 
-.UN lbAG
+.UN author
 .SH AUTHOR
 .PP
 Adapted from Tom Rokicki's pxtopk by Angus Duggan <\fIajcd@dcs.ed.ac.uk\fP>.

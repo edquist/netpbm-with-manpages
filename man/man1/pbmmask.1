@@ -5,19 +5,18 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pbmmask User Manual" 0 "08 August 1989" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pbmmask - create a mask bitmap from a regular bitmap
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpbmmask\fP
 [\fB-expand\fP]
 [\fIpbmfile\fP]
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -68,8 +67,16 @@ An interesting variation on this is to pipe the mask through
 \fIpnmsmooth\fP before using it.  This makes the boundary between the
 two images less sharp.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpbmmask\fP recognizes the following
+command line option:
 
 
 .TP
@@ -81,7 +88,7 @@ cellular automaton tool...)
 
 
 
-.UN lbAF
+.UN seealso
 .SH SEE ALSO
 .BR "ppmcolormask" (1)\c
 \&,
@@ -96,7 +103,7 @@ cellular automaton tool...)
 .BR "pbm" (5)\c
 \&,
 
-.UN lbAG
+.UN author
 .SH AUTHOR
 
 Copyright (C) 1988 by Jef Poskanzer.
