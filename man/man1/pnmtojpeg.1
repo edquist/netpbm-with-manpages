@@ -73,7 +73,16 @@ file that contains an EXIF header as an APP1 marker).
 .UN options
 .SH OPTIONS
 .PP
-The basic options are:
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpnmtojpeg\fP recognizes the following
+command line options:
+
+.UN basicopts
+.SS Basic Options
 
 
 .TP
@@ -251,8 +260,10 @@ If you're trying to control the quality/file size tradeoff, you
 might consider the JPEG2000 format instead.  See
 .BR "pamtojpeg2k" (1)\c
 \&.
-.PP
-Options for advanced users:
+
+.UN advancedopts
+.SS Advanced options
+
 
 
 .TP
@@ -339,8 +350,9 @@ images to JFIF: a moderate smoothing factor of 10 to 50 gets rid of
 dithering patterns in the input file, resulting in a smaller JFIF file
 and a better-looking image.  Too large a smoothing factor will visibly
 blur the image, however.
-.PP
-Options for wizards:
+
+.UN wizardopts
+.SS Wizard Options
 
 
 .TP
@@ -401,7 +413,7 @@ Here's a more typical example.  It converts from BMP to JFIF:
 .fi
 
 .UN loss
-.SH JPEG Loss
+.SH JPEG LOSS
 .PP
 When you compress with JPEG, you lose information -- i.e. the resulting
 image has somewhat lower quality than the original.  This is a characteristic
@@ -438,7 +450,7 @@ knowledge of the way JPEG works to do the transformation without ever
 actually decompressing the image.
 
 .UN otherprog
-.SH 
+.SH OTHER PROGRAMS
 .PP
 Another program, \fBcjpeg\fP, is similar.  \fBcjpeg\fP is
 maintained by the Independent JPEG Group and packaged with the JPEG

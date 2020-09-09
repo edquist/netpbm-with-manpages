@@ -5,10 +5,7 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pamgetcolor User Manual" 0 "18 May 2018" "netpbm documentation"
 
-
-
 .SH NAME
-
 pamgetcolor - display the average colors from specified regions in an image.
 
 .UN synopsis
@@ -78,6 +75,14 @@ of four pixels and the center at (100,100):
   
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamgetcolor\fP recognizes the following
+command line options:
 
 
 
@@ -99,18 +104,18 @@ either precision or normalization. The following values are possible for
 \fIformatId\fP:
 
 .TP
-\f(CWint\fP
+int
 Samples are decimal integers normalized to the maxval specified by
 \fIparam\fP.  Example: \fBrgb-255:255/128/64\fP
 This format is the default, with a maxval of 255.
 .TP
-\f(CWnorm\fP
+norm
 Samples are floating point numbers normalized to unity.  E.g.
 \fBrgbi:1.0/0.5/.25\fP
 \fIparam\fP specifies precision as the number of digits in the
 fractional part.
 .TP
-\f(CWx11\fP
+x11
 Samples are hexadecimal numbers with \fIparam\fP digits,
 e.g. \fBrgb:01/ff/8000\fP
 

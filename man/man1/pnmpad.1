@@ -58,6 +58,14 @@ You can use \fBpamcomp\fP to add borders of any content - solid color,
 .UN options
 .SH OPTIONS
 .PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpnmpad\fP recognizes the following
+command line options:
+.PP
 All options can be abbreviated to their shortest unique prefix.  You
 may use two hyphens instead of one to designate an option.  You may
 use either white space or an equals sign between an option name and
@@ -193,9 +201,9 @@ output height
 .PP
 Example:
 .nf
-    \f(CW
+    
       4 3 0 2 100 100
-    \fP
+    
 
 .fi
 .PP
@@ -211,8 +219,9 @@ The example uses shell arrays, such as exist in Bash, but not Dash.
   
 .nf
     \f(CW
-      pad=($(pnmpad -reportonly -left=10 -right=10 -top=10 -bottom=10))
-      pbmmake -gray 10 10 | pnmpaste input.ppm ${pad[0]} ${pad[2]} -
+    pad=($(pnmpad -reportonly -left=10 -right=10 -top=10 -bottom=10 input.ppm))
+    pbmmake -gray ${pad[4]} ${pad[5]} | \e
+      pnmpaste input.ppm ${pad[0]} ${pad[2]} -
     \fP
 
 .fi

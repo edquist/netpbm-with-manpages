@@ -6,7 +6,6 @@
 .TH "Pnmconvol User Manual" 0 "30 November 2018" "netpbm documentation"
 
 .SH NAME
-
 pnmconvol - general MxN convolution on a Netpbm image
 
 .UN synopsis
@@ -53,7 +52,7 @@ Convolution means replacing each pixel with a weighted average of
 the nearby pixels.  The weights and the area to average are determined
 by the convolution matrix (sometimes called a convolution kernel),
 which you supply in one of several ways.  See 
-.UR #convolutionmatrix
+.UR #convolmatrix
  Convolution Matrix
 .UE
 \&.
@@ -87,7 +86,7 @@ which \fBpnmconvol\fP would of course clip to zero, since Netpbm formats
 cannot represent negative numbers.
 
 
-.UN convolutionmatrix
+.UN convolmatrix
 .SS Convolution Matrix
 .PP
 There are three ways to specify the convolution matrix:
@@ -329,6 +328,14 @@ window.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpnmconvol\fP recognizes the following
+command line options:
 
 
 
@@ -428,21 +435,20 @@ Convolution Matrix
 
 
 
-
 .UN history
-.SH HISTORY 
+.SH HISTORY
 .PP
-The \fB-nooffset\fP option was new in Netpbm
-10.23 (July 2004), making it substantially easier to specify a convolution
-matrix, but still hard.  In Netpbm 10.49 (December 2009), the PNM convolution
+The \fB-nooffset\fP option was new in Netpbm 10.23 (July 2004),
+making it substantially easier to specify a convolution matrix, but
+still hard.  In Netpbm 10.49 (December 2009), the PNM convolution
 matrix tyranny was finally ended with the \fB-matrix\fP and
-\fB-matrixfile\fP options.  In between, \fBpnmconvol\fP was broken for a
-while because the Netpbm library started enforcing the requirement that a
-sample value not exceed the maxval of the image.  \fBpnmconvol\fP used the
-Netpbm library to read the PNM convolution matrix file, but in the pseudo-PNM
-format that \fBpnmconvol\fP uses, a sample value sometimes has to exceed
-the maxval.
-
+\fB-matrixfile\fP options.  In between, \fBpnmconvol\fP was broken
+for a while because the Netpbm library started enforcing the
+requirement that a sample value not exceed the maxval of the
+image.  \fBpnmconvol\fP used the Netpbm library to read the PNM
+convolution matrix file, but in the pseudo-PNM format
+that \fBpnmconvol\fP uses, a sample value sometimes has to exceed the
+maxval.
 
 .UN seealso
 .SH SEE ALSO

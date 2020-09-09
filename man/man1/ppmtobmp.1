@@ -6,7 +6,6 @@
 .TH "Ppmtobmp User Manual" 0 "20 December 2018" "netpbm documentation"
 
 .SH NAME
-
 ppmtobmp - convert a PPM image into a BMP file
 
 .UN synopsis
@@ -41,6 +40,14 @@ Windows or OS/2 BMP file as output.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBppmtobmp\fP recognizes the following
+command line options:
 
 
 .TP
@@ -110,9 +117,9 @@ Here is an example of doing that:
 
 .nf
     \f(CW
-    $ pamseq 1 255 >mapfile.pgm
+    $ pamseq 1 255 > mapfile.pgm
 
-    $ ppmtobmp -mapfile=mapfile.pgm input.pgm >output.bmp
+    $ ppmtobmp -mapfile=mapfile.pgm input.pgm > output.bmp
     \fP
 
 .fi

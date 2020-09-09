@@ -4,13 +4,8 @@
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Infotopam User Manual" 0 "07 April 2004" "netpbm documentation"
-.PP
-
-.PP
-
 
 .SH NAME
-.PP
 infotopam - convert Amiga .info icons to PAM
 
 .UN synopsis
@@ -22,7 +17,6 @@ infotopam - convert Amiga .info icons to PAM
 [\fB-selected\fP]
 [\fIindex color\fP ...]
 [\fIfilename\fP]
-
 .PP
 Minimum unique abbreviation of option is acceptable.  You may use double
 hyphens instead of single hyphen to denote options.  You may use white space in
@@ -90,6 +84,14 @@ using the \fI-forcecolor\fP option.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBinfotopam\fP recognizes the following
+command line options:
 
 
 .TP
@@ -124,7 +126,7 @@ To override the colors, first specify how many colors to override using
   you want to override, where \fIindex\fP is a value from 0 to 3 and
   \fIcolor\fP the new color for that index.  Specify \fIcolor\fP as
   described for the 
-.UR libnetpbm.html#colorname
+.UR libnetpbm_image.html#colorname
 \fBpnm_parsecolor()\fP   argument
 .UE
 \&.

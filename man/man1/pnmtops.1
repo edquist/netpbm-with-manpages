@@ -6,7 +6,6 @@
 .TH "Pnmtops User Manual" 0 "20 April 2018" "netpbm documentation"
 
 .SH NAME
-
 pnmtops - convert PNM image to Postscript
 
 .UN synopsis
@@ -110,9 +109,16 @@ SEE ALSO
 .UE
 \&.
 
-
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpnmtops\fP recognizes the following
+command line options:
 
 
 .TP
@@ -417,7 +423,6 @@ produce output with 8 bits per sample resolution unless you specify
 format.  \fBpnmtops\fP's custom raster-generating code just doesn't
 know the 12 bit format.
 
-
 .UN applications
 .SH APPLICATIONS
 .PP
@@ -501,6 +506,11 @@ OPTIONS
 .IP \(bu
 .UR #limitations
 LIMITATIONS
+.UE
+\&
+.IP \(bu
+.UR #applications
+APPLICATIONS
 .UE
 \&
 .IP \(bu

@@ -76,6 +76,17 @@ If all you want is to change a PGM image with maxval 1 to a PBM image,
 .UN options
 .SH OPTIONS
 .PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamditherbw\fP recognizes the following
+command line options:
+
+.UN quantmethod
+.SS Quantization Method
+.PP
 The default quantization method is boustrophedonic Floyd-Steinberg
 error diffusion (\fB-floyd\fP or \fB-fs\fP).
 .PP
@@ -119,29 +130,33 @@ like:
 
 .fi
 
+.UN otheropts
+.SS Other Options
+
 
 
 .TP
 \fB-value\fP
-This option alters the thresholding value for
-Floyd-Steinberg, Atkinson, and simple thresholding.  It should be a
-real number between 0 and 1.  Above 0.5 means darker images; below 0.5
-means lighter.
+This option alters the thresholding value for Floyd-Steinberg,
+Atkinson, and simple thresholding.  It should be a real number between
+0 and 1.  Above 0.5 means darker images; below 0.5 means lighter.
 
 .TP
 \fB-clump\fP
-This option alters the number of pixels in a clump.  This is usually an
-integer between 2 and 100 (default 5).  Smaller clump sizes smear the image
-less and are less grainy, but seem to lose some grey scale linearity.
+This option alters the number of pixels in a clump when the
+Hilbert curve method is used.  This is usually an integer between 2
+and 100 (default 5).  Smaller clump sizes smear the image less and are
+less grainy, but seem to lose some grey scale linearity.
 
 .TP
 \fB-randomseed=\fP\fIinteger\fP
-This is the seed for the random number generator that generates the
-pixels.
+The Floyd-Steiberg and Atkinson methods use random numbers to
+diffuse the error.  This is the seed for the random number generator.
+The other methods do not employ random numbers and ignore this option.
 .sp
 Use this to ensure you get the same image on separate invocations.
 .sp
-By default, \fBpgmnoise\fP uses a seed derived from the time of day
+By default, \fBpamditherbw\fP uses a seed derived from the time of day
 and process ID, which gives you fairly uncorrelated results in multiple
 invocations.
 .sp

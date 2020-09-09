@@ -98,6 +98,9 @@ the error.
 
 .UN options
 .SH OPTIONS
+
+.UN notesyntax
+.SS Note: Option Syntax of Older Versions
 .PP
 \fBpnmtopng\fP changed in Netpbm 10.30 (October 2005) to use the
 standard Netpbm command line syntax.  Before that, you could not
@@ -115,7 +118,7 @@ E.g.  The old shell command
 
 .nf
 \f(CW
-   pnmtopng -phys 800 800 0 input.pnm >output.png
+   pnmtopng -phys 800 800 0 input.pnm > output.png
 \fP
 
 .fi
@@ -124,14 +127,25 @@ is equivalent to the new shell command
 
 .nf
 \f(CW
-   pnmtopng -size "800 800 0" input.pnm >output.png
+   pnmtopng -size "800 800 0" input.pnm > output.png
 \fP
 
 .fi
 .PP
 If you're writing a program that needs to work with both new and old
-\fBpnmtopng\fP, have it first try with the new syntax, and if it fails
+, have it first try with the new syntax, and if it fails
 with "unrecognized option," fall back to the old syntax.
+
+.UN curroptions
+.SS Current Options
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpnmtopng\fP recognizes the following
+command line options:
 
 
 .TP

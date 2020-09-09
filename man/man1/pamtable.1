@@ -29,12 +29,12 @@ sample values.  For example, a 5-pixel wide, 2-pixel high rainbow (black, red,
 green, blue, white) PPM image with maxval 255 would appear as follows:
 
 .nf
-\f(CW
+
 
         0   0   0|255   0   0|  0 255   0|  0   0 255|255 255 255
         0   0   0|255   0   0|  0 255   0|  0   0 255|255 255 255
 
-\fP
+
 
 .fi
 .PP
@@ -72,7 +72,13 @@ comes from Standard Input.
 .UN options
 .SH OPTIONS
 .PP
-None.
+There are no command line options defined specifically
+for \fBpamtable\fP, but it recognizes the options common to all
+programs based on libnetpbm (See 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&.)
 
 .UN seealso
 .SH SEE ALSO

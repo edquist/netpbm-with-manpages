@@ -4,20 +4,10 @@
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pamstereogram User Manual" 0 "10 May 2020" "netpbm documentation"
-.PP
 
-.PP
-.UR #contents
-Table Of Contents
-.UE
-\&
-
-
-.UN name
 .SH NAME
-.PP
-pamstereogram - create a single-image stereogram from a PAM
-depth map
+
+pamstereogram - create a single-image stereogram from a PAM depth map
 
 .UN synopsis
 .SH SYNOPSIS
@@ -104,6 +94,14 @@ glasses) instead, see \fBppm3d\fP.
 .UN options
 .SH OPTIONS
 .PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamstereogram\fP recognizes the following
+command line options:
+.PP
 You may use either single or double hyphens to denote options.  You
 may use either whitespace or an equals sign to separate an option name
 from its value.
@@ -144,7 +142,9 @@ generally produce a crisper 3-D effect that simpler images. The
 output file will have the same maxval and format (black and white,
 grayscale or color) as the pattern file. You cannot specify the
 \fB-patfile\fP option along with \fB-blackandwhite\fP,
-\fB-grayscale\fP, \fB-color\fP, or \fB-maxval\fP.
+\fB-grayscale\fP, \fB-color\fP, or \fB-maxval\fP.  The
+\fB-verbose\fP option will give you information on the ideal
+dimensions of the pattern file.
 
 .TP
 \fB-xbegin=\fP\fIpixels\fP
@@ -354,7 +354,6 @@ behavior.
 .sp
 This option was new in Netpbm 10.32 (February 2006).
 
-
 .TP
 \fB-tileable\fP
 Make the generated image horizontally tileable.  This works by
@@ -363,7 +362,6 @@ of \fB-xbegin\fP=0) with a right-to-left rendering (the equivalent
 of \fB-xbegin\fP=\fIwidth-1\fP).
 .sp
 This option was new in Netpbm 10.91 (June 2020).
-
 
 
 
@@ -523,7 +521,7 @@ Netpbm 10.61 (December 2012).
 .PP
 Copyright \(co 2006-2020 Scott Pakin, \fIscott+pbm@pakin.org\fP.
 
-.UN contents
+.UN index
 .SH Table Of Contents
 
 .IP \(bu
@@ -551,7 +549,7 @@ PARAMETERS
 NOTES
 .UE
 \&
-
+  
 .IP \(bu
 .UR #inputimages
 Input Images
@@ -568,7 +566,6 @@ Miscellaneous
 .UE
 \&
   
-
 .IP \(bu
 .UR #examples
 EXAMPLES

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pambrighten User Manual" 0 "12 January 2019" "netpbm documentation"
+.TH "Pambrighten User Manual" 0 "18 August 2020" "netpbm documentation"
 
 .SH NAME
 pambrighten - change a PPM image's Saturation and Value
@@ -12,9 +12,9 @@ pambrighten - change a PPM image's Saturation and Value
 .SH SYNOPSIS
 
 \fBpambrighten\fP
-[\fB-saturation=\fP[\fB+\fP|\fB-\fP\fIsaturation_percent\fP]]
-[\fB-value=\fP[\fB+\fP|\fB-\fP\fIvalue_percent\fP]]
-\fInetpbmfile\fP
+[\fB-saturation=\fP[\fB+\fP|\fB-\fP]\fIsaturation_percent\fP]
+[\fB-value=\fP[\fB+\fP|\fB-\fP]\fIvalue_percent\fP]
+[\fInetpbmfile\fP]
 .PP
 Minimum unique abbreviation of option is acceptable.  You may use
 double hyphens instead of single hyphen to denote options.  You may use
@@ -34,6 +34,10 @@ the percentage change for each of those parameters.
 .PP
 You can also remap the colors of the pixels so their Values cover the full
 range of possible Values.
+.PP
+The input image is from the file named \fInetpbmfile\fP, or Standard
+Input if \fInetpbmfile\fP is not specified.
+  
 .PP
 The output format is the same as the input format and any extra channels,
 such as transparency, are passed through.
@@ -82,12 +86,13 @@ in addition to not getting the specified brightness boost.  For
 each pixel to bring it a specified percentage closer to white.  This increases
 the value and saturation.
 .PP
-\fBpambrighten\fP is the same as \fBpambrighten\fP, except that it
-recognizes the various Netpbm image formats rather than treating them all as
-PPM.  The output format is the same as the input format and extra channels in
-a PAM image (such as a transparency channel) get passed through.
+\fBpambrighten\fP is meant to replace \fBppmbrighten\fP.  It is the same
+as \fBppmbrighten\fP, except that it recognizes the various Netpbm image
+formats rather than treating them all as PPM.  The output format is the same
+as the input format and extra channels in a PAM image (such as a
+transparency channel) get passed through.
 .PP
-If you want to modify the Hues in the image, use \fBpamhue\fP.
+If you want to modify the hues in the image, use \fBpamhue\fP.
 
   
 .UN examples
@@ -107,17 +112,29 @@ pambrighten -saturation=+100 -value=-50
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpambrighten\fP recognizes the following
+command line options:
 
 
 .TP
 \fB-value=\fP\fIvalue_percent\fP
 This option specifies the amount, as a percentage, by which you want to
-change the Value of each pixel.  It may be negative.
-
+increase the Value of each pixel.  It may be negative.
+.sp
+The default is zero.
+  
 .TP
 \fB-saturation=\fP\fIvalue_percent\fP
 This option specifies the amount, as a percentage, by which you want to
-change the Saturation of each pixel.  It may be negative.
+increase the Saturation of each pixel.  It may be negative.
+.sp
+The default is zero.
 
   
 
@@ -133,8 +150,6 @@ change the Saturation of each pixel.  It may be negative.
 \&, 
 .BR "pamaltsat" (1)\c
 \&, 
-.BR "ppmbrighten" (1)\c
-\&, 
 .BR "pamdepth" (1)\c
 \&, 
 .BR "pnmgamma" (1)\c
@@ -149,8 +164,8 @@ change the Saturation of each pixel.  It may be negative.
 .UN history
 .SH HISTORY
 .PP
-\fBpambrighten\fP was new in Netphm 10.86 (March 2019).  It was a
-PAM conversion of the much older \fBppmbrighten\fP.
+\fBpambrighten\fP was new in Netphm 10.86 (March 2019).  It was a PAM
+conversion of the much older \fBppmbrighten\fP.
   
 
 .UN author

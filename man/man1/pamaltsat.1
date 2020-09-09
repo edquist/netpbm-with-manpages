@@ -5,10 +5,7 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pamaltsat User Manual" 0 "14 September 2018" "netpbm documentation"
 
-
-
 .SH NAME
-
 pamaltsat - increase or decrease the saturation of an image using one of
 several alternative methods.
 
@@ -130,11 +127,16 @@ with a suitable intensity.
 .PP
 The effect of this method on each component intensity may be expressed in
 the following equation:
-<center>
-\f(CWsat = orig * strength - Iorig * (strength - 1)\fP
-</center>
-where \f(CWsat\fP is the saturated sample, \f(CWorig\fP the original sample,
-and \f(CWIorig\fP the total intensity of the original color.
+.nf
+
+    sat = orig * strength - Iorig * (strength - 1)
+
+
+.fi
+where sat is the saturated
+sample, orig the original sample,
+and Iorig the total intensity of
+the original color.
 .PP
 The method is also related to color integrity because both its operations
 are part of that concept: multiplication of component intensities by the same
@@ -152,6 +154,14 @@ This method was invented by Anton Shepelev.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamaltsat\fP recognizes the following
+command line options:
 
 
 .TP

@@ -160,6 +160,14 @@ format it produces are therefore controlled by that library.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamtotiff\fP recognizes the following
+command line options:
 
 .UN compression
 .SS Compression
@@ -403,7 +411,7 @@ an IMAGEWIDTH tag that gives the actual width of the image.
 .SS Output
 .PP
 See 
-.UR output
+.UR #output
 The Output File
 .UE
 \&.
@@ -524,6 +532,7 @@ The image in memory required considerably more memory (12 bytes per
 pixel) than the cached file version of the image would.
 
 
+.UN resolution
 .SS Resolution
 .PP
 A Tiff image may contain information about the resolution of the image,

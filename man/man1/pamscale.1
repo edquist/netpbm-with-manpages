@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamscale User Manual" 0 "03 January 2019" "netpbm documentation"
+.TH "Pamscale User Manual" 0 "29 June 2020" "netpbm documentation"
 
 .SH NAME
 
@@ -28,15 +28,14 @@ pamscale - scale a Netpbm image
          \fB-pixels\fP \fIn\fP
       ]
       [
-         [\fB-verbose\fP]
-         [
-            \fB-nomix\fP 
-            |
-            \fB-filter=\fP\fIfunctionName\fP [\fB-window=\fPfunctionName]
-         ]
-         [\fB-linear\fP]
-      }
+         \fB-nomix\fP 
+         |
+         \fB-filter=\fP\fIfunctionName\fP [\fB-window=\fPfunctionName]
+      ]
+      [\fB-linear\fP]
       [\fB-reportonly\fP]
+      [\fB-verbose\fP]
+
       [\fIpnmfile\fP]
 
 
@@ -60,9 +59,9 @@ scales individually horizontally and vertically by specified factors.
 You can either enlarge (scale factor > 1) or reduce (scale factor
 < 1).
 .PP
-\fBpamscale\fP work on multi-image streams, scaling each one independently.
-But before Netpbm 10.49 (December 2009), it scales only the first image and
-ignores the rest of the stream.
+\fBpamscale\fP works on multi-image streams, scaling each one
+independently.  But before Netpbm 10.49 (December 2009), it scales only the
+first image and ignores the rest of the stream.
 
 .UN scalefactor
 .SS The Scale Factors
@@ -70,7 +69,7 @@ ignores the rest of the stream.
 The options \fB-width\fP, \fB-height\fP, \fB-xsize\fP, \fB-ysize\fP,
 \fB-xscale\fP, \fB-yscale\fP, \fB-xyfit\fP, \fB-xyfill\fP, \fB-reduce\fP,
 and \fB-pixels\fP control the amount of scaling.  For backward compatibility,
-there is also \fB-xysize\fP and the \fIscale_factor\fP argument, but you
+there are also \fB-xysize\fP and the \fIscale_factor\fP argument, but you
 shouldn't use those.
 .PP
 \fB-width\fP and \fB-height\fP specify the width and height in pixels
@@ -141,13 +140,17 @@ the input image dimensions indicate.  For example, if you specify
 and the input image is 500 x 400, \fBpamscale\fP tells you that this means
 scaling by .25 to end up with a 125 x 100 image.
 .PP
+You can use this information with other programs, such as
+\fBpamscalefixed\fP, that don't have as rich facilities as \fBpamscale\fP
+for choosing scale factors.
+.PP
 The output is intended to be convenient for machine processing.  In the
 example above, it would be
 
 .nf
-\f(CW
+
     500 400 0.250000 0.250000 125 100
-\fP
+
 
 .fi
 .PP
@@ -179,9 +182,8 @@ A useful application of \fBpamscale\fP is to blur an image.  Scale
 it down (without \fB-nomix\fP) to discard some information, then
 scale it back up using \fBpamstretch\fP.
 .PP
-Or scale it back up with \fBpamscale\fP and create a
-"pixelized" image, which is sort of a computer-age version
-of blurring.
+Or scale it back up with \fBpamscale\fP and create a "pixelized" image,
+which is sort of a computer-age version of blurring.
 
 
 .UN transparency
@@ -332,8 +334,7 @@ smoother enlargement.
 but \fBpamenlarge\fP is faster still.  \fBpamenlarge\fP works only
 on integer enlargements.
 .PP
-discrete sampling (\fB-nomix\fP) was new in Netpbm 9.24 (January
-2002).
+discrete sampling (\fB-nomix\fP) was new in Netpbm 9.24 (January 2002).
 
 
 .UN resampling
@@ -609,11 +610,113 @@ with \fBpnmscalefixed\fP, which uses fixed point arithmetic.
 the \fBpnmscalefixed\fP user manual for a complete discussion of the
 difference.
 
+.UN options
+.SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamscale\fP recognizes the following
+command line options:
+
+
+
+.TP
+\fB-width\fP
+.TP
+\fB-height\fP
+.TP
+\fB-xsize\fP
+.TP
+\fB-ysize\fP
+.TP
+\fB-xscale\fP
+.TP
+\fB-yscale\fP
+.TP
+\fB-xyfit\fP
+.TP
+\fB-xyfill\fP
+.TP
+\fB-reduce\fP
+.TP
+\fB-pixels\fP
+.TP
+\fB-xysize\fP
+  These options determine the horizontal and vertical scale factors.
+.sp
+  See 
+.UR #scalefactor
+The Scale Factors
+.UE
+\&.
+
+.TP
+\fB-reportonly\fP
+  This causes \fBpamscale\fP not to scale the image, but instead to
+  report to Standard Output what scaling the options and the input image
+  dimensions indicate.
+.sp
+  See 
+.UR #reportonly
+-reportonly
+.UE
+\&.
+  
+.TP
+\fB-nomix\fP
+  This option selects 
+.UR #sampling
+discrete sampling
+.UE
+\& as the
+  
+.UR #methods
+method of scaling
+.UE
+\&.
+
+.TP
+\fB-filter=\fP\fIfunctionName\fP
+  This option selects 
+.UR #resampling
+resampling
+.UE
+\& as the
+  
+.UR #methods
+method of scaling
+.UE
+\&.
+
+.TP
+\fB-window=\fP\fIfunctionName\fP
+  This option selects a window function to modify the filter function
+  specified with \fB-filter\fP.
+.sp
+See 
+.UR #resampling
+Resampling
+.UE
+\&.
+
+.TP
+\fB-verbose\fP
+  This option causes \fBpamscale\fP to issue messages to Standard Error about
+  the scaling.
+  
+
+
+
 .UN seealso
 .SH SEE ALSO
 .BR "pnmscalefixed" (1)\c
 \&,
 .BR "pamstretch" (1)\c
+\&,
+.BR "pamstretch-gen" (1)\c
 \&,
 .BR "pamditherbw" (1)\c
 \&,

@@ -5,8 +5,6 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Pamtris User Manual" 0 "15 June 2019" "netpbm documentation"
 
-
-
 .SH NAME
 pamtris - triangle rasterizer featuring perspective-correct
 interpolation of generic vertex attributes and depth buffering
@@ -38,8 +36,6 @@ and its value.
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
-
-
 .PP
 \fBpamtris\fP can be used to draw a great variety of 2D and 3D graphics by
 composing arbitrarily complex pictures out of separate triangles, triangle
@@ -257,8 +253,6 @@ The \fBpamtris\fP command language is much too rudimentary to be used
 directly for any serious drawing; you will probably want to use a general
 purpose programming language to generate a temporary \fBpamtris\fP command
 file.
-
-
 .PP
 For example, the following C program generates \fBpamtris\fP instructions
 to produce a picture of NAMCO's Pac-Man.  It generates dozens of
@@ -341,6 +335,14 @@ nasa.gov
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamtris\fP recognizes the following
+command line options:
 
 <dl compact="compact">
 .TP
@@ -482,8 +484,6 @@ The commands recognized by \fBpamtris\fP are:
 You may use a minimum unique abbreviation of a command name.  You may use
 an exclamation mark (\fB!\fP) in place of the \fBprint\fP command name and an
 asterisk (\fB*\fP) in place of \fBclear\fP.
-
-
 .PP
 The functions of the commands are as follows.
 

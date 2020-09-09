@@ -3,14 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pcdovtoppm User Manual" 0 "01 June 2001" "netpbm documentation"
+.TH "Pcdovtoppm User Manual" 0 "02 August 2020" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 
 pcdovtoppm - create index image for a photo CD
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpcdovtoppm\fP
@@ -23,7 +22,7 @@ pcdovtoppm - create index image for a photo CD
 [\fIpcdfile\fP]
 
 
-.UN lbAD
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
@@ -36,8 +35,16 @@ based on the photo CD overview file.
 You can achieve a similar result with \fBhpcdtoppm -Overview\fP
 followed by \fBpnmindex -black\fP on the generated PPM images.
 
-.UN lbAE
+.UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpcdovtoppm\fP recognizes the following
+command line options:
 
 
 .TP
@@ -66,8 +73,13 @@ Black background color (default).
 White background color.
 
 
+.PP
+The Netpbm common options \fB-version\fP, \fB-plain\fP and
+\fB-quiet\fP were implemented starting with Netpbm 10.91 (June 2020).  Before
+that, none of these options were valid.
 
-.UN lbAF
+
+.UN examples
 .SH EXAMPLES
 
 .nf
@@ -86,7 +98,7 @@ White background color.
 This program was formerly called \fBpcdindex\fP, which did not fit
 Netpbm naming conventions.
 
-.UN lbAG
+.UN seealso
 .SH SEE ALSO
 .BR "hpcdtoppm" (1)\c
 \&,

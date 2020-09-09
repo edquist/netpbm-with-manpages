@@ -96,7 +96,7 @@ Each PAM image consists of a header followed immediately by a raster.
 Here is an example header:
 
 .nf
-\f(CW
+
 P7
 WIDTH 227
 HEIGHT 149
@@ -104,7 +104,7 @@ DEPTH 3
 MAXVAL 255
 TUPLTYPE RGB
 ENDHDR
-\fP
+
 
 .fi
 .PP
@@ -222,7 +222,7 @@ in Row 1 is one at the top of the image rather than the bottom).
 .PP
 Tuple type never determines how many samples are in a tuple (that is
 instead determined by the DEPTH header line).  Tuple type could be said to
-imply a depth (number of samples per tuple)it because certain tuple types are
+imply a depth (number of samples per tuple) because certain tuple types are
 valid only in combination with certain DEPTH values, but it is good
 programming practice to use DEPTH for the depth when decoding the raster and
 separately validate that the depth is consistent with the tuple type.  Also,
@@ -268,7 +268,7 @@ Each of the visual image formats mentioned above has a variation that
 contains transparency information.  In that variation, the tuple type
 has "_ALPHA" added to it (e.g. "RGB_ALPHA") and one
 more plane.  The highest numbered plane is the opacity plane (sometimes
-called an transparency plane or transparency plane).
+called an alpha plane or transparency plane).
 .PP
 In this kind of image, the color represented by a pixel is actually
 a combination of an explicitly specified foreground color and a background
@@ -298,8 +298,9 @@ foreground color samples.
 .PP
 No Internet Media Type (aka MIME type, content type) for PBM has been
 registered with IANA, but the unofficial value
-\f(CWimage/x-portable-arbitrarymap\fP is assigned by this specification, to
-be consistent with conventional values for the older Netpbm formats.
+image/x-portable-arbitrarymap is
+assigned by this specification, to be consistent with conventional values for
+the older Netpbm formats.
 
 .UN filename
 .SH FILE NAME

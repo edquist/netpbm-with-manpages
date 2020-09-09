@@ -32,11 +32,31 @@ Color values in Sun rasterfiles are eight bits wide, so
 .UN options
 .SH OPTIONS
 .PP
-The \fB-standard\fP option forces the result to be in RT_STANDARD
-form; the \fB-rle\fP option, RT_BYTE_ENCODED, which is smaller but,
-well, less standard.  The default is \fB-rle\fP.
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpnmtorast\fP recognizes the following
+command line options:
 .PP
 All options can be abbreviated to their shortest unique prefix.
+
+
+.TP
+\fB-standard\fP
+.sp
+Forces the result to be in RT_STANDARD form.
+
+.TP
+\fB-rle\fP
+.sp
+Forces the result to be in RT_BYTE_ENCODED, which is smaller but,
+well, less standard.
+.sp
+The default is \fB-rle\fP.
+
+
 
 .UN seealso
 .SH SEE ALSO

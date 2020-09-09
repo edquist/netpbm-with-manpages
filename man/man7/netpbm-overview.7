@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for Netpbm" 0 "31 January 2014" "netpbm documentation"
+.TH "User manual for Netpbm" 0 "08 August 2020" "netpbm documentation"
 
 .SH NAME
 netpbm - netpbm library overview
@@ -15,9 +15,8 @@ netpbm - netpbm library overview
 \fBNetpbm\fP is a package of graphics programs and a programming
 library.  
 .PP
- There are over 220 separate programs in the package,
-most of which have "pbm", "pgm", "ppm",
-"pam", or "pnm" in their names.  For example,
+ There are over 330 separate programs in the package, most of
+which have "pbm", "pgm", "ppm", "pam", or "pnm" in their names.  For example,
 .BR "pamscale" (1)\c
 \& and
 .BR "giftopnm" (1)\c
@@ -841,7 +840,7 @@ Netpbm2gimp
 \fBImageMagick\fP contains the program \fBdisplay\fP, which is another
 visual image editor.  It has fewer functions than Gimp.  This program uses the
 X Window System.  The package also contains 
-.UR othercmdline
+.UR #othercmdline
 command line
 .UE
 \& graphics programs.
@@ -854,15 +853,17 @@ are specifically for KDE.
 .SS Programming Tools
 .PP
 If you're writing a program in C to draw and manipulate images, check out
-.UR http://www.boutell.com/gd
+.UR https://github.com/libgd/libgd
 gd
 .UE
-\&.  Netpbm contains a C library for
-drawing images (\fBlibnetpbm\fP's "ppmd" routines), but it is
-probably not as capable or documented as \fBgd\fP.  You can easily run any
-Netpbm program from a C program with the \fBpm_system\fP function from the
-Netpbm programming library, but that is less efficient than \fBgd\fP
-functions that do the same thing.
+\&.  Netpbm contains a C library
+for drawing images (\fBlibnetpbm\fP's "ppmd" routines), but it is 
+not as capable or documented as \fBgd\fP.  There are wrapper libraries
+available for Perl, PHP, and other language.
+.PP
+You can easily run any Netpbm program from a C program with
+the \fBpm_system\fP function from the Netpbm programming library, but that is
+less efficient than \fBgd\fP functions that do the same thing.
 .PP
 .UR http://cairographics.org/
 Cairo
@@ -1002,9 +1003,12 @@ ImageToolbox
 .UE
 \& ($2500, demo
 available).  This can convert from TIFF -> IOCA and back again.
-.BR "Ameri-Imager" (1)\c
-\&
-($40 Windows only).
+.PP
+.UR https://ameri-imager.software.informer.com/
+Ameri-Imager
+.UE
+\& is
+an image and video editor.  ($40 Windows only).
 .PP
 \fBpnm2ppa\fP converts to HP's "Winprinter" format (for
 HP 710, 720, 820, 1000, etc).  It is a superset of Netpbm's

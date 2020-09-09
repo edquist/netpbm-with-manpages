@@ -6,7 +6,6 @@
 .TH "Pstopnm User Manual" 0 "06 December 2013" "netpbm documentation"
 
 .SH NAME
-
 pstopnm - convert a PostScript file to a PNM image
 
 .UN synopsis
@@ -249,7 +248,7 @@ large enough to accommodate the subject image (no borders).  Remember
 image to fit the computed output size.
 
 
-.UN ghostscriptlimitations
+.UN gslimitations
 .SS Ghostscript Limitations
 .PP
 Tests done in 2013 with Ghostscript 8.71 indicate that Ghostscript's
@@ -313,6 +312,14 @@ reversible conversion.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpstopnm\fP recognizes the following
+command line options:
 
 
 .TP
@@ -321,7 +328,8 @@ reversible conversion.
 it is in raw (binary) format.  See
 .BR "pbm" (5)\c
 \&,
-etc.
+etc.  Use this instead of the \fB-plain\fP common option if you need
+plain format output.
 
 .TP
 \fB-llx=\fP\fIbx\fP

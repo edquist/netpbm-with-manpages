@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for old ppm functions" 3 "8 May 2009" "netpbm documentation"
+.TH "User manual for old ppm functions" 3 "08 May 2009" "netpbm documentation"
 
 .SH NAME
 
@@ -508,7 +508,7 @@ color dictionary.
 .PP
 \fBppm_parsecolor()\fP interprets a color specification and returns a
 pixel of the color that it indicates.  It is the same as
-.UR libnetbm_image.html#colorname
+.UR libnetpbm_image.html#colorname
 pnm_parsecolor
 .UE
 \&, except that it
@@ -520,7 +520,7 @@ returns a \fBpixel\fP instead of a \fBtuple\fP.
 \fBppm_parsecolor2()\fP interprets a color specification and returns a
 pixel of the color that it indicates and warns about rounding.  It is the same
 as 
-.UR libnetbm_image.html#colorname
+.UR libnetpbm_image.html#colorname
 pnm_parsecolor2
 .UE
 \&, except
@@ -531,7 +531,7 @@ that it returns a \fBpixel\fP instead of a \fBtuple\fP.
 .PP
 \fBppm_colorname()\fP returns a string that describes the color
 of the given pixel.  If a 
-.UR #rgb.txt
+.UR #dictionary
 system color dictionary
 .UE
 \&

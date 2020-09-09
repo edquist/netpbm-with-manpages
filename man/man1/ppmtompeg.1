@@ -98,7 +98,8 @@ estimate and does not take into account time to read in frames.
 \fB-realquiet\fP 
  causes \fBppmtompeg\fP to run silently,
 with the only screen output being errors.  Particularly useful when
-reading input from stdin.
+reading input from stdin.  The equivalent of the \fB-quiet\fP
+common option of most other Netpbm programs.
 
 .TP
 
@@ -738,6 +739,7 @@ This option was new in Netpbm 10.26 (January 2005).
 
 
 
+.UN parameterfile
 .SS Parameter File Notes
 .PP
  If you use the \fB-combine_gops\fP option, then you need to specify
@@ -829,6 +831,7 @@ Qscale	I Frames	P Frames	B Frames
 .TE
 
 
+.UN searchtech
 .SS Search Techniques
      
 .PP
@@ -934,6 +937,7 @@ join the resulting GOP files at any time by running \fBppmtompeg\fP
 with the \fB-combine_gops\fP command option.
      
      
+.UN slices
 .SS Slices
 .PP
 A slice is an independently decodable unit in a frame.  It can be
@@ -961,6 +965,7 @@ standard says this doesn't have to be so.
 
 
 
+.UN searchwindow
 .SS Search Window
      
 .PP
@@ -1034,6 +1039,7 @@ frames in the MPEG-1 stream are B frames describing movie frames 1 and 2,
 respectively.
 
 
+.UN iofiles
 .SS Specifying Input and Output Files 
 .PP
 Specify the input frame images with the \fBINPUT_DIR\fP,
@@ -1044,6 +1050,7 @@ file statements.
 Specify the output file with the \fBOUTPUT\fP parameter file statement.
 
 
+.UN statistics
 .SS Statistics
 .PP
 \fBppmtompeg\fP can generate a variety of statistics about the 
