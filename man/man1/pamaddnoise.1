@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamaddnoise User Manual" 0 "14 November 1995" "netpbm documentation"
+.TH "Pamaddnoise User Manual" 0 "12 December 2020" "netpbm documentation"
 
 .SH NAME
 
@@ -75,7 +75,13 @@ command line options:
 
 .TP
 \fB-lambda\fP \fIvalue\fP
-Used for poisson noise only.  The default value is 0.05.
+This is the expected value of the Poisson distribution for a sample value
+  of mximum intensity.  The expected value for other intensities is
+  proportional; e.g. for half intensity, it is half this value.
+.sp
+This is meaningful only with \fB-type=poisson\fP.
+.sp
+The default value is 12.
 
 .TP
 \fB-lsigma\fP \fIvalue\fP
