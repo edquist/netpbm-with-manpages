@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmrough User Manual" 0 "23 August 2002" "netpbm documentation"
+.TH "Ppmrough User Manual" 0 "13 March 2021" "netpbm documentation"
 
 .SH NAME
 ppmrough - create PPM image of two colors with a ragged border between them
@@ -148,7 +148,9 @@ border.
 .TP
 \fB-randomseed=\fP\fIseed\fP
 Use this option to initialize the pseudo-random number generator
-(the Standard C library \fBsrand()\fP function) with \fIseed\fP.
+with \fIseed\fP.
+.sp
+You can use this to cause the program to produce repeatable output.
 .sp
 Before Netpbm 10.61 (December 2012), this is called \fB-init\fP,
 and that still works.
@@ -168,7 +170,7 @@ Standard Error.
 \&,
 .BR "ppmtopgm" (1)\c
 \&,
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&,
 
 .UN history

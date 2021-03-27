@@ -117,6 +117,28 @@ two input formats and a maxval that is the least common multiple the
 two maxvals (or the maximum maxval allowable by the format, if the LCM
 is more than that).
 
+
+.UN arguments
+.SH ARGUMENTS
+.PP
+The \fIoverlay_file\fP argument is the name of the file containing the
+  overly image, while \fIunderlying_file\fP is the name of the file
+  containing the underlying image.  For either, you may specify '-'
+  to indicate Standard Input, and \fIunderlying\fP file defaults to Standard
+  Input.  Make sure you aren't specifying (or defaulting) Standard Input as
+  both.
+.PP
+Note that there may be a third input file, identified by an
+\fB-alphafile\fP option.
+.PP
+The \fIoutput_file\fP argument is the name of the file to which
+  \fBpamcomp\fP writes the output, creating or truncating it first.  You may
+  specify '-' to indicate Standard Output, in which
+  case \fBpamcomp\fP does not truncate it.  Note that \fBpamcomp\fP is
+  unusual among Netpbm programs, as a historical accident, in having an output
+  file argument; Netpbm programs normally write to Standard Output only.
+  
+  
 .UN options
 .SH OPTIONS
 .PP
@@ -234,7 +256,7 @@ so they are nonnegative and don't exceed the output image's maxval.
 This may seem like a strange thing to do, but it has uses.  You can use it
 to brighten or darken or saturate or desaturate areas of the underlay image.
 See
-.BR " this description" (5)\c
+.BR " this description" (1)\c
 \& of the technique.
 .sp
 This option was added in Netpbm 10.6 (July 2002).  Before Netpbm 10.15
@@ -333,7 +355,7 @@ generating a transparency mask.
 \& is an older program that
 runs faster, but has less function.
 .PP
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
 
 

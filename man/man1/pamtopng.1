@@ -171,10 +171,12 @@ argument of the \fBpnm_parsecolor()\fP library routine
 This causes \fBpamtopng\fP to create a background color chunk in the PNG
 output which can be used for subsequent transparency channel or transparent
 color conversions.  Specify \fIcolor\fP the same as for \fB-transparent\fP.
+.sp
+\ 
 
 .TP
 \fB-gamma=\fP\fIvalue\fP
-This causes \fBpnmtopng\fP to create a gAMA chunk.  This information
+This causes \fBpamtopng\fP to create a gAMA chunk.  This information
 helps describe how the color values in the PNG must be interpreted.  Without
 the gAMA chunk, whatever interprets the PNG must get this information
 separately (or just assume something standard).  If your input is a true PPM
@@ -184,7 +186,9 @@ gamma transfer function than the one specified for PPM.  A common case of this
 is when the image is created by simple hardware that doesn't have digital
 computational ability.  Also, some simple programs that generate images from
 scratch do it with a gamma transfer in which the gamma value is 1.0.
-
+.sp
+\ 
+  
 .TP
 \fB-chroma=\fP\fIchroma_list\fP
 This option specifies how red, green, and blue component values
@@ -264,13 +268,15 @@ string.  There is no limit on the number of entries.
 .TP
 \fB-ztxt=\fP\fIfilename\fP
 The same as \fB-text\fP, except the text string is compressed in the
-PNG output.  \fBpnmtopng\fP uses zTXt chunks instead of a tEXt chunks.
+PNG output.  \fBpamtopng\fP uses zTXt chunks instead of a tEXt chunks.
+.sp
+\ 
 
 .TP
 \fB-itxt=\fP\fIfilename\fP
 Similar to \fB-text\fP, but the text strings can be in a language other
 than English.  The PNG image indicates what language that is and includes the
-text string key both in English and that language.  \fBpnmtopng\fP uses
+text string key both in English and that language.  \fBpamtopng\fP uses
 iTXt chunks instead of tEXt chunks.
 .sp
 For each record, you must specify the language and give the key both in
@@ -295,7 +301,9 @@ The format is either a two character "nl" or an extended code like "en-US".
 This option allows you to specify the modification time value to be placed
 in the PNG output.  You can specify the year parameter either as a two or four
 digit value.
-
+.sp
+\ 
+    
 .TP
 \fB-interlace\fP
 This causes the PNG file to be interlaced, in Adam7 format.  The interlaced
@@ -326,6 +334,8 @@ This option was new in Netpbm 10.86 (March 2019).
 .TP
 \fB-verbose\fP
 This causes the program to display various facts about the conversion.
+.sp
+\ 
 
 
 
@@ -336,9 +346,9 @@ This causes the program to display various facts about the conversion.
 \&,
 .BR "pnmtopng" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&
 .PP
 For information on the PNG format, see

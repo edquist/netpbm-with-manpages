@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmspread User Manual" 0 "20 November 2008" "netpbm documentation"
+.TH "Ppmspread User Manual" 0 "06 March 2021" "netpbm documentation"
 
 .SH NAME
 
@@ -13,6 +13,8 @@ ppmspread - displace a PPM image's pixels by a random amount
 .SH SYNOPSIS
 
 \fBppmspread\fP \fIamount\fP [\fIppmfile\fP]
+[\fB-randomseed=\fP\fIinteger\fP]
+
 
 .UN description
 .SH DESCRIPTION
@@ -37,17 +39,31 @@ identical output.
 .UN options
 .SH OPTIONS
 .PP
-There are no command line options defined specifically
-for \fBppmspread\fP, but it recognizes the options common to all
-programs based on libnetpbm (See 
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
 .UR index.html#commonoptions
  Common Options
 .UE
-\&.)
+\&), \fBppmspread\fP recognizes the following
+command line options:
 
+
+  
+.TP
+\fB-randomseed=\fP\fIinteger\fP
+This is the seed for the random number generator that generates the
+pixels.
+.sp
+Use this to ensure you get the same image on separate invocations.
+.sp
+This option was new in Netpbm 10.94 (March 2021).
+
+
+
+  
 .UN seealso
 .SH SEE ALSO
-.BR "ppm" (5)\c
+.BR "ppm" (1)\c
 \&, 
 .BR "pnmconvol" (1)\c
 \&

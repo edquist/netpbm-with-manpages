@@ -13,41 +13,31 @@ pamaddnoise - add noise to a Netpbm image
 .SH SYNOPSIS
 
 \fBpamaddnoise\fP
-
-[\fB-type\fP \fInoise_type\fP]
-
-[\fB-seed\fP \fIint\fP]
-\fBpamaddnoise\fP \fB-type\fP \fBgaussian\fP
+{
+[\fB-type\fP \fBgaussian\fP]
 
 [\fB-sigma1\fP \fIvalue\fP]
 
 [\fB-sigma2\fP \fIvalue\fP]
-[\fB-seed\fP \fIint\fP]
-
-[\fInetpbmfile\fP]
-\fBpamaddnoise\fP \fB-type \fP \fBmultiplicative_gaussian\fP
+|
+\fB-type \fP \fBmultiplicative_gaussian\fP
 
 [\fB-mgsigma\fP \fIvalue\fP]
-[\fB-seed\fP \fIint\fP]
-
-[\fInetpbmfile\fP]
-\fBpamaddnoise\fP \fB-type\fP \fBimpulse\fP
+|
+\fB-type\fP \fBimpulse\fP
 
 [\fB-tolerance\fP \fIratio\fP]
-
-[\fB-seed\fP \fIint\fP]
-[\fInetpbmfile\fP]
-\fBpamaddnoise\fP \fB-type \fP \fBlaplacian\fP
+|
+\fB-type \fP \fBlaplacian\fP
 
 [\fB-lsigma\fP \fIvalue\fP]
-
-[\fB-seed\fP \fIint\fP]
-[\fInetpbmfile\fP]
-\fBpamaddnoise\fP \fB-type \fP \fBpoisson\fP
+|
+\fB-type \fP \fBpoisson\fP
 
 [\fB-lambda\fP \fIvalue\fP]
-
+}
 [\fB-seed\fP \fIint\fP]
+
 [\fInetpbmfile\fP]
 
 .UN description
@@ -154,9 +144,9 @@ Prentice Hall, 1993 ISBN 0-13-145814-0
 \&,
 .BR "pgmmedian" (1)\c
 \&,
-.BR "pnm" (5)\c
+.BR "pnm" (1)\c
 \&,
-.BR "pam" (5)\c
+.BR "pam" (1)\c
 \&,
 
 .UN history

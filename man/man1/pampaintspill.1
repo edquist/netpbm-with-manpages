@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pampaintspill User Manual" 0 "09 February 2020" "netpbm documentation"
+.TH "Pampaintspill User Manual" 0 "06 March 2021" "netpbm documentation"
 
 .SH NAME
 pampaintspill - smoothly spill colors into the background
@@ -16,6 +16,7 @@ pampaintspill - smoothly spill colors into the background
 [\fB--wrap\fP] [\fB--all\fP]
 [\fB--downsample\fP=\fInumber\fP]
 [\fB--power\fP=\fInumber\fP] [\fIfilename\fP]
+[\fB-randomseed=\fP\fIinteger\fP]
 .PP
 Minimum unique abbreviations of option are acceptable.  You may use
 double hyphens instead of single hyphen to denote options.  You may use
@@ -122,6 +123,15 @@ Control how color intensity changes as a function of the
       the number of paint sources increases. Positive numbers (e.g., 1.0 and
       2.0) make the paint sources stand out in the output image by pushing the
       gradients away from them.
+.TP
+\fB-randomseed=\fP\fIinteger\fP
+   
+This is the seed for the random number generator that generates the
+  pixels.
+.sp
+Use this to ensure you get the same image on separate invocations.
+.sp
+This option was new in Netpbm 10.94 (March 2021).
 
 
 
@@ -145,7 +155,7 @@ Control how color intensity changes as a function of the
 .BR "\fBppmpat\fP" (1)\c
 \&,
 .IP \(bu
-.BR "\fBpam\fP" (5)\c
+.BR "\fBpam\fP" (1)\c
 \&
 
 
