@@ -157,7 +157,9 @@ command line options:
 
 .TP
 \fB-transparent=\fP\fIcolor\fP
-\fBpamtopng\fP marks the specified color as transparent in the PNG image.
+\fBpamtopng\fP marks the specified color as transparent in the PNG image --
+Every pixel of this color is fully transparent.  This causes \fBpamtopng\fP to
+include a tRNS chunk in the image identifying that color.
 .sp
 Specify the color (\fIcolor\fP) as described for
 the 
