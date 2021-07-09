@@ -101,20 +101,20 @@ Netpbm image input and produce a Netpbm image output.
 In this section, Guide To Using Libnetpbm, we cover only the PAM functions
 in \fBlibnetpbm\fP.  As described in
 .BR "the
-introduction to \fBlibnetpbm\fP" (1)\c
+introduction to \fBlibnetpbm\fP" (3)\c
 \&, there are four other classes of
 image processing functions (PBM, PGM, PPM, PNM).  They are less
 important, since you can do everything more easily with the PAM
 functions, but if you're working on old programs or need the extra
 efficiency those older functions can sometimes provide, you can find
 them documented as here:
-.BR "PBM Function Manual" (1)\c
+.BR "PBM Function Manual" (3)\c
 \&,
-.BR "PGM Function Manual" (1)\c
+.BR "PGM Function Manual" (3)\c
 \&,
-.BR "PPM Function Manual" (1)\c
+.BR "PPM Function Manual" (3)\c
 \&, and
-.BR "PNM Function Manual" (1)\c
+.BR "PNM Function Manual" (3)\c
 \&.
 .PP
 In case you're wondering, what makes the PAM functions easier to use
@@ -292,14 +292,14 @@ The depth of the image (degree of or number of samples in each tuple).
 .TP
 \fBmaxval\fP
 The maxval of the image.  See definitions in
-.BR "pam" (1)\c
+.BR "pam" (5)\c
 \&.
 
 .TP
 \fBbytes_per_sample\fP
 The number of bytes used to represent each sample in the image
 file.  See the format definition in
-.BR "pam" (1)\c
+.BR "pam" (5)\c
 \&.  This
 is entirely redundant with \fBmaxval\fP.  It exists as a separate
 member for computational speed.
@@ -307,7 +307,7 @@ member for computational speed.
 .TP
 \fBtuple_type\fP
 The tuple type of the image.  See definitions in
-.BR "pam" (1)\c
+.BR "pam" (5)\c
 \&.  Netpbm defines values for the most common
 types of visual images, but any value is legal.  There are macros for
 these values:
@@ -434,12 +434,12 @@ plain format.
 .PP
 The
 .BR "Libnetpbm Netpbm Image
-Processing Manual" (1)\c
+Processing Manual" (3)\c
 \& describes the the \fBlibnetpbm\fP functions for
 processing image data.
 .PP
 The
-.BR "Libnetpbm Utility Manual" (1)\c
+.BR "Libnetpbm Utility Manual" (3)\c
 \&
 describes the functions that are not specifically related to the Netpbm
 image formats.
