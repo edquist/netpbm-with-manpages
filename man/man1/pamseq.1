@@ -3,12 +3,12 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamseq User Manual" 0 "08 May 2002" "netpbm documentation"
+.TH "Pamseq User Manual" 0 "30 April 2022" "netpbm documentation"
 
 
 .SH NAME
 
-pamseq - generate PAM image of all possible tuple values, in sequence
+pamseq - generate PAM image of a numerical sequence of tuple values
 
 .UN synopsis
 .SH SYNOPSIS
@@ -17,6 +17,9 @@ pamseq - generate PAM image of all possible tuple values, in sequence
 [\fB-tupletype=\fP\fItupletype\fP]
 \fIdepth\fP
 \fImaxval\fP
+[\fB-min=\fP\fIn\fP\fB,\fP\fIn\fP\fB,\fP...]
+[\fB-max=\fP\fIn\fP\fB,\fP\fIn\fP\fB,\fP...]
+[\fB-step=\fP\fIn\fP\fB,\fP\fIn\fP\fB,\fP...]
 .PP
 All options can be abbreviated to their shortest unique prefix.  You
 may use two hyphens instead of one to designate an option.  You may
@@ -31,15 +34,79 @@ This program is part of
 \&.
 .PP
 \fBpamseq\fP generates a PAM image of a specified depth and specified
-maxval that consists of a single row.  The row consists of one tuple of
-every possible value, in order.
+  maxval that consists of a single row.  The row consists of tuples
+  containing sample values in a numerical sequence.
 .PP
-For a depth of one, the order is simple: From 0 to maxval, going from
-left to right.  For higher depths, the highest numbered plane goes from
-0 to maxval (going left to right) while all the other planes have value 0.
-Then the sequence repeats except with the next highest plane set to a value
-of 1, then 2, etc.
+For example
 
+.nf
+\f(CW
+    pamseq 1 4
+\fP
+
+.fi
+
+  generates a 5 pixel wide image of 1 row with depth 1 tuples containing these
+  samples, in order from left to right:
+
+.nf
+    0 1 2 3 4
+
+.fi
+
+  The following example uses depth 2:
+
+.nf
+\f(CW
+    pamseq 2 2
+\fP
+
+.fi
+
+  The resulting image is a 9 pixel wide image of 1 row with depth 2 containing
+  these samples, in order from left to right;
+
+.nf
+    (0,0) (0,1) (0,2) (1,0) (1,2) (1,3) (2,0) (2,1) 2,2)
+
+.fi
+.PP
+  You can choose the starting and ending sample values and the step for each
+  plane:  Here is an example of that:
+
+.nf
+\f(CW
+    pamseq 1 255 -min=4 -max=8 -step=2
+\fP
+
+.fi
+
+This generates
+
+.nf
+    4 6 8
+
+.fi
+
+In two dimensions:
+
+.nf
+\f(CW
+    pamseq 2 255 -min=0,4 -max=2,8 -step=1,2
+\fP
+
+.fi
+
+.nf
+    (0,4) (0,6) (0,8) (1,4) (1,6) (1,8) (2,4) (2,6) (2,8)
+
+.fi
+.PP
+  \fBpamseq\fP varies first the highest numbered plane, then the next lower
+  numbered plane, etc.  Within each plane, the program varies from low sample
+  value to high.
+
+  
 .UN options
 .SH OPTIONS
 .PP
@@ -49,13 +116,51 @@ In addition to the options common to all programs based on libnetpbm
  Common Options
 .UE
 \&), \fBpamseq\fP recognizes the following
-command line option:
+command line options:
 
 
 .TP
 \fB-tupletype\fP
 This is the value of the "tuple_type" attribute of the created PAM image.
 It can be any string up to 255 characters.
+
+.TP
+\fB-min=\fP\fIn\fP\fB,\fP\fIn\fP\fB,\fP...
+  This gives the starting value for the sequence in each plane.  The number
+  of comma-separated numbers must be equal to the number of planes in the
+  image (its depth).  Each number must be a whole number no greater than
+  the maxval of the image.  The first number is for Plane 0, the second for
+  Plane 1, etc.
+.sp
+The default is 0 in every plane.
+.sp
+This option was new in Netpbm 10.99 (June 2022).
+
+.TP
+\fB-max=\fP\fIn\fP\fB,\fP\fIn\fP\fB,\fP...
+.sp
+This is analogous to \fB-min\fP, giving the ending value for the
+    sequence.
+.sp
+Each value must be at least as great as the corresponding \fB-min\fP
+    value.
+.sp
+The default is the maxval in every plane.
+.sp
+This option was new in Netpbm 10.99 (June 2022).
+
+.TP
+\fB-step=\fP\fIn\fP\fB,\fP\fIn\fP\fB,\fP...
+.sp
+This is analogous to \fB-min\fP, giving the step value for the
+    sequence (difference between two consecutive numbers).
+.sp
+Each value must be positive and no greater than the maxval.
+.sp
+The default is 1.
+.sp
+This option was new in Netpbm 10.99 (June 2022).
+
 
 
 .UN usage
@@ -91,12 +196,33 @@ image.  With the maxval of 5 given in the example, you get a color map
 of the set of "web safe" colors as defined by Netscape.  Most web
 browsers guarantee that they can produce at least these 216 colors
 (215 plus black).
+.PP
+\fBpamrestack\fP can often produce a useful two-dimensional image from
+\fBpamseq\fP's single row.
 
+.nf
+\f(CW
+    pamseq 2 255 -min=0,4 -max=2,8 -step=1,2 | pamrestack -width=3
+\fP
+
+.fi
+
+.nf
+    (0,4) (0,6) (0,8)
+    (1,4) (1,6) (1,8)
+    (2,4) (2,6) (2,8)
+
+.fi
+  
+
+  
 .UN seealso
 .SH SEE ALSO
 .BR "pnmremap" (1)\c
 \&,
 .BR "pamtopnm" (1)\c
+\&,
+.BR "pamrestack" (1)\c
 \&,
 .BR "pam" (5)\c
 \&
