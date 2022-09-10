@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pbmtextps User Manual" 0 "04 June 2022" "netpbm documentation"
+.TH "Pbmtextps User Manual" 0 "21 July 2022" "netpbm documentation"
 
 .SH NAME
 pbmtextps - render text into a PBM image using a postscript interpreter
@@ -173,9 +173,18 @@ command line options:
 \fB-font=\fP\fIfontname\fP
 .sp
 This specifies the font to use.  \fIfontname\fP is the name of any valid
-postscript font which is installed on the system.
+Postscript font which is installed on the system.
 .sp
 The default is \fBTimesRoman\fP.
+.sp
+Here is a way to get a list of the names of all the available fonts:
+
+.nf
+\f(CW
+        $ gs -c '(*) {==} 256 string /Font resourceforall'
+\fP
+
+.fi
 .sp
 \fBWarning:\fP if \fIfontname\fP does not name a valid font,
 \fBpbmtextps\fP just uses the default font.  It does not tell you it is doing
