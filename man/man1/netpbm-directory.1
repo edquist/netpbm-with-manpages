@@ -1175,6 +1175,18 @@ convert PBM to Zinc Interface Library icon
 
 .TP
 
+.BR "pamtoqoi" (1)\c
+\&
+convert from Netpbm formats to Quite OK Image format
+
+.TP
+
+.BR "qoitopam" (1)\c
+\&
+convert from Quite OK Image format to PAM
+  
+.TP
+
 .BR "rawtopgm" (1)\c
 \&
 convert raw grayscale bytes to PGM
@@ -1741,7 +1753,8 @@ rubber sheet deforming, distortion, stretching of an image
 
 .BR "pamhomography" (1)\c
 \&
-map one arbitrary quadrilateral image region to another
+stretch/shrink a quadrilateral region of an image to
+another quadrilateral shape
 
 .TP
 
@@ -1799,18 +1812,6 @@ assemble an image from tiles (opposite of \fBpamdice\fP)
 
 .TP
 
-.BR "ppmtorgb3" (1)\c
-\&
-separate a PPM into three PGMs
-
-.TP
-
-.BR "rgb3toppm" (1)\c
-\&
-combine three PGMs into one PPM
-
-.TP
-
 .BR "pammixinterlace" (1)\c
 \&
 mix adjacent lines to merge interlaced images
@@ -1862,6 +1863,12 @@ summarize (sum, average, etc) an image by column
 .BR "ppmfade" (1)\c
 \&
 produce series of images fading from one to another
+
+.TP
+
+.BR "pamshuffle" (1)\c
+\&
+move pixels around randomly
 
 .TP
 
@@ -2015,6 +2022,18 @@ stack the planes of multiple PAM images into a single output image
 
 .TP
 
+.BR "ppmtorgb3" (1)\c
+\&
+separate a PPM into three PGMs
+
+.TP
+
+.BR "rgb3toppm" (1)\c
+\&
+combine three PGMs into one PPM
+
+.TP
+
 .BR "pampick" (1)\c
 \&
 pick images out of a multi-image Netpbm image stream
@@ -2024,6 +2043,12 @@ pick images out of a multi-image Netpbm image stream
 .BR "pamsplit" (1)\c
 \&
 split a multi-image Netpbm file into multiple 1-image files
+
+.TP
+
+.BR "pamrestack" (1)\c
+\&
+rearrange (reflow) pixels into different size rows
 
 .TP
 

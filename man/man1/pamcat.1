@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamcat User Manual" 0 "30 July 2022" "netpbm documentation"
+.TH "Pamcat User Manual" 0 "30 November 2022" "netpbm documentation"
 
 .SH NAME
 
@@ -21,7 +21,7 @@ pamcat - concatenate Netpbm images
 [\fB-jtop\fP|\fB-jbottom\fP|\fB-jcenter\fP]
 [\fB-jleft\fP|\fB-jright\fP|\fB-jcenter\fP]
 
-\fInetpbmfile\fP ...
+[\fInetpbmfile\fP ... | \fB-listfile=\fP{\fIfilename\fP|\fB-\fP}]
 .PP
 Minimum unique abbreviation of option is acceptable.  You may use
 double hyphens instead of single hyphen to denote options.  You may
@@ -89,9 +89,15 @@ Where the output image contains transparency information (because at least
   
 .PP
 The arguments are names of input files.  Any one of these, but not more
-than one, may be "-" to indicate Standard Input.  If you have no
-arguments, that means a single input image from Standard Input (and that is
-pointless - the output is the same as the input).
+than one, may be "-" to indicate Standard Input.  If you have no arguments
+(and do not specify \fB-listfile\fP), that means a single input image from
+Standard Input (and that is pointless - the output is the same as the input).
+You can supply the file names in a file instead of as arguments with a
+\fB-listfile\fP option.
+.PP
+Regardless of how you specify the input files, you may not concatenate
+  more files than your system's limit on the number of concurrently
+  open files by one process.  16 is a typical number for that.
 .PP
 To assemble a regular grid of images, you can use \fBpamundice\fP.
 .PP
@@ -202,6 +208,31 @@ Make all padding black.
 .sp
 You may not specify this with \fB-white\fP
 
+
+
+.UN miscellaneousopt
+.SS Miscellaneous
+
+
+.TP
+\fB-listfile=\fP{\fIfilename\fP|\fB-\fP}
+This specifies the name of a file that contains the list of input files.
+  Option value \fB-\fP means the list comes from Standard Input.
+.sp
+The file contains one file name per newline-delimited line in whatever
+    code the system \fBfopen\fP service expects.  You may omit the newline
+    on the last line.  Empty lines are ignored.  There is no mechanism for
+    including comments in the list (so if you want to have a commented list,
+    preprocess it to remove comments before supplying it to \fBpamcat\fP).
+.sp
+You may not specify file names as command line arguments together with
+    \fB-listfile\fP
+.sp
+You may not list more files than than your system's limit on the
+  number of concurrently open files by one process.  16 is a typical number
+  for that.
+.sp
+This option was new in Netpbm 11.00.01 (December 2022).
 
 
 
