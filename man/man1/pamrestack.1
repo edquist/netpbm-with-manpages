@@ -118,7 +118,7 @@ Print information about the processing to Standard Error.
 
 .IP \(bu
 \fBpamrestack\fP can be used with \fBpamdice\fP, \fBpamundice\fP,
-    \fBpnmcat\fP, etc. to divide and combine images in the process of
+    \fBpamcat\fP, etc. to divide and combine images in the process of
     interlacing.
   
 
@@ -143,7 +143,7 @@ Combine two files, each 600 pixels wide, one with the odd rows and
 
 .nf
 \f(CW
-pnmcat -leftright oddrows.ppm evenrows.ppm | pamrestack -width=600
+pamcat -leftright oddrows.ppm evenrows.ppm | pamrestack -width=600
 \fP
 
 .fi
@@ -156,7 +156,7 @@ Like the above, but invert all pixels in the even rows left to right
 .nf
 \f(CW
   pamflip -leftright evenrows.ppm |
-    pnmcat -leftright oddrows.ppm - |
+    pamcat -leftright oddrows.ppm - |
       pamrestack -width 600
 \fP
 
@@ -180,7 +180,7 @@ Like the above, but invert all pixels in the even rows left to right
 \&,
 .BR "pamundice" (1)\c
 \&,
-.BR "pnmcat" (1)\c
+.BR "pamcat" (1)\c
 \&,
 .BR "pam" (5)\c
 \&

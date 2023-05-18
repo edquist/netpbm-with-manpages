@@ -85,14 +85,14 @@ Example:
      $ pbmtextps -font=Times-Roman -descent=20 \e
           'The soup is called' > a1.pbm
      $ pbmtextps -font=Itallic -descent=20 'Goulash.' > a2.pbm
-     $ pnmcat -leftright -jbottom a1.pbm a2.pbm > out.pbm
+     $ pamcat -leftright -jbottom a1.pbm a2.pbm > out.pbm
 \fP
 
 .fi
 .PP
 If you're using \fB-descent\fP to line up the segments of text you are
-  concatenating horizontally with \fBpnmcat\fP, use the \fB-jbottom\fP
-  (justify to bottom) option on \fBpnmcat\fP as in the example above.  If you
+  concatenating horizontally with \fBpamcat\fP, use the \fB-jbottom\fP
+  (justify to bottom) option on \fBpamcat\fP as in the example above.  If you
   use \fB-ascent\fP, use \fB-jtop\fP instead.
 .PP
 Similarly, if you render two lines of text (in separate invocations of
@@ -159,7 +159,8 @@ The default right margin, when you do not specify \fB-rightmargin\fP,
 is as if you specified \fB-rightmargin=0\fP.
 
 
-<h3 id="input_text">Input Text</h2>
+.UN input_text
+.SS Input Text
 .PP
 The simplest way to specify the text to render is just to specify it,
   in ASCII, as the sole argument of the command.  For example,

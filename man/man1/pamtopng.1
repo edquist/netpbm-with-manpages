@@ -70,10 +70,10 @@ degree that probably doesn't make any difference in the modern world.
 The main advantage \fBpamtopng\fP has over \fBpnmtopng\fP is that the
 former can use the transparency channel of a PAM image to generate the
 transparency information in the PNG.  In contrast, handling of the alpha
-channel is very cumbersome with \fBpnmotpng\fP.
+channel is very cumbersome with \fBpnmtopng\fP.
 .PP
 One difference that \fIdoes not\fP exist, that some people might
-incorrectly infer from the names is the possible input formats.  Both programs
+incorrectly infer from the names, is the possible input formats.  Both programs
 can take PBM, PGM, PPM, and PAM input.
 .PP
 Because \fBpnmtopng\fP has been around virtually forever, programs and
@@ -199,7 +199,7 @@ of those 3 primary illuminants and of white (i.e. full strength of
 all three).
 .sp
 The \fIchroma_list\fP value is a blank-separated list of 8 floating
-point decimal numbers.  The CIE-1931 X and Y chromaticities (in that
+point decimal numbers: the CIE-1931 X and Y chromaticities (in that
 order) of each of white, red, green, and blue, in that order.
 .sp
 This information goes into the PNG's cHRM chunk.

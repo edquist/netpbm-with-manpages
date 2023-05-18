@@ -39,7 +39,7 @@ will your SRF output.  For such a file, you should have two image: the first
 for 3D oblique views of the vehicle and the second for overhead views.  Each
 image is a horizontal concatenation of 36 square images, each rotated 10
 degrees from the previous, thereby covering the full 360 degree circle.
-You could create this concatenation with \fBpnmcat -lr\fP and you could
+You could create this concatenation with \fBpamcat -lr\fP and you could
 create the invidual views with \fBpnmrotate\fP.
 .PP
 One way to use \fBpamtosrf\fP is to get an SRF file, convert it to PAM
@@ -77,7 +77,7 @@ Issue informational messages about the input and the conversion process.
 .BR "srftopam" (1)\c
 \&
 .IP \(bu
-.BR "pnmcat" (1)\c
+.BR "pamcat" (1)\c
 \&
 .IP \(bu
 .BR "pam" (5)\c
