@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Jpegtopnm User Manual" 0 "13 October 2002" "netpbm documentation"
+.TH "Jpegtopnm User Manual" 0 "20 March 2023" "netpbm documentation"
 
 .SH NAME
 jpegtopnm - convert JPEG/JFIF file to PPM or PGM image
@@ -23,6 +23,7 @@ jpegtopnm - convert JPEG/JFIF file to PPM or PGM image
 [\fB-repair\fP]
 [\fB-verbose\fP]
 [\fB-tracelevel\fP \fIN\fP]
+[\fB-traceexif\fP]
 [\fIfilename\fP]
 .PP
 Minimum unique abbreviation of option is acceptable.  You may use double
@@ -110,8 +111,17 @@ from JFIF.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBjpegtopnm\fP recognizes the following
+command line options:
+.PP
+The options are only for advanced users.
 
-The options are only for advanced users:
 
 .TP
 \fB-dct int\fP
@@ -246,6 +256,12 @@ Print details about the conversion to the Standard Error file.
 Turn on the JPEG library's trace messages to the Standard Error
 file.  A higher value of \fIn\fP gets more trace information.
 \fB-verbose\fP implies a trace level of at least 1.
+
+.TP
+\fB-traceexif\fP
+Print trace information about the processing of EXIF header information.
+.sp
+This option was new in Netpbm 11.02 (March 2023).
 
 
 

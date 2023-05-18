@@ -81,6 +81,14 @@ to use for simple labelling.
 .UN options
 .SH OPTIONS
 .PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBppmlabel\fP recognizes the following
+command line options:
+.PP
 The arguments on the \fBppmlabel\fP command line are not options in
 the strict sense; they are commands which control the placement and
 appearance of the text being added to the input image.  They are
@@ -109,8 +117,8 @@ color.
 This option sets the color for subsequent text.
 .sp
 Specify the color (\fIcolor\fP) as described for the 
-.UR libppm.html#colorname
-argument of the \fBppm_parsecolor()\fP library routine
+.UR libnetpbm_image.html#colorname
+argument of the \fBpnm_parsecolor()\fP library routine
 .UE
 \&.
 .sp

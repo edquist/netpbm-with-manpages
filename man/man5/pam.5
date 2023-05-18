@@ -70,7 +70,7 @@ library functions that can each handle all three of those formats.
 that you can represent the same information in a PAM image as you can
 in a PBM, PGM, or PPM image.  And in fact a program that is designed
 to read PBM, PGM, or PPM and does so with a recent version of the
-Netpbm library, will read an equivalent PAM image just fine and the
+Netpbm library will read an equivalent PAM image just fine and the
 program will never know the difference.
 .PP
 To confuse things more, there is a collection of library routines
@@ -96,7 +96,7 @@ Each PAM image consists of a header followed immediately by a raster.
 Here is an example header:
 
 .nf
-\f(CW
+
 P7
 WIDTH 227
 HEIGHT 149
@@ -104,7 +104,7 @@ DEPTH 3
 MAXVAL 255
 TUPLTYPE RGB
 ENDHDR
-\fP
+
 
 .fi
 .PP
@@ -213,7 +213,22 @@ Some tuple types are defined in this specification to specify
 official subformats of PAM for especially popular applications of the
 format.  Users of the format may also define their own tuple types,
 and thus their own subformats.
-
+.PP
+Tuple type affects \fIonly\fP the meanings of the samples (which are
+unsigned integers) in the tuples of the image.  It does not affect how the
+samples or tuples are encoded.  Tuple type may affect the meaning of a tuple's
+position in the array (e.g. it may indicate in a visual image that a tuple
+in Row 1 is one at the top of the image rather than the bottom).
+.PP
+Tuple type never determines how many samples are in a tuple (that is
+instead determined by the DEPTH header line).  Tuple type could be said to
+imply a depth (number of samples per tuple) because certain tuple types are
+valid only in combination with certain DEPTH values, but it is good
+programming practice to use DEPTH for the depth when decoding the raster and
+separately validate that the depth is consistent with the tuple type.  Also,
+it is good practice to accept a depth that is too great and just ignore the
+higher numbered planes.
+  
 .UN visual
 .SS PAM Used For Visual Images
 .PP
@@ -226,15 +241,16 @@ PBM, PGM, and PPM formats.
 A black and white image, such as would alternatively be represented by a
 PBM image, has a tuple type of "BLACKANDWHITE".  Such a PAM image has a depth
 of 1 and maxval 1 where the one sample in each tuple is 0 to represent a black
-pixel and 1 to represent a white one.  The height, width, and raster bear the
-obvious relationship to those of the equivalent PBM image.
+pixel and 1 to represent a white one.  The maxval, height, width, and order of
+tuples in the raster bear the obvious relationship to those of the equivalent
+PGM image.
 .PP
-Note that in the PBM format, a zero value means white, but in PAM,
-zero means black.
+Note that in the PBM format, a sample value of zero means white, but in
+PAM, zero means black.
 
 .B Grayscale
 .PP
-A grayscale image, such as would alternativelybe represented by a PGM
+A grayscale image, such as would alternatively be represented by a PGM
 image, has a tuple type of "GRAYSCALE".  Such a PAM image has a depth of 1.
 The maxval, height, width, and raster bear the obvious relationship to those
 of the equivalent PGM image.
@@ -242,7 +258,7 @@ of the equivalent PGM image.
 .B Color
 .PP
 A color image, such as would alternatively be represented by a PPM image,
-has a typle type of "RGB".  Such a PAM image has a depth of 3.  The maxval,
+has a tuple type of "RGB".  Such a PAM image has a depth of 3.  The maxval,
 height, width, and raster bear the obvious relationship to those of the PPM
 image.  The first plane represents red, the second green, and the third blue.
 
@@ -252,7 +268,7 @@ Each of the visual image formats mentioned above has a variation that
 contains transparency information.  In that variation, the tuple type
 has "_ALPHA" added to it (e.g. "RGB_ALPHA") and one
 more plane.  The highest numbered plane is the opacity plane (sometimes
-called an transparency plane or transparency plane).
+called an alpha plane or transparency plane).
 .PP
 In this kind of image, the color represented by a pixel is actually
 a combination of an explicitly specified foreground color and a background
@@ -282,8 +298,9 @@ foreground color samples.
 .PP
 No Internet Media Type (aka MIME type, content type) for PBM has been
 registered with IANA, but the unofficial value
-\f(CWimage/x-portable-arbitrarymap\fP is assigned by this specification, to
-be consistent with conventional values for the older Netpbm formats.
+image/x-portable-arbitrarymap is
+assigned by this specification, to be consistent with conventional values for
+the older Netpbm formats.
 
 .UN filename
 .SH FILE NAME

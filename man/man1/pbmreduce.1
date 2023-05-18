@@ -3,10 +3,9 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pbmreduce User Manual" 0 "02 August 1989" "netpbm documentation"
+.TH "Pbmreduce User Manual" 0 "13 April 2016" "netpbm documentation"
 
 .SH NAME
-
 pbmreduce - read a PBM image and reduce it N times
 
 .UN synopsis
@@ -14,7 +13,9 @@ pbmreduce - read a PBM image and reduce it N times
 
 \fBpbmreduce\fP
 [\fB-floyd\fP|\fB-fs\fP|\fB-threshold\fP]
-[\fB-value\fP \fIval\fP] \fIN\fP
+[\fB-value\fP \fIval\fP]
+[\fB-randomseed=\fP\fIinteger\fP]
+\fIN\fP
 [\fIpbmfile\fP]
 .PP
 You can abbreviate any option to its shortest unique prefix.
@@ -44,14 +45,46 @@ correct the brightness of an image, by using the \fB-value\fP option.
 .UN options
 .SH OPTIONS
 .PP
-By default, \fBpbmreduce\fP does the halftoning after the
-reduction via boustrophedonic Floyd-Steinberg error diffusion;
-however, you can use the \fB-threshold\fP option to specify simple
-thresholding.  This gives better results when reducing line drawings.
-.PP
-The \fB-value\fP option alters the thresholding value for all
-quantizations.  It should be a real number between 0 and 1.  Above 0.5
-means darker images; below 0.5 means lighter.
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpbmreduce\fP recognizes the following
+command line options:
+
+
+
+.TP
+\fB-threshold\fP
+By default, \fBpbmreduce\fP does the halftoning after the reduction via
+boustrophedonic Floyd-Steinberg error diffusion; however, you can use this
+option to specify simple thresholding.  This gives better results when
+reducing line drawings.
+
+.TP
+\fB-floyd\fP, \fB-fs\fP
+Specify the Floyd-Steinberg error diffusion method.  This is the
+default.
+
+.TP
+\fB-value\fP
+.sp
+This option alters the thresholding value for all quantizations.  It should
+be a real number between 0 and 1.  Above 0.5 means darker images; below 0.5
+means lighter.
+
+.TP
+\fB-randomseed=\fP\fIinteger\fP
+This is the seed for the random number generator that controls the
+halftoning.
+.sp
+Use this to ensure you get the same image on separate invocations.
+.sp
+This option was new in Netpbm 10.75 (June 2016).
+
+
+
 
 .UN seealso
 .SH SEE ALSO

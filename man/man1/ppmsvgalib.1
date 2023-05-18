@@ -15,6 +15,7 @@ ppmsvgalib - display PPM image on Linux console using Svgalib
 \fBppmsvgalib\fP
 
 [\fB-mode=\fP\fImode\fP]
+[\fB-verbose\fP]
 .PP
 All options can be abbreviated to their shortest unique prefix.  You
 may use two hyphens instead of one to designate an option.  You may
@@ -81,6 +82,14 @@ Running the PPM image through \fBpnmgamma\fP can help cause
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBppmsvgalib\fP recognizes the following
+command line options:
 
 
 .TP
@@ -103,6 +112,10 @@ But if you have an older video controller (with less than 4MB of memory),
 those modes aren't available, you might like mode 19, which is 640 x 480 and
 takes less than a megabyte of video memory.  This is a standard VGA video
 mode.
+
+.TP
+\fB-verbose\fP
+Report details of the video mode to standard error output.
 
 
 

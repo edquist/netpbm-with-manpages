@@ -13,10 +13,10 @@ pamcomp - composite (overlay) two Netpbm images together
 
 \fBpamcomp\fP
 
-[\fB-align=\fP{\fBleft\fP|\fBcenter\fP|\fBright\fP|
-\fBbeyondleft\fP|\fBbeyondright\fP}]
-[\fB-valign=\fP{\fBtop\fP|\fBmiddle\fP|\fBbottom\fP|
-\fBabove\fP|\fBbelow\fP}]
+[\fB-align=\fP{\fBleft\fP | \fBcenter\fP | \fBright\fP |
+\fBbeyondleft\fP | \fBbeyondright\fP}]
+[\fB-valign=\fP{\fBtop\fP | \fBmiddle\fP | \fBbottom\fP|
+\fBabove\fP | \fBbelow\fP}]
 [\fB-xoff=\fP\fIX\fP]
 [\fB-yoff=\fP\fIY\fP]
 [\fB-alpha=\fP\fIalpha-pgmfile\fP]
@@ -111,14 +111,44 @@ over the underlying image -- i.e. the overlay is out of frame.  If you
 do that, \fBpamcomp\fP issues a warning.
 .PP
  The overlay and underlying images may be of different formats
-(e.g.  overlaying a PBM text image over a full color PPM image) and
+(e.g. overlaying a PBM text image over a full color PPM image) and
 have different maxvals.  The output image has the more general of the
 two input formats and a maxval that is the least common multiple the
 two maxvals (or the maximum maxval allowable by the format, if the LCM
 is more than that).
 
+
+.UN arguments
+.SH ARGUMENTS
+.PP
+The \fIoverlay_file\fP argument is the name of the file containing the
+  overly image, while \fIunderlying_file\fP is the name of the file
+  containing the underlying image.  For either, you may specify '-'
+  to indicate Standard Input, and \fIunderlying\fP file defaults to Standard
+  Input.  Make sure you aren't specifying (or defaulting) Standard Input as
+  both.
+.PP
+Note that there may be a third input file, identified by an
+\fB-alphafile\fP option.
+.PP
+The \fIoutput_file\fP argument is the name of the file to which
+  \fBpamcomp\fP writes the output, creating or truncating it first.  You may
+  specify '-' to indicate Standard Output, in which
+  case \fBpamcomp\fP does not truncate it.  Note that \fBpamcomp\fP is
+  unusual among Netpbm programs, as a historical accident, in having an output
+  file argument; Netpbm programs normally write to Standard Output only.
+  
+  
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamcomp\fP recognizes the following
+command line options:
 
 
 .TP
@@ -219,15 +249,14 @@ values and performs the same arithmetic computation using whatever
 value you provide.  An opacity value less than zero means the underlay
 image is intensified and then the overlay image is "subtracted" from
 it.  An opacity value greater than unity means the overlay image is
-intensified and the underlaying image subtracted from it.  In either
+intensified and the underlay image subtracted from it.  In either
 case, \fBpamcomp\fP clips the resulting color component intensities
 so they are nonnegative and don't exceed the output image's maxval.
 .sp
-This may seem like a strange thing to do, but it has uses.  You
-can use it to brighten or darken or saturate or desaturate areas of the
-underlaying image.  See
-.BR "
-this description" (5)\c
+This may seem like a strange thing to do, but it has uses.  You can use it
+to brighten or darken or saturate or desaturate areas of the underlay image.
+See
+.BR " this description" (5)\c
 \& of the technique.
 .sp
 This option was added in Netpbm 10.6 (July 2002).  Before Netpbm 10.15
@@ -259,8 +288,8 @@ underlying image.
 
 .TP
 \fB-linear\fP
-This option indicates that the inputs are not true Netpbm images
-but rather a non-gamma-adjusted variation.  This is relevant only when
+This option indicates that the inputs are not true Netpbm images but
+rather a light-intesity-proportional variation.  This is relevant only when
 you mix pixels, using the \fB-opacity\fP option or a transparency mask
 (the \fB-alpha\fP option).
 .sp
@@ -303,6 +332,10 @@ faster than \fBpamcomp\fP in doing the conversion.
 
 .UN seealso
 .SH SEE ALSO
+.PP
+.BR "pammixmulti.html" (1)\c
+\& mixes together
+two or more images of the same size, in various ways.
 .PP
 .BR "ppmmix" (1)\c
 \& and

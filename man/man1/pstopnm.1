@@ -6,7 +6,6 @@
 .TH "Pstopnm User Manual" 0 "06 December 2013" "netpbm documentation"
 
 .SH NAME
-
 pstopnm - convert a PostScript file to a PNM image
 
 .UN synopsis
@@ -98,7 +97,7 @@ programs.
 .PP
 \fIpsfile\fP[\fB.ps\fP] is the name of the input file.
 \fBpstopnm\fP will add the \fBps\fP to the end of the name you specify if no
-file exists by the exact name you specify, but one with added does.
+file exists by the exact name you specify, but one with \fB.ps\fPadded does.
 For Standard Input, use \fB-\fP or just don't give any argument.
 .PP
 If you use the \fB-stdout \fP option or your input is from Standard
@@ -130,7 +129,7 @@ distinction does not exist for non-EPSF Postscript input
 - \fBpstopnm\fP generates an output image for each page of the input
 regardless of whether the input is from Standard Input or from a named file.
 .PP
-Note that you can generated both kinds of files - concatenated EPSF
+Note that you can generate both kinds of files - concatenated EPSF
 and multi-page non-EPSF - with \fBpnmtops\fP, selecting with the
 \fB-setpage\fP option.
 .PP
@@ -249,7 +248,7 @@ large enough to accommodate the subject image (no borders).  Remember
 image to fit the computed output size.
 
 
-.UN ghostscriptlimitations
+.UN gslimitations
 .SS Ghostscript Limitations
 .PP
 Tests done in 2013 with Ghostscript 8.71 indicate that Ghostscript's
@@ -265,8 +264,8 @@ driver and generates correct PPM output.
 .PP
 There is some good advice on converting to and from Postscript, in the
 document
-.BR "Postcript
-File Conversions" (1)\c
+.BR "
+Postcript File Conversions" (1)\c
 \& by Andrew T. Young.
 
 .UN reversible
@@ -313,6 +312,14 @@ reversible conversion.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpstopnm\fP recognizes the following
+command line options:
 
 
 .TP
@@ -321,7 +328,8 @@ reversible conversion.
 it is in raw (binary) format.  See
 .BR "pbm" (5)\c
 \&,
-etc.
+etc.  Use this instead of the \fB-plain\fP common option if you need
+plain format output.
 
 .TP
 \fB-llx=\fP\fIbx\fP

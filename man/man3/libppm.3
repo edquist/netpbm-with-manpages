@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "User manual for old ppm functions" 3 "8 May 2009" "netpbm documentation"
+.TH "User manual for old ppm functions" 3 "08 May 2009" "netpbm documentation"
 
 .SH NAME
 
@@ -122,6 +122,12 @@ libppm - functions for PPM programs
 .PP
 \fBpixel ppm_parsecolor(char *\fP \fIcolorname\fP\fB,\fP
    \fBpixval\fP \fImaxval\fP\fB)\fP
+.PP
+\fBpixel ppm_parsecolor2(\fP
+\fBchar *\fP \fIcolorname\fP\fB,\fP
+\fBpixval\fP \fImaxval\fP\fB,\fP
+\fBint\fP \fIcloseOk\fP
+\fB)\fP
 .PP
 \fBchar * ppm_colorname(pixel *\fP \fIcolorP\fP\fB,\fP
   \fBpixval\fP \fImaxval\fP\fB,\fP
@@ -501,55 +507,31 @@ color dictionary.
 .B ppm_parsecolor
 .PP
 \fBppm_parsecolor()\fP interprets a color specification and returns a
-pixel of the color that it indicates.  The color specification is
-ASCII text, in one of these formats:
-
-
-
-.IP \(bu
-a name, as defined in the 
-.UR #rgb.txt
-system color dictionary 
+pixel of the color that it indicates.  It is the same as
+.UR libnetpbm_image.html#colorname
+pnm_parsecolor
 .UE
-\&.
+\&, except that it
+returns a \fBpixel\fP instead of a \fBtuple\fP.
 
-.IP \(bu
- An X11-style hexadecimal specifier:
-\f(CWrgb:\fIr\fP/\fIg\fP/\fIb\fP\fP, where \fIr\fP, \fIg\fP, and
-\fIb\fP are each 1- to 4-digit hexadecimal numbers.  For each, the maxval
-is the maximum number that can be represented in the number of hexadecimal
-digits given.  Example: \f(CWrgb:01/ff/8000\fP specifies 1/255 red
-intensity, maximum green intensity, and about half blue intensity.
-
-.IP \(bu
- An X11-style decimal specifier:
-\f(CWrgbi:\fIr\fP/\fIg\fP/\fIb\fP\fP, where \fIr\fP, \fIg\fP,
-and \fIb\fP are floating point numbers from 0 to 1.
-
-.IP \(bu
-an old-X11-style hexadecimal triple: \f(CW#rgb\fP, \f(CW#rrggbb\fP, 
-\f(CW#rrrgggbbb\fP, or \f(CW#rrrrggggbbbb\fP.
-
-.IP \(bu
-A triplet of decimal floating point numbers from 0.0 to 1.0,
-representing red, green, and blue intensities respectively, separated
-by commas.  E.g. \f(CW1.0,0.5,.25\fP.  This is for backwards compatibility;
-it was in use before MIT came up with the similar and preferred rgbi style).
-
-
+.UN ppm_parsecolor2
+.B ppm_parsecolor2
 .PP
-If the color specification does not conform to any of these
-formats, including the case that it is a name, but is not in the
-system color dictionary, \fBppm_parsecolor()\fP
-.BR "throws an error" (1)\c
-\&.
+\fBppm_parsecolor2()\fP interprets a color specification and returns a
+pixel of the color that it indicates and warns about rounding.  It is the same
+as 
+.UR libnetpbm_image.html#colorname
+pnm_parsecolor2
+.UE
+\&, except
+that it returns a \fBpixel\fP instead of a \fBtuple\fP.
 
 .UN ppm_colorname
 .B ppm_colorname
 .PP
 \fBppm_colorname()\fP returns a string that describes the color
 of the given pixel.  If a 
-.UR #rgb.txt
+.UR #dictionary
 system color dictionary
 .UE
 \&

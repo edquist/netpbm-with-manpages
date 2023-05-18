@@ -50,11 +50,19 @@ landscape.
 .UN options
 .SH OPTIONS
 .PP
-All options can be abbreviated to their shortest unique prefix.
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamshadedrelief\fP recognizes the following
+command line option:
 
 
 .TP
 \fB-gamma\fP \fIfactor\fP
+.TP
+\fB-g\fP \fIfactor\fP
 The specified \fIfactor\fP is used to gamma adjust the image in
 the same manner as performed by \fBpnmgamma\fP.  The default value is
 1.0, which results in a medium contrast image.  Values larger than 1
@@ -94,6 +102,7 @@ gamma adjustment.
 \&,
 
 
+.UN author
 .SH AUTHOR
 .PP
 \fBpgmcrater\fP, from which this is derived, was written by John Walker:

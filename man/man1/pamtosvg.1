@@ -83,6 +83,14 @@ the Worldwide Web Consortium's SVG web page
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamtosvg\fP recognizes the following
+command line options:
 
 
 .TP
@@ -93,8 +101,8 @@ If you don't specify this option, \fBpamtosvg\fP does not recognize
 any background color.
 .sp
 Specify the color (\fIcolorname\fP) as described for the 
-.UR libppm.html#colorname
-argument of the \fBppm_parsecolor()\fP library routine
+.UR libnetpbm_image.html#colorname
+argument of the \fBpnm_parsecolor()\fP library routine
 .UE
 \&.
 
@@ -179,9 +187,8 @@ Weight factor for fitting the linewidth.
 
 
 
-
 .UN applicationnotes
-.SH Application Notes
+.SH APPLICATION NOTES
 .PP
 A convenient way to view an SVG document is with a web browser.  Many
 understand a file whose name ends in ".svg" to be an SVG

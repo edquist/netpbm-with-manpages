@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pgmhist User Manual" 0 "2 March 2014" "netpbm documentation"
+.TH "Pgmhist User Manual" 0 "18 December 2021" "netpbm documentation"
 
 .SH NAME
 
@@ -35,7 +35,8 @@ gray values or other gray value distribution metrics.
 If you specify none of \fB-median\fP, \fB-quartile\fP, or \fB-decile\fP,
 \fBpgmhist\fP prints a complete histogram showing how many pixels of each
 possible gray value exist in the image.  Along with each gray value, it tells
-you how many pixels are more black and more white than it.
+you how many pixels are at lest as black as it and how many are at least as
+white.
 .PP
 \fB-median\fP, \fB-quartile\fP, and \fB-decile\fP options cause
 \fBpgmhist\fP instead to print the indicated quantiles.  Each quantile is a
@@ -47,16 +48,24 @@ The 4th quartile is the brightest gray value that appears in the image.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpgmhist\fP recognizes the following
+command line options:
+.PP
+You may specify at most one of \fB-median\fP, \fB-quartile\fP, and
+\fB-decile\fP.  If none of these is specified \fBpgmhist\fP prints
+a histogram of gray values.
 
-You must specify exactly one of the ramp type options.
 
 .TP
 \fB-median\fP
 .sp
 This option causes \fBpgmhist\fP to print the median gray value.
-.sp
-You may specify at most one of \fB-median\fP, \fB-quartile\fP, and
-\fB-decile\fP.
 .sp
 This option was new in Netpbm 10.61 (December 2012).
 
@@ -65,18 +74,12 @@ This option was new in Netpbm 10.61 (December 2012).
 .sp
 This option causes \fBpgmhist\fP to print the four quartile gray values.
 .sp
-You may specify at most one of \fB-median\fP, \fB-quartile\fP, and
-\fB-decile\fP.
-.sp
 This option was new in Netpbm 10.61 (December 2012).
 
 .TP
 \fB-decile\fP
 .sp
 This option causes \fBpgmhist\fP to print the ten decile gray values.
-.sp
-You may specify at most one of \fB-median\fP, \fB-quartile\fP, and
-\fB-decile\fP.
 .sp
 This option was new in Netpbm 10.61 (December 2012).
 
@@ -129,9 +132,9 @@ This option was new in Netpbm 10.61 (December 2012).
 .BR "pnmnorm" (1)\c
 \&,
 .BR "ppmhist" (1)\c
-\&
-.BR "pgm" (5)\c
 \&,
+.BR "pgm" (5)\c
+\&
 
 .UN author
 .SH AUTHOR

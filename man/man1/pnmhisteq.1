@@ -89,11 +89,10 @@ option allows you to save, as a PGM image, the luminosity map it
 computes from an image.  The \fB-rmap\fP option causes \fBpnmisteq\fP
 to use such an image as its luminosity map.
 .PP
-So you can run \fBpnmhisteq\fP with \fB-wmap\fP on a composite
-you created with \fBpnmcat\fP of the images you intend to process.
-Then, you can run \fBpnmisteq\fP with \fB-rmap\fP on each of the
-individual images, using the luminosity map you generated from the
-composite.
+So you can run \fBpnmhisteq\fP with \fB-wmap\fP on a composite you
+created with \fBpamcat\fP of the images you intend to process.  Then, you can
+run \fBpnmisteq\fP with \fB-rmap\fP on each of the individual images, using
+the luminosity map you generated from the composite.
 .PP
 Use \fBpnmhistmap\fP to see the result.  Run a color image through
 \fBppmtopgm\fP first so that you see a histogram of the luminosity instead of
@@ -105,6 +104,14 @@ To see local averages, use the \fB-width\fP option of \fBpnmhistmap\fP.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpnmhisteq\fP recognizes the following
+command line options:
 .PP
 You can abbreviate any option to its shortest unique prefix.
 
@@ -192,7 +199,7 @@ identity operation), the only effect of passing the file through
 .SH SEE ALSO
 .BR "pnmnorm" (1)\c
 \&,
-.BR "pnmcat" (1)\c
+.BR "pamcat" (1)\c
 \&,
 .BR "pamdepth" (1)\c
 \&,

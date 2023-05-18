@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtopng User Manual" 0 "20 July 2015" "netpbm documentation"
+.TH "Pamtopng User Manual" 0 "13 March 2019" "netpbm documentation"
 
 .SH NAME
 pamtopng - convert a Netpbm image to PNG
@@ -24,6 +24,7 @@ pamtopng - convert a Netpbm image to PNG
 [\fB-text=\fP\fIfile\fP]
 [\fB-ztxt=\fP\fIfile\fP]
 [\fB-itxt=\fP\fIfile\fP]
+[\fB-interlace\fP]
 [\fIpnmfile\fP]
 
 .SH OPTION USAGE
@@ -66,6 +67,15 @@ conversion and create PNGs with various arcane features.  It does various
 transformations on the image to create the greatest compression possible, to a
 degree that probably doesn't make any difference in the modern world.
 .PP
+The main advantage \fBpamtopng\fP has over \fBpnmtopng\fP is that the
+former can use the transparency channel of a PAM image to generate the
+transparency information in the PNG.  In contrast, handling of the alpha
+channel is very cumbersome with \fBpnmtopng\fP.
+.PP
+One difference that \fIdoes not\fP exist, that some people might
+incorrectly infer from the names, is the possible input formats.  Both programs
+can take PBM, PGM, PPM, and PAM input.
+.PP
 Because \fBpnmtopng\fP has been around virtually forever, programs and
 procedures that use it are more portable than those that use \fBpamtopng\fP.
 Its age and popularity also probably make it have fewer bugs.
@@ -104,8 +114,8 @@ Its age and popularity also probably make it have fewer bugs.
 \fB-comp_\fP\fIxxx\fP
 
 .PP
-These are some of the other functions of \fBpnmtopng\fP
-that \fBpamtopng\fP lacks:
+These are some of the other functions of \fBpnmtopng\fP that
+\fBpamtopng\fP lacks:
 
 
 .IP \(bu
@@ -132,20 +142,29 @@ of the option value to conform to the rest of Netpbm.
 
 
 
-
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamtopng\fP recognizes the following
+command line options:
 
 
 
 .TP
 \fB-transparent=\fP\fIcolor\fP
-\fBpamtopng\fP marks the specified color as transparent in the PNG image.
+\fBpamtopng\fP marks the specified color as transparent in the PNG image --
+Every pixel of this color is fully transparent.  This causes \fBpamtopng\fP to
+include a tRNS chunk in the image identifying that color.
 .sp
 Specify the color (\fIcolor\fP) as described for
 the 
-.UR libppm.html#colorname
-argument of the \fBppm_parsecolor()\fP library routine
+.UR libnetpbm_image.html#colorname
+argument of the \fBpnm_parsecolor()\fP library routine
 .UE
 \&.  E.g. \fBred\fP or \fBrgb:ff/00/0d\fP.
 
@@ -154,10 +173,12 @@ argument of the \fBppm_parsecolor()\fP library routine
 This causes \fBpamtopng\fP to create a background color chunk in the PNG
 output which can be used for subsequent transparency channel or transparent
 color conversions.  Specify \fIcolor\fP the same as for \fB-transparent\fP.
+.sp
+\ 
 
 .TP
 \fB-gamma=\fP\fIvalue\fP
-This causes \fBpnmtopng\fP to create a gAMA chunk.  This information
+This causes \fBpamtopng\fP to create a gAMA chunk.  This information
 helps describe how the color values in the PNG must be interpreted.  Without
 the gAMA chunk, whatever interprets the PNG must get this information
 separately (or just assume something standard).  If your input is a true PPM
@@ -167,7 +188,9 @@ gamma transfer function than the one specified for PPM.  A common case of this
 is when the image is created by simple hardware that doesn't have digital
 computational ability.  Also, some simple programs that generate images from
 scratch do it with a gamma transfer in which the gamma value is 1.0.
-
+.sp
+\ 
+  
 .TP
 \fB-chroma=\fP\fIchroma_list\fP
 This option specifies how red, green, and blue component values
@@ -176,7 +199,7 @@ of those 3 primary illuminants and of white (i.e. full strength of
 all three).
 .sp
 The \fIchroma_list\fP value is a blank-separated list of 8 floating
-point decimal numbers.  The CIE-1931 X and Y chromaticities (in that
+point decimal numbers: the CIE-1931 X and Y chromaticities (in that
 order) of each of white, red, green, and blue, in that order.
 .sp
 This information goes into the PNG's cHRM chunk.
@@ -247,13 +270,15 @@ string.  There is no limit on the number of entries.
 .TP
 \fB-ztxt=\fP\fIfilename\fP
 The same as \fB-text\fP, except the text string is compressed in the
-PNG output.  \fBpnmtopng\fP uses zTXt chunks instead of a tEXt chunks.
+PNG output.  \fBpamtopng\fP uses zTXt chunks instead of a tEXt chunks.
+.sp
+\ 
 
 .TP
 \fB-itxt=\fP\fIfilename\fP
 Similar to \fB-text\fP, but the text strings can be in a language other
 than English.  The PNG image indicates what language that is and includes the
-text string key both in English and that language.  \fBpnmtopng\fP uses
+text string key both in English and that language.  \fBpamtopng\fP uses
 iTXt chunks instead of tEXt chunks.
 .sp
 For each record, you must specify the language and give the key both in
@@ -278,10 +303,41 @@ The format is either a two character "nl" or an extended code like "en-US".
 This option allows you to specify the modification time value to be placed
 in the PNG output.  You can specify the year parameter either as a two or four
 digit value.
-
+.sp
+\ 
+    
+.TP
+\fB-interlace\fP
+This causes the PNG file to be interlaced, in Adam7 format.  The interlaced
+format is one in which the raster data starts with a low-resolution
+representation of the entire image, then continues with additional information
+for the entire image, then even more information, etc.  In Adam7 in
+particular, there are seven such passes of the whole image.  This is useful
+when you are receiving the image over a slow communication line as someone is
+waiting to see it.  The simplest thing to do in that case is wait for the
+entire image to arrive and then display it instantly, but then the user is
+wasting time staring at a blank space until the whole image arrives.  With the
+standard non-interlaced format, the data arrives row-by-row starting at the
+top, so the displayer could display each row of the image as it arrives and
+gradually paint down to the bottom.  But with an interlaced image, the
+displayer can start by showing a low-resolution version of the image, then
+gradually improve the display as more data arrives.
+.sp
+When you specify this option, \fBpamtopng\fP must hold the entire image in
+memory at once, whereas without it, the program holds only one raster row at a
+time.  If you don't have enough memory for that, you might suffer extreme
+slowdowns or failure - not just in the process running \fBpamtopng\fP, but
+potentially throughout the system that shares memory with it.  \fBpnmtopng\fP
+does not have this limitation (it holds only one row at a time in memory even
+when generating an interlaced PNG).
+.sp
+This option was new in Netpbm 10.86 (March 2019).
+  
 .TP
 \fB-verbose\fP
 This causes the program to display various facts about the conversion.
+.sp
+\ 
 
 
 

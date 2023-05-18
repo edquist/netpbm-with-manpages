@@ -3,10 +3,9 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmconvol User Manual" 0 "06 August 2014" "netpbm documentation"
+.TH "Pnmconvol User Manual" 0 "30 November 2018" "netpbm documentation"
 
 .SH NAME
-
 pnmconvol - general MxN convolution on a Netpbm image
 
 .UN synopsis
@@ -44,36 +43,50 @@ This program is part of
 \fBpnmconvol\fP reads a Netpbm image as input, convolves it with
 a specified convolution matrix, and writes a Netpbm image as output.
 .PP
+A command use for convolution is blurring.  See examples in the
+.BR "\fBpamgauss\fP" (1)\c
+\& manual.
+  
+.PP
 Convolution means replacing each pixel with a weighted average of
 the nearby pixels.  The weights and the area to average are determined
 by the convolution matrix (sometimes called a convolution kernel),
 which you supply in one of several ways.  See 
-.UR #convolutionmatrix
+.UR #convolmatrix
  Convolution Matrix
 .UE
 \&.
 .PP
-At the edges of the convolved image, where the convolution matrix
-would extend over the edge of the image, \fBpnmconvol\fP just copies
-the input pixels directly to the output.
+At the edges of the convolved image, where the convolution matrix would
+extend over the edge of the image, \fBpnmconvol\fP just copies the input
+pixels directly to the output.  It's often better to deal with the pixels near
+an edge by assuming some blank or background color beyond the edge.  To do
+that, use \fBpnmpad\fP to add a margin all around whose size is half that of
+your convolution matrix size, not counting its center, in the same dimension.
+(E.g. if your convolution matrix is 5 wide by 3 high, use
+\f(CWpnmpad -left=2 -right=2 -top=1 -bottom=1\fP).  Feed that enlarged
+image to \fBpnmconvol\fP, then use \fBpamcut\fP to chop the edges off the
+convolved output, getting back to your original image dimensions.  (E.g.
+\f(CWpamcut -left=2 -right=-2 -top=1 -bottom=-1\fP).
 .PP
 The convolution computation can result in a value which is outside the
 range representable in the output.  When that happens, \fBpnmconvol\fP just
 clips the output, which means brightness is not conserved.
 .PP
-To avoid clipping, you may want to scale your input.  For example, if your
-convolution matrix might produce an output value as much as double the maximum
-value in the input, then make sure the maxval of the input (which is also the
-maxval of the output) is at least twice the actual maximum value in the input.
+To avoid clipping, you may want to scale your input values.  For example,
+if your convolution matrix might produce an output value as much as double the
+maximum value in the input, then make sure the maxval of the input (which is
+also the maxval of the output) is at least twice the actual maximum value in
+the input.
 .PP
 Clipping negative numbers deserves special consideration.  If your
-convolution matrix includes negative numbers, it is possible for 
+convolution matrix includes negative numbers, it is possible for
 \fBpnmconvol\fP to calculate an output pixel as a negative value,
 which \fBpnmconvol\fP would of course clip to zero, since Netpbm formats
 cannot represent negative numbers.
 
 
-.UN convolutionmatrix
+.UN convolmatrix
 .SS Convolution Matrix
 .PP
 There are three ways to specify the convolution matrix:
@@ -212,7 +225,7 @@ an attempt to exploit the generic matrix processing capabilities of
 Netpbm, but as the Netpbm formats don't directly allow matrices with
 the kinds of numbers you need in a convolution matrix, it is quite
 cumbersome.  In fact, there simply is no way to specify some convolution
-matrices with a legal Netpbm image, so make it work, \fBpnmconvol\fP has
+matrices with a legal Netpbm image, so to make it work, \fBpnmconvol\fP has
 to relax the Netpbm file requirement that sample values be no greater
 than the image's maxval.  I.e. it isn't even a real PNM file.
 .PP
@@ -261,7 +274,9 @@ For a normal convolution, where you're neither adding nor
 subtracting total value from the image, but merely moving it around,
 you'll want to make sure that all the scaled values in (each plane of)
 your convolution PNM add up to 1, which means all the actual sample
-values add up to the maxval.
+values add up to the maxval.  Alternatively, you can use the
+\fB-normalize\fP option to scale the scaled values further to make them all
+add up to 1 automatically.
 .PP
 When you \fIdon't\fP specify \fB-nooffset\fP, \fBpnmconvol\fP
 applies an offset, the purpose of which is to allow you to indicate
@@ -313,6 +328,14 @@ window.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpnmconvol\fP recognizes the following
+command line options:
 
 
 
@@ -369,10 +392,9 @@ Example:
 This is of course a basic 3x3 average, but without you having to
 specify 1/9 (.1111111) for each weight.
 .sp
-This option has no effect when you specify the convolution matrix
-via pseudo-PNM file.
-.sp
-This option was new in Netpbm 10.50 (March 2010).
+This option was new in Netpbm 10.50 (March 2010).  But before Netpbm 10.79
+(June 2017), it has no effect when you specify the convolution matrix via
+pseudo-PNM file.
 
 .TP
 \fB-bias=\fP\fIn\fP
@@ -414,19 +436,19 @@ Convolution Matrix
 
 
 .UN history
-.SH HISTORY 
+.SH HISTORY
 .PP
-The \fB-nooffset\fP option was new in Netpbm
-10.23 (July 2004), making it substantially easier to specify a convolution
-matrix, but still hard.  In Netpbm 10.49 (December 2009), the PNM convolution
+The \fB-nooffset\fP option was new in Netpbm 10.23 (July 2004),
+making it substantially easier to specify a convolution matrix, but
+still hard.  In Netpbm 10.49 (December 2009), the PNM convolution
 matrix tyranny was finally ended with the \fB-matrix\fP and
-\fB-matrixfile\fP options.  In between, \fBpnmconvol\fP was broken for a
-while because the Netpbm library started enforcing the requirement that a
-sample value not exceed the maxval of the image.  \fBpnmconvol\fP used the
-Netpbm library to read the PNM convolution matrix file, but in the pseudo-PNM
-format that \fBpnmconvol\fP uses, a sample value sometimes has to exceed
-the maxval.
-
+\fB-matrixfile\fP options.  In between, \fBpnmconvol\fP was broken
+for a while because the Netpbm library started enforcing the
+requirement that a sample value not exceed the maxval of the
+image.  \fBpnmconvol\fP used the Netpbm library to read the PNM
+convolution matrix file, but in the pseudo-PNM format
+that \fBpnmconvol\fP uses, a sample value sometimes has to exceed the
+maxval.
 
 .UN seealso
 .SH SEE ALSO
@@ -443,6 +465,10 @@ the maxval.
 .BR "pamgauss" (1)\c
 \&,
 .BR "pammasksharpen" (1)\c
+\&,
+.BR "pnmpad" (1)\c
+\&,
+.BR "pamcut" (1)\c
 \&,
 .BR "pnm" (5)\c
 \&

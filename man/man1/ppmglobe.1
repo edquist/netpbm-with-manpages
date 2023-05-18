@@ -6,7 +6,6 @@
 .TH "Ppmglobe User Manual" 0 "23 February 2006" "netpbm documentation"
 
 .SH NAME
-
 ppmglobe - generate strips to glue onto a sphere
 
 .UN synopsis
@@ -92,6 +91,14 @@ specify this, \fBppmglobe\fP reads the image from Standard Input.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBppmglobe\fP recognizes the following
+command line options:
 
 
 
@@ -100,8 +107,8 @@ specify this, \fBppmglobe\fP reads the image from Standard Input.
 This specifies the color that goes between the strips.
 .sp
 Specify the color (\fIcolor\fP) as described for the 
-.UR libppm.html#colorname
-argument of the \fBppm_parsecolor()\fP library routine
+.UR libnetpbm_image.html#colorname
+argument of the \fBpnm_parsecolor()\fP library routine
 .UE
 \&.
 .sp

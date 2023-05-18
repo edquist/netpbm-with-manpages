@@ -3,21 +3,13 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamstereogram User Manual" 0 "19 June 2015" "netpbm documentation"
+.TH "Pamstereogram User Manual" 0 "2 January 2021" "netpbm documentation"
 .PP
 
 .PP
-.UR #contents
-Table Of Contents
-.UE
-\&
-
-
-.UN name
 .SH NAME
-.PP
-pamstereogram - create a single-image stereogram from a PAM
-depth map
+
+pamstereogram - create a single-image stereogram from a PAM depth map
 
 .UN synopsis
 .SH SYNOPSIS
@@ -34,6 +26,7 @@ depth map
 [\fB-xbegin=\fP\fIpixels\fP]
 [\fB-xshift=\fP\fIpixels\fP]
 [\fB-yshift=\fP\fIpixels\fP]
+[\fB-yfillshift\fP \fIpixels\fP]
 [\fB-magnifypat=\fP\fIscale\fP]
 [\fB-guidetop\fP]
 [\fB-guidebottom\fP]
@@ -45,6 +38,7 @@ depth map
 [\fB-depth=\fP\fIfraction\fP]
 [\fB-planes=\fP\fInear_pixels\fP,\fIfar_pixels\fP]
 [\fB-randomseed=\fP\fIinteger\fP]
+[\fB-tileable\fP]
 [\fIinfile\fP]
 
 
@@ -96,7 +90,7 @@ image, use \fBpamtopnm\fP on the output.  There is no need to convert
 if you will use the image as input to a current Netpbm program, but
 many other programs don't know what a PAM is.
 .PP
-To make a red/green type of stereogram (that you view with 3-D
+To make a red/cyan type of stereogram (that you view with 3-D
 glasses) instead, see \fBppm3d\fP.
 
 
@@ -106,6 +100,14 @@ glasses) instead, see \fBppm3d\fP.
 You may use either single or double hyphens to denote options.  You
 may use either whitespace or an equals sign to separate an option name
 from its value.
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamstereogram\fP recognizes the following
+command line options:
 
 
 
@@ -143,7 +145,9 @@ generally produce a crisper 3-D effect that simpler images. The
 output file will have the same maxval and format (black and white,
 grayscale or color) as the pattern file. You cannot specify the
 \fB-patfile\fP option along with \fB-blackandwhite\fP,
-\fB-grayscale\fP, \fB-color\fP, or \fB-maxval\fP.
+\fB-grayscale\fP, \fB-color\fP, or \fB-maxval\fP.  The
+\fB-verbose\fP option will give you information on the ideal
+dimensions of the pattern file.
 
 .TP
 \fB-xbegin=\fP\fIpixels\fP
@@ -178,8 +182,8 @@ This option was new in Netpbm 10.53 (December 2010).
 Use \fIcolor\fP as the texture image's background color instead
 of letting \fBpamstereogram\fP determine it automatically.  Specify
 the color as described for the
-.UR libppm.html#colorname
-argument of the ppm_parsecolor() library routine
+.UR libnetpbm_image.html#colorname
+argument of the pnm_parsecolor() library routine
 .UE
 \&.  The \fB-bgcolor\fP option is meaningful only in conjunction
 with \fB-texfile\fP.
@@ -209,7 +213,7 @@ Netpbm 10.61 (December 2012), it has no effect without \fB-texfile\fP.
 \fB-xshift=\fP\fIpixels\fP
 Shift the pattern image (designated by \fB-patfile\fP) to the
 right by \fIpixels\fP pixels (default: 0).
-
+.sp
 This option is valid only along with \fB-patfile\fP.
 
 .TP
@@ -217,6 +221,21 @@ This option is valid only along with \fB-patfile\fP.
 Shift the pattern image (designated by \fB-patfile\fP)
 downwards by \fIpixels\fP pixels (default: 0). This option is
 valid only along with \fB-patfile\fP.
+
+.TP
+\fB-yfillshift\fP \fIpixels\fP
+Shift the pattern image (designated by \fB-patfile\fP) downwards
+by \fIpixels\fP pixels (default: 0) but only after the initial
+population of the pattern.  (If used with \fB-yshift\fP the resulting
+shifts are summed.)  A small \fB-yfillshift\fP helps reduce visual
+artifacts in the 3-D image.  Steer's website, referenced under
+.UR #seealso
+SEE ALSO
+.UE
+\&, recommends a shift of approximately
+1/16" (6-7 pixels at \fBpamstereogram\fP's default of 100 DPI).
+.sp
+This option was new in Netpbm 10.94 (March 2021).
 
 .TP
 \fB-magnifypat=\fP\fIscale\fP
@@ -353,6 +372,14 @@ behavior.
 .sp
 This option was new in Netpbm 10.32 (February 2006).
 
+.TP
+\fB-tileable\fP
+Make the generated image horizontally tileable.  This works by
+blending a left-to-right rendering (the equivalent
+of \fB-xbegin\fP=0) with a right-to-left rendering (the equivalent
+of \fB-xbegin\fP=\fIwidth-1\fP).
+.sp
+This option was new in Netpbm 10.91 (June 2020).
 
 
 
@@ -510,9 +537,9 @@ Netpbm 10.61 (December 2012).
 .UN author
 .SH AUTHOR
 .PP
-Copyright \(co 2006-2015 Scott Pakin, \fIscott+pbm@pakin.org\fP.
+Copyright \(co 2006-2020 Scott Pakin, \fIscott+pbm@pakin.org\fP.
 
-.UN contents
+.UN index
 .SH Table Of Contents
 
 .IP \(bu
@@ -540,24 +567,23 @@ PARAMETERS
 NOTES
 .UE
 \&
-
+  
 .IP \(bu
-.UR inputimages
+.UR #inputimages
 Input Images
 .UE
 \&
 .IP \(bu
-.UR mappedtexture
+.UR #mappedtexture
 Mapped-texture Stereograms
 .UE
 \&
 .IP \(bu
-.UR notes_misc
+.UR #notes_misc
 Miscellaneous
 .UE
 \&
   
-
 .IP \(bu
 .UR #examples
 EXAMPLES

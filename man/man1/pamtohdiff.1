@@ -15,10 +15,6 @@ pamtohdiff - convert PAM image to horizontal difference image
 \fBpamtohdiff\fP
 [\fIpamfile\fP]
 [\fB-verbose\fP]
-.PP
-Minimum unique abbreviation of option is acceptable.  You may use double
-hyphens instead of single hyphens to denote options.  You may use white
-space in place of the equals sign to separate an option name from its value.
 
 .UN description
 .SH DESCRIPTION
@@ -27,7 +23,7 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBpamtohdiff\fP takes a PAM (or PNM) image as input and produced a
+\fBpamtohdiff\fP takes a PAM (or PNM) image as input and produces a
 horizontal difference image version of it as output.  A horizontal
 difference image is one where the samples in each row indicate the
 difference between the sample value in the corresponding sample of the
@@ -71,12 +67,32 @@ You can use \fBhdifftopam\fP to recover the original image from a
 horizontal difference image PAM.
 
 
+.UN options
+.SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamtohdiff\fP recognizes the following
+command line option:
+
+
+.TP
+\fB-verbose\fP
+Currently no effect.  This may change in future versions.
+
+
+
+
+
 .UN seealso
 .SH SEE ALSO
 .BR "hdifftopam" (1)\c
 \&,
 .BR "pamdepth" (1)\c
-\&,
+\&
 
 .UN author
 .SH AUTHOR

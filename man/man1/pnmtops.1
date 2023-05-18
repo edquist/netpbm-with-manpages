@@ -3,10 +3,9 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtops User Manual" 0 "30 July 2011" "netpbm documentation"
+.TH "Pnmtops User Manual" 0 "20 April 2018" "netpbm documentation"
 
 .SH NAME
-
 pnmtops - convert PNM image to Postscript
 
 .UN synopsis
@@ -110,9 +109,16 @@ SEE ALSO
 .UE
 \&.
 
-
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpnmtops\fP recognizes the following
+command line options:
 
 
 .TP
@@ -417,7 +423,6 @@ produce output with 8 bits per sample resolution unless you specify
 format.  \fBpnmtops\fP's custom raster-generating code just doesn't
 know the 12 bit format.
 
-
 .UN applications
 .SH APPLICATIONS
 .PP
@@ -439,23 +444,12 @@ convenient way to run Ghostscript with \fBpdfwrite\fP.
 .UN seealso
 .SH SEE ALSO
 .PP
-Postscript is described in the 
-.UR http://www.adobe.com/products/postscript/pdfs/PLRM.pdf
-Postscript Language Reference Manual
-.UE
-\&.
-.PP
-.UR http://bmeps.sourceforge.net
-\fBbmeps\fP
-.UE
+.BR "\fBbmpp\fP" (1)\c
 \& converts
-from Netpbm and other formats to Encapsulated Postscript.  It is suitable
-for hooking up to \fBdvips\fP so you can include an image in a Latex
-document just with an \eincludegraphics directive.
+from Netpbm and other formats to Encapsulated Postscript.
 
-\fBbmeps\fP has a few functions \fBpnmtops\fP does not, such as the ability
-to include a transparency mask in the Postscript program (but not from PAM
-input -- only from PNG input).
+\fBbmpp\fP has a few functions \fBpnmtops\fP does not, such as the ability
+to use LZW compression.
 .PP
 .BR "pnm" (5)\c
 \&,
@@ -506,6 +500,11 @@ OPTIONS
 .IP \(bu
 .UR #limitations
 LIMITATIONS
+.UE
+\&
+.IP \(bu
+.UR #applications
+APPLICATIONS
 .UE
 \&
 .IP \(bu

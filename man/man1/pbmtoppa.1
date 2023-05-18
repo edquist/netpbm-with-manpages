@@ -82,6 +82,14 @@ a few years, and no one else ever did.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpbmtoppa\fP recognizes the following
+command line options:
 
 
 .TP
@@ -244,7 +252,7 @@ RedHat users may find the following tip from Panayotis Vryonis
 same should work for the 820 and 1000, but it hasn't been tested.
 Also, use the pbmraw GSDriver if you have it; it's faster.
 .PP
-Here is a tip to integrate HP720C support in RedHat's printtool:
+Here is a tip to integrate HP720C capability in RedHat's printtool:
 .PP
 Install pbmtoppa. Copy pbmtoppa to /usr/bin.
 .PP
@@ -262,7 +270,7 @@ StartEntry: DeskJet720C
   About: { \e
         This driver drives the HP DeskJet 720C \e
         inkjet printer. \e
-        It does not support color printing. \e
+        It cannot do color printing. \e
         IMPORTANT! Insert \e
            "- | pbm2ppa -" \e
         in the "Extra GS Options " field.\e
@@ -279,7 +287,7 @@ EndEntry
 Now you can add an HP720C printer just like any other, using
 printtool.
 
-.UN seealos
+.UN seealso
 .SH SEE ALSO
 .BR "pbmpage" (1)\c
 \&,

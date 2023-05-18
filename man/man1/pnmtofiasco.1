@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmtofiasco User Manual" 0 "July 12, 2000" "netpbm documentation"
+.TH "Pnmtofiasco User Manual" 0 "12 July 2000" "netpbm documentation"
 
 .SH NAME
 
@@ -30,13 +30,22 @@ Standard Output.
 .UN options
 .SH OPTIONS
 .PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpnmtofiasco\fP recognizes the following
+command line options:
+.PP
 All option names may be abbreviated; for example, --optimize may be
 written --optim or --opt. For most options a one letter short option
 is provided.  Mandatory or optional arguments to long options are
 mandatory or optional for short options, too.  Both short and long
 options are case sensitive.
-.PP
-The basic options are:
+
+.UN basicopts
+.SS Basic Options
 
 
 .TP
@@ -131,8 +140,9 @@ Print brief help, then exit.
 Print detailed help, then exit.
 
 
-.PP
-The options for advanced users are:
+
+.UN advancedopts
+.SS Options for Advanced Users
 
 
 .TP
@@ -225,8 +235,9 @@ DC coefficients outside the quantization interval
 [-\fIN\fP,+\fIN\fP] are set to zero.
 
 
-.PP
-Additional options for video compression are
+
+.UN videoopts
+.SS Additional Options for Video Compression
 
 
 .TP
@@ -296,7 +307,7 @@ algorithm is used to find the best interpolated prediction of
 B-frames.
 
 .TP
---B-as-past-ref
+\fB--B-as-past-ref\fP
 Also use previously encoded B-frames when prediction the current
 frame. If this option is not set, only I- and P-frames are used to
 predict the current frame.
@@ -377,10 +388,7 @@ Ullrich Hafner. \fBLow Bit-Rate Image and Video Coding with
 Weighted Finite Automata\fP, Ph.D. thesis, Mensch & Buch Verlag,
 ISBN 3-89820-002-7, October 1999.
 .PP
-.UR http://www.linuxjournal.com/node/4367/print
-FIASCO: An Open-Source Fractal Image and Sequence Codec
-.UE
-\&, Linux Journal,
+FIASCO: An Open-Source Fractal Image and Sequence Codec, Linux Journal,
 January 2001.
 
 .UN author

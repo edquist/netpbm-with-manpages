@@ -3,36 +3,67 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pbmtolps User Manual" 0 "12 Dec 1990" "netpbm documentation"
+.TH "Pbmtolps User Manual" 0 "06 July 2019" "netpbm documentation"
 
-.UN lbAB
 .SH NAME
 pbmtolps - convert PBM image to PostScript
 
-.UN lbAC
+.UN synopsis
 .SH SYNOPSIS
 
 \fBpbmtolps\fP
-[\fB-dpi\fP \fIn\fP]
+[\fB-dpi\fP=\fIn\fP]
 [\fIpbmfile\fP]
+.PP
+Minimum unique abbreviation of option is acceptable.  You may use
+double hyphens instead of single hyphen to denote options.  You may use
+white space in place of the equals sign to separate an option name
+from its value.
 
-.UN lbAD
+
+.UN description
 .SH DESCRIPTION
 .PP
 This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBpbmtolps\fP reads a PBM image as input and outputs PostScript.
-The output Postscript uses lines instead of the image operator to
-generate a (device dependent) picture which will be imaged much
-faster.
+\fBpbmtolps\fP reads a PBM image as input and outputs PostScript.  The
+output Postscript uses lines instead of the image operator to generate a
+(device dependent) picture which will be imaged much faster.
 .PP
-The Postscript path length is constrained to be less that 1000
-points so that no limits are overrun on the Apple Laserwriter and
-(presumably) no other printers.
+\fBpnmtops\fP is a more general program for converting from the Netpbm
+formats to Postscript, though it cannot produce the particular arcane
+subformat that \fBpbmtolps\fP does.
+.PP
+One pixel of the input image corresponds to one printed pixel
+('dot').  For this to work, you must use a \fB-dpi\fP option to
+tell \fBpmtolps\fP the resolution of the target printer, in dots per inch.
+  
+.PP
+The Postscript program \fBpbmtolps\fP generates draws paths of less than
+1000 segments so as not to overrun limits on the Apple Laserwriter and
+possibly other printers.
 
-.UN lbAE
+.UN options
+.SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpbmtolps\fP recognizes the following
+command line option:
+
+
+.TP
+\fB-dpi=\fP\fIn\fP
+The resolution of the target printer, in dots per inch.
+
+
+
+.UN seealso
 .SH SEE ALSO
 .BR "pnmtops" (1)\c
 \&,
@@ -46,7 +77,7 @@ points so that no limits are overrun on the Apple Laserwriter and
 .BR "pbm" (5)\c
 \&,
 
-.UN lbAF
+.UN author
 .SH AUTHOR
 
 George Phillips <\fIphillips@cs.ubc.ca\fP>

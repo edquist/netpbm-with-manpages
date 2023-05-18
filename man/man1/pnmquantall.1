@@ -18,7 +18,7 @@ share a common colormap
 [\fB-ext\fP \fIextension\fP] \fIncolors\fP \fInetpbm_file\fP...
 .PP
 Note that the usual syntax rules for Netpbm programs \fIdon't apply\fP
-to this program.  For example, you can't abbreviation -ext and you can't put
+to this program.  For example, you can't abbreviate -ext and you can't put
 it anywhere on the line you want.
 
 
@@ -55,6 +55,25 @@ Even if you are typing it, you may want to do the steps manually because
 it gives you access to the various options of \fBpnmcolormap\fP and
 \fBpnmremap\fP for doing the quantization differently.
 
+
+.UN options
+.SH OPTIONS
+.PP
+\fBpnmquantall\fP recognizes the following command line option:
+
+
+.TP
+\fB-ext\fP \fIextension\fP
+Specify an extension for the output files.  By default the input files
+are overwritten.
+
+.PP
+\fBpnmquantall\fP does not recognize the options common to all
+programs based on libnetpbm (See 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&.)  However, the \fB-version\fP option works.
 
 .UN seealso
 .SH SEE ALSO

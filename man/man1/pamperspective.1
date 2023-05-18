@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamperspective User Manual" 0 "2 September 2004" "netpbm documentation"
+.TH "Pamperspective User Manual" 0 "02 September 2004" "netpbm documentation"
 
 .SH NAME
 
@@ -94,6 +94,14 @@ The input is from \fIinfile\fP, or from Standard Input, if
 .UN options
 .SH OPTIONS
 .PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamperspective\fP recognizes the following
+command line options:
+.PP
 For options of the form \fB--name=\fP\fInum\fP, You can specify
 the value \fInum\fP in any of the traditional ways.  Additionally,
 you can specify it as \fInum1\fP/\fInum2\fP, where \fInum1\fP and
@@ -102,7 +110,8 @@ specifying a width/height ratio of 4/3, without having to write
 infinitely many digits.  Where \fInum\fP is supposed to be a natural
 number, \fBpamperspective\fP does not allow this format.
 
-.SS Quadrilateral specification options
+.UN quadspecoptions
+.SS Quadrilateral Specification Options
 
 
 .TP
@@ -548,9 +557,9 @@ pamflip -rotate90 infile |
 .SH SEE ALSO
 .BR "\fBnetpbm\fP" (1)\c
 \&,
-.BR "\fBpam\fP" (1)\c
+.BR "\fBpam\fP" (5)\c
 \&,
-.BR "\fBpnm\fP" (1)\c
+.BR "\fBpnm\fP" (5)\c
 \&,
 .BR "\fBpamcut\fP" (1)\c
 \&,
@@ -561,6 +570,8 @@ pamflip -rotate90 infile |
 .BR "\fBpamscale\fP" (1)\c
 \&,
 .BR "\fBpnmshear\fP" (1)\c
+\&,
+.BR "\fBpamhomography\fP" (1)\c
 \&,
 .BR "\fBpnmstitch\fP" (1)\c
 \&

@@ -5,7 +5,6 @@
 .\" against that, and send it to the Netpbm maintainer.
 .TH "Windows Icons" 1 "12 April 2013" "netpbm documentation"
 
-.UN name
 .SH NAME
 
 Microsoft Windows icon files
@@ -22,7 +21,6 @@ If encoded as BMP, the image includes an "AND mask",
 which contains 1-bit transparency data.  It may also contain
 additional 8-bit transparency data together with the color
 information.
-
 
 .UN colordepth
 .SS Color Depth
@@ -80,13 +78,13 @@ Windows\ 1 used monochrome 32x32 icons only.
 .IP \(bu
 Windows\ 3.0 added color icons with bpp values up to 8.
 .IP \(bu
-Windows 4.0 (a.k.a. Windows95) added support for 32-bpp images and
+Windows 4.0 (a.k.a. Windows95) added option for 32-bpp images and
 resolutions up to 256 by 256.
 .IP \(bu
-NT\ 5.1 (a.k.a. Windows\ XP) added support for the 8-bit
+NT\ 5.1 (a.k.a. Windows\ XP) added option for the 8-bit
 transparency channel in the unused bits of 32-bpp images.
 .IP \(bu
-NT\ 6.0 (a.k.a. Windows\ Vista) added support for PNG
+NT\ 6.0 (a.k.a. Windows\ Vista) added option for PNG
 encoded images
 
 
@@ -96,6 +94,8 @@ encoded images
 Typical resolutions and bpp values of the Windows shell icons include:
 
 .TS
+l l l.
+_
 OS	resolutions	bpp values
 Windows\ 3	32x32	1, 4
 

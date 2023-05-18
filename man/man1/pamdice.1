@@ -3,10 +3,9 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamdice User Manual" 0 "1 April 2007" "netpbm documentation"
+.TH "Pamdice User Manual" 0 "01 April 2007" "netpbm documentation"
 
 .SH NAME
-
 pamdice - slice a Netpbm image into many horizontally and/or vertically
 
 .UN example
@@ -67,7 +66,7 @@ the output pieces.
 \fBpamundice\fP can rejoin the images.  For finer control, you can
 also use 
 .PP
-\fBpnmcat\fP.
+\fBpamcat\fP.
 .PP
 One use for this is to make pieces that take less computer resources
 than the whole image to process.  For example, you might have an image
@@ -85,6 +84,14 @@ grid, use \fBpamcut\fP.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamdice\fP recognizes the following
+command line options:
 
 
 .TP
@@ -146,7 +153,7 @@ in each direction.
 \&,
 .BR "pamcut" (1)\c
 \&,
-.BR "pnmcat" (1)\c
+.BR "pamcat" (1)\c
 \&,
 .BR "pgmslice" (1)\c
 \&,

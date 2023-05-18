@@ -3,11 +3,9 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamtopnm User Manual" 0 "10 May 2010" "netpbm documentation"
+.TH "Pamtopnm User Manual" 0 "02 February 2018" "netpbm documentation"
 
-.UN name
 .SH NAME
-
 pamtopnm - convert PAM image to PBM, PGM, or PPM
 
 .UN synopsis
@@ -51,6 +49,16 @@ use Netpbm programs such as \fBpgmtopgm\fP to generate a different PNM
 output, but remember that Netpbm program that expects PGM input will take
 PBM and so on.
 .PP
+Note that it's possible for an image which is formally color to in fact
+contain only shades of gray and for an image which is formally grayscale to
+contain only black and white.  This program pays no attention to that; an RGB
+input image produces a PPM output image even if all the pixels are gray.  But
+you can use \fBppmtopgm\fP to convert a PPM that you know is grayscale to the
+equivalent PGM, and you can use \fBpamthreshold\fP to convert a PGM image you
+know is black and white to a black and white PAM image and then
+use \fBpamtopnm\fP to convert that to PBM.
+  
+.PP
 As with any Netpbm program that reads PAM images, \fBpamtopnm\fP
 also reads PNM images as if they were PAM.  In that case,
 \fBpamtopnm\fP's functions reduces to simply copying the input to the
@@ -60,6 +68,14 @@ recognizes PNM.
 
 .UN options
 .SH OPTIONS
+.PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBpamtopnm\fP recognizes the following
+command line option:
 
 
 .TP
@@ -82,6 +98,8 @@ run the input through \fBpamchannel\fP first.  But be careful with
 .BR "pgmtoppm" (1)\c
 \&,
 .BR "ppmtopgm" (1)\c
+\&,
+.BR "pamthreshold" (1)\c
 \&,
 .BR "pam" (5)\c
 \&,

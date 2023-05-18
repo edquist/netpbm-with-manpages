@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmforge User Manual" 0 "25 October 1991" "netpbm documentation"
+.TH "Ppmforge User Manual" 0 "27 March 2021" "netpbm documentation"
 
 .SH NAME
 
@@ -138,6 +138,14 @@ reduce the number of colors in the picture to 256 or fewer.
 .UN options
 .SH OPTIONS
 .PP
+In addition to the options common to all programs based on libnetpbm
+(most notably \fB-quiet\fP, see 
+.UR index.html#commonoptions
+ Common Options
+.UE
+\&), \fBppmforge\fP recognizes the following
+command line options:
+.PP
 You can abbreviate any options to its shortest unique prefix.
 
 
@@ -149,12 +157,11 @@ to 0.75.
 
 .TP
 \fB-dimension\fP \fIdimen\fP
- Sets the fractal dimension to the specified \fIdimen\fP, which
-may be any floating point value between 0 and 3.  Higher fractal
-dimensions create more ``chaotic'' images, which require higher
-resolution output and a larger FFT mesh size to look good.  If no
-dimension is specified, 2.4 is used when generating planets and 2.15
-for clouds.
+ Sets the fractal dimension to the specified \fIdimen\fP, which may be
+any real number between 0 and 5 inclusive.  Higher fractal dimensions create
+more ``chaotic'' images, which require higher resolution output and a larger
+FFT mesh size to look good.  If no dimension is specified, the program uses
+2.4 when generating planets and 2.15 for clouds.
 
 .TP
 \fB-glaciers\fP \fIlevel\fP
@@ -196,7 +203,7 @@ balls" like Europa.
 The inclination angle of the planet with regard to its primary
 star is set to \fIangle\fP, which can be any floating point value
 from -90 to 90.  The inclination angle can be thought of as
-specifying, in degrees, the ``season'' the planet is presently
+specifying, in degrees, the ``season'' the planet is currently
 experiencing or, more precisely, the latitude at which the star
 transits the zenith at local noon.  If 0, the planet is at equinox;
 the star is directly overhead at the equator.  Positive values
