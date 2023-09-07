@@ -3,10 +3,11 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmrough User Manual" 0 "28 January 2022" "netpbm documentation"
+.TH "Ppmrough User Manual" 0 "20 August 2023" "netpbm documentation"
 
 .SH NAME
-ppmrough - create PPM image of two colors with a ragged border between them
+ppmrough - create PPM image of a single color rectangle with ragged edges on a
+different color background
 
 .UN synopsis
 .SH SYNOPSIS
@@ -46,37 +47,28 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBppmrough\fP generates a PPM image of the specified width, height, and
-colors.  \fBppmrough\fP tiles the image into semi-rectangular regions with a
-ragged borders between them.  It calculates the fluctuations with
-pseudo-random numbers.
+\fBppmrough\fP generates a PPM image of the specified width and height.
+  The image consists of a rectangle of the specified foreground color
+  surrounded by borders of the specified size and background color, except
+  that the boundary between the foreground rectangle and the borders is
+  ragged.  The ragged effect is random.
 .PP
 \fBppmrough\fP writes the PPM image to Standard Output.
 .PP
 The maxval of the output image is 255 (You can change this with
 \fBpamdepth\fP).
 .PP
-Use the options \fB-left\fP or \fB-right\fP, respectively, to
-make vertical borders, and \fB-top\fP or \fB-bottom\fP,
-respectively, to generate horizontal borders inside the image.  Each of
-these options needs an integer value \fIpixels\fP that determines the
-average distance of the interior border to the related edge of the
-image.  You may combine the \fB-left\fP, \fB-right\fP, \fB-top\fP,
-and \fB-bottom\fP options to generate an image with more than one
-border.  The algorithm ensures that you can concatenate two images
-produced with the same (i.e. \fB-left\fP) value without dislocations.
-.PP
-You specify the dimensions of the generated image with the
-\fB-width\fP and \fB-height\fP options.
-.PP
-Use the \fB-bg\fP and \fB-fg\fP options to set the background
-(margin) color and the foreground (interior) color, respectively.  If
-you don't specify any of the \fB-left\fP, \fB-right\fP, \fB-top\fP,
-and \fB-bottom\fP options, all pixels are set to foreground color.
-The defaults are white foreground and black background.
+Use the options \fB-left\fP or \fB-right\fP, respectively, to make
+vertical borders, and \fB-top\fP or \fB-bottom\fP, respectively, to generate
+horizontal borders inside the image.  The value of each of these options is
+the minimum width of the border on that edge.  Beyond that minimum, the width
+at any given location on that edge is random, varying along the edge in a
+fractal kind of way.
+
+  
 .PP
 Use the \fB-var\fP option to control the "raggedness" of
-the border.  The less its value is the smoother the border is.  You
+the border.  The lower its value, the smoother the border is.  You
 can initialize the pseudo-random generator with the \fB-init\fP
 option.
 .PP
@@ -95,37 +87,31 @@ In addition to the options common to all programs based on libnetpbm
 command line options:
 
 
-.TP
-\fB-left=\fP\fIpixels\fP
- Specifies the mean distance of the border from the left margin
-(default: no border).
-
-.TP
-\fB-right=\fP\fIpixels\fP
-Specifies the mean distance of the border from the right margin
-(default: no border).
-
-.TP
-\fB-top=\fP\fIpixels\fP
-Specifies the mean distance of the border from the top margin
-(default: no border).
-
-.TP
-\fB-bottom=\fP\fIpixels\fP
-Specifies the mean distance of the border from the bottom margin
-(default: no border).
 
 .TP
 \fB-width=\fP\fIpixels\fP
-Specifies the width of the image (default: 100).
+This specifies the width of the image in pixels (default: 100).
 
 .TP
 \fB-height=\fP\fIpixels\fP
-Specifies the height of the image (default: 100).
+This specifies the height of the image in pixels (default: 100).
+
+.TP
+\fB-left=\fP\fIpixels\fP
+.TP
+\fB-right=\fP\fIpixels\fP
+.TP
+\fB-top=\fP\fIpixels\fP
+.TP
+\fB-bottom=\fP\fIpixels\fP
+This option causes the program to create a left, right, top, or bottom
+border, respectively, at least \fIpixels\fP pixels wide, varying randomly
+beyond that.  You may specify any combination of these.
 
 .TP
 \fB-bg=\fP\fIcolorspec\fP
-Background color.  \fIcolorspec\fP is as described for the
+This is the background color, i.e. the color of the
+borders.  \fIcolorspec\fP is as described for the
 .UR libnetpbm_image.html#colorname
 argument of the \fBpnm_parsecolor()\fP library routine
 .UE
@@ -133,7 +119,8 @@ argument of the \fBpnm_parsecolor()\fP library routine
 
 .TP
 \fB-fg=\fP\fIcolor\fP
-Foreground color.  \fIcolorspec\fP is as described for the
+This specifies the foreground color, i.e. the color of the center of the
+mage -- everything but the borders.  \fIcolorspec\fP is as described for the
 .UR libnetpbm_image.html#colorname
 argument of the \fBpnm_parsecolor()\fP library routine
 .UE
@@ -141,9 +128,12 @@ argument of the \fBpnm_parsecolor()\fP library routine
 
 .TP
 \fB-var=\fP\fIpixels\fP
- Specifies the variance of the ragged border (default: 10). Must
-be a positive integer.  Set \fIpixels\fP to 1 to get a straight
-border.
+This specifies how ragged the borders are -- how much and how quickly its
+width varies along the image edge.  Its specific meaning is complex, but the
+larger it is, the more the border varies.  Zero means it does not vary at all
+-- the edge of the foreground is straight.
+.sp
+This must be a nonnegative integer.  The default is 10.
 
 .TP
 \fB-randomseed=\fP\fIseed\fP
