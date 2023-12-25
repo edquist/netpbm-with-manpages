@@ -46,8 +46,8 @@ pm_system2_lp(const char *  const progName,
              void                stdinFeeder(int, void *),
              void *        const feederParm,
              void                stdoutAccepter(int, void *),
-             int *         const terminationStatusP,
              void *        const accepterParm,
+             int *         const terminationStatusP,
              ...);
 
 pm_system2_vp(const char *  const progName,
@@ -400,8 +400,8 @@ another address in your process' memory.
 The Standard Input feeder for this is called \fBpm_feed_from_memory\fP.
 The Standard Output accepter is \fBpm_accept_to_memory\fP.
 .PP
-For both of these, the argument is the address of a \fBstruct
-bufferDesc\fP, which is defined as follows:
+For both of these, the argument is a pointer to a \fBstruct bufferDesc\fP,
+which is defined as follows:
 
 .nf
 struct bufferDesc {
@@ -426,6 +426,49 @@ able to write everything to a pipe that it wanted to,
 \fIbytesTransferredP\fP is not usually useful in the Standard Input feeder
 case.
 
+
+.SS File Stream
+.PP
+These routines are for using an actual file as input or output.
+  I.e. Standard Input comes from a file and Standard Output goes to a file.
+  You open the file and create a libc file stream (type FILE) from it and pass
+  that stream object to the standard input feeder or standard output accepter.
+.PP
+When you do this (using output as an example), your process writes to
+  Standard Output, which is a pipe, the standard output accepter then reads
+  from that pipe into a buffer, and then the standard output accepter writes
+  from that buffer to your file.  You could alternatively just arrange for the
+  Standard Input or Output of your process to be the file and skip a copy, but
+  it might be more complex coding.
+.PP
+Note that if the calling program's Standard Output is already set up
+  as the file to which you want your process' output to go, you
+  don't need this.  All you have to do is decline to specify a Standard
+  Output accepter (use NULL in place of the Standard Output accepter pointer)
+  and your process' output will go there.
+.PP
+The Standard Input feeder for this is called \fBpm_feed_from_filestream\fP.
+The Standard Output accepter is \fBpm_accept_to_filestream\fP.
+.PP
+For both of these, the argument is a pointer to a Standard C library
+  FILE object.
+.PP
+Example:
+
+.nf
+    \f(CW
+      int termStatus;
+      FILE * myFileP;
+      myFileP = fopen('tmp/myfile', 'r');
+      pm_system2(pm_feed_from_filestream, myFileP,
+                 NULL, NULL,
+                 'grep myword', &termstatus);
+    \fP
+
+.fi
+  
+.PP
+These routines were new in Netpbm 11.05 (December 2023).
 
 .SS Pamtuple
 .PP

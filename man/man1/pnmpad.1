@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmpad User Manual" 0 "25 December 2021" "netpbm documentation"
+.TH "Pnmpad User Manual" 0 "09 December 2023" "netpbm documentation"
 
 .SH NAME
 
@@ -13,7 +13,13 @@ pnmpad - add borders to a PNM image
 .SH SYNOPSIS
 
 \fBpnmpad \fP
-[\fB-white\fP|\fB-black\fP]
+[\fB-color=\fP\fIcolor\fP
+[\fB-promote=\fP{\fBnone\fP|\fBformat\fP|\fBall\fP}]
+|\fB-detect-background\fP
+|\fB-extend-edge\fP
+|\fB-white\fP
+|\fB-black\fP
+]
 [\fB-width=\fP\fIpixels\fP]
 [\fB-halign=\fP\fIratio\fP]
 [\fB-mwidth=\fP\fIpixels\fP]
@@ -73,11 +79,40 @@ its value.
 
 
 .TP
+\fB-color=\fP\fIcolor\fP
+.TP
+\fB-detect-background\fP
+.TP
+\fB-extend-edge\fP
+.TP
 \fB-white\fP
 .TP
 \fB-black\fP
-Set pad color.  Default is \fB-black\fP.
-
+This specifies the color of the padding.  \fIcolor\fP is like
+the 
+.UR libnetpbm_image.html#colorname
+argument of the \fBpnm_parsecolor()\fP library routine
+.UE
+\&.
+.sp
+\fB-detect-background\fP means the program uses the color of the
+top left pixel of the input as the pad color.  Note that this could cause
+odd results if you aren't padding the top or left of the image.
+.sp
+You may specify only one of \fB-white\fP, \fB-black\fP, \fB-color\fP,
+and \fB-detect-background\fP.
+.sp
+\fB-extend-edge\fP says to pad by duplicating the adjacent edge of the
+image pixel by pixel.  E.g. if the top row of the image is 20 white pixels
+followed by 10 black pixels, every row of padding added to the top of the
+image is 20 white pixels followed by 20 black pixels.
+.sp
+By default, the padding is black.
+.sp
+\fB-white\fP and \fB-black\fP are for backward compatibility.
+\fB-color\fP, \fB-detect-background\fP, and \fB-extend-edge\fP were new
+with Netpbm 11.05 (December 2023).
+  
 .TP
 \fB-left=\fP\fIpixels\fP
 .TP
@@ -102,7 +137,8 @@ specified padding, \fBpnmpad\fP ignores \fB-width\fP.
 If you specify all three of \fB-width\fP, \fB-left\fP, and
 \fB-right\fP, you must ensure that the \fB-left\fP and \fB-right\fP
 padding are sufficient to make the image at least as wide as
-\fB-width\fP specifies.  Otherwise, \fBpnmpad\fP fails.
+\fB-width\fP specifies, and in that case \fB-width\fP has no effect on the
+output.  Otherwise, \fBpnmpad\fP fails.
 .sp
 When you specify \fB-width\fP without \fB-left\fP or
 \fB-right\fP, and \fB-width\fP is larger than the input image,
@@ -160,6 +196,45 @@ Before Netpbm 10.23 (July 2004), \fBpnmpad\fP did not allow the
 \fB-mheight=\fP\fIpixels\fP
 These options determine the vertical padding.  They are analogous to the
 horizontal padding options above.
+
+.TP
+\fB-promote=\fP{\fBnone\fP|\fBformat\fP|\fBall\fP}
+This option tells what to do when the \fB-color\fP option specifies a
+color that cannot be represented in the input format, which ordinarily is also
+the output format.  For example, if the input is PGM (which can represent only
+shades of gray), and you specify \fB-color=red\fP, should \fBpnmpad\fP make
+the padding gray or make the output PPM?
+    
+
+.TP
+\fBnone\fP
+    
+Make the output have the same format and maxval as the input.
+      Adjust the pad color to the nearest color possible in that format
+      (black, white, or a shade of gray).
+.TP
+\fBformat\fP
+    
+Make the output have the same maxval as the input, but make
+      the output format PPM if the pad color is not black, white, or gray.
+.TP
+\fBall\fP
+    
+Make the format and maxval of the output capable of representing the
+      pad color.  Make the format the least expressive format capable of
+      representing the pad color.  Make the maxval the larger of 255 and
+      the maxval of the input image.
+
+.sp
+The default is \fB-promote=all\fP.
+.sp
+Note that this promotion happens even if no actual padding happens, meaning
+it isn't really necessary.  The promotion is based on
+what \fIwould\fP be required to represent padding of the specified color.
+.sp
+This option is valid only when you also specify \fB-color\fP.
+.sp
+This option was new in Netpbm 11.05 (December 2023).
 
 .TP
 \fB-reportonly\fP
@@ -236,11 +311,21 @@ The example uses shell arrays, such as exist in Bash, but not Dash.
 .UN history
 .SH HISTORY
 .PP
-Before February 2002, \fBpnmpad\fP had a different option syntax
-which was less expressive and not like conventional Netpbm programs.
-That syntax is still understood by \fBpnmpad\fP for backward
-compatibility, but not documented or supported for future use.
+The command line syntax was originally more of a traditional Unix syntax,
+  with single-character margin size options \fB-l\fP, \fB-r\fP, \fB-t\fP,
+  and \fB-b\fP that took arguments concatenated to the option name, such
+  as \fB-l50\fP.  This is in contrast to the more modern syntax used by
+  essentially all Netpbm programs, in which an option such as \fB-left\fP
+  (which can still be abbreviated \fB-l\fP) must have its name and value as
+  separate command line arguments (e.g. \fB-l 50\fP).
 
+  The new syntax was accepted and the old syntax deprecated and removed from
+  documentation in Netpbm 9.25 (March 2002), and was no longer accepted in
+  Netpbm 11.05 (December 2023).
+
+  The code was broken for most of that time so that an attempt to use the old
+  syntax would fail anyway.  The bug was discovered only in testing; no user
+  ever reported encountering it.
 
 .UN seealso
 .SH SEE ALSO

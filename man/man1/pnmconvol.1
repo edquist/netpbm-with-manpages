@@ -231,8 +231,8 @@ than the image's maxval.  I.e. it isn't even a real PNM file.
 .PP
 The way you select this method of supplying the convolution matrix is to
 \fInot\fP specify \fB-matrix\fP or \fB-matrixfile\fP.  When you do that,
-you must specify a second non-option argument -- that is the name of the PNM
-file (or PNM equivalent PAM file).
+you must specify the name of the PNM file (or PNM equivalent PAM file) as a
+non-option argument (before the optional input file name).
 .PP
 There are two ways \fBpnmconvol\fP interprets the PNM convolution matrix
 image pixels as weights: with offsets, and without offsets.
