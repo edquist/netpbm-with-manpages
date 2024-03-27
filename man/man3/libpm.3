@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Libnetbpm Utility Functions" 3 "27 August 2006" "netpbm documentation"
+.TH "Libnetbpm Utility Functions" 3 "08 March 2024" "netpbm documentation"
 
  
 .PP
@@ -48,7 +48,7 @@ To use these services, #include \fBpam.h\fP.
 .PP
 \fBvoid pm_proginit(\fP
 \fBint * \fP\fIargcP\fP\fB,\fP
-\fBchar * \fP\fIargv\fP\fB[]\fP
+\fBconst char ** \fP\fIargv\fP\fB\fP
 \fB);\fP
 
 .B Description
@@ -74,10 +74,26 @@ list.  Ergo, if you want your program to have the same common options
 as those in the Netpbm package, you might use \fBpm_proginit()\fP,
 and if you don't, you must not.
 .PP
+\fBNote:\fP The \fIargv\fP argument is supposed to be the POSIX
+program arguments.  The conventional way for a program to declare its
+arguments is with \fBchar **\fP, as opposed to \fBpm_proginit\fP's
+\fBconst char **\fP and other functions the program calls (for example,
+\fBgetopt\fP) may expect them to be declared that way.  Because of
+limitations of type compatibility in C, you may get a compiler warning if
+you pass a value declared as \fBchar **\fP as \fBpm_proginit\fP's
+\fIargv\fP argument.  To avoid that, either declare the 'argv'
+argument of your program's main function as \fBconst char **\fP (as
+Netpbm programs do) or cast it to that (e.g. \f(CW(const char **)argv\fP)
+before passing it to \fBpm_proginit\fP.
+  
+.PP
 \fBpm_proginit()\fP is primarily intended for Netpbm developers,
 so you should not expect it to have stable function across releases,
 and you must go to the comments in the source code to see exactly what
 it does.
+
+
+  
 .PP
 Any program that uses \fBlibnetpbm\fP but does not call
 \fBpm_proginit\fP (i.e. is not a Netpbm program) must call

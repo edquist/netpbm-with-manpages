@@ -118,7 +118,7 @@ This option was new in Netpbm 10.82 (March 2018).
 \fB-builtin\fP selects a font among those built into Netpbm.
 
 \fB-font\fP selects a font that you supply yourself either as an X Window
-System BDF (Bitmap Distribution Format)</a> file or as a PBM file in a special
+System BDF (Bitmap Distribution Format) file or as a PBM file in a special
 form.
 .sp
 The default is the built in font "bdf."
@@ -487,10 +487,12 @@ Soup" (1)\c
 of 8-bit character sets.
 .PP
 To convert OTF or TTF font files to BDF, use 
-.UR http://www.math.nmsu.edu/~mleisher/Software/otf2bdf
- \fBotf2bdf\fP by Mike Leisher
+\fBotf2bdf\fP by Mike Leisher or \fBotftobdf\fP (part of the \fBlibotf\fP
+package, which is part of the 
+.UR https://www.nongnu.org/m17n/
+ \fBm17n\fP
 .UE
-\&.
+\& project).
 
 
 .UN seealso
