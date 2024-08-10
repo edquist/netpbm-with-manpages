@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pnmpad User Manual" 0 "09 December 2023" "netpbm documentation"
+.TH "Pnmpad User Manual" 0 "10 August 2024" "netpbm documentation"
 
 .SH NAME
 
@@ -42,35 +42,25 @@ This program is part of
 .BR "Netpbm" (1)\c
 \&.
 .PP
-\fBpnmpad\fP reads a PNM image as input and outputs a PNM image
-that is the input image plus black or white borders of the sizes
-specified.
-.PP
-If you just need to convert an image to a certain size regardless
-of the original dimensions, \fBpamcut\fP with the \fB-pad\fP option
-may be a better choice.
-.PP
-\fBpnmmargin\fP does essentially the same thing, but allows you to
-add borders of any color and requires all four borders to be the same
-size.
+\fBpnmpad\fP reads a Netpbm image as input and outputs a PNM image that is
+the input image plus borders of the color and sizes specified.
 .PP
 You can use \fBpamcomp\fP to add borders of any content - solid color,
-  pattern, or whatever.  For example, if you wanted to add 10 pixels of red
-  borders to the top and bottom of a 100x100 image, you could create a
-  100x120 red image (e.g. with \fBppmmake\fP) and then use \fBpamcomp\fP
-  to insert your 100x100 image into the center of it.
+  pattern, or whatever.  For example, if you wanted to add 10 pixels of
+  rainbow borders to the top and bottom of a 100x100 image, you could create a
+  100x120 rainbow image (e.g. with \fBppmrainbow\fP) and then
+  use \fBpamcomp\fP to insert your 100x100 image into the center of it.
   
 
 .UN options
 .SH OPTIONS
 .PP
-In addition to the options common to all programs based on libnetpbm
-(most notably \fB-quiet\fP, see 
+In addition to the options common to all programs based on libnetpbm (most
+notably \fB-quiet\fP, see 
 .UR index.html#commonoptions
  Common Options
 .UE
-\&), \fBpnmpad\fP recognizes the following
-command line options:
+\&), \fBpnmpad\fP recognizes the following command line options:
 .PP
 All options can be abbreviated to their shortest unique prefix.  You
 may use two hyphens instead of one to designate an option.  You may
