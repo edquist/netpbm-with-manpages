@@ -630,7 +630,7 @@ in PAM visual images and normalizes or unnormalizes the sample values.
 \fBpnm_freegammatransform()\fP and \fBpnm_freeungammatransform()\fP
 destroy the objects.
 
-.UN colorname
+.UN colorspec
 .SS Color specification
 .PP
 These are functions you use that deal with names or identifiers for colors.
@@ -685,6 +685,16 @@ These are functions you use that deal with names or identifiers for colors.
 
 .B Description
 .PP
+These functions deal with color names, either interpreting a given color
+name as a color or determining a color name for a given color.  Examples of
+color names are 'pink' and 'rgbi:1.0/0.5/0.25'.  See
+.UR #colorname
+Color name
+.UE
+\& for a description of the various
+ways Netpbm names colors.
+  
+.PP
 \fBpnm_parsecolor\fP, \fBpnm_parsecolor2\fP, and \fBpnm_parsecolorn\fP
 return a color in the conventional form used by \fBlibnetpbm\fP to
 represent a color, given a human-intelligible name for the color such
@@ -731,7 +741,7 @@ function cannot find a color dictionary file or the file it finds does not
 contain even a single color definition, the function returns a null string.
 
 
-.B Color name
+<h5 id="colorname">Color Name</h5>
 .PP
 Color names in Netpbm are ASCII text in one of the formats described
 below.  This is what you use for the \fIcolorname\fP argument of functions

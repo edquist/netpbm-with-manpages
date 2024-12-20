@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pammixmulti User Manual" 0 "18 November 2018" "netpbm documentation"
+.TH "Pammixmulti User Manual" 0 "18 December 2024" "netpbm documentation"
 
   
 
@@ -16,14 +16,14 @@ pammixmulti - blend together multiple PAM images
 .SH SYNOPSIS
 .PP
 \fBpammixmulti\fP
-  [\fB--blend\fP=average|random|mask]
-  [\fB--maskfile\fP=\fIfilename\fP]
-  [\fB--stdev\fP=\fInumber\fP]
-  [\fB--randomseed\fP \fIinteger\fP]
+  [\fB-blend\fP=average|alpha-weighted|random|mask]
+  [\fB-maskfile\fP=\fIfilename\fP]
+  [\fB-stdev\fP=\fInumber\fP]
+  [\fB-randomseed\fP \fIinteger\fP]
   \fIfilename\fP ...
 .PP
-Minimum unique abbreviation of an option is acceptable. You can use a
-single hyphen instead of double hyphens to denote options. You can use white
+Minimum unique abbreviation of an option is acceptable. You can use double
+hyphen instead of a single hyphen to denote options. You can use white
 space in place of the equals sign to separate an option name from its
 value.
 
@@ -52,23 +52,30 @@ command line options:
 
 
 .TP
-\fB--blend\fP=average|random|mask
+\fB-blend\fP=average|alpha-weighted|random|mask
 .sp
-This option specifies how the input images should be mixed to produce the
-output image.  With \fB--blend\fP=\f(CWaverage\fP (the default), each
-pixel in the output is produced by averaging the corresponding pixels from all
-the input images.  With \fB--blend\fP=\f(CWrandom\fP, each pixel in the
-output is produced by selecting the corresponding pixel from one of the input
-images, chosen at random on a per-pixel basis.  With
-\fB--blend\fP=\f(CWmask\fP, each pixel in the output is produced by a
-weighted average of the corresponding pixels from all the input images based
-on the grayscale level of an additional mask image.
+This option specifies how the input images should be mixed to
+produce the output image.  With \fB-blend\fP=\f(CWaverage\fP
+(the default), each pixel in the output is produced by averaging the
+corresponding pixels from all the input images.  With
+\fB-blend\fP=\f(CWalpha-weighted\fP, each pixel in the output
+is produced by taking a weighted average of the corresponding pixels
+from all the input images, using each pixel's alpha (opaqueness) level
+as its weight.  With \fB-blend\fP=\f(CWrandom\fP, each pixel in
+the output is produced by selecting the corresponding pixel from one
+of the input images, chosen at random on a per-pixel basis.
+With \fB-blend\fP=\f(CWmask\fP, each pixel in the output is
+produced by a weighted average of the corresponding pixels from all
+the input images based on the grayscale level of an additional mask
+image.
+.sp
+\fB-alpha-weighted\fP was new in Netpbm 11.09 (December 2024).
 
 
 .TP
-\fB--maskfile\fP=\fIfilename\fP
+\fB-maskfile\fP=\fIfilename\fP
 .sp
-In conjunction with \fB--blend\fP=\f(CWmask\fP, this option names a
+In conjunction with \fB-blend\fP=\f(CWmask\fP, this option names a
 grayscale mask file to control the blending of each pixel.  (If the file is
 not grayscale, the first channel is treated as gray).  Where the mask file is
 black, the first image is selected. Where the mask file is white, the last
@@ -77,27 +84,27 @@ images.
 
 
 .TP
-\fB--stdev\fP=\fInumber\fP
+\fB-stdev\fP=\fInumber\fP
 .sp
-When used with \fB--blend\fP=\f(CWmask\fP, this option controls how
+When used with \fB-blend\fP=\f(CWmask\fP, this option controls how
 smoothly the various input images are mixed to produce each output pixel.  For
 example, consider running \fBpammixmulti\fP with three input images and a
-mask image that uses gray levels from 0 to 255. Given \fB--stdev\fP=0.0, gray
+mask image that uses gray levels from 0 to 255. Given \fB-stdev\fP=0.0, gray
 levels 0-84 produce exclusively image 1; gray levels 85-170 produce
 exclusively image 2; and gray levels 171-255 produce exclusively image 3.  If
-the argument to \fB--stdev\fP is positive, images are blended according to a
+the argument to \fB-stdev\fP is positive, images are blended according to a
 normal distribution.  Hence, gray levels around 85 produce an output pixel
 that includes roughly equal amounts of the corresponding pixel from images 1
 and 2 but less of the corresponding pixel from image 3.  As \fInumber\fP
 tends towards the number of input images (going beyond that has diminishing
 impact), the output tends to look more
-like \fB--blend\fP=average. \fInumber\fP defaults to 0.25.
+like \fB-blend\fP=average. \fInumber\fP defaults to 0.25.
 
 
 .TP
-\fB--randomseed\fP \fIinteger\fP
+\fB-randomseed\fP \fIinteger\fP
 This is the seed for the random number generator used with
-\fB--blend=random\fP
+\fB-blend=random\fP
 .sp
 Use this to ensure you get the same image on separate invocations.
 
@@ -122,7 +129,7 @@ Mix these same images by taking each pixel from a randomly selected input
 image:
 
 .nf\f(CW
-    pammixmulti --blend=random input*.ppm >output.ppm
+    pammixmulti -blend=random input*.ppm >output.ppm
 \fP
 .fi
 .PP
@@ -130,7 +137,7 @@ Use a mask image to control the fading among input images on a
 pixel-by-pixel basis:
 
 .nf\f(CW
-    pammixmulti --blend=mask --maskfile=mask.pgm >output.pam \e
+    pammixmulti -blend=mask -maskfile=mask.pgm >output.pam \e
        one.pam two.pam three.pam four.pam
 \fP
 .fi
@@ -138,7 +145,7 @@ pixel-by-pixel basis:
 Do the same but with more abrupt transitions:
 
 .nf\f(CW
-    pammixmulti --blend=mask --maskfile=mask.pgm --stdev=0.0 >output.pam \e
+    pammixmulti -blend=mask -maskfile=mask.pgm -stdev=0.0 >output.pam \e
        one.pam two.pam three.pam four.pam
 \fP
 .fi
@@ -146,7 +153,7 @@ Do the same but with more abrupt transitions:
 and now with more gradual transitions:
 
 .nf\f(CW
-    pammixmulti --blend=mask --maskfile=mask.pgm --stdev=1.0 >output.pam \e
+    pammixmulti -blend=mask -maskfile=mask.pgm -stdev=1.0 >output.pam \e
        one.pam two.pam three.pam four.pam
 \fP
 .fi
@@ -161,7 +168,7 @@ and now with more gradual transitions:
 .UN author
 .SH AUTHOR
 .PP
-Copyright 2018 Scott Pakin, scott+pbm@pakin.org.
+Copyright 2018&ndash;2024 Scott Pakin, scott+pbm@pakin.org.
 
 .UN seealso
 .SH SEE ALSO
