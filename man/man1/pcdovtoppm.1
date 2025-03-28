@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pcdovtoppm User Manual" 0 "02 August 2020" "netpbm documentation"
+.TH "Pcdovtoppm User Manual" 0 "26 March 2025" "netpbm documentation"
 
 .SH NAME
 
@@ -13,14 +13,15 @@ pcdovtoppm - create index image for a photo CD
 .SH SYNOPSIS
 
 \fBpcdovtoppm\fP
-[\fB-m \fP\fIwidth\fP]
-[\fB-s \fP\fIsize\fP]
-[\fB-a \fP\fIacross\fP]
-[\fB-c \fP\fIcolors\fP]
-[\fB-f \fP\fIfont\fP]
-[\fB-b\fP|\fB-w\fP]
+[\fB-maxwidth \fP\fIwidth\fP]
+[\fB-size \fP\fIsize\fP]
+[\fB-across \fP\fIacross\fP]
+[\fB-colors \fP\fIcolors\fP]
+[\fB-font \fP\fIfont\fP]
+[\fB-black \fP|\fB-white\fP]
 [\fIpcdfile\fP]
-
+.PP
+Minimum unique abbreviations of options are acceptable.
 
 .UN description
 .SH DESCRIPTION
@@ -45,31 +46,38 @@ In addition to the options common to all programs based on libnetpbm
 .UE
 \&), \fBpcdovtoppm\fP recognizes the following
 command line options:
-
+.PP
+Where options conflict, the rightmost one takes precedence.
+  
 
 .TP
-\fB-w\fP\fIwidth\fP
+\fB-maxwidth\fP \fIwidth\fP
 Maximum width of the result image (default: 1152).
-.TP
-\fB-s\fP\fIsize\fP
-Maximum size of each of the images (default: 192).
-.TP
-\fB-a\fP\fIacross\fP
-Maximum number of images across (default: 6).
-.TP
-\fB-c\fP\fIcolors\fP
-Maximum number of colors, or 
-\fBn\fP
 
-to mean no quantization
 .TP
-\fB-f\fP\fIfont\fP
+\fB-size\fP \fIsize\fP
+Maximum size of each of the images (default: 192).
+
+.TP
+\fB-across\fP \fIacross\fP
+Maximum number of images across (default: 6).
+
+.TP
+\fB-colors\fP \fIcolors\fP
+Maximum number of colors, or \fBnoquant\fP to mean no quantization
+  
+.TP
+\fB-font\fP \fIfont\fP
 Font to be used for annotation (default: internal font).
+
 .TP
-\fB-b\fP
+\fB-black\fP
 Black background color (default).
+
+This is the default.
+
 .TP
-\fB-w\fP
+\fB-white\fP
 White background color.
 
 

@@ -14,9 +14,14 @@ thinkjettopbm - convert HP ThinkJet printer commands file to PBM
 
 \fBthinkjettopbm\fP
 
-[\fB-d\fP]
+[\fB-debug\fP]
 
 [\fIthinkjet_file\fP]
+.PP
+Minimum unique abbreviations of options are acceptable.  You may use
+double hyphens instead of single hyphen to denote options.  You may use
+white space in place of the equals sign to separate an option name
+from its value.
 
 .UN description
 .SH DESCRIPTION
@@ -47,7 +52,7 @@ command line option:
 
 
 .TP
-\fB-d\fP
+\fB-debug\fP
 Turns on debugging messages which are written to the standard error stream.
 
 

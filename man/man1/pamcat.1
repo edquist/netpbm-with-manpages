@@ -145,7 +145,7 @@ You must specify the direction by specifying one of the above.  You cannot
   
 Left-justify images in a top-bottom concatenation.
 .sp
-You cannot specify this with \fB-jright\fP
+You cannot specify this with \fB-jright\fP.
 .sp
 This option is invalid in a left-right concatenation.
 
@@ -154,7 +154,7 @@ This option is invalid in a left-right concatenation.
   
 Right-justify images in a top-bottom concatenation.
 .sp
-You cannot specify this with \fB-jleft\fP
+You cannot specify this with \fB-jleft\fP.
 .sp
 This option is invalid in a left-right concatenation.
 
@@ -163,7 +163,7 @@ This option is invalid in a left-right concatenation.
   
 Top-justify images in a left-right concatenation.
 .sp
-You cannot specify this with \fB-jbottom\fP
+You cannot specify this with \fB-jbottom\fP.
 .sp
 This option is invalid in a top-bottom concatenation.
 
@@ -172,7 +172,7 @@ This option is invalid in a top-bottom concatenation.
   
 Bottom-justify images in a left-right concatenation.
 .sp
-You cannot specify this with \fB-jtop\fP
+You cannot specify this with \fB-jtop\fP.
 .sp
 This option is invalid in a top-bottom concatenation.
 
@@ -184,7 +184,8 @@ Center images (valid for both left-right and top-bottom concatenations).
     
 
 .PP
-By default, \fBpamcat\fP centers the smaller images.
+By default, \fBpamcat\fP centers the smaller images.  Use
+  \fB-jleft\fP and \fB-jbottom\fP to override this.
   \fB-topbottom -jleft\fP would stack the images on top of each other, flush
   with the left edge.  \fB-leftright -jbottom\fP would line up the images
   left to right with their bottom edges aligned as if sitting on a table.

@@ -42,13 +42,14 @@ command line options:
 
 .TP
 \fB--alphaout=\fP\fIalpha-filename\fP
-\fBxpmtoppm\fP creates a PBM file containing the transparency
-mask for the image.  If the input image doesn't contain transparency
-information, the \fIalpha-filename\fP file contains all white
-(opaque) transparency values.  If you don't specify \fB--alphaout\fP,
-\fBxpmtoppm\fP does not generate a transparency file, and if the input
-image has transparency information, \fBxpmtoppm\fP simply discards
-it.
+This option causes \fBxpmtoppm\fP to create a PBM file containing the
+transparency mask for the image.  If the input image doesn't contain
+transparency information, the \fIalpha-filename\fP file contains all white
+(opaque) transparency values.
+.sp
+If you don't specify \fB--alphaout\fP, \fBxpmtoppm\fP does not generate a
+transparency file, and \fBxpmtoppm\fP discards any transparency information
+the input image contains.
 .sp
 If you specify \fB-\fP as the filename, \fBxpmtoppm\fP writes the
 transparency output to Standard Output and discards the image.
@@ -73,7 +74,7 @@ Netpbm 10.30 (October 2005), the limit was 2K.
 .SH LIMITATIONS
 .PP
 \fBxpmtoppm\fP recognizes only a limited set of the features of XPM
-Version 3; i.e. it rejects as invalid many valid XPM images.
+Version 3; i.e. it rejects many valid XPM images as invalid.
 .PP
 The only place a comment block is valid is starting in Column 1 of the
 line immediately after "static char ...".

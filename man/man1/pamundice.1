@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamundice User Manual" 0 "26 April 2020" "netpbm documentation"
+.TH "Pamundice User Manual" 0 "08 February 2025" "netpbm documentation"
 
 .SH NAME
 pamundice - combine grid of images (tiles) into one
@@ -16,20 +16,30 @@ pamundice - combine grid of images (tiles) into one
     $ pamdice myimage.ppm -outstem=myimage_part -width=10 -height=8
     $ pamundice myimage_part_%1d_%1a.ppm -across=10 -down=8 >myimage.ppm
 
-    $ pamundice myimage.ppm myimage_part_%2a -across=13 -hoverlap=9
+    $ pamundice myimage_part_%2a -across=13 -hoverlap=9
 \fP
 
 .fi
-
+.PP
+See 
+.UR pamdice.html#example
+pamdice
+.UE
+\& for more examples.
 
 .UN synopsis
 .SH SYNOPSIS
 
 \fBpamundice\fP
 
+{
 [\fB-across=\fP\fIn\fP]
 
 [\fB-down=\fP\fIn\fP]
+,
+\fB-indexfile=pamfilename\fP
+}
+
 
 [\fB-hoverlap=\fP\fIpixels\fP]
 
@@ -38,7 +48,7 @@ pamundice - combine grid of images (tiles) into one
 [\fB-verbose\fP]
 
 {\fIinput_filename_pattern\fP,
-\fB-listfile=\fP\fIfilename\fP}
+\fB-listfile=\fP\fItextfilename\fP}
 .PP
 You can use the minimum unique abbreviation of the options.  You can use
 two hyphens instead of one.  You can separate an option name from its value
@@ -58,9 +68,9 @@ Output.
 You can optionally make the pieces overlap.
 .PP
 The images can either be in files whose names indicate where they go in the
-  output (e.g. 'myimage_part_03_04' could be the image for Row 3,
-  Column 4 - see the \fIinput_filename_pattern\fP argument) or listed in a
-  file, with a \fB-listfile\fP option.
+output (e.g. 'myimage_part_03_04' could be the image for Row 3,
+Column 4 - see the \fIinput_filename_pattern\fP argument) or listed in a
+file, with a \fB-listfile\fP option.
 .PP
 The input images must all have the same format (PAM, PPM, etc.)
 and maxval and for PAM must have the same depth and tuple type.
@@ -88,29 +98,28 @@ chessboard by computing an image of each square, then using \fBpamundice\fP
 to assemble them into a board.
   
 .PP
-An alternative to join images in a single direction (i.e. a single
-rank or a single file) is \fBpamcat\fP.  \fBpamcat\fP gives you more
-flexibility than \fBpamundice\fP in identifying the input images: you
-can supply them on Standard Input or as a list of arbitrarily named
-files.
+An alternative to join images in a single direction (i.e. a single rank or
+a single file) is \fBpamcat\fP.  \fBpamcat\fP provides alternative ways to
+identify the input images: you can supply them serially on Standard Input or
+list them by name as command line arguments.
 .PP
-To join piecewise photographs, use \fBpnmstitch\fP instead of
-\fBpamundice\fP, because it figures out where the pieces overlap,
-even if they don't overlap exactly vertically or horizontally.
+To join piecewise photographs, use \fBpnmstitch\fP instead of 
+\fBpamundice\fP, because it figures out where the pieces overlap, even if
+they don't overlap exactly vertically or horizontally.
 .PP
 To create an image of the same tile repeated in a grid, that's
 \fBpnmtile\fP.
 .PP
-\fBpnmindex\fP does a similar thing to \fBpamundice\fP: it
-combines a bunch of small images in a grid into a big one.  But its
-purpose is to produce a an index image of the input images.  So it
-leaves space between them and has labels for them, for example.
+\fBpnmindex\fP does a similar thing to \fBpamundice\fP: it combines a
+bunch of small images in a grid into a big one.  But its purpose is to produce
+an index image of the input images.  So it leaves space between them and has
+labels for them, for example.
 
 
 .UN arguments
 .SH ARGUMENTS
 .PP
-Unless you use a \fB-listfile\fP option,, there is one non-option
+Unless you use a \fB-listfile\fP option, there is one non-option
 argument, and it is mandatory: \fIinput_filename_pattern\fP.  This
 tells \fBpamundice\fP what files contain the input tiles.
 .PP
@@ -118,6 +127,12 @@ tells \fBpamundice\fP what files contain the input tiles.
 with a pattern that indicates their positions in the combined image.
 For example, \fBtile_00_05.ppm\fP could be the 6th tile over in the
 1st rank, while \fBtile_04_01\fP is the 2nd tile over in the 5th rank.
+.PP
+(But see \fB-indexfile\fP, which can cause the tiles to be rearranged so
+that the file whose name indicates it is the 6th tile over in the 1st rank
+could actually be placed by \fBpamundice\fP in any arbitrary position in its
+output).
+  
 .PP
 You cannot supply any of the data on Standard Input, and the files
 must be the kind that \fBpamundice\fP can close and reopen and read
@@ -164,10 +179,9 @@ Replace the "%2a" with the file number, as a 2 digit
 decimal number: "05"
 
 .PP
-Note that this pattern describes file names that \fBpamdice\fP
-produces, except that the precision may be more or less.
-(\fBpamdice\fP uses however many digits are required for the highest
-numbered image).
+Note that this pattern describes file names that \fBpamdice\fP produces,
+except that the precision may be more or less.  (See the \fB-numberwidth\fP
+option of \fBpamdice\fP).
 
 
 .UN options
@@ -187,13 +201,16 @@ command line options:
 This is the number of tiles across in the grid, i.e. the number of
 tiles in each rank, or the number of files.
 .sp
+You cannot specify this together with \fB-indexfile\fP.
+.sp
 Default is 1.
-
 
 .TP
 \fB-down=\fP\fIN\fP
 This is the number of tiles up and down in the grid, i.e. the
 number of tiles in each file, or the number of ranks.
+.sp
+You cannot specify this together with \fB-indexfile\fP.
 .sp
 Default is 1.
 
@@ -217,27 +234,130 @@ This is analogous to \fB-hoverlap\fP, but \fBpamundice\fP
 clips the bottom edge of each image before joining it to the one below.
 
 .TP
-\fB-listfile=\fP\fIfilename\fP
+\fB-listfile=\fP\fItextfilename\fP
 This option names a file that contains the names of all the input files.
 This is an alternative to specifying a file name pattern as an argument.
 .sp
-The named file contains file name, one per line.  Each file contains the
+The named file contains file names, one per line.  Each file contains the
   image for one tile, in row-major order, top to bottom, left to right.  So
   the first file is the upper left tile, the second is the one to right of
   that, etc.  The number of lines in the file must be equal to the number of
   tiles in the output, the product of the \fB-across\fP and \fB-down\fP
   values.
 .sp
-The file names have no meaning to \fBpamundice\fP.  You can use the same
+The file names have no meaning to \fBpamundice\fP.  You can list the same
   file multiple times to have identical tiles in the output.
+.sp
+If you create the tile files with \fBpamdice\fP, you can use the
+\fB-listfile\fP option of \fBpamdice\fP to produce a suitable list file
+for reassembling the tiles into the same positions they had in the original
+large image.
+.sp
+You cannot specify this together with \fB-indexfile\fP.
 .sp
 This option was new in Netpbm 10.90 (March 2020).
 
 .TP
+\fB-indexfile=\fP\fIpamfilename\fP
+This option names a file that contains a PAM image that tells which
+tile files to put where in the assembled output.  See the
+\fBpamfile\fP \fB-indexfile\fP option for details on its format.
+.sp
+A typical way to generate an index image to use with \fBpamundice\fP is to
+use the \fB-indexfile\fP option of \fBpamdice\fP, and then possibly
+manipulate the resulting index image with other Netpbm tools.
+.sp
+While the sample values in the index image are defined to be rank and file
+positions in some original large image, and so are documented in those terms,
+in practice, \fBpamundice\fP doesn't assign any meaning to the numbers
+-- they are just substitutions for two variables in the input file name
+pattern (given as a program argument).
+.sp
+The maxval of the index image is irrelevant, except that no sample in the
+index image can be greater than it.
+.sp
+The depth of the index file must be at least two (rank and file), but the
+program ignores any additional planes.
+.sp
+The program ignores the tuple type.
+.sp
+If you don't specify this option, the position of a tile in the ouput
+is given directly by the rank and file portions of the tile file name, or if
+you specify \fB-listfile\fP, by order in which the tile files are listed in
+the list file.
+.sp
+You cannot specify this together with \fB-listfile\fP, \fB-down\fP, or
+\fB-across\fP.
+.sp
+This option was new in Netpbm 11.10 (March 2025).
+
+.TP
 \fB-verbose\fP
-Print information about the processing to Standard Error.
+This says to print information about the processing to Standard Error.
 
 
+
+
+.UN usage
+.SH Usage
+.PP
+Here is an example of using a list file:
+
+.nf
+    \f(CW
+    Example usage of -listfile:
+
+    pamdice -width=100 -height=100 -outstem=img_part -listfile=listfile \e
+        img.ppm
+    pamundice -listfile=listfile -across=6 -down=4 > img_copy.ppm
+    \fP
+
+.fi
+.PP
+Note that in the above example, you have to know somehow that you got
+6 files and 4 ranks from \fBpamdice\fP and then specify the correct
+\fB-across\fP and \fB-down\fP options on \fBpamundice\fP.  A slight error
+ruins the process.  A better way is to use \fB-indexfile\fP:
+
+.nf
+  \f(CW
+    pamdice -width=100 -height=100 -outstem=img_part \e
+    	  -numberwidth=3 -indexfile=index.pam img.pam
+    pamundice -indexfile=index.pam img_part_%3d_%3a.pam > img_copy.pam
+  \fP
+
+.fi
+
+  
+.PP
+Here is an example of flipping a large image.  \fBpamflip\fP often
+requires the entire image to be in real memory at once, which can be
+impossible or impractical with a very large image.  This method does it in
+smaller pieces so as to require less memory:
+
+.nf
+  \f(CW
+    Example of -indexfile with pamflip operation:
+    
+    pamdice -width=2500 -height=2500 -outstem=tile \e
+    	  -numberwidth=3 -indexfile=index.pam hugeImage.ppm
+    
+    # flip every tile
+    for tile in tile_???_???.ppm
+    do
+        pamflip -r180 $tile > ${tile%.ppm}.flipped.ppm
+    done
+    
+    # flip indexfile  - Simply apply the same flip operation
+    pamflip -r180 index.pam > index_flipped.pam
+    
+    pamundice -indexfile=index_flipped.pam tile_%3d_%3a.flipped.ppm \e
+        > hugeImage_flipped.ppm
+  \fP
+
+.fi
+
+  
 
 .UN history
 .SH HISTORY
@@ -256,8 +376,10 @@ Print information about the processing to Standard Error.
 \&,
 .BR "pnmtile" (1)\c
 \&,
+.BR "pnmtile" (1)\c
+\&,
 .BR "pnm" (5)\c
-\&
+\&,
 .BR "pam" (5)\c
 \&
 .SH DOCUMENT SOURCE
