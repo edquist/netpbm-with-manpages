@@ -268,10 +268,10 @@ As a rule, Netpbm programs take one input file and produce one output file,
 usually on Standard Output.  This is for flexibility, since you so often 
 have to pipeline many tools together.
 .PP
-Here is an example of a shell command to convert all your of PNG files
-(named *.png) to JPEG files named *.jpg:
+Here is an example of a shell command to convert all your PNG files (named
+*.png) to JPEG files named *.jpg:
 .nf
-for i in *.png; do pngtopam $i | ppmtojpeg >`basename $i .png`.jpg; done
+for i in *.png; do pngtopam $i | pnmtojpeg >`basename $i .png`.jpg; done
 
 .fi
 .PP

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamflip User Manual" 0 "20 January 2008" "netpbm documentation"
+.TH "Pamflip User Manual" 0 "02 June 2025" "netpbm documentation"
 
 .SH NAME
 
@@ -17,12 +17,14 @@ pamflip - flip or rotate a PAM or PNM image
 \fB-leftright\fP | \fB-lr\fP |
 \fB-topbottom\fP | \fB-tb\fP |
 \fB-transpose\fP | \fB-xy\fP |
+\fB-reflect\fP |
 \fB-rotate90\fP | \fB-r90\fP | \fB-cw\fP |
 \fB-rotate270\fP | \fB-r270\fP | \fB-ccw\fP |
-\fB-rotate180\fP | \fB-r180\fP
+\fB-rotate180\fP | \fB-r180\fP |
 \fB-null\fP |
 \fB-xform=\fP\fIxform1\fP\fB,\fP\fIxform2\fP...
 }
+[\fB-inverse\fP]
 [\fB-memsize=\fP\fImebibytes\fP]
 [\fB-pagesize=\fP\fIbytes\fP]
 [\fIpamfile\fP]
@@ -58,6 +60,14 @@ back to JFIF.  But since JPEG compression is lossy, the resulting image
 would have less quality than the original.  \fBjpegtran\fP, on the other
 hand, can do this particular transformation directly on the compressed
 data without loss.
+.PP
+You can flip an image in chunks, by using \fBpamdice\fP and
+\fBpamundice\fP with \fBpamflip\fP.  This might be useful for
+improved parallelism or resource usage.  The index image feature of
+\fBpamdice\fP and \fBpamundice\fP is especially useful in this task, because
+you can use \fBpamflip\fP on the index image.  There is an example of
+flipping an image in chunks, using an index image, in the \fBpamundice\fP
+manual.
 
 
 .UN options
@@ -102,9 +112,19 @@ Flip top for bottom.
 \fB-transpose\fP
 .TP
 \fB-xy\fP
-Transpose horizontal for vertical.  I.e. make the pixel at (x,y) be
-at (y,x).
+Transpose rows for columns.  I.e. make the pixel at row X column Y be at
+row Y, column X.  (Note that these are not Cartesian coordinate X and Y;
+the Cartesian Y coordinate increases going up, whereas row numbers increase
+going down).
 
+.TP
+\fB-reflect\fP
+Reflect the image in (rotate it about) a diagonal line that slopes up and
+to the right.  This is complementary to \fB-transpose\fP, which effectively
+reflects the image in a line that slopes down and to the right.
+This option was new in Netpbm 11.11 (June 2025).  Before that, you can use
+\fB-xform\fP to achieve this flip.
+  
 .TP
 \fB-rotate90\fP
 .TP
@@ -151,6 +171,15 @@ transpose
 .sp
 This option was new in Netpbm 10.13 (December 2002).
 
+.TP
+\fB-inverse=\fP
+This causes the transform to be the inverse of whatever is specified by
+the other options.  This means if you run \fBpamflip\fP on an image, then run
+it again on the output using the same options plus \fB-inverse\fP, you get
+back the original image.
+.sp
+This option was new in Netpbm 11.11 (June 2025).
+  
 
 
 .UN memory
@@ -170,17 +199,16 @@ a complete explanation in comments in the source code.
 
 .TP
 \fB-memsize=\fP\fImebibytes\fP
-\fImebibytes\fP is the size in mebibytes (aka megabytes) of
-memory available for \fBpamflip\fP.  It is the lesser of the amount
-of real or virtual memory available.
+\fImebibytes\fP is the size in mebibytes (aka megabytes) of memory
+available for \fBpamflip\fP.  It is the lesser of the amount of real or
+virtual memory available.
 
-\fBpamflip\fP does nothing special to allocate real memory or control
-its allocation -- it gets whatever it gets just by referencing
-virtual memory normally.  The real memory figure in question is the
-maximum amount that \fBpamflip\fP can be expected to end up with by
-doing that.  This is just about impossible for you to know, of course,
-but you can estimate.  The total real memory in your system should be
-a major factor in your estimate.
+\fBpamflip\fP does nothing special to allocate real memory or control its
+allocation -- it gets whatever it gets just by referencing virtual memory
+normally.  The real memory figure in question is the maximum amount
+that \fBpamflip\fP can be expected to end up with by doing that.  This is
+just about impossible for you to know, of course, but you can estimate.  The
+total real memory in your system should be a major factor in your estimate.
 .sp
 If \fBpamflip\fP cannot fit the entire image in the amount of
 memory you specify, it does the transformation in chunks, using temporary
@@ -263,6 +291,10 @@ about its progress.
 .UN seealso
 .SH SEE ALSO
 .BR "pnmrotate" (1)\c
+\&, 
+.BR "pamdice" (1)\c
+\&, 
+.BR "pamundice" (1)\c
 \&, 
 .BR "pnm" (5)\c
 \&,

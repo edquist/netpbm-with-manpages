@@ -28,21 +28,31 @@ supply the transparency as a separate pseudo-PGM image and use the
 image that has the transparency integrated into it, and there is no
 \fB-alpha\fP option.
 .PP
-\fBppmtogif\fP still exists as a separate program for backward 
-compatibility, but it runs \fBpamtogif\fP to do the essential work.
-The compatibility \fBppmtogif\fP interprets an \fB-alpha\fP option
-by reading the transparency image and combining it with the input
-image, then feeding \fBpamtogif\fP the combined image it expects.
-Other than that, the compatibility \fBppmtogif\fP just passes input and
-options directly to \fBpamtogif\fP.
+Another more obscure way \fBpamtogif\fP is not backward compatible is
+  the \fB-map\fP option.  You use this option to specify what colors you want
+  in the GIF image, because a GIF image can have at most 256 colors and your
+  input image might have more than that.  In \fBpamtogif\fP, the map image
+  must be the same depth as the input image, but in \fBppmtogif\fP it need
+  not.
+.PP
+\fBppmtogif\fP still exists as a separate program for backward
+compatibility, but it runs \fBpamtogif\fP to do the essential work.  The
+compatibility \fBppmtogif\fP interprets an \fB-alpha\fP option by reading
+the transparency image and combining it with the input image, then feeding
+\fBpamtogif\fP the combined image it expects.  If you use the \fB-map\fP
+option, the compatibility \fBppmtogif\fP also uses \fBpnmremap\fP on your
+input to make it the same depth as your map file.  Other than that, the
+compatibility \fBppmtogif\fP just passes input and options directly to
+\fBpamtogif\fP.
 .PP
 You should not make any new use of \fBppmtogif\fP and if you modify an
 existing use, you should upgrade to \fBpamtogif\fP.  But note that if you
 write a program that might have to be used with old Netpbm, \fBppmtogif\fP is
 the only way to do that.
 .PP
-Unless you use the \fB-alpha\fP option, you can simply change the name
-of the program.  If you use \fB-alpha\fP, here is how to upgrade:
+Unless you use the \fB-alpha\fP or \fB-map\fP option, you can simply
+  change the name of the program.  If you use \fB-alpha\fP, here is how to
+  upgrade:
 
 .nf
 \f(CW

@@ -3,7 +3,7 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Ppmdraw User Manual" 0 "22 June 2005" "netpbm documentation"
+.TH "Ppmdraw User Manual" 0 "17 mAY 2025" "netpbm documentation"
 
 .SH NAME
 ppmdraw - draw lines, text, etc on a PPM image
@@ -133,7 +133,7 @@ are arguments, the meaning of which depends upon the verb.  The
 following list gives all the valid verbs, and for each its meaning and
 its arguments.
 .PP
-Many command have arguments that specify a position on the canvas,
+Many commands have arguments that specify a position on the canvas,
 which you specify by row and column.  Row 0 is the top row.  Column 0
 is the leftmost column.  You may specify negative numbers (but such
 a position would necessarily be off the canvas).
@@ -230,6 +230,11 @@ circle
 This command draws a circle in the current color.  The three
 arguments are the column number and row number of the center of the
 circle and the radius of the circle in pixels.
+
+.TP
+filledcircle
+This is the same as \fBcircle\fP except that the circle is filled with
+the current color.  This command class was new Netpbm 10.59 (June 2012).
 
 .TP
 filledrectangle

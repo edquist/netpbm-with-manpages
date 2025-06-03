@@ -3,28 +3,31 @@
 .\" Do not hand-hack it!  If you have bug fixes or improvements, please find
 .\" the corresponding HTML page on the Netpbm website, generate a patch
 .\" against that, and send it to the Netpbm maintainer.
-.TH "Pamdice User Manual" 0 "07 February 2025" "netpbm documentation"
+.TH "Pamdice User Manual" 0 "27 May 2025" "netpbm documentation"
 
 .SH NAME
 pamdice - slice a Netpbm image into many horizontally and/or vertically
 
 .UN example
 .SH EXAMPLE
+.PP
+In these examples, \fBmyimage.ppm\fP is an image that is 10,000 pixels wide
+and 8,000 pixels high.
 
 .nf
 \f(CW
-    $ pamdice myimage.ppm -outstem=myimage_part -width=10 -height=8
+    $ pamdice myimage.ppm -width=1000 -height=1000 -outstem=myimage_part 
     $ pamundice myimage_part_%1d_%1a.ppm -across=10 -down=8 >myimage.ppm
 
-    $ pamdice myimage.ppm -outstem=myimage_part -height=12 -voverlap=9
+    $ pamdice myimage.ppm -height=1000 -voverlap=90 -outstem=myimage_part 
 
-    $ pamdice myimage.ppm -width=10 -height=8 -listfile=tiles.txt myimage.ppm
-    $ pamundice -across=10 -down=4 -listfile=tiles.txt >myimage.ppm
+    $ pamdice myimage.ppm -width=1000 -height=1000 -outstem=myimage_part \e
+        -listfile=tiles.txt
+    $ pamundice -across=10 -down=8 -listfile=tiles.txt >myimage.ppm
 
-    $ pamdice myimage.ppm -width=10 -height=8 -outstem=myimage_part \e
-        -indexfile=tiles.pam myimage.ppm
-    $ pamundice myimage_part_%1d_%1a.ppm  -across=10 -down=8 \e
-        -indexfile=tiles.pam >myimage.ppm
+    $ pamdice myimage.ppm -width=1000 -height=1000 -outstem=myimage_part \e
+        -indexfile=tiles.pam
+    $ pamundice myimage_part_%1d_%1a.ppm -indexfile=tiles.pam >myimage.ppm
 \fP
 
 .fi
@@ -36,6 +39,8 @@ pamdice - slice a Netpbm image into many horizontally and/or vertically
 \fBpamdice\fP
 
 \fB-outstem=\fP\fIfilenamestem\fP
+
+[\fB-outsuffix=\fP\fIfilenamesuffix\fP]
 
 [\fB-width=\fP\fIwidth\fP]
 
@@ -73,11 +78,11 @@ splits it horizontally and/or vertically into equal size pieces and
 writes them into separate files as the same kind of image.  You can
 optionally make the pieces overlap.
 .PP
-See the \fB-outstem\fP option for information on naming of the
-output files.
+See the \fB-outstem\fP option for information on naming of the output
+files.
 .PP
-The \fB-width\fP and \fB-height\fP options determine the size of
-the output pieces.
+The \fB-width\fP and \fB-height\fP options determine the size of the
+output pieces.
 .PP
 \fBpamundice\fP can rejoin the images.  For finer control, you can
 also use \fBpamcat\fP.
@@ -109,7 +114,7 @@ command line options:
 
 
 .TP
-\fB-outstem=\fPfilenamestem
+\fB-outstem=\fP\fIfilenamestem\fP
 This option determines the names of the output files.  Each output
 file is named
 \fIfilenamestem\fP\fB_\fP\fIy\fP\fB_\fP\fIx\fP\fB.\fP\fItype\fP,
@@ -126,7 +131,21 @@ you have 25 slices across and no \fB-numberwidth\fP, \fIx\fP is 2 digits for
 all the output files.  The leftmost slice is numbered '00'; the next
 one is '01', etc.  With \fB-numberwidth=3\fP, \fIx\fP is
 \&'000', '001', etc.
-
+.sp
+You can override the file type suffix with an \fB-outsuffix\fP option.
+  
+.TP
+\fB-outsuffix=\fP\fIfilenamesuffix\fP
+This specifies the suffix for the output file names.  \fBpamdice\fP does
+not add a period.
+.sp
+Example: \f(CW-outsuffix=.pnm\fP
+.sp
+The default is an appropriate suffix for the image type,
+e.g. '.ppm'.
+.sp
+This option was new in Netpbm 11.11 (June 2025).
+  
 .TP
 \fB-numberwidth=\fP\fIN\fP
 This option determines the width of the numbers in the output file
@@ -142,12 +161,20 @@ This option was new in Netpbm 11.10 (March 2025).
 This gives the width in pixels of the output images.  The rightmost
 pieces are smaller than this if the input image is not a multiple of
 \fIwidth\fP pixels wide.
+.sp
+If you don't specify this, the default is the entire width of the
+image; i.e. \fBpamdice\fP does not split vertically.
 
 .TP
 \fB-height=\fP\fIheight\fP
 This gives the height in pixels of the output images.  The bottom
 pieces are smaller than this if the input image is not a multiple of
 \fIheight\fP pixels high.
+.sp
+If you don't specify this, the default is the entire height of the
+image; i.e. \fBpamdice\fP does not split horizontally.
+
+
 
 .TP
 \fB-hoverlap=\fP\fIhoverlap\fP
@@ -245,7 +272,8 @@ Print information about the processing to Standard Error.
 \fBpamdice\fP was new in Netpbm 9.25 (March 2002).
 .PP
 Before Netpbm 10.29 (August 2005), there was a limit of 100 slices in each
-direction.
+  direction, and the output file names always used two digits for the slice
+  number.
 
 .UN seealso
 .SH SEE ALSO
