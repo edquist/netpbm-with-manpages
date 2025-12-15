@@ -1,0 +1,129 @@
+What do we have here?
+---------------------
+
+This repo contains historical code and documentation for pbmplus & netpbm.
+
+
+Tarballs were downloaded from the sourceforge project:
+
+  https://sourceforge.net/projects/netpbm/files/
+
+
+Code was converted to git from the sourceforge svn repo:
+
+  svn://svn.code.sf.net/p/netpbm/code/
+
+
+Manpages were taken from old tarball releases (pre- netpbm-10.0),
+and generated from later svn releases using the 'makeman' tool.
+
+
+Besides making the code accessible in git, the real motivation for this
+repo is to make the manpages accessible (since the upstream svn project
+does not provide them).  And in particular, to give access to the good
+old _terse_ manuals from the 90s.  (Before the new maintainer, who
+"believes man pages are obsolete" took the documentation in a different
+philosophical direction.)  See "manpage-rant.eml" for further rationale.
+
+
+
+This repo is organized as follows:
+----------------------------------
+
+
+Branches:
+
+  trunk         - from svn, with tarball releases grafted in before svn/r1
+
+  advanced      - other branches from svn
+  stable
+  super_stable
+
+  userguide     - from svn; html docs from netpbm 10.35+
+
+  manpages      - from tarballs; and later from html (via makeman)
+                  from svn userguide at the time of svn releases
+
+
+Tags:
+
+  tarball/pbmplus-10dec91  - tarball releases, as found on sourceforge
+  tarball/netpbm-1mar94.p1
+  tarball/netpbm-9.NN
+  tarball/netpbm-10.NN
+
+  svn/r1                - initial svn import from 2006, after tarball releases
+
+  NN.NN.NN              - svn 'release_number' tags
+
+  html/NN.NN.NN         - userguide branch as of release NN.NN.NN
+  man/NN.NN.NN          - manpages generated from html/NN.NN.NN
+
+  man/pbmplus-10dec91   - manpages from tarballs
+  man/netpbm-1mar94.p1
+  man/netpbm-9.NN
+
+
+
+List of Programs:
+-----------------
+
+Apart from the pbmplus-10dec91 release, which does not appear to contain
+a list of programs, all the manpage releases here contain a netpbm.1
+(possibly a symlink) with a categorized list of programs and their
+brief descriptions, so that "man netpbm" will get you right to it.
+
+The netpbm-1mar94.p1 and early netpbm-9.x releases have a pbmfilters.1,
+listing each program, but no netpbm.1.  A netpbm.1 symlink is added to this.
+
+The later netpbm-9.x releases have a netpbm.1, which is a combined netbpm
+overview and list of programs.
+
+The netpbm-10.35+ userguides have an index.html overview and a directory.html
+list of programs.  In the generated manpages, these become netpbm-overview.7
+and netpbm-directory.1 (rather than index.1 and directory.1).  Symlinks
+netpbm.7 and netpbm.1 are added for these also, so "man netpbm" gives the
+more-often-useful list of programs from directory.html.
+
+References to netpbm-directory(1) and netpbm-overview(7) are added to each
+other in a SEE ALSO section for these two manpages.
+
+Apart from those two, all manpages generated from the html are left as-is.
+
+
+
+Example Usage - manpages across multiple releases:
+--------------------------------------------------
+
+Here is a bash snippet to copy manpages from select releases in order of
+preference:
+
+----
+  # cd into to this git repo
+
+  d=$HOME/local/netpbm
+  mkdir -p "$d"
+
+  set -- pbmplus-10dec91 netpbm-1mar94.p1 netpbm-9.0 netpbm-9.25 11.12.00
+
+  NETPBM_MANPATH=
+  for release in "$@"; do
+    git archive --format=tar --prefix=$release/ man/$release | tar Cx "$d"
+    NETPBM_MANPATH=$NETPBM_MANPATH:$d/$release
+  done
+  NETPBM_MANPATH=${NETPBM_MANPATH#:}
+
+  echo "export MANPATH=$NETPBM_MANPATH:\$MANPATH"
+----
+
+This copies the set of manpages for each release into directories under
+~/local/netpbm/${release}/man/manN/
+
+Then it outputs an "export MANPATH=..." line, suitable to add to your
+~/.bashrc, such that the older manpages for a netpbm program will be
+preferred when they exist in multiple releases.
+
+Of course, you can instead hand-pick your preferred version of each manpage
+across different releases to curate a collection of personal favorites.
+
+
